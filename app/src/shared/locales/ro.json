@@ -903,5 +903,16 @@
   "You can generate each summary when you are ready.": "Puteți genera fiecare rezumat când sunteți gata.",
   "You can transcribe this call when you are ready.": "Puteți transcrie acest apel când sunteți gata.",
   "You can generate a summary when you are ready.": "Puteți genera un rezumat când sunteți gata.",
-  "Battery, live transcript": "baterie, transcriere live"
+  "Battery, live transcript": "baterie, transcriere live",
+  "Merge into {name}": "Îmbină în {name}",
+  "Merge {a} into {b}?": "Îmbină {a} în {b}?",
+  "Name this voice": "Denumiți această voce",
+  "Voice recognition": "Recunoaștere vocală",
+  "Remember voices across meetings": "Reține vocile între întâlniri",
+  "Names a speaker the next time their voice is heard. The voiceprint stays on this computer.": "Dă un nume vorbitorului data viitoare când i se aude vocea. Amprenta vocală rămâne pe acest computer.",
+  "No voices remembered yet.": "Încă nu sunt voci reținute.",
+  "Voice profiles stay on this computer, unused, until you turn this on again.": "Profilurile de voce rămân pe acest computer, nefolosite, până când activați din nou.",
+  "Delete all voice profiles": "Șterge toate profilurile de voce",
+  "A voiceprint is biometric data. It stays on this computer and you can delete it at any time.": "Amprenta vocală este o informație biometrică. Rămâne pe acest computer și o puteți șterge oricând.",
+  "This removes every voiceprint from this computer. Names already in your meetings stay.": "Aceasta elimină fiecare amprentă vocală de pe acest computer. Numele aflate deja în întâlnirile dvs. rămân."
 }

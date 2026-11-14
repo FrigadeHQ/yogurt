@@ -836,5 +836,16 @@
   "You can generate each summary when you are ready.": "你可以在準備好後產生每份摘要。",
   "You can transcribe this call when you are ready.": "你可以在準備好後轉錄這次通話。",
   "You can generate a summary when you are ready.": "你可以在準備好後產生摘要。",
-  "Battery, live transcript": "電池、即時轉錄"
+  "Battery, live transcript": "電池、即時轉錄",
+  "Merge into {name}": "合併到{name}",
+  "Merge {a} into {b}?": "把 {a} 合併到 {b}？",
+  "Name this voice": "為這個聲音命名",
+  "Voice recognition": "聲音辨識",
+  "Remember voices across meetings": "跨會議記住聲音",
+  "Names a speaker the next time their voice is heard. The voiceprint stays on this computer.": "下次聽到這個聲音時為發言者命名。聲紋會留在這台電腦上。",
+  "No voices remembered yet.": "還沒有記住的聲音。",
+  "Voice profiles stay on this computer, unused, until you turn this on again.": "聲音檔案會閒置保存在這台電腦上，直到你再次開啟。",
+  "Delete all voice profiles": "刪除所有聲音檔案",
+  "A voiceprint is biometric data. It stays on this computer and you can delete it at any time.": "聲紋屬於生物辨識資訊，會留在這台電腦上，你可以隨時刪除。",
+  "This removes every voiceprint from this computer. Names already in your meetings stay.": "此操作會刪除這台電腦上的所有聲紋。會議中既有的名稱會保留。"
 }

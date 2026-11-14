@@ -919,5 +919,16 @@
   "You can generate each summary when you are ready.": "Každé shrnutí můžete vytvořit, až budete připraveni.",
   "You can transcribe this call when you are ready.": "Tento hovor můžete přepsat, až budete připraveni.",
   "You can generate a summary when you are ready.": "Shrnutí můžete vytvořit, až budete připraveni.",
-  "Battery, live transcript": "baterie, živý přepis"
+  "Battery, live transcript": "baterie, živý přepis",
+  "Merge into {name}": "Sloučit do {name}",
+  "Merge {a} into {b}?": "Sloučit {a} do {b}?",
+  "Name this voice": "Pojmenovat tento hlas",
+  "Voice recognition": "Rozpoznávání hlasu",
+  "Remember voices across meetings": "Pamatovat si hlasy napříč schůzkami",
+  "Names a speaker the next time their voice is heard. The voiceprint stays on this computer.": "Přiřadí jméno mluvčímu, až bude jeho hlas příště slyšet. Hlasový otisk zůstává na tomto počítači.",
+  "No voices remembered yet.": "Zatím žádné zapamatované hlasy.",
+  "Voice profiles stay on this computer, unused, until you turn this on again.": "Profily hlasů zůstávají na tomto počítači nevyužité, dokud tuto funkci znovu nezapnete.",
+  "Delete all voice profiles": "Smazat všechny profily hlasů",
+  "A voiceprint is biometric data. It stays on this computer and you can delete it at any time.": "Hlasový otisk je biometrický údaj. Zůstává na tomto počítači a kdykoli ho můžete smazat.",
+  "This removes every voiceprint from this computer. Names already in your meetings stay.": "Tím se z tohoto počítače odstraní všechny hlasové otisky. Jména, která už jsou ve vašich schůzkách, zůstanou."
 }

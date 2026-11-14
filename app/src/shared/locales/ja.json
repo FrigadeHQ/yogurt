@@ -836,5 +836,16 @@
   "You can generate each summary when you are ready.": "各要約は好きなときに作成できます。",
   "You can transcribe this call when you are ready.": "この通話は好きなときに文字起こしできます。",
   "You can generate a summary when you are ready.": "要約は好きなときに作成できます。",
-  "Battery, live transcript": "バッテリー、リアルタイム文字起こし"
+  "Battery, live transcript": "バッテリー、リアルタイム文字起こし",
+  "Merge into {name}": "{name}に統合",
+  "Merge {a} into {b}?": "{a}を{b}に統合しますか？",
+  "Name this voice": "この声に名前を付ける",
+  "Voice recognition": "音声認識",
+  "Remember voices across meetings": "ミーティングをまたいで声を記憶",
+  "Names a speaker the next time their voice is heard. The voiceprint stays on this computer.": "次にその声が聞こえたときに話者に名前を付けます。声紋はこのコンピュータの中に残ります。",
+  "No voices remembered yet.": "まだ記憶した声はありません。",
+  "Voice profiles stay on this computer, unused, until you turn this on again.": "音声プロファイルは、もう一度オンにするまで、このコンピュータの中で使われないまま残ります。",
+  "Delete all voice profiles": "すべての音声プロファイルを削除",
+  "A voiceprint is biometric data. It stays on this computer and you can delete it at any time.": "声紋は生体情報です。このコンピュータの中に残り、いつでも削除できます。",
+  "This removes every voiceprint from this computer. Names already in your meetings stay.": "この操作で、このコンピュータからすべての声紋を削除します。ミーティングにすでにある名前はそのまま残ります。"
 }

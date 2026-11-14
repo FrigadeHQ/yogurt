@@ -884,5 +884,16 @@
   "You can generate each summary when you are ready.": "Du kannst jede Zusammenfassung erstellen, wenn du bereit bist.",
   "You can transcribe this call when you are ready.": "Du kannst diesen Anruf transkribieren, wenn du bereit bist.",
   "You can generate a summary when you are ready.": "Du kannst eine Zusammenfassung erstellen, wenn du bereit bist.",
-  "Battery, live transcript": "Akku, Live-Transkript"
+  "Battery, live transcript": "Akku, Live-Transkript",
+  "Merge into {name}": "Zusammenführen mit {name}",
+  "Merge {a} into {b}?": "{a} mit {b} zusammenführen?",
+  "Name this voice": "Diese Stimme benennen",
+  "Voice recognition": "Stimmerkennung",
+  "Remember voices across meetings": "Stimmen über Meetings hinweg merken",
+  "Names a speaker the next time their voice is heard. The voiceprint stays on this computer.": "Benennt eine Person, wenn ihre Stimme wieder gehört wird. Der Stimmabdruck bleibt auf diesem Computer.",
+  "No voices remembered yet.": "Noch keine Stimmen gemerkt.",
+  "Voice profiles stay on this computer, unused, until you turn this on again.": "Stimmprofile bleiben unbenutzt auf diesem Computer, bis du sie wieder einschaltest.",
+  "Delete all voice profiles": "Alle Stimmprofile löschen",
+  "A voiceprint is biometric data. It stays on this computer and you can delete it at any time.": "Ein Stimmabdruck ist biometrische Daten. Er bleibt auf diesem Computer, und du kannst ihn jederzeit löschen.",
+  "This removes every voiceprint from this computer. Names already in your meetings stay.": "Damit werden alle Stimmabdrücke von diesem Computer entfernt. Namen, die schon in deinen Meetings sind, bleiben."
 }

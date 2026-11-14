@@ -869,5 +869,16 @@
   "You can generate each summary when you are ready.": "आप तैयार होने पर हर सारांश बना सकते हैं।",
   "You can transcribe this call when you are ready.": "आप तैयार होने पर इस कॉल का ट्रांसक्रिप्ट बना सकते हैं।",
   "You can generate a summary when you are ready.": "आप तैयार होने पर सारांश बना सकते हैं।",
-  "Battery, live transcript": "बैटरी, लाइव ट्रांसक्रिप्ट"
+  "Battery, live transcript": "बैटरी, लाइव ट्रांसक्रिप्ट",
+  "Merge into {name}": "{name} में मिलाएँ",
+  "Merge {a} into {b}?": "{a} को {b} में मिलाएँ?",
+  "Name this voice": "इस आवाज़ को नाम दें",
+  "Voice recognition": "वॉइस रिकग्निशन",
+  "Remember voices across meetings": "मीटिंग्स में आवाज़ें याद रखें",
+  "Names a speaker the next time their voice is heard. The voiceprint stays on this computer.": "अगली बार आवाज़ सुनाई देने पर बोलने वाले का नाम देता है। वॉइसप्रिंट इसी कंप्यूटर पर रहता है।",
+  "No voices remembered yet.": "अभी कोई आवाज़ याद नहीं है।",
+  "Voice profiles stay on this computer, unused, until you turn this on again.": "आवाज़ प्रोफ़ाइल बिना इस्तेमाल के इसी कंप्यूटर पर रहती हैं, जब तक आप इसे दोबारा चालू नहीं करते।",
+  "Delete all voice profiles": "सभी आवाज़ प्रोफ़ाइल मिटाएँ",
+  "A voiceprint is biometric data. It stays on this computer and you can delete it at any time.": "वॉइसप्रिंट बायोमेट्रिक डेटा है। यह इसी कंप्यूटर पर रहता है और आप इसे कभी भी मिटा सकते हैं।",
+  "This removes every voiceprint from this computer. Names already in your meetings stay.": "इससे इस कंप्यूटर से सारे वॉइसप्रिंट हट जाते हैं। आपकी मीटिंग्स में पहले से मौजूद नाम बने रहते हैं।"
 }

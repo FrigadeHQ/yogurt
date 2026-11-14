@@ -869,5 +869,16 @@
   "You can generate each summary when you are ready.": "Hazır olduğunuzda her özeti oluşturabilirsiniz.",
   "You can transcribe this call when you are ready.": "Hazır olduğunuzda bu aramayı yazıya dökebilirsiniz.",
   "You can generate a summary when you are ready.": "Hazır olduğunuzda bir özet oluşturabilirsiniz.",
-  "Battery, live transcript": "pil, canlı döküm"
+  "Battery, live transcript": "pil, canlı döküm",
+  "Merge into {name}": "{name} ile birleştir",
+  "Merge {a} into {b}?": "{a}, {b} ile birleştirilsin mi?",
+  "Name this voice": "Bu sese ad ver",
+  "Voice recognition": "Ses tanıma",
+  "Remember voices across meetings": "Sesleri toplantılar arasında hatırla",
+  "Names a speaker the next time their voice is heard. The voiceprint stays on this computer.": "Sesi bir sonraki duyuluşunda konuşmacıya ad verir. Ses izi bu bilgisayarda kalır.",
+  "No voices remembered yet.": "Henüz hatırlanan ses yok.",
+  "Voice profiles stay on this computer, unused, until you turn this on again.": "Ses profilleri, bunu yeniden açana kadar, kullanılmadan bu bilgisayarda kalır.",
+  "Delete all voice profiles": "Tüm ses profillerini sil",
+  "A voiceprint is biometric data. It stays on this computer and you can delete it at any time.": "Ses izi biyometrik bir veridir. Bu bilgisayarda kalır ve dilediğiniz an silebilirsiniz.",
+  "This removes every voiceprint from this computer. Names already in your meetings stay.": "Bu işlem bu bilgisayardaki tüm ses izlerini kaldırır. Toplantılarınızda zaten var olan adlar kalır."
 }

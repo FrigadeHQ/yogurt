@@ -916,5 +916,16 @@
   "You can generate each summary when you are ready.": "Ви можете створити кожен підсумок, коли будете готові.",
   "You can transcribe this call when you are ready.": "Ви можете розшифрувати цей дзвінок, коли будете готові.",
   "You can generate a summary when you are ready.": "Ви можете створити підсумок, коли будете готові.",
-  "Battery, live transcript": "батарея, розшифровка наживо"
+  "Battery, live transcript": "батарея, розшифровка наживо",
+  "Merge into {name}": "Об’єднати з {name}",
+  "Merge {a} into {b}?": "Об’єднати {a} з {b}?",
+  "Name this voice": "Назвати цей голос",
+  "Voice recognition": "Розпізнавання голосу",
+  "Remember voices across meetings": "Запам’ятовувати голоси між зустрічами",
+  "Names a speaker the next time their voice is heard. The voiceprint stays on this computer.": "Дає ім’я доповідачу, коли його голос почують знову. Голосовий відбиток залишається на цьому комп’ютері.",
+  "No voices remembered yet.": "Запам’ятованих голосів поки немає.",
+  "Voice profiles stay on this computer, unused, until you turn this on again.": "Профілі голосів залишаються на цьому комп’ютері невикористаними, доки ви знову це не ввімкнете.",
+  "Delete all voice profiles": "Видалити всі профілі голосів",
+  "A voiceprint is biometric data. It stays on this computer and you can delete it at any time.": "Голосовий відбиток — це біометричні дані. Він залишається на цьому комп’ютері, і ви можете видалити його будь-коли.",
+  "This removes every voiceprint from this computer. Names already in your meetings stay.": "Це видаляє всі голосові відбитки з цього комп’ютера. Імена, які вже є у ваших зустрічах, залишаться."
 }
