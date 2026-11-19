@@ -72,7 +72,8 @@ export function hookNotes(p: {
   /** the notes were written with other people than the meeting has now (not known for notes older than this) */
   const changedMembership = (id: string) => {
     const was = p.store.writtenWith(id)
-    if (was == null) return null
+    // a deleted transcript: writing again would rebuild the summary from typed notes alone
+    if (was == null || p.store.meeting(id)?.transcriptDeletedAt != null) return null
     const current = stamp(p.store.meeting(id)?.attendees ?? [])
     return sameAttendeeMembership(was, current) ? null : current
   }
@@ -127,7 +128,8 @@ export function hookNotes(p: {
    */
   const write = async (id: string, signal: AbortSignal, quiet = false, note?: string) => {
     const m = p.store.meeting(id)
-    if (!m || m.state === 'recording' || resuming.has(id)) return
+    // a deleted transcript: writing again would rebuild the summary from typed notes alone
+    if (!m || m.state === 'recording' || resuming.has(id) || m.transcriptDeletedAt != null) return
     const was = currentNotes(id)
     const mine = was.mine
     const segments = p.store.segments(id)

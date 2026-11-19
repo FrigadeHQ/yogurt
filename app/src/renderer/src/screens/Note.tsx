@@ -275,7 +275,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
     if (resumeHandled.current || !m || !notes || summarizing || starting || m.stopSavePending) return
     resumeHandled.current = true
     onResumeRequested()
-    if (m.trashedAt == null && !m.stopSavePending && (m.state === 'stopped' || m.state === 'done')) void resumeRecording()
+    if (m.trashedAt == null && m.transcriptDeletedAt == null && !m.stopSavePending && (m.state === 'stopped' || m.state === 'done')) void resumeRecording()
   }, [onResumeRequested, m, notes, summarizing, starting])
 
   const [hasAudio,setHasAudio]=useState(false)
@@ -291,7 +291,8 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const resumeUntil = Math.max(m?.eventEndedAt ?? 0, m?.endedAt == null ? 0 : m.endedAt + 10 * 60_000)
   const recent = useBoundaryTime(resumeUntil) < resumeUntil
   const finished = !!m && (m.state === 'stopped' || m.state === 'done') && !finishing && !m.stopSavePending && m.trashedAt == null
-  const resumable = finished && resumesNote(m) && !transcriptionBusy(m.transcriptionState)
+  // a deleted transcript: recording on would rebuild the summary from typed notes alone
+  const resumable = finished && resumesNote(m) && m.transcriptDeletedAt == null && !transcriptionBusy(m.transcriptionState)
   const headerAction = finished && summaryPending ? 'stop' : resumable && recent ? 'resume' : false
   const actionPresence = usePopoverPresence(headerAction, !reducedMotion, 150)
   const readFailed = meetingReadFailed || notesReadFailed
@@ -376,7 +377,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const transcribing=transcriptionBusy(m.transcriptionState)
   const runTranscript=async(again=false)=>{if(!await saveAll())return;try{const started=await window.yogurt.transcript.run(id,again);if(started)setPrimary('transcript')}catch{toasts.add({title:t("Yogurt couldn't transcribe this file.")})}}
   const transcriptReason=recording||m.stopSavePending?t('Available after recording'):transcribing?t('Transcribing…'):summarizing?t('Summarizing…'):!hasAudio?t('Audio is unavailable.'):undefined
-  const generation = summaryAction({ hasSummary, hasContent: hasTranscript || !!notes.mine.trim(), recording, busy: summarizing, downloading: !!(setup?.notesDownloading || setup?.notesError), trashed })
+  const generation = summaryAction({ hasSummary, hasContent: hasTranscript || !!notes.mine.trim(), recording, busy: summarizing, downloading: !!(setup?.notesDownloading || setup?.notesError), trashed, transcriptDeleted: m.transcriptDeletedAt != null })
   if(generation&&transcribing)generation.reason=t('Transcribing…')
   const requestRewrite = () => {
     if (!generation || generation.reason) return
@@ -491,6 +492,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
           </NoteReadingPane>
           {(primary === 'transcript' || transcriptVisited) && <section hidden={primary !== 'transcript'} id="note-transcript-panel" role="tabpanel" aria-labelledby="note-transcript-tab" className="note-content note-transcript-pane">
             <Transcript notice={recording && waitingForTranscript ? { kind: m.transcriptionState === 'manual' ? 'manual-call' : 'after-call' } :
+              m.transcriptDeletedAt != null ? { kind: 'deleted', at: m.transcriptDeletedAt } :
               hasAudio && (m.transcriptionPending || !hasTranscript) || m.transcriptionState === 'waiting-model' || m.transcriptionState === 'waiting-recording'
                 ? transcriptionNotice(m.transcriptionState, () => void runTranscript(), recording || !!m.stopSavePending)
                 : !hasAudio && m.transcriptionState === 'error'

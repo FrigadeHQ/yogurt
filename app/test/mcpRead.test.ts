@@ -54,7 +54,15 @@ describe('reading more through MCP', () => {
   it('gives the settings that shape notes', async () => {
     const { mcp } = setup()
     expect(await json(mcp, 'get_settings')).toEqual({ my_name: 'Sam Rivera', interface_language: 'en', spoken_language: 'en (English only)', summary_language: "each meeting's own language",
-      custom_words: ['Acme'], stop_recording_when_call_ends: true, keep_audio_recordings: false, live_transcript: true, transcription_timing: 'live', summary_timing: 'after-call' })
+      custom_words: ['Acme'], stop_recording_when_call_ends: true, delete_audio_after_days: 0, delete_transcripts_after_days: null, move_meetings_to_trash_after_days: 365,
+      live_transcript: true, transcription_timing: 'live', summary_timing: 'after-call' })
+  })
+  it('says when a transcript was deleted by a rule in Settings, not that nothing was transcribed', async () => {
+    const { mcp, store, older } = setup()
+    store.deleteTranscript(older.id)
+    expect((await call(mcp, 'get_transcript', { id: older.id })).text).toBe("This meeting's transcript was deleted, as set in Yogurt's Settings. Its summary is still there.")
+    const other = store.createMeeting({ title: 'Silent', startedAt: 1, endedAt: 2, eventId: null, app: null, attendees: [], state: 'done' })
+    expect((await call(mcp, 'get_transcript', { id: other.id })).text).toBe('Nothing was transcribed in this meeting.')
   })
   it("exports a meeting as the same Markdown Export Markdown saves, with either side's notes", async () => {
     const { mcp, older } = setup()

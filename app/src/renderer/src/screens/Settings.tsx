@@ -1,5 +1,6 @@
 import { MeetingReminderSetting } from '../components/MeetingReminderSetting'
 import { ModelsSettings } from '../components/ModelsSettings'
+import { RetentionSettings } from '../components/RetentionSettings'
 import type { SettingsSection } from '../../../shared/routes'
 import { TRASH_DAYS } from '../../../shared/trash'
 import { sectionFor, sections } from '../settingsSections'
@@ -383,12 +384,9 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
           {onMac() && <PhoneSettings />}
         </>)}
         {page('storage', () => <>
-          <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading" onReady={() => setStorageReady(true)}>
-            <RecordingSetting reveal={focus === 'recordings' && storageReady && !!perms} on={prefs?.keepRecordings ?? true} disabled={!prefs} onChange={async on => {
-              await window.yogurt.settings.setKeepRecordings(on)
-              setPrefs(p => p && { ...p, keepRecordings: on })
-            }} />
-          </LoadingContent></div>
+          <LoadingContent pending={!prefs} testId="settings-loading" onReady={() => setStorageReady(true)}>
+            <RetentionSettings retention={prefs?.retention} reveal={focus === 'recordings' && storageReady && !!perms} save={general.save} busy={general.busy} />
+          </LoadingContent>
           <ModelsSettings />
           <ImportSettings reveal={focus === 'import' && storageReady && !!perms} />
           <Backup onImported={() => { void window.yogurt.settings.get().then(setPrefs) }} />
@@ -759,27 +757,4 @@ function Updates() {
       </div></LoadingContent>
     </>
   )
-}
-
-/** The recording preference uses the same switch row as the other meeting settings. */
-export function RecordingSetting({ on, disabled, onChange, reveal = false }: { on: boolean; disabled?: boolean; onChange: (on: boolean) => Promise<void>; reveal?: boolean }) {
-  const [failed, setFailed] = useState(false)
-  const row = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!reveal || disabled) return
-    row.current?.scrollIntoView({ block: 'center', behavior: 'instant' })
-    row.current?.querySelector<HTMLButtonElement>('[role="switch"]')?.focus({ preventScroll: true })
-  }, [reveal, disabled])
-  return <div ref={row} data-testid="recording-setting" className="settings-row">
-    <div className="settings-row-copy">
-      <p className="settings-label">{t('Keep audio recordings after meetings')}</p>
-      <p className="settings-description">{t("When off, new meetings' audio is deleted once the summary is saved.")}</p>
-      {failed && <p role="alert" className="text-danger text-xs">{t("Couldn't save your changes")}</p>}
-    </div>
-    <SettingsToggle data-testid="keep-recordings-toggle" role="switch" aria-checked={on} aria-label={t('Keep audio recordings after meetings')}
-      disabled={disabled} onClick={async () => {
-        setFailed(false)
-        try { await onChange(!on) } catch { setFailed(true) }
-      }} className="settings-toggle"><span className="settings-toggle-knob" /></SettingsToggle>
-  </div>
 }
