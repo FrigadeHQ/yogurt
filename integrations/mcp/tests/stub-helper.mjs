@@ -1,4 +1,5 @@
-// Stands in for the helper inside the installed app: answers as "stub", and says what it was started with.
+// Stands in for the helper inside the installed app: answers as "stub", and says what it was started with
+// (its arguments, and the app's key from YOGURT_MCP_TOKEN when there is one).
 import { createInterface } from "node:readline";
 
 createInterface({ input: process.stdin }).on("line", (line) => {
@@ -6,7 +7,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   if (message.method === "quit") process.exit(7);
   const result =
     message.method === "initialize"
-      ? { serverInfo: { name: "stub" }, args: process.argv.slice(2) }
+      ? { serverInfo: { name: "stub" }, args: process.argv.slice(2), key: process.env.YOGURT_MCP_TOKEN }
       : { content: [{ type: "text", text: `stub ran ${message.params?.name}` }] };
   process.stdout.write(
     JSON.stringify({ jsonrpc: "2.0", id: message.id, result }) + "\n",
