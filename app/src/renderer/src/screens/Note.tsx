@@ -301,11 +301,11 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
     if (resumeHandled.current || !m || !notes || starting || m.stopSavePending) return
     resumeHandled.current = true
     onResumeRequested()
-    if (m.trashedAt == null && !m.stopSavePending && (m.state === 'stopped' || m.state === 'done')) void resumeRecording()
+    if (m.trashedAt == null && m.transcriptDeletedAt == null && !m.stopSavePending && (m.state === 'stopped' || m.state === 'done')) void resumeRecording()
   }, [onResumeRequested, m, notes, starting])
   useEffect(() => {
     if (!resumeQueued || resuming.current || !m || m.state === 'recording') return
-    if (m.stopSavePending || m.trashedAt != null || !resumesNote(m)) {
+    if (m.stopSavePending || m.trashedAt != null || m.transcriptDeletedAt != null || !resumesNote(m)) {
       setResumeQueued(false); setStarting(false); setResumeFailed(true); return
     }
     resuming.current = true
@@ -333,7 +333,8 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const recent = useBoundaryTime(resumeUntil) < resumeUntil
   const stoppedHere = session?.stopped?.id === id
   const finished = !!m && (m.state === 'stopped' || m.state === 'done' || stoppedHere) && m.trashedAt == null
-  const resumable = finished && m?.source !== 'audio-file'
+  // a deleted transcript: recording on would rebuild the summary from typed notes alone
+  const resumable = finished && m?.source !== 'audio-file' && m?.transcriptDeletedAt == null
   const headerResume = resumable && !session?.recording && (recent || stoppedHere && (m?.state === 'recording' || m?.stopSavePending))
   const resumeBusy = starting || !!m?.stopSavePending
   const recording = m?.state === 'recording'
@@ -426,7 +427,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
     } catch {toasts.add({ type: 'error',title:t("Yogurt couldn't transcribe this file.")});return false}
   }
   const transcriptReason=recording||m.stopSavePending?t('Available after recording'):transcribing||finishingTranscript?t('Transcribing…'):summarizing?summaryLabel ?? t('Transcribing…'):!hasAudio?t('Audio is unavailable.'):undefined
-  const generation = summaryAction({ hasSummary, hasContent: hasTranscript || !!notes.mine.trim(), recording, busy: summarizing, downloading: !!(setup?.notesDownloading || setup?.notesError), trashed })
+  const generation = summaryAction({ hasSummary, hasContent: hasTranscript || !!notes.mine.trim(), recording, busy: summarizing, downloading: !!(setup?.notesDownloading || setup?.notesError), trashed, transcriptDeleted: m.transcriptDeletedAt != null })
   if (generation && modelWaiting) generation.reason = summaryLabel
   if(generation&&(transcribing||finishingTranscript))generation.reason=t('Transcribing…')
   const requestRewrite = () => {

@@ -1,7 +1,7 @@
 import { ActionTooltip } from './ActionTooltip'
 import { AudioLines, Loader } from './Icons'
 import { InlineError } from './InlineError'
-import { t } from '../../../shared/i18n'
+import { language, t } from '../../../shared/i18n'
 import { transcriptionLabel, type TranscriptionState } from '../../../shared/transcription'
 import { SwapText } from './Swap'
 import { useSwapGuard } from '../useSwapGuard'
@@ -32,6 +32,8 @@ export type TranscriptNotice =
   | { kind: 'waiting'; state: 'waiting-model' | 'waiting-recording' }
   | { kind: 'transcribe'; state: 'manual' | 'stopped' | 'error'; run: () => void; disabled: boolean }
   | { kind: 'upload'; run: () => void }
+  /** a retention rule deleted the transcript, at this time */
+  | { kind: 'deleted'; at: number }
 
 export function transcriptionNotice(state: TranscriptionState | null | undefined, run: () => void, disabled: boolean): TranscriptNotice | undefined {
   if (state === 'waiting-model' || state === 'waiting-recording') return { kind: 'waiting', state }
@@ -41,9 +43,10 @@ export function transcriptionNotice(state: TranscriptionState | null | undefined
 }
 
 /** what the Transcript tab of a note says about its transcription, if anything */
-export function noteTranscriptNotice(m: { transcriptionState?: TranscriptionState | null; transcriptionPending?: boolean; transcriptionDeferred?: boolean; stopSavePending?: boolean },
+export function noteTranscriptNotice(m: { transcriptDeletedAt?: number | null; transcriptionState?: TranscriptionState | null; transcriptionPending?: boolean; transcriptionDeferred?: boolean; stopSavePending?: boolean },
   o: { recording: boolean; hasAudio: boolean; hasTranscript: boolean; run: () => void; upload: () => void }): TranscriptNotice | undefined {
   if (o.recording && m.transcriptionDeferred && m.transcriptionPending) return { kind: m.transcriptionState === 'manual' ? 'manual-call' : 'after-call' }
+  if (m.transcriptDeletedAt != null) return { kind: 'deleted', at: m.transcriptDeletedAt }
   if (o.hasAudio && (m.transcriptionPending || !o.hasTranscript) || m.transcriptionState === 'waiting-model' || m.transcriptionState === 'waiting-recording')
     return transcriptionNotice(m.transcriptionState, o.run, o.recording || !!m.stopSavePending)
   if (!o.hasAudio && m.transcriptionState === 'error') return { kind: 'upload', run: o.upload }
@@ -51,6 +54,9 @@ export function noteTranscriptNotice(m: { transcriptionState?: TranscriptionStat
 
 export function TranscriptionNotice({ notice, centered, hasLines }: { notice: TranscriptNotice; centered: boolean; hasLines: boolean }) {
   if (notice.kind === 'manual-call' || notice.kind === 'after-call' || notice.kind === 'waiting') return <p role="status" className={centered ? undefined : 'transcription-notice text-xs text-muted'}>{notice.kind === 'manual-call' ? t('You can transcribe this call when you are ready.') : notice.kind === 'after-call' ? t('Yogurt will transcribe this call after you stop recording.') : transcriptionLabel(notice.state)}</p>
+  if (notice.kind === 'deleted') return <p data-testid="transcript-deleted" role="status" className={centered ? undefined : 'transcription-notice text-xs text-muted'}>
+    {t('The transcript was deleted on {date}, as set in Settings.', { date: new Date(notice.at).toLocaleDateString(language(), { dateStyle: 'long' }) })}
+  </p>
 
   const upload = notice.kind === 'upload'
   const message = upload ? t("Yogurt couldn't read this audio file.") : notice.state === 'manual' ? t('You can transcribe this call when you are ready.') : transcriptionLabel(notice.state)
