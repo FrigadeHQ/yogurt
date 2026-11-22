@@ -1265,5 +1265,13 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "ב{settings}, יש לבחור ״ללא פעולה״ עבור מקש הגלובוס.",
   "Keyboard settings": "הגדרות המקלדת",
   "Turn on Yogurt": "הפעלת Yogurt",
-  "If it’s missing, drag the icon into the list.": "אם Yogurt חסר, יש לגרור את הסמל לרשימה."
+  "If it’s missing, drag the icon into the list.": "אם Yogurt חסר, יש לגרור את הסמל לרשימה.",
+  "Downloading {name} · {percent}": "מורידים את {name} · {percent}",
+  "{name} takes over once nothing is being transcribed.": "המודל {name} ייכנס לפעולה כשלא מתבצע תמלול.",
+  "Couldn't download it. {error}": "לא ניתן היה להוריד. {error}",
+  "Transcribing with {name}.": "התמלול נעשה עם {name}.",
+  "Transcription": "תמלול",
+  "Always on this computer.": "תמיד במחשב הזה.",
+  "Auto ({name})": "אוטומטי ({name})",
+  "Auto takes over the next time Yogurt starts.": "מצב אוטומטי ייכנס לפעולה בהפעלה הבאה של Yogurt."
 }

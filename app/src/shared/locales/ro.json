@@ -1279,5 +1279,13 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "În {settings}, alegeți „Nicio acțiune” pentru tasta Glob.",
   "Keyboard settings": "configurările tastaturii",
   "Turn on Yogurt": "Activați Yogurt",
-  "If it’s missing, drag the icon into the list.": "Dacă lipsește, trageți pictograma în listă."
+  "If it’s missing, drag the icon into the list.": "Dacă lipsește, trageți pictograma în listă.",
+  "Downloading {name} · {percent}": "Se descarcă {name} · {percent}",
+  "{name} takes over once nothing is being transcribed.": "{name} preia când nu se mai transcrie nimic.",
+  "Couldn't download it. {error}": "Nu a putut fi descărcat. {error}",
+  "Transcribing with {name}.": "Se transcrie cu {name}.",
+  "Transcription": "Transcriere",
+  "Always on this computer.": "Mereu pe acest computer.",
+  "Auto ({name})": "Automat ({name})",
+  "Auto takes over the next time Yogurt starts.": "Automat se aplică la următoarea pornire a Yogurt."
 }

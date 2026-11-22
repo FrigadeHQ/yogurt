@@ -26,6 +26,7 @@ import { applyLanguage } from '../i18n'
 import { flushOpenNotes } from '../noteAutosave'
 import { Dictionary } from '../components/Dictionary'
 import { SpokenSetting } from '../components/SpokenSetting'
+import { SpeechModel } from '../components/SpeechModel'
 import { rememberedScroll, useScrollMemory } from '../useScrollMemory'
 import { MicMenu } from '../components/MicMenu'
 import { SettingsToggle } from '../components/SettingsToggle'
@@ -223,6 +224,7 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
         {detailPage('recording', 'language', t('Language'), () => <>
           <div data-testid="settings-language" className="settings-group">
             <SpokenSetting />
+            <SpeechModel />
             <SummaryLanguage />
           </div>
         </>)}

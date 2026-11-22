@@ -1253,5 +1253,13 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "Välj ”Gör ingenting” för globtangenten i {settings}.",
   "Keyboard settings": "tangentbordsinställningarna",
   "Turn on Yogurt": "Slå på Yogurt",
-  "If it’s missing, drag the icon into the list.": "Om Yogurt saknas drar du ikonen till listan."
+  "If it’s missing, drag the icon into the list.": "Om Yogurt saknas drar du ikonen till listan.",
+  "Downloading {name} · {percent}": "Laddar ner {name} · {percent}",
+  "{name} takes over once nothing is being transcribed.": "{name} tar över när inget transkriberas längre.",
+  "Couldn't download it. {error}": "Det gick inte att ladda ner. {error}",
+  "Transcribing with {name}.": "Transkriberar med {name}.",
+  "Transcription": "Transkribering",
+  "Always on this computer.": "Alltid på den här datorn.",
+  "Auto ({name})": "Automatiskt ({name})",
+  "Auto takes over the next time Yogurt starts.": "Automatiskt börjar gälla nästa gång Yogurt startar."
 }

@@ -1250,5 +1250,13 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "Vælg “Gør intet” for globustasten i {settings}.",
   "Keyboard settings": "tastaturindstillingerne",
   "Turn on Yogurt": "Slå Yogurt til",
-  "If it’s missing, drag the icon into the list.": "Hvis Yogurt mangler, så træk ikonet ind på listen."
+  "If it’s missing, drag the icon into the list.": "Hvis Yogurt mangler, så træk ikonet ind på listen.",
+  "Downloading {name} · {percent}": "Henter {name} · {percent}",
+  "{name} takes over once nothing is being transcribed.": "{name} tager over, når der ikke transskriberes noget.",
+  "Couldn't download it. {error}": "Den kunne ikke hentes. {error}",
+  "Transcribing with {name}.": "Transskriberer med {name}.",
+  "Transcription": "Transskription",
+  "Always on this computer.": "Altid på denne computer.",
+  "Auto ({name})": "Automatisk ({name})",
+  "Auto takes over the next time Yogurt starts.": "Automatisk træder i kraft, næste gang Yogurt starter."
 }

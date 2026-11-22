@@ -1205,5 +1205,13 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "{settings} Dünya tuşu için “Hiçbir Şey Yapma”yı seçin.",
   "Keyboard settings": "Klavye ayarlarında",
   "Turn on Yogurt": "Yogurt’u açın",
-  "If it’s missing, drag the icon into the list.": "Listede yoksa simgeyi listeye sürükleyin."
+  "If it’s missing, drag the icon into the list.": "Listede yoksa simgeyi listeye sürükleyin.",
+  "Downloading {name} · {percent}": "{name} indiriliyor · {percent}",
+  "{name} takes over once nothing is being transcribed.": "Hiçbir şey yazıya dökülmediğinde {name} devreye girer.",
+  "Couldn't download it. {error}": "İndirilemedi. {error}",
+  "Transcribing with {name}.": "{name} ile yazıya dökülüyor.",
+  "Transcription": "Transkripsiyon",
+  "Always on this computer.": "Her zaman bu bilgisayarda.",
+  "Auto ({name})": "Otomatik ({name})",
+  "Auto takes over the next time Yogurt starts.": "Otomatik, Yogurt’un bir sonraki açılışında devreye girer."
 }

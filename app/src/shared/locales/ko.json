@@ -1175,5 +1175,13 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "{settings}에서 지구본 키를 ‘아무 동작 안 함’으로 설정하세요.",
   "Keyboard settings": "키보드 설정",
   "Turn on Yogurt": "Yogurt 켜기",
-  "If it’s missing, drag the icon into the list.": "목록에 없으면 아이콘을 목록으로 드래그하세요."
+  "If it’s missing, drag the icon into the list.": "목록에 없으면 아이콘을 목록으로 드래그하세요.",
+  "Downloading {name} · {percent}": "{name} 다운로드 중 · {percent}",
+  "{name} takes over once nothing is being transcribed.": "전사 중인 작업이 없을 때 {name} 모델로 바뀌어요.",
+  "Couldn't download it. {error}": "다운로드하지 못했어요. {error}",
+  "Transcribing with {name}.": "{name} 모델로 전사하고 있어요.",
+  "Transcription": "전사",
+  "Always on this computer.": "항상 이 컴퓨터에서 처리돼요.",
+  "Auto ({name})": "자동({name})",
+  "Auto takes over the next time Yogurt starts.": "다음에 Yogurt를 시작할 때 자동이 적용돼요."
 }

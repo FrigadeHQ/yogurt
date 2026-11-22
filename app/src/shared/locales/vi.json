@@ -1175,5 +1175,13 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "Trong {settings}, chọn “Không làm gì” cho phím Địa cầu.",
   "Keyboard settings": "cài đặt bàn phím",
   "Turn on Yogurt": "Bật Yogurt",
-  "If it’s missing, drag the icon into the list.": "Nếu không thấy, hãy kéo biểu tượng vào danh sách."
+  "If it’s missing, drag the icon into the list.": "Nếu không thấy, hãy kéo biểu tượng vào danh sách.",
+  "Downloading {name} · {percent}": "Đang tải {name} · {percent}",
+  "{name} takes over once nothing is being transcribed.": "{name} sẽ được dùng khi không còn gì đang được chép lời.",
+  "Couldn't download it. {error}": "Không tải xuống được. {error}",
+  "Transcribing with {name}.": "Đang chép lời bằng {name}.",
+  "Transcription": "Chép lời",
+  "Always on this computer.": "Luôn trên máy tính này.",
+  "Auto ({name})": "Tự động ({name})",
+  "Auto takes over the next time Yogurt starts.": "Chế độ Tự động sẽ áp dụng vào lần Yogurt khởi động tiếp theo."
 }

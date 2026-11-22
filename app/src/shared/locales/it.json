@@ -1274,5 +1274,13 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "Nelle {settings}, scegli «Non fare nulla» per il tasto Globo.",
   "Keyboard settings": "impostazioni della tastiera",
   "Turn on Yogurt": "Attiva Yogurt",
-  "If it’s missing, drag the icon into the list.": "Se non compare, trascina l’icona nell’elenco."
+  "If it’s missing, drag the icon into the list.": "Se non compare, trascina l’icona nell’elenco.",
+  "Downloading {name} · {percent}": "Download di {name} · {percent}",
+  "{name} takes over once nothing is being transcribed.": "{name} subentra quando non c’è nulla in trascrizione.",
+  "Couldn't download it. {error}": "Impossibile scaricarlo. {error}",
+  "Transcribing with {name}.": "Trascrizione con {name}.",
+  "Transcription": "Trascrizione",
+  "Always on this computer.": "Sempre su questo computer.",
+  "Auto ({name})": "Automatico ({name})",
+  "Auto takes over the next time Yogurt starts.": "Automatico verrà applicato al prossimo avvio di Yogurt."
 }

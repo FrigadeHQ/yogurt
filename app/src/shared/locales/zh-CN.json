@@ -1175,5 +1175,13 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "在{settings}中，将地球仪键设为“不执行任何操作”。",
   "Keyboard settings": "键盘设置",
   "Turn on Yogurt": "开启 Yogurt",
-  "If it’s missing, drag the icon into the list.": "如果列表中没有 Yogurt，请将图标拖入列表。"
+  "If it’s missing, drag the icon into the list.": "如果列表中没有 Yogurt，请将图标拖入列表。",
+  "Downloading {name} · {percent}": "正在下载 {name} · {percent}",
+  "{name} takes over once nothing is being transcribed.": "没有正在转写的内容时，将改用 {name}。",
+  "Couldn't download it. {error}": "无法下载。{error}",
+  "Transcribing with {name}.": "正在使用 {name} 转写。",
+  "Transcription": "转写",
+  "Always on this computer.": "始终在这台电脑上。",
+  "Auto ({name})": "自动（{name}）",
+  "Auto takes over the next time Yogurt starts.": "“自动”将在下次启动 Yogurt 时生效。"
 }
