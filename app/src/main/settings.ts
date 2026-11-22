@@ -93,6 +93,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   autoExportAsked?: string
   /** each meeting's recording goes to the folder too, next to its Markdown; off unless turned on */
   autoExportAudio?: boolean
+  /** Settings → Transcription: the speech model's catalog id, which then reads every language; Auto when left out */
+  speechModel?: string
   /** new versions download by themselves; on unless turned off */
   autoUpdate?: boolean
   /** when the updater last fetched latest*.yml (ms): checks happen about once a day (updates.ts) */

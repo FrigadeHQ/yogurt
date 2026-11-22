@@ -13,6 +13,7 @@ import { ChevronRight, Check, ChevronDown, Copy, Download, FileText, Folder, Loc
 import type { RecordingIndicator, AppVisibility, CalendarStatus, AutoExportState, McpStatus, PermissionKind, PermissionStatus, SetupState, Theme, UpdateStatus } from '../../../shared/types'
 import { notesDownloadText, notesUpgradeSize } from '../notesSetup'
 import { PermissionRow } from '../components/PermissionRow'
+import { SpeechModel } from '../components/SpeechModel'
 import { LOCALES, t } from '../../../shared/i18n'
 import { onMac, osWords } from '../keys'
 import { applyLanguage } from '../i18n'
@@ -334,6 +335,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
           <div data-testid="settings-language" className="settings-group">
             <SummaryLanguage />
             <SpokenSetting />
+            <SpeechModel />
             <Jargon />
           </div>
           <h2 className="settings-section-heading">{t('Summary')}</h2>
