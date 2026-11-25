@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { WidgetModel, formatElapsed } from '../src/main/widgetModel'
+import { NOTICE_OPEN_MS, WidgetModel, formatElapsed } from '../src/main/widgetModel'
 
 const m = { id: 'm1', title: 'Design review', startedAt: 1000 }
 
@@ -156,6 +156,44 @@ describe('renaming the meeting while it records', () => {
     expect(w.retitle('Zoom call')).toBe(false)
     expect(w.retitle('Budget review')).toBe(true)
     expect(w.view(10)!.title).toBe('Budget review')
+  })
+})
+
+describe('the other side gone silent', () => {
+  const hint = "Yogurt hasn't heard the other side for a few minutes. If they're still talking, check your headset or sound output."
+  const recording = () => { const w = new WidgetModel(); w.start(m); return w }
+  it('is a hint on the recording, and goes when the call is heard again', () => {
+    const w = recording()
+    w.callSilent(true)
+    expect(w.view(2000)?.note).toEqual({ tone: 'hint', text: hint })
+    w.callSilent(false)
+    expect(w.view(2000)?.note).toBeNull()
+  })
+  it('holds the recorder open like the other notices, and then lets it close', () => {
+    const w = recording()
+    w.callSilent(true, 1000)
+    expect(w.view(1000 + NOTICE_OPEN_MS - 1)?.note?.passed).toBeUndefined()
+    expect(w.view(1000 + NOTICE_OPEN_MS)?.note).toEqual({ tone: 'hint', text: hint, passed: true })
+  })
+  it('comes after a missing mic or call audio, and before trouble with the transcription', () => {
+    const w = recording()
+    w.callSilent(true); w.warn('falling-behind')
+    expect(w.view(2000)?.note?.text).toBe(hint)
+    w.warn('no-system-audio')
+    expect(w.view(2000)?.note).toMatchObject({ code: 'no-system-audio' })
+  })
+  it('is not carried to the next meeting or to the finished card', () => {
+    const w = recording()
+    w.callSilent(true); w.stop(5000)
+    expect(w.view(5000)?.note).toBeNull()
+    w.start(m)
+    expect(w.view(6000)?.note).toBeNull()
+  })
+  it('knows when the recording is paused', () => {
+    const w = recording()
+    expect(w.isPaused).toBe(false)
+    w.pause(true, 3000)
+    expect(w.isPaused).toBe(true)
   })
 })
 
