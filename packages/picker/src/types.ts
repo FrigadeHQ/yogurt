@@ -57,6 +57,8 @@ export interface CatalogAsr {
   gpuOnly?: boolean
   /** Windows and Linux only, picked by the speed check when nothing better keeps up; never on a Mac */
   lastResort?: boolean
+  /** only when the person picks it in Settings: never chosen for a computer, never timed by the speed check, never a fallback */
+  manual?: boolean
 }
 
 /**
