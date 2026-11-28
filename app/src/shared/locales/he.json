@@ -831,5 +831,13 @@
   "Saving {done} of {total}…": "נשמרות {done} מתוך {total}…",
   "Earlier meetings saved.": "הפגישות הקודמות נשמרו.",
   "Choose a folder for your meetings": "בחירת תיקייה לפגישות שלך",
-  "Choose": "בחירה"
+  "Choose": "בחירה",
+  "Meeting webhook": "Webhook לפגישות",
+  "Webhook URL": "כתובת ה־URL של ה־Webhook",
+  "Signing secret": "סוד החתימה",
+  "Send the meeting title and time when the transcript and summary are ready.": "שליחת כותרת הפגישה והשעה כשהתמלול והסיכום מוכנים.",
+  "Include transcript text and speaker names": "כלילת טקסט התמלול ושמות הדוברים",
+  "Use HTTPS, or HTTP on localhost.": "יש להשתמש ב־HTTPS, או ב־HTTP עבור localhost.",
+  "Enter a signing secret of at least 16 characters.": "יש להזין סוד חתימה באורך 16 תווים לפחות.",
+  "Delivery failed. Yogurt will retry.": "השליחה נכשלה. Yogurt ינסה שוב."
 }

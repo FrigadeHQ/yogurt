@@ -779,5 +779,13 @@
   "Saving {done} of {total}…": "Menyimpan {done} dari {total}…",
   "Earlier meetings saved.": "Rapat sebelumnya sudah disimpan.",
   "Choose a folder for your meetings": "Pilih folder untuk rapatmu",
-  "Choose": "Pilih"
+  "Choose": "Pilih",
+  "Meeting webhook": "Webhook rapat",
+  "Webhook URL": "URL webhook",
+  "Signing secret": "Kunci rahasia untuk penandatanganan",
+  "Send the meeting title and time when the transcript and summary are ready.": "Kirim judul dan waktu rapat saat transkrip dan ringkasan siap.",
+  "Include transcript text and speaker names": "Sertakan teks transkrip dan nama pembicara",
+  "Use HTTPS, or HTTP on localhost.": "Gunakan HTTPS, atau HTTP di localhost.",
+  "Enter a signing secret of at least 16 characters.": "Masukkan kunci rahasia minimal 16 karakter.",
+  "Delivery failed. Yogurt will retry.": "Pengiriman gagal. Yogurt akan mencoba lagi."
 }

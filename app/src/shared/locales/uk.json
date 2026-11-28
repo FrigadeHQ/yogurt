@@ -849,5 +849,13 @@
   "Saving {done} of {total}…": "Збереження: {done} з {total}…",
   "Earlier meetings saved.": "Попередні зустрічі збережено.",
   "Choose a folder for your meetings": "Виберіть папку для зустрічей",
-  "Choose": "Вибрати"
+  "Choose": "Вибрати",
+  "Meeting webhook": "Вебхук зустрічей",
+  "Webhook URL": "URL вебхука",
+  "Signing secret": "Секрет підпису",
+  "Send the meeting title and time when the transcript and summary are ready.": "Надсилайте назву й час зустрічі, коли стенограма та підсумок будуть готові.",
+  "Include transcript text and speaker names": "Додавати текст стенограми та імена мовців",
+  "Use HTTPS, or HTTP on localhost.": "Використовуйте HTTPS або HTTP на localhost.",
+  "Enter a signing secret of at least 16 characters.": "Введіть секрет підпису завдовжки щонайменше 16 символів.",
+  "Delivery failed. Yogurt will retry.": "Не вдалося доставити. Yogurt спробує ще раз."
 }

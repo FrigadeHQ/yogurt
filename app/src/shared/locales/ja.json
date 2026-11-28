@@ -779,5 +779,13 @@
   "Saving {done} of {total}…": "{total} 件中 {done} 件を保存中…",
   "Earlier meetings saved.": "これまでのミーティングを保存しました。",
   "Choose a folder for your meetings": "ミーティングを保存するフォルダを選んでください",
-  "Choose": "選択"
+  "Choose": "選択",
+  "Meeting webhook": "会議用 Webhook",
+  "Webhook URL": "Webhook の URL",
+  "Signing secret": "署名用シークレット",
+  "Send the meeting title and time when the transcript and summary are ready.": "文字起こしと要約が完了したら、会議のタイトルと時刻を送信します。",
+  "Include transcript text and speaker names": "文字起こしの本文と発言者名を含める",
+  "Use HTTPS, or HTTP on localhost.": "HTTPS を使用してください。localhost では HTTP も使用できます。",
+  "Enter a signing secret of at least 16 characters.": "16 文字以上の署名用シークレットを入力してください。",
+  "Delivery failed. Yogurt will retry.": "配信に失敗しました。Yogurt が再試行します。"
 }

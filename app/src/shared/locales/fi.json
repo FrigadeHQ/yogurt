@@ -827,5 +827,13 @@
   "Saving {done} of {total}…": "Tallennetaan {done}/{total}…",
   "Earlier meetings saved.": "Aiemmat kokoukset tallennettu.",
   "Choose a folder for your meetings": "Valitse kansio kokouksillesi",
-  "Choose": "Valitse"
+  "Choose": "Valitse",
+  "Meeting webhook": "Kokousten webhook",
+  "Webhook URL": "Webhookin URL-osoite",
+  "Signing secret": "Salainen allekirjoitusavain",
+  "Send the meeting title and time when the transcript and summary are ready.": "Lähetä kokouksen otsikko ja aika, kun litterointi ja yhteenveto ovat valmiit.",
+  "Include transcript text and speaker names": "Sisällytä litteroinnin teksti ja puhujien nimet",
+  "Use HTTPS, or HTTP on localhost.": "Käytä HTTPS:ää tai localhostissa HTTP:tä.",
+  "Enter a signing secret of at least 16 characters.": "Anna vähintään 16 merkin allekirjoitusavain.",
+  "Delivery failed. Yogurt will retry.": "Toimitus epäonnistui. Yogurt yrittää uudelleen."
 }

@@ -838,5 +838,13 @@
   "Saving {done} of {total}…": "Se salvează {done} din {total}…",
   "Earlier meetings saved.": "Întâlnirile anterioare au fost salvate.",
   "Choose a folder for your meetings": "Alegeți un dosar pentru întâlnirile dvs.",
-  "Choose": "Alegeți"
+  "Choose": "Alegeți",
+  "Meeting webhook": "Webhook pentru întâlniri",
+  "Webhook URL": "Adresa URL a webhookului",
+  "Signing secret": "Secret de semnare",
+  "Send the meeting title and time when the transcript and summary are ready.": "Trimite titlul și ora întâlnirii când transcrierea și rezumatul sunt gata.",
+  "Include transcript text and speaker names": "Include textul transcrierii și numele vorbitorilor",
+  "Use HTTPS, or HTTP on localhost.": "Folosește HTTPS sau HTTP pe localhost.",
+  "Enter a signing secret of at least 16 characters.": "Introdu un secret de semnare de cel puțin 16 caractere.",
+  "Delivery failed. Yogurt will retry.": "Livrarea a eșuat. Yogurt va încerca din nou."
 }

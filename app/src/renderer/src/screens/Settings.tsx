@@ -16,6 +16,7 @@ import { useScrollMemory } from '../useScrollMemory'
 import { appShortcuts } from '../components/Shortcuts'
 import { CalendarSettings } from '../components/CalendarSettings'
 import { PhoneSettings } from '../components/PhoneSettings'
+import { MeetingWebhookSettings } from '../components/MeetingWebhookSettings'
 import { supportedKinds, settingsPage } from '../../../shared/platform'
 import { Swap, SwapText } from '../components/Swap'
 import { earlierStep, type Earlier } from '../autoExportProgress'
@@ -270,6 +271,8 @@ export function Settings({ revision = 0, focus }: { revision?: number; focus?: s
           <Backup onImported={() => { void window.yogurt.settings.get().then(setPrefs) }} />
 
           <AiApps />
+
+          <MeetingWebhookSettings />
 
           <PhoneSettings />
 

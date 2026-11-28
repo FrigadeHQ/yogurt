@@ -821,5 +821,13 @@
   "Saving {done} of {total}…": "{done} van {total} bewaren…",
   "Earlier meetings saved.": "Eerdere meetings bewaard.",
   "Choose a folder for your meetings": "Kies een map voor je meetings",
-  "Choose": "Kiezen"
+  "Choose": "Kiezen",
+  "Meeting webhook": "Webhook voor vergaderingen",
+  "Webhook URL": "Webhook-URL",
+  "Signing secret": "Geheime ondertekeningssleutel",
+  "Send the meeting title and time when the transcript and summary are ready.": "Verstuur de titel en het tijdstip van de vergadering zodra het transcript en de samenvatting klaar zijn.",
+  "Include transcript text and speaker names": "Neem de transcripttekst en namen van sprekers op",
+  "Use HTTPS, or HTTP on localhost.": "Gebruik HTTPS, of HTTP op localhost.",
+  "Enter a signing secret of at least 16 characters.": "Voer een ondertekeningssleutel van minstens 16 tekens in.",
+  "Delivery failed. Yogurt will retry.": "De bezorging is mislukt. Yogurt probeert het opnieuw."
 }

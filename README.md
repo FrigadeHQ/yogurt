@@ -15,7 +15,7 @@ Yogurt records your microphone and call audio, then transcribes and summarizes o
 
 ## Why
 
-Our conversations should be our own business. Good notes shouldn't need third-party servers or an account. That's why we built Yogurt to record, transcribe and summarize on your computer. It goes online only to download models and check for updates.
+Our conversations should be our own business. Good notes shouldn't need third-party servers or an account. That's why we built Yogurt to record, transcribe and summarize on your computer.
 
 ## Download
 
@@ -52,7 +52,7 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 2. **Transcribe.** Yogurt uses whisper.cpp and, on supported Macs, Apple SpeechAnalyzer.
 3. **Summarize and ask.** A local open-weight model runs through llama.cpp.
 
-Meeting data stays local; Yogurt goes online for model downloads and update checks.
+Meeting data stays local by default. Yogurt downloads models, checks for updates, and connects to destinations you configure.
 
 <details><summary>Where your meetings, recordings, settings and models are stored</summary>
 
@@ -108,7 +108,7 @@ Meeting data stays local; Yogurt goes online for model downloads and update chec
 
 <br>
 
-> No. Your recordings, transcripts and notes stay on your computer, and Yogurt has no server that receives them, so nobody at Yogurt can read them. The AI models run on your computer and don't learn from your meetings. Yogurt only goes online to download its models, check for updates and, if you add one, read your calendar link.
+> No. Your recordings, transcripts and notes stay on your computer by default, and Yogurt has no server that receives them. The AI models run on your computer and don't learn from your meetings. If you configure a [meeting webhook](docs/README.md#meeting-webhook), Yogurt sends the selected information directly to your chosen receiver.
 
 </details>
 
@@ -116,7 +116,7 @@ Meeting data stays local; Yogurt goes online for model downloads and update chec
 
 <br>
 
-> Yogurt keeps everything on your computer: audio, transcripts and notes are never uploaded, and transcription and summaries run offline. That makes it a good fit for client calls, therapy sessions, legal work and board meetings where audio can't go to a cloud service. You can also turn off saving audio in **Settings**, and Yogurt is open source, so anyone can check what it does. Follow your own rules on getting consent to record.
+> Yogurt keeps audio, transcripts and notes on your computer by default, and transcription and summaries run offline. That makes it a good fit for client calls, therapy sessions, legal work and board meetings where audio can't go to a cloud service. You can also turn off saving audio in **Settings**, and Yogurt is open source, so anyone can check what it does. Follow your own rules on getting consent to record.
 
 </details>
 

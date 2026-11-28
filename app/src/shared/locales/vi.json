@@ -779,5 +779,13 @@
   "Saving {done} of {total}…": "Đang lưu {done}/{total}…",
   "Earlier meetings saved.": "Đã lưu các cuộc họp trước đây.",
   "Choose a folder for your meetings": "Chọn thư mục cho các cuộc họp của bạn",
-  "Choose": "Chọn"
+  "Choose": "Chọn",
+  "Meeting webhook": "Webhook cuộc họp",
+  "Webhook URL": "URL webhook",
+  "Signing secret": "Khóa bí mật ký",
+  "Send the meeting title and time when the transcript and summary are ready.": "Gửi tiêu đề và thời gian cuộc họp khi bản chép lời và bản tóm tắt đã sẵn sàng.",
+  "Include transcript text and speaker names": "Bao gồm nội dung bản chép lời và tên người nói",
+  "Use HTTPS, or HTTP on localhost.": "Dùng HTTPS hoặc HTTP trên localhost.",
+  "Enter a signing secret of at least 16 characters.": "Nhập khóa bí mật ký có ít nhất 16 ký tự.",
+  "Delivery failed. Yogurt will retry.": "Gửi không thành công. Yogurt sẽ thử lại."
 }

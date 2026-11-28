@@ -333,6 +333,14 @@ describe('hookNotes', () => {
     s.notes.recover()
     await until(() => expect(s.store.notes(s.m.id).enhanced).not.toBeNull())
   })
+  it('catches up an interrupted resumed meeting that still has its earlier generated summary', async () => {
+    const s = setup()
+    s.store.setNotes(s.m.id, { enhanced: '## Earlier summary' })
+    s.store.setWrittenWith(s.m.id, attendeeMembership([]))
+    s.notes.recover()
+    await until(() => expect(s.store.meeting(s.m.id)?.state).toBe('done'))
+    expect(s.store.notes(s.m.id).enhanced).toContain('We ship Tuesday')
+  })
   it('notes edited while the rewrite was being written keep the edit', async () => {
     // eslint-disable-next-line prefer-const
     let s: ReturnType<typeof setup>

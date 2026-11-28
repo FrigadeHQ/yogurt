@@ -779,5 +779,13 @@
   "Saving {done} of {total}…": "{total}개 중 {done}개 저장 중…",
   "Earlier meetings saved.": "이전 회의를 저장했어요.",
   "Choose a folder for your meetings": "회의를 저장할 폴더를 고르세요",
-  "Choose": "선택"
+  "Choose": "선택",
+  "Meeting webhook": "회의 웹훅",
+  "Webhook URL": "웹훅 URL",
+  "Signing secret": "서명 비밀 키",
+  "Send the meeting title and time when the transcript and summary are ready.": "대화록과 요약이 준비되면 회의 제목과 시간을 전송합니다.",
+  "Include transcript text and speaker names": "대화록 텍스트와 발화자 이름 포함",
+  "Use HTTPS, or HTTP on localhost.": "HTTPS를 사용하세요. localhost에서는 HTTP를 사용할 수 있습니다.",
+  "Enter a signing secret of at least 16 characters.": "16자 이상의 서명 비밀 키를 입력하세요.",
+  "Delivery failed. Yogurt will retry.": "전송에 실패했습니다. Yogurt가 다시 시도합니다."
 }

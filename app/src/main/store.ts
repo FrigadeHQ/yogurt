@@ -659,10 +659,12 @@ export class Store {
       AND (transcription_state IS NULL OR transcription_state NOT IN ('stopped','error','preparing')) AND (transcription_state IS NOT NULL OR source='audio-file' OR NOT EXISTS (SELECT 1 FROM segments s WHERE s.meeting_id=m.id)) ORDER BY started_at`).all() as Row[]).map(r => this.readMeeting(r))
   }
 
-  /** Stopped meetings with no enhanced notes: a quit or crash came before they were written */
+  /** Stopped meetings whose summary was interrupted, including recordings resumed with an earlier generated summary. */
   unenhancedMeetings(): Meeting[] {
     return (this.db.prepare(`SELECT * FROM meetings m WHERE state = 'stopped' AND trashed_at IS NULL
-      AND NOT EXISTS (SELECT 1 FROM notes n WHERE n.meeting_id = m.id AND n.enhanced IS NOT NULL) ORDER BY started_at`).all() as Row[]).map(r => this.readMeeting(r))
+      AND (NOT EXISTS (SELECT 1 FROM notes n WHERE n.meeting_id = m.id AND n.enhanced IS NOT NULL)
+        OR (m.source IS NULL AND EXISTS (SELECT 1 FROM notes n WHERE n.meeting_id = m.id AND n.written_with IS NOT NULL)))
+      ORDER BY started_at`).all() as Row[]).map(r => this.readMeeting(r))
   }
 
   /** Past meetings for the home screen, newest first, a page at a time: before is the last card of the page before */
