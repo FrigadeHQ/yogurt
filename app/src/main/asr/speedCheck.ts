@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { AFTER_MEETING_RTF } from '@yogurt/picker'
 import type { SpeedDeps, SpeedResult } from '../setup'
 import { createWhisperServer, type WhisperServer } from './server'
-import { createTranscriber } from './transcribe'
+import { createParakeetReader, createTranscriber } from './transcribe'
 
 /**
  * Windows and Linux: how fast whisper reads speech on this computer, timed once at setup on a bundled clip with the app's
@@ -74,6 +74,34 @@ export async function measureSpeed(model: string, o: MeasureOpts): Promise<{ rtf
 }
 
 /**
+ * Parakeet's realtime factor, by the rules the whisper models are timed with: the same clip, the app's own launcher and
+ * request, the same threads, the first 3 s read once beforehand, stopped at AFTER_MEETING_RTF times the clip (null).
+ * Always on the processor, which is where Windows and Linux run it. A reading without the clip's words is null too:
+ * a Parakeet that doesn't work here is never picked.
+ */
+export async function measureParakeet(model: string, o: { binary: string; clip: string; server?: (model: string) => WhisperServer }): Promise<number | null> {
+  const srv = o.server?.(model) ?? createWhisperServer({ binary: o.binary, model, engine: 'parakeet', cpuOnly: true, startTimeoutMs: 180_000, backoffMs: [0] })
+  const samples = readWav(readFileSync(o.clip))
+  const clipMs = samples.length / 16
+  try {
+    await srv.url()
+    await createParakeetReader({ url: () => srv.url(), timeoutMs: 120_000 })({ track: 'them', startMs: 0, samples: samples.subarray(0, 3 * 16000) })
+    const read = createParakeetReader({ url: () => srv.url(), timeoutMs: Math.round(clipMs * AFTER_MEETING_RTF) })
+    const t0 = performance.now()
+    let heard = ''
+    try { heard = (await read({ track: 'them', startMs: 0, samples })).text } catch (e) {
+      if (e instanceof Error && e.name === 'TimeoutError') return null
+      throw e
+    }
+    const rtf = Math.round(((performance.now() - t0) / clipMs) * 1000) / 1000
+    if (heard.trim().split(/\s+/).filter(Boolean).length < 2) { console.warn('speed check: Parakeet heard no words in the clip'); return null }
+    return rtf
+  } finally {
+    await srv.stop()
+  }
+}
+
+/**
  * Does whisper at this address hear the clip's words? Some graphics cards (#92 an Adreno, #76 a Radeon RX 9070 XT) load
  * whisper and answer every request with nothing, without an error: two words or more is hearing it.
  */
@@ -105,6 +133,9 @@ export function speedStore(file: string): Pick<SpeedDeps, 'load' | 'save'> & { f
  * Fake mode: YOGURT_FAKE_RTF gives every model that time ("2"), or some of them ("whisper-small-q5_1=0.9,whisper-tiny-q5_1=0.2",
  * the rest 0.1); "slow" never finishes in time.
  */
+/** Fake mode: Parakeet's time the same way ("parakeet-tdt-0.6b-v3-q8_0=0.8" for it alone) */
+export const fakeParakeetMeasure = (env = process.env.YOGURT_FAKE_RTF ?? '') => async (path: string): Promise<number | null> => (await fakeMeasure(env)(path)).rtf
+
 export function fakeMeasure(env = process.env.YOGURT_FAKE_RTF ?? ''): SpeedDeps['measure'] {
   return async (path) => {
     const parse = (v: string) => (v === 'slow' ? null : Number(v))

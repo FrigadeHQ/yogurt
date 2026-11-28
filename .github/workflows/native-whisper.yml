@@ -18,6 +18,7 @@ on:
       - app/src/main/asr/speedCheck.ts
       - app/src/main/asr/transcribe.ts
       - app/scripts/speed-check-smoke.mjs
+      - app/src/main/asr/parakeet.ts
       - app/resources/speed/**
       - packages/picker/src/asr.ts
       - app/src/shared/platform.ts
@@ -183,6 +184,16 @@ jobs:
             --expect country,ask --silence --runs 3 --label parakeet-v3-q8_0
           node app/scripts/whisper-smoke.mjs --engine parakeet --cpu --bin "$exe" --model "$RUNNER_TEMP/models/ggml-parakeet-tdt-0.6b-v3-q8_0.bin" \
             --wav app/native/.whisper-build/samples/jfk.wav --expect country,ask --silence --runs 1 --unicode-dir --label parakeet-unicode
+
+      # setup's speed check with Parakeet first, as on a new install: timed on the bundled clip by the whisper models' rules
+      - name: Setup speed check times Parakeet
+        run: |
+          exe=app/resources/bin/whisper-server; pk=app/resources/bin/parakeet-server
+          [ "$RUNNER_OS" = Windows ] && exe=$exe.exe && pk=$pk.exe
+          node app/scripts/speed-check-smoke.mjs --bin "$exe" --vad app/resources/vad/ggml-silero-v6.2.0.bin \
+            --parakeet-bin "$pk" --parakeet "$RUNNER_TEMP/models/ggml-parakeet-tdt-0.6b-v3-q8_0.bin" \
+            --model "$RUNNER_TEMP/models/ggml-small-q5_1.bin,$RUNNER_TEMP/models/ggml-base-q5_1.bin" --store "$RUNNER_TEMP/speech-speed-parakeet.json"
+          grep -q '"parakeet"' "$RUNNER_TEMP/speech-speed-parakeet.json"
 
       - name: Realtime factor, Whisper base, small and large-v3-turbo on the CPU
         run: |
