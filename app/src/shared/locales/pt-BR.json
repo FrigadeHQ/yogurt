@@ -841,7 +841,7 @@
   "Meeting webhook": "Webhook de reuniões",
   "Webhook URL": "URL do webhook",
   "Signing secret": "Segredo de assinatura",
-  "Send the meeting title and time when a transcript is ready.": "Envie o título e o horário da reunião quando a transcrição estiver pronta.",
+  "Send the meeting title and time when the transcript and summary are ready.": "Envie o título e o horário da reunião quando a transcrição e o resumo estiverem prontos.",
   "Include transcript text and speaker names": "Incluir o texto da transcrição e os nomes dos locutores",
   "Use HTTPS, or HTTP on localhost.": "Use HTTPS ou HTTP em localhost.",
   "Enter a signing secret of at least 16 characters.": "Insira um segredo de assinatura com pelo menos 16 caracteres.",

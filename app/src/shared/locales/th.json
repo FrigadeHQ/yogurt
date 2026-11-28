@@ -783,7 +783,7 @@
   "Meeting webhook": "เว็บฮุกการประชุม",
   "Webhook URL": "URL ของเว็บฮุก",
   "Signing secret": "คีย์ลับสำหรับลงลายเซ็น",
-  "Send the meeting title and time when a transcript is ready.": "ส่งชื่อและเวลาการประชุมเมื่อข้อความถอดเสียงพร้อม",
+  "Send the meeting title and time when the transcript and summary are ready.": "ส่งชื่อและเวลาการประชุมเมื่อข้อความถอดเสียงและสรุปพร้อม",
   "Include transcript text and speaker names": "รวมข้อความถอดเสียงและชื่อผู้พูด",
   "Use HTTPS, or HTTP on localhost.": "ใช้ HTTPS หรือ HTTP สำหรับ localhost",
   "Enter a signing secret of at least 16 characters.": "ป้อนคีย์ลับสำหรับลงลายเซ็นอย่างน้อย 16 อักขระ",

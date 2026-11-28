@@ -783,7 +783,7 @@
   "Meeting webhook": "会议 Webhook",
   "Webhook URL": "Webhook 地址",
   "Signing secret": "签名密钥",
-  "Send the meeting title and time when a transcript is ready.": "转录就绪时发送会议标题和时间。",
+  "Send the meeting title and time when the transcript and summary are ready.": "转录和摘要就绪时发送会议标题和时间。",
   "Include transcript text and speaker names": "包含转录文本和发言者姓名",
   "Use HTTPS, or HTTP on localhost.": "请使用 HTTPS，localhost 上可使用 HTTP。",
   "Enter a signing secret of at least 16 characters.": "请输入至少 16 个字符的签名密钥。",

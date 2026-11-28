@@ -783,7 +783,7 @@
   "Meeting webhook": "회의 웹훅",
   "Webhook URL": "웹훅 URL",
   "Signing secret": "서명 비밀 키",
-  "Send the meeting title and time when a transcript is ready.": "대화록이 준비되면 회의 제목과 시간을 전송합니다.",
+  "Send the meeting title and time when the transcript and summary are ready.": "대화록과 요약이 준비되면 회의 제목과 시간을 전송합니다.",
   "Include transcript text and speaker names": "대화록 텍스트와 발화자 이름 포함",
   "Use HTTPS, or HTTP on localhost.": "HTTPS를 사용하세요. localhost에서는 HTTP를 사용할 수 있습니다.",
   "Enter a signing secret of at least 16 characters.": "16자 이상의 서명 비밀 키를 입력하세요.",

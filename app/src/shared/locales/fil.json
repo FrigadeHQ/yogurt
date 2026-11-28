@@ -825,7 +825,7 @@
   "Meeting webhook": "Webhook ng meeting",
   "Webhook URL": "URL ng webhook",
   "Signing secret": "Lihim na susi sa pagpirma",
-  "Send the meeting title and time when a transcript is ready.": "Ipadala ang pamagat at oras ng meeting kapag handa na ang transcript.",
+  "Send the meeting title and time when the transcript and summary are ready.": "Ipadala ang pamagat at oras ng meeting kapag handa na ang transcript at buod.",
   "Include transcript text and speaker names": "Isama ang teksto ng transcript at mga pangalan ng nagsalita",
   "Use HTTPS, or HTTP on localhost.": "Gumamit ng HTTPS, o HTTP sa localhost.",
   "Enter a signing secret of at least 16 characters.": "Maglagay ng lihim na susi sa pagpirma na may hindi bababa sa 16 na character.",

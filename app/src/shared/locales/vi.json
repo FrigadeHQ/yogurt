@@ -783,7 +783,7 @@
   "Meeting webhook": "Webhook cuộc họp",
   "Webhook URL": "URL webhook",
   "Signing secret": "Khóa bí mật ký",
-  "Send the meeting title and time when a transcript is ready.": "Gửi tiêu đề và thời gian cuộc họp khi bản chép lời sẵn sàng.",
+  "Send the meeting title and time when the transcript and summary are ready.": "Gửi tiêu đề và thời gian cuộc họp khi bản chép lời và bản tóm tắt đã sẵn sàng.",
   "Include transcript text and speaker names": "Bao gồm nội dung bản chép lời và tên người nói",
   "Use HTTPS, or HTTP on localhost.": "Dùng HTTPS hoặc HTTP trên localhost.",
   "Enter a signing secret of at least 16 characters.": "Nhập khóa bí mật ký có ít nhất 16 ký tự.",

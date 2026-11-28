@@ -17,18 +17,19 @@ beforeEach(() => {
 })
 afterEach(() => store.close())
 
-function record(overrides: Partial<Meeting> = {}, withLines = true) {
+function record(overrides: Partial<Meeting> = {}, withLines = true, withSummary = true) {
   const { transcriptionAgain, transcriptionState, ...fields } = overrides
   const meeting = store.createMeeting({
     title: 'Sample planning meeting',
     startedAt: enabledAt + 1, endedAt: enabledAt + 60_000, eventId: null,
-    app: 'Meet', attendees: [{ name: 'Ana', email: 'ana@example.test' }], state: 'stopped', ...fields,
+    app: 'Meet', attendees: [{ name: 'Ana', email: 'ana@example.test' }], state: 'done', ...fields,
   })
   store.updateMeeting(meeting.id, { transcriptionAgain, transcriptionState })
   if (withLines) store.addSegments([
     { meetingId: meeting.id, startMs: 0, endMs: 1_000, track: 'me', speaker: 'me', text: 'I will send the draft.' },
     { meetingId: meeting.id, startMs: 1_000, endMs: 2_000, track: 'them', speaker: 'Ana', text: 'Friday works.' },
   ])
+  if (withSummary) store.setNotes(meeting.id, { enhanced: 'Fictional meeting summary.' })
   return meeting
 }
 
@@ -73,6 +74,31 @@ describe('meeting webhook', () => {
     expect(send).not.toHaveBeenCalled()
   })
 
+  it('waits for a saved summary and for a resumed meeting to finish again', async () => {
+    const meeting = record({ state: 'stopped' }, true, false)
+    const send = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }))
+    const webhook = receiver(send)
+    await webhook.tick()
+    expect(send).not.toHaveBeenCalled()
+
+    store.updateMeeting(meeting.id, { state: 'done' })
+    await webhook.tick()
+    expect(send).not.toHaveBeenCalled()
+    store.setNotes(meeting.id, { enhanced: 'Summary saved after retry.' })
+    await webhook.tick()
+    expect(send).toHaveBeenCalledTimes(1)
+
+    store.updateMeeting(meeting.id, { state: 'stopped', endedAt: now })
+    store.addSegments([{ meetingId: meeting.id, startMs: 2_000, endMs: 3_000, track: 'me', speaker: 'me', text: 'Another decision.' }])
+    await receiver(send).tick()
+    expect(send).toHaveBeenCalledTimes(1)
+    store.setNotes(meeting.id, { enhanced: 'Summary of both recordings.' })
+    store.updateMeeting(meeting.id, { state: 'done' })
+    await receiver(send).tick()
+    expect(send).toHaveBeenCalledTimes(2)
+    expect(JSON.parse(String(send.mock.calls[1]?.[1]?.body))).toMatchObject({ revision_sequence: 2 })
+  })
+
   it('signs a metadata-only event and remembers a successful delivery', async () => {
     const meeting = record()
     const send = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }))
@@ -90,6 +116,7 @@ describe('meeting webhook', () => {
     expect(event).not.toHaveProperty('segments')
     expect(body).not.toContain('Friday works.')
     expect(body).not.toContain('ana@example.test')
+    expect(body).not.toContain('Fictional meeting summary.')
     expect(headers.get('X-Yogurt-Delivery')).toBe(event.id)
     const signed = [event.id, headers.get('X-Yogurt-Timestamp'), body].join('.')
     expect(headers.get('X-Yogurt-Signature')).toBe('sha256=' + createHmac('sha256', signingSecret).update(signed).digest('hex'))
@@ -138,12 +165,13 @@ describe('meeting webhook', () => {
     expect(restarted.retrying()).toBe(false)
   })
 
-  it('sends a new revision for transcript changes and skips title-only changes', async () => {
+  it('sends a new revision for transcript changes and skips title and summary changes', async () => {
     const meeting = record()
     const send = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }))
     const webhook = receiver(send)
     await webhook.tick()
     store.updateMeeting(meeting.id, { title: 'New title' })
+    store.setNotes(meeting.id, { enhanced: 'Updated summary.' })
     await webhook.tick()
     expect(send).toHaveBeenCalledTimes(1)
     store.addSegments([{ meetingId: meeting.id, startMs: 2_000, endMs: 3_000, track: 'them', speaker: 'Ana', text: 'One final point.' }])

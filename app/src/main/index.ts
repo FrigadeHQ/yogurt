@@ -953,7 +953,8 @@ app.whenReady().then(() => {
     ready: async id => {
       if (transcriptOpen(id) || stopSavePending(id) || resumingId === id) return false
       await callNames.finished(id)
-      return !transcriptOpen(id) && !stopSavePending(id) && resumingId !== id
+      return !transcriptOpen(id) && !stopSavePending(id) && resumingId !== id &&
+        !['waiting', 'writing'].includes(notes.view(id).status)
     } })
   // AI apps change things only through the functions behind the app's own buttons
   const noteSaved = (id: string, r: ReturnType<typeof notes.replace>) => { if (r === 'saved') win?.webContents.send('meetings:changed'); return r }

@@ -881,7 +881,7 @@
   "Meeting webhook": "ويب هوك الاجتماعات",
   "Webhook URL": "عنوان URL للويب هوك",
   "Signing secret": "سر التوقيع",
-  "Send the meeting title and time when a transcript is ready.": "أرسل عنوان الاجتماع ووقته عندما يصبح النص المفرغ جاهزًا.",
+  "Send the meeting title and time when the transcript and summary are ready.": "أرسل عنوان الاجتماع ووقته عندما يصبح النص المفرغ والملخص جاهزين.",
   "Include transcript text and speaker names": "تضمين النص المفرغ وأسماء المتحدثين",
   "Use HTTPS, or HTTP on localhost.": "استخدم HTTPS، أو HTTP على localhost.",
   "Enter a signing secret of at least 16 characters.": "أدخل سر توقيع يتكون من 16 حرفًا على الأقل.",

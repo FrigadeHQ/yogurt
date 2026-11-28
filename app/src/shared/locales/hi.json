@@ -813,7 +813,7 @@
   "Meeting webhook": "मीटिंग वेबहुक",
   "Webhook URL": "वेबहुक का URL",
   "Signing secret": "हस्ताक्षर की गुप्त कुंजी",
-  "Send the meeting title and time when a transcript is ready.": "प्रतिलिपि तैयार होने पर मीटिंग का शीर्षक और समय भेजें।",
+  "Send the meeting title and time when the transcript and summary are ready.": "प्रतिलिपि और सारांश तैयार होने पर मीटिंग का शीर्षक और समय भेजें।",
   "Include transcript text and speaker names": "प्रतिलिपि का टेक्स्ट और वक्ताओं के नाम शामिल करें",
   "Use HTTPS, or HTTP on localhost.": "HTTPS या localhost पर HTTP का इस्तेमाल करें।",
   "Enter a signing secret of at least 16 characters.": "कम से कम 16 वर्णों की हस्ताक्षर कुंजी डालें।",

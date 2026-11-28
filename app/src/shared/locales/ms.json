@@ -783,7 +783,7 @@
   "Meeting webhook": "Webhook mesyuarat",
   "Webhook URL": "URL webhook",
   "Signing secret": "Rahsia penandatanganan",
-  "Send the meeting title and time when a transcript is ready.": "Hantar tajuk dan masa mesyuarat apabila transkrip siap.",
+  "Send the meeting title and time when the transcript and summary are ready.": "Hantar tajuk dan masa mesyuarat apabila transkrip dan ringkasan siap.",
   "Include transcript text and speaker names": "Sertakan teks transkrip dan nama penutur",
   "Use HTTPS, or HTTP on localhost.": "Gunakan HTTPS atau HTTP pada localhost.",
   "Enter a signing secret of at least 16 characters.": "Masukkan rahsia penandatanganan sekurang-kurangnya 16 aksara.",

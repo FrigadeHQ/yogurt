@@ -853,7 +853,7 @@
   "Meeting webhook": "Вебхук для встреч",
   "Webhook URL": "URL вебхука",
   "Signing secret": "Секрет подписи",
-  "Send the meeting title and time when a transcript is ready.": "Отправлять название и время встречи, когда расшифровка готова.",
+  "Send the meeting title and time when the transcript and summary are ready.": "Отправлять название и время встречи, когда расшифровка и резюме готовы.",
   "Include transcript text and speaker names": "Включать текст расшифровки и имена выступающих",
   "Use HTTPS, or HTTP on localhost.": "Используйте HTTPS или HTTP для localhost.",
   "Enter a signing secret of at least 16 characters.": "Введите секрет подписи длиной не менее 16 символов.",

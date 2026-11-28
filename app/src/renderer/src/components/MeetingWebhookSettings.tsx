@@ -56,7 +56,7 @@ export function MeetingWebhookSettings() {
         <div className="settings-row">
           <div className="settings-row-copy">
             <p className="settings-label">{saved?.url ? t('On') : t('Off')}</p>
-            <p className="settings-description">{t('Send the meeting title and time when a transcript is ready.')}</p>
+            <p className="settings-description">{t('Send the meeting title and time when the transcript and summary are ready.')}</p>
           </div>
           {!editing && <button type="button" className="workspace-button settings-action" disabled={!saved || busy} onClick={edit}>
             {saved?.url ? t('Edit') : t('Connect')}

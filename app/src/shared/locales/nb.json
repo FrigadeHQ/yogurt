@@ -825,7 +825,7 @@
   "Meeting webhook": "Webhook for møter",
   "Webhook URL": "Webhook-URL",
   "Signing secret": "Signeringsnøkkel",
-  "Send the meeting title and time when a transcript is ready.": "Send møtets tittel og tidspunkt når transkripsjonen er klar.",
+  "Send the meeting title and time when the transcript and summary are ready.": "Send møtets tittel og tidspunkt når transkripsjonen og sammendraget er klare.",
   "Include transcript text and speaker names": "Ta med transkripsjonsteksten og navnene på dem som snakket",
   "Use HTTPS, or HTTP on localhost.": "Bruk HTTPS, eller HTTP på localhost.",
   "Enter a signing secret of at least 16 characters.": "Skriv inn en signeringsnøkkel på minst 16 tegn.",

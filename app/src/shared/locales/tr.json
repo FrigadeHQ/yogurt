@@ -813,7 +813,7 @@
   "Meeting webhook": "Toplantı webhook’u",
   "Webhook URL": "Webhook URL’si",
   "Signing secret": "İmza gizli anahtarı",
-  "Send the meeting title and time when a transcript is ready.": "Döküm hazır olduğunda toplantının başlığını ve saatini gönder.",
+  "Send the meeting title and time when the transcript and summary are ready.": "Döküm ve özet hazır olduğunda toplantının başlığını ve saatini gönder.",
   "Include transcript text and speaker names": "Döküm metnini ve konuşmacı adlarını ekle",
   "Use HTTPS, or HTTP on localhost.": "HTTPS veya localhost üzerinde HTTP kullanın.",
   "Enter a signing secret of at least 16 characters.": "En az 16 karakterlik bir imza gizli anahtarı girin.",

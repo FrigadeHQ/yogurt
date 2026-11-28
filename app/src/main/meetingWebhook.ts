@@ -40,7 +40,7 @@ function snapshot(meeting: Meeting, lines: Segment[]) {
     is_me: line.track === 'me',
     text: line.text,
   }))
-  // The notes model can rename a meeting after its transcript has already been sent.
+  // Notes and title changes alone do not create a new transcript revision.
   const revision = digest(JSON.stringify([meeting.startedAt, meeting.endedAt, meeting.language, segments]))
   return { revision, segments }
 }
@@ -59,7 +59,7 @@ function delivery(meeting: Meeting, { revision, segments }: ReturnType<typeof sn
 }
 
 export function createMeetingWebhook(d: {
-  store: Pick<Store, 'db' | 'meeting' | 'segments'>
+  store: Pick<Store, 'db' | 'meeting' | 'segments' | 'notes'>
   config(): MeetingWebhookConfig | undefined
   openSecret(secret: string): string
   ready(id: string): boolean | Promise<boolean>
@@ -80,11 +80,12 @@ export function createMeetingWebhook(d: {
     SELECT m.id AS meeting_id, MAX(c.seq) AS seq, d.config_id, d.revision, d.retry_at,
       COALESCE(d.revision_sequence, 0) AS revision_sequence, COALESCE(d.attempts, 0) AS attempts
     FROM meetings m
-    JOIN companion_changes c ON c.entity_id = m.id AND c.entity IN ('meeting', 'segments')
+    JOIN companion_changes c ON c.entity_id = m.id AND c.entity IN ('meeting', 'segments', 'notes')
     LEFT JOIN meeting_webhook_deliveries d ON d.meeting_id = m.id
-    WHERE m.ended_at >= :enabledAt AND m.trashed_at IS NULL AND m.state IN ('stopped', 'done')
+    WHERE m.ended_at >= :enabledAt AND m.trashed_at IS NULL AND m.state = 'done'
       AND m.transcription_pending = 0 AND m.transcription_again = 0
       AND (m.transcription_state IS NULL OR m.transcription_state = 'done')
+      AND EXISTS (SELECT 1 FROM notes n WHERE n.meeting_id = m.id AND n.enhanced IS NOT NULL)
       AND EXISTS (SELECT 1 FROM segments s WHERE s.meeting_id = m.id AND s.hidden = 0)
     GROUP BY m.id
     HAVING d.config_id IS NULL OR d.config_id != :configId OR
@@ -125,7 +126,7 @@ export function createMeetingWebhook(d: {
         if (!stillCurrent(config, controller.signal)) return
         const meeting = d.store.meeting(row.meeting_id)
         if (!meeting || meeting.trashedAt != null || meeting.endedAt == null ||
-            meeting.state === 'recording' || meeting.state === 'prepared' ||
+            meeting.state !== 'done' || d.store.notes(meeting.id).enhanced == null ||
             meeting.transcriptionPending || meeting.transcriptionAgain ||
             (meeting.transcriptionState && meeting.transcriptionState !== 'done')) continue
         const lines = d.store.segments(meeting.id)

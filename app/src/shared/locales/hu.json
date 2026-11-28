@@ -813,7 +813,7 @@
   "Meeting webhook": "Megbeszélési webhook",
   "Webhook URL": "Webhook URL-címe",
   "Signing secret": "Titkos aláírókulcs",
-  "Send the meeting title and time when a transcript is ready.": "A megbeszélés címének és időpontjának elküldése, amikor elkészül az átirat.",
+  "Send the meeting title and time when the transcript and summary are ready.": "A megbeszélés címének és időpontjának elküldése, amikor elkészül az átirat és az összefoglaló.",
   "Include transcript text and speaker names": "Az átirat szövegének és a beszélők nevének elküldése",
   "Use HTTPS, or HTTP on localhost.": "Használj HTTPS-t, vagy localhoston HTTP-t.",
   "Enter a signing secret of at least 16 characters.": "Adj meg legalább 16 karakteres aláírókulcsot.",

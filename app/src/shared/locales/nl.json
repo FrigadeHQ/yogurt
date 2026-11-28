@@ -825,7 +825,7 @@
   "Meeting webhook": "Webhook voor vergaderingen",
   "Webhook URL": "Webhook-URL",
   "Signing secret": "Geheime ondertekeningssleutel",
-  "Send the meeting title and time when a transcript is ready.": "Verstuur de titel en het tijdstip van de vergadering zodra het transcript klaar is.",
+  "Send the meeting title and time when the transcript and summary are ready.": "Verstuur de titel en het tijdstip van de vergadering zodra het transcript en de samenvatting klaar zijn.",
   "Include transcript text and speaker names": "Neem de transcripttekst en namen van sprekers op",
   "Use HTTPS, or HTTP on localhost.": "Gebruik HTTPS, of HTTP op localhost.",
   "Enter a signing secret of at least 16 characters.": "Voer een ondertekeningssleutel van minstens 16 tekens in.",
