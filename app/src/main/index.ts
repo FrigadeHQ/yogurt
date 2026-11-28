@@ -45,8 +45,9 @@ import { createMedia } from './media'
 import { createTray, linuxTrayHost } from './tray'
 import { trayWindowEnd } from './trayMenu'
 import { asrFor, SetupController } from './setup'
-import { fakeMeasure, measureSpeed, speedClipPath, speedStore } from './asr/speedCheck'
-import { vadModelPath, whisperServerPath } from './asr/server'
+import { fakeMeasure, fakeParakeetMeasure, measureParakeet, measureSpeed, speedClipPath, speedStore } from './asr/speedCheck'
+import { parakeetServerPath, vadModelPath, whisperServerPath } from './asr/server'
+import { asrKillSwitch, parakeetCovers } from './asr/parakeet'
 import { openStore, type Store } from './store'
 import { calendars, eventIds, matchesEvent, setCalendarSelection, setCalendarOwnEmail, calendarStatus, createHelperRunner, helperPath, killAllHelpers, refreshCalendarStatus, requestCalendarAccess, runHelper, setCalendarLinkSource, systemCalendarStatus, setCalendarSupported, setHelper, upcoming, type CalEvent } from './calendar'
 import { createCalendarLinks } from './calendarLink'
@@ -62,7 +63,7 @@ import { isId, text, rewriteNote } from './ipcArgs'
 import { hookMics } from './mics'
 import { activeCapture, audioHelperPath, hookCapture, joinParts, onCaptureStart, onRecordingEvent, prepareAppend, recordingFinished, recordingPaused, recordingSettled, rejoinInterrupted, setMicMuted, setRecordingPaused, settleRecording, tell, type WarnCode } from './capture'
 import { createWidget } from './widget'
-import { liveSilentMs, hookTranscription, transcribeRecorded, onWhisperGpuOff, meetingLanguage, settleTranscription, speechLocaleFor, spokenChanged, transcriptionBacklogMs, stopTranscriptionServer, releaseIdleSpeech, transcriptFinished, transcriptOpen, transcriptPartials } from './asr'
+import { liveSilentMs, hookTranscription, transcribing, transcribeRecorded, onWhisperGpuOff, meetingLanguage, settleTranscription, speechLocaleFor, spokenChanged, transcriptionBacklogMs, stopTranscriptionServer, releaseIdleSpeech, transcriptFinished, transcriptOpen, transcriptPartials } from './asr'
 import { hookCallNames, type Watch } from './callNames'
 import { helperWatch, killAllWatches } from './callNames/watch'
 import { macFullName } from './user'
@@ -234,7 +235,25 @@ function createSetup(): SetupController {
     ...(isFake() ? { sha256Override: 'FAKE' } : {}),
     // Windows and Linux: speech models timed on this computer (asr/speedCheck.ts); a Mac never is
     ...(platform === 'darwin' ? {} : { speed: { ...speedStore(speedFile()), measure: isFake() ? fakeMeasure() : (model: string, o?: { cpu?: boolean }) => measureSpeed(model, { binary: whisperServerPath(), vadModel: vadModelPath(), clip: speedClipPath() ?? '', cpu: o?.cpu }) } }),
+    // Parakeet for the languages it covers; Windows and Linux time it on the processor first, like the whisper models
+    parakeet: {
+      off: parakeetOff,
+      ...(platform === 'darwin' ? {} : { measure: isFake() ? fakeParakeetMeasure() : (model: string) => measureParakeet(model, { binary: parakeetServerPath(), clip: speedClipPath() ?? '' }) }),
+      wantsWhisper,
+      quiet: () => !transcribing(),
+    },
   })
+}
+/** why Parakeet is not used: the kill switch (YOGURT_ASR=whisper, or "asr": "whisper" in settings.json), or a build without parakeet-server */
+const parakeetOff = (): string | null => asrKillSwitch(process.env, loadSettings(join(userDataDir(), 'settings.json')))
+  ?? (isFake() || existsSync(parakeetServerPath()) ? null : 'parakeet-server is not in this build')
+/**
+ * The bigger whisper is wanted next to Parakeet: a meeting was in a language Parakeet doesn't cover, or Multi-language
+ * is picked on a computer whose own language is one (so its first such meeting is already read well).
+ */
+const wantsWhisper = (): boolean => {
+  const s = loadSettings(join(userDataDir(), 'settings.json'))
+  return s.asrWhisperWanted === true || (spokenSetting(s) === 'multi' && !parakeetCovers(localeOf(s, systemLocale())))
 }
 /** what the speed check found (Windows and Linux) */
 const speedFile = () => join(userDataDir(), 'speech-speed.json')
@@ -628,7 +647,7 @@ app.whenReady().then(() => {
       return true
     },
     slowStartMs: isFake() ? Number(process.env.YOGURT_FAKE_BOOT_MS ?? 0) : 0,
-    onSpoken: () => spokenChanged(),
+    onSpoken: () => { spokenChanged(); if (wantsWhisper()) setup.wantWhisper() },
   })
   // Music and Spotify pause while a meeting records, and play again after
   const media = createMedia({ helper: runHelper })
@@ -673,6 +692,14 @@ app.whenReady().then(() => {
   // meetings are read with a better one from the recording after they end (#107)
   const asrNow = () => { const i = setup.installed(); return i && asrFor(i, spokenSetting(loadSettings(settingsFile))) }
   hookTranscription({ store, modelPath: () => asrNow()?.path, smallerModels: () => setup.installed()?.smallerAsr ?? [],
+    // Parakeet for the languages it covers, once it is downloaded and checked (whisper reads everything until then, and with the kill switch)
+    parakeet: () => { const i = setup.installed(); return i?.parakeet && i.lid && !parakeetOff() ? { model: i.parakeet, lid: i.lid } : undefined },
+    parakeetOff,
+    // a language Parakeet doesn't cover: remembered, and the bigger whisper is fetched where there is only the small one
+    uncovered: (language) => {
+      if (!loadSettings(settingsFile).asrWhisperWanted) { console.info('ASR', `a meeting is in ${language}, which Parakeet does not cover: the bigger whisper is kept for it`); updateSettings(settingsFile, { asrWhisperWanted: true }) }
+      setup.wantWhisper()
+    },
     // the speed check's findings: whisper on the processor (faster there than on built-in graphics), or after the meeting
     cpuOnly: () => !!asrNow()?.cpu, afterMeeting: () => !!asrNow()?.afterMeeting, send: (seg) => {
     const order = seg.track === 'them' && seg.speaker ? store.speakerOrder(seg.meetingId, seg.speaker) : []
