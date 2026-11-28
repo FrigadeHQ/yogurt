@@ -66,6 +66,9 @@ for h in "$APP" "$APP"/Contents/Resources/bin/*; do
   info=$(codesign -dv "$h" 2>&1)
   echo "$info" | grep -q "runtime" || { echo "$h has no hardened runtime" >&2; exit 1; }
 done
+# both speech programs are in, and the signed parakeet-server starts (hardened runtime, no entitlements)
+for h in whisper-server parakeet-server; do [ -x "$APP/Contents/Resources/bin/$h" ] || { echo "$h is not in the app" >&2; exit 1; }; done
+"$APP/Contents/Resources/bin/parakeet-server" --help >/dev/null 2>&1 || { echo "the packaged parakeet-server doesn't start" >&2; exit 1; }
 codesign -d --entitlements - "$APP/Contents/Resources/bin/yogurt-audio" 2>/dev/null | grep -q device.audio-input || { echo "yogurt-audio can't use the microphone" >&2; exit 1; }
 if [ "${YOGURT_FUSES:-1}" != 0 ]; then
   pnpm exec electron-fuses read --app "$APP" | grep -q "RunAsNode is Disabled" || { echo "Electron's fuses aren't set" >&2; exit 1; }
