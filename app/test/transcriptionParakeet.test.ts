@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hookTranscription, releaseIdleSpeech, settleTranscription, stopTranscriptionServer } from '../src/main/asr'
 import type { WhisperServer } from '../src/main/asr/server'
@@ -29,7 +30,7 @@ function hooks(o: { whisper: string; parakeet?: { model: string; lid: string }; 
   const starts: Array<(m: Meeting) => void> = [], stops: Array<(m: Meeting) => void> = []
   const warns: string[] = []
   disposers.push(hookTranscription({
-    store, modelPath: () => o.whisper, send: () => {}, warn: (c) => warns.push(c), server: s.make, serverIdleMs: 60_000, pidFile: '/profile/whisper-server.pid',
+    store, modelPath: () => o.whisper, send: () => {}, warn: (c) => warns.push(c), server: s.make, serverIdleMs: 60_000, pidFile: join('/profile', 'whisper-server.pid'),
     parakeet: () => o.parakeet, parakeetOff: () => o.off ?? null, spoken: () => o.spoken ?? 'en', afterMeeting: () => !!o.afterMeeting,
     onStart: (fn) => { starts.push(fn) }, onStop: (fn) => { stops.push(fn) },
   }))
@@ -49,7 +50,7 @@ describe('a meeting with Parakeet', () => {
       const h = hooks({ whisper: '/m/ggml-base-q5_1.bin', parakeet: { model: '/m/ggml-parakeet-tdt-0.6b-v3-q8_0.bin', lid: '/m/ggml-base-q5_1.bin' } })
       const m = meeting()
       h.begin(m)
-      expect(h.s.of('/m/ggml-parakeet-tdt-0.6b-v3-q8_0.bin')[0]).toMatchObject({ urls: 1, pidFile: '/profile/parakeet-server.pid' })
+      expect(h.s.of('/m/ggml-parakeet-tdt-0.6b-v3-q8_0.bin')[0]).toMatchObject({ urls: 1, pidFile: join('/profile', 'parakeet-server.pid') })
       expect(h.s.of('/m/ggml-base-q5_1.bin').reduce((n, x) => n + x.urls, 0)).toBe(0)
       expect(log.lines().find((l) => l.startsWith('meeting start'))).toMatch(/Parakeet \(ggml-parakeet-tdt-0\.6b-v3-q8_0\.bin\) reads both tracks, the language is given as en; whisper \(ggml-base-q5_1\.bin\) stands by/)
       await h.end(m)
@@ -62,7 +63,7 @@ describe('a meeting with Parakeet', () => {
       const m = meeting()
       h.begin(m)
       expect(h.s.of('/m/pk.bin')[0].urls).toBe(1)
-      expect(h.s.of('/m/ggml-base-q5_1.bin')[0]).toMatchObject({ urls: 1, pidFile: '/profile/whisper-server-lid.pid' })
+      expect(h.s.of('/m/ggml-base-q5_1.bin')[0]).toMatchObject({ urls: 1, pidFile: join('/profile', 'whisper-server-lid.pid') })
       expect(h.s.of('/m/ggml-large-v3-turbo-q5_0.bin')[0].urls).toBe(0)
       expect(log.lines().find((l) => l.startsWith('meeting start'))).toMatch(/Multi-language: whisper \(ggml-base-q5_1\.bin\) hears each track's language first, then Parakeet \(pk\.bin\) reads the languages it covers and whisper \(ggml-large-v3-turbo-q5_0\.bin\) the rest/)
       await h.end(m)
