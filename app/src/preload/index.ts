@@ -4,7 +4,7 @@ import type { WidgetLayout } from '../shared/widgetMorph'
 import { contextBridge, ipcRenderer } from 'electron'
 import { capabilities, platformOf } from '../shared/platform'
 import { phoneCompanionOn, type CompanionStatus } from '../shared/companion'
-import type { AutoExportState, ChatView, ConversationSummary, ConversationView, NoteView, PromptAction, SetupState, UpdateStatus, WidgetView, YogurtApi } from '../shared/types'
+import type { AutoExportState, ChatView, ConversationSummary, ConversationView, MeetingWebhookState, NoteView, PromptAction, SetupState, UpdateStatus, WidgetView, YogurtApi } from '../shared/types'
 
 const api: YogurtApi = {
   reportRendererError: report => ipcRenderer.send('renderer:error', report),
@@ -258,6 +258,11 @@ const api: YogurtApi = {
     earlier: (save) => ipcRenderer.invoke('auto-export:earlier', save),
     onState: (fn) => { const f = (_e: unknown, s: AutoExportState) => fn(s); ipcRenderer.on('auto-export:state', f); return () => { ipcRenderer.off('auto-export:state', f) } },
     onProgress: (fn) => { const f = (_e: unknown, p: { done: number; total: number }) => fn(p); ipcRenderer.on('auto-export:progress', f); return () => { ipcRenderer.off('auto-export:progress', f) } },
+  },
+  meetingWebhook: {
+    get: () => ipcRenderer.invoke('meeting-webhook:get'),
+    set: (value) => ipcRenderer.invoke('meeting-webhook:set', value),
+    onState: (fn) => { const f = (_e: unknown, value: MeetingWebhookState) => fn(value); ipcRenderer.on('meeting-webhook:state', f); return () => { ipcRenderer.off('meeting-webhook:state', f) } },
   },
   backup: {
     status: () => ipcRenderer.invoke('backup:status'),

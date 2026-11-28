@@ -821,5 +821,13 @@
   "Saving {done} of {total}…": "Gemmer {done} af {total}…",
   "Earlier meetings saved.": "Tidligere møder er gemt.",
   "Choose a folder for your meetings": "Vælg en mappe til dine møder",
-  "Choose": "Vælg"
+  "Choose": "Vælg",
+  "Meeting webhook": "Webhook til møder",
+  "Webhook URL": "Webhook-URL",
+  "Signing secret": "Signeringsnøgle",
+  "Send the meeting title and time when a transcript is ready.": "Send mødets titel og tidspunkt, når transskriptionen er klar.",
+  "Include transcript text and speaker names": "Medtag transskriptionstekst og talernes navne",
+  "Use HTTPS, or HTTP on localhost.": "Brug HTTPS, eller HTTP på localhost.",
+  "Enter a signing secret of at least 16 characters.": "Angiv en signeringsnøgle på mindst 16 tegn.",
+  "Delivery failed. Yogurt will retry.": "Leveringen mislykkedes. Yogurt prøver igen."
 }

@@ -205,6 +205,11 @@ export type YogurtApi = {
     onState(fn: (s: AutoExportState) => void): () => void
     onProgress(fn: (p: { done: number; total: number }) => void): () => void
   }
+  meetingWebhook: {
+    get(): Promise<MeetingWebhookState>
+    set(config: { url: string; secret: string; includeTranscript: boolean } | null): Promise<MeetingWebhookResult>
+    onState(fn: (state: MeetingWebhookState) => void): () => void
+  }
   backup: {
     /** import waits while a meeting records */
     status(): Promise<{ recording: boolean }>
@@ -421,6 +426,8 @@ export type SearchResult = {
  */
 /** failed: the folder couldn't be written last time (tried again on the next change) */
 export type AutoExportState = { on: boolean; folder: string | null; failed: boolean; offerEarlier: boolean }
+export type MeetingWebhookState = { url: string | null; includeTranscript: boolean; retrying: boolean }
+export type MeetingWebhookResult = { ok: true; state: MeetingWebhookState } | { ok: false; error: 'url' | 'secret' | 'save' }
 export type NoteStatus = 'idle' | 'waiting' | 'writing' | 'done' | 'failed' | 'empty' | 'stopped'
 export type NoteSide = 'mine' | 'enhanced'
 export type NoteSaveResult = { revision: number; status: 'saved' | 'failed'; retained?: boolean; reason?: 'too-long' }

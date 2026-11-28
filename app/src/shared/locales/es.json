@@ -834,5 +834,13 @@
   "Saving {done} of {total}…": "Guardando {done} de {total}…",
   "Earlier meetings saved.": "Reuniones anteriores guardadas.",
   "Choose a folder for your meetings": "Elige una carpeta para tus reuniones",
-  "Choose": "Elegir"
+  "Choose": "Elegir",
+  "Meeting webhook": "Webhook de reuniones",
+  "Webhook URL": "URL del webhook",
+  "Signing secret": "Secreto de firma",
+  "Send the meeting title and time when a transcript is ready.": "Envía el título y la hora de la reunión cuando esté lista la transcripción.",
+  "Include transcript text and speaker names": "Incluir el texto de la transcripción y los nombres de quienes hablaron",
+  "Use HTTPS, or HTTP on localhost.": "Usa HTTPS o HTTP en localhost.",
+  "Enter a signing secret of at least 16 characters.": "Introduce un secreto de firma de al menos 16 caracteres.",
+  "Delivery failed. Yogurt will retry.": "No se pudo enviar. Yogurt volverá a intentarlo."
 }

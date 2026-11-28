@@ -824,5 +824,13 @@
   "Saving {done} of {total}…": "Αποθήκευση {done} από {total}…",
   "Earlier meetings saved.": "Οι προηγούμενες συσκέψεις αποθηκεύτηκαν.",
   "Choose a folder for your meetings": "Επιλέξτε φάκελο για τις συσκέψεις σας",
-  "Choose": "Επιλογή"
+  "Choose": "Επιλογή",
+  "Meeting webhook": "Webhook συσκέψεων",
+  "Webhook URL": "URL του webhook",
+  "Signing secret": "Μυστικό υπογραφής",
+  "Send the meeting title and time when a transcript is ready.": "Στείλτε τον τίτλο και την ώρα της σύσκεψης μόλις ετοιμαστεί η απομαγνητοφώνηση.",
+  "Include transcript text and speaker names": "Συμπερίληψη του κειμένου και των ονομάτων των ομιλητών",
+  "Use HTTPS, or HTTP on localhost.": "Χρησιμοποιήστε HTTPS ή HTTP στο localhost.",
+  "Enter a signing secret of at least 16 characters.": "Εισαγάγετε μυστικό υπογραφής τουλάχιστον 16 χαρακτήρων.",
+  "Delivery failed. Yogurt will retry.": "Η αποστολή απέτυχε. Το Yogurt θα προσπαθήσει ξανά."
 }

@@ -40,7 +40,7 @@ Then run `systemctl --user restart wireplumber` and reconnect the headset. This 
 
 ## Privacy
 
-Audio, transcripts, notes, and questions are processed locally. Yogurt does not upload your meetings, and there is no telemetry.
+Audio, transcripts, notes, and questions are processed locally. Meeting data stays on your computer by default, and there is no telemetry. If you configure a meeting webhook, Yogurt sends only the information enabled for that destination.
 
 Yogurt connects to the internet to download models from Hugging Face, to get Apple's optional on-device speech assets (on a Mac), and to check GitHub for updates. After setup it keeps downloading in the background: first a smaller notes model, then the best one your computer can run, which can be large (about 14 GB on a Mac with 64 GB of memory, about 63 GB with 96 GB or more). Updates download in the background and install when you quit. Links open in your browser. Copying and exporting does not upload your content.
 
@@ -67,6 +67,16 @@ Import a backup from the same section. It adds meetings that are missing and lea
 In **Settings → AI apps**, turn on access, copy the helper command, and add it as a local MCP server in your AI app. MCP lets that app read your meetings, notes and transcripts; it cannot change them. Yogurt does not edit the other app's configuration.
 
 Access is off by default. A connected AI app may send what it reads to its own online model. Turn access off in Yogurt to stop further reads.
+
+## Meeting webhook
+
+In **Settings → Meeting webhook**, set a receiver URL and a shared signing secret to receive a POST when a new meeting's transcript has been processed and saved. The webhook is off by default. Use HTTPS for a remote receiver, or HTTP for a receiver on localhost. Yogurt sends the meeting title and times. Select **Include transcript text and speaker names** to also send the visible transcript as structured segments. Audio and attendee contact details stay out of the webhook.
+
+The first event schema has `schema_version: 1` and `type: "meeting.transcript_ready"`. Its `id` identifies a delivery, `revision` identifies saved transcript content, and `meeting.id` identifies the meeting across revisions. `revision_sequence` starts at 1, increases for each revision sent by this Yogurt installation, and stays fixed across retries. Receivers can see gaps if a newer revision replaces a pending delivery. The meeting object also contains `title`, `started_at`, `ended_at` and `language`. When transcript sharing is enabled, `segments` contains `start_ms`, `end_ms`, `speaker` (null when unnamed), `is_me` and `text`.
+
+Verify `X-Yogurt-Signature` as `sha256=<hex>` using HMAC-SHA256 with the configured secret (UTF-8). The signed bytes are `X-Yogurt-Delivery.X-Yogurt-Timestamp.<raw request body>`. The timestamp is Unix time in seconds. Validate its freshness and deduplicate by the delivery ID before processing, then return a **2xx** status when the event is stored.
+
+Yogurt retries failures in the background with increasing delays, even after a restart. Retries of the same transcript revision use the same delivery ID. Changing or turning off the integration stops pending deliveries to the old configuration. Only meetings ending after the new configuration takes effect are eligible.
 
 ## Uninstall
 

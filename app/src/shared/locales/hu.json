@@ -809,5 +809,13 @@
   "Saving {done} of {total}…": "Mentés: {done}/{total}…",
   "Earlier meetings saved.": "A korábbi megbeszélések mentve.",
   "Choose a folder for your meetings": "Válassz mappát a megbeszéléseidnek",
-  "Choose": "Kiválasztás"
+  "Choose": "Kiválasztás",
+  "Meeting webhook": "Megbeszélési webhook",
+  "Webhook URL": "Webhook URL-címe",
+  "Signing secret": "Titkos aláírókulcs",
+  "Send the meeting title and time when a transcript is ready.": "A megbeszélés címének és időpontjának elküldése, amikor elkészül az átirat.",
+  "Include transcript text and speaker names": "Az átirat szövegének és a beszélők nevének elküldése",
+  "Use HTTPS, or HTTP on localhost.": "Használj HTTPS-t, vagy localhoston HTTP-t.",
+  "Enter a signing secret of at least 16 characters.": "Adj meg legalább 16 karakteres aláírókulcsot.",
+  "Delivery failed. Yogurt will retry.": "A kézbesítés sikertelen. A Yogurt újra próbálkozik."
 }

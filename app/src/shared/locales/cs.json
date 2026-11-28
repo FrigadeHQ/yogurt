@@ -852,5 +852,13 @@
   "Saving {done} of {total}…": "Ukládání {done} z {total}…",
   "Earlier meetings saved.": "Dřívější schůzky jsou uložené.",
   "Choose a folder for your meetings": "Vyberte složku pro své schůzky",
-  "Choose": "Vybrat"
+  "Choose": "Vybrat",
+  "Meeting webhook": "Webhook schůzek",
+  "Webhook URL": "Adresa URL webhooku",
+  "Signing secret": "Tajný podpisový klíč",
+  "Send the meeting title and time when a transcript is ready.": "Odešle název a čas schůzky, jakmile je přepis hotový.",
+  "Include transcript text and speaker names": "Zahrnout text přepisu a jména mluvčích",
+  "Use HTTPS, or HTTP on localhost.": "Použijte HTTPS nebo HTTP na localhostu.",
+  "Enter a signing secret of at least 16 characters.": "Zadejte tajný podpisový klíč o délce alespoň 16 znaků.",
+  "Delivery failed. Yogurt will retry.": "Doručení se nezdařilo. Yogurt to zkusí znovu."
 }

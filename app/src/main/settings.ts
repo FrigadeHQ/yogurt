@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { isLocale } from '../shared/i18n'
 import { spokenOf, type Spoken } from '../shared/spoken'
+import type { MeetingWebhookConfig } from './meetingWebhook'
 
 /** theme: light or dark regardless of the system; follows the system when left out. language: the interface's, the computer's when left out */
 export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what the person is called in their meetings; their Mac's full name when left out */ myName?: string
@@ -65,6 +66,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   autoExportFolder?: string
   /** the folder whose "Also save your earlier meetings?" was answered: asked again only for a new folder */
   autoExportAsked?: string
+  /** A destination the person chose for newly completed transcripts. Off by default. */
+  meetingWebhook?: MeetingWebhookConfig
   /** new versions download by themselves; on unless turned off */
   autoUpdate?: boolean
   /** when the updater last fetched latest*.yml (ms): checks happen about once a day (updates.ts) */

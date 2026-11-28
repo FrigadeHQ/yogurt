@@ -809,5 +809,13 @@
   "Saving {done} of {total}…": "{total} में से {done} सेव हो रही हैं…",
   "Earlier meetings saved.": "पिछली मीटिंग सेव हो गईं।",
   "Choose a folder for your meetings": "अपनी मीटिंग के लिए एक फ़ोल्डर चुनें",
-  "Choose": "चुनें"
+  "Choose": "चुनें",
+  "Meeting webhook": "मीटिंग वेबहुक",
+  "Webhook URL": "वेबहुक का URL",
+  "Signing secret": "हस्ताक्षर की गुप्त कुंजी",
+  "Send the meeting title and time when a transcript is ready.": "प्रतिलिपि तैयार होने पर मीटिंग का शीर्षक और समय भेजें।",
+  "Include transcript text and speaker names": "प्रतिलिपि का टेक्स्ट और वक्ताओं के नाम शामिल करें",
+  "Use HTTPS, or HTTP on localhost.": "HTTPS या localhost पर HTTP का इस्तेमाल करें।",
+  "Enter a signing secret of at least 16 characters.": "कम से कम 16 वर्णों की हस्ताक्षर कुंजी डालें।",
+  "Delivery failed. Yogurt will retry.": "भेजा नहीं जा सका। Yogurt फिर कोशिश करेगा।"
 }
