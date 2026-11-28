@@ -86,8 +86,8 @@ describe('English only', () => {
     expect(pk.seen).toHaveLength(0)
     expect(w.seen[0].fields.language).toBe('ja')
   })
-  it('gibberish on several chunks in a row sends the track back to whisper for good; the other track stays', async () => {
-    const w = await stub(() => whisperSays('what whisper makes of it'))
+  it('gibberish on several chunks in a row, where whisper hears a language Parakeet does not cover, sends the track back to whisper for good; the other track stays', async () => {
+    const w = await stub(() => whisperSays('what whisper makes of it', 'japanese', 0.97))
     const pk = await stub(() => parakeetSays(GIBBERISH, -0.76))
     const engines: string[] = []
     const tr = createTranscriber({ url: w.url, language: () => 'en', parakeet: { url: pk.url, onEngine: (t, e) => engines.push(`${t} ${e}`) } })
@@ -101,6 +101,18 @@ describe('English only', () => {
     expect(engines).toEqual(['them parakeet', 'them whisper'])
     await tr(chunk('me', 60_000))
     expect(pk.seen).toHaveLength(4)
+  })
+  it('a noisy room: Parakeet unsure of chunk after chunk, but whisper hears English in them, so the track stays with Parakeet', async () => {
+    const w = await stub(() => whisperSays('whisper reads the unsure ones', 'english', 0.9))
+    let unsure = true
+    const pk = await stub(() => (unsure ? parakeetSays('We can uh use uh the total topic for the music hyper scale that', -0.28) : parakeetSays('Now it is clear again, thanks for waiting everyone.')))
+    const engines: string[] = []
+    const tr = createTranscriber({ url: w.url, language: () => 'en', parakeet: { url: pk.url, onEngine: (t, e) => engines.push(`${t} ${e}`) } })
+    for (let i = 0; i < 5; i++) expect((await tr(chunk('them', i * 12_000))).map((l) => l.text)).toEqual(['whisper reads the unsure ones'])
+    unsure = false
+    expect((await tr(chunk('them', 70_000))).map((l) => l.text)).toEqual(['Now it is clear again, thanks for waiting everyone.'])
+    expect(engines).toEqual(['them parakeet'])
+    expect(pk.seen).toHaveLength(6)
   })
   it('short flagged chunks change nothing: Parakeet keeps the track and its words', async () => {
     const w = await stub(() => whisperSays('whisper'))

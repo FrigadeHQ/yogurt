@@ -78,8 +78,12 @@ export function parakeetSegments(tokens: ParakeetToken[]): HeardSegment[] {
 /** under this mean log-probability per token, or this many tokens a second, Parakeet is guessing */
 export const GARBAGE_LOGPROB = -0.2
 export const GARBAGE_TOKENS_PER_S = 1.5
-/** a chunk counts for or against the track only with this much clear speech in it: shorter ones are flagged by chance */
-export const GARBAGE_MIN_CLEAR_MS = 5000
+/** a chunk counts for or against the track only when it is this long: shorter ones are flagged by chance (9 of 80 at 5 s, 4 of 80 at 10 s) */
+export const GARBAGE_MIN_MS = 5000
+/** and someone is clearly talking in it (the chunker's clearMs), not a long faint sound */
+export const GARBAGE_MIN_CLEAR_MS = 1000
+/** Is this chunk enough to judge Parakeet's reading by? */
+export const judgeable = (c: { samples: { length: number }; clearMs?: number }): boolean => c.samples.length / 16 >= GARBAGE_MIN_MS && (c.clearMs ?? 0) >= GARBAGE_MIN_CLEAR_MS
 /** this many such chunks in a row and the track goes back to whisper */
 export const GARBAGE_CHUNKS = 3
 
@@ -94,15 +98,15 @@ export function garbageSignal(tokens: ParakeetToken[], seconds: number): { flagg
 }
 
 /**
- * Counts flagged chunks in a row per track. Chunks with under 5 s of clear speech say nothing either way; a good one
- * starts the count again. true: that was the last straw, the track goes back to whisper (and the count starts over).
+ * Counts bad chunks in a row per track: ones Parakeet read like a language it doesn't know, and in which whisper heard
+ * such a language too (a noisy room alone makes Parakeet unsure now and then). A good one starts the count again.
+ * true: that was the last straw, the track goes back to whisper (and the count starts over).
  */
 export function garbageWatch<T extends string = string>() {
   const row = new Map<T, number>()
   return {
-    saw(track: T, flagged: boolean, clearMs: number | undefined): boolean {
-      if ((clearMs ?? 0) < GARBAGE_MIN_CLEAR_MS) return false
-      if (!flagged) { row.set(track, 0); return false }
+    saw(track: T, bad: boolean): boolean {
+      if (!bad) { row.set(track, 0); return false }
       const n = (row.get(track) ?? 0) + 1
       row.set(track, n >= GARBAGE_CHUNKS ? 0 : n)
       return n >= GARBAGE_CHUNKS

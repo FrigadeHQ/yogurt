@@ -5,7 +5,7 @@ import { languageName } from './appleSpeech'
 import { tokens } from './echo'
 import { joinSaid, unspaced } from '../../shared/said'
 import { isPromptEcho, isSilenceGuess, isSubtitleCredit, withoutPromptLabel } from './hallucination'
-import { engineFor, garbageSignal, garbageWatch, GARBAGE_MIN_CLEAR_MS, parakeetCovers, parakeetPasses, parakeetSegments, type Engine, type ParakeetToken } from './parakeet'
+import { engineFor, garbageSignal, garbageWatch, GARBAGE_MIN_CLEAR_MS, judgeable, parakeetCovers, parakeetPasses, parakeetSegments, type Engine, type ParakeetToken } from './parakeet'
 
 /** What a chunk turns into: lines on meeting time. The meeting and the speaker are added where they are saved. */
 export type Line = Omit<Segment, 'id' | 'meetingId' | 'speaker'> & {
@@ -188,7 +188,7 @@ export function createParakeetReader(t: Target, o: { signal?: AbortSignal; fetch
       for (const k of body.tokens ?? []) tokens.push({ text: String(k.text ?? ''), start: at + Number(k.start), end: at + Number(k.end), logprob: Number(k.logprob) })
     }
     const lines = linesOf(c, parakeetSegments(tokens), '')
-    // tokens a second of speech: a chunk is cut at pauses of 1 s, so a slow talker's shorter pauses are in it
+    // tokens a second of clear speech where that is known: a chunk is cut at pauses of 1 s, so a slow talker's shorter pauses are in it
     const spoken = (c.clearMs ?? 0) >= GARBAGE_MIN_CLEAR_MS ? c.clearMs! / 1000 : c.samples.length / 16000
     return { lines, text: joinSaid(lines.map((l) => l.text)), ...garbageSignal(tokens, spoken) }
   }
@@ -203,8 +203,9 @@ export function createParakeetReader(t: Target, o: { signal?: AbortSignal; fetch
  *
  * With Parakeet (o.parakeet), the language decides who reads a track: Parakeet where it covers the language picked
  * (English only) or the one the track is locked on, whisper otherwise. A chunk Parakeet reads like a language it
- * doesn't know (5 s or more of clear speech, flagged) is read by whisper instead, and after a few of those in a row
- * the track goes back to whisper: for good when the language was picked, to be heard again when it was detected.
+ * doesn't know (5 s or more, flagged) is read by whisper instead; when whisper hears a language Parakeet doesn't cover
+ * in a few of those in a row, the track goes back to whisper: for good when the language was picked, to be heard
+ * again when it was detected.
  */
 export function createTranscriber(o: Opts): Transcribe {
   const locked: Partial<Record<Track, string>> = {}
@@ -242,15 +243,25 @@ export function createTranscriber(o: Opts): Transcribe {
 
   /**
    * Parakeet's reading of a finished chunk, or null when whisper should read it instead: it reads like a language
-   * Parakeet doesn't know and there is enough clear speech to say so. `gaveUp`: that was one too many in a row.
+   * Parakeet doesn't know, and the chunk is long enough to say so (5 s, with someone clearly talking).
    */
-  const viaParakeet = async (c: Chunk): Promise<{ lines: Line[]; text: string } | { gaveUp: boolean }> => {
+  const viaParakeet = async (c: Chunk): Promise<ParakeetReading | null> => {
     const p = await readParakeet!(c)
-    const bad = p.flagged && (c.clearMs ?? 0) >= GARBAGE_MIN_CLEAR_MS
-    const gaveUp = watch.saw(c.track, p.flagged, c.clearMs)
-    if (!bad) return p
-    console.warn(`ASR ${c.track}: Parakeet's reading looks like a language it doesn't know (mean log-probability ${p.meanLogprob === null ? 'none' : p.meanLogprob.toFixed(2)}, ${p.tokensPerSecond.toFixed(1)} tokens a second): whisper reads this chunk${gaveUp ? ', and the track from here on' : ''}`)
-    return { gaveUp }
+    if (!judgeable(c)) return p
+    if (!p.flagged) { watch.saw(c.track, false); return p }
+    console.warn(`ASR ${c.track}: Parakeet's reading looks like a language it doesn't know (mean log-probability ${p.meanLogprob === null ? 'none' : p.meanLogprob.toFixed(2)}, ${p.tokensPerSecond.toFixed(1)} tokens a second): whisper reads this chunk`)
+    return null
+  }
+  /**
+   * whisper read a chunk Parakeet could not: did it hear a language Parakeet doesn't cover? Only then does the chunk
+   * count against Parakeet (in a noisy room it is unsure of a language it knows now and then). true: a few in a row,
+   * the track leaves Parakeet.
+   */
+  const givesUp = (c: Chunk, heard: string): boolean => {
+    if (heard === 'auto' || parakeetCovers(heard)) return false
+    const gaveUp = watch.saw(c.track, true)
+    if (gaveUp) console.warn(`ASR ${c.track}: whisper hears ${heard} where Parakeet could not read, several chunks in a row: Parakeet leaves this track`)
+    return gaveUp
   }
 
   return async (c, opt) => {
@@ -259,29 +270,32 @@ export function createTranscriber(o: Opts): Transcribe {
       if (route(c.track, forced) === 'parakeet') {
         if (opt?.partial) return (await readParakeet!(c, opt)).lines
         const p = await viaParakeet(c)
-        if ('lines' in p) {
+        if (p) {
           if (p.text.trim()) o.onLanguage?.(c.track, languageName(forced), p.text.length, true)
           return p.lines
         }
-        if (p.gaveUp) { fell[c.track] = true; route(c.track, forced) }
+        // whisper reads it in the language picked, and says which language it hears in the audio
+        const r = await call(c, forced, false, true)
+        if (givesUp(c, r.language)) { fell[c.track] = true; route(c.track, forced) }
+        if (r.text.trim() && !isGarbled(r.text)) o.onLanguage?.(c.track, languageName(forced), r.text.length, true)
+        return r.lines
       }
       // the person said which language it is: nothing to detect, lock or look at again
       const r = await call(c, forced, !!opt?.partial, false)
       if (!opt?.partial && r.text.trim() && !isGarbled(r.text)) o.onLanguage?.(c.track, languageName(forced), r.text.length, true)
       return r.lines
     }
-    let had = locked[c.track]
+    const had = locked[c.track]
     /** Parakeet has this track but not this chunk: whisper reads it with the language open, and the lock stays */
     let aside = false
     if (had && route(c.track, had) === 'parakeet') {
       if (opt?.partial) return (await readParakeet!(c, opt)).lines
       const p = await viaParakeet(c)
-      if ('lines' in p) {
+      if (p) {
         if (p.text.trim()) o.onLanguage?.(c.track, had, p.text.length, true)
         return p.lines
       }
-      // a few in a row: the track is heard again from scratch, like one that was never locked
-      if (p.gaveUp) { delete locked[c.track]; delete evidence[c.track]; delete reader[c.track]; had = undefined } else aside = true
+      aside = true
     }
     // a partial neither locks the language nor counts towards it: the finished line does
     if (opt?.partial) return (await call(c, had ?? 'auto', true, false, had ? o : hears)).lines
@@ -299,16 +313,23 @@ export function createTranscriber(o: Opts): Transcribe {
       }
     }
     if (aside) {
-      if (r.language !== 'auto' && r.text.trim() && !isGarbled(r.text)) o.onLanguage?.(c.track, r.language, r.text.length, true)
-      return r.lines
+      if (!givesUp(c, r.language)) {
+        if (r.language !== 'auto' && r.text.trim() && !isGarbled(r.text)) o.onLanguage?.(c.track, r.language, r.text.length, true)
+        return r.lines
+      }
+      // a few in a row in a language Parakeet doesn't cover: the track is heard again from scratch, like one never
+      // locked, starting with this chunk
+      delete locked[c.track]; delete evidence[c.track]; delete reader[c.track]
     }
-    if (had && isGarbled(r.text)) {
+    /** the lock this chunk was read under (none once Parakeet gave the track up) */
+    const was = aside ? undefined : had
+    if (was && isGarbled(r.text)) {
       const open = await call(c, 'auto')
       // nothing in any language (VAD found no speech, or only made-up lines): the lock stays
       if (open.text.trim()) { delete locked[c.track]; r = open }
     }
     // told the locked language, yet clearly in another: read again in that one, and after a few such lines follow it
-    if (had && locked[c.track] === had && r.language !== 'auto' && r.language !== had && r.prob >= SWITCH_PROB && tokens(r.text).length >= MIN_LOCK_TOKENS) {
+    if (was && locked[c.track] === was && r.language !== 'auto' && r.language !== was && r.prob >= SWITCH_PROB && tokens(r.text).length >= MIN_LOCK_TOKENS) {
       const heard = r.language
       const again = await call(c, heard)
       if (again.text.trim() && !isGarbled(again.text)) {
@@ -316,8 +337,8 @@ export function createTranscriber(o: Opts): Transcribe {
         strays[c.track] = (strays[c.track] ?? 0) + 1
         if (strays[c.track]! >= SWITCH_LINES) { locked[c.track] = heard; strays[c.track] = 0; lockedOn(c.track, heard) }
       }
-    } else if (r.language === had) strays[c.track] = 0
-    if (r.language !== 'auto' && r.text.trim() && !isGarbled(r.text)) o.onLanguage?.(c.track, r.language, r.text.length, !!had)
+    } else if (r.language === was) strays[c.track] = 0
+    if (r.language !== 'auto' && r.text.trim() && !isGarbled(r.text)) o.onLanguage?.(c.track, r.language, r.text.length, !!was)
     if (!locked[c.track] && r.language !== 'auto' && r.prob >= MIN_LOCK_PROB && !isGarbled(r.text) && tokens(r.text).length >= MIN_LOCK_TOKENS) {
       const e = evidence[c.track]?.language === r.language ? evidence[c.track]! : { language: r.language, ms: 0 }
       e.ms += c.samples.length / 16

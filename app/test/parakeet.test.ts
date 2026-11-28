@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asrKillSwitch, engineFor, garbageSignal, garbageWatch, GARBAGE_CHUNKS, PARAKEET_LANGUAGES, PARAKEET_MAX_PASS_S, parakeetCovers, parakeetPasses, parakeetSegments, type ParakeetToken } from '../src/main/asr/parakeet'
+import { asrKillSwitch, engineFor, garbageSignal, garbageWatch, GARBAGE_CHUNKS, judgeable, PARAKEET_LANGUAGES, PARAKEET_MAX_PASS_S, parakeetCovers, parakeetPasses, parakeetSegments, type ParakeetToken } from '../src/main/asr/parakeet'
 import { wholeSegments } from '../src/main/asr/transcribe'
 import { chunker, type Chunk } from '../src/main/asr/chunker'
 
@@ -90,36 +90,36 @@ describe('the sign that Parakeet is reading a language it does not know', () => 
 })
 
 describe('falling back to whisper', () => {
-  it('takes several flagged chunks in a row, each with at least 5 s of clear speech', () => {
+  it('takes several bad chunks in a row', () => {
     const w = garbageWatch()
     expect(GARBAGE_CHUNKS).toBe(3)
-    expect(w.saw('them', true, 9000)).toBe(false)
-    expect(w.saw('them', true, 9000)).toBe(false)
-    expect(w.saw('them', true, 9000)).toBe(true)
+    expect(w.saw('them', true)).toBe(false)
+    expect(w.saw('them', true)).toBe(false)
+    expect(w.saw('them', true)).toBe(true)
   })
   it('a good chunk in between starts the count again', () => {
     const w = garbageWatch()
-    w.saw('them', true, 9000); w.saw('them', true, 9000)
-    expect(w.saw('them', false, 9000)).toBe(false)
-    expect(w.saw('them', true, 9000)).toBe(false)
-    expect(w.saw('them', true, 9000)).toBe(false)
-    expect(w.saw('them', true, 9000)).toBe(true)
-  })
-  it('short chunks count neither way: they are flagged by chance', () => {
-    const w = garbageWatch()
-    for (let i = 0; i < 10; i++) expect(w.saw('them', true, 3000)).toBe(false)
-    w.saw('them', true, 9000); w.saw('them', true, 9000)
-    // a short good one does not clear the count either
-    expect(w.saw('them', false, 2000)).toBe(false)
-    expect(w.saw('them', true, undefined)).toBe(false)
-    expect(w.saw('them', true, 9000)).toBe(true)
+    w.saw('them', true); w.saw('them', true)
+    expect(w.saw('them', false)).toBe(false)
+    expect(w.saw('them', true)).toBe(false)
+    expect(w.saw('them', true)).toBe(false)
+    expect(w.saw('them', true)).toBe(true)
   })
   it('each track is counted on its own, and the count starts over after a fall back', () => {
     const w = garbageWatch()
-    w.saw('them', true, 9000); w.saw('them', true, 9000)
-    expect(w.saw('me', true, 9000)).toBe(false)
-    expect(w.saw('them', true, 9000)).toBe(true)
-    expect(w.saw('them', true, 9000)).toBe(false)
+    w.saw('them', true); w.saw('them', true)
+    expect(w.saw('me', true)).toBe(false)
+    expect(w.saw('them', true)).toBe(true)
+    expect(w.saw('them', true)).toBe(false)
+  })
+  it('only chunks of 5 s or more with someone clearly talking are judged: shorter ones are flagged by chance', () => {
+    const chunk = (seconds: number, clearMs?: number) => ({ samples: new Float32Array(seconds * 16000), clearMs })
+    expect(judgeable(chunk(10, 4000))).toBe(true)
+    expect(judgeable(chunk(5, 1000))).toBe(true)
+    expect(judgeable(chunk(4.9, 4000))).toBe(false)
+    // a long faint sound, and a chunk nobody measured
+    expect(judgeable(chunk(12, 300))).toBe(false)
+    expect(judgeable(chunk(12))).toBe(false)
   })
 })
 
