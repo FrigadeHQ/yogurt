@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createParakeetReader, createTranscriber, PARAKEET_LOCK_MS } from '../src/main/asr/transcribe'
 import type { Chunk } from '../src/main/asr/chunker'
 import type { ParakeetToken } from '../src/main/asr/parakeet'
@@ -21,7 +21,9 @@ async function stub(reply: (n: number, fields: Record<string, string>) => unknow
       const riff = body.indexOf('RIFF')
       seen.push({ fields, samples: body.readUInt32LE(riff + 40) / 2 })
       res.setHeader('content-type', 'application/json')
-      res.end(JSON.stringify(reply(seen.length - 1, fields)))
+      const answer = reply(seen.length - 1, fields) as { __status?: number }
+      if (answer?.__status) res.statusCode = answer.__status
+      res.end(JSON.stringify(answer))
     })
   })
   servers.push(server)
@@ -225,5 +227,127 @@ describe('without Parakeet (not downloaded yet, too slow here, or switched off)'
     await tr(chunk('them', 0, 2))
     await tr(chunk('them', 3000, 2))
     expect(w.seen.map((s) => s.fields.language)).toEqual(['auto', 'spanish'])
+  })
+})
+
+describe('parakeet-server fails while a meeting runs (it will not start, crashes, or answers with an error)', () => {
+  const down = { __status: 500 }
+  const quiet = () => { const w = vi.spyOn(console, 'warn').mockImplementation(() => {}); return () => w.mockRestore() }
+  it('English only: whisper reads the chunk instead, and after two failures in a row the track stays with whisper', async () => {
+    const restore = quiet()
+    try {
+      const w = await stub(() => whisperSays('whisper reads it'))
+      const pk = await stub(() => down)
+      const engines: string[] = [], failed: Array<{ never: boolean }> = []
+      const tr = createTranscriber({ url: w.url, language: () => 'en', parakeet: { url: pk.url, onEngine: (t, e) => engines.push(`${t} ${e}`), onFailed: (f) => failed.push({ never: f.never }) } })
+      expect((await tr(chunk('them', 0))).map((l) => l.text)).toEqual(['whisper reads it'])
+      expect((await tr(chunk('them', 12_000))).map((l) => l.text)).toEqual(['whisper reads it'])
+      expect(engines).toEqual(['them parakeet', 'them whisper'])
+      const asked = pk.seen.length
+      expect((await tr(chunk('them', 24_000))).map((l) => l.text)).toEqual(['whisper reads it'])
+      await tr(chunk('them', 36_000), { partial: true })
+      expect(pk.seen).toHaveLength(asked)
+      // Parakeet never answered once: the caller is told, so the next meetings start on whisper
+      expect(failed).toEqual([{ never: true }])
+    } finally { restore() }
+  })
+  it('one failure between good readings changes nothing', async () => {
+    const restore = quiet()
+    try {
+      let broken = false
+      const w = await stub(() => whisperSays('whisper covers the gap'))
+      const pk = await stub(() => (broken ? down : parakeetSays('Parakeet reads this one fine, thanks.')))
+      const engines: string[] = [], failed: unknown[] = []
+      const tr = createTranscriber({ url: w.url, language: () => 'en', parakeet: { url: pk.url, onEngine: (t, e) => engines.push(`${t} ${e}`), onFailed: (f) => failed.push(f) } })
+      for (const b of [false, true, false, true, false]) { broken = b; expect((await tr(chunk('them', 0))).map((l) => l.text)).toEqual([b ? 'whisper covers the gap' : 'Parakeet reads this one fine, thanks.']) }
+      expect(engines).toEqual(['them parakeet'])
+      expect(failed).toEqual([])
+    } finally { restore() }
+  })
+  it('Multi-language, a track locked on Parakeet: whisper reads in the locked language, and takes the track after two failures', async () => {
+    const restore = quiet()
+    try {
+      let broken = false
+      const lid = await stub(() => whisperSays('guten morgen zusammen', 'german', 0.97))
+      const big = await stub(() => whisperSays('Guten Morgen zusammen (whisper)', 'german', 0.97))
+      const pk = await stub(() => (broken ? down : parakeetSays('Guten Morgen zusammen, wir fangen an.')))
+      const engines: string[] = [], failed: Array<{ never: boolean }> = []
+      const tr = createTranscriber({ url: big.url, parakeet: { url: pk.url, lid, onEngine: (t, e) => engines.push(`${t} ${e}`), onFailed: (f) => failed.push({ never: f.never }) } })
+      await tr(chunk('them', 0, 12))
+      expect(engines).toEqual(['them parakeet'])
+      broken = true
+      expect((await tr(chunk('them', 13_000, 8))).map((l) => l.text)).toEqual(['Guten Morgen zusammen (whisper)'])
+      expect((await tr(chunk('them', 22_000, 8))).map((l) => l.text)).toEqual(['Guten Morgen zusammen (whisper)'])
+      expect(big.seen.map((x) => x.fields.language)).toEqual(['german', 'german'])
+      expect(engines).toEqual(['them parakeet', 'them whisper'])
+      const asked = pk.seen.length
+      await tr(chunk('them', 31_000, 8))
+      expect(pk.seen).toHaveLength(asked)
+      // it had answered before: only this meeting's track leaves it
+      expect(failed).toEqual([{ never: false }])
+    } finally { restore() }
+  })
+  it('before the lock, whisper\'s finished reading is kept when Parakeet fails', async () => {
+    const restore = quiet()
+    try {
+      const lid = await stub(() => whisperSays('good morning everyone', 'english', 0.97))
+      const pk = await stub(() => down)
+      const tr = createTranscriber({ url: lid.url, parakeet: { url: pk.url } })
+      expect((await tr(chunk('me', 0, 4))).map((l) => l.text)).toEqual(['good morning everyone'])
+    } finally { restore() }
+  })
+  it('a stopped transcription is not taken for a failing Parakeet', async () => {
+    const w = await stub(() => whisperSays('never'))
+    const pk = await stub(() => parakeetSays('never either'))
+    const abort = new AbortController()
+    abort.abort()
+    const tr = createTranscriber({ url: w.url, language: () => 'en', signal: abort.signal, parakeet: { url: pk.url } })
+    await expect(tr(chunk('them', 0))).rejects.toThrow()
+    expect(w.seen).toHaveLength(0)
+  })
+})
+
+describe('leaving Parakeet needs whisper to be sure of what it hears', () => {
+  it('hold music or noise: Parakeet unsure and whisper only guessing at a language keeps an English only track on Parakeet', async () => {
+    const restore = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const w = await stub(() => whisperSays('la la la', 'japanese', 0.41))
+      let music = true
+      const pk = await stub(() => (music ? parakeetSays(GIBBERISH, -0.6) : parakeetSays('Sorry about the wait, shall we begin now?')))
+      const engines: string[] = []
+      const tr = createTranscriber({ url: w.url, language: () => 'en', parakeet: { url: pk.url, onEngine: (t, e) => engines.push(`${t} ${e}`) } })
+      for (let i = 0; i < 6; i++) await tr(chunk('them', i * 12_000))
+      music = false
+      expect((await tr(chunk('them', 90_000))).map((l) => l.text)).toEqual(['Sorry about the wait, shall we begin now?'])
+      expect(engines).toEqual(['them parakeet'])
+    } finally { restore.mockRestore() }
+  })
+})
+
+describe('a language Parakeet does not cover is told at once, so the bigger whisper can be fetched', () => {
+  it('Multi-language: on the first chunk clearly heard in it, before the track is locked', async () => {
+    const w = await stub(() => whisperSays('こんにちは', 'japanese', 0.95))
+    const pk = await stub(() => parakeetSays(GIBBERISH, -0.8))
+    const uncovered: string[] = []
+    const tr = createTranscriber({ url: w.url, parakeet: { url: pk.url, onUncovered: (l) => uncovered.push(l) } })
+    await tr(chunk('them', 0, 3))
+    expect(uncovered).toEqual(['japanese'])
+    await tr(chunk('them', 4000, 3))
+    await tr(chunk('them', 8000, 12))
+    // once per language
+    expect(uncovered).toEqual(['japanese'])
+  })
+  it('English only: when a track falls off Parakeet because whisper hears another language', async () => {
+    const restore = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const w = await stub(() => whisperSays('what whisper makes of it', 'hindi', 0.93))
+      const pk = await stub(() => parakeetSays(GIBBERISH, -0.76))
+      const uncovered: string[] = []
+      const tr = createTranscriber({ url: w.url, language: () => 'en', parakeet: { url: pk.url, onUncovered: (l) => uncovered.push(l) } })
+      await tr(chunk('them', 0)); await tr(chunk('them', 12_000))
+      expect(uncovered).toEqual([])
+      await tr(chunk('them', 24_000))
+      expect(uncovered).toEqual(['hindi'])
+    } finally { restore.mockRestore() }
   })
 })
