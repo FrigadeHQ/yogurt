@@ -113,6 +113,13 @@ type SessionStore = Pick<Store, 'updateMeeting'> & Partial<Pick<Store, 'segments
  * parakeet-server and, where the main whisper is a bigger model, a small whisper that hears which language a track is in.
  */
 type Slot = 'whisper' | 'parakeet' | 'lid'
+/**
+ * parakeet-server never answered in a meeting (it won't start here): the next meetings start on whisper instead of
+ * finding that out again. Only until Yogurt is started again, when it gets another try.
+ */
+let parakeetTrouble: string | null = null
+/** for tests */
+export const forgetParakeetTrouble = (): void => { parakeetTrouble = null }
 const servers = new Map<Slot, { srv: WhisperServer; key: string }>()
 const sessions = new Map<string, Session>()
 /** Unknown, stale or paused input is not evidence that a conversation ended. */
@@ -219,6 +226,13 @@ export function hookTranscription(p: {
   parakeetOff?: () => string | null
   /** a track was heard in a language Parakeet doesn't cover: a bigger whisper may be fetched for the next meetings */
   uncovered?: (language: string) => void
+  /** whisper has to read where Parakeet should have (parakeet-server failed): the bigger whisper is fetched where it is missing */
+  wantWhisper?: () => void
+  /**
+   * a live meeting has a track read by the small whisper only because the bigger one is not downloaded yet: once that
+   * is in, the meeting is read again from its recording
+   */
+  weakWhisper?: (meetingId: string) => void
   /** for tests: a stand-in whisper-server (and parakeet-server), and how long it stays up after the last meeting */
   server?: (model: string, pidFile?: string) => WhisperServer
   serverIdleMs?: number
@@ -279,7 +293,7 @@ export function hookTranscription(p: {
         srv.resetBudget()
         // no other meeting on it: a graphics card set aside earlier gets another chance (#156: it stayed off until a restart)
         if (!sessions.size) srv.gpuAgain(later ? 'a saved recording' : 'a new meeting')
-        const pk = p.parakeet?.()
+        const pk = parakeetTrouble ? undefined : p.parakeet?.()
         const told = options?.language ?? whisperLanguage(spokenNow())
         const pidBeside = (name: string) => (p.pidFile ? join(dirname(p.pidFile), name) : undefined)
         const pkSrv = pk && serverFor(pk.model, pidBeside('parakeet-server.pid'), p.server, { slot: 'parakeet' })
@@ -287,7 +301,7 @@ export function hookTranscription(p: {
         const lidSrv = pk && pk.lid !== model ? serverFor(pk.lid, pidBeside('whisper-server-lid.pid'), p.server, { slot: 'lid', keepCpu: process.platform !== 'darwin' }) : undefined
         pkSrv?.resetBudget(); lidSrv?.resetBudget()
         // which engine and why, for reports: the kill switch, Parakeet not there yet, or who reads what
-        console.info('ASR', `${later ? 'a saved recording' : 'meeting start'}: ${!pk ? `whisper (${basename(model)}) reads every language: ${p.parakeetOff?.() ?? 'Parakeet is not in use on this computer (not downloaded and checked yet, or too slow here)'}`
+        console.info('ASR', `${later ? 'a saved recording' : 'meeting start'}: ${!pk ? `whisper (${basename(model)}) reads every language: ${p.parakeetOff?.() ?? (parakeetTrouble && `parakeet-server failed earlier (${parakeetTrouble}); it is tried again when Yogurt is next started`) ?? 'Parakeet is not in use on this computer (not downloaded and checked yet, or too slow here)'}`
           : told ? (parakeetCovers(told) ? `Parakeet (${basename(pk.model)}) reads both tracks, the language is given as ${told}; whisper (${basename(model)}) stands by` : `whisper (${basename(model)}) reads both tracks: Parakeet does not know ${told}`)
           : `Multi-language: whisper (${basename(pk.lid)}) hears each track's language first, then Parakeet (${basename(pk.model)}) reads the languages it covers and whisper (${basename(model)}) the rest`}`)
         // the models take a few seconds to load: start now, so the first chunk does not wait for them (not for a meeting read after it ends)
@@ -334,10 +348,19 @@ export function hookTranscription(p: {
           return { url: () => x.url(), recover: (reason, used) => recoverer(x, { slow, gaveUp: () => { if (!later) pauseLive(`${name} will not be started again this meeting`) } })(reason, used),
             timeoutMs: (n) => (later && x.cpuOnly ? Math.max(x.timeoutMs(n), Math.round((n / 16) * 10)) : x.timeoutMs(n)), onTimed: (n, ms, used) => { x.timed(n, ms, used); slow() } }
         }
-        const parakeet = pkSrv && {
-          ...beside(pkSrv, 'parakeet-server'), ...(lidSrv ? { lid: beside(lidSrv, 'whisper-server') } : {}),
+        // parakeet-server that can't be brought back pauses nothing: the transcriber hands its chunks, then its track, to whisper
+        const pkTarget = pkSrv && { ...beside(pkSrv, 'parakeet-server'), recover: (reason: 'gone' | 'timeout', used?: string) => recoverer(pkSrv, { slow: () => { if (!later && pkSrv.tooSlow) pauseLive('parakeet-server on the processor is slower than the audio') } })(reason, used) }
+        const parakeet = pkTarget && {
+          ...pkTarget, ...(lidSrv ? { lid: beside(lidSrv, 'whisper-server') } : {}),
+          onFailed: (f: { track: Track; error: unknown; never: boolean }) => {
+            const why = f.error instanceof Error ? f.error.message : String(f.error)
+            if (f.never && !parakeetTrouble) { parakeetTrouble = why; console.warn('ASR', `parakeet-server never answered in this meeting (${why}): the next meetings start on whisper, and it is tried again when Yogurt is next started`) }
+            try { p.wantWhisper?.() } catch (e) { console.error('asking for the bigger whisper failed', e) }
+          },
           onEngine: (track: Track, engine: string, why: string) => {
             console.info('ASR', `${track}: ${engine === 'parakeet' ? 'Parakeet' : 'whisper'} reads this track: ${why}`)
+            // the small whisper is all there is yet: this meeting is read again once the bigger one is in
+            if (engine === 'whisper' && !later && pk!.lid === model) { try { p.weakWhisper?.(id) } catch (e) { console.error('noting a meeting to read again failed', e) } }
             // whisper can't keep up live on this computer (the speed check): the track's meeting is read from its recording
             if (engine === 'whisper' && !later && p.afterMeeting?.()) pauseLive(`whisper reads the ${track} track (${why}) and can't keep up live on this computer`)
           },

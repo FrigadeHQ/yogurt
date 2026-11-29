@@ -63,6 +63,18 @@ test(`@everywhere on ${platform}: the kill switch (YOGURT_ASR=whisper): whisper 
   } finally { await app.close() }
 })
 
+
+test(`@everywhere on ${platform}: a parakeet-server that will not start is no setup error: whisper is picked as before, and reads the meeting`, async () => {
+  const { app, page, profile } = await launch({ YOGURT_FAKE_PLATFORM: platform, YOGURT_FAKE_PARAKEET: 'broken' })
+  try {
+    await expect(page.getByTestId('setup-error')).toHaveCount(0)
+    expect(existsSync(model(profile, TURBO))).toBe(true)
+    await record(page)
+    await expect.poll(async () => (await lines(page)).length, { timeout: 30_000 }).toBeGreaterThanOrEqual(2)
+    expect(new Set((await fake<Read>(app, 'prompts')).engines)).toEqual(new Set(['whisper']))
+    await page.getByTestId('note-stop').click()
+  } finally { await app.close() }
+})
 }
 
 test('the hidden setting ("asr": "whisper" in settings.json) does the same as the kill switch', async () => {

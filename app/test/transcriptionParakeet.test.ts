@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { hookTranscription, releaseIdleSpeech, settleTranscription, stopTranscriptionServer } from '../src/main/asr'
+import { forgetParakeetTrouble, hookTranscription, releaseIdleSpeech, settleTranscription, stopTranscriptionServer, transcribeRecorded } from '../src/main/asr'
 import type { WhisperServer } from '../src/main/asr/server'
 import type { Spoken } from '../src/shared/spoken'
 import { openStore, type Meeting, type Store } from '../src/main/store'
@@ -128,5 +128,55 @@ describe('a meeting without Parakeet', () => {
     h.begin(m)
     await vi.waitFor(() => expect(h.warns).toContain('live-paused'))
     await h.end(m)
+  })
+})
+
+describe('parakeet-server will not start', () => {
+  const RATE = 16000
+  /** n phrases of 1 s of tone with 1 s of quiet after each, as a saved recording's track */
+  async function* track(n: number) { for (let i = 0; i < n; i++) { yield Float32Array.from({ length: RATE }, (_, k) => 0.3 * Math.sin(k / 10)); yield new Float32Array(RATE) } }
+  const http: Array<import('node:http').Server> = []
+  afterEach(async () => { await Promise.all(http.splice(0).map((s) => new Promise<void>((r) => s.close(() => r())))); forgetParakeetTrouble() })
+  /** a whisper that answers every chunk in English */
+  async function whisper() {
+    const { createServer } = await import('node:http')
+    const s = createServer((req, res) => { req.resume(); req.on('end', () => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ detected_language: 'english', detected_language_probability: 0.99, segments: [{ start: 0, end: 1, text: ' Whisper read this' }] })) }) })
+    http.push(s)
+    await new Promise<void>((r) => s.listen(0, '127.0.0.1', r))
+    return `http://127.0.0.1:${(s.address() as import('node:net').AddressInfo).port}`
+  }
+
+  it('the saved-recording pass (and Transcribe again) falls back to whisper, finishes whole, and the next meeting starts on whisper', async () => {
+    const url = await whisper()
+    const made: Array<{ model: string; urls: number }> = []
+    const make = (model: string) => {
+      const rec = { model, urls: 0 }
+      made.push(rec)
+      const dead = model.includes('parakeet')
+      return { url: async () => { rec.urls++; if (dead) throw new Error('parakeet-server could not start: spawn ENOENT'); return url }, resetBudget: () => {}, gpuAgain: () => false, timeoutMs: () => 30_000, timed: () => {}, tooSlow: false, cpuRtf: null, cpuOnly: false, wedged: async () => { if (dead) throw new Error('parakeet-server stopped and will not be started again this meeting'); return url }, alive: async () => !dead, kill: () => {}, stop: async () => {} } as unknown as WhisperServer
+    }
+    const wanted: number[] = [], warns: string[] = []
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {}), warn = vi.spyOn(console, 'warn').mockImplementation(() => {}), err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      disposers.push(hookTranscription({
+        store, modelPath: () => '/m/ggml-base-q5_1.bin', send: () => {}, warn: (c) => warns.push(c), server: make, serverIdleMs: 60_000, holdMs: 0,
+        parakeet: () => ({ model: '/m/ggml-parakeet.bin', lid: '/m/ggml-base-q5_1.bin' }), parakeetOff: () => null, spoken: () => 'en', wantWhisper: () => wanted.push(1),
+        onStart: () => {}, onStop: () => {},
+      }))
+      const m = store.createMeeting({ title: 't', startedAt: 1, endedAt: 2, eventId: null, app: null, attendees: [], state: 'done' })
+      expect(await transcribeRecorded(m.id, { them: track(4) })).toBe(true)
+      // every chunk was read, by whisper, and nothing is left waiting or in error
+      expect(store.segments(m.id).map((l) => l.text)).toEqual(Array(4).fill('Whisper read this'))
+      expect(store.meeting(m.id)?.transcriptionPending).toBeFalsy()
+      expect(warns).toEqual([])
+      expect(warn.mock.calls.map((a) => a.join(' ')).join('\n')).toMatch(/ASR them: parakeet-server failed \(.*could not start.*\): whisper reads this chunk/)
+      expect(wanted.length).toBeGreaterThan(0)
+      // it never answered: the next meeting does not try it
+      const before = made.filter((x) => x.model.includes('parakeet')).reduce((n, x) => n + x.urls, 0)
+      const next = store.createMeeting({ title: 'n', startedAt: 3, endedAt: 4, eventId: null, app: null, attendees: [], state: 'done' })
+      expect(await transcribeRecorded(next.id, { them: track(2) })).toBe(true)
+      expect(made.filter((x) => x.model.includes('parakeet')).reduce((n, x) => n + x.urls, 0)).toBe(before)
+      expect(info.mock.calls.filter((a) => a[0] === 'ASR').map((a) => String(a[1])).at(-1)).toMatch(/whisper \(ggml-base-q5_1\.bin\) reads every language: parakeet-server failed earlier/)
+    } finally { info.mockRestore(); warn.mockRestore(); err.mockRestore() }
   })
 })

@@ -45,9 +45,10 @@ import { createMedia } from './media'
 import { createTray, linuxTrayHost } from './tray'
 import { trayWindowEnd } from './trayMenu'
 import { asrFor, SetupController } from './setup'
-import { fakeMeasure, fakeParakeetMeasure, measureParakeet, measureSpeed, speedClipPath, speedStore } from './asr/speedCheck'
-import { parakeetServerPath, vadModelPath, whisperServerPath } from './asr/server'
+import { fakeMeasure, fakeParakeetMeasure, fakeParakeetTry, measureParakeet, measureSpeed, speedClipPath, speedStore, stopTiming } from './asr/speedCheck'
+import { killStale, parakeetServerPath, vadModelPath, whisperServerPath } from './asr/server'
 import { asrKillSwitch, parakeetCovers } from './asr/parakeet'
+import { createRereads } from './asr/reread'
 import { openStore, type Store } from './store'
 import { calendars, eventIds, matchesEvent, setCalendarSelection, setCalendarOwnEmail, calendarStatus, createHelperRunner, helperPath, killAllHelpers, refreshCalendarStatus, requestCalendarAccess, runHelper, setCalendarLinkSource, systemCalendarStatus, setCalendarSupported, setHelper, upcoming, type CalEvent } from './calendar'
 import { createCalendarLinks } from './calendarLink'
@@ -234,11 +235,12 @@ function createSetup(): SetupController {
     download: isFake() ? fakeDownloadDeps({ stepMs: Number(process.env.YOGURT_FAKE_STEP_MS ?? 5), notesMs: Number(process.env.YOGURT_FAKE_NOTES_MODEL_MS ?? 0), notesFailOnce: process.env.YOGURT_FAKE_NOTES_MODEL_FAIL_ONCE === '1' }) : realDeps,
     ...(isFake() ? { sha256Override: 'FAKE' } : {}),
     // Windows and Linux: speech models timed on this computer (asr/speedCheck.ts); a Mac never is
-    ...(platform === 'darwin' ? {} : { speed: { ...speedStore(speedFile()), measure: isFake() ? fakeMeasure() : (model: string, o?: { cpu?: boolean }) => measureSpeed(model, { binary: whisperServerPath(), vadModel: vadModelPath(), clip: speedClipPath() ?? '', cpu: o?.cpu }) } }),
-    // Parakeet for the languages it covers; Windows and Linux time it on the processor first, like the whisper models
+    ...(platform === 'darwin' ? {} : { speed: { ...speedStore(speedFile()), measure: isFake() ? fakeMeasure() : (model: string, o?: { cpu?: boolean }) => measureSpeed(model, { binary: whisperServerPath(), vadModel: vadModelPath(), clip: speedClipPath() ?? '', cpu: o?.cpu, pidFile: timingPid() }) } }),
+    // Parakeet for the languages it covers, tried on the bundled clip before it is used, the way meetings run it:
+    // Windows and Linux time it on the processor, like the whisper models; a Mac runs it once on its graphics (Metal)
     parakeet: {
       off: parakeetOff,
-      ...(platform === 'darwin' ? {} : { measure: isFake() ? fakeParakeetMeasure() : (model: string) => measureParakeet(model, { binary: parakeetServerPath(), clip: speedClipPath() ?? '' }) }),
+      measure: isFake() ? (platform === 'darwin' ? fakeParakeetTry() : fakeParakeetMeasure()) : (model: string) => measureParakeet(model, { binary: parakeetServerPath(), clip: speedClipPath() ?? '', cpu: process.platform !== 'darwin', pidFile: timingPid() }),
       wantsWhisper,
       quiet: () => !transcribing(),
     },
@@ -255,6 +257,8 @@ const wantsWhisper = (): boolean => {
   const s = loadSettings(join(userDataDir(), 'settings.json'))
   return s.asrWhisperWanted === true || (spokenSetting(s) === 'multi' && !parakeetCovers(localeOf(s, systemLocale())))
 }
+/** the speech program being timed keeps its pid here: one left running when Yogurt quit mid-timing is ended at the next start */
+const timingPid = () => join(userDataDir(), 'speech-timing.pid')
 /** what the speed check found (Windows and Linux) */
 const speedFile = () => join(userDataDir(), 'speech-speed.json')
 
@@ -656,6 +660,7 @@ app.whenReady().then(() => {
     onMeetingStart(() => void media.pause())
     onMeetingStop(() => void media.resume())
   }
+  if (!isFake()) killStale(timingPid())
   const setup = createSetup()
   setup.onState((st) => win?.webContents.send('setup:state', st))
   ipcMain.handle('setup:state', () => setup.state)
@@ -690,11 +695,16 @@ app.whenReady().then(() => {
   onWhisperGpuOff(() => speedStore(speedFile()).forget())
   // the speech model for the spoken language: where base keeps up live but is poor outside English, Multi-language
   // meetings are read with a better one from the recording after they end (#107)
+  let rereads: ReturnType<typeof createRereads> | undefined
   const asrNow = () => { const i = setup.installed(); return i && asrFor(i, spokenSetting(loadSettings(settingsFile))) }
   hookTranscription({ store, modelPath: () => asrNow()?.path, smallerModels: () => setup.installed()?.smallerAsr ?? [],
     // Parakeet for the languages it covers, once it is downloaded and checked (whisper reads everything until then, and with the kill switch)
     parakeet: () => { const i = setup.installed(); return i?.parakeet && i.lid && !parakeetOff() ? { model: i.parakeet, lid: i.lid } : undefined },
     parakeetOff,
+    // parakeet-server failed in a meeting: whisper reads instead, and the bigger one is fetched where there is only the small one
+    wantWhisper: () => setup.wantWhisper(),
+    // read by the small whisper because the bigger one is still on its way: read again from the recording once it is in
+    weakWhisper: (id) => rereads?.note(id),
     // a language Parakeet doesn't cover: remembered, and the bigger whisper is fetched where there is only the small one
     uncovered: (language) => {
       if (!loadSettings(settingsFile).asrWhisperWanted) { console.info('ASR', `a meeting is in ${language}, which Parakeet does not cover: the bigger whisper is kept for it`); updateSettings(settingsFile, { asrWhisperWanted: true }) }
@@ -831,7 +841,11 @@ app.whenReady().then(() => {
     },
     transcribe: (id,tracks,options) => transcribeRecorded(id,tracks,undefined,options),
     draft:id=>win?.webContents.send('transcript:draft',id),
-    changed: (id,replaced) => {win?.webContents.send('meetings:changed');if(replaced){win?.webContents.send('transcript:replaced',id);void indexer.schedule()}},
+    changed: (id,replaced) => {
+      win?.webContents.send('meetings:changed');if(replaced){win?.webContents.send('transcript:replaced',id);void indexer.schedule()}
+      // read again with the bigger whisper: notes nobody edited were written from the small one's transcript, so they are written again
+      if(replaced&&rereads?.reread(id)&&store.notes(id).enhanced?.trim()&&!store.notes(id).edited)void notes.writeAgain(id)
+    },
     summarize: id => {void notes.writeAgain(id)},
   })
   const uploads = hookAudioUploads({
@@ -839,6 +853,21 @@ app.whenReady().then(() => {
     recording: () => !!activeMeeting() || !!resumingId || finishing,
     prepared: id => {void savedTranscriptions.start(id)}, changed: () => win?.webContents.send('meetings:changed'),
   })
+  // meetings the small whisper read while the bigger one downloaded (a language Parakeet doesn't cover on a new install)
+  rereads = createRereads({
+    load: () => loadSettings(settingsFile).asrReread ?? [], save: (ids) => { updateSettings(settingsFile, { asrReread: ids }) },
+    ready: () => { const i = setup.installed(); return !!i?.lid && i.asr !== i.lid },
+    meeting: (id) => {
+      const m = store.meeting(id)
+      if (!m || m.trashedAt != null) return null
+      return { busy: m.state === 'recording' || transcriptOpen(id) || savedTranscriptions.owns(id) || !!m.transcriptionPending, audio: (['me', 'them'] as const).some((t) => !!trackFile(meetingDir(id), t, audioKinds)) }
+    },
+    start: (id) => savedTranscriptions.start(id, true),
+  })
+  setup.onWhisper(() => void rereads?.run())
+  onMeetingStopSaved((m) => { void recordingFinished(m.id).then(() => transcriptFinished(m.id)).then(() => rereads?.run()).catch((e) => console.error('reading a meeting again failed', e)) })
+  let rereadAtStart = false
+  setup.onState((s) => { if (s.phase === 'ready' && !rereadAtStart) { rereadAtStart = true; void rereads?.run() } })
   setup.onState(() => {uploads.resume();savedTranscriptions.resume()})
   onMeetingStart(m => {store.clearTranscriptionState(m.id);savedTranscriptions.pause()})
   onMeetingStopSaved(() => {uploads.resume();savedTranscriptions.resume()})
@@ -1139,6 +1168,7 @@ app.whenReady().then(() => {
     })
   })
   app.on('will-quit', stopTranscriptionServer)
+  app.on('will-quit', stopTiming)
   const reminder = createRecordingReminder(() => recordingReminderOn(loadSettings(settingsFile)))
   onMeetingStart(reminder.started)
   onMeetingStop(reminder.stopped)
