@@ -1,5 +1,5 @@
 import { asrCandidates, parakeetKeepsUp, pick, pickAsr, pickBySpeed, speedKey, type Catalog, type CatalogAsr, type Choice, type Hardware } from '@yogurt/picker'
-import { rmSync } from 'node:fs'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { ChecksumError, DiskSpaceError, ensureFile, fileNameFor, isVerified, partialDownloadGB, type DownloadDeps } from './downloader'
@@ -47,7 +47,11 @@ export type SetupDeps = {
 export type ParakeetDeps = {
   /** why Parakeet may not be used here (the kill switch, no parakeet-server in this build), for the log; null: it may */
   off(): string | null
-  /** Windows and Linux: its time over the clip's length on this computer's processor (null: it ran out of time) */
+  /**
+   * Parakeet tried on the bundled clip the way meetings will run it (the processor on Windows and Linux, Metal on a
+   * Mac): its time over the clip's length, null when it ran out of time or heard no words. It may throw (the helper
+   * won't start): that is "not usable now", never a setup error. Left out: adopted untried.
+   */
   measure?(modelPath: string): Promise<number | null>
   /** a bigger whisper is wanted too: a language Parakeet doesn't cover was heard in a meeting, or is the computer's own */
   wantsWhisper(): boolean
@@ -117,6 +121,7 @@ export class SetupController {
   /** fetches (and on Windows and Linux picks by speed) the bigger whisper; set at ready when one may still be wanted */
   private whisperLater: (() => Promise<void>) | undefined
   private whisperAsked = false
+  private whisperListeners = new Set<() => void>()
 
   constructor(private deps: SetupDeps) {}
 
@@ -235,6 +240,39 @@ export class SetupController {
     this.speech = (this.speech ?? Promise.resolve()).then(run).catch((err) => { this.whisperAsked = false; console.warn('ASR', 'the bigger whisper model did not download; it is tried again at the next start', err) })
   }
 
+  /** called when the bigger whisper is in next to Parakeet (meetings the small one had to read can be read again) */
+  onWhisper(cb: () => void) { this.whisperListeners.add(cb); return () => this.whisperListeners.delete(cb) }
+  private whisperLanded() { for (const l of this.whisperListeners) { try { l() } catch (e) { console.error('bigger whisper listener failed', e) } } }
+
+  /** a Mac has no speed check's store: a file beside the model says Parakeet passed its try on this computer */
+  private tested(i: Item): boolean { try { return readFileSync(join(i.dir, i.fileName + '.tested'), 'utf8') === this.sha(i) } catch { return false } }
+  private markTested(i: Item) { try { writeFileSync(join(i.dir, i.fileName + '.tested'), this.sha(i)) } catch (e) { console.warn('ASR', "could not note that Parakeet passed its try", e) } }
+
+  /**
+   * Parakeet tried on this computer: its time, null (too slow, or no words heard), or 'failed' when it would not run
+   * at all, which is logged and never thrown. background: only while no meeting runs, and a time taken while one
+   * started is thrown away and taken again.
+   */
+  private async tryParakeet(pk: ParakeetDeps, model: string, background = false): Promise<number | null | 'failed'> {
+    try {
+      return background ? await this.quietly(() => pk.measure!(model)) : await pk.measure!(model)
+    } catch (err) {
+      console.warn('ASR', `Parakeet could not be tried on this computer (${err instanceof Error ? err.message : String(err)}): whisper reads every language, and it is tried again at the next start`)
+      return 'failed'
+    }
+  }
+
+  /** Runs a timing while no meeting is on; one that a meeting started during is skewed, so it is run again after */
+  private async quietly<T>(run: () => Promise<T>): Promise<T> {
+    const pk = this.deps.parakeet
+    for (;;) {
+      await this.whenQuiet()
+      const r = await run()
+      if (!pk?.quiet || pk.quiet()) return r
+      console.info('ASR', 'a meeting started while a speech model was being timed: that time is thrown away, and it is timed again after')
+    }
+  }
+
   /** resolves once no meeting is being recorded or transcribed */
   private async whenQuiet() {
     const pk = this.deps.parakeet
@@ -336,23 +374,34 @@ export class SetupController {
       if (pkFirst) {
         try {
           const [model, lid] = [await get(pk.item), await get(pk.lid)]
-          if (speed && pk.deps.measure) {
-            // "Preparing the transcription model" while it is timed
+          let ok = true
+          if (pk.deps.measure) {
+            // "Preparing the transcription model" while it is tried
             this.set({ phase: 'downloading', fraction: 1 })
-            // timed on this computer before: not again
-            if (pkRtf === undefined) {
-              pkRtf = await pk.deps.measure(model)
-              console.log(`speed check: ${catalog.parakeet!.id} on the processor took ${pkRtf === null ? 'too long' : `${pkRtf.toFixed(2)} x`} the clip's length`)
+            // tried on this computer before: not again
+            let r: number | null | 'failed' | undefined = speed ? pkRtf : this.tested(pk.item) ? 0 : undefined
+            if (r === undefined) {
+              r = await this.tryParakeet(pk.deps, model)
+              if (r !== 'failed') console.log(`speed check: ${catalog.parakeet!.id} took ${r === null ? 'too long, or heard no words' : `${r.toFixed(2)} x the clip's length`}`)
+            }
+            // would not run: nothing is noted, its file stays, and the next start tries again
+            if (r === 'failed') ok = false
+            else {
+              if (speed) pkRtf = r
+              ok = parakeetKeepsUp(r)
+              if (ok && !speed) this.markTested(pk.item)
+              if (!ok) {
+                console.warn('ASR', speed ? "Parakeet does not keep up live on this computer's processor: whisper is picked as before" : 'Parakeet did not read the test clip on this computer: whisper is picked as before')
+                // too slow here for good (the speed check remembers); a Mac tries again at the next start
+                if (speed) this.removeFiles(model)
+              }
             }
           }
-          if (!speed || !pk.deps.measure || parakeetKeepsUp(pkRtf)) {
+          if (ok) {
             parakeet = { parakeet: model, lid }
             asrPath = lid
             // the whisper models are not timed (or fetched) until a language Parakeet doesn't cover turns up
-            if (speed) { whisperTimed = false; speed.save({ key, model: pk.lidId, rtf: {}, parakeet: pkRtf, whisperTimed, at: Date.now() }) }
-          } else {
-            console.warn('ASR', `Parakeet does not keep up live on this computer's processor: whisper is picked as before`)
-            this.removeFiles(model)
+            if (speed) { whisperTimed = false; speed.save({ key, model: pk.lidId, rtf: {}, ...(pkRtf !== undefined ? { parakeet: pkRtf } : {}), whisperTimed, at: Date.now() }) }
           }
         } catch (err) {
           // never without a speech model over this: whisper as before
@@ -389,7 +438,7 @@ export class SetupController {
       const picked = catalog.asr.findIndex((a) => join(dirs.asr, fileNameFor(a.url)) === asrPath)
       const smallerAsr = picked < 0 ? [] : catalog.asr.slice(picked + 1).map(asrItem).filter((i) => isVerified(i.dir, i.fileName, this.sha(i))).map((i) => join(i.dir, i.fileName))
       // an earlier start already fetched (and timed) Parakeet next to the whisper this computer had
-      if (pk && existing && !parakeet.parakeet && here(pk.item) && here(pk.lid) && (!speed || !pk.deps.measure || parakeetKeepsUp(pkRtf))) parakeet = { parakeet: pathOf(pk.item), lid: pathOf(pk.lid) }
+      if (pk && existing && !parakeet.parakeet && here(pk.item) && here(pk.lid) && (!pk.deps.measure || (speed ? parakeetKeepsUp(pkRtf) : this.tested(pk.item)))) parakeet = { parakeet: pathOf(pk.item), lid: pathOf(pk.lid) }
       this.paths = { asr: asrPath, ...how, ...multi, ...(smallerAsr.length ? { smallerAsr } : {}), ...parakeet }
       console.info('ASR', parakeet.parakeet ? `Parakeet reads the languages it covers, whisper (${basename(asrPath)}) the rest` : `whisper (${basename(asrPath)}) reads every language`)
       if (hasUpgrade) {
@@ -455,14 +504,17 @@ export class SetupController {
       if (speed && pk.deps.measure && a.pkRtf !== undefined && !parakeetKeepsUp(a.pkRtf)) return
       if (!here(pk.item)) console.info('ASR', `downloading Parakeet (${(pk.item.bytes / 1e6).toFixed(0)} MB) in the background; whisper keeps reading every language until it is in`)
       const [model, lid] = [await this.fetch(pk.item), await this.fetch(pk.lid)]
-      let rtf = a.pkRtf
-      if (speed && pk.deps.measure && rtf === undefined) {
-        await this.whenQuiet()
-        rtf = await pk.deps.measure(model)
-        console.log(`speed check: Parakeet on the processor took ${rtf === null ? 'too long' : `${rtf.toFixed(2)} x`} the clip's length`)
-        const saved = speed.load()
-        if (saved?.key === a.key) speed.save({ ...saved, parakeet: rtf })
-        if (!parakeetKeepsUp(rtf)) { console.warn('ASR', "Parakeet does not keep up live on this computer's processor: whisper keeps reading every language"); this.removeFiles(model); return }
+      if (pk.deps.measure && (speed ? a.pkRtf === undefined : !this.tested(pk.item))) {
+        const r = await this.tryParakeet(pk.deps, model, true)
+        if (r === 'failed') return
+        console.log(`speed check: Parakeet took ${r === null ? 'too long, or heard no words' : `${r.toFixed(2)} x the clip's length`}`)
+        if (speed) { const saved = speed.load(); if (saved?.key === a.key) speed.save({ ...saved, parakeet: r }) }
+        if (!parakeetKeepsUp(r)) {
+          console.warn('ASR', speed ? "Parakeet does not keep up live on this computer's processor: whisper keeps reading every language" : 'Parakeet did not read the test clip on this computer: whisper keeps reading every language')
+          if (speed) this.removeFiles(model)
+          return
+        }
+        if (!speed) this.markTested(pk.item)
       }
       if (!this.paths) return
       this.paths = { ...this.paths, parakeet: model, lid }
@@ -476,15 +528,20 @@ export class SetupController {
         const path = await this.fetch(a.big)
         if (this.paths) this.paths = { ...this.paths, asr: path }
         console.info('ASR', `${a.big.fileName} is in: it reads the languages Parakeet does not cover`)
+        this.whisperLanded()
         return
       }
+      // the first one downloads at once, also while a meeting runs; only the timing waits for it to end
+      if (a.candidates[0]) await this.fetch(a.asrItem(a.candidates[0])).catch((err) => { if (!(err instanceof ChecksumError)) throw err })
       await this.whenQuiet()
       console.info('ASR', 'timing the whisper models in the background for the languages Parakeet does not cover')
-      const r = await this.timeSpeech(speed, a.candidates, (i) => this.fetch(i), a.asrItem, a.hw.gpu.kind !== 'none', { quiet: true, keep: this.paths.lid })
+      const calm: SpeedDeps = { ...speed, measure: (path, o) => this.quietly(() => speed.measure(path, o)) }
+      const r = await this.timeSpeech(calm, a.candidates, (i) => this.fetch(i), a.asrItem, a.hw.gpu.kind !== 'none', { quiet: true, keep: this.paths.lid })
       if (!r.path || !this.paths) return
       speed.save({ key: a.key, ...r.result, parakeet: a.pkRtf ?? speed.load()?.parakeet, whisperTimed: true, at: Date.now() })
       this.paths = { ...this.paths, asr: r.path, asrCpu: r.result.cpu ? true : undefined, asrAfterMeeting: r.result.afterMeeting ? true : undefined, asrMulti: r.multiPath, asrMultiCpu: r.result.multi?.cpu ? true : undefined }
       console.info('ASR', `${r.result.model} reads the languages Parakeet does not cover${r.result.afterMeeting ? ', after the meeting' : ''}`)
+      if (this.paths.asr !== this.paths.lid) this.whisperLanded()
     }
     this.speech = arrive().catch((err) => console.warn('ASR', 'Parakeet did not download yet; whisper keeps reading every language, and it is tried again at the next start', err))
     if (pk.deps.wantsWhisper()) this.wantWhisper()

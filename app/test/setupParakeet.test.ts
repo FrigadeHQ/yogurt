@@ -305,3 +305,133 @@ describe('Windows and Linux: Parakeet in the speed check', () => {
     expect(c.installed()).toMatchObject({ asr: expect.stringContaining(TURBO), parakeet: expect.stringContaining(PARAKEET) })
   })
 })
+
+describe('Parakeet is tried before it is adopted', () => {
+  const quiet = () => { const w = vi.spyOn(console, 'warn').mockImplementation(() => {}); return () => w.mockRestore() }
+
+  it('Windows and Linux, a new install: a speed check that fails outright (the helper will not start) is no setup error; whisper is timed and picked as before', async () => {
+    const restore = quiet()
+    try {
+      const s = speed({ 'whisper-small-q5_1': 0.4 })
+      let tries = 0
+      const { c, root } = setup({ getHardware: async () => cpuPc, speed: s.deps, parakeet: parakeet({ measure: async () => { tries++; throw new Error('parakeet-server exited (3221225781)') } }) })
+      await c.start(); await c.idle()
+      expect(c.state.phase).toBe('ready')
+      expect(c.installed()!.parakeet).toBeUndefined()
+      expect(c.installed()!.asr).toContain(SMALL)
+      expect(s.timed).toEqual(['whisper-small-q5_1'])
+      // not a time: nothing is stored about Parakeet, so the next start tries it again (the file is still there)
+      expect(s.stored()).toMatchObject({ model: 'whisper-small-q5_1' })
+      expect(s.stored()).not.toHaveProperty('parakeet')
+      expect(existsSync(join(root, 'asr', PARAKEET))).toBe(true)
+      // the next start: it works now, and is adopted next to the whisper already picked
+      const again = setup({ getHardware: async () => cpuPc, speed: s.deps, modelsDir: root, parakeet: parakeet({ measure: async () => 0.2 }) })
+      await again.c.start(); await again.c.idle()
+      expect(again.c.installed()).toMatchObject({ asr: expect.stringContaining(SMALL), parakeet: expect.stringContaining(PARAKEET) })
+      expect(again.rec.asked).not.toContain(PARAKEET)
+      expect(tries).toBe(1)
+    } finally { restore() }
+  })
+  it('an install from before Parakeet: a failing try in the background changes nothing', async () => {
+    const restore = quiet()
+    try {
+      const saved: SpeedResult = { key: speedKey(cpuPc), model: 'whisper-small-q5_1', rtf: { 'whisper-small-q5_1': 0.4 }, at: 1 }
+      const s = speed({}, saved)
+      const { c } = setup({ getHardware: async () => cpuPc, speed: s.deps, modelsDir: profileWith(SMALL), parakeet: parakeet({ measure: async () => { throw new Error('boom') } }) })
+      await c.start(); await c.idle()
+      expect(c.state.phase).toBe('ready')
+      expect(c.installed()!.parakeet).toBeUndefined()
+      expect(s.stored()).not.toHaveProperty('parakeet')
+    } finally { restore() }
+  })
+  it('a Mac tries it once on the bundled clip, the way meetings run it, before a new install adopts it', async () => {
+    const tried: string[] = []
+    const first = setup({ parakeet: parakeet({ measure: async (m) => { tried.push(m); return 0.01 } }) })
+    await first.c.start(); await first.c.idle()
+    expect(tried).toHaveLength(1)
+    expect(tried[0]).toContain(PARAKEET)
+    expect(first.c.installed()!.parakeet).toContain(PARAKEET)
+    expect(first.rec.asked).not.toContain(TURBO)
+    // it passed: later starts don't try it again
+    const next = setup({ modelsDir: first.root, parakeet: parakeet({ measure: async (m) => { tried.push(m); return 0.01 } }) })
+    await next.c.start(); await next.c.idle()
+    expect(tried).toHaveLength(1)
+    expect(next.c.installed()!.parakeet).toContain(PARAKEET)
+  })
+  it('a Mac where it hears nothing in the clip, or will not run: not adopted, whisper as before, and tried again at the next start', async () => {
+    const restore = quiet()
+    try {
+      for (const broken of [async () => null, async () => { throw new Error('Metal: no device') }]) {
+        const first = setup({ parakeet: parakeet({ measure: broken }) })
+        await first.c.start(); await first.c.idle()
+        expect(first.c.state.phase).toBe('ready')
+        expect(first.c.installed()!.parakeet).toBeUndefined()
+        expect(first.c.installed()!.asr).toContain(TURBO)
+        let tries = 0
+        const next = setup({ modelsDir: first.root, parakeet: parakeet({ measure: async () => { tries++; return 0.01 } }) })
+        await next.c.start(); await next.c.idle()
+        expect(tries).toBe(1)
+        expect(next.c.installed()).toMatchObject({ asr: expect.stringContaining(TURBO), parakeet: expect.stringContaining(PARAKEET) })
+      }
+    } finally { restore() }
+  })
+  it('a Mac from before Parakeet: downloaded in the background, tried, and only then used', async () => {
+    const restore = quiet()
+    try {
+      const bad = setup({ modelsDir: profileWith(TURBO), parakeet: parakeet({ measure: async () => null }) })
+      await bad.c.start(); await bad.c.idle()
+      expect(bad.c.installed()!.parakeet).toBeUndefined()
+      const good = setup({ modelsDir: profileWith(TURBO), parakeet: parakeet({ measure: async () => 0.01 }) })
+      await good.c.start(); await good.c.idle()
+      expect(good.c.installed()!.parakeet).toContain(PARAKEET)
+    } finally { restore() }
+  })
+  it('a meeting that starts while Parakeet is timed in the background: that time is thrown away, and it is timed again once the meeting is over', async () => {
+    const saved: SpeedResult = { key: speedKey(cpuPc), model: 'whisper-small-q5_1', rtf: { 'whisper-small-q5_1': 0.4 }, at: 1 }
+    const s = speed({}, saved)
+    let meeting = false, tries = 0
+    const measure = async () => { tries++; if (tries === 1) { meeting = true; setTimeout(() => { meeting = false }, 30); return 0.9 } return 0.2 }
+    const { c } = setup({ getHardware: async () => cpuPc, speed: s.deps, modelsDir: profileWith(SMALL), parakeet: parakeet({ measure, quiet: () => !meeting }) })
+    await c.start(); await c.idle()
+    expect(tries).toBe(2)
+    expect(s.stored()).toMatchObject({ parakeet: 0.2 })
+    expect(c.installed()!.parakeet).toContain(PARAKEET)
+  })
+  it('the same for the whisper models timed later: a time taken while a meeting started is not kept', async () => {
+    let meeting = false, tries = 0
+    const stored: { r?: SpeedResult } = {}
+    const deps: SpeedDeps = {
+      measure: async () => { tries++; if (tries === 1) { meeting = true; setTimeout(() => { meeting = false }, 30); return { rtf: 1.9 } } return { rtf: 0.3 } },
+      load: () => stored.r, save: (r) => { stored.r = r },
+    }
+    const { c } = setup({ getHardware: async () => cpuPc, speed: deps, parakeet: parakeet({ measure: async () => 0.2, quiet: () => !meeting }) })
+    await c.start(); await c.idle()
+    c.wantWhisper()
+    await c.idle()
+    expect(tries).toBe(2)
+    expect(stored.r).toMatchObject({ model: 'whisper-small-q5_1', rtf: { 'whisper-small-q5_1': 0.3 }, whisperTimed: true })
+    expect(c.installed()!.asr).toContain(SMALL)
+  })
+  it('Windows and Linux: the bigger whisper starts downloading the moment it is wanted, even mid-meeting; only its timing waits', async () => {
+    const s = speed({ 'whisper-small-q5_1': 0.3 })
+    let meeting = true
+    const { c, rec } = setup({ getHardware: async () => cpuPc, speed: s.deps, parakeet: parakeet({ measure: async () => 0.2, quiet: () => !meeting }) })
+    await c.start(); await c.idle()
+    c.wantWhisper()
+    await vi.waitFor(() => expect(rec.asked).toContain(SMALL))
+    expect(s.timed).toEqual([])
+    meeting = false
+    await c.idle()
+    expect(s.timed).toEqual(['whisper-small-q5_1'])
+  })
+  it('tells when the bigger whisper is in, so meetings the small one read can be read again', async () => {
+    const { c } = setup()
+    const landed: number[] = []
+    c.onWhisper(() => landed.push(1))
+    await c.start(); await c.idle()
+    expect(landed).toEqual([])
+    c.wantWhisper()
+    await c.idle()
+    expect(landed).toEqual([1])
+  })
+})
