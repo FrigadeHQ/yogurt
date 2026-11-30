@@ -10,6 +10,7 @@ export function useWidgetMorph(card: React.RefObject<HTMLDivElement | null>, war
   const surface = useRef<WidgetSurface | null>(null)
   const collapsedWidth = useRef(0)
   const wake = useRef(() => {})
+  const [readoutFit, setReadoutFit] = useState(0)
 
   useEffect(() => {
     let initial = true
@@ -44,7 +45,17 @@ export function useWidgetMorph(card: React.RefObject<HTMLDivElement | null>, war
     surface.current = { ...box, radius: open ? 16 : 10 }
     window.yogurt.widget.surface(surface.current)
     wake.current()
-  }, [layout, open, warning, muted, time.length]) // Tabular digits only change width when the clock gains a character.
+  }, [layout, open, warning, muted, time.length, readoutFit]) // Tabular digits only change width when the clock gains a character.
+  // The row can widen without the clock gaining a character: another font at another display scale, a badge that
+  // fits its own text. Watch the row itself, so the pill is never narrower than what it shows. Its width never
+  // follows the pill's, so a resize cannot loop.
+  useLayoutEffect(() => {
+    const readout = card.current?.querySelector('.widget-readout')
+    if (!readout) return
+    const observer = new ResizeObserver(() => setReadoutFit(n => n + 1))
+    observer.observe(readout)
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
     let frame = 0, lastPoint = { x: -1, y: -1 }

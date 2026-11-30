@@ -179,6 +179,34 @@ test('each visible recorder frame fits its contents across hover, mute and unmut
   } finally { await app.close() }
 })
 
+test('the pill follows its readout when the content widens without the clock gaining a character', async () => {
+  const { app, page } = await launch()
+  try {
+    const w = await record(app, page), pill = w.getByTestId('widget')
+    // The row ends inside the pill, with its 12px right inset.
+    const fits = () => pill.evaluate(el => {
+      const readout = el.querySelector('.widget-readout')!.getBoundingClientRect()
+      const bounds = el.getBoundingClientRect()
+      return readout.width > 0 && readout.right <= bounds.right && bounds.right - readout.right >= 10
+    })
+    await expect.poll(fits).toBe(true)
+    const narrow = await pill.evaluate(el => el.getBoundingClientRect().width)
+    // A wider glyph or badge: the row grows while the clock keeps the same number of characters. Put it back if a
+    // later render drops the node React never knew about.
+    await expect.poll(() => pill.evaluate((el, narrow) => {
+      const readout = el.querySelector('.widget-readout')!
+      if (!readout.querySelector('[data-testid="widget-wide"]')) {
+        const wide = document.createElement('span')
+        wide.dataset.testid = 'widget-wide'
+        wide.style.cssText = 'flex:none;width:30px;height:1px'
+        readout.append(wide)
+      }
+      const bounds = el.getBoundingClientRect(), row = readout.getBoundingClientRect()
+      return bounds.width >= narrow + 40 && row.right <= bounds.right && bounds.right - row.right >= 10
+    }, narrow)).toBe(true)
+  } finally { await app.close() }
+})
+
 test('the header and expanded card share confirmed mute, across collapse, reload and pause', async ({}, testInfo) => {
   const { app, page } = await launch(undefined, 'slow', '--force-device-scale-factor=2')
   try {
