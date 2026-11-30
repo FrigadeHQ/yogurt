@@ -12,7 +12,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 import { useBoundaryTime } from '../dates'
 import { resumesNote } from '../../../shared/agendaNote'
 import { useScrollMemory } from '../useScrollMemory'
-import { AudioLines, Lock, Mic, Pause, Play, RotateCcw, TextAlignStart, Trash2, TriangleAlert, Users, X, FileText } from '../components/Icons'
+import { AudioLines, FileText, Lock, Mic, Pause, Play, RotateCcw, Trash2, Users, X } from '../components/Icons'
 import { attendeeMembership } from '../../../shared/people'
 import type { MeetingView, NoteSaveResult, NoteSide, NoteView, SetupState, WidgetView } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
