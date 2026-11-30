@@ -338,7 +338,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
                 }}><span className="settings-toggle-knob" /></SettingsToggle>
             </div>
             <NotesModel reveal={focus === 'notes-model'} />
-          </LoadingContent></div>
+          </div>
 
           <VoiceRecognition />
         </>)}

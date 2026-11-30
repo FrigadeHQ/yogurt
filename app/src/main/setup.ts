@@ -42,6 +42,8 @@ export type SetupDeps = {
   speed?: SpeedDeps
   /** Parakeet for the languages it covers (asr/parakeet.ts); left out: whisper only, as before it existed */
   parakeet?: ParakeetDeps
+  /** speakers are separated in meetings (the settings switch); the diarization model only downloads when they are */
+  diarizeWanted?: () => boolean
 }
 
 export type ParakeetDeps = {
@@ -59,8 +61,6 @@ export type ParakeetDeps = {
   quiet?(): boolean
   /** how often to look again while waiting for quiet (tests: at once) */
   quietPollMs?: number
-  /** speakers are separated in meetings (the settings switch); the diarization model only downloads when they are */
-  diarizeWanted?: () => boolean
 }
 
 /** Where the models ended up, for the parts of the app that use them; llm once the first notes model is in (after ready) */
@@ -456,7 +456,6 @@ export class SetupController {
       this.set({ phase: 'ready', fraction: 1, notesUpgradeBytes: bigger?.bytes, notesUpgradeSkipped: skipped, notesUpgradeInstalled: hasUpgrade })
       this.diarItem = diarItem
       this.startNotes(starterItem, embedItem, this.deps.diarizeWanted?.() === false ? undefined : diarItem)
-      this.startNotes(starterItem, embedItem, diarItem)
       if (pk) this.startSpeech({ pk, existing, speed, key, pkRtf, whisperTimed, candidates, asrItem, hw, big: asrItem(asr.model) })
     } catch (err) {
       console.error('setup failed', err)
