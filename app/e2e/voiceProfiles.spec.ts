@@ -23,8 +23,9 @@ const whoOf = (page: Page, text: string) => page.getByTestId('transcript-turn').
 const profilesOf = (page: Page) => page.evaluate(() => window.yogurt.voices.list())
 
 async function settings(page: Page) {
-  // a window too narrow for the sidebar keeps Settings behind the corner menu, as the other specs open it
-  await openFromCorner(page, 'settings-open')
+  // a window too narrow for the sidebar keeps Settings behind the corner menu, as the other specs open it.
+  // The voice section lives under Recording & notes, so that is the section opened.
+  await openFromCorner(page, 'settings-open', 'recording')
   await expect(page.getByTestId('voice-recognition')).toBeVisible()
 }
 
