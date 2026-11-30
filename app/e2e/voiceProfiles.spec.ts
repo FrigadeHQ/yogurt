@@ -2,7 +2,7 @@ import { _electron as electron, expect, test, type Page } from '@playwright/test
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { openFromCorner } from './cornerNavigation'
+import { openFromCorner, revealSidebar } from './cornerNavigation'
 
 const main = join(import.meta.dirname, '../out/main/index.js')
 
@@ -31,6 +31,12 @@ async function settings(page: Page) {
 
 /** a recorded meeting stopped once both of the other side's lines were heard; done means its diarization ran (the notes wait for it) */
 async function recordOnce(page: Page) {
+  // Settings is a screen of its own (its nav has no Home), so it is left through its back control, as the backup
+  // spec does — the second meeting starts on Home, where there is nothing to leave. This window is too narrow to
+  // keep the sidebar open, so it is revealed before Home is clicked.
+  const back = page.getByTestId('settings-back')
+  if (await back.isVisible()) await back.click()
+  await revealSidebar(page)
   await page.getByTestId('nav-home').click()
   // the header's button: an empty library keeps a second Start recording button in the page, so the name alone is ambiguous
   await page.getByTestId('new-note').click()
