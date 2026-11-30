@@ -7,7 +7,9 @@ if (existsSync(join(homedir(), '.yogurt-no-local-e2e'))) {
   throw new Error('Yogurt E2E is disabled on this Mac by ~/.yogurt-no-local-e2e. Run typecheck, Vitest and lint locally; push and read E2E results on CI. Do not launch Electron under Playwright here.')
 }
 
-// Yogurt runs hidden during tests so it never pops up or takes focus; YOGURT_BACKGROUND=0 to watch
+// Yogurt runs hidden during tests so it never pops up or takes focus; YOGURT_BACKGROUND=0 to watch. A hidden window
+// freezes requestAnimationFrame, and Playwright waits on it for a click to settle: on a computer with a display,
+// recording specs that click while the live transcript animates need YOGURT_BACKGROUND=0, as CI's headless X has it.
 process.env.YOGURT_BACKGROUND ??= '1'
 // tests read the English text, whatever this computer's language
 process.env.YOGURT_SYSTEM_LANGUAGES ??= 'en-US'
