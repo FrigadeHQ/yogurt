@@ -47,6 +47,12 @@ const Embedding = z.object({
   url: z.string().url(), sha256: Sha, bytes: z.number().int().positive(), dims: z.number().int().positive(),
 })
 
+/** one downloaded model file (no dims: the embedding length is the worker's business) */
+const ModelFile = z.object({
+  id: Id, name: z.string().min(1), license: z.string().min(1),
+  url: z.string().url(), sha256: Sha, bytes: z.number().int().positive(),
+})
+
 // a program Yogurt downloads has url, sha256 and bytes; one that is pending or bundled in the app has none
 const Binary = z.object({
   id: Id, tag: z.string().min(1),
@@ -63,6 +69,9 @@ export const CatalogSchema = z.object({
   whisperServer: Binary,
   parakeetServer: Binary.optional(),
   embedding: Embedding,
+  diarization: ModelFile,
+  speaker: ModelFile,
+  diarizationRuntime: Binary,
 })
 
 export function validateCatalog(raw: unknown, allowedLicenses: string[]): { ok: true; catalog: Catalog } | { ok: false; errors: string[] } {
@@ -80,6 +89,7 @@ export function validateCatalog(raw: unknown, allowedLicenses: string[]): { ok: 
   if (pk && !allowedLicenses.includes(pk.license)) errors.push(`${pk.id}: license ${pk.license} not allowed`)
   if (pk && !parsed.data.asr.some((a) => a.id === pk.languageId)) errors.push(`${pk.id}: languageId ${pk.languageId} is not a speech model in the catalog`)
   if (!allowedLicenses.includes(parsed.data.embedding.license)) errors.push(`${parsed.data.embedding.id}: license ${parsed.data.embedding.license} not allowed`)
+  for (const key of ['diarization', 'speaker'] as const) if (!allowedLicenses.includes(parsed.data[key].license)) errors.push(`${parsed.data[key].id}: license ${parsed.data[key].license} not allowed`)
   if (!parsed.data.models.some((m) => m.starter)) errors.push('catalog needs at least one starter model')
   return errors.length ? { ok: false, errors } : { ok: true, catalog: parsed.data as Catalog }
 }
