@@ -18,8 +18,8 @@ it("the npm launcher's copy of the tool list is the app's", async () => {
     for (const v of ['2025-03-26', '2024-11-05']) if ((await ask('initialize', { protocolVersion: v })).protocolVersion === v) older.push(v)
     return { protocolVersions: [protocolVersion, ...older], instructions, tools: (await ask('tools/list')).tools }
   }
-  const copy = { darwin: await said('darwin'), other: await said('linux') }
-  expect(await said('win32')).toEqual(copy.other)
+  // one copy, in the words for any computer: it is only read where Yogurt isn't installed, so no tool ever runs
+  const copy = await said('linux')
   const file = join(__dirname, '../../integrations/mcp/tools.json')
   if (process.env.WRITE_MCP_TOOLS === '1') writeFileSync(file, JSON.stringify(copy, null, 2) + '\n')
   expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(copy)

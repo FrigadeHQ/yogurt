@@ -5,8 +5,7 @@ import { spawn } from "node:child_process";
 import { findHelper } from "../src/find.mjs";
 import { DOWNLOAD, serve } from "../src/offline.mjs";
 
-const offline = (said) =>
-  serve(process.stdin, process.stdout, process.platform, said);
+const offline = (said) => serve(process.stdin, process.stdout, said);
 
 const helper = findHelper();
 if (!helper) {

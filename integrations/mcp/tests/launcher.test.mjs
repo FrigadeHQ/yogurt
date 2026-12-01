@@ -126,11 +126,10 @@ test("without Yogurt it still answers as Yogurt's server, with the app's own too
     rpc(4, "resources/list"),
     "{not json",
   ]);
-  const said = copy[process.platform === "darwin" ? "darwin" : "other"];
   const { version } = JSON.parse(readFileSync(here("../package.json"), "utf8"));
   assert.deepEqual(replies, [
-    { jsonrpc: "2.0", id: 1, result: { protocolVersion: "2025-03-26", capabilities: { tools: {} }, serverInfo: { name: "yogurt", title: "Yogurt", version }, instructions: said.instructions } },
-    { jsonrpc: "2.0", id: 2, result: { tools: said.tools } },
+    { jsonrpc: "2.0", id: 1, result: { protocolVersion: "2025-03-26", capabilities: { tools: {} }, serverInfo: { name: "yogurt", title: "Yogurt", version }, instructions: copy.instructions } },
+    { jsonrpc: "2.0", id: 2, result: { tools: copy.tools } },
     { jsonrpc: "2.0", id: 3, result: {} },
     { jsonrpc: "2.0", id: 4, error: { code: -32601, message: "Yogurt doesn't do resources/list" } },
     { jsonrpc: "2.0", id: null, error: { code: -32700, message: "Not JSON" } },
@@ -145,18 +144,15 @@ test("without Yogurt every tool says to install it, with the link", async () => 
   const [{ result }] = replies;
   assert.equal(result.isError, true);
   assert.match(result.content[0].text, /YOGURT_MCP_HELPER is set to .*no-such-helper/);
-  const plain = answers("linux")(rpc(2, "tools/call", { name: "ask" })).result;
+  const plain = answers()(rpc(2, "tools/call", { name: "ask" })).result;
   assert.equal(plain.isError, true);
   assert.match(plain.content[0].text, /isn't installed/);
   assert.ok(plain.content[0].text.includes(DOWNLOAD));
 });
 
-test("a version the app doesn't speak gets its newest, and each computer its own words", () => {
-  const first = (platform) =>
-    answers(platform)(rpc(1, "initialize", { protocolVersion: "2099-01-01" })).result;
-  assert.equal(first("linux").protocolVersion, copy.other.protocolVersions[0]);
-  assert.match(first("darwin").instructions, /on this Mac/);
-  assert.match(first("win32").instructions, /on this computer/);
+test("a version the app doesn't speak gets its newest", () => {
+  const { protocolVersion } = answers()(rpc(1, "initialize", { protocolVersion: "2099-01-01" })).result;
+  assert.equal(protocolVersion, copy.protocolVersions[0]);
 });
 
 test("a helper that can't be started leaves a working server that says so", { skip: process.platform === "win32" }, async () => {

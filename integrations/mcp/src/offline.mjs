@@ -9,8 +9,8 @@ export const NOT_INSTALLED = `Yogurt isn't installed on this computer, or hasn't
 
 // What Yogurt itself says and lists (tools.json is written from the app's own definitions), for a computer
 // without Yogurt: an AI app or a directory still sees a working server, and every tool says what is missing.
-export function answers(platform, said = NOT_INSTALLED) {
-  const copy = read("../tools.json")[platform === "darwin" ? "darwin" : "other"];
+export function answers(said = NOT_INSTALLED) {
+  const copy = read("../tools.json");
   const { version } = read("../package.json");
   return (message) => {
     const ok = (result) => ({ jsonrpc: "2.0", id: message.id, result });
@@ -48,8 +48,8 @@ export function answers(platform, said = NOT_INSTALLED) {
 }
 
 // One JSON message a line, in and out, until the AI app closes its end.
-export function serve(input, output, platform, said) {
-  const answer = answers(platform, said);
+export function serve(input, output, said) {
+  const answer = answers(said);
   createInterface({ input }).on("line", (line) => {
     if (!line.trim()) return;
     let reply;
