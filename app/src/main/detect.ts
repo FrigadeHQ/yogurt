@@ -10,7 +10,7 @@ const MIN = 60_000
 /** Require a full quiet minute before asking or stopping; a call app can release the mic mid-conversation. */
 export const CALL_SILENCE_MS = 60_000
 
-type CallApp = { id: string; name: string; browser?: boolean }
+export type CallApp = { id: string; name: string; browser?: boolean }
 // Apps that make calls. Browsers only count with a sign of a call (see decide).
 const MAC_APPS: CallApp[] = [
   { id: 'us.zoom.xos', name: 'Zoom' },
@@ -78,6 +78,18 @@ export function useCallApps(platform: string) {
   APPS = APPS_BY_OS[platform] ?? MAC_APPS
   HELPERS = HELPERS_BY_OS[platform] ?? MAC_HELPERS
   OWN = OWN_BY_OS[platform] ?? []
+}
+/**
+ * Other browsers the person added in settings (Mac bundle IDs), counted as browsers like the built-in ones. Returns the
+ * ones added: not those already on the list. Its name is the last word of the ID ("com.pauldavis.crest" is Crest).
+ */
+export function useExtraBrowsers(ids: readonly string[]): CallApp[] {
+  const added = ids.filter((id) => !APPS.some((a) => a.id === id)).map((id): CallApp => {
+    const word = id.split('.').pop() ?? id
+    return { id, name: word.charAt(0).toUpperCase() + word.slice(1), browser: true }
+  })
+  APPS = [...APPS, ...added]
+  return added
 }
 /** Yogurt's own recorder (or Yogurt) on the mic: never a call */
 export const isOwnMicApp = (bundleId: string): boolean => OWN.includes(bundleId)

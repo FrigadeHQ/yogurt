@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openStore, type Meeting, type Store } from '../src/main/store'
-import { hookCallNames, watchIds, type WatchLine } from '../src/main/callNames'
+import { addBrowsers, hookCallNames, watchIds, type WatchLine } from '../src/main/callNames'
 import { readCall, type AxNode } from '../src/main/callNames/parse'
 
 const dirs: string[] = [], stores: Store[] = []
@@ -594,5 +594,16 @@ describe('callWindow: the call window seen, then gone', () => {
     s.at(1_000_000); s.emit({ t: 1_000_000, app: 'com.google.Chrome', windows: [{ title: 'Meet - abc-defg-hij', tree: { r: 'AXWindow', k: [] } }] })
     for (let t = 1_000_500; t <= 1_060_000; t += 500) { s.at(t); s.emit({ t, app: 'com.google.Chrome', error: 'no-call-window' }) }
     expect(s.hook.callWindow(s.m.id)).toBeNull()
+  })
+})
+
+describe('addBrowsers: browsers the person added are read like the others', () => {
+  it('watches an added browser for a meeting detected in it, and for a hand-started one', () => {
+    expect(watchIds('Orbit')).toEqual([])
+    addBrowsers([{ id: 'com.example.orbit', name: 'Orbit' }])
+    addBrowsers([{ id: 'com.example.orbit', name: 'Orbit' }])
+    expect(watchIds('Orbit')).toEqual(['com.example.orbit'])
+    expect(watchIds(null)).toContain('com.example.orbit')
+    expect(watchIds('Chrome')).toEqual(['com.google.Chrome', 'chrome', 'google-chrome', 'chrome.exe'])
   })
 })

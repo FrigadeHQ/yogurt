@@ -35,6 +35,13 @@ const APPS: Record<string, { kind: CallKind; ids: string[] }> = {
   Safari: { kind: 'meet', ids: ['com.apple.Safari'] },
   Firefox: { kind: 'meet', ids: ['org.mozilla.firefox', 'firefox', 'firefox-bin', 'firefox.exe'] },
 }
+/** Browsers the person added (detect.ts useExtraBrowsers): read like the others, a Meet call in the front tab */
+export function addBrowsers(browsers: ReadonlyArray<{ id: string; name: string }>) {
+  for (const { id, name } of browsers) {
+    const app = (APPS[name] ??= { kind: 'meet', ids: [] })
+    if (!app.ids.includes(id)) app.ids.push(id)
+  }
+}
 /** The apps to read for a meeting: the one it was detected in; with none (started by hand) any of them, the frontmost with a call first */
 export const watchIds = (app: string | null): string[] => (app ? APPS[app]?.ids ?? [] : Object.values(APPS).flatMap((a) => a.ids))
 const kindOf = (bundleId: string): CallKind | null => Object.values(APPS).find((a) => a.ids.includes(bundleId))?.kind ?? null

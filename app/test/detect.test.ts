@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { callAppId, micPids, tabTitleApp, CALL_GONE_MS, callGone, watchEveryMs, windowGone, decide, ended, isOwnMicApp, useCallApps, type Signals } from '../src/main/detect'
+import { afterEach, describe, expect, it } from 'vitest'
+import { callAppId, micPids, tabTitleApp, CALL_GONE_MS, callGone, watchEveryMs, windowGone, decide, ended, isOwnMicApp, useCallApps, useExtraBrowsers, callAppName, type Signals } from '../src/main/detect'
 import type { CalEvent } from '../src/main/calendar'
 
 const NOW = Date.parse('2026-10-29T15:00:00Z')
@@ -225,5 +225,39 @@ describe('micPids: the processes of a call app on the mic (#98)', () => {
     ]
     expect(micPids(mic, ['us.zoom.xos'], 'Zoom')).toEqual([501, 777])
     expect(micPids(mic, [], 'Teams')).toEqual([])
+  })
+})
+
+describe('browsers the person added', () => {
+  const crest = { bundleId: 'com.pauldavis.crest.helper', name: 'com.pauldavis.crest.helper' }
+  afterEach(() => useCallApps('darwin'))
+  it('an unknown browser is no call app until it is added', () => {
+    useCallApps('darwin')
+    expect(callAppId('com.pauldavis.crest')).toBeNull()
+    expect(tabTitleApp('com.pauldavis.crest')).toBeNull()
+  })
+  it('an added browser is a browser: named by its last word, its helpers too, its tab title read', () => {
+    useCallApps('darwin')
+    expect(useExtraBrowsers(['com.pauldavis.crest'])).toEqual([{ id: 'com.pauldavis.crest', name: 'Crest', browser: true }])
+    expect(callAppId('com.pauldavis.crest')).toBe('com.pauldavis.crest')
+    expect(tabTitleApp('com.pauldavis.crest')).toBe('com.pauldavis.crest')
+    expect(callAppName(crest.bundleId, ['com.pauldavis.crest'])).toBe('Crest')
+    expect(callAppName(crest.bundleId, [])).toBeNull()
+  })
+  it('a Meet tab in an added browser prompts, a quiet one does not', () => {
+    useCallApps('darwin')
+    useExtraBrowsers(['com.pauldavis.crest'])
+    const running = ['com.pauldavis.crest']
+    expect(decide(sig({ micApps: [{ ...crest, title: 'Meet - abc-defg-hij' }], runningApps: running }), NOW, none)).toMatchObject({ app: 'Crest' })
+    expect(decide(sig({ micApps: [{ ...crest, title: 'YouTube' }], runningApps: running }), NOW, none)).toBeNull()
+  })
+  it('a browser already on the list is not added twice, and the built-ins keep their names', () => {
+    useCallApps('darwin')
+    expect(useExtraBrowsers(['com.google.Chrome', 'company.thebrowser.dia'])).toEqual([])
+    expect(callAppName('com.google.Chrome')).toBe('Chrome')
+  })
+  it('they leave other computers alone', () => {
+    useCallApps('win32')
+    expect(callAppId('com.pauldavis.crest')).toBeNull()
   })
 })

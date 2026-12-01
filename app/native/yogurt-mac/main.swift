@@ -10,7 +10,7 @@
 //                                       (stdin lines "recording" / "idle" set how often it reads again: 1.5 s / 3 s):
 //                                       one Core Audio client for Yogurt's whole life instead of one per reading (#143)
 //   yogurt-mac running-apps ID...    → the supplied bundle IDs currently present in NSRunningApplication
-//   yogurt-mac browser-title ID      → {"title":string|null}: the front tab's name in Chrome, Arc, Edge, Brave or Safari (only if running)
+//   yogurt-mac browser-title ID      → {"title":string|null}: the front tab's name in Chrome, Arc, Edge, Brave or Safari (only if running); Firefox and the browsers in YOGURT_EXTRA_BROWSERS by their focused window's title
 //   yogurt-mac permissions           → {"mic":"authorized"|"denied"|"restricted"|"notDetermined","systemAudio":0|1|2,"calendar":…,
 //                                       "accessibility":bool}
 //   yogurt-mac media-auth            → asks once to control each running player (the system's own prompt), then {"players"}
@@ -207,9 +207,14 @@ func playerStatus(ask: Bool) -> [[String: String]] {
   players.filter(running).map { ["id": $0, "status": automation($0, ask: ask)] }
 }
 
-/** The active tab title via AppleScript, or Firefox's focused window via Accessibility. Never launches a browser. */
+/// Browsers whose active tab AppleScript answers
+let scriptable = ["com.google.Chrome", "company.thebrowser.Browser", "com.ardia.browser", "company.thebrowser.dia", "com.microsoft.edgemac", "com.brave.Browser", "com.apple.Safari"]
+/// Other browsers the person added in Yogurt's settings: bundle IDs from YOGURT_EXTRA_BROWSERS, comma-separated (Yogurt checked them)
+let extraBrowsers: [String] = (ProcessInfo.processInfo.environment["YOGURT_EXTRA_BROWSERS"] ?? "").split(separator: ",").map(String.init).filter { !$0.isEmpty }
+
+/** The active tab title via AppleScript, or the focused window's title via Accessibility (Firefox, and any browser the person added: most name the window after the front tab). Never launches a browser. */
 func browserTitle(_ id: String) -> String? {
-  if id == "org.mozilla.firefox" {
+  if !scriptable.contains(id) {
     guard AXIsProcessTrusted(), let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first else { return nil }
     let root = AXUIElementCreateApplication(app.processIdentifier)
     AXUIElementSetMessagingTimeout(root, 0.2)
@@ -217,8 +222,7 @@ func browserTitle(_ id: String) -> String? {
     return axText(axAttr(window as! AXUIElement, kAXTitleAttribute))
   }
   let safari = id == "com.apple.Safari"
-  guard ["com.google.Chrome", "company.thebrowser.Browser", "com.ardia.browser", "company.thebrowser.dia", "com.microsoft.edgemac", "com.brave.Browser", "com.apple.Safari"].contains(id),
-        !NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty else { return nil }
+  guard !NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty else { return nil }
   let src = "tell application id \"\(id)\" to get " + (safari ? "name of current tab of front window" : "title of active tab of front window")
   var err: NSDictionary?
   return NSAppleScript(source: src)?.executeAndReturnError(&err).stringValue
@@ -233,7 +237,7 @@ func browserTitle(_ id: String) -> String? {
  * an assistive app asks, so they are asked the way screen readers do (AXManualAccessibility): see askTree.
  */
 let axKeys = [kAXRoleAttribute, kAXSubroleAttribute, kAXDescriptionAttribute, kAXTitleAttribute, kAXValueAttribute, kAXIdentifierAttribute, "AXDOMClassList", kAXChildrenAttribute, kAXSizeAttribute, "AXDOMIdentifier"] as [String]
-let chromium: Set<String> = ["com.google.Chrome", "company.thebrowser.Browser", "com.ardia.browser", "company.thebrowser.dia", "com.brave.Browser", "com.microsoft.edgemac", "com.microsoft.teams", "com.microsoft.teams2"]
+let chromium: Set<String> = Set(["com.google.Chrome", "company.thebrowser.Browser", "com.ardia.browser", "company.thebrowser.dia", "com.brave.Browser", "com.microsoft.edgemac", "com.microsoft.teams", "com.microsoft.teams2"] + extraBrowsers)
 var askedTree = Set<pid_t>()
 
 /// Asks a Chromium or Electron app to build its page's accessibility tree, once per process. A browser is asked only

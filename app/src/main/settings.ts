@@ -31,6 +31,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   notesGpuLayers?: { model: string; layers: number }
   /** home's Finish setup was put away while these were missing; it comes back only when something else is */
   setupDismissed?: import('./permissions').PermissionKind[]
+  /** Mac: bundle IDs of other Chromium browsers to read Meet calls in, e.g. ["com.pauldavis.crest"]; read at start */
+  extraBrowsers?: string[]
   /** opens when the Mac starts; off unless the person said yes */
   openAtLogin?: boolean
   /** the native menu bar icon; on unless turned off */
@@ -104,6 +106,11 @@ export const recordingReminderOn = (s: Settings): boolean => s.recordingReminder
 /** Old recordings stay, even if their summaries are saved or rewritten after opting out. */
 export const keepsRecording = (s: Settings, endedAt: number | null): boolean =>
   s.keepRecordings !== false || typeof s.recordingsOffAt !== 'number' || !Number.isFinite(s.recordingsOffAt) || endedAt == null || endedAt <= s.recordingsOffAt
+
+/** A Mac bundle ID: dot-separated words of letters, digits and hyphens. Anything else is dropped, so it can't reach a helper's arguments. */
+const BUNDLE_ID = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/
+export const extraBrowserIds = (s: Settings): string[] =>
+  Array.isArray(s.extraBrowsers) ? [...new Set(s.extraBrowsers.filter((id): id is string => typeof id === 'string' && BUNDLE_ID.test(id.trim())).map((id) => id.trim()))] : []
 
 export const autoUpdateOn = (s: Settings): boolean => s.autoUpdate !== false
 

@@ -32,7 +32,10 @@ describe('call-watch on the Teams desktop app (#111)', () => {
     expect(swift).toMatch(/readDataToEndOfFile\(\); DispatchQueue\.main\.sync \{ resetTrees\(\) \}; exit\(0\)/)
   })
   it("reads a Meet tab in a browser whose window title is only the browser's name, and asks the window itself for the page (#123)", () => {
-    expect(swift).toMatch(/"com\.ardia\.browser", "company\.thebrowser\.dia", "com\.microsoft\.edgemac", "com\.brave\.Browser", "com\.apple\.Safari"\]\.contains\(id\)/)
+    expect(swift).toMatch(/let scriptable = \[[^\]]*"com\.ardia\.browser", "company\.thebrowser\.dia", "com\.microsoft\.edgemac", "com\.brave\.Browser", "com\.apple\.Safari"\]/)
+    // a browser AppleScript doesn't answer (Firefox, and the ones added in settings) is read by its focused window's title
+    expect(swift).toContain('if !scriptable.contains(id) {')
+    expect(swift).toContain('YOGURT_EXTRA_BROWSERS')
     const windows = swift.slice(swift.indexOf('func callWindows'), swift.indexOf('func watchCalls'))
     expect(windows).toContain('browserTitle(id)')
     expect(windows).toContain('kAXFocusedWindowAttribute')
