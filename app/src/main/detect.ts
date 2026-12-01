@@ -31,6 +31,7 @@ const MAC_APPS: CallApp[] = [
   { id: 'com.microsoft.edgemac', name: 'Edge', browser: true },
   { id: 'org.mozilla.firefox', name: 'Firefox', browser: true },
   { id: 'com.brave.Browser', name: 'Brave', browser: true },
+  { id: 'com.pauldavis.crest', name: 'Crest', browser: true },
 ]
 // Non-child bundle IDs used by known audio helpers; ownership still needs a running app.
 const MAC_HELPERS: Record<string, string> = {

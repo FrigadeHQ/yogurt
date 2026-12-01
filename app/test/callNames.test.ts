@@ -96,6 +96,9 @@ describe('watchIds: only the call app the meeting is in', () => {
     // Dia (The Browser Company, Chromium) too (#131)
     expect(watchIds('Dia')).toEqual(['company.thebrowser.dia'])
     expect(watchIds(null)).toContain('company.thebrowser.dia')
+    // Crest (Chromium): its mic helper sits inside Crest.app, and its window is named after the Meet tab
+    expect(watchIds('Crest')).toEqual(['com.pauldavis.crest'])
+    expect(watchIds(null)).toContain('com.pauldavis.crest')
   })
 })
 

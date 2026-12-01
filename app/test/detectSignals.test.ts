@@ -118,6 +118,14 @@ describe('a helper inside another app (#131)', () => {
     const r = await x.s.read(0)
     expect(decide({ micApps: r.micApps, events: [], recording: false, runningApps: r.runningApps }, 0, new Set())).toMatchObject({ app: 'Arc' })
   })
+  // yogurt-mac mic-apps during a Meet call in Crest: {"app":"com.pauldavis.crest","bundleId":"com.pauldavis.crest.helper"}
+  it('a Meet call in Crest counts as Crest', async () => {
+    const x = setup({ mic: [{ bundleId: 'com.pauldavis.crest.helper', name: 'com.pauldavis.crest.helper', pid: 73, app: 'com.pauldavis.crest' }], running: ['com.pauldavis.crest'] })
+    const r = await x.s.read(0)
+    expect(r.micApps[0]).toMatchObject({ bundleId: 'com.pauldavis.crest.helper', pid: 73, title: 'Meet - abc-defg-hij' })
+    expect(x.titleCalls()).toEqual([['browser-title', 'com.pauldavis.crest']])
+    expect(decide({ micApps: r.micApps, events: [], recording: false, runningApps: r.runningApps }, 0, new Set())).toMatchObject({ app: 'Crest' })
+  })
   it('a helper inside an app that makes no calls stays ignored', async () => {
     const x = setup({ mic: [{ bundleId: 'com.example.recorder.helper', name: 'Recorder Helper', pid: 72, app: 'com.example.recorder' }] })
     const r = await x.s.read(0)
