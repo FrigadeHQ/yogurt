@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { cleanTitle, enhance, enhancePrompt, guessLanguage, languageName, peopleRule, peopleRuleFor, summaryPrompt, titlePrompt, transcriptHead, type Llm, markMine, splitForContext, tidyNotes, transcriptText } from '../src/main/notes/enhance'
+import { cleanTitle, enhance, enhancePrompt, guessLanguage, languageName, noYouIn, peopleRule, peopleRuleFor, summaryPrompt, titlePrompt, transcriptHead, type Llm, markMine, splitForContext, tidyNotes, transcriptText } from '../src/main/notes/enhance'
 import type { Segment } from '../src/main/store'
 
 const seg = (track: 'me' | 'them', startMs: number, text: string, speaker: string | null = track === 'me' ? 'me' : null): Segment =>
@@ -137,6 +137,29 @@ describe('enhancePrompt: notes that read like a good note-taker wrote them', () 
     expect(enhancePrompt({ ...base, transcript: '' })).toContain(rule)
     // answers across meetings always get both
     expect(peopleRule).toBe(peopleRuleFor(true, true))
+  })
+  it('a room whose voices were told apart: nobody is "You", and the notes are not invited to write it (a next step once came out as "You:" with no such line)', () => {
+    const room = enhancePrompt({ ...base, transcript: 'Speaker 1: We ship Tuesday.\nSpeaker 2: I will post the notes after this.' })
+    expect(room).toContain('Nobody in this transcript is "You"')
+    expect(room).toContain('Never write "You" for who said or will do something; use the voice\'s label.')
+    expect(room).not.toContain('"**You:**"')
+    expect(room).not.toContain('"You" is the person these notes are for.')
+    // a call, where the mic is the person: as before
+    const call = enhancePrompt({ ...base, transcript: 'You: Shall we start?\nSpeaker 1: Yes.\nSpeaker 2: Ready.' })
+    expect(call).not.toContain('Nobody in this transcript is "You"')
+    expect(call).toContain('"**You:**" for the person these notes are for')
+    expect(call).toContain('"You" is the person these notes are for.')
+    // and every other meeting
+    for (const p of [enhancePrompt(base), enhancePrompt({ ...base, transcript: 'You: Hi Dana.\nDana Smith: Hello.' }), enhancePrompt({ ...base, oneMic: true })]) {
+      expect(p).not.toContain('Nobody in this transcript is "You"')
+      expect(p).toContain('"**You:**" for the person these notes are for')
+    }
+    // a long meeting written from notes on its parts has no lines left to tell by: it is told
+    expect(enhancePrompt({ ...base, transcript: 'Part 1:\n- Speaker 2 will post the notes.', parts: true })).not.toContain('Nobody in this transcript is "You"')
+    expect(enhancePrompt({ ...base, transcript: 'Part 1:\n- Speaker 2 will post the notes.', parts: true, noYou: true })).toContain('Nobody in this transcript is "You"')
+    expect(noYouIn('Speaker 1: Hi.\nSpeaker 2: Hello.')).toBe(true)
+    expect(noYouIn('You: Hi.\nSpeaker 1: Hello.')).toBe(false)
+    expect(noYouIn('You: Hi.\nThem: Hello.')).toBe(false)
   })
   it('with one other person invited, "Them" is that person', () => {
     expect(enhancePrompt({ ...base, attendees: [{ name: 'Dana Lund', email: null }] })).toContain('"Them" is Dana Lund')
