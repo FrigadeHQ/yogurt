@@ -39,6 +39,8 @@ export function voiceModel(p: {
   const set = (next: VoiceModelState) => { current = next; p.changed?.(state()) }
   return {
     state,
+    /** where the file goes, here or not (the Models list in Settings counts it and its download) */
+    file: fileName ? join(dir, fileName) : undefined,
     /** where the model is, once it is downloaded and checked */
     path,
     /** downloads it unless it is here, off, or already on its way; resolves when it is in (or there is nothing to do) */

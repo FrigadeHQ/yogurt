@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { cleanTitle, enhance, enhancePrompt, guessLanguage, languageName, peopleRule, summaryPrompt, titlePrompt, transcriptHead, type Llm, markMine, splitForContext, tidyNotes, transcriptText } from '../src/main/notes/enhance'
+import { cleanTitle, enhance, enhancePrompt, guessLanguage, languageName, peopleRule, peopleRuleFor, summaryPrompt, titlePrompt, transcriptHead, type Llm, markMine, splitForContext, tidyNotes, transcriptText } from '../src/main/notes/enhance'
 import type { Segment } from '../src/main/store'
 
 const seg = (track: 'me' | 'them', startMs: number, text: string, speaker: string | null = track === 'me' ? 'me' : null): Segment =>
@@ -107,6 +107,36 @@ describe('enhancePrompt: notes that read like a good note-taker wrote them', () 
       expect(p).not.toMatch(/brief|keep it short/i)
       expect(p).toMatch(/fewer sections/)
     }
+  })
+  it('says what to call "Them" only when the transcript has lines from "Them" (#36: all lines named, yet "The other person" in the next steps)', () => {
+    const named = enhancePrompt({ ...base, transcript: 'You: Hi Dana.\nDana Smith: Hello. I will send the sketch.' })
+    expect(named).not.toContain('the other person')
+    expect(named).not.toContain('"Them" is not a name')
+    expect(named).toContain('use their names when known')
+    expect(named).toContain('Never make up a name')
+    const unnamed = enhancePrompt(base)
+    expect(unnamed).toContain('"Them" is not a name')
+    expect(unnamed).toContain(peopleRuleFor(true))
+    // notes written from the parts of a long meeting may still say "Them", and so may a count with no transcript yet
+    expect(enhancePrompt({ ...base, transcript: '## Part 1\n- Dana will send the sketch.', parts: true })).toContain('"Them" is not a name')
+    expect(enhancePrompt({ ...base, transcript: '' })).toContain('"Them" is not a name')
+  })
+  it('says what "Speaker 1", "Speaker 2" are only when the transcript has voices told apart by sound', () => {
+    const rule = 'are voices told apart by sound, not names'
+    expect(enhancePrompt(base)).not.toContain(rule)
+    expect(enhancePrompt({ ...base, transcript: 'You: Hi Dana.\nDana Smith: Hello.' })).not.toContain('Speaker 1')
+    const voices = enhancePrompt({ ...base, transcript: 'Speaker 1: We ship Tuesday.\nSpeaker 2: Fine by me.' })
+    expect(voices).toContain(rule)
+    expect(voices).toContain('never guess which invited person it is')
+    // every line has a voice's label, none says Them: that sentence stays out (#36)
+    expect(voices).not.toContain('"Them" is not a name')
+    expect(voices).toContain(peopleRuleFor(false, true))
+    // both kinds of line, and notes written from parts or a count with no transcript yet
+    expect(enhancePrompt({ ...base, transcript: 'Them: Hello.\nSpeaker 1: Hi.' })).toContain(peopleRuleFor(true, true))
+    expect(enhancePrompt({ ...base, transcript: '## Part 1\n- Speaker 2 will send the sketch.', parts: true })).toContain(rule)
+    expect(enhancePrompt({ ...base, transcript: '' })).toContain(rule)
+    // answers across meetings always get both
+    expect(peopleRule).toBe(peopleRuleFor(true, true))
   })
   it('with one other person invited, "Them" is that person', () => {
     expect(enhancePrompt({ ...base, attendees: [{ name: 'Dana Lund', email: null }] })).toContain('"Them" is Dana Lund')

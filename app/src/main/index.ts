@@ -1,3 +1,4 @@
+import { createModelStorage, modelsInUse } from './models'
 import { importPhoneRecording } from './companion/phoneImport'
 import { loadWindowState, placeWindow, saveWindowState } from './windowState'
 import { trustSystemCertificates } from './systemCerts'
@@ -835,6 +836,19 @@ app.whenReady().then(() => {
   // the embedding model (meaning search across meetings) runs in the same worker and is let go with the notes model
   const embedder = createEmbedder({ engine, modelPath: () => setup.installed()?.embed, id: bundledCatalog.embedding.id, dims: bundledCatalog.embedding.dims })
   const queue = createQueue({ recording: () => !!activeMeeting(), smallMac, idleMs: memory.idleMs, backlogMs: transcriptionBacklogMs, onIdle: async () => { await Promise.all([model.unload().catch(e => console.error('letting the notes model go failed', e)), embedder.unload()]) }, modelReady: () => !!setup.notesPath() })
+  // set once the voice model exists, further down
+  let voiceActivity: (() => { file: string; inUse: boolean; fraction?: number } | undefined) | undefined
+  const modelStorage = createModelStorage({ dir: modelsFolder(), catalog: loadCatalog({ bundled: bundledCatalog, licenses }),
+    activity: () => {
+      const activity = setup.modelActivity(), voice = voiceActivity?.()
+      // the voice model counts as in use while Tell speakers apart is on, and as downloading while it is fetched
+      return { ...activity, downloads: voice?.fraction === undefined ? activity.downloads : new Map([...activity.downloads, [voice.file, voice.fraction]]),
+        inUse: [...modelsInUse(setup.installed(), model.loaded()), ...(voice?.inUse ? [voice.file] : [])], installed: setup.installed(), parakeetOff: !!parakeetOff() }
+    },
+    ...(isFake() ? { sha256Override: 'FAKE' } : {}),
+  })
+  ipcMain.handle('models:list', () => modelStorage.list())
+  ipcMain.handle('models:remove', (event, id: unknown) => event.sender === win?.webContents ? modelStorage.remove(id) : 'failed')
   ipcMain.handle('setup:remove-upgrade', () => setup.removeUpgrade(remove => queue.enqueue(async () => {
     await model.unload()
     remove()
@@ -874,6 +888,10 @@ app.whenReady().then(() => {
   const fetchVoiceModel = () => { if (setup.state.phase === 'ready') void voicesModel.ensure().then(() => voices.catchUp()) }
   setup.onState(fetchVoiceModel)
   speakersApartChanged = () => { win?.webContents.send('voices:state', voicesModel.state()); fetchVoiceModel() }
+  voiceActivity = () => {
+    const file = voicesModel.file, state = voicesModel.state()
+    return file ? { file, inUse: state.phase !== 'off', ...(state.phase === 'downloading' ? { fraction: state.fraction } : {}) } : undefined
+  }
   ipcMain.handle('voices:state', () => voicesModel.state())
   ipcMain.handle('voices:retry', () => { void voicesModel.retry().then(() => voices.catchUp()) })
   // the slow part, listening, is done while the meeting records, so little is left when it stops (voices/precompute.ts).
