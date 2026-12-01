@@ -89,7 +89,7 @@ describe('nameVoices', () => {
       { id: 4, speaker: 'Speaker 1' }, { id: 5, speaker: 'Speaker 3' },
     ])
   })
-  it('never changes a line that has a name: the call app\'s, an earlier label, or the person\'s own', () => {
+  it('never changes a line that has a name: the call app\'s, or an earlier label', () => {
     const named = nameVoices([{ ...lines[0], speaker: 'Ahmed' }, ...lines.slice(1)], turns, 3)
     expect(named.find(n => n.id === 1)).toBeUndefined()
   })
@@ -126,11 +126,6 @@ describe('nameVoices', () => {
       const ls = meeting(['Sara', 'Sara', 'Sara', 'Ahmed'])
       const named = nameVoices(ls, t, 2)
       expect(named.map(n => n.id).sort((a, b) => a - b)).toEqual([90, 91, 99])
-    })
-    it("a fix the person made is never changed, and counts like the call app's names", () => {
-      // ids 0-2 fixed by hand to Dana: only the lines with no name follow
-      const named = nameVoices(meeting(['Dana', 'Dana', 'Dana']), t, 2)
-      expect(named).toEqual([{ id: 90, speaker: 'Dana' }, { id: 91, speaker: 'Dana' }, { id: 99, speaker: 'Speaker 1' }])
     })
     it('a voice label from an earlier pass carries over like a name (a meeting recorded on)', () => {
       expect(carried(['Speaker 2', 'Speaker 2', 'Speaker 2'])).toBe('Speaker 2')

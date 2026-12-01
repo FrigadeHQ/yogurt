@@ -22,15 +22,13 @@ export function voiceModel(p: {
   /** recording is set up, so background downloads may start */
   ready?: () => boolean
   changed?: (state: VoiceModelState) => void
-  /** fake mode only: treat the file as having this hash */
-  sha256Override?: string
   retryMs?: number[]
   log?: (msg: string) => void
 }) {
   const log = p.log ?? ((s: string) => console.info(s))
   const dir = join(p.dir, 'voices')
   const fileName = p.item && fileNameFor(p.item.url)
-  const sha = p.sha256Override ?? p.item?.sha256
+  const sha = p.item?.sha256
   const path = () => (fileName && isVerified(dir, fileName, sha) ? join(dir, fileName) : undefined)
   let fetching: Promise<void> | undefined
   let current: VoiceModelState = { phase: 'waiting' }
@@ -81,4 +79,3 @@ export function voiceModel(p: {
     },
   }
 }
-export type VoiceModel = ReturnType<typeof voiceModel>

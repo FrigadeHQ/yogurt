@@ -21,7 +21,7 @@ export const ROUND_MS = 5 * 60_000
 /** a round is skipped while transcription has more than this much audio waiting: it comes first */
 export const BACKLOG_MS = 10_000
 /** at most this many windows a round (about 40 s on one thread); the rest waits for the next */
-export const ROUND_WINDOWS = 600
+const ROUND_WINDOWS = 600
 
 /** Why a round is not run now, or null when it may */
 export function skipRound(o: { running: boolean; backlogMs: number }): string | null {
@@ -153,4 +153,3 @@ export function hookPrecompute(p: {
     roundNow: (id: string): Promise<void> => { const s = sessions.get(id); return s ? round(id, s) : Promise.resolve() },
   }
 }
-export type Precompute = ReturnType<typeof hookPrecompute>

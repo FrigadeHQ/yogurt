@@ -2,14 +2,14 @@ import { AUDIO_SPEAKER } from '../../shared/audioUpload'
 import type { VoiceTurn } from './run'
 
 /**
- * From voices to names on the transcript's other side. Only lines that say nothing yet (Them, or Audio on an uploaded
- * recording) get one: a name from
- * the call app or a voice label from an earlier pass is never changed.
+ * From voices to names on the transcript's lines. Only lines that say nothing yet (Them, Audio on an uploaded
+ * recording, or the mic's lines in a room) get one: a name from the call app or a voice label from an earlier pass is
+ * never changed.
  *
  * A voice whose already-named lines are mostly one name, with no other name having a real share of them, is that
- * person, so the call app's names carry over to that voice's unnamed lines. A wrong name is
- * worse than none, so a voice with two names in it stays a number. Any other voice is "Speaker N", numbered after those already used,
- * the one heard most first. A recording with one voice and nothing named stays Them: there is no one to tell apart.
+ * person, so the call app's names carry over to that voice's unnamed lines. A wrong name is worse than none, so a
+ * voice with two names in it stays a number. Any other voice is "Speaker N", numbered after those already used, the
+ * one heard most first. A recording with one voice and nothing named stays as it is: there is no one to tell apart.
  */
 
 export type NamedLine = { id: number; startMs: number; endMs: number; speaker: string | null }
@@ -20,10 +20,9 @@ const MOST = 0.6
 /** and no other name has this much of them: then two people may have been put together as one voice */
 const OTHER = 0.2
 /** a voice's number, as this pass gives it */
-export const LABEL = /^Speaker (\d+)$/
+const LABEL = /^Speaker (\d+)$/
 /** no one yet: Them on a call, Audio on an uploaded recording */
 export const unnamed = (speaker: string | null) => speaker === null || speaker === AUDIO_SPEAKER
-const unnamedThem = unnamed
 
 /** The name a voice's named lines give the rest of it (name → how many lines have it), or undefined when none is sure enough */
 function carried(m: Map<string, number>): string | undefined {
@@ -53,16 +52,16 @@ export function voiceOfLines(lines: NamedLine[], turns: VoiceTurn[]): Map<number
 /** The names to give the lines that have none: [{ id, speaker }] */
 export function nameVoices(lines: NamedLine[], turns: VoiceTurn[], voices: number, o: { /** a line with no name yet (the mic's lines in a room: as recorded) */ open?: (speaker: string | null) => boolean
   /** a meeting told apart before: only lines with no name get one, the one most of their voice's named lines have. No new numbers, nothing renamed */ fill?: boolean } = {}): Array<{ id: number; speaker: string }> {
-  const unnamed = o.open ?? unnamedThem
+  const blank = o.open ?? unnamed
   const voiceOf = voiceOfLines(lines, turns)
-  const open = lines.filter(l => unnamed(l.speaker) && voiceOf.get(l.id) != null)
+  const open = lines.filter(l => blank(l.speaker) && voiceOf.get(l.id) != null)
   if (!open.length) return []
 
   // what each voice's named lines say
   const said = new Map<number, Map<string, number>>()
   for (const l of lines) {
     const v = voiceOf.get(l.id)
-    if (v == null || unnamed(l.speaker)) continue
+    if (v == null || blank(l.speaker)) continue
     const m = said.get(v) ?? new Map<string, number>()
     m.set(l.speaker!, (m.get(l.speaker!) ?? 0) + 1)
     said.set(v, m)
@@ -75,7 +74,7 @@ export function nameVoices(lines: NamedLine[], turns: VoiceTurn[], voices: numbe
   // one voice, nothing to carry over: telling it apart from no one adds nothing
   if (voices <= 1 && (o.fill || nameOf.size === 0)) return []
   // after the numbers that stand (a meeting recorded on); numbers being given again don't count
-  let next = Math.max(0, ...lines.map(l => (unnamed(l.speaker) ? 0 : Number(LABEL.exec(l.speaker ?? '')?.[1] ?? 0)))) + 1
+  let next = Math.max(0, ...lines.map(l => (blank(l.speaker) ? 0 : Number(LABEL.exec(l.speaker ?? '')?.[1] ?? 0)))) + 1
   // voices come numbered by how much they are heard (cluster.ts), so Speaker 1 is the one heard most
   if (!o.fill) for (const v of left.sort((a, b) => a - b)) nameOf.set(v, `Speaker ${next++}`)
   return open.flatMap(l => { const speaker = nameOf.get(voiceOf.get(l.id)!); return speaker ? [{ id: l.id, speaker }] : [] })

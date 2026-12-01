@@ -8,9 +8,7 @@
 
 /** a voice is someone only with this much speech, over at least this many lines: less is noise, a cough, or a line with two people in it */
 export const VOICE_MIN_MS = 8000
-export const VOICE_MIN_LINES = 2
-
-export type Heard = { /** how long the line is */ ms: number; /** its embedding, any length */ emb: ArrayLike<number> }
+const VOICE_MIN_LINES = 2
 
 const unit = (v: ArrayLike<number>): Float64Array => { let n = 0; for (let i = 0; i < v.length; i++) n += v[i] * v[i]; n = Math.sqrt(n) || 1; return Float64Array.from(v, x => x / n) }
 const dot = (a: ArrayLike<number>, b: ArrayLike<number>) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s }
@@ -20,7 +18,7 @@ const dot = (a: ArrayLike<number>, b: ArrayLike<number>) => { let s = 0; for (le
  * everything is one voice. lines: each line's voice, length and embedding. Returns each line's voice (0 = the one heard most) and
  * how many there are.
  */
-export function foldSmall(lines: Array<Heard & { voice: number }>): { voices: number[]; count: number } {
+export function foldSmall(lines: Array<{ voice: number; /** how long the line is */ ms: number; /** its embedding, any length */ emb: ArrayLike<number> }>): { voices: number[]; count: number } {
   if (!lines.length) return { voices: [], count: 0 }
   const heard = new Map<number, { ms: number; lines: number; sum: Float64Array }>()
   for (const l of lines) {

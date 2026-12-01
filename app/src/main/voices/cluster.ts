@@ -12,11 +12,11 @@ import { EigenvalueDecomposition, Matrix } from 'ml-matrix'
  * above 0.50, while two halves of one person's speech never came out below 0.84. This keeps a lone remote person one
  * speaker (the eigengap always offers at least two).
  */
-export const SAME_PERSON = 0.7
+const SAME_PERSON = 0.7
 const PRUNING = [0.02, 0.04, 0.06, 0.08, 0.1, 0.15, 0.2]
 const K_MAX = 10
 /** past this many windows the graph is built on an even sample (the eigensolver grows with the cube); the rest join by nearest centre */
-export const MAX_POINTS = 800
+const MAX_POINTS = 800
 const KMEANS_STARTS = 10
 
 type Vec = Float32Array | number[]

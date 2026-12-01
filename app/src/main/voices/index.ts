@@ -5,18 +5,18 @@ import { nameVoices, unnamed } from './assign'
 import type { VoicesRequest } from './worker'
 
 /**
- * Who said what on the other side, told apart by voice once a meeting is over: never while it records. Runs after
- * the transcript is final and the call app's names are in, before the summary is written (the summary uses the names,
- * and a summarised meeting may have its audio removed). Only lines still marked Them get a name (assign.ts), so the
- * call app's names always stand. Nothing about a voice is kept: the embeddings live only
- * in the utility process, for the length of one meeting.
+ * Who said what, told apart by voice once a meeting is over. Runs after the transcript is final and the call app's
+ * names are in, before the summary is written (the summary uses the names, and a summarised meeting may have its
+ * audio removed). Only lines with no name yet get one (assign.ts), so the call app's names always stand.
  *
- * A room heard on one microphone (nothing from a call, shared/micVoice.ts inRoom) is told apart on the mic's track
- * instead: with two or more voices every one of them gets a number, the person's own too (nobody is guessed to be
- * "You"); with one voice the lines stay as they are. On a call the mic is always the person.
+ * On a call it is the other side that is told apart, and the mic is always the person. A room heard on one microphone
+ * (nothing from a call, shared/micVoice.ts inRoom) is told apart on the mic's track instead: with two or more voices
+ * every one of them gets a number, the person's own too (nobody is guessed to be "You"); with one voice the lines stay
+ * as they are.
  *
  * Each pass is a job in the model queue (notes/queue.ts), so it never runs next to the notes model's work, and on a
- * small Mac never while a meeting records.
+ * small Mac never while a meeting records. Most of the listening is done while the meeting records (precompute.ts).
+ * Nothing about a voice is kept once the pass is done.
  */
 
 /**
@@ -69,12 +69,11 @@ export function hookVoices(p: {
   /** the side to tell apart: the mic's in a room, the other side's on a call; and which of its lines have no name yet */
   const sideOf = (id: string) => {
     const all = p.store.segments(id), room = inRoom(all), track: 'me' | 'them' = room ? 'me' : 'them'
-    const blank = room ? micBlank : unnamed
     // told apart by an older pass: only the lines it left with no name are filled in. Nothing that has a name changes
     const fill = (p.passed?.version(id) ?? VOICES_VERSION) < VOICES_VERSION
-    return { room, track, open: blank, fill, lines: all.filter(s => s.track === track) }
+    return { room, track, open: room ? micBlank : unnamed, fill, lines: all.filter(s => s.track === track) }
   }
-  /** a finished meeting with lines of the other side still to name */
+  /** a finished meeting with lines still to name */
   const due = (id: string) => {
     const m = p.store.meeting(id)
     if (!m || m.state === 'recording') return false
@@ -90,28 +89,26 @@ export function hookVoices(p: {
     const file = p.trackFile(id, track)
     if (!file) { log(`voices: no recording of ${room ? 'the microphone' : 'the other side'}`); return }
     const started = Date.now()
-    {
-      // every line of the other side, named or not: names already there carry over to the rest of their voice
-      const spans = sideOf(id).lines.map(s => ({ startMs: s.startMs, endMs: s.endMs }))
-      const pre = p.early?.ready(id, track, spans)
-      const { turns, voices, short, windows } = p.fake ? await fakeVoices(spans) : await p.tellApart({ file, helper: p.helper(), embedding, spans, ...(pre ? { known: pre.known, clips: pre.clips } : {}) }, signal)
-      // stopped for a recording: the queue runs it again from the start afterwards
-      signal.throwIfAborted()
-      // read again: the call app's names may have come while this ran, and they stand
-      const now = sideOf(id), lines = now.lines
-      if (p.store.meeting(id)?.state === 'recording' || now.track !== track) return
-      const named = nameVoices(lines, turns, voices, { open: now.open, fill: now.fill })
-      if (named.length) {
-        p.store.setSegmentSpeakers(named)
-        for (const name of new Set(named.map(n => n.speaker))) p.store.speakerOrder(id, name)
-        p.changed(id)
-      }
-      // counts only: main.log is pasted into public issues
-      p.passed?.add(id, VOICES_VERSION)
-      p.early?.done(id)
-      const total = (windows?.embedded ?? 0) + (windows?.known ?? 0)
-      log(`voices: ${voices} told apart in ${Math.round((Date.now() - started) / 1000)} s, ${named.length} of ${lines.length} lines of ${room ? 'the microphone (a room)' : 'the other side'} named${short && voices >= 2 ? `; short lines: ${short.byVoice} by their own voice, ${short.byNeighbour} by the line next to them` : ''}${now.fill ? ' (told apart before: only lines with no name were filled in)' : ''}${pre && total ? `; ${pre.early} of ${total} windows were listened to while the meeting was recorded, ${windows?.embedded ?? 0} read from the recording now` : ''}`)
+    // every line of that side, named or not: names already there carry over to the rest of their voice
+    const spans = sideOf(id).lines.map(s => ({ startMs: s.startMs, endMs: s.endMs }))
+    const pre = p.early?.ready(id, track, spans)
+    const { turns, voices, short, windows } = p.fake ? await fakeVoices(spans) : await p.tellApart({ file, helper: p.helper(), embedding, spans, ...(pre ? { known: pre.known, clips: pre.clips } : {}) }, signal)
+    // stopped for a recording: the queue runs it again from the start afterwards
+    signal.throwIfAborted()
+    // read again: the call app's names may have come while this ran, and they stand
+    const now = sideOf(id), lines = now.lines
+    if (p.store.meeting(id)?.state === 'recording' || now.track !== track) return
+    const named = nameVoices(lines, turns, voices, { open: now.open, fill: now.fill })
+    if (named.length) {
+      p.store.setSegmentSpeakers(named)
+      for (const name of new Set(named.map(n => n.speaker))) p.store.speakerOrder(id, name)
+      p.changed(id)
     }
+    // counts only: main.log is pasted into public issues
+    p.passed?.add(id, VOICES_VERSION)
+    p.early?.done(id)
+    const total = (windows?.embedded ?? 0) + (windows?.known ?? 0)
+    log(`voices: ${voices} told apart in ${Math.round((Date.now() - started) / 1000)} s, ${named.length} of ${lines.length} lines of ${room ? 'the microphone (a room)' : 'the other side'} named${short && voices >= 2 ? `; short lines: ${short.byVoice} by their own voice, ${short.byNeighbour} by the line next to them` : ''}${now.fill ? ' (told apart before: only lines with no name were filled in)' : ''}${pre && total ? `; ${pre.early} of ${total} windows were listened to while the meeting was recorded, ${windows?.embedded ?? 0} read from the recording now` : ''}`)
   }
 
   /** tells the voices of a finished meeting apart (once at a time); resolves when its lines have their names, or it gave up. Never rejects */
@@ -165,7 +162,6 @@ export function hookVoices(p: {
     settled: (id: string): Promise<void> => runs.get(id) ?? Promise.resolve(),
   }
 }
-export type Voices = ReturnType<typeof hookVoices>
 
 /** tests: each line of the other side another voice in turn (two voices), after a moment */
 async function fakeVoices(spans: Array<{ startMs: number; endMs: number }>): Promise<Told> {

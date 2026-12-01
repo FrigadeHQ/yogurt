@@ -8,7 +8,6 @@ import { hookVoices, VOICES_VERSION, VOICES_WAIT_MS, type TellApart } from '../s
 import { passedMeetings } from '../src/main/voices/passed'
 import { voiceModel } from '../src/main/voices/model'
 import { nativeDir, workerEnv } from '../src/main/voices/process'
-import { tellsSpeakersApart } from '../src/main/settings'
 import type { DownloadDeps } from '../src/main/downloader'
 import bundled from '../../catalog/catalog.json'
 import licenses from '../../catalog/licenses.json'
@@ -276,14 +275,6 @@ describe('the summary waits for the voices, but not for long', () => {
     const s = setup({ summaryWaitMs: 60_000 })
     await s.voices.forSummary(s.m.id)
     expect(s.them()).toEqual(['Speaker 1', 'Speaker 2', 'Speaker 1', 'Speaker 2'])
-  })
-})
-
-describe('the setting', () => {
-  it('is off unless turned on, also for settings saved before it existed', () => {
-    expect(tellsSpeakersApart({})).toBe(false)
-    expect(tellsSpeakersApart({ tellSpeakersApart: false })).toBe(false)
-    expect(tellsSpeakersApart({ tellSpeakersApart: true })).toBe(true)
   })
 })
 

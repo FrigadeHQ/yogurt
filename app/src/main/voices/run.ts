@@ -3,15 +3,15 @@ import { foldSmall } from './floor'
 
 /**
  * Telling the voices of a recording apart, on its own audio: what each stretch of speech sounds like (NVIDIA TitaNet,
- * 1.5 s windows), then who is who (cluster.ts). The stretches are the transcript's own lines of the other side: they
- * are already cut where people pause, and a name goes on a line anyway. (A separate segmentation pass found the same
+ * 1.5 s windows), then who is who (cluster.ts). The stretches are the transcript's own lines of that side: they are
+ * already cut where people pause, and a name goes on a line anyway. (A separate segmentation pass found the same
  * speakers at several times the cost: on a 57-minute call it ran at about the length of the call.)
  * Plain functions over the audio, so the utility process (worker.ts) and a check on a real meeting run the same steps.
  */
 
 export const RATE = 16000
-/** how often progress is told, in seconds of audio read (the note shows it as a bar) */
-export const PROGRESS_S = 15
+/** how often progress is told, in seconds of audio read (main.log says how far a long recording has got) */
+const PROGRESS_S = 15
 const WIN_S = 1.5, HOP_S = 0.75
 /** a line shorter than this is not used to work out the voices: it is given to one of them afterwards (shortWindow) */
 const MIN_SPAN_S = 0.5
@@ -19,7 +19,7 @@ const MIN_SPAN_S = 0.5
  * (a quick "Yeah, of course." is saved as a third of a second), so the quiet either side is taken in too */
 export const SHORT_WIN_S = 1.2
 /** with less audio than this there is no voice to hear: the line goes with the line next to it in time */
-export const SHORT_MIN_S = 0.3
+const SHORT_MIN_S = 0.3
 /** lines this long or longer carry a clear enough voice to build the groups from (cluster.ts anchors) */
 const ANCHOR_S = 2
 
@@ -36,10 +36,6 @@ function windowsOf(a: number, b: number): number[] {
   return starts
 }
 
-/**
- * A voice for each stretch of speech, from a whole recording read piece by piece (16 kHz mono float32, on meeting
- * time). Stretches too short to hear a voice in get none.
- */
 /**
  * The audio to listen to for a line too short to work the voices out from: around its middle, never into the lines
  * either side of it (their speech is someone else's, or would decide it), always at least its own saved stretch.
@@ -98,6 +94,7 @@ export function planWindows(spans: Span[]) {
 }
 
 /**
+ * A voice for each line, from a whole recording read piece by piece (16 kHz mono float32, on meeting time).
  * known: the embedding of a window worked out earlier, by its key. With every window known the recording is not read
  * at all. level: the grouping's pruning levels worked out side by side (cluster.ts clusterVoicesWith), where that can be.
  */
