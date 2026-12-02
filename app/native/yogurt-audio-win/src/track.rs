@@ -38,8 +38,7 @@ impl Track {
         t
     }
 
-    /// A track that writes to a given file (join)
-    pub fn with_file(name: &'static str, path: PathBuf) -> Track {
+    fn with_file(name: &'static str, path: PathBuf) -> Track {
         Track {
             name,
             path,
@@ -165,11 +164,6 @@ impl Track {
         }
         let db = 20.0 * ((s / c as f64).sqrt() + 1e-9).log10();
         (((db + 60.0) / 60.0).clamp(0.0, 1.0) * 1000.0).round() / 1000.0
-    }
-
-    pub fn cancel(&mut self) {
-        self.writer = None;
-        let _ = std::fs::remove_file(&self.path);
     }
 
     /// Ends the file; one that never got audio is removed. Ok(false): it could not be finished.
