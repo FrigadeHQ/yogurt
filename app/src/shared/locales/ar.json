@@ -165,7 +165,6 @@
   "Empty the Trash?": "هل تريد إفراغ سلة المهملات؟",
   "English": "الإنجليزية",
   "English only": "الإنجليزية فقط",
-  "Pick the language of your meetings for the most accurate transcript. Multi-language is for meetings that mix languages.": "اختر لغة اجتماعاتك للحصول على أدق نص. خيار «لغات متعددة» للاجتماعات التي تمزج بين اللغات.",
   "Everyone else": "الجميع",
   "Everything stays on your Mac.": "يبقى كل شيء على جهاز الـMac.",
   "Everything stays on your computer.": "يبقى كل شيء على الكمبيوتر.",
@@ -274,7 +273,6 @@
   "Move up": "تحريك لأعلى",
   "Move {file} to the Trash?": "هل تريد نقل {file} إلى سلة المهملات؟",
   "Moved to the Trash": "نُقل إلى سلة المهملات",
-  "Multi-language": "متعدد اللغات",
   "My notes": "ملاحظاتي",
   "Names from your calls": "أسماء من مكالماتك",
   "Navigate": "التنقل",
@@ -986,5 +984,7 @@
   "Waiting to download": "بانتظار التنزيل",
   "Ready": "جاهز",
   "Couldn't download": "تعذّر التنزيل",
-  "Tells speakers apart after a meeting.": "يميّز بين المتحدثين بعد الاجتماع."
+  "Tells speakers apart after a meeting.": "يميّز بين المتحدثين بعد الاجتماع.",
+  "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "اختر لغة اجتماعاتك للحصول على أدق نص. تلقائي للاجتماعات التي تمزج بين اللغات.",
+  "Other language": "لغة أخرى"
 }

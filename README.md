@@ -34,7 +34,7 @@ brew install --cask frigadehq/yogurt/yogurt
 - **Private by default.** Your audio, transcripts and AI processing stay on your computer.
 - **Free and open source.** You can use Yogurt without an account.
 - **Who said what.** Yogurt names speakers from Zoom, Teams and Meet on Mac, Windows and Linux.
-- **Languages.** Pick any of 99 languages for meetings held in one, or Multi-language mode, which follows each side of the call in its own language and keeps up when someone switches languages mid-meeting.
+- **Languages.** Pick any of 99 languages for meetings held in one, or Auto, which follows each side of the call in its own language and keeps up when someone switches languages mid-meeting.
 - **Recording reminders.** Yogurt offers to record when a supported call starts.
 - **Answers with sources.** Yogurt answers questions across meetings and links to the source.
 - **Folders and search.** You can find meetings by folder, title, notes or transcript.
@@ -188,9 +188,9 @@ Meeting data stays local; Yogurt goes online for model downloads and update chec
 
 <br>
 
-> **Spoken language** is English only by default. For other languages, pick **Multi-language** in **Settings → Recording & notes → Language**, or from the **English** menu under a note before or during recording. It starts on **Auto**, which hears the language for you; if your meetings are all in one language, pick it from the list of 99 instead. A language you pick is never guessed, so no line comes out in a language that was misheard.
+> **Spoken language** is English only by default. For other languages, pick **Other language** in **Settings → Recording & notes → Language**, or from the **English** menu under a note before or during recording. It starts on **Auto**, which hears the language for you; if your meetings are all in one language, pick it from the list of 99 instead. A language you pick is never guessed, so no line comes out in a language that was misheard.
 >
-> In Multi-language mode, you and the other side of the call can each speak your own language, and Yogurt follows along when someone switches languages mid-meeting. Summaries follow the meeting’s main language, or the one you pick in **Settings → Summary language**. Answers in Ask follow your question’s language. Settings also offers 32 app languages.
+> On Auto, you and the other side of the call can each speak your own language, and Yogurt follows along when someone switches languages mid-meeting. Summaries follow the meeting’s main language, or the one you pick in **Settings → Summary language**. Answers in Ask follow your question’s language. Settings also offers 32 app languages.
 
 </details>
 

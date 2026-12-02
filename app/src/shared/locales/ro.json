@@ -162,7 +162,6 @@
   "Empty the Trash?": "Goliți Coșul?",
   "English": "Engleză",
   "English only": "Doar engleză",
-  "Pick the language of your meetings for the most accurate transcript. Multi-language is for meetings that mix languages.": "Alege limba întâlnirilor tale pentru cea mai exactă transcriere. Mai multe limbi este pentru întâlnirile care amestecă limbile.",
   "Everyone else": "Toți ceilalți",
   "Everything stays on your Mac.": "Totul rămâne pe Mac-ul dvs.",
   "Everything stays on your computer.": "Totul rămâne pe computerul dvs.",
@@ -265,7 +264,6 @@
   "Move up": "Mută în sus",
   "Move {file} to the Trash?": "Mutați {file} în Coș?",
   "Moved to the Trash": "Mutată în Coș",
-  "Multi-language": "Multilingv",
   "My notes": "Notițele mele",
   "Names from your calls": "Nume din apelurile dvs.",
   "Navigate": "Navigare",
@@ -941,5 +939,7 @@
   "Waiting to download": "În așteptarea descărcării",
   "Ready": "Gata",
   "Couldn't download": "Descărcarea a eșuat",
-  "Tells speakers apart after a meeting.": "Deosebește vorbitorii după o întâlnire."
+  "Tells speakers apart after a meeting.": "Deosebește vorbitorii după o întâlnire.",
+  "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Alege limba întâlnirilor tale pentru cea mai exactă transcriere. Automat este pentru întâlniri în care se amestecă limbile.",
+  "Other language": "Altă limbă"
 }

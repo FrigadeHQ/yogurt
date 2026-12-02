@@ -161,7 +161,6 @@
   "Empty the Trash?": "Tyhjennetäänkö roskakori?",
   "English": "Englanti",
   "English only": "Vain englanti",
-  "Pick the language of your meetings for the most accurate transcript. Multi-language is for meetings that mix languages.": "Valitse kokoustesi kieli, niin litterointi on tarkin. Monikielinen on kokouksiin, joissa kielet sekoittuvat.",
   "Everyone else": "Kaikki muut",
   "Everything stays on your Mac.": "Kaikki pysyy Macillasi.",
   "Everything stays on your computer.": "Kaikki pysyy tietokoneellasi.",
@@ -262,7 +261,6 @@
   "Move up": "Siirrä ylös",
   "Move {file} to the Trash?": "Siirretäänkö {file} roskakoriin?",
   "Moved to the Trash": "Siirretty roskakoriin",
-  "Multi-language": "Monikielinen",
   "My notes": "Omat muistiinpanot",
   "Names from your calls": "Nimet puheluistasi",
   "Navigate": "Siirry",
@@ -928,5 +926,7 @@
   "Waiting to download": "Odottaa latausta",
   "Ready": "Valmis",
   "Couldn't download": "Lataus epäonnistui",
-  "Tells speakers apart after a meeting.": "Erottaa puhujat toisistaan kokouksen jälkeen."
+  "Tells speakers apart after a meeting.": "Erottaa puhujat toisistaan kokouksen jälkeen.",
+  "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Valitse kokoustesi kieli, niin litterointi on tarkin. Automaattinen sopii kokouksiin, joissa kielet vaihtelevat.",
+  "Other language": "Muu kieli"
 }

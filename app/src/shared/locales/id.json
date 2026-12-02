@@ -158,7 +158,6 @@
   "Empty the Trash?": "Kosongkan Sampah?",
   "English": "Inggris",
   "English only": "Hanya Inggris",
-  "Pick the language of your meetings for the most accurate transcript. Multi-language is for meetings that mix languages.": "Pilih bahasa rapat Anda untuk transkrip paling akurat. Multibahasa untuk rapat yang mencampur beberapa bahasa.",
   "Everyone else": "Semua orang lain",
   "Everything stays on your Mac.": "Semuanya tetap di Mac Anda.",
   "Everything stays on your computer.": "Semuanya tetap di komputer Anda.",
@@ -253,7 +252,6 @@
   "Move up": "Pindahkan ke atas",
   "Move {file} to the Trash?": "Pindahkan {file} ke Sampah?",
   "Moved to the Trash": "Dipindahkan ke Sampah",
-  "Multi-language": "Multibahasa",
   "My notes": "Catatan saya",
   "Names from your calls": "Nama dari panggilan Anda",
   "Navigate": "Navigasi",
@@ -874,5 +872,7 @@
   "Waiting to download": "Menunggu unduhan",
   "Ready": "Siap",
   "Couldn't download": "Gagal mengunduh",
-  "Tells speakers apart after a meeting.": "Membedakan pembicara setelah rapat."
+  "Tells speakers apart after a meeting.": "Membedakan pembicara setelah rapat.",
+  "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Pilih bahasa rapat Anda untuk transkrip paling akurat. Otomatis untuk rapat dengan bahasa campuran.",
+  "Other language": "Bahasa lain"
 }

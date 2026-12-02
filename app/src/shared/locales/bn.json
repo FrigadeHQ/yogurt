@@ -161,7 +161,6 @@
   "Empty the Trash?": "ট্র্যাশ খালি করবেন?",
   "English": "ইংরেজি",
   "English only": "শুধু ইংরেজি",
-  "Pick the language of your meetings for the most accurate transcript. Multi-language is for meetings that mix languages.": "সবচেয়ে নির্ভুল ট্রান্সক্রিপ্টের জন্য আপনার মিটিংয়ের ভাষা বেছে নিন। একাধিক ভাষা সেই মিটিংগুলির জন্য যেখানে ভাষা মিশে যায়।",
   "Everyone else": "বাকি সবাই",
   "Everything stays on your Mac.": "সবকিছু আপনার Mac-এই থাকে।",
   "Everything stays on your computer.": "সবকিছু আপনার কম্পিউটারেই থাকে।",
@@ -262,7 +261,6 @@
   "Move up": "উপরে সরান",
   "Move {file} to the Trash?": "{file} ট্র্যাশে সরাবেন?",
   "Moved to the Trash": "ট্র্যাশে সরানো হয়েছে",
-  "Multi-language": "বহু ভাষা",
   "My notes": "আমার নোট",
   "Names from your calls": "আপনার কল থেকে নাম",
   "Navigate": "নেভিগেট",
@@ -907,5 +905,7 @@
   "Waiting to download": "ডাউনলোডের অপেক্ষায়",
   "Ready": "প্রস্তুত",
   "Couldn't download": "ডাউনলোড করা যায়নি",
-  "Tells speakers apart after a meeting.": "মিটিংয়ের পরে বক্তাদের আলাদা করে।"
+  "Tells speakers apart after a meeting.": "মিটিংয়ের পরে বক্তাদের আলাদা করে।",
+  "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "সবচেয়ে নির্ভুল ট্রান্সক্রিপ্টের জন্য আপনার মিটিংয়ের ভাষা বেছে নিন। অটো হলো মিশ্র ভাষার মিটিংয়ের জন্য।",
+  "Other language": "অন্য ভাষা"
 }

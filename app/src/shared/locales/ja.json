@@ -158,7 +158,6 @@
   "Empty the Trash?": "ゴミ箱を空にしますか？",
   "English": "英語",
   "English only": "英語のみ",
-  "Pick the language of your meetings for the most accurate transcript. Multi-language is for meetings that mix languages.": "最も正確な文字起こしのために、会議の言語を選んでください。多言語は複数の言語が混ざる会議向けです。",
   "Everyone else": "ほかの参加者",
   "Everything stays on your Mac.": "すべてMacの中に残ります。",
   "Everything stays on your computer.": "すべてコンピュータの中に残ります。",
@@ -253,7 +252,6 @@
   "Move up": "上へ移動",
   "Move {file} to the Trash?": "{file} をゴミ箱に入れますか？",
   "Moved to the Trash": "ゴミ箱に入れました",
-  "Multi-language": "多言語",
   "My notes": "マイノート",
   "Names from your calls": "通話から取得した名前",
   "Navigate": "移動",
@@ -874,5 +872,7 @@
   "Waiting to download": "ダウンロード待ち",
   "Ready": "準備完了",
   "Couldn't download": "ダウンロードできませんでした",
-  "Tells speakers apart after a meeting.": "会議のあとに話者を区別します。"
+  "Tells speakers apart after a meeting.": "会議のあとに話者を区別します。",
+  "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "最も正確な文字起こしのために、会議の言語を選んでください。自動は、複数の言語が混ざる会議向けです。",
+  "Other language": "その他の言語"
 }

@@ -161,7 +161,6 @@
   "Empty the Trash?": "Prullenmand leegmaken?",
   "English": "Engels",
   "English only": "Alleen Engels",
-  "Pick the language of your meetings for the most accurate transcript. Multi-language is for meetings that mix languages.": "Kies de taal van je vergaderingen voor het nauwkeurigste transcript. Meertalig is voor vergaderingen waarin talen door elkaar lopen.",
   "Everyone else": "Alle anderen",
   "Everything stays on your Mac.": "Alles blijft op je Mac.",
   "Everything stays on your computer.": "Alles blijft op je computer.",
@@ -262,7 +261,6 @@
   "Move up": "Omhoog verplaatsen",
   "Move {file} to the Trash?": "{file} naar de prullenmand verplaatsen?",
   "Moved to the Trash": "Naar de prullenmand verplaatst",
-  "Multi-language": "Meertalig",
   "My notes": "Mijn notities",
   "Names from your calls": "Namen uit je gesprekken",
   "Navigate": "Navigeren",
@@ -922,5 +920,7 @@
   "Waiting to download": "Wachten op download",
   "Ready": "Gereed",
   "Couldn't download": "Download mislukt",
-  "Tells speakers apart after a meeting.": "Houdt sprekers uit elkaar na een vergadering."
+  "Tells speakers apart after a meeting.": "Houdt sprekers uit elkaar na een vergadering.",
+  "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Kies de taal van je vergaderingen voor het nauwkeurigste transcript. Automatisch is voor vergaderingen waarin talen door elkaar worden gebruikt.",
+  "Other language": "Andere taal"
 }

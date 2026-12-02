@@ -161,7 +161,6 @@
   "Empty the Trash?": "Papierkorb leeren?",
   "English": "Englisch",
   "English only": "Nur Englisch",
-  "Pick the language of your meetings for the most accurate transcript. Multi-language is for meetings that mix languages.": "Wähle die Sprache deiner Meetings für das genaueste Transkript. Mehrsprachig ist für Meetings, in denen Sprachen gemischt werden.",
   "Everyone else": "Alle anderen",
   "Everything stays on your Mac.": "Alles bleibt auf deinem Mac.",
   "Everything stays on your computer.": "Alles bleibt auf deinem Computer.",
@@ -262,7 +261,6 @@
   "Move up": "Nach oben verschieben",
   "Move {file} to the Trash?": "{file} in den Papierkorb legen?",
   "Moved to the Trash": "In den Papierkorb gelegt",
-  "Multi-language": "Mehrsprachig",
   "My notes": "Meine Notizen",
   "Names from your calls": "Namen aus deinen Anrufen",
   "Navigate": "Navigieren",
@@ -922,5 +920,7 @@
   "Waiting to download": "Wartet auf Download",
   "Ready": "Bereit",
   "Couldn't download": "Download fehlgeschlagen",
-  "Tells speakers apart after a meeting.": "Unterscheidet nach einem Meeting die Sprechenden."
+  "Tells speakers apart after a meeting.": "Unterscheidet nach einem Meeting die Sprechenden.",
+  "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Wähle die Sprache deiner Meetings für das genaueste Transkript. Automatisch ist für Meetings, in denen Sprachen gemischt werden.",
+  "Other language": "Andere Sprache"
 }

@@ -163,7 +163,6 @@
   "Empty the Trash?": "Очистить Корзину?",
   "English": "Английский",
   "English only": "Только английский",
-  "Pick the language of your meetings for the most accurate transcript. Multi-language is for meetings that mix languages.": "Выберите язык ваших встреч для самой точной расшифровки. Несколько языков — для встреч, где языки смешиваются.",
   "Everyone else": "Все остальные",
   "Everything stays on your Mac.": "Всё остаётся на вашем Mac.",
   "Everything stays on your computer.": "Всё остаётся на вашем компьютере.",
@@ -268,7 +267,6 @@
   "Move up": "Переместить вверх",
   "Move {file} to the Trash?": "Переместить {file} в Корзину?",
   "Moved to the Trash": "Перемещено в Корзину",
-  "Multi-language": "Несколько языков",
   "My notes": "Мои заметки",
   "Names from your calls": "Имена из ваших звонков",
   "Navigate": "Навигация",
@@ -954,5 +952,7 @@
   "Waiting to download": "Ожидание скачивания",
   "Ready": "Готово",
   "Couldn't download": "Не удалось скачать",
-  "Tells speakers apart after a meeting.": "Различает говорящих после встречи."
+  "Tells speakers apart after a meeting.": "Различает говорящих после встречи.",
+  "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Выберите язык ваших встреч для самой точной расшифровки. Авто подходит для встреч, где смешиваются языки.",
+  "Other language": "Другой язык"
 }

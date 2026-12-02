@@ -161,7 +161,6 @@
   "Empty the Trash?": "Άδειασμα του Κάδου;",
   "English": "Αγγλικά",
   "English only": "Μόνο αγγλικά",
-  "Pick the language of your meetings for the most accurate transcript. Multi-language is for meetings that mix languages.": "Επιλέξτε τη γλώσσα των συσκέψεών σας για την πιο ακριβή απομαγνητοφώνηση. Η επιλογή Πολλές γλώσσες είναι για συσκέψεις που αναμειγνύουν γλώσσες.",
   "Everyone else": "Όλοι οι άλλοι",
   "Everything stays on your Mac.": "Όλα μένουν στο Mac σας.",
   "Everything stays on your computer.": "Όλα μένουν στον υπολογιστή σας.",
@@ -262,7 +261,6 @@
   "Move up": "Μετακίνηση πάνω",
   "Move {file} to the Trash?": "Μετακίνηση του {file} στον Κάδο;",
   "Moved to the Trash": "Μεταφέρθηκε στον Κάδο",
-  "Multi-language": "Πολύγλωσσο",
   "My notes": "Οι σημειώσεις μου",
   "Names from your calls": "Ονόματα από τις κλήσεις σας",
   "Navigate": "Πλοήγηση",
@@ -925,5 +923,7 @@
   "Waiting to download": "Αναμονή για λήψη",
   "Ready": "Έτοιμο",
   "Couldn't download": "Η λήψη απέτυχε",
-  "Tells speakers apart after a meeting.": "Ξεχωρίζει τους ομιλητές μετά από μια σύσκεψη."
+  "Tells speakers apart after a meeting.": "Ξεχωρίζει τους ομιλητές μετά από μια σύσκεψη.",
+  "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Επιλέξτε τη γλώσσα των συσκέψεών σας για την πιο ακριβή απομαγνητοφώνηση. Το «Αυτόματα» είναι για συναντήσεις με ανάμεικτες γλώσσες.",
+  "Other language": "Άλλη γλώσσα"
 }

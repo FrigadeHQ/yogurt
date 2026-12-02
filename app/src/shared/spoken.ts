@@ -40,8 +40,3 @@ export function pickableLanguages(ui: string): Array<{ code: Spoken; name: strin
   return WHISPER_CODES.filter((c) => c !== 'en').map((code) => ({ code, name: spokenLanguageName(code, ui) }))
     .sort((a, b) => Number(b.code === first) - Number(a.code === first) || a.name.localeCompare(b.name, ui))
 }
-
-const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
-/** the languages whose name has what was typed in it, whatever the capitals and accents */
-export const filterLanguages = <T extends { name: string }>(list: T[], typed: string): T[] =>
-  plain(typed) ? list.filter((l) => plain(l.name).includes(plain(typed))) : list

@@ -161,7 +161,6 @@
   "Empty the Trash?": "I-empty ang Trash?",
   "English": "English",
   "English only": "English lang",
-  "Pick the language of your meetings for the most accurate transcript. Multi-language is for meetings that mix languages.": "Piliin ang wika ng iyong mga meeting para sa pinakatumpak na transcript. Ang Maraming wika ay para sa mga meeting na naghahalo ng mga wika.",
   "Everyone else": "Lahat ng iba",
   "Everything stays on your Mac.": "Lahat ay nananatili sa Mac mo.",
   "Everything stays on your computer.": "Lahat ay nananatili sa computer mo.",
@@ -262,7 +261,6 @@
   "Move up": "Ilipat pataas",
   "Move {file} to the Trash?": "Ilipat ang {file} sa Trash?",
   "Moved to the Trash": "Inilipat sa Trash",
-  "Multi-language": "Maraming wika",
   "My notes": "Mga note ko",
   "Names from your calls": "Mga pangalan mula sa mga tawag mo",
   "Navigate": "Mag-navigate",
@@ -922,5 +920,7 @@
   "Waiting to download": "Naghihintay ng download",
   "Ready": "Handa na",
   "Couldn't download": "Hindi ma-download",
-  "Tells speakers apart after a meeting.": "Kinikilala kung sino ang nagsasalita pagkatapos ng meeting."
+  "Tells speakers apart after a meeting.": "Kinikilala kung sino ang nagsasalita pagkatapos ng meeting.",
+  "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Piliin ang wika ng iyong mga meeting para sa pinakatumpak na transcript. Ang Auto ay para sa mga meeting na halo-halo ang wika.",
+  "Other language": "Ibang wika"
 }

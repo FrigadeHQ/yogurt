@@ -11,7 +11,7 @@ export function SpokenSetting() {
       <span className="settings-permission-icon"><Languages size={17} aria-hidden="true" /></span>
       <div className="settings-row-copy">
         <label htmlFor="settings-spoken" className="settings-label">{t('Spoken language')}</label>
-        <p id="settings-spoken-description" className="settings-description">{t('Pick the language of your meetings for the most accurate transcript. Multi-language is for meetings that mix languages.')}</p>
+        <p id="settings-spoken-description" className="settings-description">{t('Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.')}</p>
       </div>
       <SpokenPicker state={state} settings />
     </div></LoadingContent>

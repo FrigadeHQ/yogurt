@@ -161,7 +161,6 @@
   "Empty the Trash?": "Kiüríted a Kukát?",
   "English": "Angol",
   "English only": "Csak angol",
-  "Pick the language of your meetings for the most accurate transcript. Multi-language is for meetings that mix languages.": "Válaszd ki a megbeszéléseid nyelvét a legpontosabb átiratért. A Többnyelvű a nyelveket keverő megbeszélésekhez való.",
   "Everyone else": "Mindenki más",
   "Everything stays on your Mac.": "Minden a Maceden marad.",
   "Everything stays on your computer.": "Minden a számítógépeden marad.",
@@ -262,7 +261,6 @@
   "Move up": "Mozgatás fel",
   "Move {file} to the Trash?": "Áthelyezed a Kukába: {file}?",
   "Moved to the Trash": "Áthelyezve a Kukába",
-  "Multi-language": "Többnyelvű",
   "My notes": "Saját jegyzetek",
   "Names from your calls": "Nevek a hívásaidból",
   "Navigate": "Navigálás",
@@ -907,5 +905,7 @@
   "Waiting to download": "Letöltésre vár",
   "Ready": "Kész",
   "Couldn't download": "Sikertelen letöltés",
-  "Tells speakers apart after a meeting.": "Megbeszélés után megkülönbözteti a beszélőket."
+  "Tells speakers apart after a meeting.": "Megbeszélés után megkülönbözteti a beszélőket.",
+  "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Válaszd ki a megbeszéléseid nyelvét a legpontosabb átiratért. Az Automatikus a vegyes nyelvű megbeszélésekhez való.",
+  "Other language": "Más nyelv"
 }

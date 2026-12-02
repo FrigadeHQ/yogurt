@@ -17,7 +17,7 @@ const fake = <T>(app: ElectronApplication, fn: string, arg?: unknown): Promise<T
 const languages = async (app: ElectronApplication) => (await fake<{ languages: string[] }>(app, 'prompts')).languages
 const saved = (userData: string) => JSON.parse(readFileSync(join(userData, 'settings.json'), 'utf8')).spoken
 
-test('the spoken language picker: English only by default, Multi-language for the recording going on, remembered and shown in Settings', async () => {
+test('the spoken language picker: English only by default, another language or Auto for the recording going on, remembered and shown in Settings', async () => {
   const a = await launch()
   const { app, page } = a
   try {
@@ -34,18 +34,20 @@ test('the spoken language picker: English only by default, Multi-language for th
     await expect(page.getByTestId('spoken-en')).toContainText('English only')
     await expect(page.getByTestId('spoken-en')).toContainText('Highest quality')
     await expect(page.getByTestId('spoken-en')).toHaveAttribute('aria-checked', 'true')
-    await expect(page.getByTestId('spoken-multi')).toContainText('Multi-language')
+    await expect(page.getByTestId('spoken-multi')).toContainText('Other language')
     await expect(page.getByTestId('spoken-multi')).toContainText('99 languages supported')
-    await expect(page.getByTestId('spoken-multi-info')).toHaveAttribute('title', /not in English/)
+    await expect(page.getByTestId('spoken-multi')).toHaveAttribute('title', /not in English/)
+    await expect(page.getByTestId('spoken-multi-info')).toHaveCount(0)
 
-    // Multi-language turns the menu into the list to pick from: a field to type in, Auto first, then every other language
+    // Multi-language turns the menu into the list to pick from: Auto first, then every other language
     // by name, in a list that scrolls inside the menu. Nothing changes until one is picked.
     const told = (await languages(app)).length
     await page.getByTestId('spoken-multi').click()
     // (a hidden test window never has focus itself, so the element is read instead)
     const focused = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.testid)
     const active = () => page.evaluate(() => document.querySelector<HTMLElement>('[data-testid="spoken-menu"] [data-active]')?.dataset.code)
-    await expect.poll(focused).toBe('spoken-filter')
+    await expect.poll(focused).toBe('spoken-languages')
+    await expect(page.getByTestId('spoken-filter')).toHaveCount(0)
     await expect(page.getByTestId('spoken-en')).toHaveCount(0)
     await expect(page.getByTestId('spoken-auto')).toHaveText('Auto')
     await expect(page.getByTestId('spoken-language')).toHaveCount(98)
@@ -64,24 +66,22 @@ test('the spoken language picker: English only by default, Multi-language for th
     await expect.poll(active).toBe('multi')
     await page.getByTestId('spoken-auto').click()
     await expect(menu).toHaveCount(0)
-    await expect(page.getByTestId('spoken-name')).toHaveText('Multi-language · Auto')
+    await expect(page.getByTestId('spoken-name')).toHaveText('Auto')
     await expect.poll(() => saved(a.userData)).toBe('multi')
     await expect.poll(async () => (await languages(app)).slice(told), { timeout: 30_000 }).toContain('auto')
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
 
-    // the keyboard: the two choices open on the checked one, which says what is picked; typing finds a language, Enter pins it
+    // the keyboard: the two choices open on the checked one, which says what is picked; the arrow keys move through the list, Enter pins the one they are on
     await page.getByTestId('spoken-chip').click()
     await expect.poll(focused).toBe('spoken-multi')
     await expect(page.getByTestId('spoken-picked')).toHaveText('Auto')
     await page.keyboard.press('Enter')
     await expect(page.getByTestId('spoken-auto')).toHaveAttribute('aria-selected', 'true')
-    await page.keyboard.type('germ')
-    await expect(page.getByTestId('spoken-language')).toHaveText(['German'])
-    await expect(page.getByTestId('spoken-auto')).toHaveCount(0)
-    await page.keyboard.press('Backspace')
-    await page.keyboard.press('Backspace')
-    await expect(page.getByTestId('spoken-language')).toHaveText(['Georgian', 'German'])
-    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('End')
+    await expect.poll(active).not.toBe('multi')
+    await page.keyboard.press('Home')
+    await expect.poll(active).toBe('multi')
+    for (let i = 0; i < 99 && await active() !== 'de'; i++) await page.keyboard.press('ArrowDown')
     await expect.poll(active).toBe('de')
     const pinned = (await languages(app)).length
     await page.keyboard.press('Enter')
@@ -118,16 +118,13 @@ test('the spoken language picker: English only by default, Multi-language for th
     await expect.poll(() => saved(a.userData)).toBeUndefined()
     await picker.click()
     await page.getByTestId('spoken-multi').click()
-    await page.getByTestId('spoken-filter').fill('españ')
-    await expect(page.getByTestId('spoken-languages')).toHaveText('No matches')
-    await page.getByTestId('spoken-filter').fill('span')
-    await page.getByTestId('spoken-language').click()
+    await page.locator('[data-testid="spoken-language"][data-code="es"]').click()
     await expect(picker).toHaveText('Spanish')
     await expect.poll(() => saved(a.userData)).toBe('es')
     await picker.click()
     await page.getByTestId('spoken-multi').click()
     await page.getByTestId('spoken-auto').click()
-    await expect(picker).toHaveText('Multi-language · Auto')
+    await expect(picker).toHaveText('Auto')
     await expect.poll(() => saved(a.userData)).toBe('multi')
   } finally { await app.close() }
 
@@ -135,7 +132,7 @@ test('the spoken language picker: English only by default, Multi-language for th
   const b = await launch(a.userData)
   try {
     await b.page.locator('#workspace-actions').getByRole('button', { name: 'Record', exact: true }).click()
-    await expect(b.page.getByTestId('spoken-name')).toHaveText('Multi-language · Auto')
+    await expect(b.page.getByTestId('spoken-name')).toHaveText('Auto')
     await expect.poll(async () => (await languages(b.app)).length, { timeout: 30_000 }).toBeGreaterThan(0)
     expect(new Set(await languages(b.app))).toEqual(new Set(['auto']))
   } finally { await b.app.close() }

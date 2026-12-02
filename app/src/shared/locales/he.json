@@ -162,7 +162,6 @@
   "Empty the Trash?": "לרוקן את הפח?",
   "English": "אנגלית",
   "English only": "אנגלית בלבד",
-  "Pick the language of your meetings for the most accurate transcript. Multi-language is for meetings that mix languages.": "בחרו את שפת הפגישות שלכם לתמלול המדויק ביותר. ריבוי שפות מיועד לפגישות שמשלבות כמה שפות.",
   "Everyone else": "כל השאר",
   "Everything stays on your Mac.": "הכול נשאר ב־Mac שלך.",
   "Everything stays on your computer.": "הכול נשאר במחשב שלך.",
@@ -265,7 +264,6 @@
   "Move up": "הזזה למעלה",
   "Move {file} to the Trash?": "להעביר את {file} לפח?",
   "Moved to the Trash": "הועבר לפח",
-  "Multi-language": "רב־לשוני",
   "My notes": "ההערות שלי",
   "Names from your calls": "שמות מהשיחות שלך",
   "Navigate": "ניווט",
@@ -934,5 +932,7 @@
   "Waiting to download": "ממתין להורדה",
   "Ready": "מוכן",
   "Couldn't download": "ההורדה נכשלה",
-  "Tells speakers apart after a meeting.": "מבחין בין הדוברים אחרי פגישה."
+  "Tells speakers apart after a meeting.": "מבחין בין הדוברים אחרי פגישה.",
+  "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "בחרו את שפת הפגישות שלכם לתמלול המדויק ביותר. אוטומטי מתאים לפגישות שמשלבות שפות.",
+  "Other language": "שפה אחרת"
 }

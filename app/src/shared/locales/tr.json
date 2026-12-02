@@ -161,7 +161,6 @@
   "Empty the Trash?": "Çöp Sepeti boşaltılsın mı?",
   "English": "İngilizce",
   "English only": "Yalnızca İngilizce",
-  "Pick the language of your meetings for the most accurate transcript. Multi-language is for meetings that mix languages.": "En doğru döküm için toplantılarınızın dilini seçin. Çok dilli, dillerin karıştığı toplantılar içindir.",
   "Everyone else": "Diğer herkes",
   "Everything stays on your Mac.": "Her şey Mac’inizde kalır.",
   "Everything stays on your computer.": "Her şey bilgisayarınızda kalır.",
@@ -262,7 +261,6 @@
   "Move up": "Yukarı taşı",
   "Move {file} to the Trash?": "{file} Çöp Sepeti'ne taşınsın mı?",
   "Moved to the Trash": "Çöp Sepeti’ne taşındı",
-  "Multi-language": "Çok dilli",
   "My notes": "Notlarım",
   "Names from your calls": "Aramalarınızdaki adlar",
   "Navigate": "Gezin",
@@ -907,5 +905,7 @@
   "Waiting to download": "İndirme bekleniyor",
   "Ready": "Hazır",
   "Couldn't download": "İndirilemedi",
-  "Tells speakers apart after a meeting.": "Toplantıdan sonra konuşmacıları ayırt eder."
+  "Tells speakers apart after a meeting.": "Toplantıdan sonra konuşmacıları ayırt eder.",
+  "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "En doğru döküm için toplantılarınızın dilini seçin. Otomatik, dillerin karıştığı toplantılar içindir.",
+  "Other language": "Başka dil"
 }

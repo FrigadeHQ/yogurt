@@ -161,7 +161,6 @@
   "Empty the Trash?": "Vil du tømme papirkurven?",
   "English": "Engelsk",
   "English only": "Kun engelsk",
-  "Pick the language of your meetings for the most accurate transcript. Multi-language is for meetings that mix languages.": "Vælg sproget i dine møder for den mest præcise transskription. Flere sprog er til møder, hvor sprogene blandes.",
   "Everyone else": "Alle andre",
   "Everything stays on your Mac.": "Alt bliver på din Mac.",
   "Everything stays on your computer.": "Alt bliver på din computer.",
@@ -262,7 +261,6 @@
   "Move up": "Flyt op",
   "Move {file} to the Trash?": "Vil du flytte {file} til papirkurven?",
   "Moved to the Trash": "Flyttet til papirkurven",
-  "Multi-language": "Flersproget",
   "My notes": "Mine noter",
   "Names from your calls": "Navne fra dine opkald",
   "Navigate": "Naviger",
@@ -922,5 +920,7 @@
   "Waiting to download": "Venter på download",
   "Ready": "Klar",
   "Couldn't download": "Kunne ikke downloades",
-  "Tells speakers apart after a meeting.": "Skelner mellem talere efter et møde."
+  "Tells speakers apart after a meeting.": "Skelner mellem talere efter et møde.",
+  "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Vælg sproget i dine møder for den mest præcise transskription. Automatisk er til møder, hvor sprogene blandes.",
+  "Other language": "Andet sprog"
 }

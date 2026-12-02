@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { WHISPER_LANGUAGES, filterLanguages, pickableLanguages, spokenLanguageName, spokenOf, whisperLanguage, type Spoken } from '../src/shared/spoken'
+import { WHISPER_LANGUAGES, pickableLanguages, spokenLanguageName, spokenOf, whisperLanguage, type Spoken } from '../src/shared/spoken'
 import { loadSettings, spokenSetting, updateSettings } from '../src/main/settings'
 
 describe('the spoken language setting', () => {
@@ -36,13 +36,6 @@ describe('the spoken language setting', () => {
     expect(pickableLanguages('nb')[0].code).toBe('no')
     expect(pickableLanguages('fil')[0].code).toBe('tl')
     expect(pickableLanguages('pt-BR')[0].code).toBe('pt')
-  })
-  it('finds a language by a part of its name, whatever the capitals and accents', () => {
-    const list = pickableLanguages('es')
-    expect(filterLanguages(list, '')).toBe(list)
-    expect(filterLanguages(list, ' ALEM ').map((l) => l.code)).toEqual(['de'])
-    expect(filterLanguages(list, 'japones').map((l) => l.code)).toEqual(['ja'])
-    expect(filterLanguages(list, 'zzz')).toEqual([])
   })
   it('a value kept is one whisper knows, so nothing else reaches the transcriber', () => {
     const known: Spoken[] = ['en', 'multi', 'es', 'haw']
