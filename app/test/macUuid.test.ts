@@ -159,14 +159,15 @@ it.skipIf(process.platform !== 'darwin')('keeps the same UUID across app version
   expect(() => execFileSync(process.execPath, [script, app], { stdio: 'pipe' })).toThrow()
 })
 
-it('keeps the Linux launcher hook and leaves Windows alone', async () => {
+it('keeps the Linux launcher hook, and on Windows adds the notes engine\'s runtime', async () => {
   const dir = temp(), packager = { executableName: 'yogurt', addElectronFuses: undefined }
   writeFileSync(join(dir, 'yogurt'), 'original binary')
   await afterPack({ electronPlatformName: 'linux', appOutDir: dir, packager })
   expect(readFileSync(join(dir, 'yogurt-bin'), 'utf8')).toBe('original binary')
   expect(readFileSync(join(dir, 'yogurt'), 'utf8')).toContain('--ozone-platform=x11')
   expect(typeof packager.addElectronFuses).toBe('function')
-  await afterPack({ electronPlatformName: 'win32' })
+  // an app without the engine in it is not shipped quietly (windowsRuntime.test.ts has the rest)
+  await expect(afterPack({ electronPlatformName: 'win32', appOutDir: temp() })).rejects.toThrow(/notes engine/)
 })
 
 it('checks packaged UUIDs in both local and CI release paths', () => {
