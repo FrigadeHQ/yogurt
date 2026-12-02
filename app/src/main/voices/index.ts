@@ -1,7 +1,7 @@
 import type { Store } from '../store'
 import type { Queue } from '../notes/queue'
 import { inRoom, micBlank } from '../../shared/micVoice'
-import { nameVoices, unnamed } from './assign'
+import { LABEL, nameVoices, unnamed } from './assign'
 import type { VoicesRequest } from './worker'
 
 /**
@@ -71,14 +71,18 @@ export function hookVoices(p: {
     const all = p.store.segments(id), room = inRoom(all), track: 'me' | 'them' = room ? 'me' : 'them'
     // told apart by an older pass: only the lines it left with no name are filled in. Nothing that has a name changes
     const fill = (p.passed?.version(id) ?? VOICES_VERSION) < VOICES_VERSION
-    return { room, track, open: room ? micBlank : unnamed, fill, lines: all.filter(s => s.track === track) }
+    const lines = all.filter(s => s.track === track)
+    // a call whose app names people is left to those names: on call audio one voice can sound like two, and a number
+    // beside the real names (the same person as Speaker 1 and Speaker 2) is worse than no name
+    const named = !room && lines.some(s => !unnamed(s.speaker) && !LABEL.test(s.speaker!))
+    return { room, track, open: room ? micBlank : unnamed, fill, named, lines }
   }
   /** a finished meeting with lines still to name */
   const due = (id: string) => {
     const m = p.store.meeting(id)
     if (!m || m.state === 'recording') return false
     const side = sideOf(id)
-    return side.lines.some(s => side.open(s.speaker))
+    return !side.named && side.lines.some(s => side.open(s.speaker))
   }
 
   const pass = async (id: string, signal: AbortSignal) => {
@@ -97,7 +101,7 @@ export function hookVoices(p: {
     signal.throwIfAborted()
     // read again: the call app's names may have come while this ran, and they stand
     const now = sideOf(id), lines = now.lines
-    if (p.store.meeting(id)?.state === 'recording' || now.track !== track) return
+    if (p.store.meeting(id)?.state === 'recording' || now.track !== track || now.named) return
     const named = nameVoices(lines, turns, voices, { open: now.open, fill: now.fill })
     if (named.length) {
       p.store.setSegmentSpeakers(named)

@@ -62,13 +62,21 @@ describe('telling the voices of a finished meeting apart', () => {
     expect(s.changed).toEqual([s.m.id])
     expect(s.asked[0]).toMatchObject({ file: '/meetings/them.ogg', helper: '/bin/yogurt-audio', embedding: '/models/voices/voice.onnx' })
   })
-  it("never changes a line that has a name, also one that got its name from the call app while this ran", async () => {
+  // on call audio one voice can sound like two: numbering the lines the call app didn't name put Speaker 1 and Speaker 2
+  // beside people it had named. A call that names people is left to its names.
+  it('on a call where the call app named someone, nothing is told apart: the lines with no name stay as they are', async () => {
+    const s = setup({ speakers: ['Priya Nair', null, null, null] })
+    await s.voices.run(s.m.id)
+    expect(s.asked).toEqual([])
+    expect(s.them()).toEqual(['Priya Nair', null, null, null])
+    expect(s.changed).toEqual([])
+  })
+  it('and when the call app names someone while the voices are being told apart, nothing is labeled', async () => {
     let late!: () => void
-    const s = setup({ speakers: ['Priya Nair', null, null, null], tellApart: async (r, signal) => { late(); return twoVoices(r, signal) } })
-    // the call app's last look names the second line while the voices are being told apart
+    const s = setup({ tellApart: async (r, signal) => { late(); return twoVoices(r, signal) } })
     late = () => s.store.setSegmentSpeakers([{ id: s.store.segments(s.m.id).filter((x) => x.track === 'them')[1].id, speaker: 'Dana Lund' }])
     await s.voices.run(s.m.id)
-    expect(s.them()).toEqual(['Priya Nair', 'Dana Lund', 'Speaker 1', 'Speaker 2'])
+    expect(s.them()).toEqual([null, 'Dana Lund', null, null])
   })
   it('does nothing when it is turned off in Settings', async () => {
     const s = setup({ on: () => false })
@@ -216,9 +224,10 @@ describe('a meeting told apart by an older pass gets its leftover lines filled i
     expect(s.mic()).toEqual(['Speaker 1', 'Speaker 2', 'me'])
     expect(s.passed.get(s.m.id)).toBe(VOICES_VERSION)
   })
-  it("on a call too: the call app's names and the numbers stay, the lines left as Them are filled in", async () => {
+  it("a call the call app named people on is left alone, numbers from an older pass and all", async () => {
     const s = await redone({ speakers: ['Priya Nair', 'Speaker 5', null, 'Speaker 5', null, 'Priya Nair'] }, voices([1, 0, 0, 0, 1, 1]))
-    expect(s.them()).toEqual(['Priya Nair', 'Speaker 5', 'Speaker 5', 'Speaker 5', 'Priya Nair', 'Priya Nair'])
+    expect(s.asked).toEqual([])
+    expect(s.them()).toEqual(['Priya Nair', 'Speaker 5', null, 'Speaker 5', null, 'Priya Nair'])
   })
   it('not while its recording is gone, and one told apart by this pass is left alone', async () => {
     const gone = setup({ room: ['Speaker 1', 'Speaker 2', 'me'], audio: () => null })

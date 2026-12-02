@@ -20,7 +20,7 @@ const MOST = 0.6
 /** and no other name has this much of them: then two people may have been put together as one voice */
 const OTHER = 0.2
 /** a voice's number, as this pass gives it */
-const LABEL = /^Speaker (\d+)$/
+export const LABEL = /^Speaker (\d+)$/
 /** no one yet: Them on a call, Audio on an uploaded recording */
 export const unnamed = (speaker: string | null) => speaker === null || speaker === AUDIO_SPEAKER
 
