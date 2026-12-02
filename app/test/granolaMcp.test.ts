@@ -125,3 +125,127 @@ it('aborts an in-flight request when the import is cancelled', async () => {
   await rejected
   expect(request).toHaveBeenCalledOnce()
 })
+
+const historyEnd = '2026-12-02T18:00:00.000Z'
+const historyStart = '1970-01-01T00:00:00.000Z'
+const historyMiddle = new Date((Date.parse(historyStart) + Date.parse(historyEnd)) / 2).toISOString()
+const historical = Array.from({ length: 14 }, (_, i) => ({ id: `history-${i}`, title: `History ${i}`, date: `2025-01-${String(i + 1).padStart(2, '0')}T09:00:00Z` }))
+type SearchArgs = { from_date?: string; to_date?: string; limit?: number; cursor?: string }
+function searchFixture(search: (args: SearchArgs) => object, maximum = 100) {
+  const queries: SearchArgs[] = [], reads: string[][] = []
+  const options = { token: async () => 'fiction', hasDocument: () => false, notesOnly: vi.fn() }
+  const request = vi.fn<typeof fetch>(async (_url, init) => {
+    const { id, method, params } = JSON.parse(String(init?.body))
+    const reply = (result: unknown) => Response.json({ jsonrpc: '2.0', id, result })
+    if (method === 'initialize') return reply({ protocolVersion: '2025-11-25' })
+    if (method === 'notifications/initialized') return new Response(null, { status: 202 })
+    if (method === 'tools/list') return reply({ tools: [
+      tool('search_meetings', { from_date: { type: 'string' }, to_date: { type: 'string' }, limit: { type: 'integer', maximum }, cursor: { type: 'string' } }, []),
+      tool('get_meetings', { meeting_ids: { type: 'array', maxItems: 10 } }),
+      tool('get_meeting_transcript', { meeting_id: { type: 'string' } }),
+      tool('search_transcripts', { query: { type: 'string' } }),
+    ] })
+    if (params.name === 'search_meetings') { queries.push(params.arguments); return reply(search(params.arguments)) }
+    if (params.name === 'get_meetings') {
+      reads.push(params.arguments.meeting_ids)
+      return reply({ structuredContent: { meetings: params.arguments.meeting_ids.map((id: string) => ({ ...historical.find(m => m.id === id), summary: 'A fictional decision' })) } })
+    }
+    if (params.name === 'get_meeting_transcript') return reply(text('A fictional transcript'))
+    throw Error('Unexpected tool')
+  })
+  return { queries, reads, options, request, items: () => granolaMcpItems(options, request, async () => {}) }
+}
+
+it('imports full search-only history across short, empty and incomplete pages without upcoming events', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(historyEnd))
+  const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+  try {
+    const f = searchFixture(args => {
+      // The default search reproduces the six recent notes in #219.
+      if (!args.from_date) return { structuredContent: { meetings: historical.slice(0, 6) } }
+      if (args.to_date === historyMiddle) return { structuredContent: { meetings: [], completion_status: 'complete' } }
+      if (args.from_date === historyMiddle) {
+        // A split range may reuse a cursor value from its parent range.
+        return { structuredContent: args.cursor
+          ? { meetings: historical.slice(9), completion_status: 'complete' }
+          : { meetings: historical.slice(4, 10), next_cursor: 'page2', completion_status: 'complete' } }
+      }
+      if (args.cursor === 'page2') return { structuredContent: { meetings: [], next_cursor: 'page3' } }
+      if (args.cursor === 'page3') return { structuredContent: { meetings: historical.slice(2, 5), has_more: true, completion_status: 'incomplete' } }
+      return { structuredContent: { meetings: [...historical.slice(0, 3), { id: 'evt_calendar', title: 'Future event' }],
+        upcoming_meetings: [{ id: 'calendar-without-prefix', title: 'Also future' }], next_cursor: 'page2' } }
+    })
+    const items = await f.items()
+    expect(items).toHaveLength(14)
+    const imported = []
+    for (const item of items) imported.push(await item.read())
+    expect(imported.map(item => item.source_id).sort()).toEqual(historical.map(m => 'granola:' + m.id).sort())
+    expect(f.queries).toEqual([
+      { from_date: historyStart, to_date: historyEnd, limit: 100 },
+      { from_date: historyStart, to_date: historyEnd, limit: 100, cursor: 'page2' },
+      { from_date: historyStart, to_date: historyEnd, limit: 100, cursor: 'page3' },
+      { from_date: historyStart, to_date: historyMiddle, limit: 100 },
+      { from_date: historyMiddle, to_date: historyEnd, limit: 100 },
+      { from_date: historyMiddle, to_date: historyEnd, limit: 100, cursor: 'page2' },
+    ])
+    expect(f.reads.flat().sort()).toEqual(historical.map(m => m.id).sort())
+    expect(log).toHaveBeenCalledWith(expect.stringContaining(`GRANOLA Connect listed 14 meetings in 6 page(s), asked for ${historyStart} to ${historyEnd}`))
+  } finally { log.mockRestore(); vi.useRealTimers() }
+})
+
+it('reads XML search pages, excludes the upcoming section, and honors the advertised page maximum', async () => {
+  const f = searchFixture(args => text(args.cursor
+    ? '<meetings_data count="1"><meeting id="history-1" title="Older"></meeting></meetings_data>'
+    : '<upcoming_meetings><meeting id="not-a-note" title="Future"></meeting></upcoming_meetings><meetings_data count="2" next_cursor="older"><meeting id="evt_calendar" title="Future"></meeting><meeting id="history-0" title="Recent"></meeting></meetings_data>'), 40)
+  const items = await f.items()
+  expect(items).toHaveLength(2)
+  expect(f.queries.map(q => q.limit)).toEqual([40, 40])
+  expect(f.queries[0].from_date).toBe(historyStart)
+  expect(items.map(i => i.title)).toEqual(['Recent', 'Older'])
+})
+
+it.each(['attribute', 'element'])('splits an empty XML incomplete page with %s metadata and deduplicates the boundary', async metadata => {
+  vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(historyEnd))
+  try {
+    const f = searchFixture(args => {
+      if (args.from_date === historyStart && args.to_date === historyEnd) return text(metadata === 'attribute'
+        ? '<meetings_data count="0" completion_status="incomplete" next_cursor="unavailable"></meetings_data>'
+        : '<meetings_data count="0"></meetings_data><completion_status>incomplete</completion_status>')
+      const boundary = `<meeting id="boundary" date="${historyMiddle}" title="At the split"></meeting>`
+      return text(`<meetings_data>${boundary}${args.from_date === historyMiddle ? '<meeting id="later" title="Later"></meeting>' : ''}</meetings_data>`)
+    })
+    expect(await f.items()).toHaveLength(2)
+    expect(f.queries).toHaveLength(3)
+    expect(f.queries.every(q => !q.cursor)).toBe(true)
+    expect(f.queries[1].to_date).toBe(f.queries[2].from_date)
+  } finally { vi.useRealTimers() }
+})
+
+it.each(['repeated cursor', 'missing cursor', 'unsplittable range'])('refuses partial success for a %s', async broken => {
+  const f = searchFixture(() => ({ structuredContent: {
+    meetings: [], ...(broken === 'repeated cursor' ? { next_cursor: 'same' }
+      : broken === 'missing cursor' ? { has_more: true } : { completion_status: 'incomplete' }),
+  } }))
+  await expect(f.items()).rejects.toThrow("Yogurt couldn't read Granola's response")
+  expect(f.queries.length).toBeLessThan(50)
+  if (broken === 'repeated cursor') expect(f.queries).toHaveLength(2)
+  if (broken === 'missing cursor') expect(f.queries).toHaveLength(1)
+})
+
+it('keeps the legacy custom time range for servers without date parameters', async () => {
+  const f = fixture('paid'), queries: Record<string, unknown>[] = []
+  const request: typeof fetch = async (url, init) => {
+    const { method, params } = JSON.parse(String(init?.body))
+    if (params?.name === 'list_meetings') queries.push(params.arguments)
+    const response = await f.request(url, init)
+    if (method !== 'tools/list' || params.cursor) return response
+    const rpc = await response.json()
+    const props = rpc.result.tools[0].inputSchema.properties
+    props.time_range.enum = ['custom', 'last_30_days']
+    props.custom_start = props.custom_end = { type: 'string' }
+    return Response.json(rpc, { headers: response.headers })
+  }
+  expect(await granolaMcpItems(f.options, request, async () => {})).toHaveLength(12)
+  expect(queries[0]).toEqual({ time_range: 'custom', custom_start: '1970-01-01T00:00:00Z', custom_end: expect.any(String) })
+  expect(queries[1]).toEqual({ ...queries[0], cursor: 'next' })
+})

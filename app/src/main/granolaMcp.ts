@@ -59,7 +59,7 @@ async function rpcResult(response: Response, id: number) {
   } finally { await reader.cancel().catch(() => {}) }
 }
 
-type Tool = { name: string; inputSchema: { properties?: Record<string, { type?: string; enum?: string[]; maxItems?: number }>; required?: string[] } }
+type Tool = { name: string; inputSchema: { properties?: Record<string, { type?: string; enum?: string[]; maxItems?: number; maximum?: number }>; required?: string[] } }
 
 const field = (s: string, tag: string) => s.match(new RegExp('<' + tag + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + tag + '>', 'i'))?.[1]?.trim()
 const unescapeXml = (s: string) => s.replace(/&(lt|gt|quot|apos|amp);/g, (_, name: string) => ({ lt:'<', gt:'>', quot:'"', apos:"'", amp:'&' })[name]!)
@@ -75,12 +75,14 @@ function unpack(result: Obj): unknown {
 function meetings(value: unknown): Obj[] {
   if (typeof value !== 'string') {
     const o = object(value)
-    const list = Array.isArray(value) ? value : o.meetings ?? o.results ?? o.notes ?? o.items
+    const list = Array.isArray(value) ? value : o.meetings ?? o.results ?? o.notes ?? o.items ?? (Array.isArray(o.upcoming_meetings) ? [] : undefined)
     if (!Array.isArray(list)) throw unreadable()
     return list.map(object)
   }
+  const recorded = value.replace(/<upcoming_meetings\b[^>]*>[\s\S]*?<\/upcoming_meetings>/gi, '')
+  if (recorded !== value && !recorded.trim()) return []
   const rows: Obj[] = []
-  for (const match of value.matchAll(/<meeting\b([^>]*?)>([\s\S]*?)<\/meeting>/gi)) {
+  for (const match of recorded.matchAll(/<meeting\b([^>]*?)>([\s\S]*?)<\/meeting>/gi)) {
     const attrs = Object.fromEntries([...match[1].matchAll(/([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].map(m => [m[1], unescapeXml(m[2] ?? m[3])]))
     const body = match[2]
     rows.push({ ...attrs, summary: field(body, 'summary') ?? field(body, 'enhanced_notes'), private_notes: field(body, 'private_notes'),
@@ -89,7 +91,7 @@ function meetings(value: unknown): Obj[] {
         return { name: person?.[1]?.trim() || line, email: person?.[2] }
       }) })
   }
-  if (!rows.length && !/<meetings_data\b[^>]*\bcount=["']0["']|^no meetings\b/i.test(value)) throw unreadable()
+  if (!rows.length && !/<meetings_data\b[^>]*\bcount=["']0["']|^no meetings\b/i.test(recorded)) throw unreadable()
   return rows
 }
 const idOf = (row: Obj) => {
@@ -196,36 +198,70 @@ export async function granolaMcpItems(o: { signal?: AbortSignal; token(refresh: 
   if (!words) o.notesOnly(false)
   const args: Obj = {}
   const props = list.inputSchema.properties ?? {}
-  if (props.time_range?.enum?.includes('all_time')) args.time_range = 'all_time'
+  if (props.from_date && props.to_date) {
+    Object.assign(args, { from_date: '1970-01-01T00:00:00.000Z', to_date: new Date().toISOString() })
+  } else if (props.time_range?.enum?.includes('all_time')) args.time_range = 'all_time'
   else if (props.time_range?.enum?.includes('custom') && props.custom_start && props.custom_end) {
     Object.assign(args, { time_range:'custom', custom_start:'1970-01-01T00:00:00Z', custom_end:new Date().toISOString() })
   }
+  if (props.limit) {
+    const limit = Math.floor(props.limit.maximum ?? 100)
+    if (!Number.isSafeInteger(limit) || limit < 1) throw unreadable()
+    args.limit = limit
+  }
   const listed = new Map<string, Obj>()
-  cursors.clear()
-  let pages = 0
-  do {
-    pages++
-    let result: unknown
-    try { result = await call(list, args) }
-    catch (e) {
-      if (!(e instanceof PlanLimit) || args.time_range === 'last_30_days' || !props.time_range?.enum?.includes('last_30_days')) throw e
-      delete args.custom_start
-      delete args.custom_end
-      args.time_range = 'last_30_days'
-      words = undefined
-      o.notesOnly(true)
-      result = await call(list, args)
-    }
-    for (const row of meetings(result)) listed.set(idOf(row), row)
-    cursor = typeof result === 'string' ? result.match(/\bnext_cursor=["']([^"']+)["']/)?.[1] : string(object(result).next_cursor ?? object(result).nextCursor)
-    if (!cursor && (object(result).has_more === true || object(result).hasMore === true)) throw unreadable()
-    if (cursor) {
-      if (!props.cursor || cursors.has(cursor)) throw unreadable()
-      args.cursor = cursor; cursors.add(cursor)
-    }
-  } while (cursor)
-  // for reports of an import that brought in fewer meetings than Granola has (#219): what was asked for, and what came back
-  console.info(`GRANOLA Connect listed ${listed.size} meetings in ${pages} page(s), asked for ${args.time_range ?? "Granola's default range"}${words ? '' : ', notes only'}`)
+  let pages = 0, splits = 0
+  const readRange = async (args: Obj): Promise<void> => {
+    const cursors = new Set<string>()
+    let cursor: string | undefined
+    do {
+      pages++
+      let result: unknown
+      try { result = await call(list, args) }
+      catch (e) {
+        if (!(e instanceof PlanLimit) || args.time_range === 'last_30_days' || !props.time_range?.enum?.includes('last_30_days')) throw e
+        delete args.custom_start
+        delete args.custom_end
+        delete args.from_date
+        delete args.to_date
+        delete args.cursor
+        cursors.clear()
+        args.time_range = 'last_30_days'
+        words = undefined
+        o.notesOnly(true)
+        result = await call(list, args)
+      }
+      for (const row of meetings(result)) {
+        const id = idOf(row)
+        if (!id.startsWith('evt_')) listed.set(id, row)
+      }
+      const incomplete = typeof result === 'string'
+        ? /\bcompletion_status=["']incomplete["']/.test(result) || field(result, 'completion_status') === 'incomplete'
+        : object(result).completion_status === 'incomplete'
+      if (incomplete) {
+        const from = Date.parse(String(args.from_date)), to = Date.parse(String(args.to_date))
+        const middle = Math.floor((from + to) / 2)
+        if (!Number.isFinite(middle) || middle <= from || middle >= to) throw unreadable()
+        splits++
+        const { cursor: _cursor, ...range } = args
+        const boundary = new Date(middle).toISOString()
+        // Overlap at the boundary to avoid gaps; the ID map deduplicates both ranges and pages.
+        await readRange({ ...range, to_date: boundary })
+        await readRange({ ...range, from_date: boundary })
+        return
+      }
+      cursor = typeof result === 'string' ? field(result, 'next_cursor') ?? result.match(/\bnext_cursor=["']([^"']+)["']/)?.[1] : string(object(result).next_cursor ?? object(result).nextCursor)
+      if (!cursor && (object(result).has_more === true || object(result).hasMore === true)) throw unreadable()
+      if (cursor) {
+        if (!props.cursor || cursors.has(cursor)) throw unreadable()
+        args.cursor = cursor; cursors.add(cursor)
+      }
+    } while (cursor)
+  }
+  await readRange(args)
+  const range = args.from_date ? `${args.from_date} to ${args.to_date}`
+    : args.time_range === 'custom' ? `${args.custom_start} to ${args.custom_end}` : args.time_range ?? "Granola's default range"
+  console.info(`GRANOLA Connect listed ${listed.size} meetings in ${pages} page(s), asked for ${range}${splits ? `, split ${splits} incomplete range(s)` : ''}${words ? '' : ', notes only'}`)
   const items: GranolaItem[] = []
   const missing: [string, Obj][] = []
   for (const [id, row] of listed) {
