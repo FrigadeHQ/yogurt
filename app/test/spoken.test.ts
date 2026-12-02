@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { WHISPER_LANGUAGES, pickableLanguages, spokenLanguageName, spokenOf, whisperLanguage } from '../src/shared/spoken'
+import { WHISPER_LANGUAGES, filterLanguages, pickableLanguages, spokenLanguageName, spokenOf, whisperLanguage, type Spoken } from '../src/shared/spoken'
 import { loadSettings, spokenSetting, updateSettings } from '../src/main/settings'
 
 describe('the spoken language setting', () => {
@@ -21,14 +21,35 @@ describe('the spoken language setting', () => {
     expect(spokenSetting({ spoken: 'es' })).toBe('es')
     expect(WHISPER_LANGUAGES).toBe(99)
   })
-  it('names the languages in the interface\'s language, sorted, English left to English only', () => {
+  it('names the languages in the interface\'s language, its own first and the rest sorted, English left to English only', () => {
     expect(spokenLanguageName('es', 'es')).toBe('Español')
     expect(spokenLanguageName('de', 'es')).toBe('Alemán')
     expect(spokenLanguageName('es', 'en')).toBe('Spanish')
     const list = pickableLanguages('es')
     expect(list).toHaveLength(98)
     expect(list.map((l) => l.code)).not.toContain('en')
-    expect(list.map((l) => l.name)).toEqual([...list.map((l) => l.name)].sort((a, b) => a.localeCompare(b, 'es')))
+    expect(list[0]).toEqual({ code: 'es', name: 'Español' })
+    const rest = list.slice(1).map((l) => l.name)
+    expect(rest).toEqual([...rest].sort((a, b) => a.localeCompare(b, 'es')))
+    // an English interface has no language of its own to put first; Norwegian and Filipino go by whisper's codes
+    expect(pickableLanguages('en')[0].name).toBe('Afrikaans')
+    expect(pickableLanguages('nb')[0].code).toBe('no')
+    expect(pickableLanguages('fil')[0].code).toBe('tl')
+    expect(pickableLanguages('pt-BR')[0].code).toBe('pt')
+  })
+  it('finds a language by a part of its name, whatever the capitals and accents', () => {
+    const list = pickableLanguages('es')
+    expect(filterLanguages(list, '')).toBe(list)
+    expect(filterLanguages(list, ' ALEM ').map((l) => l.code)).toEqual(['de'])
+    expect(filterLanguages(list, 'japones').map((l) => l.code)).toEqual(['ja'])
+    expect(filterLanguages(list, 'zzz')).toEqual([])
+  })
+  it('a value kept is one whisper knows, so nothing else reaches the transcriber', () => {
+    const known: Spoken[] = ['en', 'multi', 'es', 'haw']
+    // @ts-expect-error not a language whisper knows
+    const unknown: Spoken = 'klingon'
+    expect(known.map(spokenOf)).toEqual(known)
+    expect(spokenOf(unknown)).toBe('en')
   })
   it('English only is the default, so only Multi-language is written down', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'yogurt-spoken-')), 'settings.json')

@@ -1,39 +1,48 @@
 import { usePopoverPresence } from '../motion'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { Check, ChevronDown, Info, Languages } from './Icons'
-import { WHISPER_CODES, WHISPER_LANGUAGES, spokenLanguageName, type Spoken } from '../../../shared/spoken'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Info, Languages } from './Icons'
+import { WHISPER_LANGUAGES, filterLanguages, pickableLanguages, spokenLanguageName, type Spoken } from '../../../shared/spoken'
 import { language, t } from '../../../shared/i18n'
 
-/** the name shown on the chip */
-export const spokenName = (s: Spoken): string => (s === 'en' ? t('English') : s === 'multi' ? t('Multi-language') : spokenLanguageName(s, language()))
-
-/** the one language offered beside English only: the one picked, else the interface's (none when that is English) */
-const otherLanguage = (s: Spoken): string | undefined => {
-  if (s !== 'en' && s !== 'multi') return s
-  const ui = language().split('-')[0]
-  const code = ui === 'nb' ? 'no' : ui === 'fil' ? 'tl' : ui
-  return code !== 'en' && WHISPER_CODES.includes(code) ? code : undefined
-}
-
-/**
- * The spoken language under the note's bar, beside the mic, as a menu: English only (faster, nothing guessed), one other
- * language (the one picked, else the interface's; any of them in Settings) or Multi-language. Choosing counts for the
- * recording going on from its next words, and is remembered for the next ones.
- */
-export function SpokenMenu() {
+/** the spoken language picked (none until it is read), and how to pick another: saved, and heard from the next words on */
+export function useSpoken(): readonly [Spoken | undefined, (v: Spoken) => void] {
   const [spoken, setSpoken] = useState<Spoken>()
-  const [open, setOpen] = useState<false | 'pointer' | 'keyboard'>(false)
-  const presence = usePopoverPresence(open)
-  const root = useRef<HTMLDivElement>(null)
-  const button = useRef<HTMLButtonElement>(null)
-
   useEffect(() => {
-    // Settings can change it too: read again when the window comes back
+    // the note's menu and Settings both change it: read again when the window comes back
     const load = () => void window.yogurt.settings.get().then((p) => setSpoken(p.spoken)).catch(() => {})
     load()
     window.addEventListener('focus', load)
     return () => window.removeEventListener('focus', load)
   }, [])
+  return [spoken, (v) => { setSpoken(v); void window.yogurt.settings.setSpoken(v).catch(() => {}) }]
+}
+
+/** the spoken language under the note's bar, beside the mic */
+export const SpokenMenu = () => <SpokenPicker state={useSpoken()} />
+
+/**
+ * The spoken language as a menu: English only (faster, nothing guessed) or Multi-language, which turns the menu into
+ * the list to pick from, the same one Ask picks meetings from: a field to type in, then Auto (Yogurt hears which
+ * language it is) and every language to pin instead, so none is guessed. Choosing counts for the recording going on
+ * from its next words, and is remembered for the next ones. settings: the control in Settings, which opens downward.
+ */
+export function SpokenPicker({ state: [spoken, pick], settings = false }: { state: ReturnType<typeof useSpoken>; settings?: boolean }) {
+  const [open, setOpen] = useState<false | 'pointer' | 'keyboard'>(false)
+  /** the list of languages is showing in place of the two choices */
+  const [listing, setListing] = useState(false)
+  const [typed, setTyped] = useState('')
+  /** the row the arrow keys are on, among Auto and the languages found */
+  const [active, setActive] = useState(0)
+  /** just opened by a click: under the note the rows land beneath the pointer, and a double click must not pick one */
+  const [still, setStill] = useState(false)
+  const presence = usePopoverPresence(open)
+  const root = useRef<HTMLDivElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const ui = language()
+  const languages = useMemo(() => pickableLanguages(ui), [ui])
+  // Auto leads the list until something is typed
+  const rows: Array<{ code: Spoken; name: string }> = typed.trim() ? filterLanguages(languages, typed) : [{ code: 'multi', name: t('Auto') }, ...languages]
+
   useEffect(() => {
     if (!open) return
     const away = (e: MouseEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false) }
@@ -42,44 +51,74 @@ export function SpokenMenu() {
   }, [open])
   useEffect(() => {
     if (!open) return
-    const q = (sel: string) => root.current?.querySelector<HTMLButtonElement>(sel)
-    // the checked row first (one selector list would give whichever comes first on the page)
-    ;(q('[role="menuitemradio"][aria-checked="true"]') ?? q('[role="menuitemradio"]'))?.focus()
-  }, [open])
+    const q = (sel: string) => root.current?.querySelector<HTMLElement>(sel)
+    // in Settings the page scrolls until the whole menu shows
+    q('[data-testid="spoken-menu"]')?.scrollIntoView({ block: 'nearest' })
+    // the field to type in, or the checked one of the two choices (one selector list would give whichever comes first on the page)
+    ;(q('input') ?? q('[role="menuitemradio"][aria-checked="true"]'))?.focus()
+  }, [open, listing])
+  useEffect(() => { root.current?.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' }) }, [active, listing, typed])
+  // the list opens with the one picked in its middle
+  useEffect(() => {
+    const on = root.current?.querySelector<HTMLElement>('[data-active]'), box = on?.parentElement
+    if (on && box) box.scrollTop = on.offsetTop - box.offsetTop - (box.clientHeight - on.offsetHeight) / 2
+  }, [listing])
 
-  const choose = (v: Spoken) => {
-    setOpen(false); button.current?.focus()
-    setSpoken(v)
-    void window.yogurt.settings.setSpoken(v).catch(() => {})
+  const choose = (v: Spoken) => { setOpen(false); button.current?.focus(); pick(v) }
+  const list = (e: React.MouseEvent) => {
+    if (e.detail > 0) { setStill(true); setTimeout(() => setStill(false), 400) }
+    // on the one picked: Auto leads, then the languages
+    setTyped(''); setActive(languages.findIndex((l) => l.code === spoken) + 1); setListing(true)
   }
   const onKey = (e: KeyboardEvent) => {
-    const list = Array.from(root.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]') ?? [])
-    const at = list.indexOf(document.activeElement as HTMLButtonElement)
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); button.current?.focus() }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); list[(at + 1) % list.length]?.focus() }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); list[(at - 1 + list.length) % list.length]?.focus() }
-    else if (e.key === 'Home') { e.preventDefault(); list[0]?.focus() }
-    else if (e.key === 'End') { e.preventDefault(); list.at(-1)?.focus() }
-    else if (e.key === 'Tab') setOpen(false)
+    if (e.key === 'Tab') return setOpen(false)
+    if (!['Escape', 'ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter'].includes(e.key) || e.nativeEvent.isComposing) return
+    if (listing) {
+      // Home and End move within what was typed
+      if (e.key === 'Home' || e.key === 'End') return
+      e.preventDefault(); e.stopPropagation()
+      if (e.key === 'Escape') setListing(false)
+      else if (e.key === 'Enter') { if (rows[active]) choose(rows[active].code) }
+      else setActive((i) => (i + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % (rows.length || 1))
+      return
+    }
+    if (e.key === 'Enter') return
+    e.preventDefault()
+    const choices = Array.from(root.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]') ?? [])
+    const at = choices.indexOf(document.activeElement as HTMLButtonElement)
+    if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); button.current?.focus() }
+    else if (e.key === 'ArrowDown') choices[(at + 1) % choices.length]?.focus()
+    else if (e.key === 'ArrowUp') choices[(at - 1 + choices.length) % choices.length]?.focus()
+    else if (e.key === 'Home') choices[0]?.focus()
+    else choices.at(-1)?.focus()
   }
 
   if (!spoken) return null
+  const picked = spoken === 'multi' ? t('Auto') : spokenLanguageName(spoken, ui)
+  const name = spoken === 'en' ? (settings ? t('English only') : t('English')) : spoken === 'multi' ? `${t('Multi-language')} · ${picked}` : picked
   const row = 'flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-start text-sm hover:bg-[var(--line)] focus-visible:bg-[var(--line)] focus-visible:outline-none'
   const tick = (on: boolean) => <Check size={15} aria-hidden="true" className={`ms-auto shrink-0 ${on ? '' : 'invisible'}`} />
-  const other = otherLanguage(spoken)
   const about = t('Yogurt listens for the language being spoken. Pick it for meetings that are not in English.')
+  const toggle = (e: React.MouseEvent) => { setListing(false); setOpen((o) => o ? false : e.detail > 0 ? 'pointer' : 'keyboard') }
+  const place = settings ? 'top-full end-0 mt-1' : 'bottom-full start-0 mb-2'
+  const anchor = settings ? 'end' : 'bottom-start'
   return (
-    <div ref={root} className="relative flex min-w-0 items-center">
-      <button ref={button} data-testid="spoken-chip" aria-haspopup="menu" aria-expanded={!!open} title={t('Spoken language')}
-        onClick={(e) => setOpen((o) => o ? false : e.detail > 0 ? 'pointer' : 'keyboard')}
-        className="bar-btn flex items-center gap-1.5 rounded-md px-1.5 py-0.5 hover:text-ink aria-expanded:text-ink">
-        <Languages size={11} aria-hidden="true" className="shrink-0" />
-        <span data-testid="spoken-name" className="truncate">{spokenName(spoken)}</span>
-        <ChevronDown size={11} aria-hidden="true" className="shrink-0" />
-      </button>
-      {presence.value && (
-        <div data-testid="spoken-menu" {...presence.props} data-anchor="bottom-start" role="menu" aria-label={t('Spoken language')} onKeyDown={onKey}
-          className="menu-entry absolute bottom-full start-0 z-30 mb-2 w-64 rounded-xl border border-line bg-float p-1.5 text-ink shadow-[var(--shadow)]">
+    <div ref={root} className={settings ? 'settings-select-wrap' : 'relative flex min-w-0 items-center'}>
+      {settings
+        ? <>
+          <button ref={button} id="settings-spoken" data-testid="settings-spoken" aria-haspopup="menu" aria-expanded={!!open} aria-describedby="settings-spoken-description"
+            onClick={toggle} className="settings-select truncate text-start">{name}</button>
+          <ChevronDown size={14} aria-hidden="true" />
+        </>
+        : <button ref={button} data-testid="spoken-chip" aria-haspopup="menu" aria-expanded={!!open} title={t('Spoken language')}
+          onClick={toggle} className="bar-btn flex items-center gap-1.5 rounded-md px-1.5 py-0.5 hover:text-ink aria-expanded:text-ink">
+          <Languages size={11} aria-hidden="true" className="shrink-0" />
+          <span data-testid="spoken-name" className="truncate">{name}</span>
+          <ChevronDown size={11} aria-hidden="true" className="shrink-0" />
+        </button>}
+      {presence.value && !listing && (
+        <div data-testid="spoken-menu" {...presence.props} data-anchor={anchor} role="menu" aria-label={t('Spoken language')} onKeyDown={onKey}
+          className={`menu-entry absolute z-30 w-64 rounded-xl border border-line bg-float p-1.5 text-ink shadow-[var(--shadow)] ${place}`}>
           <button role="menuitemradio" aria-checked={spoken === 'en'} data-testid="spoken-en" onClick={() => choose('en')} className={row}>
             <span className="flex min-w-0 flex-col">
               <span>{t('English only')}</span>
@@ -87,25 +126,38 @@ export function SpokenMenu() {
             </span>
             {tick(spoken === 'en')}
           </button>
-          {other && (
-            <button role="menuitemradio" aria-checked={spoken === other} data-testid="spoken-other" data-code={other} onClick={() => choose(other)} className={row}>
-              <span className="flex min-w-0 flex-col">
-                <span>{spokenLanguageName(other, language())}</span>
-                <span className="text-xs text-muted">{t('Highest quality')}</span>
-              </span>
-              {tick(spoken === other)}
-            </button>
-          )}
-          <button role="menuitemradio" aria-checked={spoken === 'multi'} data-testid="spoken-multi" onClick={() => choose('multi')} className={row}>
+          <button role="menuitemradio" aria-checked={spoken !== 'en'} aria-haspopup="listbox" data-testid="spoken-multi" onClick={list} className={row}>
             <span className="flex min-w-0 flex-col">
               <span>{t('Multi-language')}</span>
               <span className="flex items-center gap-1.5 text-xs text-muted">
-                {t('{count} languages supported', { count: WHISPER_LANGUAGES })}
+                {spoken === 'en' ? t('{count} languages supported', { count: WHISPER_LANGUAGES }) : <span data-testid="spoken-picked" className="truncate">{picked}</span>}
                 <span data-testid="spoken-multi-info" title={about} aria-label={about}><Info size={12} aria-hidden="true" /></span>
               </span>
             </span>
-            {tick(spoken === 'multi')}
+            {tick(spoken !== 'en')}
+            <ChevronRight size={15} aria-hidden="true" className="shrink-0 text-muted rtl:-scale-x-100" />
           </button>
+        </div>
+      )}
+      {presence.value && listing && (
+        <div data-testid="spoken-menu" {...presence.props} data-anchor={anchor} onKeyDown={onKey} className={`menu-entry absolute z-30 ${place}`}>
+          <div className="ask-picker ask-selector" style={{ width: 256, maxHeight: 'none' }}>
+            <button type="button" tabIndex={-1} data-testid="spoken-back" aria-label={t('Back')} onClick={() => setListing(false)}>
+              <ChevronLeft size={14} aria-hidden="true" className="rtl:-scale-x-100" /><span>{t('Multi-language')}</span>
+            </button>
+            <input data-testid="spoken-filter" className="ask-picker-search" placeholder={t('Search…')} aria-label={t('Spoken language')} maxLength={40} spellCheck={false}
+              role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="spoken-languages" aria-activedescendant={rows[active] && `spoken-${rows[active].code}`}
+              value={typed} onChange={(e) => { setTyped(e.target.value); setActive(0) }} />
+            <div id="spoken-languages" data-testid="spoken-languages" role="listbox" aria-label={t('Spoken language')} className={`ask-picker-results h-52 ${still ? 'pointer-events-none' : ''}`}>
+              {rows.map((l, i) => (
+                <button type="button" key={l.code} id={`spoken-${l.code}`} role="option" tabIndex={-1} aria-selected={spoken === l.code} data-active={active === i || undefined}
+                  data-testid={l.code === 'multi' ? 'spoken-auto' : 'spoken-language'} data-code={l.code} onClick={() => choose(l.code)}>
+                  <span>{l.name}</span>{spoken === l.code && <Check size={14} aria-hidden="true" />}
+                </button>
+              ))}
+              {!rows.length && <p>{t('No matches')}</p>}
+            </div>
+          </div>
         </div>
       )}
     </div>
