@@ -922,5 +922,6 @@
   "Couldn't download": "Hindi ma-download",
   "Tells speakers apart after a meeting.": "Kinikilala kung sino ang nagsasalita pagkatapos ng meeting.",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Piliin ang wika ng iyong mga meeting para sa pinakatumpak na transcript. Ang Auto ay para sa mga meeting na halo-halo ang wika.",
-  "Other language": "Ibang wika"
+  "Other language": "Ibang wika",
+  "Detects the language as it changes": "Natutukoy ang wika kahit magbago ito"
 }

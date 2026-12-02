@@ -922,5 +922,6 @@
   "Couldn't download": "Kunne ikke downloades",
   "Tells speakers apart after a meeting.": "Skelner mellem talere efter et møde.",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Vælg sproget i dine møder for den mest præcise transskription. Automatisk er til møder, hvor sprogene blandes.",
-  "Other language": "Andet sprog"
+  "Other language": "Andet sprog",
+  "Detects the language as it changes": "Registrerer sproget, også når det skifter"
 }

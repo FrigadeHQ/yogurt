@@ -922,5 +922,6 @@
   "Couldn't download": "Download mislukt",
   "Tells speakers apart after a meeting.": "Houdt sprekers uit elkaar na een vergadering.",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Kies de taal van je vergaderingen voor het nauwkeurigste transcript. Automatisch is voor vergaderingen waarin talen door elkaar worden gebruikt.",
-  "Other language": "Andere taal"
+  "Other language": "Andere taal",
+  "Detects the language as it changes": "Herkent de taal, ook als die wisselt"
 }

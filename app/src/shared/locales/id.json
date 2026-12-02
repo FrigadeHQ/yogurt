@@ -874,5 +874,6 @@
   "Couldn't download": "Gagal mengunduh",
   "Tells speakers apart after a meeting.": "Membedakan pembicara setelah rapat.",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Pilih bahasa rapat Anda untuk transkrip paling akurat. Otomatis untuk rapat dengan bahasa campuran.",
-  "Other language": "Bahasa lain"
+  "Other language": "Bahasa lain",
+  "Detects the language as it changes": "Mendeteksi bahasa meski berganti"
 }

@@ -148,7 +148,7 @@ export function SpokenPicker({ state: [spoken, pick], settings = false }: { stat
               {rows.map((l, i) => (
                 <button type="button" key={l.code} id={`spoken-${l.code}`} role="option" tabIndex={-1} aria-selected={spoken === l.code} data-active={active === i || undefined}
                   data-testid={l.code === 'multi' ? 'spoken-auto' : 'spoken-language'} data-code={l.code} onClick={() => choose(l.code)}>
-                  <span>{l.name}</span>{spoken === l.code && <Check size={14} aria-hidden="true" />}
+                  <span>{l.name}{l.code === 'multi' && <small data-testid="spoken-auto-about" className="block truncate">{t('Detects the language as it changes')}</small>}</span>{spoken === l.code && <Check size={14} aria-hidden="true" />}
                 </button>
               ))}
             </div>

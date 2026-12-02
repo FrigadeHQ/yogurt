@@ -957,5 +957,6 @@
   "Couldn't download": "Stažení se nezdařilo",
   "Tells speakers apart after a meeting.": "Po schůzce rozlišuje mluvčí.",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Vyberte jazyk svých schůzek pro nejpřesnější přepis. Automaticky je pro schůzky, kde se jazyky střídají.",
-  "Other language": "Jiný jazyk"
+  "Other language": "Jiný jazyk",
+  "Detects the language as it changes": "Pozná jazyk, i když se změní"
 }

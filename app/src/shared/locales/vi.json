@@ -874,5 +874,6 @@
   "Couldn't download": "Không thể tải xuống",
   "Tells speakers apart after a meeting.": "Phân biệt người nói sau cuộc họp.",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Chọn ngôn ngữ cuộc họp để có bản ghi chính xác nhất. Tự động dành cho các cuộc họp dùng lẫn nhiều ngôn ngữ.",
-  "Other language": "Ngôn ngữ khác"
+  "Other language": "Ngôn ngữ khác",
+  "Detects the language as it changes": "Nhận biết ngôn ngữ kể cả khi thay đổi"
 }

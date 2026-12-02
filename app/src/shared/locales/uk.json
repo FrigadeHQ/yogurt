@@ -954,5 +954,6 @@
   "Couldn't download": "Не вдалося завантажити",
   "Tells speakers apart after a meeting.": "Розрізняє мовців після зустрічі.",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Виберіть мову своїх зустрічей для найточнішої розшифровки. Авто підходить для зустрічей, де мови змішуються.",
-  "Other language": "Інша мова"
+  "Other language": "Інша мова",
+  "Detects the language as it changes": "Визначає мову, навіть якщо вона змінюється"
 }

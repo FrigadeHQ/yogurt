@@ -941,5 +941,6 @@
   "Couldn't download": "Descărcarea a eșuat",
   "Tells speakers apart after a meeting.": "Deosebește vorbitorii după o întâlnire.",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Alege limba întâlnirilor tale pentru cea mai exactă transcriere. Automat este pentru întâlniri în care se amestecă limbile.",
-  "Other language": "Altă limbă"
+  "Other language": "Altă limbă",
+  "Detects the language as it changes": "Detectează limba, chiar și când se schimbă"
 }

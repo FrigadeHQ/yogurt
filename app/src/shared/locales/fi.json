@@ -928,5 +928,6 @@
   "Couldn't download": "Lataus epäonnistui",
   "Tells speakers apart after a meeting.": "Erottaa puhujat toisistaan kokouksen jälkeen.",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Valitse kokoustesi kieli, niin litterointi on tarkin. Automaattinen sopii kokouksiin, joissa kielet vaihtelevat.",
-  "Other language": "Muu kieli"
+  "Other language": "Muu kieli",
+  "Detects the language as it changes": "Tunnistaa kielen, vaikka se vaihtuisi"
 }

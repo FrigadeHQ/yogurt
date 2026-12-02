@@ -934,5 +934,6 @@
   "Couldn't download": "ההורדה נכשלה",
   "Tells speakers apart after a meeting.": "מבחין בין הדוברים אחרי פגישה.",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "בחרו את שפת הפגישות שלכם לתמלול המדויק ביותר. אוטומטי מתאים לפגישות שמשלבות שפות.",
-  "Other language": "שפה אחרת"
+  "Other language": "שפה אחרת",
+  "Detects the language as it changes": "מזהה את השפה גם כשהיא מתחלפת"
 }

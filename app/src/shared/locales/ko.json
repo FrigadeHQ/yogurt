@@ -874,5 +874,6 @@
   "Couldn't download": "다운로드 실패",
   "Tells speakers apart after a meeting.": "회의가 끝나면 화자를 구분합니다.",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "가장 정확한 기록을 위해 회의 언어를 선택하세요. 자동은(는) 여러 언어가 섞인 회의에 적합합니다.",
-  "Other language": "다른 언어"
+  "Other language": "다른 언어",
+  "Detects the language as it changes": "언어가 바뀌어도 자동으로 감지합니다"
 }

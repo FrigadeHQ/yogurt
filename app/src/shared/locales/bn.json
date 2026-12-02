@@ -907,5 +907,6 @@
   "Couldn't download": "ডাউনলোড করা যায়নি",
   "Tells speakers apart after a meeting.": "মিটিংয়ের পরে বক্তাদের আলাদা করে।",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "সবচেয়ে নির্ভুল ট্রান্সক্রিপ্টের জন্য আপনার মিটিংয়ের ভাষা বেছে নিন। অটো হলো মিশ্র ভাষার মিটিংয়ের জন্য।",
-  "Other language": "অন্য ভাষা"
+  "Other language": "অন্য ভাষা",
+  "Detects the language as it changes": "ভাষা বদলালেও নিজে থেকে চিনে নেয়"
 }

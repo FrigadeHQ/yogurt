@@ -49,7 +49,10 @@ test('the spoken language picker: English only by default, another language or A
     await expect.poll(focused).toBe('spoken-languages')
     await expect(page.getByTestId('spoken-filter')).toHaveCount(0)
     await expect(page.getByTestId('spoken-en')).toHaveCount(0)
-    await expect(page.getByTestId('spoken-auto')).toHaveText('Auto')
+    await expect(page.getByTestId('spoken-auto')).toContainText('Auto')
+    // Auto says what it does, on one line that fits
+    await expect(page.getByTestId('spoken-auto-about')).toHaveText('Detects the language as it changes')
+    expect(await page.getByTestId('spoken-auto-about').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
     await expect(page.getByTestId('spoken-language')).toHaveCount(98)
     await expect(page.getByTestId('spoken-language').first()).toHaveText('Afrikaans')
     expect(await page.getByTestId('spoken-languages').evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)

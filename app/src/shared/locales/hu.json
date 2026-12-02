@@ -907,5 +907,6 @@
   "Couldn't download": "Sikertelen letöltés",
   "Tells speakers apart after a meeting.": "Megbeszélés után megkülönbözteti a beszélőket.",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Válaszd ki a megbeszéléseid nyelvét a legpontosabb átiratért. Az Automatikus a vegyes nyelvű megbeszélésekhez való.",
-  "Other language": "Más nyelv"
+  "Other language": "Más nyelv",
+  "Detects the language as it changes": "Felismeri a nyelvet, akkor is, ha változik"
 }

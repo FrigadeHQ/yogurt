@@ -922,5 +922,6 @@
   "Couldn't download": "Nedladdningen misslyckades",
   "Tells speakers apart after a meeting.": "Skiljer på talare efter ett möte.",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Välj språket i dina möten för den mest exakta transkriptionen. Automatiskt är för möten där språken blandas.",
-  "Other language": "Annat språk"
+  "Other language": "Annat språk",
+  "Detects the language as it changes": "Känner av språket, även när det byts"
 }

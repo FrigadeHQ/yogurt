@@ -874,5 +874,6 @@
   "Couldn't download": "下載失敗",
   "Tells speakers apart after a meeting.": "會議結束後區分發言者。",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "選擇會議所用的語言，轉錄最準確。自動適用於混用多種語言的會議。",
-  "Other language": "其他語言"
+  "Other language": "其他語言",
+  "Detects the language as it changes": "自動辨識語言，切換時也能跟上"
 }

@@ -874,5 +874,6 @@
   "Couldn't download": "ดาวน์โหลดไม่สำเร็จ",
   "Tells speakers apart after a meeting.": "แยกแยะผู้พูดหลังการประชุม",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "เลือกภาษาของการประชุมเพื่อให้ได้บทถอดความที่แม่นยำที่สุด อัตโนมัติ เหมาะสำหรับการประชุมที่ใช้หลายภาษาปนกัน",
-  "Other language": "ภาษาอื่น"
+  "Other language": "ภาษาอื่น",
+  "Detects the language as it changes": "ตรวจจับภาษาได้แม้จะเปลี่ยนภาษา"
 }

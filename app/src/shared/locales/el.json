@@ -925,5 +925,6 @@
   "Couldn't download": "Η λήψη απέτυχε",
   "Tells speakers apart after a meeting.": "Ξεχωρίζει τους ομιλητές μετά από μια σύσκεψη.",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Επιλέξτε τη γλώσσα των συσκέψεών σας για την πιο ακριβή απομαγνητοφώνηση. Το «Αυτόματα» είναι για συναντήσεις με ανάμεικτες γλώσσες.",
-  "Other language": "Άλλη γλώσσα"
+  "Other language": "Άλλη γλώσσα",
+  "Detects the language as it changes": "Αναγνωρίζει τη γλώσσα, ακόμη κι αν αλλάξει"
 }

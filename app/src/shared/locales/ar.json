@@ -986,5 +986,6 @@
   "Couldn't download": "تعذّر التنزيل",
   "Tells speakers apart after a meeting.": "يميّز بين المتحدثين بعد الاجتماع.",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "اختر لغة اجتماعاتك للحصول على أدق نص. تلقائي للاجتماعات التي تمزج بين اللغات.",
-  "Other language": "لغة أخرى"
+  "Other language": "لغة أخرى",
+  "Detects the language as it changes": "يكتشف اللغة حتى عند تغيّرها"
 }

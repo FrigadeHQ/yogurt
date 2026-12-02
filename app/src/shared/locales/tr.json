@@ -907,5 +907,6 @@
   "Couldn't download": "İndirilemedi",
   "Tells speakers apart after a meeting.": "Toplantıdan sonra konuşmacıları ayırt eder.",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "En doğru döküm için toplantılarınızın dilini seçin. Otomatik, dillerin karıştığı toplantılar içindir.",
-  "Other language": "Başka dil"
+  "Other language": "Başka dil",
+  "Detects the language as it changes": "Dil değişse bile dili algılar"
 }
