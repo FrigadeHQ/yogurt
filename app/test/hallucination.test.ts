@@ -39,6 +39,11 @@ describe('prompt echo', () => {
     expect(isPromptEcho('Orion va a tener un núcleo común el año que viene.', spanish)).toBe(false)
     expect(isPromptEcho('Acme y OKR están en el grupo.', spanish)).toBe(false)
   })
+  it('keeps real English lines made of the prompt\'s own words, said in another order', () => {
+    expect(isPromptEcho('We talk about Orion with Marta.', spanish)).toBe(false)
+    expect(isPromptEcho('And we talk about that with Marta.', spanish)).toBe(false)
+    expect(isPromptEcho('Marta and Acme talk about Lumen with us.', spanish)).toBe(false)
+  })
   it('keeps real lines that use a name or two', () => {
     expect(isPromptEcho('Omar Reyes for some reason.', standup)).toBe(false)
     expect(isPromptEcho('Thanks Dana.', standup)).toBe(false)
