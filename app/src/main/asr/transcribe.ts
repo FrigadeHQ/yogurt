@@ -110,6 +110,8 @@ type Opts = Target & {
      * has the track for the rest of the meeting. never: it did not answer once in this meeting.
      */
     onFailed?: (f: { track: Track; error: unknown; never: boolean }) => void
+    /** whisper has both tracks from now on: Parakeet can't keep up here and whisper can (asr/index.ts) */
+    handedOff?: () => boolean
   }
 }
 
@@ -245,7 +247,7 @@ export function createTranscriber(o: Opts): Transcribe {
     try { pk.onUncovered?.(language) } catch (e) { console.error('noting a language Parakeet does not cover failed', e) }
   }
   const route = (track: Track, language: string | undefined): Engine => {
-    const r = engineFor({ parakeet: !!pk, language, fellBack: fell[track] })
+    const r = engineFor({ parakeet: !!pk, language, fellBack: fell[track] || !!pk?.handedOff?.() })
     // not known yet: whisper only hears the language, nobody has the track
     if (pk && language && reader[track] !== r.engine) { reader[track] = r.engine; try { pk.onEngine?.(track, r.engine, r.why) } catch (e) { console.error('telling who reads a track failed', e) } }
     return r.engine
