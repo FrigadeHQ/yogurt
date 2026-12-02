@@ -68,7 +68,7 @@ export const speechFits = (spoken: Spoken, locale: string): boolean => spoken ==
 /** whisper heard another language than the one Apple listens in: its words are not to be trusted for this meeting */
 export const speechDisagrees = (locale: string, detected: string | null | undefined): boolean => {
   const code = languageCode(detected)
-  return !!code && code !== lang(locale)
+  return !!code && isoOf(code) !== lang(locale)
 }
 
 export type SpeechLocales = { available: boolean; supported: string[]; installed: string[] }

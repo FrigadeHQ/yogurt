@@ -70,5 +70,9 @@ describe('the spoken language picked in Yogurt', () => {
     expect(wantedSpeechLocale({ spoken: 'no', supported: ['nb-NO', 'en-US'], last: null, ui: 'en-US' })).toBe('nb-NO')
     expect(speechFits('es', 'es-ES')).toBe(true)
     expect(speechFits('es', 'en-US')).toBe(false)
+    // whisper calls Norwegian "no", Apple's locale "nb": the same language, so Apple keeps listening
+    expect(speechFits('no', 'nb-NO')).toBe(true)
+    expect(speechDisagrees('nb-NO', 'norwegian')).toBe(false)
+    expect(speechDisagrees('nb-NO', 'english')).toBe(true)
   })
 })
