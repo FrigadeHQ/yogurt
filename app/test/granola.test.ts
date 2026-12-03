@@ -94,7 +94,7 @@ describe('Granola folders', () => {
     await expect(api({ 'folders?page_size=30': { folders: [{ id: 'not-a-folder', name: 'X' }], hasMore: false, cursor: null } }).folders()).rejects.toThrow(/response/)
     await expect(api({ 'notes?folder_id=fol_clients&page_size=30': { hasMore: false, cursor: null } }).folders()).rejects.toThrow(/response/)
   })
-  it('files an imported meeting in its folders, making each once, and files it again on a later import', async () => {
+  it('files an imported meeting in its folders, making each once, and on a later import files only a meeting in no folder yet', async () => {
     const { mcp, store } = setup({ changes: true })
     const meeting = { title: 'Kickoff', started_at: '2026-01-01T09:00:00Z', summary: 'Plans', source_id: 'granola:kickoff' }
     const first = await json(mcp, 'create_meeting', { ...meeting, folders: ['Clients / Acme Corp', 'Personal', 'personal'] })
@@ -107,6 +107,15 @@ describe('Granola folders', () => {
     expect(store.foldersOf(plain.id)).toEqual([])
     expect(await json(mcp, 'create_meeting', { ...meeting, source_id: 'granola:plain', folders: ['Archive'] })).toMatchObject({ id: plain.id, already_imported: true })
     expect(store.foldersOf(plain.id).map(f => f.name)).toEqual(['Archive'])
+    // a meeting someone moved out of a folder stays out, even when Granola still has it there
+    const personal = store.folders().find(f => f.name === 'Personal')!
+    store.removeFromFolder(personal.id, first.id)
+    store.removeFromFolder(personal.id, other.id)
+    store.addToFolder(store.folders().find(f => f.name === 'Archive')!.id, other.id)
+    await json(mcp, 'create_meeting', { ...meeting, folders: ['Clients / Acme Corp', 'Personal'] })
+    await json(mcp, 'create_meeting', { ...meeting, source_id: 'granola:other', folders: ['Personal'] })
+    expect(store.foldersOf(first.id).map(f => f.name)).toEqual(['Clients / Acme Corp'])
+    expect(store.foldersOf(other.id).map(f => f.name)).toEqual(['Archive'])
     expect(await call(mcp, 'create_meeting', { ...meeting, source_id: 'granola:bad', folders: [7] })).toMatchObject({ isError: true, text: expect.stringContaining('folders[0]') })
   })
 })

@@ -114,8 +114,9 @@ export function meetingImporter(d: ImportDeps, folderOf: Ctx['folderOf'], log: C
         if (already.endedAt === already.startedAt) s.updateMeeting(already.id, { endedAt: already.startedAt + timed[timed.length - 1].endMs })
         d.app.imported(already.id)
       }
-      // Importing again files meetings brought in before their folders came along.
-      if (already.trashedAt == null && fileIn(already.id, m.folders)) d.app.changed('folders')
+      // Importing again files meetings brought in before their folders came along, but only those in no folder yet:
+      // a meeting someone took out of a folder stays out.
+      if (already.trashedAt == null && !s.foldersOf(already.id).length && fileIn(already.id, m.folders)) d.app.changed('folders')
       return { id: already.id, title: already.title, already_imported: true }
     }
     const timed = timedLines(m.lines)
