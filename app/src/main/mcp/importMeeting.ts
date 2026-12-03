@@ -82,7 +82,27 @@ export function meetingImporter(d: ImportDeps, folderOf: Ctx['folderOf'], log: C
     const folderName = str(a, 'folder', { max: 200 })
     let folder: ReturnType<typeof folderOf>
     try { folder = folderOf(folderName) } catch (e) { if (!(e instanceof Refusal) || !createFolder) throw e }
-    return { title, startedAt, endedAt, attendees, lines, summary: summary?.trim() ? summary : null, mine: mine ?? '', writeSummary, sourceId, folder, newFolder: !folder && createFolder ? folderName : undefined }
+    return { title, startedAt, endedAt, attendees, lines, summary: summary?.trim() ? summary : null, mine: mine ?? '', writeSummary, sourceId, folder, newFolder: !folder && createFolder ? folderName : undefined, folders: folderNames(a) }
+  }
+  /** Folders by name, made when missing (the Granola import files a meeting in each folder it had there) */
+  const folderNames = (a: Args) => {
+    const names: string[] = []
+    for (const [i, v] of (list(a, 'folders', { max: 100 }) ?? []).entries()) {
+      if (typeof v !== 'string') throw new Refusal(`folders[${i}] must be text.`)
+      const name = v.replace(/\s+/g, ' ').trim().slice(0, 200)
+      if (name && !names.some(n => n.toLowerCase() === name.toLowerCase())) names.push(name)
+    }
+    return names
+  }
+  const fileIn = (meetingId: string, names: string[]) => {
+    if (!names.length) return false
+    const existing = s.folders()
+    for (const name of names) {
+      const f = existing.find(x => x.name.toLowerCase() === name.toLowerCase()) ?? s.createFolder(name)
+      if (!existing.includes(f)) existing.push(f)
+      s.addToFolder(f.id, meetingId)
+    }
+    return true
   }
   const save = (m: ReturnType<typeof check>, fillMissingTranscript = false) => {
     const already = m.sourceId ? s.meetingFromSource('import', m.sourceId) : undefined
@@ -94,6 +114,9 @@ export function meetingImporter(d: ImportDeps, folderOf: Ctx['folderOf'], log: C
         if (already.endedAt === already.startedAt) s.updateMeeting(already.id, { endedAt: already.startedAt + timed[timed.length - 1].endMs })
         d.app.imported(already.id)
       }
+      // Importing again files meetings brought in before their folders came along, but only those in no folder yet:
+      // a meeting someone took out of a folder stays out.
+      if (already.trashedAt == null && !s.foldersOf(already.id).length && fileIn(already.id, m.folders)) d.app.changed('folders')
       return { id: already.id, title: already.title, already_imported: true }
     }
     const timed = timedLines(m.lines)
@@ -105,9 +128,10 @@ export function meetingImporter(d: ImportDeps, folderOf: Ctx['folderOf'], log: C
       s.setNotes(meeting.id, { mine: m.mine, enhanced: m.summary, edited: m.summary != null })
       const f = m.folder ?? (m.newFolder ? s.folders().find((x) => x.name.toLowerCase() === m.newFolder!.toLowerCase()) ?? s.createFolder(m.newFolder) : undefined)
       if (f) s.addToFolder(f.id, meeting.id)
-      log(`create_meeting made ${meeting.id}: ${timed.length} lines${m.summary ? ', a summary' : ''}${f ? `, in ${f.id}` : ''}`)
+      const filed = fileIn(meeting.id, m.folders)
+      log(`create_meeting made ${meeting.id}: ${timed.length} lines${m.summary ? ', a summary' : ''}${f ? `, in ${f.id}` : ''}${filed ? `, in ${m.folders.length} folder(s)` : ''}`)
       d.app.imported(meeting.id)
-      if (f) d.app.changed('folders')
+      if (f || filed) d.app.changed('folders')
       if (m.writeSummary) d.app.rewriteSummary(meeting.id, '')
       return { id: meeting.id, title: meeting.title, start: new Date(meeting.startedAt).toISOString(), lines: timed.length, folder: f ? { id: f.id, name: f.name } : null,
         summary: m.summary ? 'given' : m.writeSummary ? (d.app.notesReady() ? 'Yogurt is writing it' : 'Yogurt writes it once its notes model has downloaded') : 'none' }
