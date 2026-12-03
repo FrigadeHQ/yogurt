@@ -80,8 +80,10 @@ export async function connect(command: string, args: string[] = [], env: NodeJS.
     });
   const close = () => {
     child.stdin.end();
-    // the helper ends when its input does; this is for one that hangs
-    setTimeout(() => child.kill(), 2000).unref();
+    if (child.exitCode !== null || child.signalCode !== null) return;
+    // the helper ends when its input does; this is for one that hangs. Obsidian's timers are the browser's: no unref.
+    const timer = setTimeout(() => child.kill(), 2000);
+    child.once("close", () => clearTimeout(timer));
   };
 
   try {

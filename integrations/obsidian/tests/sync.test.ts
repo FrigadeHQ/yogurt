@@ -169,3 +169,16 @@ test("a long history is read a page at a time, all of it", async () => {
   }));
   assert.deepEqual(await run(memoryVault()), { created: 230, updated: 0 });
 });
+
+test("works with the browser's timers, which Obsidian's window has (numbers, no unref)", async () => {
+  const real = globalThis.setTimeout;
+  const browserLike = (f: () => void, ms?: number) => Number(real(f, ms));
+  globalThis.setTimeout = browserLike as unknown as typeof setTimeout;
+  try {
+    await assert.rejects(yogurtWith({ FAKE_SCENARIO: "closed" }), { message: problems.closed });
+    const yogurt = await yogurtWith();
+    yogurt.close();
+  } finally {
+    globalThis.setTimeout = real;
+  }
+});
