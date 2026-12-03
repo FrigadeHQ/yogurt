@@ -112,14 +112,17 @@ test("Windows line endings in the person's note don't break the properties", () 
 });
 
 test("the transcript stays only when asked for", () => {
-  assert.equal(noteBody(exported, true), exported);
-  assert.equal(
-    noteBody(exported, false),
-    "# Budget review: Q3/Q4\n\nNovember 3, 2026 at 3:00 PM\n\n## Decisions\n\n- Launch moves to March.\n",
-  );
+  assert.equal(noteBody(exported, true), exported.replace("# Budget review: Q3/Q4\n\n", ""));
+  assert.equal(noteBody(exported, false), "November 3, 2026 at 3:00 PM\n\n## Decisions\n\n- Launch moves to March.\n");
   // a meeting with nothing said has no transcript heading to cut
   const quiet = "# Quiet\n\nNovember 3, 2026\n\n## Notes\n\nNothing said.\n";
-  assert.equal(noteBody(quiet, false), quiet);
+  assert.equal(noteBody(quiet, false), "November 3, 2026\n\n## Notes\n\nNothing said.\n");
+});
+
+test("no title heading in the note: Obsidian already shows the file name as its title", () => {
+  assert.doesNotMatch(noteBody(exported, false), /^# /);
+  // a heading further down is the meeting's own and stays
+  assert.equal(noteBody("Notes\n\n# Mine\n", false), "Notes\n\n# Mine\n");
 });
 
 test("file names: title and date, nothing a file system or a link can't hold", () => {

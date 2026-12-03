@@ -92,7 +92,7 @@ test("the first import makes a note per meeting, with Yogurt's properties and no
   assert.equal(vault.files.get("Yogurt/Weekly sync 2026-11-10.md"), "Someone else's note");
   assert.equal(
     vault.files.get("Yogurt/Budget review Q3 Q4 2026-11-03.md"),
-    "---\nyogurt-id: m-budget\ndate: 2026-11-03T15:00\nattendees:\n  - Priya Nair\n  - Dana Lund\nfolders:\n  - Planning\n---\n\n# Budget review: Q3/Q4\n\nNovember 3, 2026\n\n## Decisions\n\n- Launch moves to March.\n",
+    "---\nyogurt-id: m-budget\ndate: 2026-11-03T15:00\nattendees:\n  - Priya Nair\n  - Dana Lund\nfolders:\n  - Planning\n---\n\nNovember 3, 2026\n\n## Decisions\n\n- Launch moves to March.\n",
   );
 });
 

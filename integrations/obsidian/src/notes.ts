@@ -50,7 +50,9 @@ export function freePath(folder: string, stem: string, taken: Set<string>): stri
  * Export Markdown's text, without its transcript unless asked for. The transcript is always last: a heading, then a
  * speaker in bold with a time, like "**Dana Lund** (0:04)". The heading is in Yogurt's language, so it is found by that shape.
  */
-export function noteBody(exported: string, includeTranscript: boolean): string {
+export function noteBody(markdown: string, includeTranscript: boolean): string {
+  // no title heading: Obsidian already shows the file name, which is the title, above the note
+  const exported = markdown.replace(/^# [^\n]*\n+/, "");
   if (includeTranscript) return exported;
   const starts = [...exported.matchAll(/\n## [^\n]+\n\n\*\*[^\n]+\*\* \(\d+:\d\d(?::\d\d)?\)\n/g)];
   const at = starts.at(-1)?.index;
