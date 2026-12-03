@@ -77,11 +77,18 @@ function keyOf(line: string): string | undefined {
   return m ? (m[1] ?? m[2] ?? m[3]) : undefined;
 }
 
-/** The note's front matter lines, and where its text starts; no front matter: undefined */
-function frontMatter(text: string): { lines: string[]; rest: string } | undefined {
+/** The note's front matter lines; none when it has no front matter */
+function frontMatter(text: string): string[] {
   const m = /^---\r?\n([\s\S]*?\r?\n)?---[ \t]*(?:\r?\n|$)/.exec(text);
-  if (!m) return undefined;
-  return { lines: (m[1] ?? "").split(/\r?\n/).slice(0, -1), rest: text.slice(m[0].length) };
+  return m ? (m[1] ?? "").split(/\r?\n/).slice(0, -1) : [];
+}
+
+/** The meeting a note is of, from its text: for notes Obsidian hasn't indexed yet */
+export function yogurtIdOf(text: string): string | undefined {
+  for (const line of frontMatter(text)) {
+    const m = /^(["']?)yogurt-id\1\s*:\s*(.*?)(?:\s+#.*)?$/.exec(line);
+    if (m) return m[2].replace(/^(["'])(.*)\1$/, "$2") || undefined;
+  }
 }
 
 /**
@@ -89,7 +96,7 @@ function frontMatter(text: string): { lines: string[]; rest: string } | undefine
  * end when missing), then the meeting's text. Gives back the same text when nothing changed, so there is nothing to write.
  */
 export function noteContent(existing: string | undefined, own: Own, body: string): string {
-  const lines = (existing !== undefined && frontMatter(existing)?.lines) || [];
+  const lines = existing === undefined ? [] : frontMatter(existing);
   const out: string[] = [];
   const written = new Set<string>();
   let skipping = false;

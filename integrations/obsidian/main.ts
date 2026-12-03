@@ -45,8 +45,9 @@ export default class YogurtPlugin extends Plugin {
     return {
       notes: () =>
         vault.getMarkdownFiles().map((f) => {
-          const id = metadataCache.getFileCache(f)?.frontmatter?.["yogurt-id"];
-          return { path: f.path, id: id == null ? undefined : String(id) };
+          const cache = metadataCache.getFileCache(f);
+          const id = cache?.frontmatter?.["yogurt-id"];
+          return { path: f.path, id: id == null ? undefined : String(id), unread: !cache };
         }),
       read: (path) => vault.read(file(path)),
       write: (path, text) => vault.modify(file(path), text),

@@ -6,6 +6,7 @@ import {
   noteContent,
   noteName,
   ownProperties,
+  yogurtIdOf,
 } from "../src/notes.ts";
 
 process.env.TZ = "UTC";
@@ -134,4 +135,12 @@ test("two meetings with the same name and day get their own notes", () => {
   taken.add("yogurt/weekly sync 2026-11-10 (2).md");
   assert.equal(freePath("Yogurt", "Weekly sync 2026-11-10", taken), "Yogurt/Weekly sync 2026-11-10 (3).md");
   assert.equal(freePath("", "Solo 2026-11-10", taken), "Solo 2026-11-10.md");
+});
+
+test("a note's yogurt-id, read from its text, wherever it is in the front matter", () => {
+  assert.equal(yogurtIdOf("---\ntags:\n  - a\nyogurt-id: m-1\n---\n\nbody"), "m-1");
+  assert.equal(yogurtIdOf("---\r\n\"yogurt-id\": \"m-2\"\r\n---\r\n"), "m-2");
+  assert.equal(yogurtIdOf("---\nyogurt-id: 'm-3' # mine\n---\n"), "m-3");
+  assert.equal(yogurtIdOf("---\ntitle: x\n---\n\nyogurt-id: m-4\n"), undefined);
+  assert.equal(yogurtIdOf("no front matter"), undefined);
 });

@@ -1,10 +1,13 @@
 // Import: one note per Yogurt meeting, found again by its yogurt-id wherever the person moved or renamed it.
-import { freePath, noteBody, noteContent, noteName, ownProperties, type Meeting } from "./notes.ts";
+import { freePath, noteBody, noteContent, noteName, ownProperties, yogurtIdOf, type Meeting } from "./notes.ts";
 import type { Yogurt } from "./yogurt.ts";
 
-/** What import needs from the vault: every note with the yogurt-id in its properties, and reading and writing files. */
+/**
+ * What import needs from the vault: every note with the yogurt-id in its properties, and reading and writing files.
+ * unread: Obsidian hasn't indexed the note yet (its first start in a vault, or a rebuilt cache), so its id isn't known.
+ */
 export type Vault = {
-  notes(): Array<{ path: string; id?: string }>;
+  notes(): Array<{ path: string; id?: string; unread?: boolean }>;
   read(path: string): Promise<string>;
   write(path: string, text: string): Promise<void>;
   create(path: string, text: string): Promise<void>;
@@ -30,7 +33,11 @@ export async function importMeetings(
 ): Promise<{ created: number; updated: number }> {
   const meetings = await allMeetings(yogurt);
   const notes = vault.notes();
-  const byId = new Map(notes.flatMap((n) => (n.id ? [[n.id, n.path] as const] : [])));
+  const byId = new Map<string, string>();
+  for (const n of notes) {
+    const id = n.unread ? yogurtIdOf(await vault.read(n.path)) : n.id;
+    if (id) byId.set(id, n.path);
+  }
   const taken = new Set(notes.map((n) => n.path.toLowerCase()));
   let created = 0;
   let updated = 0;

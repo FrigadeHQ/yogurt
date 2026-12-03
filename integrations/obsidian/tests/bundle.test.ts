@@ -37,6 +37,7 @@ process.env.YOGURT_MCP_HELPER = helper;
 
 const notices: string[] = [];
 const files = new Map<string, string>();
+const unindexed = new Set<string>();
 const file = (path: string) => (files.has(path) ? { path } : null);
 let picker: { getItems(): Array<{ id: string }>; onChooseItem(m: unknown): void } | undefined;
 const chain = new Proxy({}, { get: () => () => chain });
@@ -80,6 +81,7 @@ const app = {
   workspace: { onLayoutReady: (f: () => void) => f() },
   metadataCache: {
     getFileCache: (f: { path: string }) => {
+      if (unindexed.has(f.path)) return null;
       const id = /^yogurt-id: (.+)$/m.exec(files.get(f.path) ?? "")?.[1];
       return { frontmatter: id ? { "yogurt-id": id } : undefined };
     },
@@ -122,6 +124,12 @@ test("Import meetings from Yogurt writes a note and says what it did", async () 
   assert.equal(notices.at(-1), "Yogurt meetings: 1 new, 0 updated.");
   await plugin.import();
   assert.equal(notices.at(-1), "Your Yogurt meetings are up to date.");
+  // Obsidian opening the vault with its index not built yet
+  for (const path of files.keys()) unindexed.add(path);
+  await plugin.import();
+  assert.equal(notices.at(-1), "Your Yogurt meetings are up to date.");
+  assert.equal(files.size, 1);
+  unindexed.clear();
 });
 
 test("Insert a Yogurt meeting: the summary, or a link once imported if that's the choice", async () => {

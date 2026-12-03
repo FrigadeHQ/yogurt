@@ -56,11 +56,14 @@ const log = join(dir, "tools.log");
 function memoryVault() {
   const files = new Map<string, string>();
   const writes: string[] = [];
+  // notes Obsidian hasn't indexed yet: its first start in a vault, or after its cache is rebuilt
+  const unindexed = new Set<string>();
   const idOf = (text: string) => /^---\n[\s\S]*?^yogurt-id: (.+)$[\s\S]*?^---$/m.exec(text)?.[1];
   return {
     files,
     writes,
-    notes: () => [...files].map(([path, text]) => ({ path, id: idOf(text) })),
+    unindexed,
+    notes: () => [...files].map(([path, text]) => (unindexed.has(path) ? { path, unread: true } : { path, id: idOf(text) })),
     read: async (path: string) => files.get(path)!,
     write: async (path: string, text: string) => void (writes.push(path), files.set(path, text)),
     create: async (path: string, text: string) => void (writes.push(path), files.set(path, text)),
@@ -120,6 +123,15 @@ test("a renamed, moved note with the person's own properties is updated in place
   assert.match(now, /folders:\n  - Planning\n  - Finance\n---/);
   assert.match(now, /Launch moves to April\.\n\n## Transcript\n\n\*\*Priya Nair\*\* \(0:04\)/);
   assert.ok(![...vault.files.keys()].some((p) => p.startsWith("Yogurt/Budget")));
+});
+
+test("notes Obsidian hasn't indexed yet are read, so they aren't imported twice", async () => {
+  const vault = memoryVault();
+  await run(vault);
+  for (const path of vault.files.keys()) vault.unindexed.add(path);
+  vault.writes.length = 0;
+  assert.deepEqual(await run(vault), { created: 0, updated: 0 });
+  assert.deepEqual(vault.writes, []);
 });
 
 test("it only ever reads from Yogurt", () => {
