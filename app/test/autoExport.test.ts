@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openStore, type Store } from '../src/main/store'
-import { audioName, createAutoExporter, Debounce, exportMarkdown, exportStem, idInFile, pickName, recordingLine } from '../src/main/autoExport'
+import { audioName, createAutoExporter, Debounce, exportMarkdown, exportStem, idInFile, keepFrontMatter, pickName, recordingLine } from '../src/main/autoExport'
 import type { Meeting, Segment } from '../src/shared/types'
 
 const at = new Date(2026, 2, 7, 9, 5).getTime()
@@ -63,6 +63,22 @@ describe('idInFile', () => {
   it('is null for any other file', () => {
     expect(idInFile('# Notes\nyogurt-id: abc')).toBeNull()
     expect(idInFile('')).toBeNull()
+  })
+  it('finds it wherever the person put it, such as after a property they added', () => {
+    expect(idInFile('---\nproject: Atlas\nyogurt-id: abc-123\ntags: [work]\n---\n\n# Hi')).toBe('abc-123')
+    expect(idInFile('---\nproject: Atlas\n---\n\nyogurt-id: abc')).toBeNull()
+  })
+})
+
+describe('keepFrontMatter', () => {
+  const generated = '---\nyogurt-id: m1\n---\n\n# Roadmap\n'
+  it('keeps the properties the person added, and only one yogurt-id', () => {
+    const kept = keepFrontMatter('---\nproject: Atlas\nyogurt-id: m1\nstatus: draft\n---\n\n# Old\n', generated)
+    expect(kept).toBe('---\nyogurt-id: m1\nproject: Atlas\nstatus: draft\n---\n\n# Roadmap\n')
+  })
+  it('takes the generated body and the generated id when the file had none', () => {
+    expect(keepFrontMatter('# Notes\n', generated)).toBe(generated)
+    expect(keepFrontMatter('---\nproject: Atlas\n---\n\n# Old\n', generated)).toBe(generated)
   })
 })
 
@@ -191,6 +207,33 @@ describe('createAutoExporter', () => {
     expect(readFileSync(join(folder, files()[0]), 'utf8')).toContain('later')
     store.updateMeeting(m.id, { title: 'Daily' }); await settle(x)
     expect(files()).toEqual(['2026-03-07 0905 Daily.md'])
+  })
+
+  it('keeps the properties the person added to the file when the meeting changes', async () => {
+    const x = make(); x.start()
+    const m = add('Standup')
+    await settle(x)
+    const file = join(folder, files()[0])
+    writeFileSync(file, readFileSync(file, 'utf8').replace(`yogurt-id: ${m.id}`, `project: Atlas\nyogurt-id: ${m.id}\nstatus: draft`))
+    await settle(x)
+    expect(readFileSync(file, 'utf8')).toContain('project: Atlas')
+    store.setNotes(m.id, { mine: 'later' }); await settle(x)
+    const after = readFileSync(file, 'utf8')
+    expect(after).toContain('project: Atlas')
+    expect(after).toContain('status: draft')
+    expect(after).toContain('later')
+    expect(after.match(/^yogurt-id:/gm)).toHaveLength(1)
+  })
+
+  it('leaves a file whose front matter never closes as it is, and writes beside it', async () => {
+    const x = make(); x.start()
+    const m = add('Standup')
+    await settle(x)
+    const file = join(folder, files()[0])
+    writeFileSync(file, `---\nproject: Atlas\nyogurt-id: ${m.id}\n\n# Half written\n`)
+    store.setNotes(m.id, { mine: 'later' }); await settle(x)
+    expect(readFileSync(file, 'utf8')).toContain('Half written')
+    expect(files().some((name) => name.includes('(2)'))).toBe(true)
   })
 
   it('keeps the file name across restarts, and two meetings with one name get two files', async () => {

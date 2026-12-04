@@ -44,9 +44,25 @@ export function pickName(stem: string, id: string, taken: Set<string>, onDisk: (
   }
 }
 
-/** the meeting id a file of ours carries in its front matter */
+/** the meeting id a file of ours carries in its front matter, wherever in it the person put it */
 export function idInFile(head: string): string | null {
-  return /^---\r?\nyogurt-id: ([\w-]+)\r?\n/.exec(head)?.[1] ?? null
+  const front = frontMatter(head)
+  return front ? /^yogurt-id: *([\w-]+) *$/m.exec(front)?.[1] ?? null : null
+}
+
+/** the lines of a file's front matter, or undefined when it has none or the one it has never closes */
+function frontMatter(text: string): string | undefined {
+  if (!text.startsWith('---\n') && !text.startsWith('---\r\n')) return undefined
+  return /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)?.[1]
+}
+
+/** The generated text, keeping the properties the person added to the file of ours it replaces */
+export function keepFrontMatter(previous: string, generated: string): string {
+  const old = frontMatter(previous)
+  const fresh = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)$/.exec(generated)
+  if (old === undefined || !fresh || !/^yogurt-id:/m.test(old)) return generated
+  const kept = old.split(/\r?\n/).filter((line) => !/^yogurt-id:/.test(line))
+  return ['---', fresh[1], ...kept, '---', fresh[2]].join('\n')
 }
 
 const TRACKS = ['me', 'them'] as const
@@ -150,8 +166,8 @@ export function createAutoExporter(d: {
     let fd: number
     try { fd = openSync(join(folder, name), 'r') } catch (e) { return (e as NodeJS.ErrnoException).code === 'ENOENT' ? undefined : null }
     try {
-      const buf = Buffer.alloc(200)
-      return idInFile(buf.subarray(0, readSync(fd, buf, 0, 200, 0)).toString('utf8'))
+      const buf = Buffer.alloc(2048) // the front matter, with the person's own properties in it
+      return idInFile(buf.subarray(0, readSync(fd, buf, 0, 2048, 0)).toString('utf8'))
     } catch { return null } finally { closeSync(fd) }
   }
 
@@ -217,12 +233,16 @@ export function createAutoExporter(d: {
     if (basename(name) !== name) throw new Error('bad name')
     const file = join(folder, name)
     const audio = await copyAudio(folder, id, name, was?.audio)
+    // the file of ours that is about to be replaced, so the properties the person added to it survive
+    const before = was && owner(folder, was.name) === id ? readFileSync(join(folder, was.name), 'utf8') : ''
     const text = exportMarkdown(m, d.store.notes(id), d.store.segments(id), d.credit(), audio)
     const hash = createHash('sha256').update(text).digest('hex')
+    // the person's own properties are left out of the hash, so editing them never writes the file again
     if (was?.name === name && was.hash === hash && owner(folder, name) === id) return true
     // a new title: move the old file, so links and sync history follow it
     if (was && was.name !== name && owner(folder, was.name) === id) await rename(join(folder, was.name), file).catch(() => {})
-    await whole(file, (tmp) => writeFile(tmp, text, 'utf8'))
+    const kept = before ? keepFrontMatter(before, text) : text
+    await whole(file, (tmp) => writeFile(tmp, kept, 'utf8'))
     index.files[id] = { name, stem, hash, audio }
     save()
     return true
