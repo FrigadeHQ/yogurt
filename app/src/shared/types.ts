@@ -377,7 +377,13 @@ export type YogurtApi = {
     setSpoken(v: import('./spoken').Spoken): Promise<void>
   }
   /** finds meetings by date, title, attendees, folders, transcript and notes; nothing typed: the latest. folder: only the meetings in it */
-  search: { query(q: string, folder?: string, people?: Person[]): Promise<SearchResult[]>; people(): Promise<Person[]> }
+  search: {
+    query(q: string, folder?: string, people?: Person[]): Promise<SearchResult[]>
+    page(request: MeetingSearch): Promise<MeetingSearchPage>
+    people(): Promise<Person[]>
+    peopleWithCounts(): Promise<SearchPerson[]>
+    companies(): Promise<{ domain: string; count: number }[]>
+  }
   /** named folders of meetings; a meeting can be in several, and deleting a folder keeps its meetings */
   folders: {
     suggestion(meetingId: string): Promise<Folder | null>
@@ -455,9 +461,16 @@ export type AgendaEvent = CalEvent & { note?: { id: string; state: Meeting['stat
 /** Start notes: the meeting's id, or why it didn't start (gone: the event left the calendar) */
 export type StartResult = { id: string; alreadyRecording?: true; resumeRequested?: true } | { error: 'gone' | 'failed' }
 /** one meeting found: parts is a piece of its notes or transcript, hit on the words matched */
+export type SearchPerson = Person & { count: number }
+export type SearchField = 'title' | 'mine' | 'summary' | 'transcript'
+export type MeetingSearch = {
+  text: string; people?: Person[]; folders?: string[]; companies?: string[]; date?: import('./searchQuery').SearchDate
+  field?: SearchField; newest?: boolean; offset?: number
+}
+export type MeetingSearchPage = { results: SearchResult[]; total: number }
 export type SearchResult = {
-  meetingId: string; title: string; startedAt: number; attendees: Person[]; folder?: Pick<Folder, 'id' | 'name' | 'color'>
-  preview: string; parts: SnippetPart[]; confident?: boolean
+  meetingId: string; title: string; startedAt: number; attendees: Person[]; folder?: Pick<Folder, 'id' | 'name' | 'color'> & Partial<Pick<Folder, 'icon'>>
+  preview: string; parts: SnippetPart[]; confident?: boolean; snippetField?: Exclude<SearchField, 'title'>
 }
 
 /**

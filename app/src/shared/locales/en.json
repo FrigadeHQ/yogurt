@@ -57,7 +57,7 @@
   "No matching meetings with {name} on {date}.": "No matching meetings with {name} on {date}.",
   "Couldn't load this content.": "Couldn't load this content.",
   "Previous results": "Previous results",
-  "Meetings with {name}": "Meetings with {name}",
+  "Show meetings": "Show meetings",
   "{count} min": {
     "one": "{count} min",
     "other": "{count} min"
@@ -451,5 +451,19 @@
   "{count}m ago": {
     "one": "{count}m ago",
     "other": "{count}m ago"
-  }
+  },
+  "Clear search": "Clear search",
+  "Company": "Company",
+  "In": "In",
+  "Last 7 days": "Last 7 days",
+  "Last 30 days": "Last 30 days",
+  "Best match": "Best match",
+  "Newest": "Newest",
+  "Sort": "Sort",
+  "No meetings match these filters.": "No meetings match these filters.",
+  "Search all meetings for '{query}'": "Search all meetings for '{query}'",
+  "Previous page": "Previous page",
+  "Next page": "Next page",
+  "Clear {filter}": "Clear {filter}",
+  "{label}: {value}": "{label}: {value}"
 }
