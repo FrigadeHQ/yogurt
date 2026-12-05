@@ -21,6 +21,9 @@
 //   yogurt-mac media-resume ID...    → {"resumed":[bundle ids]}: plays those again, unless they are already playing
 //   yogurt-mac mic-devices           → {"devices":[{"uid","name","default":bool}]}: every microphone, and which one the Mac uses now
 //   yogurt-mac ax-auth               → asks for Accessibility once (the system's own prompt), then {"trusted":bool}
+//   yogurt-mac paste                 → presses ⌘V in the app in front (dictation: the words are on the clipboard);
+//                                       exit 2 without pressing when Accessibility is off, so Yogurt can ask for it
+//   yogurt-mac held cmd,shift        → returns once one of those keys is let go (dictation's push to talk)
 //   yogurt-mac call-watch MS [--pid N]... ID...
 //                                    → one JSON line every MS ms until stdin closes: the call app's meeting windows as
 //                                       accessibility trees {"t","app","windows":[{"title","id","tree"}]}, or {"t","error"};
@@ -712,6 +715,33 @@ case "media-resume":
   out(["resumed": resumePlayers(Array(args.dropFirst()))])
 case "ax-auth":
   out(["trusted": AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)])
+case "paste":
+  // without Accessibility the system drops the keys silently, so say so instead of pretending it worked
+  guard AXIsProcessTrusted() else { exit(2) }
+  // the dictation shortcut's keys may still be down (⌘⇧ held a moment): an app then sees ⌘⇧V, or nothing. Wait for
+  // them to come up (at most 0.4 s: a key the system wrongly thinks is down must not hold the words back), then press ⌘V alone, with keys of our own that don't mix with the keyboard's
+  let held: CGEventFlags = [.maskCommand, .maskShift, .maskAlternate, .maskControl]
+  let down = { !CGEventSource.flagsState(.hidSystemState).intersection(held).isEmpty || !CGEventSource.flagsState(.combinedSessionState).intersection(held).isEmpty }
+  var waited = 0
+  while waited < 20 && down() { usleep(20_000); waited += 1 }
+  let src = CGEventSource(stateID: .privateState)
+  for down in [true, false] {
+    let key = CGEvent(keyboardEventSource: src, virtualKey: 9, keyDown: down)  // 9 is V
+    key?.flags = .maskCommand
+    key?.post(tap: .cghidEventTap)
+    usleep(8_000)
+  }
+  // the keys go out before the helper ends
+  usleep(30_000)
+  exit(0)
+case "held":
+  // push to talk: ends once any of the shortcut's modifier keys (cmd, ctrl, alt, shift) is let go, at most 10 minutes
+  guard args.count >= 2 else { fail("held KEYS") }
+  let names: [String: CGEventFlags] = ["cmd": .maskCommand, "ctrl": .maskControl, "alt": .maskAlternate, "shift": .maskShift]
+  let wanted = CGEventFlags(args[1].split(separator: ",").compactMap { names[String($0)] })
+  let start = Date()
+  while !wanted.isEmpty && CGEventSource.flagsState(.combinedSessionState).contains(wanted) && Date().timeIntervalSince(start) < 600 { usleep(15_000) }
+  exit(0)
 case "call-watch":
   guard args.count >= 3, let every = Int(args[1]) else { fail("call-watch MS [--pid N]... BUNDLE_ID...") }
   var rest = Array(args.dropFirst(2)), pids: [pid_t] = []
@@ -720,5 +750,5 @@ case "call-watch":
 case "mic-devices":
   out(["devices": inputDevices()])
 default:
-  fail("usage: yogurt-mac computer-name | calendar-status | calendar-auth | events FROM TO | mic-apps | mic-watch | running-apps ID... | browser-title ID | permissions | media-auth | mic-auth | audio-auth | media-pause | media-resume ID... | mic-devices | ax-auth | call-watch MS [--pid N]... ID...")
+  fail("usage: yogurt-mac computer-name | calendar-status | calendar-auth | events FROM TO | mic-apps | mic-watch | running-apps ID... | browser-title ID | permissions | media-auth | mic-auth | audio-auth | media-pause | media-resume ID... | mic-devices | ax-auth | paste | held KEYS | call-watch MS [--pid N]... ID...")
 }

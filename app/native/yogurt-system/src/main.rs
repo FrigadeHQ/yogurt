@@ -5,6 +5,7 @@
 //!   running-apps ID...     the IDs that have a running process
 //!   browser-title ID       {"title": the app's front window title, or null}
 //!   call-watch MS ID...    one JSON line every MS with the call app's windows (yogurt-mac's call-watch)
+//!   paste                  presses Ctrl+V in the app in front (dictation; Windows only, exit 1 elsewhere)
 //!
 //! IDs are the program's file name: "zoom.exe" (lowercased) on Windows, "zoom" or a Flatpak app id on Linux.
 
@@ -33,7 +34,7 @@ use win as os;
 use serde_json::{json, Value};
 use std::io::Write;
 
-const USAGE: &str = "yogurt-system mic-apps | running-apps APP_ID... | browser-title APP_ID | call-watch MS APP_ID...";
+const USAGE: &str = "yogurt-system mic-apps | running-apps APP_ID... | browser-title APP_ID | call-watch MS APP_ID... | paste | held KEYS";
 
 fn out(v: Value) {
     let mut stdout = std::io::stdout().lock();
@@ -68,6 +69,20 @@ fn main() {
             wincalls::watch(every, &args[2..]);
             #[cfg(not(any(target_os = "linux", windows)))]
             fail(&format!("call-watch {every}: Linux and Windows only"))
+        }
+        Some("held") => {
+            #[cfg(windows)]
+            win::held(args.get(1).map(String::as_str).unwrap_or(""));
+            #[cfg(not(windows))]
+            fail("held: Windows only")
+        }
+        Some("paste") => {
+            #[cfg(windows)]
+            if !win::paste() {
+                fail("paste: the keys were not sent")
+            }
+            #[cfg(not(windows))]
+            fail("paste: Windows only")
         }
         _ => fail(USAGE),
     }

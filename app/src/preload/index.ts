@@ -2,6 +2,7 @@ import type { PreCallState } from '../shared/preCall'
 import type { MeterPacket } from '../shared/speechWave'
 import type { VoiceModelState } from '../shared/beta'
 import { audioUpload } from './audioUpload'
+import type { DictationView } from '../shared/dictation'
 import type { WidgetLayout } from '../shared/widgetMorph'
 import { contextBridge, ipcRenderer } from 'electron'
 import { capabilities, platformOf } from '../shared/platform'
@@ -249,6 +250,19 @@ const api: YogurtApi = {
     nudge: () => ipcRenderer.invoke('onboarding:nudge'),
     dismissNudge: () => ipcRenderer.invoke('onboarding:dismiss-nudge'),
     restoreNudge: () => ipcRenderer.invoke('onboarding:restore-nudge'),
+  },
+  dictation: {
+    settings: () => ipcRenderer.invoke('dictation:settings'),
+    set: (patch) => ipcRenderer.invoke('dictation:set', patch),
+    history: () => ipcRenderer.invoke('dictation:history'),
+    remove: (id) => ipcRenderer.invoke('dictation:remove', id),
+    clear: () => ipcRenderer.invoke('dictation:clear'),
+    allowPaste: () => ipcRenderer.invoke('dictation:allow-paste'),
+    audio: (samples) => ipcRenderer.send('dictation:audio', samples),
+    micError: (message) => ipcRenderer.send('dictation:mic-error', message),
+    onView: (fn) => { const f = (_e: unknown, v: DictationView) => fn(v); ipcRenderer.on('dictation:view', f); return () => { ipcRenderer.off('dictation:view', f) } },
+    onListen: (fn) => { const on = () => fn(true), off = () => fn(false); ipcRenderer.on('dictation:listen', on); ipcRenderer.on('dictation:stop-listening', off); return () => { ipcRenderer.off('dictation:listen', on); ipcRenderer.off('dictation:stop-listening', off) } },
+    onHistory: (fn) => { const f = () => fn(); ipcRenderer.on('dictation:history-changed', f); return () => { ipcRenderer.off('dictation:history-changed', f) } },
   },
   mcp: {
     status: () => ipcRenderer.invoke('mcp:status'),

@@ -181,6 +181,21 @@ export type YogurtApi = {
   }
   /** every meeting in one file and back (Settings): import adds the ones that are not here, never changes one that is */
   /** AI apps on this Mac reading meetings through MCP (Settings) */
+  /** Settings → Dictation and its pill (shared/dictation.ts) */
+  dictation: {
+    settings(): Promise<import('./dictation').DictationSettings>
+    set(patch: { on?: boolean; shortcut?: string }): Promise<import('./dictation').DictationSettings>
+    history(): Promise<import('./dictation').Dictation[]>
+    remove(id: string): Promise<import('./dictation').Dictation[]>
+    clear(): Promise<import('./dictation').Dictation[]>
+    /** Mac: asks for Accessibility so Yogurt can press paste; true once it may */
+    allowPaste(): Promise<boolean>
+    audio(samples: Float32Array): void
+    micError(message: string): void
+    onView(fn: (v: import('./dictation').DictationView) => void): () => void
+    onListen(fn: (on: boolean) => void): () => void
+    onHistory(fn: () => void): () => void
+  }
   mcp: {
     status(): Promise<McpStatus>
     set(on: boolean): Promise<McpStatus>

@@ -191,3 +191,36 @@ pub fn out_of_sight(hwnd: u64) -> bool {
         IsIconic(h).as_bool() || (got.is_ok() && cloaked != 0)
     }
 }
+
+/// Ctrl+V in the app in front, as one SendInput call so no real key press lands between them. The text is already on
+/// the clipboard. False when Windows took fewer than all four (another program blocks input, or a higher-integrity
+/// window is in front).
+pub fn paste() -> bool {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{
+        SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, VIRTUAL_KEY, VK_CONTROL, VK_V,
+    };
+    let key = |vk: VIRTUAL_KEY, flags: KEYBD_EVENT_FLAGS| INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: vk, dwFlags: flags, ..Default::default() } },
+    };
+    let none = KEYBD_EVENT_FLAGS(0);
+    let inputs = [key(VK_CONTROL, none), key(VK_V, none), key(VK_V, KEYEVENTF_KEYUP), key(VK_CONTROL, KEYEVENTF_KEYUP)];
+    unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) as usize == inputs.len() }
+}
+
+/// Push to talk: returns once any of the shortcut's modifier keys ("ctrl,alt,shift,win") is let go, at most 10 minutes.
+pub fn held(keys: &str) {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VIRTUAL_KEY, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT};
+    let down = |vk: VIRTUAL_KEY| unsafe { GetAsyncKeyState(vk.0 as i32) } as u16 & 0x8000 != 0;
+    let wanted: Vec<Vec<VIRTUAL_KEY>> = keys.split(',').filter_map(|k| match k {
+        "ctrl" => Some(vec![VK_CONTROL]),
+        "alt" => Some(vec![VK_MENU]),
+        "shift" => Some(vec![VK_SHIFT]),
+        "win" => Some(vec![VK_LWIN, VK_RWIN]),
+        _ => None,
+    }).collect();
+    let start = std::time::Instant::now();
+    while !wanted.is_empty() && wanted.iter().all(|either| either.iter().any(|&vk| down(vk))) && start.elapsed().as_secs() < 600 {
+        std::thread::sleep(std::time::Duration::from_millis(15));
+    }
+}
