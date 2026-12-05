@@ -3,5 +3,5 @@
     "target": "ES2023", "lib": ["ES2023", "DOM"], "module": "esnext", "moduleResolution": "bundler",
     "strict": true, "noEmit": true, "skipLibCheck": true, "isolatedModules": true, "allowImportingTsExtensions": true
   },
-  "include": ["src", "test", "drizzle.config.ts", "vitest.config.ts"]
+  "include": ["src", "test"]
 }

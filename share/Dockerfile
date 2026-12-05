@@ -11,4 +11,4 @@ RUN mkdir /data && chown node /data
 ENV PORT=3100 SHARE_DATA_DIR=/data
 EXPOSE 3100
 USER node
-CMD ["node", "--import", "tsx", "src/main.ts"]
+CMD ["node", "src/main.ts"]

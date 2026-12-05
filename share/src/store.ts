@@ -1,15 +1,15 @@
-import { and, eq, isNotNull, lte, sql } from 'drizzle-orm'
-import type { Sealed } from './client'
-import type { Db } from './db'
-import { createHits, shares } from './schema'
+import { and, eq, lte, sql } from 'drizzle-orm'
+import type { Sealed } from './client.ts'
+import type { Db } from './db.ts'
+import { createHits, shares } from './schema.ts'
 
 /** what the app sends: sealed parts (client.ts) and an optional expiry */
-export type ShareInput = { summary: Sealed; transcript: Sealed | null; expiresAt: number | null }
+export type ShareInput = { summary: Sealed; transcript: Sealed | null; expiresAt: number }
 /** what anyone with the id gets: still sealed, and without the transcript, which has its own request */
-export type ShareHead = { id: string; summary: Sealed; hasTranscript: boolean; expiresAt: number | null; createdAt: number; updatedAt: number }
+export type ShareHead = { id: string; summary: Sealed; hasTranscript: boolean; expiresAt: number; createdAt: number; updatedAt: number }
 export type Outcome = 'ok' | 'forbidden' | 'missing'
 
-const live = (now: number) => sql`(${shares.expiresAt} is null or ${shares.expiresAt} > ${now})`
+const live = (now: number) => sql`${shares.expiresAt} > ${now}`
 
 export function createStore(db: Db) {
   /** the owner's hash matches: 'missing' for an expired share too, so it can't be revived */
@@ -18,6 +18,8 @@ export function createStore(db: Db) {
     return !r ? 'missing' : r.ownerHash === ownerHash ? 'ok' : 'forbidden'
   }
   return {
+    /** whether this token owns the share, before anything it sent is read */
+    owns: owner,
     async create(s: ShareInput, id: string, ownerHash: string, now: number) {
       await db.insert(shares).values({ id, ownerHash, ...s, createdAt: now, updatedAt: now })
     },
@@ -49,7 +51,7 @@ export function createStore(db: Db) {
     /** expired shares, gone for good; old rate-limit counts too. Returns how many shares went */
     async sweep(now: number): Promise<number> {
       await db.delete(createHits).where(lte(createHits.hour, Math.floor(now / 3_600_000) - 2))
-      return (await db.delete(shares).where(and(isNotNull(shares.expiresAt), lte(shares.expiresAt, now))).returning({ id: shares.id })).length
+      return (await db.delete(shares).where(lte(shares.expiresAt, now)).returning({ id: shares.id })).length
     },
     /** counts a create from this address in the current hour; returns the count so far */
     async hit(ip: string, now: number): Promise<number> {

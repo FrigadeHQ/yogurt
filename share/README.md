@@ -1,43 +1,82 @@
 # Yogurt share server
 
-Share a meeting as a link: its summary, and the transcript if you choose, with an expiry if you want one. The server stores
-only encrypted data and never has the key, so whoever runs it can't read a single meeting.
+Lets someone share a meeting as a link: the summary, and the transcript if they choose, for as long as they choose (up to a
+year). The app encrypts everything before upload and the key stays in the link, so this server only ever holds data it
+can't read.
 
-## How the encryption works
+## How it works
 
-- The app makes a random 256-bit key for each share and encrypts every part with AES-256-GCM before uploading.
-- The key goes only in the link's fragment: `https://share.yogurt.so/<id>#<key>`. Browsers never send the part after `#`
-  to any server, so the viewer page reads it in the browser and decrypts there.
-- The summary and the transcript are separate parts, so a page opens without downloading the transcript. Each part is
-  bound to its name, so the server can't serve one as the other.
-- Changing or deleting a share takes the owner token the app got when it created it. The server keeps only its hash.
-- `src/client.ts` is the reference: `newShareKey`, `seal`, `open`, `shareLink`, `parseLink`. It runs in Node and browsers.
+1. The app makes a random key, encrypts the summary (and the transcript, if shared) with AES-256-GCM, and uploads them.
+2. The server stores them and returns an id and an owner token. The app keeps the token, to change or stop the share later.
+3. The link is `https://share.yogurt.so/<id>#<key>`. Browsers never send the part after `#` to a server, so the viewer page
+   reads the key in the browser, fetches the encrypted parts and decrypts them there.
 
-Because the server can't read anything, link previews (Slack, iMessage) can't show the meeting's title.
+`src/client.ts` has the encryption both sides use (`newShareKey`, `seal`, `open`, `shareLink`, `parseLink`). It runs in
+Node and in browsers.
+
+What this does and doesn't protect against:
+
+- The server, its operator and anyone who copies its database can't read a meeting without the link.
+- Anyone with the link can read it, until it expires or the owner stops sharing. Expiry and deleting are done by the
+  server: someone holding a link and an old copy of the database could still read it.
+- The viewer page is trusted with the key. Whoever serves its JavaScript could read what people open with it.
+- The server sees sizes and times (roughly how long a meeting was), never its title, people or words. Link previews in
+  Slack or iMessage can't show a title.
+
+## Requirements for the app and the viewer page
+
+- Viewer: no analytics, error reporting or third-party scripts (they record the full URL, key included), a strict CSP
+  (`default-src 'self'`, `connect-src` this API), `Referrer-Policy: no-referrer`, Markdown sanitized, no remote images.
+- Viewer: treat `expiresAt`, `createdAt`, `updatedAt` and `hasTranscript` as the server's word, not as verified.
+- App: keep owner tokens in the system keychain; never log links. To take something back for good (a transcript shared
+  by mistake), stop the share and make a new one with a new key, since an old copy stays readable with the old key.
 
 ## API
 
 | | |
 |---|---|
-| `POST /v1/shares` | `{ summary, transcript?, expiresAt? }` (parts sealed by `client.ts`, expiry in ms or `null`) → `201 { id, ownerToken }` |
-| `GET /v1/shares/:id` | `{ id, summary, hasTranscript, expiresAt, createdAt, updatedAt }`, or `404` when missing or expired |
-| `GET /v1/shares/:id/transcript` | the sealed transcript, or `404` |
-| `PUT /v1/shares/:id` | with `Authorization: Bearer <ownerToken>`: any of `summary`, `transcript` (`null` stops sharing it), `expiresAt` (`null`: never) → `204` |
-| `DELETE /v1/shares/:id` | with the owner token → `204` |
+| `POST /v1/shares` | `{ summary, transcript?, expiresAt? }` → `201 { id, ownerToken }` |
+| `GET /v1/shares/:id` | `{ id, summary, hasTranscript, expiresAt, createdAt, updatedAt }`, or `404` |
+| `GET /v1/shares/:id/transcript` | the encrypted transcript, or `404` |
+| `PUT /v1/shares/:id` | owner token: any of `summary`, `transcript` (`null` stops sharing it), `expiresAt` → `204` |
+| `DELETE /v1/shares/:id` | owner token → `204` |
 | `GET /health` | `{ ok: true }` |
 
-Limits: 60 new shares per address per hour; parts up to 2 MB (summary) and 12 MB (transcript) encoded. Expired shares
-answer `404` at once and are deleted for good within 5 minutes.
+`summary` and `transcript` are what `seal()` returns: `{ iv, data }`, both base64url. `expiresAt` is a time in ms, at most
+a year away; leave it out (or send `null`) for the longest. Expired shares answer `404` at once and are deleted within
+5 minutes.
+
+```sh
+# share (the app does this with client.ts; the parts are already encrypted)
+curl -X POST https://share.yogurt.so/v1/shares -H 'content-type: application/json' \
+  -d '{"summary":{"iv":"q3V6pX1k0c9mJb2a","data":"4n0T...encrypted..."},"expiresAt":1797000000000}'
+# → 201 {"id":"Xw3Jd0yq9cT8VbL2nRk4pA","ownerToken":"b7Hc...keep this..."}
+
+# open (the viewer page does this, then decrypts with the key from the link)
+curl https://share.yogurt.so/v1/shares/Xw3Jd0yq9cT8VbL2nRk4pA
+# → {"id":"Xw3Jd0yq9cT8VbL2nRk4pA","summary":{"iv":"...","data":"..."},"hasTranscript":false,"expiresAt":1797000000000,...}
+
+# stop sharing the transcript, or change the expiry
+curl -X PUT https://share.yogurt.so/v1/shares/Xw3Jd0yq9cT8VbL2nRk4pA -H 'authorization: Bearer b7Hc...' \
+  -H 'content-type: application/json' -d '{"transcript":null}'
+# → 204
+
+# stop sharing
+curl -X DELETE https://share.yogurt.so/v1/shares/Xw3Jd0yq9cT8VbL2nRk4pA -H 'authorization: Bearer b7Hc...'
+# → 204
+```
+
+Limits: 60 writes (create, change, delete) per address per hour; summary up to 300 KB and transcript up to 3 MB,
+encoded. Reads have no limit here: put a per-address limit on them at your proxy or CDN.
 
 ## Run it
 
 Needs Node 24 and pnpm.
 
     pnpm install --ignore-workspace
-    pnpm dev                 # http://localhost:3100, with a local database in .data (PGlite, no setup)
+    pnpm dev            # http://localhost:3100, with a local database in .data (no setup)
 
-With your own Postgres (Neon, Supabase, RDS, or a server of your own), set `DATABASE_URL`. The server applies its
-migrations when it starts.
+With your own Postgres, set `DATABASE_URL`. The server applies its migrations when it starts.
 
     DATABASE_URL=postgres://user:pass@host:5432/db pnpm start
 
@@ -48,13 +87,16 @@ Or with Docker:
 
 | Variable | |
 |---|---|
-| `DATABASE_URL` | Postgres connection string. Unset: a local PGlite database in `SHARE_DATA_DIR` (default `.data`) |
+| `DATABASE_URL` | Postgres connection string. Unset: a local database in `SHARE_DATA_DIR` (default `.data`) |
 | `PORT` | default `3100` |
+| `SHARE_PROXY_HOPS` | how many proxies in front of it add to `X-Forwarded-For` (default `0`: the connection's address). Set it behind a proxy, or every visitor shares one rate limit |
+| `SHARE_MAX_DAYS` | the longest a share lives, default `365` |
 
-Run it behind a proxy that sets `X-Forwarded-For` (for the rate limit) and terminates HTTPS.
+Serve it over HTTPS only.
 
 ## Develop
 
-- `pnpm test`, `pnpm typecheck`. Tests run on PGlite; CI runs them on a real Postgres too (`SHARE_TEST_DATABASE_URL`).
-- The schema is `src/schema.ts`. Change it, then `pnpm db:generate` writes the next SQL migration into `drizzle/`; commit it.
-- Take down a reported link: `pnpm admin remove <id>`. The server can't read it, but it can delete it.
+- `pnpm test`, `pnpm typecheck`. Tests run on a local database; CI runs them on Postgres too (`SHARE_TEST_DATABASE_URL`).
+- The schema is `src/schema.ts` (Drizzle). Change it, run `pnpm db:generate` to write the next migration into `drizzle/`,
+  and commit both. The server applies new migrations when it starts.
+- Take down a reported link: `DATABASE_URL=... pnpm admin remove <id>`.

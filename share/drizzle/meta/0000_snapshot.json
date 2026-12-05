@@ -1,5 +1,5 @@
 {
-  "id": "6de45556-684d-4704-8bfd-6386cd14643b",
+  "id": "83efd66d-d4ad-4761-9073-763019f4580e",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -75,7 +75,7 @@
           "name": "expires_at",
           "type": "bigint",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "created_at": {
           "name": "created_at",
@@ -90,7 +90,23 @@
           "notNull": true
         }
       },
-      "indexes": {},
+      "indexes": {
+        "shares_expires_at": {
+          "name": "shares_expires_at",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},

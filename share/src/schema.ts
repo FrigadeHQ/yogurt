@@ -1,5 +1,5 @@
-import { bigint, integer, jsonb, pgTable, primaryKey, text } from 'drizzle-orm/pg-core'
-import type { Sealed } from './client'
+import { bigint, index, integer, jsonb, pgTable, primaryKey, text } from 'drizzle-orm/pg-core'
+import type { Sealed } from './client.ts'
 
 /**
  * The database, as code. Change it here, then `pnpm db:generate` writes the next SQL migration into ./drizzle (commit
@@ -13,11 +13,11 @@ export const shares = pgTable('shares', {
   summary: jsonb('summary').$type<Sealed>().notNull(),
   /** kept apart so the page loads without it; null when the person didn't share the transcript */
   transcript: jsonb('transcript').$type<Sealed>(),
-  /** ms; null keeps it until the owner stops sharing */
-  expiresAt: bigint('expires_at', { mode: 'number' }),
+  /** ms; every share has one (at most a year by default), so nothing stays on the server for ever */
+  expiresAt: bigint('expires_at', { mode: 'number' }).notNull(),
   createdAt: bigint('created_at', { mode: 'number' }).notNull(),
   updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
-})
+}, (t) => [index('shares_expires_at').on(t.expiresAt)])
 
 /** creates per address per hour (rate limit, kept in the database so several server processes share it) */
 export const createHits = pgTable('create_hits', {

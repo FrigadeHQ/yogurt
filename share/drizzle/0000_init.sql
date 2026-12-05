@@ -10,7 +10,9 @@ CREATE TABLE "shares" (
 	"owner_hash" text NOT NULL,
 	"summary" jsonb NOT NULL,
 	"transcript" jsonb,
-	"expires_at" bigint,
+	"expires_at" bigint NOT NULL,
 	"created_at" bigint NOT NULL,
 	"updated_at" bigint NOT NULL
 );
+--> statement-breakpoint
+CREATE INDEX "shares_expires_at" ON "shares" USING btree ("expires_at");

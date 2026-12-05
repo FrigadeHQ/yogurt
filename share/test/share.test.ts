@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createApi } from '../src/api'
-import { newShareKey, open, parseLink, seal, shareLink, type SharedSummary, type SharedTranscript } from '../src/client'
-import { openDb, type Db } from '../src/db'
-import { createHits, shares } from '../src/schema'
-import { createStore, type Store } from '../src/store'
+import { createApi } from '../src/api.ts'
+import { newShareKey, open, parseLink, seal, shareLink, type SharedSummary, type SharedTranscript } from '../src/client.ts'
+import { openDb, type Db } from '../src/db.ts'
+import { createHits, shares } from '../src/schema.ts'
+import { createStore, type Store } from '../src/store.ts'
 
 const summary: SharedSummary = { v: 1, title: 'Weekly sync with Acme', startedAt: 1_794_000_000_000, durationMs: 34 * 60_000, people: ['Corinna Weber', 'Jonas Braun'], summary: '## Decisions\n- Ship the pilot on Thursday' }
 const transcript: SharedTranscript = { v: 1, text: '**Corinna Weber** (0:01)\n\nLet us ship the pilot on Thursday.' }
@@ -28,7 +28,7 @@ beforeEach(async () => {
   db = await openDb(process.env.SHARE_TEST_DATABASE_URL, undefined)
   await db.delete(shares); await db.delete(createHits)
   store = createStore(db)
-  app = createApi(store, { perHour: 3, maxSummary: 50_000, maxTranscript: 200_000, now: () => clock })
+  app = createApi(store, { perHour: 10, maxSummary: 50_000, maxTranscript: 200_000, maxDays: 30, proxyHops: 1, now: () => clock })
 })
 
 describe('sealing a share', () => {
@@ -53,7 +53,7 @@ describe('share API', () => {
     const { link } = await share()
     const { id, key } = parseLink(link)!
     const head = await (await req('GET', `/v1/shares/${id}`)).json()
-    expect(head).toMatchObject({ id, hasTranscript: true, expiresAt: null })
+    expect(head).toMatchObject({ id, hasTranscript: true, expiresAt: clock + 30 * 86_400_000 })
     expect(head).not.toHaveProperty('transcript')
     expect(head).not.toHaveProperty('ownerHash')
     expect(await open(key, 'summary', head.summary)).toEqual(summary)
@@ -98,21 +98,41 @@ describe('share API', () => {
     expect(await db.select().from(shares)).toHaveLength(0)
   })
 
-  it('the owner can set, move or clear the expiry; never one in the past', async () => {
+  it('the owner can set or move the expiry; never in the past or past the longest a share lives', async () => {
     const { id, ownerToken } = await share()
     expect((await req('PUT', `/v1/shares/${id}`, { expiresAt: clock - 1 }, owner(ownerToken))).status).toBe(400)
     expect((await req('PUT', `/v1/shares/${id}`, { expiresAt: clock + 3_600_000 }, owner(ownerToken))).status).toBe(204)
     expect((await (await req('GET', `/v1/shares/${id}`)).json()).expiresAt).toBe(clock + 3_600_000)
+    expect((await req('PUT', `/v1/shares/${id}`, { expiresAt: clock + 31 * 86_400_000 }, owner(ownerToken))).status).toBe(400)
     expect((await req('POST', '/v1/shares', { summary: { iv: 'aaaaaaaaaaaaaaaa', data: 'bbbb' }, expiresAt: clock - 5 })).status).toBe(400)
+    expect((await req('POST', '/v1/shares', { summary: { iv: 'aaaaaaaaaaaaaaaa', data: 'bbbb' }, expiresAt: 1e300 })).status).toBe(400)
   })
 
-  it('turns away what isn\'t a sealed part, parts over the size limit, and too many shares from one address', async () => {
-    expect((await req('POST', '/v1/shares', { summary: { title: 'plain text' } })).status).toBe(400)
-    expect((await req('POST', '/v1/shares', { summary: { iv: 'abc', data: 'x'.repeat(50_001) } })).status).toBe(400)
-    expect((await req('POST', '/v1/shares', { summary: { iv: 'abc', data: 'not base64!' } })).status).toBe(400)
-    for (let i = 0; i < 3; i++) await share()
-    expect((await req('POST', '/v1/shares', { summary: { iv: 'abc', data: 'abc' } })).status).toBe(429)
-    expect((await req('POST', '/v1/shares', { summary: { iv: 'abc', data: 'abc' } }, { 'x-forwarded-for': '10.0.0.2' })).status).toBe(201)
+  it('turns away what isn\'t a sealed part, and parts over the size limit', async () => {
+    const as = (ip: string) => ({ 'x-forwarded-for': ip })
+    expect((await req('POST', '/v1/shares', { summary: { title: 'plain text' } }, as('10.0.1.1'))).status).toBe(400)
+    expect((await req('POST', '/v1/shares', { summary: { iv: 'aaaaaaaaaaaaaaaa', data: 'x'.repeat(50_001) } }, as('10.0.1.2'))).status).toBe(400)
+    expect((await req('POST', '/v1/shares', { summary: { iv: 'aaaaaaaaaaaaaaaa', data: 'not base64!' } }, as('10.0.1.3'))).status).toBe(400)
+    expect((await req('POST', '/v1/shares', 'just a string', as('10.0.1.4'))).status).toBe(400)
+    const { id, ownerToken } = await share()
+    expect((await req('PUT', `/v1/shares/${id}`, 'just a string', { ...owner(ownerToken), ...as('10.0.1.5') })).status).toBe(400)
+  })
+
+  it('limits writes per address, counted before anything is read; a made-up X-Forwarded-For doesn\'t get around it', async () => {
+    const bad = { summary: { iv: 'abc', data: 'abc' } }
+    // the client writes the left end; the proxy appends the real address on the right
+    for (let i = 0; i < 10; i++) expect((await req('POST', '/v1/shares', bad, { 'x-forwarded-for': `1.1.1.${i}, 10.0.2.1` })).status).toBe(400)
+    expect((await req('POST', '/v1/shares', bad, { 'x-forwarded-for': '9.9.9.9, 10.0.2.1' })).status).toBe(429)
+    expect((await req('POST', '/v1/shares', bad, { 'x-forwarded-for': '10.0.2.2' })).status).toBe(400)
+  })
+
+  it('lets any page read, never write; nothing is cached', async () => {
+    const { id } = await share()
+    const read = await req('GET', `/v1/shares/${id}`, undefined, { origin: 'https://viewer.test' })
+    expect(read.headers.get('access-control-allow-origin')).toBe('*')
+    expect(read.headers.get('cache-control')).toBe('no-store')
+    const preflight = await app.request('/v1/shares', { method: 'OPTIONS', headers: { origin: 'https://evil.test', 'access-control-request-method': 'POST' } })
+    expect(preflight.headers.get('access-control-allow-methods')).toBe('GET')
   })
 
   it('answers health checks', async () => {

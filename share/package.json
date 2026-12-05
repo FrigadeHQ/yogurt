@@ -8,20 +8,19 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "tsx watch src/main.ts",
-    "start": "tsx src/main.ts",
+    "dev": "node --watch src/main.ts",
+    "start": "node src/main.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "admin": "tsx src/admin.ts",
-    "db:generate": "drizzle-kit generate"
+    "admin": "node src/admin.ts",
+    "db:generate": "drizzle-kit generate --dialect postgresql --schema src/schema.ts --out drizzle"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.5.14",
     "@hono/node-server": "2.1.9",
     "drizzle-orm": "0.45.4",
     "hono": "4.13.16",
-    "pg": "8.23.1",
-    "tsx": "4.23.15"
+    "pg": "8.23.1"
   },
   "devDependencies": {
     "@types/node": "24.19.2",

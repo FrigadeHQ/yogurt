@@ -46,6 +46,6 @@ export const shareLink = (origin: string, id: string, key: string): string => `$
 
 /** a link's id and key; null when it isn't a share link */
 export function parseLink(link: string): { id: string; key: string } | null {
-  const m = /\/([0-9A-Za-z]{22})#([A-Za-z0-9_-]{43})$/.exec(link.trim())
+  const m = /\/([A-Za-z0-9_-]{22})#([A-Za-z0-9_-]{43})$/.exec(link.trim())
   return m ? { id: m[1], key: m[2] } : null
 }
