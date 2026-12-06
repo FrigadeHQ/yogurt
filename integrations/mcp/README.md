@@ -19,6 +19,20 @@ One command that starts the MCP server of [Yogurt](https://yogurt.so), the free 
 - In Yogurt, **Settings → AI apps → Let AI apps read your meetings** turned on. It is off until you turn it on. Changing meetings is a second switch, also off.
 - Node.js 18 or newer.
 
+Yogurt gives each AI app its own key: **Settings → AI apps → Add an app**, then copy its setup. Put the key in the server's environment as `YOGURT_MCP_TOKEN`. An app without one can use Yogurt only where **Only apps added here** is off.
+
+```json
+{
+  "mcpServers": {
+    "yogurt": {
+      "command": "npx",
+      "args": ["-y", "yogurt-mcp"],
+      "env": { "YOGURT_MCP_TOKEN": "yog_…" }
+    }
+  }
+}
+```
+
 ## What it does
 
 The MCP server is inside Yogurt. The app ships a small helper, `yogurt-mcp`, that passes messages between an AI app and Yogurt, and opens Yogurt in the background when it's closed. This package finds that helper and starts it, with input and output handed straight through. It is the same as pasting the helper's path from Yogurt's Settings into your AI app, without the path.
@@ -31,7 +45,7 @@ It looks here:
 | Windows | where Yogurt was installed (it notes this in `%APPDATA%\Yogurt`), then `%LOCALAPPDATA%\Programs\Yogurt` |
 | Linux | `~/.config/Yogurt/bin/yogurt-mcp`, a copy the AppImage leaves there when it opens |
 
-Set `YOGURT_MCP_HELPER` to the helper's full path to use another copy.
+Set `YOGURT_MCP_HELPER` to the helper's full path to use another copy. `YOGURT_MCP_TOKEN` reaches the helper as it is.
 
 ## Without Yogurt
 

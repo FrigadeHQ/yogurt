@@ -156,7 +156,35 @@ if (launches) {
   check(!existsSync(join(dir, 'server.pid')), 'and Yogurt is not started')
 }
 
-// 6. Linux: a profile path too long for a Unix socket
+// 6. a key from Settings → AI apps goes to Yogurt first, and again over each new connection after Yogurt restarts;
+// something that isn't a key is refused before connecting
+{
+  const dir = profile(), server = await startServer(dir)
+  const key = 'yog_' + 'k'.repeat(43)
+  const log = () => readFileSync(join(dir, 'server.log'), 'utf8').split('\n')
+  const r = run(dir, { YOGURT_MCP_NO_LAUNCH: '1', YOGURT_MCP_TOKEN: key })
+  r.send(init)
+  check(await until(() => r.lines.length === 1), 'with a key, the first message still gets its answer')
+  check(log()[0] === 'connected' && log()[1] === `auth ${key}`, 'and Yogurt hears the key before anything else')
+  if (reconnects) {
+    r.send({ jsonrpc: '2.0', id: 2, method: 'bye' })
+    await sleep(300)
+    r.send({ jsonrpc: '2.0', id: 3, method: 'ping' })
+    check(await until(() => r.lines.length === 2), 'after Yogurt restarts, the next message gets its answer')
+    const again = log().lastIndexOf('connected')
+    check(again > 1 && log()[again + 1] === `auth ${key}`, 'and over the new connection the key goes first again')
+  }
+  r.p.stdin.end()
+  await exitsWithin(r, 3000)
+  const bad = run(dir, { YOGURT_MCP_NO_LAUNCH: '1', YOGURT_MCP_TOKEN: 'not a key' })
+  check(await exitsWithin(bad, 3000) === 1 && bad.err.startsWith("YOGURT_MCP_TOKEN isn't a Yogurt key."), 'a malformed key: exit 1, saying where to copy it again')
+  // checked before looking for Yogurt: nothing listens in this profile
+  const closed = run(profile(), { YOGURT_MCP_NO_LAUNCH: '1', YOGURT_MCP_TOKEN: 'not a key' })
+  check(await exitsWithin(closed, 3000) === 1 && closed.err.startsWith("YOGURT_MCP_TOKEN isn't a Yogurt key."), 'and that comes before Yogurt is looked for')
+  server.kill()
+}
+
+// 7. Linux: a profile path too long for a Unix socket
 if (!win) {
   let dir = profile()
   while (join(dir, 'mcp.sock').length < 120) { dir = join(dir, 'a'.repeat(40)); mkdirSync(dir) }

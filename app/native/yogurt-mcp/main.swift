@@ -4,6 +4,7 @@
 // the person quit it themselves (#147).
 // Yogurt restarting (an update, Restart Yogurt) doesn't end the AI app's session: the helper waits for the new Yogurt,
 // says the AI app's initialize again and keeps its answer to itself. An AI app never reconnects a helper that exited.
+// An AI app given a key in Settings → AI apps (YOGURT_MCP_TOKEN) has the helper send it first on every connection.
 import Foundation
 
 setvbuf(stdout, nil, _IONBF, 0)
@@ -17,6 +18,13 @@ let path = profile + "/mcp.sock"
 /// Yogurt leaves this in the profile when the person quits it, and removes it when they open it again (#147)
 let quitMarker = profile + "/" + "quit-by-user"
 func quitByPerson() -> Bool { FileManager.default.fileExists(atPath: quitMarker) }
+/// The app's key (YOGURT_MCP_TOKEN, from Settings → AI apps) as the first line to Yogurt, empty without one. A Yogurt key
+/// has only letters, digits, - and _, so the line needs no escaping. Not a key: stop here, before Yogurt is opened for it.
+let authLine: [UInt8] = {
+  guard let token = env["YOGURT_MCP_TOKEN"], !token.isEmpty else { return [] }
+  guard token.range(of: "^[A-Za-z0-9_-]{20,200}$", options: .regularExpression) != nil else { fail("YOGURT_MCP_TOKEN isn't a Yogurt key. Copy the app's setup again in Yogurt: Settings, AI apps.") }
+  return Array("{\"jsonrpc\":\"2.0\",\"method\":\"yogurt/auth\",\"params\":{\"token\":\"\(token)\"}}\n".utf8)
+}()
 
 func connectOnce() -> Int32? {
   let fd = socket(AF_UNIX, SOCK_STREAM, 0)
@@ -69,6 +77,8 @@ guard let first = fd else { fail("Yogurt isn't running, and it couldn't be opene
 let state = NSCondition()
 var sock = first
 var initialize: [UInt8]?
+// every connection to Yogurt starts with the app's key; a restarted Yogurt knows nobody
+if !writeAll(first, authLine[...]) { exit(0) }
 
 // Yogurt's answers → stdout; Yogurt going away for good ends the helper
 Thread.detachNewThread {
@@ -83,7 +93,8 @@ Thread.detachNewThread {
       close(current)
       current = next
       sock = next
-      if let line = initialize { skipLine = writeAll(next, line[...]) }
+      // the key again, then the AI app's initialize (Yogurt's answer to it is not passed on)
+      if writeAll(next, authLine[...]), let line = initialize { skipLine = writeAll(next, line[...]) }
       state.broadcast()
       state.unlock()
       continue
