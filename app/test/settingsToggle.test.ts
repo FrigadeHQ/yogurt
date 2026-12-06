@@ -119,3 +119,16 @@ it('explains that words stay on the clipboard with either Accessibility choice',
   expect(card?.props.children).toContain('Your words stay on the clipboard either way')
   expect(card?.props.children).toContain('Yogurt skips fields that macOS marks as secure.')
 })
+
+it('keeps the Fn permission hint in the layout when focus moves to another setting', () => {
+  vi.stubGlobal('window', { yogurt: { platform: 'darwin' } })
+  const settings = host(DictationSettings, [{ on: true, available: true, canPaste: false, shortcut: 'F8' }, []])
+  const row = elements(settings()).find(e => e.props.className === 'settings-row' && e.props.onFocus)!
+  const hint = () => elements(settings()).find(e => e.props.inert !== undefined &&
+    elements(e.props.children).some(child => child.props.children === 'Allow Accessibility to use Fn.'))
+
+  row.props.onFocus()
+  expect(hint()?.props.inert).toBe(false)
+  row.props.onBlur({ currentTarget: { contains: () => false }, relatedTarget: null })
+  expect(hint()?.props).toMatchObject({ className: 'invisible', inert: true })
+})

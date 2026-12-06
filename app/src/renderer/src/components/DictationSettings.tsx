@@ -111,9 +111,12 @@ export function DictationSettings() {
           </p>
           <div id="dictation-key-feedback" aria-live="polite">
             {invalid && <p className="settings-description">{t('That key can’t be used. Try another shortcut.')}</p>}
-            {showFn && (s.fnStatus === 'permission' || !s.canPaste) && <button className="text-action" onMouseDown={e => e.preventDefault()} onClick={() => { cancel(); void window.yogurt.permissions.open('accessibility').then(() => window.yogurt.dictation.settings()).then(setS) }}>{t('Allow Accessibility to use Fn.')}</button>}
-            {showFn && s.fnStatus === 'unavailable' && <p className="settings-description">{t('Fn is unavailable.')}</p>}
-            {showFn && fnAction !== undefined && fnAction !== false && <p className="settings-description">{fnAction && t('macOS also uses Fn.')} {t('In System Settings → Keyboard, set “Press 🌐 key to” to “Do Nothing”.')}</p>}
+            {/* Keep the hint's space on blur so the next control stays under the pointer through mouseup. */}
+            {mac() && <div className={showFn ? undefined : 'invisible'} inert={!showFn}>
+              {(s.fnStatus === 'permission' || !s.canPaste) && <button className="text-action" onMouseDown={e => e.preventDefault()} onClick={() => { cancel(); void window.yogurt.permissions.open('accessibility').then(() => window.yogurt.dictation.settings()).then(setS) }}>{t('Allow Accessibility to use Fn.')}</button>}
+              {s.fnStatus === 'unavailable' && <p className="settings-description">{t('Fn is unavailable.')}</p>}
+              {fnAction !== undefined && fnAction !== false && <p className="settings-description">{fnAction && t('macOS also uses Fn.')} {t('In System Settings → Keyboard, set “Press 🌐 key to” to “Do Nothing”.')}</p>}
+            </div>}
           </div>
         </div>
         <div className="dictation-shortcut" data-recording={recording} data-taken={s.taken && !recording} onKeyDownCapture={keyDown} onKeyUp={keyUp}>
