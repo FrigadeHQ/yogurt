@@ -341,7 +341,12 @@ const api: YogurtApi = {
     setTheme: (v) => ipcRenderer.invoke('settings:theme', v),
     setShowInMenuBar: (on) => ipcRenderer.invoke('settings:menu-bar', on),
     setShowNextMeeting: (on) => ipcRenderer.invoke('settings:next-meeting', on),
-    setShowRecordingPill: (on) => ipcRenderer.invoke('settings:recording-pill', on),
+    setRecordingIndicator: (value) => ipcRenderer.invoke('settings:recording-indicator', value),
+    onNotchAvailable: (cb) => {
+      const on = (_e: unknown, available: boolean) => cb(available)
+      ipcRenderer.on('settings:notch-available', on)
+      return () => { ipcRenderer.off('settings:notch-available', on) }
+    },
     setAppVisibility: (choice) => ipcRenderer.invoke('settings:visibility', choice),
     setOpenAtLogin: (on) => ipcRenderer.invoke('settings:login', on),
     setName: (name) => ipcRenderer.invoke('settings:name', name),
@@ -361,7 +366,13 @@ const api: YogurtApi = {
     onLanguage: (cb) => { const f = (_e: unknown, locale: string) => cb(locale); ipcRenderer.on('settings:language', f); return () => { ipcRenderer.off('settings:language', f) } },
     setSpoken: (v) => ipcRenderer.invoke('settings:spoken', v),
   },
-  search: { query: (q, folder, people) => ipcRenderer.invoke('search:query', q, folder, people), people: () => ipcRenderer.invoke('search:people') },
+  search: {
+    query: (q, folder, people) => ipcRenderer.invoke('search:query', q, folder, people),
+    page: request => ipcRenderer.invoke('search:page', request),
+    people: () => ipcRenderer.invoke('search:people'),
+    peopleWithCounts: () => ipcRenderer.invoke('search:people-with-counts'),
+    companies: () => ipcRenderer.invoke('search:companies'),
+  },
   folders: {
     suggestion: (id) => ipcRenderer.invoke('folders:suggestion', id),
     dismissSuggestion: (id) => ipcRenderer.invoke('folders:dismiss-suggestion', id),

@@ -1,6 +1,7 @@
 // Yogurt's Mac helper: the calendars this Mac already has (iCloud, Google, Exchange… added in System Settings →
 // Internet Accounts) through EventKit, and which apps are using the microphone (Core Audio, macOS 14+).
 // Prints JSON; errors go to stderr with exit 1.
+//   yogurt-mac display-notch         → active built-in camera housing in screen-local points, or {}
 //   yogurt-mac dictation-deliver paste|copy → reads JSON text, checks focus, then waits for commit before writing
 //   yogurt-mac dictation-sound start|done  → plays the system cue and exits when it ends
 //   yogurt-mac computer-name         → {"name":string}: the name in System Settings, or empty if unavailable
@@ -37,6 +38,7 @@ import Carbon.HIToolbox
 import CoreAudio
 import EventKit
 import Foundation
+import IOKit.pwr_mgt
 import SystemConfiguration
 
 let store = EKEventStore()
@@ -680,8 +682,28 @@ func watchFn() {
   withExtendedLifetime(watch) { CFRunLoopRun() }
 }
 
+func displayNotch() -> [String: Any] {
+  let power = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
+  if power != IO_OBJECT_NULL {
+    defer { IOObjectRelease(power) }
+    let closed = IORegistryEntryCreateCFProperty(power, kAppleClamshellStateKey as CFString, kCFAllocatorDefault, 0)
+    if closed?.takeRetainedValue() as? Bool == true { return [:] }
+  }
+  for screen in NSScreen.screens {
+    guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? UInt32,
+          CGDisplayIsBuiltin(id) != 0, CGDisplayIsActive(id) != 0, CGDisplayIsAsleep(id) == 0,
+          let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea,
+          screen.safeAreaInsets.top > 0, right.minX > left.maxX else { continue }
+    return ["displayId": id, "left": left.maxX - screen.frame.minX,
+            "right": right.minX - screen.frame.minX, "height": screen.safeAreaInsets.top]
+  }
+  return [:]
+}
+
 let args = Array(CommandLine.arguments.dropFirst())
 switch args.first {
+case "display-notch":
+  out(displayNotch())
 case "computer-name":
   let name = SCDynamicStoreCopyComputerName(nil, nil) as String?
   out(["name": name ?? ""])
@@ -810,5 +832,5 @@ case "call-watch":
 case "mic-devices":
   out(["devices": inputDevices()])
 default:
-  fail("usage: yogurt-mac computer-name | calendar-status | calendar-auth | events FROM TO | mic-apps | mic-watch | running-apps ID... | browser-title ID | permissions | media-auth | mic-auth | audio-auth | media-pause | media-resume ID... | mic-devices | ax-auth | paste | held KEYS | call-watch MS [--pid N]... ID...")
+  fail("usage: yogurt-mac display-notch | computer-name | calendar-status | calendar-auth | calendars | events FROM TO | mic-apps | mic-watch | running-apps ID... | browser-title ID | permissions | media-auth | mic-auth | audio-auth | media-pause | media-resume ID... | mic-devices | ax-auth | dictation-deliver paste|copy | dictation-sound start|done | paste | fn-watch | held KEYS | call-watch MS [--pid N]... ID...")
 }

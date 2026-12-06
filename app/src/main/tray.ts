@@ -37,7 +37,7 @@ export const linuxTrayHost = (): Promise<boolean> => new Promise((done) => {
  * Yogurt in the menu bar (the notification area on Windows, the tray on Linux): it keeps running there with its window closed, so it still notices calls.
  * The menu says what is recording. Tests run without it on screen (show: false) and read the menu through items().
  */
-export function createTray(d: { show: boolean; visible?: boolean; showNextMeeting?: boolean; showRecordingPill?(): boolean; open(): void; newNote(): void; stop(id: string): void
+export function createTray(d: { show: boolean; visible?: boolean; showNextMeeting?: boolean; recordingIndicatorVisible?(): boolean; open(): void; newNote(): void; stop(id: string): void
   pause(id: string, paused: boolean): void; ask(): void; settings(): void; openNote(id: string): void
   events(): Promise<CalEvent[]>; event(event: CalEvent, join: boolean): void | Promise<void>
   recent(): { id: string; title: string; startedAt: number }[]; elapsed(): number; now?: () => number
@@ -113,7 +113,7 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
     else { clearInterval(clock); clock = undefined }
     const at = now()
     if (m?.id !== fallingBehindId) fallingBehindId = undefined
-    const fallingBehind = !!m && fallingBehindId === m.id && d.showRecordingPill?.() === false
+    const fallingBehind = !!m && fallingBehindId === m.id && d.recordingIndicatorVisible?.() === false
     items = trayItems(m ? { id: m.id, title: m.title, paused, fallingBehind } : null, showNextMeeting ? nextTrayEvent(events, at) : undefined, d.recent(), at, os, systemTrayTime)
     if (!tray) return
     tray.setContextMenu(Menu.buildFromTemplate(template(items)))
@@ -171,7 +171,7 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
     if (e.t === 'paused') refresh()
     if (e.t === 'warn' && e.code === 'falling-behind' && !fallingBehindId) {
       fallingBehindId = activeMeeting()?.id
-      if (fallingBehindId && d.showRecordingPill?.() === false) refresh()
+      if (fallingBehindId && d.recordingIndicatorVisible?.() === false) refresh()
     }
   })
   return {

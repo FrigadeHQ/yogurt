@@ -315,7 +315,7 @@ it('uses the system region for a dated event and honors the Mac clock override',
 
 it('keeps the recording warning available when the pill is hidden, through pause and until stop', () => {
   let pill = true
-  const tray = createTray({ show: true, showNextMeeting: false, showRecordingPill: () => pill, ...actions() })
+  const tray = createTray({ show: true, showNextMeeting: false, recordingIndicatorVisible: () => pill, ...actions() })
   state.meeting = { id: 'first', title: 'Review' }; state.change()
   const warning = 'Yogurt is falling behind. Some lines may be missing.'
   state.recording({ t: 'warn', code: 'falling-behind' })

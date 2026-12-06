@@ -4,17 +4,17 @@ import { parseSearchQuery, searchWords, type SearchOptions } from './searchQuery
 
 const nameKey = (name: string) => name.trim().toLocaleLowerCase().replace(/\s+/g, ' ')
 export const searchPersonKey = (person: Person) => person.email?.trim() ? `email:${personEmail(person.email)}` : `name:${nameKey(person.name)}`
-export const uniqueSearchPeople = (people: Person[]) => [...new Map(people.map(p => [searchPersonKey(p), p])).values()]
-export type SearchPersonMatch = { person: Person; start: number; end: number }
+export const uniqueSearchPeople = <P extends Person>(people: P[]) => [...new Map(people.map(p => [searchPersonKey(p), p])).values()]
+export type SearchPersonMatch<P extends Person = Person> = { person: P; start: number; end: number }
 export const removeSearchSpan = (query: string, span: { start: number; end: number }) => (query.slice(0, span.start) + ' ' + query.slice(span.end)).replace(/\s+/g, ' ').trim()
 export const completeSearchPerson = (query: string, match: SearchPersonMatch) => query.slice(0, match.start) + (match.person.name.trim() || match.person.email || '') + query.slice(match.end)
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-export function matchSearchPeople(query: string, people: Person[], chosen: Person[] = [], options: SearchOptions = {}) {
+export function matchSearchPeople<P extends Person>(query: string, people: P[], chosen: Person[] = [], options: SearchOptions = {}) {
   if (!query.trim()) return { text: query, matches: [], suggestions: [] }
   const candidates = uniqueSearchPeople(people)
   const chosenKeys = new Set(chosen.map(searchPersonKey))
-  const exact: SearchPersonMatch[] = []
+  const exact: SearchPersonMatch<P>[] = []
   const withPerson = /\bwith\s+/i.test(query)
   for (const person of candidates) {
     const selected = chosenKeys.has(searchPersonKey(person))
@@ -40,13 +40,13 @@ export function matchSearchPeople(query: string, people: Person[], chosen: Perso
   for (const match of matches) text = text.slice(0, match.start) + ' '.repeat(match.end - match.start) + text.slice(match.end)
   const date = parseSearchQuery(text, options).dateSpan
   const tokens = [...text.matchAll(/[\p{L}\p{N}][\p{L}\p{N}@._+'’-]*/gu)]
-  const suggestions: SearchPersonMatch[] = []
+  const suggestions: SearchPersonMatch<P>[] = []
   for (const person of candidates) {
     if (matches.some(m => searchPersonKey(m.person) === searchPersonKey(person))) continue
     const ambiguous = longest.find(m => searchPersonKey(m.person) === searchPersonKey(person))
     if (ambiguous) { suggestions.push(ambiguous); continue }
     const names = nameKey(person.name).split(/\s+/)
-    let best: SearchPersonMatch | undefined
+    let best: SearchPersonMatch<P> | undefined
     tokens.forEach((token, i) => {
       if (date && token.index! >= date.start && token.index! < date.end) return
       const word = token[0].toLocaleLowerCase()

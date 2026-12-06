@@ -1,11 +1,22 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { isAppRoute } from '../src/shared/routes'
 import { shiftDay, stepAgendaDay, weekDates, eventPhase } from '../src/renderer/src/agenda'
 
+it('keeps the logo in place without continuing the note footer divider across the sidebar', () => {
+  const workspace = readFileSync(new URL('../src/renderer/src/workspace.css', import.meta.url), 'utf8')
+  const corner = workspace.match(/\.workspace-corner\s*\{([^}]+)\}/)![1]
+  // A zero-width border also stays absent when forced colors replace transparent border colors.
+  expect(corner).toMatch(/border-top:\s*0\s*;/)
+  expect(corner).toMatch(/padding-top:\s*1px\s*;/)
+  const styles = readFileSync(new URL('../src/renderer/src/styles.css', import.meta.url), 'utf8')
+  expect(styles.match(/\.note-footer-bar\s*\{([^}]+)\}/)![1]).toMatch(/border-top:\s*1px solid var\(--note-footer-line\)\s*;/)
+})
+
 describe('workspace routes', () => {
   it('accepts only local destinations and meeting IDs', () => {
-    for (const route of ['', '/meetings', '/chat', '/trash', '/settings', '/settings/recording', '/settings/notifications', '/settings/import', '/settings/connections', '/settings/storage', '/settings/beta', '/settings/calendar', '/settings/recordings', '/settings/notes-model', '/settings/custom-words', '/note/a-123', '/chat/c-123', '/folder/b-456']) expect(isAppRoute(route)).toBe(true)
-    for (const route of [null, 1, '/note/', '/note/../secrets', '/note/a?x=1', '/folder/', '/folder/../x', '/folders', '/settings/unknown', '/settings/notifications/unknown', '/settings/notes/updates', 'https://example.com', '/other']) expect(isAppRoute(route)).toBe(false)
+    for (const route of ['', '/meetings', '/search', '/chat', '/trash', '/settings', '/settings/recording', '/settings/dictation', '/settings/notifications', '/settings/import', '/settings/connections', '/settings/storage', '/settings/beta', '/settings/calendar', '/settings/recordings', '/settings/notes-model', '/settings/custom-words', '/note/a-123', '/chat/c-123', '/folder/b-456']) expect(isAppRoute(route)).toBe(true)
+    for (const route of [null, 1, '/note/', '/note/../secrets', '/note/a?x=1', '/search?q=sample', '/folder/', '/folder/../x', '/folders', '/settings/unknown', '/settings/notifications/unknown', '/settings/notes/updates', 'https://example.com', '/other']) expect(isAppRoute(route)).toBe(false)
   })
 })
 describe('agenda dates', () => {

@@ -23,6 +23,8 @@ export function createSavedTranscriptions(d: {
   const pump=async()=>{
     if(draining||quitting)return
     draining=true
+    /** a meeting held back only by its live transcript: waiting for it is not progress to reschedule on */
+    let heldByLive=false
     try {
       // a waiting label on a meeting whose transcript got done some other way would stay up for good (#127)
       for(const id of d.store.clearFinishedTranscriptionStates())d.changed(id)
@@ -31,7 +33,7 @@ export function createSavedTranscriptions(d: {
         const id=meeting.id
         const current=d.store.meeting(id)
         if(!current||current.trashedAt!=null||['manual','stopped','error','preparing','done'].includes(current.transcriptionState??''))continue
-        if(d.live?.(id))continue
+        if(d.live?.(id)){heldByLive=true;continue}
         if(d.recording()){set(id,'waiting-recording');continue}
         if(!d.ready()){set(id,'waiting-model');continue}
         const job={id,abort:new AbortController(),stopped:false};running=job;set(id,'transcribing')
@@ -63,7 +65,7 @@ export function createSavedTranscriptions(d: {
           if(!job.abort.signal.aborted)console.error('Saved transcription failed',id,error)
         } finally { if(running===job)running=undefined }
       }
-    } finally {draining=false;if(!quitting&&!d.recording()&&d.ready()&&d.store.untranscribedMeetings().some(m=>m.transcriptionState==='queued'))queueMicrotask(()=>void pump())}
+    } finally {draining=false;if(!quitting&&!heldByLive&&!d.recording()&&d.ready()&&d.store.untranscribedMeetings().some(m=>m.transcriptionState==='queued'))queueMicrotask(()=>void pump())}
   }
   return {
     async start(id:string,again=false) {

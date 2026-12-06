@@ -498,7 +498,8 @@ button.settings-row:focus-visible { --arrow-offset:2px;background-color:var(--ro
 .settings-nav-list .workspace-nav { min-height:35px;height:auto;padding-block:7px;line-height:18px; }
 .settings-nav-result,.settings-nav-empty { width:100%;padding:6px var(--nav-inset);text-align:start;font-size:13px;line-height:18px;color:var(--muted);overflow-wrap:anywhere; }
 .settings-nav-result { padding-inline-start:calc(var(--nav-inset) + 26px);border-radius:6px; }
-.settings-nav-result:hover { background-color:var(--row-hover); }
+@media (hover:hover) { .settings-nav-result:hover { background-color:var(--row-hover); } }
+.settings-nav-result:active { background-color:var(--control-pressed); }
 .settings-nav-result:focus-visible { outline-offset:-2px; }
 .settings-heading:focus,.settings-section-heading:focus { outline:none; }
 .settings-heading+.settings-group,.settings-content>button.settings-group { margin-top:16px; }

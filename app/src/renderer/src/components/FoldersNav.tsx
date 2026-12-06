@@ -2,7 +2,7 @@ import { Tooltip } from '@base-ui/react/tooltip'
 import { ActionTooltipPopup } from './ActionTooltipPopup'
 import { Loading } from './Loading'
 import { LoadingContent } from './LoadingContent'
-import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type RefObject } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type RefObject } from 'react'
 import { ArrowDown, ArrowUp, Ellipsis, Palette, Pencil, FolderPlus, Trash2 } from './Icons'
 import { Reorder, useDragControls } from 'motion/react'
 import { useReducedMotion, usePopoverPresence } from '../motion'
@@ -130,24 +130,17 @@ function FolderItem({ folder, current, go, onRename, onDelete, onAppearance, con
   const dragged = useRef(false)
   const [moving, setMoving] = useState(false)
   const [drop, setDrop] = useState(false)
-  const [menu, setMenu] = useState<{ style: CSSProperties; animate: boolean }>()
-  const presence = usePopoverPresence(menu, menu?.animate ?? true)
-  const row = useRef<HTMLDivElement>(null)
+  const [menu, setMenu] = useState<'pointer' | 'keyboard'>()
+  const presence = usePopoverPresence(menu, menu !== 'keyboard')
   const more = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!menu) return
     list.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
-    const away = (e: MouseEvent) => { if (!row.current?.contains(e.target as Node)) setMenu(undefined) }
+    const away = (e: MouseEvent) => { if (!list.current?.contains(e.target as Node) && !more.current?.contains(e.target as Node)) setMenu(undefined) }
     document.addEventListener('mousedown', away)
     return () => document.removeEventListener('mousedown', away)
   }, [menu])
-  // fixed under the row, so the sidebar's scrolling never cuts it off
-  const openMenu = (animate: boolean) => {
-    const box = row.current!.getBoundingClientRect()
-    const rtl = getComputedStyle(row.current!).direction === 'rtl'
-    setMenu({ animate, style: { position: 'fixed', top: box.bottom + 4, width: Math.max(180, box.width), insetInlineStart: rtl ? window.innerWidth - box.right : box.left } })
-  }
   const key = (e: KeyboardEvent) => {
     const items = Array.from(list.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])
     const at = items.indexOf(document.activeElement as HTMLElement)
@@ -158,17 +151,17 @@ function FolderItem({ folder, current, go, onRename, onDelete, onAppearance, con
   }
   const run = (fn: () => void) => { setMenu(undefined); more.current?.focus(); fn() }
   const carries = (e: DragEvent) => e.dataTransfer.types.includes(MEETING_DRAG)
-  return <Reorder.Item as="div" ref={row} value={folder.id} layout="position" className="workspace-folder-item" data-testid="sidebar-folder" data-folder={folder.id} data-moving={moving}
+  return <Reorder.Item as="div" value={folder.id} layout="position" className="workspace-folder-item" data-testid="sidebar-folder" data-folder={folder.id} data-moving={moving}
     dragListener={false} dragControls={controls} dragConstraints={constraints} dragElastic={0} dragMomentum={false}
     transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 42 }}
     onDragStart={() => { dragged.current = true; setMoving(true); setMenu(undefined); onDragStart() }}
     onDragEnd={() => { setMoving(false); onDragEnd() }}>
-    <button className="workspace-nav" data-sidebar="menu-button" aria-label={folder.name} aria-description={t('{count} meetings', { count: folder.count })} data-testid="sidebar-folder-open" data-drop={drop} aria-current={current ? 'page' : undefined}
+    <button className="workspace-nav" data-sidebar="menu-button" aria-label={folder.name} title={folder.name} data-testid="sidebar-folder-open" data-drop={drop} aria-current={current ? 'page' : undefined}
       aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
       onPointerDown={e => { dragged.current = false; if (reorderable && e.button === 0) controls.start(e, { distanceThreshold: 4 }) }}
       onClick={e => { if (dragged.current && e.detail) { dragged.current = false; return } go(`/folder/${folder.id}`) }}
-      onContextMenu={e => { e.preventDefault(); openMenu(true) }}
-      onKeyDown={e => { if (e.key === 'ContextMenu' || e.shiftKey && e.key === 'F10') { e.preventDefault(); openMenu(false) } else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); (e.key === 'ArrowUp' ? moveUp : moveDown)?.() } }}
+      onContextMenu={e => { e.preventDefault(); setMenu('pointer') }}
+      onKeyDown={e => { if (e.key === 'ContextMenu' || e.shiftKey && e.key === 'F10') { e.preventDefault(); setMenu('keyboard') } else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); (e.key === 'ArrowUp' ? moveUp : moveDown)?.() } }}
       onDragEnter={(e) => { if (carries(e)) { e.preventDefault(); setDrop(true) } }}
       onDragOver={(e) => { if (carries(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'link' } }}
       onDragLeave={() => setDrop(false)}
@@ -181,16 +174,14 @@ function FolderItem({ folder, current, go, onRename, onDelete, onAppearance, con
         }
       }}>
       <FolderGlyph appearance={folder} />
-      <span className="workspace-folder-label"><span>{folder.name}</span>
-        <small data-testid="sidebar-folder-count" aria-hidden="true"><bdi dir="ltr">{folder.count > 99 ? '99+' : folder.count}</bdi></small>
-      </span>
+      <span>{folder.name}</span>
     </button>
     <button ref={more} data-testid="sidebar-folder-more" className="ghost-btn workspace-icon workspace-folder-more" aria-haspopup="menu" aria-expanded={!!menu}
-      aria-label={t('More for “{name}”', { name: folder.name })} title={t('More')} onClick={() => (menu ? setMenu(undefined) : openMenu(true))}>
-      <Ellipsis size={15} aria-hidden="true" />
+      aria-label={t('More for “{name}”', { name: folder.name })} title={t('More')} onClick={e => { if (menu) setMenu(undefined); else setMenu(e.detail ? 'pointer' : 'keyboard') }}>
+      <Ellipsis size={16} aria-hidden="true" />
     </button>
-    {presence.value && <div ref={list} data-testid="sidebar-folder-menu" role="menu" aria-label={folder.name} {...presence.props} data-anchor="start" onKeyDown={key} style={presence.value.style}
-      className="menu-entry z-[70] rounded-xl border border-line bg-float p-1.5 shadow-[var(--shadow)]">
+    {presence.value && <div ref={list} data-testid="sidebar-folder-menu" role="menu" aria-label={folder.name} {...presence.props} data-anchor="start" onKeyDown={key}
+      className="menu-entry workspace-folder-menu z-[70] rounded-xl border border-line bg-float p-1.5 shadow-[var(--shadow)]">
       <button role="menuitem" data-testid="sidebar-folder-appearance" onClick={() => run(onAppearance)} className="flex w-full items-center gap-2.5 text-start">
         <Palette size={15} aria-hidden="true" className="text-muted" />{t('Change icon')}
       </button>

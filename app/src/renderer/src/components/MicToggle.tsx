@@ -4,11 +4,11 @@ import { micIsOff, micPendingAction, type MicState } from '../../../shared/types
 import { Mic, MicOff, TriangleAlert } from './Icons'
 import { RecordingAction } from './RecordingAction'
 
-export function MicToggle({ id, state, paused, pill }: { id: string; state?: MicState; paused?: boolean; pill?: boolean }) {
+export function MicToggle({ id, state, paused, pill, tooltip }: { id: string; state?: MicState; paused?: boolean; pill?: boolean; tooltip?: string }) {
   const off = micIsOff(state)
   const pending = !!micPendingAction(state)
   const label = off ? t('Unmute my mic') : t('Mute my mic')
-  const tooltip = off ? t('Unmute my mic in Yogurt') : t('Mute my mic in Yogurt')
+  const title = tooltip ?? (off ? t('Unmute my mic in Yogurt') : t('Mute my mic in Yogurt'))
   const Icon = state === 'unconfirmed' ? TriangleAlert : off ? MicOff : Mic
   const props = {
     'data-testid': pill ? 'widget-mic' : 'note-mic',
@@ -24,8 +24,8 @@ export function MicToggle({ id, state, paused, pill }: { id: string; state?: Mic
     children: <Icon size={14} aria-hidden="true" />,
   }
   return pill
-    ? <button {...props} type="button" className="widget-mic no-drag" aria-label={label} title={tooltip} />
-    : <RecordingAction {...props} className="note-record-action note-mic-action" label={label} tooltip={tooltip} />
+    ? <button {...props} type="button" className="widget-mic no-drag" aria-label={label} title={title} />
+    : <RecordingAction {...props} className="note-record-action note-mic-action" label={label} tooltip={title} />
 }
 
 export function MicFeedback({ state, paused }: { state?: MicState; paused?: boolean }) {

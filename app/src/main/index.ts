@@ -1,3 +1,5 @@
+import { watchDisplayNotch } from './displayNotch'
+import type { DisplayNotch } from '../shared/widgetMorph'
 import { createPreCall, preCallIneligible } from './preCall'
 import { createPreCallLog } from './preCallLog'
 import { createPreCallPresence } from './preCallPresence'
@@ -31,7 +33,7 @@ import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isFake, modelsFolder, userDataDir } from './paths'
 import { logToFile } from './log'
-import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, visibilityOf, summaryLanguageSetting } from './settings'
+import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, visibilityOf, summaryLanguageSetting } from './settings'
 import { CALL_GONE_MS, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
 import { systemLocale } from './locale'
 import { onLanguage, setLanguage, t } from '../shared/i18n'
@@ -118,7 +120,7 @@ import { askSources } from './companion/handlers'
 import { hookCompanion } from './companion/ipc'
 import { companionWanted } from './companion/gate'
 import { copyFile, mkdir, rename } from 'node:fs/promises'
-import type { NoteSaveResult, StartResult } from '../shared/types'
+import type { RecordingIndicator, NoteSaveResult, StartResult } from '../shared/types'
 
 // the transcript's player streams each meeting's audio from here; seeking needs stream support (before ready)
 protocol.registerSchemesAsPrivileged([{ scheme: AUDIO_SCHEME, privileges: { standard: true, secure: true, stream: true } }])
@@ -179,7 +181,8 @@ function openExternally(url: string) {
 
 let updateWidgetVisibility = () => {}
 let detectionChanged = (_on: boolean) => {}
-let recordingPillChanged = (_on: boolean) => {}
+let recordingIndicatorChanged = (_value: RecordingIndicator) => {}
+let displayNotch: DisplayNotch | null = null
 let sendWidgetTranscript = (_channel: string, _value: unknown) => {}
 function createWindow() {
   // the size and place it was left at (windowState.ts); test runs (fake mode) always start at the default, so one
@@ -525,9 +528,10 @@ function startDetection(refreshCalendarLinks: () => void) {
   detectionChanged(detectsMeetings(preferences))
   if (!isFake() && process.platform === 'darwin' && meetingRemindersSetting(preferences) === 'before-calendar') void notificationPermission.status()
   const visibility = visibilityOf(preferences, platform)
-  let showRecordingPill = visibility.showRecordingPill
+  let recordingIndicator = visibility.recordingIndicator
   const widget = createWidget({
-    showRecordingPill: () => showRecordingPill,
+    recordingIndicator: () => recordingIndicator,
+    notch: () => displayNotch,
     os: platform, windowOs: process.platform,
     open: (id) => goTo(`/note/${id}`),
     stop: (id) => { stopMeeting(id, 'widget') },
@@ -624,7 +628,7 @@ function startDetection(refreshCalendarLinks: () => void) {
   // the menu bar: open, new note or stop, quit; Yogurt stays there with its window closed
   const tray = createTray({
     show: !BACKGROUND, visible: visibility.showInMenuBar, showNextMeeting: preferences.showNextMeeting,
-    showRecordingPill: () => showRecordingPill,
+    recordingIndicatorVisible: () => recordingIndicator !== 'off',
     open: () => { presented++; showMain() },
     newNote: () => { if (!activeMeeting()) begin({ title: '', event: null, app: null }) },
     stop: (id) => { stopMeeting(id, 'menu') },
@@ -648,8 +652,8 @@ function startDetection(refreshCalendarLinks: () => void) {
   })
   refreshCalendarConsumers = () => { signals.invalidateCalendar(); void tray.refreshCalendar() }
   menuBar = tray
-  recordingPillChanged = (on) => {
-    showRecordingPill = on
+  recordingIndicatorChanged = (value) => {
+    recordingIndicator = value
     widget.visibilityChanged()
     tray.refresh()
   }
@@ -711,13 +715,7 @@ app.whenReady().then(() => {
   if (askOnboarding) beginReminderOnboarding(join(userDataDir(), 'settings.json'))
   const settings = loadSettings(join(userDataDir(), 'settings.json'))
   // Repair conflicting saved choices before the first window or recording.
-  const visible = visibilityOf(settings, platform)
-  if ((visible.showInDock && settings.showInDock === false) || (visible.showRecordingPill && settings.showRecordingPill === false)) {
-    updateSettings(join(userDataDir(), 'settings.json'), {
-      ...(visible.showInDock && { showInDock: undefined }),
-      ...(visible.showRecordingPill && { showRecordingPill: undefined }),
-    })
-  }
+  const visible = migrateVisibility(join(userDataDir(), 'settings.json'), settings, platform)
   setDockVisible(visible.showInDock)
   // the theme picked in Settings; the system's when none
   nativeTheme.themeSource = settings.theme ?? 'system'
@@ -728,6 +726,12 @@ app.whenReady().then(() => {
   generic()
   onLanguage(generic)
   if (isFake()) setHelper(fakeHelper)
+  if (platform === 'darwin') watchDisplayNotch(notch => {
+    const availabilityChanged = !!displayNotch !== !!notch
+    displayNotch = notch
+    updateWidgetVisibility()
+    if (availabilityChanged) win?.webContents.send('settings:notch-available', !!notch)
+  })
   // a moved or reinstalled Yogurt loses its login item: put it back if the person wanted it
   if (!isFake()) syncLoginItem(settings.openAtLogin)
   // Windows and Linux: the calendar is a pasted private calendar address, kept sealed with the system keychain
@@ -747,7 +751,8 @@ app.whenReady().then(() => {
     betaChanged: (key) => { if (key === 'tellSpeakersApart') speakersApartChanged?.(); },
     detectionChanged: on => detectionChanged(on),
     usedGranola,
-    recordingPillChanged: on => recordingPillChanged(on),
+    recordingIndicatorChanged: value => recordingIndicatorChanged(value),
+    notchAvailable: () => !!displayNotch,
     file: join(userDataDir(), 'settings.json'), permissions, kinds: supportedKinds(caps), os: platform,
     ...(calendarLinks && caps.calendarLink ? { calendarLinked: () => calendarLinks.status() === 'granted' } : {}),
     // fake mode asks the first-run questions only when a test sets the permissions
@@ -1204,8 +1209,8 @@ app.whenReady().then(() => {
     await rejoined; await recordingSettled(id)
     return (['me', 'them'] as const).flatMap((track) => { const path = trackFile(meetingDir(id), track, audioKinds); return path ? [{ track, path }] : [] })
   }
-  hookBackup({ getRecordingPill: () => visibilityOf(loadSettings(settingsFile), platform).showRecordingPill,
-    setRecordingPill: preferences.setRecordingPill, db: store.db, meetingsDir: join(userDataDir(), 'meetings'), window: () => win, recording: () => !!activeMeeting() || !!resumingId,
+  hookBackup({ getRecordingIndicator: () => visibilityOf(loadSettings(settingsFile), platform).recordingIndicator,
+    setRecordingIndicator: preferences.setRecordingIndicator, db: store.db, meetingsDir: join(userDataDir(), 'meetings'), window: () => win, recording: () => !!activeMeeting() || !!resumingId,
     changed: () => { win?.webContents.send('meetings:changed'); win?.webContents.send('conversations:list', conversations.list()); void indexer.refresh(); folderSuggestions.refresh() },
     beforeExport: () => { notes.retryDrafts(); return notes.pendingDraftId() } })
   // a copy of each meeting in the person's own folder, kept up to date; the database itself stays here

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { useWidgetMorph } from '../src/renderer/src/windows/widgetMorph'
-import { widgetLayout } from '../src/shared/widgetMorph'
+import { notchLayout, widgetLayout } from '../src/shared/widgetMorph'
 
 vi.mock('react', async original => ({
   ...await original<typeof import('react')>(), useEffect: vi.fn(), useLayoutEffect: vi.fn(), useRef: vi.fn(), useState: vi.fn(),
@@ -11,7 +11,7 @@ afterEach(() => { vi.resetAllMocks(); vi.unstubAllGlobals() })
 function mount(open = false, warning = false, area = { x: 0, y: 0, width: 1200, height: 900 }) {
   const layout = widgetLayout({ x: 500, y: 100, width: 79, height: 42 }, area)
   vi.mocked(useRef).mockImplementation(value => ({ current: value }))
-  vi.mocked(useState).mockReturnValueOnce([open, vi.fn()]).mockReturnValueOnce([layout, vi.fn()])
+  vi.mocked(useState).mockReturnValueOnce([open, vi.fn()])
   const children = [24, 15].map(width => ({ matches: () => false, getBoundingClientRect: () => ({ width }) }))
   const readout = { children, querySelector: () => null }
   const style = { setProperty: vi.fn() }
@@ -32,7 +32,7 @@ function mount(open = false, warning = false, area = { x: 0, y: 0, width: 1200, 
   let id = 0
   vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => { frames.set(++id, fn); return id })
   vi.stubGlobal('cancelAnimationFrame', (key: number) => frames.delete(key))
-  const hover = useWidgetMorph({ current: card as unknown as HTMLDivElement }, warning, '04:32', false)
+  const hover = useWidgetMorph({ current: card as unknown as HTMLDivElement }, layout, warning, '04:32', false)
   const fit = vi.mocked(useLayoutEffect).mock.lastCall![0]
   const start = vi.mocked(useEffect).mock.lastCall![0]
   return { card, widget, readyAtRead, hover, fit, start, frames,
@@ -83,4 +83,25 @@ it('does not ease native drag coordinate compensation or resize the window while
   expect(m.readyAtRead.at(-1)).toBe('false')
   expect(m.card.dataset.ready).toBe('true')
   expect(m.widget.size).not.toHaveBeenCalled()
+})
+
+it.each([false, true])('fits the compact notch when the clock gains a digit, including while expanded (open %s)', open => {
+  const layout = notchLayout({ id: 1, bounds: { x: 0, y: 0, width: 1512, height: 982 } }, { displayId: 1, left: 663, right: 848, height: 32 })!
+  vi.mocked(useRef).mockImplementation(value => ({ current: value }))
+  vi.mocked(useState).mockReturnValueOnce([open, vi.fn()])
+  let width = 298, resized = () => {}
+  const ears = { getBoundingClientRect: () => ({ width }) }
+  const root = { style: { setProperty: vi.fn() }, querySelector: () => ears }
+  const card = { parentElement: root, getBoundingClientRect: () => ({ ...layout.pill, width }) }
+  const surface = vi.fn()
+  vi.stubGlobal('window', { yogurt: { widget: { surface } } })
+  vi.stubGlobal('getComputedStyle', () => ({ borderBottomLeftRadius: '12px' }))
+  vi.stubGlobal('ResizeObserver', class { constructor(callback: () => void) { resized = callback } observe() {} disconnect() {} })
+  useWidgetMorph({ current: card as unknown as HTMLDivElement }, layout, false, '1:37', false)
+  vi.mocked(useLayoutEffect).mock.lastCall![0]()
+  expect(root.style.setProperty).toHaveBeenCalledWith('--compact-width', '298px')
+  width = 318.75
+  resized()
+  expect(root.style.setProperty).toHaveBeenCalledWith('--compact-width', '318.75px')
+  expect(surface).toHaveBeenLastCalledWith({ ...layout.pill, width, radius: 12, notch: true })
 })

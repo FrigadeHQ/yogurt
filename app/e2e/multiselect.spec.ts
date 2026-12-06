@@ -1,3 +1,4 @@
+import { expectFolderCount } from './folderCount'
 import { _electron as electron, expect, test, type Page } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -95,7 +96,7 @@ test('folder checks show mixed membership, toggle the selection, and dragging re
     await page.keyboard.press('Escape')
     const folder = page.getByTestId('sidebar-folder').filter({ hasText: 'Hiring' })
     await page.getByTestId('past-note').first().dragTo(folder.getByTestId('sidebar-folder-open'))
-    await expect(folder.getByTestId('sidebar-folder-count')).toHaveText('2')
+    await expectFolderCount(page, 'Hiring', 2)
     await folder.getByTestId('sidebar-folder-open').click()
     await expect(page.getByTestId('folder-page')).toBeVisible()
     await expect(bar).toHaveCount(0)
