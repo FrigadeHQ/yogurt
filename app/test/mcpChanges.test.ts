@@ -109,6 +109,12 @@ describe('notes, with changes allowed', () => {
     expect(calls).toContainEqual(['rewriteSummary', older.id, 'shorter'])
     expect(await call(mcp, 'rewrite_summary', { id: older.id, instruction: 'x'.repeat(241) })).toMatchObject({ isError: true })
   })
+  it('does not rewrite the summary of a meeting whose transcript was deleted by a rule in Settings', async () => {
+    const { mcp, store, older, calls } = setup({ changes: true })
+    store.deleteTranscript(older.id)
+    expect(await call(mcp, 'rewrite_summary', { id: older.id, instruction: 'shorter' })).toMatchObject({ isError: true, text: expect.stringContaining('transcript was deleted') })
+    expect(calls.filter((c) => c[0] === 'rewriteSummary')).toEqual([])
+  })
 })
 
 describe('recording, with changes allowed', () => {
