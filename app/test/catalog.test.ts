@@ -24,10 +24,11 @@ describe('network access', () => {
   it('only documented services make requests', () => {
     const src = join(__dirname, '../src')
     // files allowed to make requests: model downloads from the catalog's pinned URLs, whisper-server on 127.0.0.1
-    // and the person's own calendar link (Windows and Linux), straight from this computer to their calendar provider
+    // and the person's own calendar link (Windows and Linux), straight from this computer to their calendar provider,
+    // and their own AI server when they pick it in Settings → AI models
     // Granola import reads notes only on request, through the public API or the signed-in MCP connection.
     // proxyFetch carries the downloader's requests through the system proxy when one is set; it adds no destination.
-    const allowed = new Set(['main/downloader.ts', 'main/proxyFetch.ts', 'main/asr/server.ts', 'main/asr/transcribe.ts', 'main/calendarLink/get.ts', 'main/granola.ts', 'main/granolaMcp.ts', 'main/granolaOAuth.ts'])
+    const allowed = new Set(['main/downloader.ts', 'main/proxyFetch.ts', 'main/asr/server.ts', 'main/asr/transcribe.ts', 'main/calendarLink/get.ts', 'main/granola.ts', 'main/granolaMcp.ts', 'main/granolaOAuth.ts', 'main/ai/server.ts'])
     const calls = files(src).filter((f) => /\.(ts|tsx)$/.test(f))
       .filter((f) => /(?<![.\w]|async )fetch\(|(\?\?|=) fetch\b|net\.request|from 'node:https?'|require\('https?'\)|new WebSocket|XMLHttpRequest|raw\.githubusercontent/.test(readFileSync(f, 'utf8')))
       .map((f) => f.slice(src.length + 1).replaceAll('\\', '/'))
