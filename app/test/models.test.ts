@@ -11,6 +11,8 @@ import { createNotesModel } from '../src/main/notes/model'
 import { FakeEngine } from '../src/main/notes/fake'
 
 const catalog = catalogJson as Catalog
+// by name: the catalog also lists whisper models that are only ever somebody's own pick
+const TURBO_ID = 'whisper-large-v3-turbo-q5_0', SMALL_ID = 'whisper-small-q5_1'
 const roots: string[] = []
 const temp = () => { const p = mkdtempSync(join(tmpdir(), 'yogurt-models-')); roots.push(p); return p }
 afterEach(() => { roots.splice(0).forEach(p => rmSync(p, { recursive: true, force: true })) })
@@ -103,7 +105,7 @@ it('keeps setup downloads protected through verification and selected models pro
   expect(storage.list().models.every(m => m.inUse && storage.remove(m.id) === 'in-use')).toBe(true)
 })
 it('protects speech between its background download and speed check finishing', async () => {
-  const dir = temp(), turbo = modelFiles(catalog).find(m => m.id === catalog.asr[0].id)!
+  const dir = temp(), turbo = modelFiles(catalog).find(m => m.id === TURBO_ID)!
   mkdirSync(join(dir, 'asr')); writeFileSync(join(dir, turbo.file), 'model'); writeFileSync(join(dir, turbo.file + '.ok'), 'FAKE')
   let release!: () => void
   const measure = vi.fn(() => new Promise<number>(r => { release = () => r(0.2) }))
@@ -129,8 +131,8 @@ it('protects the old notes file until its engine has released it during a model 
 
 const speechFiles = modelFiles(catalog)
 const speechPath = (id: string) => join('/models', speechFiles.find(m => m.id === id)!.file)
-const turbo = speechPath(catalog.asr[0].id)
-const small = speechPath(catalog.asr[1].id)
+const turbo = speechPath(TURBO_ID)
+const small = speechPath(SMALL_ID)
 const base = speechPath(catalog.parakeet!.languageId)
 const parakeet = speechPath(catalog.parakeet!.id)
 const purposeOf = (path: string, installed?: Installed, parakeetOff = false) => modelFiles(catalog, installed, parakeetOff)
@@ -162,7 +164,7 @@ it('describes Whisper alone accurately, including deferred transcription and dis
 })
 it('refreshes speech descriptions when the configured roles change, without changing removal protection', () => {
   const r = rig()
-  const main = r.install(speechFiles.find(m => m.id === catalog.asr[0].id))
+  const main = r.install(speechFiles.find(m => m.id === TURBO_ID))
   const detector = r.install(speechFiles.find(m => m.id === catalog.parakeet!.languageId))
   const pk = r.install(speechFiles[0])
   r.activity.installed = { asr: detector.path, lid: detector.path, parakeet: pk.path }
