@@ -85,9 +85,16 @@ test('an AI app reads meetings only once Settings allows it and it was added the
     expect(setup.mcpServers.yogurt.command).toBe(await page.getByTestId('ai-apps-command').inputValue())
     const key = setup.mcpServers.yogurt.env.YOGURT_MCP_TOKEN
     expect(key).toMatch(/^yog_[\w-]{40,}$/)
-    // the setup can be copied again later, with the same key
+    // an app with a field for the key (Raycast, Obsidian) takes the key alone
+    await expect(page.getByTestId('ai-apps')).toContainText('Raycast, Obsidian and other apps with a key field take just the key.')
+    await page.getByTestId('ai-apps-added-key').click()
+    await expect(page.getByTestId('ai-apps-added-key')).toHaveText('Copied')
+    await expect.poll(() => copied(page)).toBe(key)
+    // the setup can be copied again later, with the same key, and so can the key
     await page.getByTestId('ai-apps-app-setup').click()
     await expect.poll(() => copied(page).then((c) => JSON.parse(c!).mcpServers.yogurt.env.YOGURT_MCP_TOKEN)).toBe(key)
+    await page.getByTestId('ai-apps-app-key').click()
+    await expect.poll(() => copied(page)).toBe(key)
 
     added = aiApp(userData, { YOGURT_MCP_TOKEN: key })
     await added.ask('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'claude-code', version: '1' } })

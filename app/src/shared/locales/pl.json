@@ -1062,6 +1062,8 @@
   "Add each app here, then paste its setup into the app as a local MCP server.": "Dodaj tutaj każdą aplikację, a potem wklej jej konfigurację do aplikacji jako lokalny serwer MCP.",
   "No apps added yet.": "Nie dodano jeszcze żadnych aplikacji.",
   "Copy setup": "Kopiuj konfigurację",
+  "Copy key": "Kopiuj klucz",
+  "Raycast, Obsidian and other apps with a key field take just the key.": "Raycast, Obsidian i inne aplikacje z polem na klucz potrzebują tylko klucza.",
   "App name": "Nazwa aplikacji",
   "Add an app": "Dodaj aplikację",
   "Paste this setup into {name}. It holds the app’s key, so keep it private.": "Wklej tę konfigurację do aplikacji {name}. Zawiera klucz aplikacji, więc nikomu jej nie pokazuj."

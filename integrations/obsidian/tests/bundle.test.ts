@@ -113,7 +113,7 @@ const command = (id: string) => plugin.commands.find((c: { id: string }) => c.id
 
 test("it offers the two commands and starts with the agreed settings", () => {
   assert.deepEqual(plugin.commands.map((c: { id: string }) => c.id), ["import", "insert"]);
-  assert.deepEqual(plugin.settings, { folder: "Yogurt", includeTranscript: false, syncOnStartup: false, insert: "summary" });
+  assert.deepEqual(plugin.settings, { folder: "Yogurt", includeTranscript: false, syncOnStartup: false, insert: "summary", key: "" });
   assert.equal(files.size, 0, "nothing is imported on start unless asked");
 });
 
@@ -146,6 +146,34 @@ test("Insert a Yogurt meeting: the summary, or a link once imported if that's th
   plugin.settings.insert = "link";
   await pick();
   assert.deepEqual(inserted, ["Plant herbs by the path.\n", "[[Yogurt/Garden planning 2026-11-03]]"]);
+});
+
+test("Yogurt asking for a key: the plugin's Yogurt key setting is what lets it in", async () => {
+  const KEY = "yog_Qm3x8Zk2Vn7Lp0Ra5Td9Wy1Hc4Bf6Js_Ue-GiOo";
+  process.env.FAKE_SCENARIO = "needs-key";
+  process.env.FAKE_KEY = KEY;
+  files.clear();
+  try {
+    await plugin.import();
+    assert.match(notices.at(-1)!, /^Yogurt only shares meetings with apps you add in its Settings/);
+    assert.match(notices.at(-1)!, /Settings › Yogurt › Yogurt key/);
+    assert.equal(files.size, 0);
+    plugin.settings.key = "not a key";
+    await plugin.import();
+    assert.match(notices.at(-1)!, /^The Yogurt key in this plugin's settings isn't one Yogurt gave/);
+    // what Yogurt's "Copy setup" puts on the clipboard works too
+    plugin.settings.key = JSON.stringify({ mcpServers: { yogurt: { env: { YOGURT_MCP_TOKEN: KEY } } } });
+    await plugin.import();
+    assert.match(notices.at(-1)!, /^Yogurt meetings: 1 new/);
+    plugin.settings.key = KEY;
+    await plugin.import();
+    assert.equal(notices.at(-1), "Your Yogurt meetings are up to date.");
+  } finally {
+    delete process.env.FAKE_SCENARIO;
+    delete process.env.FAKE_KEY;
+    plugin.settings.key = "";
+    files.clear();
+  }
 });
 
 test("without Yogurt it says to install it", async () => {

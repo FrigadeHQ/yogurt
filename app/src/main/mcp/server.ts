@@ -317,7 +317,7 @@ export function createMcp(d: McpDeps): Mcp {
         // who may connect comes first: an app without a key learns where to add itself, nothing about what changes are allowed
         if (d.requiresKey?.() && !caller) {
           if (change) logged(name, a, 'refused: no key')
-          return said(msgId, "Yogurt only shares meetings with AI apps added in its Settings. The person can add this app in Yogurt: Settings, AI apps, Add an app, then paste the setup it gives into this app.", true)
+          return said(msgId, "Yogurt only shares meetings with AI apps added in its Settings. The person can add this app in Yogurt: Settings, AI apps, Add an app, then paste the setup it gives into this app, or just its key where the app has a field for one.", true)
         }
         if (change && !d.changesEnabled()) {
           logged(name, a, 'refused: changes off')

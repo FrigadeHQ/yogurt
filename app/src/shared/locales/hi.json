@@ -1001,6 +1001,8 @@
   "Add each app here, then paste its setup into the app as a local MCP server.": "हर ऐप को यहां जोड़ें, फिर उसका सेटअप ऐप में स्थानीय MCP सर्वर के रूप में पेस्ट करें।",
   "No apps added yet.": "अभी तक कोई ऐप नहीं जोड़ा गया।",
   "Copy setup": "सेटअप कॉपी करें",
+  "Copy key": "कुंजी कॉपी करें",
+  "Raycast, Obsidian and other apps with a key field take just the key.": "Raycast, Obsidian और कुंजी के लिए खाने वाले दूसरे ऐप को सिर्फ़ कुंजी चाहिए।",
   "App name": "ऐप का नाम",
   "Add an app": "ऐप जोड़ें",
   "Paste this setup into {name}. It holds the app’s key, so keep it private.": "इस सेटअप को {name} में पेस्ट करें। इसमें ऐप की कुंजी है, इसलिए इसे निजी रखें।"

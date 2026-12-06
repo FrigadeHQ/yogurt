@@ -19,7 +19,7 @@ One command that starts the MCP server of [Yogurt](https://yogurt.so), the free 
 - In Yogurt, **Settings → AI apps → Let AI apps read your meetings** turned on. It is off until you turn it on. Changing meetings is a second switch, also off.
 - Node.js 18 or newer.
 
-Yogurt gives each AI app its own key: **Settings → AI apps → Add an app**, then copy its setup. Put the key in the server's environment as `YOGURT_MCP_TOKEN`. An app without one can use Yogurt only where **Only apps added here** is off.
+Yogurt gives each AI app its own key: **Settings → AI apps → Add an app**, then copy its setup. Put the key in the server's environment as `YOGURT_MCP_TOKEN`. An app without one can use Yogurt only where **Only apps added here** is off. An app with a field for the key, such as the Raycast extension or the Obsidian plugin, takes just the key: choose **Copy key** instead.
 
 ```json
 {

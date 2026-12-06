@@ -1007,6 +1007,8 @@
   "Add each app here, then paste its setup into the app as a local MCP server.": "Idagdag dito ang bawat app, pagkatapos ay i-paste ang setup nito sa app bilang lokal na MCP server.",
   "No apps added yet.": "Wala pang naidagdag na app.",
   "Copy setup": "Kopyahin ang setup",
+  "Copy key": "Kopyahin ang key",
+  "Raycast, Obsidian and other apps with a key field take just the key.": "Ang Raycast, Obsidian at iba pang app na may field para sa key ay key lang ang kailangan.",
   "App name": "Pangalan ng app",
   "Add an app": "Magdagdag ng app",
   "Paste this setup into {name}. It holds the app’s key, so keep it private.": "I-paste ang setup na ito sa {name}. Nasa loob nito ang key ng app, kaya huwag itong ibahagi."

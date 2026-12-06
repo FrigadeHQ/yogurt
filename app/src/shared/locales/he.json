@@ -1028,6 +1028,8 @@
   "Add each app here, then paste its setup into the app as a local MCP server.": "יש להוסיף כאן כל אפליקציה, ואז להדביק את ההגדרה שלה באפליקציה כשרת MCP מקומי.",
   "No apps added yet.": "עדיין לא נוספו אפליקציות.",
   "Copy setup": "העתקת ההגדרה",
+  "Copy key": "העתקת המפתח",
+  "Raycast, Obsidian and other apps with a key field take just the key.": "Raycast, Obsidian ואפליקציות אחרות עם שדה למפתח צריכות רק את המפתח.",
   "App name": "שם האפליקציה",
   "Add an app": "הוספת אפליקציה",
   "Paste this setup into {name}. It holds the app’s key, so keep it private.": "יש להדביק את ההגדרה הזו ב-{name}. היא כוללת את המפתח של האפליקציה, לכן אין לשתף אותה."

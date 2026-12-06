@@ -666,7 +666,7 @@ function CopyButton({ text, testId, label }: { text: string | (() => Promise<str
 function AiApps() {
   const [status, setStatus] = useState<McpStatus>()
   const [name, setName] = useState('')
-  const [added, setAdded] = useState<{ name: string; setup: string }>()
+  const [added, setAdded] = useState<{ name: string; setup: string; key: string }>()
   useEffect(() => {
     void window.yogurt.mcp.status().then(setStatus)
     return window.yogurt.mcp.onClients((clients) => setStatus((s) => s && { ...s, clients }))
@@ -689,7 +689,7 @@ function AiApps() {
     if (label) void change.save(async () => {
       const r = await window.yogurt.mcp.add(label)
       setStatus(s => s && { ...s, apps: r.status.apps })
-      if (r.setup) { setAdded({ name: label, setup: r.setup }); setName('') }
+      if (r.setup && r.key) { setAdded({ name: label, setup: r.setup, key: r.key }); setName('') }
     }, 'ai-apps-app-retry')
   }
   const remove = (a: { id: string; name: string }) => change.save(async () => {
@@ -738,6 +738,7 @@ function AiApps() {
           <div className="settings-row">
             <div className="settings-row-copy">
               <p className="settings-description">{keys ? t('Add each app here, then paste its setup into the app as a local MCP server.') : t('Copy this command and add it as a local MCP server in your AI app.')}</p>
+              {keys && <p className="settings-description">{t('Raycast, Obsidian and other apps with a key field take just the key.')}</p>}
               <div className="mt-3 flex min-w-0 items-center gap-2 rounded-md border border-line bg-bg p-1.5">
                 <input data-testid="ai-apps-command" data-settings-item aria-label={t('MCP command')} dir="ltr" readOnly value={status.command} className="min-w-0 flex-1 bg-transparent px-2 font-mono text-[12px] text-muted" />
                 <CopyButton testId="ai-apps-copy" text={status.command} />
@@ -749,6 +750,7 @@ function AiApps() {
                     <li key={a.id} data-testid="ai-apps-app" className="flex min-w-0 items-center gap-2">
                       <span data-testid="ai-apps-app-name" dir="auto" className="min-w-0 flex-1 truncate text-[13px]">{a.name}</span>
                       <CopyButton testId="ai-apps-app-setup" label={t('Copy setup')} text={() => window.yogurt.mcp.setup(a.id)} />
+                      <CopyButton testId="ai-apps-app-key" label={t('Copy key')} text={() => window.yogurt.mcp.key(a.id)} />
                       <button data-testid="ai-apps-app-remove" aria-label={t('Remove {name}', { name: a.name })} disabled={change.busy('ai-apps-app-retry')} onClick={() => remove(a)} className="workspace-button shrink-0">
                         <X size={14} aria-hidden="true" className="text-muted" />
                       </button>
@@ -763,6 +765,7 @@ function AiApps() {
                 {added && <div data-testid="ai-apps-added" className="mt-3 flex min-w-0 items-center gap-2 rounded-md border border-line bg-bg p-1.5">
                   <p dir="auto" className="min-w-0 flex-1 px-2 text-[12px] leading-[18px] text-muted">{t('Paste this setup into {name}. It holds the app’s key, so keep it private.', { name: added.name })}</p>
                   <CopyButton testId="ai-apps-added-copy" label={t('Copy setup')} text={added.setup} />
+                  <CopyButton testId="ai-apps-added-key" label={t('Copy key')} text={added.key} />
                 </div>}
               </>}
               {status.clients.length > 0 && <p data-testid="ai-apps-clients" data-settings-item aria-live="polite" className="mt-3 text-[12px] leading-[18px] text-muted">

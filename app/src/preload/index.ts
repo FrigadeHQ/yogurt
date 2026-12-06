@@ -257,6 +257,7 @@ const api: YogurtApi = {
     requireKey: (on) => ipcRenderer.invoke('mcp:require-key', on),
     add: (name) => ipcRenderer.invoke('mcp:add', name),
     setup: (id) => ipcRenderer.invoke('mcp:setup', id),
+    key: (id) => ipcRenderer.invoke('mcp:key', id),
     remove: (id) => ipcRenderer.invoke('mcp:remove', id),
     onClients: (fn) => { const f = (_e: unknown, c: string[]) => fn(c); ipcRenderer.on('mcp:clients', f); return () => { ipcRenderer.off('mcp:clients', f) } },
   },

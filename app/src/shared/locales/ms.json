@@ -959,6 +959,8 @@
   "Add each app here, then paste its setup into the app as a local MCP server.": "Tambah setiap app di sini, kemudian tampal persediaannya ke dalam app sebagai pelayan MCP setempat.",
   "No apps added yet.": "Belum ada app yang ditambah.",
   "Copy setup": "Salin persediaan",
+  "Copy key": "Salin kunci",
+  "Raycast, Obsidian and other apps with a key field take just the key.": "Raycast, Obsidian dan app lain yang ada medan kunci hanya memerlukan kuncinya.",
   "App name": "Nama app",
   "Add an app": "Tambah app",
   "Paste this setup into {name}. It holds the app’s key, so keep it private.": "Tampal persediaan ini ke dalam {name}. Ia mengandungi kunci app, jadi rahsiakannya."

@@ -11,6 +11,9 @@ export const problems = {
   closed: "Yogurt isn't open. Open Yogurt, then try again.",
   access:
     "Yogurt isn't sharing your meetings with other apps yet. In Yogurt, open Settings › Connections, turn on “Let AI apps read your meetings”, then try again.",
+  key: "Yogurt only shares meetings with apps you add in its Settings. In Yogurt, open Settings › Connections, add Obsidian under “AI apps” and copy its key, then paste it in Obsidian under Settings › Yogurt › Yogurt key.",
+  badKey:
+    "The Yogurt key in this plugin's settings isn't one Yogurt gave. In Yogurt, open Settings › Connections and copy the key of the app you added for Obsidian, then paste it in Obsidian under Settings › Yogurt › Yogurt key.",
   slow: "Yogurt didn't answer in time. Make sure it's open, then try again.",
   broken: "Yogurt didn't answer. Make sure it's open and up to date, then try again.",
 };
@@ -19,11 +22,24 @@ export const problems = {
 type Read = "list_meetings" | "get_meeting" | "export_meeting";
 export type Yogurt = { call(name: Read, args?: Record<string, unknown>): Promise<string>; close(): void };
 
-/** The installed Yogurt, ready to answer. */
-export function openYogurt(): Promise<Yogurt> {
+/** The key out of what was pasted: the key alone, or the whole setup Yogurt copies for other apps. Not a key: as it is, for the helper to say so. */
+export function keyFrom(pasted: string | undefined): string | undefined {
+  const text = pasted?.trim();
+  if (!text) return undefined;
+  return text.match(/yog_[A-Za-z0-9_-]{16,}/)?.[0] ?? text;
+}
+
+/** What the helper starts with: this environment, plus the plugin's key when it has one (the helper sends it to Yogurt first). */
+export function helperEnv(key: string | undefined, env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  const token = keyFrom(key);
+  return token ? { ...env, YOGURT_MCP_TOKEN: token } : env;
+}
+
+/** The installed Yogurt, ready to answer. key: this plugin's key from Settings › Connections in Yogurt, when Yogurt asks for one. */
+export function openYogurt(key?: string): Promise<Yogurt> {
   const helper = findHelper();
   if (!helper) return Promise.reject(new YogurtError(problems.missing));
-  return connect(helper);
+  return connect(helper, [], helperEnv(key));
 }
 
 export async function connect(command: string, args: string[] = [], env: NodeJS.ProcessEnv = process.env): Promise<Yogurt> {
@@ -41,7 +57,13 @@ export async function connect(command: string, args: string[] = [], env: NodeJS.
   child.on("error", (e: NodeJS.ErrnoException) =>
     end(new YogurtError(e.code === "ENOENT" || e.code === "EACCES" ? problems.missing : problems.broken)),
   );
-  child.on("close", () => end(new YogurtError(/isn't running|is closed/i.test(stderr) ? problems.closed : problems.broken)));
+  child.on("close", () =>
+    end(
+      new YogurtError(
+        /isn't a Yogurt key/i.test(stderr) ? problems.badKey : /isn't running|is closed/i.test(stderr) ? problems.closed : problems.broken,
+      ),
+    ),
+  );
   child.stdin.on("error", () => undefined);
   child.stderr.setEncoding("utf8").on("data", (d: string) => (stderr = (stderr + d).slice(-4096)));
   let buffer = "";
@@ -100,6 +122,7 @@ export async function connect(command: string, args: string[] = [], env: NodeJS.
       const text = (result?.content ?? []).map((part: { text?: string }) => part.text ?? "").join("\n");
       if (!result?.isError) return text;
       if (/connecting AI apps turned off/i.test(text)) throw new YogurtError(problems.access);
+      if (/only shares meetings with AI apps added/i.test(text)) throw new YogurtError(problems.key);
       if (/isn't running|is closed/i.test(text)) throw new YogurtError(problems.closed);
       throw new YogurtError(`Yogurt couldn't do that: ${text}`);
     },

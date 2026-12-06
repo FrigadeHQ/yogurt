@@ -1035,6 +1035,8 @@
   "Add each app here, then paste its setup into the app as a local MCP server.": "Adaugă aici fiecare aplicație, apoi lipește configurarea ei în aplicație ca server MCP local.",
   "No apps added yet.": "Nu ai adăugat încă nicio aplicație.",
   "Copy setup": "Copiază configurarea",
+  "Copy key": "Copiază cheia",
+  "Raycast, Obsidian and other apps with a key field take just the key.": "Raycast, Obsidian și alte aplicații cu un câmp pentru cheie au nevoie doar de cheie.",
   "App name": "Numele aplicației",
   "Add an app": "Adaugă o aplicație",
   "Paste this setup into {name}. It holds the app’s key, so keep it private.": "Lipește această configurare în {name}. Conține cheia aplicației, așa că păstreaz-o privată."

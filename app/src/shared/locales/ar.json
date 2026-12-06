@@ -1071,6 +1071,8 @@
   "Add each app here, then paste its setup into the app as a local MCP server.": "أضف كل تطبيق هنا، ثم الصق إعداده في التطبيق كخادم MCP محلي.",
   "No apps added yet.": "لم تتم إضافة أي تطبيقات بعد.",
   "Copy setup": "نسخ الإعداد",
+  "Copy key": "نسخ المفتاح",
+  "Raycast, Obsidian and other apps with a key field take just the key.": "تأخذ Raycast وObsidian والتطبيقات الأخرى التي فيها حقل للمفتاح المفتاح وحده.",
   "App name": "اسم التطبيق",
   "Add an app": "إضافة تطبيق",
   "Paste this setup into {name}. It holds the app’s key, so keep it private.": "الصق هذا الإعداد في {name}. يحتوي على مفتاح التطبيق، فاحتفظ به سرًا."

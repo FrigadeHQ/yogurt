@@ -189,9 +189,10 @@ export type YogurtApi = {
     setChanges(on: boolean): Promise<McpStatus>
     /** on: only apps added here may read */
     requireKey(on: boolean): Promise<McpStatus>
-    /** setup: what to paste into the new app, shown once here and copyable again later */
-    add(name: string): Promise<{ status: McpStatus; setup?: string }>
+    /** setup: what to paste into the new app, shown once here and copyable again later; key: the same app's key alone, for apps with a field for it */
+    add(name: string): Promise<{ status: McpStatus; setup?: string; key?: string }>
     setup(id: string): Promise<string | null>
+    key(id: string): Promise<string | null>
     remove(id: string): Promise<McpStatus>
     onClients(fn: (clients: string[]) => void): () => void
   }

@@ -959,6 +959,8 @@
   "Add each app here, then paste its setup into the app as a local MCP server.": "在此新增每個 App，然後將其設定作為本機 MCP 伺服器貼到 App 中。",
   "No apps added yet.": "尚未新增任何 App。",
   "Copy setup": "複製設定",
+  "Copy key": "複製金鑰",
+  "Raycast, Obsidian and other apps with a key field take just the key.": "Raycast、Obsidian 等有金鑰欄位的 App 只需要金鑰。",
   "App name": "App 名稱",
   "Add an app": "新增 App",
   "Paste this setup into {name}. It holds the app’s key, so keep it private.": "將此設定貼到 {name} 中。其中包含該 App 的金鑰，請勿分享。"

@@ -22,10 +22,13 @@ Any other property you add (tags, status, links) stays exactly as you left it. Y
 
 1. Install Yogurt from [yogurt.so](https://yogurt.so) and open it.
 2. In Yogurt, open Settings › Connections and turn on "Let AI apps read your meetings".
-3. In Obsidian, install this plugin and turn it on. Yogurt needs to be open when you import or insert.
+3. Yogurt shares meetings only with apps you add (the "Only apps added here" switch, on to start). Under "AI apps", add Obsidian and choose Copy key.
+4. In Obsidian, install this plugin and turn it on. Yogurt needs to be open when you import or insert.
+5. In the plugin's settings, paste the key as the Yogurt key. Skip this if you turned "Only apps added here" off. The key is kept in the plugin's settings file in your vault (`.obsidian/plugins/yogurt/data.json`), which is where Obsidian keeps every plugin's settings.
 
 ## Settings
 
+- **Yogurt key:** the key Yogurt gave Obsidian (Settings › Connections › AI apps › Copy key). Empty is fine when "Only apps added here" is off in Yogurt.
 - **Folder:** where new meeting notes go.
 - **Include the transcript:** add what was said under its own heading at the end of each note. Off to start.
 - **Import when Obsidian opens:** bring in new and changed meetings each time you open Obsidian. Off to start.

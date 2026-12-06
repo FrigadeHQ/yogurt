@@ -1019,6 +1019,8 @@
   "Add each app here, then paste its setup into the app as a local MCP server.": "Προσθέστε κάθε εφαρμογή εδώ και μετά επικολλήστε τη ρύθμισή της στην εφαρμογή ως τοπικό διακομιστή MCP.",
   "No apps added yet.": "Δεν έχουν προστεθεί εφαρμογές ακόμα.",
   "Copy setup": "Αντιγραφή ρύθμισης",
+  "Copy key": "Αντιγραφή κλειδιού",
+  "Raycast, Obsidian and other apps with a key field take just the key.": "Το Raycast, το Obsidian και άλλες εφαρμογές με πεδίο κλειδιού χρειάζονται μόνο το κλειδί.",
   "App name": "Όνομα εφαρμογής",
   "Add an app": "Προσθήκη εφαρμογής",
   "Paste this setup into {name}. It holds the app’s key, so keep it private.": "Επικολλήστε αυτή τη ρύθμιση στο {name}. Περιέχει το κλειδί της εφαρμογής, οπότε κρατήστε τη ιδιωτική."

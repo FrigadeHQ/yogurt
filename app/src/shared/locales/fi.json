@@ -1022,6 +1022,8 @@
   "Add each app here, then paste its setup into the app as a local MCP server.": "Lisää jokainen appi tähän ja liitä sen asetukset sitten appiin paikallisena MCP-palvelimena.",
   "No apps added yet.": "Appeja ei ole vielä lisätty.",
   "Copy setup": "Kopioi asetukset",
+  "Copy key": "Kopioi avain",
+  "Raycast, Obsidian and other apps with a key field take just the key.": "Raycast, Obsidian ja muut apit, joissa on avainkenttä, tarvitsevat vain avaimen.",
   "App name": "Apin nimi",
   "Add an app": "Lisää appi",
   "Paste this setup into {name}. It holds the app’s key, so keep it private.": "Liitä nämä asetukset appiin {name}. Ne sisältävät apin avaimen, joten pidä ne omana tietonasi."

@@ -992,6 +992,8 @@
   "Add each app here, then paste its setup into the app as a local MCP server.": "Her uygulamayı buraya ekleyin, ardından kurulumunu uygulamaya yerel bir MCP sunucusu olarak yapıştırın.",
   "No apps added yet.": "Henüz uygulama eklenmedi.",
   "Copy setup": "Kurulumu kopyala",
+  "Copy key": "Anahtarı kopyala",
+  "Raycast, Obsidian and other apps with a key field take just the key.": "Raycast, Obsidian ve anahtar alanı olan diğer uygulamalar için yalnızca anahtar yeterlidir.",
   "App name": "Uygulama adı",
   "Add an app": "Uygulama ekle",
   "Paste this setup into {name}. It holds the app’s key, so keep it private.": "Bu kurulumu {name} uygulamasına yapıştırın. Uygulamanın anahtarını içerir, bu yüzden kimseyle paylaşmayın."

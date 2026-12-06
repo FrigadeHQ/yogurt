@@ -1016,6 +1016,8 @@
   "Add each app here, then paste its setup into the app as a local MCP server.": "Tilføj hver app her, og indsæt derefter dens opsætning i appen som en lokal MCP-server.",
   "No apps added yet.": "Ingen apps tilføjet endnu.",
   "Copy setup": "Kopiér opsætning",
+  "Copy key": "Kopiér nøgle",
+  "Raycast, Obsidian and other apps with a key field take just the key.": "Raycast, Obsidian og andre apps med et felt til nøglen bruger kun nøglen.",
   "App name": "Appnavn",
   "Add an app": "Tilføj en app",
   "Paste this setup into {name}. It holds the app’s key, so keep it private.": "Indsæt denne opsætning i {name}. Den indeholder appens nøgle, så hold den privat."
