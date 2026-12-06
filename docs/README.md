@@ -62,6 +62,10 @@ Finish any recording, then open **Settings → Backup** to export your meetings 
 
 Import a backup from the same section. It adds meetings that are missing and leaves existing meetings unchanged. Backups work across Mac, Windows and Linux.
 
+## Transcription model
+
+**Settings → Recording & notes → Transcription** picks what transcribes your meetings, always on your computer. **Auto** is what setup picked for it, and the list names it with its size: NVIDIA Parakeet for the languages it covers and Whisper for the rest, or Whisper alone on a computer where Parakeet isn't used. Every Whisper model in the list is optional: it downloads when picked. Picking a Whisper model makes that one read every language, and Parakeet is not used while it is picked. The model downloads while the current one keeps working, and takes over once nothing is being recorded or transcribed. Auto's own models stay on disk, so choosing Auto again brings them back at once (on a computer that started with a pick, from the next start); the model that was picked is then removed.
+
 ## Connect an AI app
 
 In **Settings → AI apps**, turn on access, copy the helper command, and add it as a local MCP server in your AI app. MCP lets that app read your meetings, notes and transcripts. It can make changes (filing, renaming, notes, recording and a few settings) only if you also turn on **Let AI apps make changes**, which is off by default; it can never delete meetings for good or change privacy settings. Yogurt does not edit the other app's configuration.

@@ -597,6 +597,13 @@
   "AI upgrade paused": "KI-Upgrade pausiert",
   "Better notes model": "Besseres Notizmodell",
   "Download ({size} GB)": "Herunterladen ({size} GB)",
+  "Downloading {name} · {percent}": "{name} wird heruntergeladen · {percent}",
+  "{name} takes over once nothing is being transcribed.": "{name} übernimmt, sobald nichts mehr transkribiert wird.",
+  "Couldn't download it. {error}": "Es ließ sich nicht herunterladen. {error}",
+  "Transcribing with {name}.": "Wird mit {name} transkribiert.",
+  "Transcription": "Transkription",
+  "Always on this computer.": "Immer auf diesem Computer.",
+  "Auto ({name})": "Automatisch ({name})",
   "Getting the smaller model · {progress}": "Kleineres Modell wird heruntergeladen · {progress}",
   "The larger model keeps running summaries and Ask until then, and is removed after.": "Das größere Modell liefert bis dahin Zusammenfassungen und Antworten unter Fragen und wird danach entfernt.",
   "Removing…": "Wird entfernt …",
@@ -1009,5 +1016,6 @@
   "Previous page": "Vorherige Seite",
   "Next page": "Nächste Seite",
   "Clear {filter}": "{filter} löschen",
-  "{label}: {value}": "{label}: {value}"
+  "{label}: {value}": "{label}: {value}",
+  "Auto takes over the next time Yogurt starts.": "Automatisch gilt ab dem nächsten Start von Yogurt."
 }

@@ -650,6 +650,13 @@
   "AI upgrade paused": "ترقية الذكاء الاصطناعي متوقفة مؤقتًا",
   "Better notes model": "نموذج أفضل للملاحظات",
   "Download ({size} GB)": "تنزيل ({size} غيغابايت)",
+  "Downloading {name} · {percent}": "جارٍ تنزيل {name} · {percent}",
+  "{name} takes over once nothing is being transcribed.": "سيتولى {name} المهمة عندما لا يكون هناك تفريغ نصي جارٍ.",
+  "Couldn't download it. {error}": "تعذّر التنزيل. {error}",
+  "Transcribing with {name}.": "جارٍ التفريغ النصي باستخدام {name}.",
+  "Transcription": "التفريغ النصي",
+  "Always on this computer.": "دائمًا على هذا الكمبيوتر.",
+  "Auto ({name})": "تلقائي ({name})",
   "Getting the smaller model · {progress}": "جارٍ تنزيل النموذج الأصغر · {progress}",
   "The larger model keeps running summaries and Ask until then, and is removed after.": "يبقى النموذج الأكبر يشغّل الملخصات و«اسأل» حتى ذلك الحين، ثم يُحذف.",
   "Removing…": "جارٍ الإزالة…",
@@ -1064,5 +1071,6 @@
   "Previous page": "الصفحة السابقة",
   "Next page": "الصفحة التالية",
   "Clear {filter}": "مسح {filter}",
-  "{label}: {value}": "{label}: {value}"
+  "{label}: {value}": "{label}: {value}",
+  "Auto takes over the next time Yogurt starts.": "سيعمل الخيار «تلقائي» عند بدء تشغيل Yogurt في المرة القادمة."
 }
