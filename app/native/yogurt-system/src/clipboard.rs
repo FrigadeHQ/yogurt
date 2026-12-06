@@ -116,16 +116,18 @@ pub fn transfer(automatic: bool) -> Option<Transfer> {
     let utf16: Vec<u8> = text.encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect();
     unsafe {
         let previous = GetClipboardSequenceNumber();
-        let initial = dictation_target();
+        // Copy in Recent is an explicit clipboard write, independent of the foreground control.
+        let target = || if automatic { dictation_target() } else { DictationTarget::CopyOnly };
+        let initial = target();
         if initial == DictationTarget::Protected { return Some(Transfer::Protected); }
         let will_paste = automatic && initial == DictationTarget::Editable;
         let owner = Owner(CreateWindowExW(Default::default(), w!("STATIC"), None, WINDOW_STYLE(0),
             0, 0, 0, 0, HWND_MESSAGE, None, None, None).ok()?);
-        let saved = {
+        let saved = if automatic {
             let _lock = Lock::acquire(owner.0)?;
             if !owns(previous) { return None; }
             snapshot()
-        };
+        } else { None };
         let mut items = dictation_text(&utf16)?;
         // Wait for the live session without holding the system clipboard open.
         writeln!(io::stdout(), "{}", if will_paste { "paste" } else { "copy" }).ok()?;
@@ -135,9 +137,9 @@ pub fn transfer(automatic: bool) -> Option<Transfer> {
         if line.trim_end() != "commit" { return None; }
 
         let lock = Lock::acquire(owner.0)?;
-        let destination = dictation_target();
+        let destination = target();
         if destination == DictationTarget::Protected { return Some(Transfer::Protected); }
-        if !owns(previous) { return None; }
+        if automatic && !owns(previous) { return None; }
         EmptyClipboard().ok()?;
         let written = items.iter_mut().all(|item| item.publish());
         let sequence = GetClipboardSequenceNumber();
@@ -151,7 +153,7 @@ pub fn transfer(automatic: bool) -> Option<Transfer> {
                 _ => (),
             }
         }
-        owns(sequence).then_some(Transfer::Copied)
+        (!automatic || owns(sequence)).then_some(Transfer::Copied)
     }
 }
 

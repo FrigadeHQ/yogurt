@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { DictationView } from '../../../shared/dictation'
 import { t } from '../../../shared/i18n'
 import { LevelBars } from '../components/LevelBars'
-import { Logo } from '../components/Logo'
+import { StillMeter } from '../components/RecordingPill'
 
 const RATE = 16000
 
@@ -17,7 +17,7 @@ async function openMic(signal: AbortSignal): Promise<void> {
   const ctx = new AudioContext({ sampleRate: RATE })
   signal.addEventListener('abort', () => { void ctx.close() }, { once: true })
   const source = ctx.createMediaStreamSource(stream)
-  // 1024 samples: 64 ms a piece, so the words keep up and the bars move smoothly
+  // 1024 samples: 64 ms a piece, for a responsive level meter
   const node = ctx.createScriptProcessor(1024, 1, 1)
   node.onaudioprocess = (e) => {
     const samples = new Float32Array(e.inputBuffer.getChannelData(0))
@@ -27,9 +27,9 @@ async function openMic(signal: AbortSignal): Promise<void> {
   signal.addEventListener('abort', () => { node.disconnect(); source.disconnect() }, { once: true })
 }
 
-/** The dictation pill: Yogurt's mark, the voice's level, and the words as they come (main/dictation) */
+/** The dictation pill: the recording meter and microphone for the current dictation */
 export function Dictation() {
-  const [view, setView] = useState<DictationView>({ state: 'listening', text: '' })
+  const [view, setView] = useState<DictationView>({ state: 'listening' })
   useEffect(() => window.yogurt.dictation.onView(setView), [])
   useEffect(() => {
     let mic: AbortController | undefined
@@ -60,19 +60,18 @@ export function DictationPill({ view }: { view: DictationView }) {
       case 'read': note = t("Couldn't hear that. Try again."); break
     }
   }
-  const words = view.text || (view.state === 'finishing' ? t('Finishing…') : t('Listening…'))
-  return (
-    <div className="dictation-stage">
-      <div className="dictation-pill" data-testid="dictation-pill" data-state={view.state} aria-live="polite">
-        <Logo size={18} className="dictation-mark" />
-        {view.state === 'listening' && <LevelBars testId="dictation-wave" source="dictation" height={16} className="text-[var(--pill-accent)]" />}
-        {view.state === 'finishing' && view.text && <span className="dictation-note">{t('Finishing…')}</span>}
+  return <div className="dictation-stage">
+    <div className="widget-pill min-w-[79px] max-w-full" data-testid="dictation-pill" data-state={view.state} role="status"
+      aria-label={note ? undefined : view.state === 'listening' ? t('Listening…') : t('Finishing…')}>
+      <div className="widget-details"><div className="widget-readout justify-center">
         {note
           ? <p className="dictation-note" data-testid="dictation-note">{note}</p>
-          : <p className="dictation-words" data-testid="dictation-words" data-empty={!view.text}><span>{words}</span></p>}
+          : view.state === 'listening'
+            ? <LevelBars testId="dictation-wave" source="dictation" height={16} className="text-[var(--pill-accent)]" />
+            : <StillMeter />}
         {view.state === 'error' && view.problem === 'microphone-blocked' && <button className="dictation-pill-action" onClick={() => { void window.yogurt.permissions.open('mic') }}>{t('Open Settings')}</button>}
         {view.state === 'error' && view.problem === 'model' && <button className="dictation-pill-action" onClick={() => window.yogurt.nav.go('')}>{t('Open Yogurt')}</button>}
-      </div>
+      </div></div>
     </div>
-  )
+  </div>
 }

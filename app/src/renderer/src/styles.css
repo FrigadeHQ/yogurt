@@ -161,27 +161,14 @@ body:where(:has(> #root:empty)) { background: transparent; }
 
 /* The recorder floats inside a transparent native window. */
 html.widget, html.widget body, html.widget #root { background: transparent; }
-/* Dictation's pill (windows/Dictation.tsx): the recording pill's colours, at the bottom of the screen, growing with the words */
-html.dictation, html.dictation body, html.dictation #root { background: transparent; height: 100%; }
-html.dictation { --pill:#232326;--pill-ink:#F7F7FA;--widget-line:#48484D; }
+html.dictation, html.dictation body, html.dictation #root { background:transparent; }
 .dictation-stage { height:100%;display:flex;align-items:flex-end;justify-content:center;padding:0 16px 14px; }
-/* The shadow must fade inside the stage, including the 6px entrance travel. */
-.dictation-pill { display:flex;align-items:center;gap:12px;min-height:44px;max-width:100%;padding:10px 16px 10px 13px;border-radius:22px;background:var(--pill);border:1px solid var(--widget-line);color:var(--pill-ink);box-shadow:0 4px 10px -3px rgba(0,0,0,.45),0 2px 4px rgba(0,0,0,.18);animation:dictation-in .22s cubic-bezier(.2,.8,.2,1);direction:ltr; }
-.dictation-pill:has(.dictation-words:not([data-empty=true])) { border-radius:18px; }
-@keyframes dictation-in { from { opacity:0;transform:translateY(6px) scale(.97); } }
-.dictation-mark { flex:none;color:var(--pill-accent); }
-/* the newest words stay in view: two lines at most, older ones scroll off the top */
-.dictation-words { margin:0;min-width:0;max-width:400px;max-height:40px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;font-size:14px;line-height:20px; }
-.dictation-words[data-empty=true] { color:#A1A1AA; }
-.dictation-pill[data-state=finishing] .dictation-words { color:#D4D4D8; }
 .settings-row.dictation-permission { flex-flow:column nowrap;align-items:stretch;gap:10px; }
 .dictation-permission .settings-row-copy { flex:none; }
 .dictation-permission-actions { display:flex;align-items:center;gap:14px; }
 .dictation-pill-action { flex:none;color:var(--pill-ink);font:inherit;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer; }
 .dictation-note { margin:0;max-width:400px;font-size:13px;line-height:18px;color:#D4D4D8; }
-.dictation-pill[data-state=error] .dictation-mark { color:#FF797C; }
-@media (prefers-reduced-motion: reduce) { .dictation-pill { animation:none } }
-html.widget, .widget-pill[data-illustration] { --pill:#232326;--pill-ink:#F7F7FA;--widget-line:#48484D; }
+html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--pill-ink:#F7F7FA;--widget-line:#48484D; }
 .widget-pill {
   background: var(--pill);
   border:1px solid var(--widget-line);
@@ -203,10 +190,10 @@ html.widget, .widget-pill[data-illustration] { --pill:#232326;--pill-ink:#F7F7FA
 .widget-brand svg { transform-origin:left center;transform:scale(calc(20 / 24)); }
 .widget-pill[data-open=true] .widget-brand svg { transform:scale(.75); }
 .widget-readout>:not(:first-child):not(.widget-time):not(.widget-mic-status) { margin-left:12px; }
-/* The resting recorder in the first-run call uses the same compact row. */
-.widget-pill[data-illustration] { width:max-content;border-radius:10px;color:var(--pill-ink);direction:ltr; }
-.widget-pill[data-illustration] .widget-details { position:static;height:40px;padding:0 13.5px 0 12px; }
-.widget-pill[data-illustration] .widget-details>* { position:static;height:100%; }
+/* The first-run recorder and dictation both use the fixed-size recording row. */
+.widget-pill:not(.widget-morph) { width:max-content;border-radius:10px;color:var(--pill-ink);direction:ltr; }
+.widget-pill:not(.widget-morph) .widget-details { position:static;height:40px;padding:0 13.5px 0 12px; }
+.widget-pill:not(.widget-morph) .widget-details>* { position:static;height:100%; }
 /* Match the half-pixel flex space in the native 79px pill. */
 .widget-pill[data-illustration] .widget-brand { margin-right:.5px; }
 .widget-pill[data-illustration] [data-testid=widget-wave] { margin-left:12px; }

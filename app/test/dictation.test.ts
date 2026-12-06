@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { spellWords } from '../src/main/dictation/words'
 import { createHistory } from '../src/main/dictation/history'
 import * as purr from '../src/main/dictation/purr'
-import { createDictation, HOLD_MS, PARTIAL_EVERY_MS, type DictationView } from '../src/main/dictation/session'
+import { createDictation, HOLD_MS, type DictationView } from '../src/main/dictation/session'
 import type { DictationDelivery } from '../src/main/dictation/clipboard'
 import { heldKeys } from '../src/shared/dictation'
 import { logLine } from '../src/main/log'
@@ -60,7 +60,7 @@ describe('dictation history', () => {
 describe('a dictation', () => {
   const second = (s = 1) => new Float32Array(16000 * s).fill(0.1)
   let views: DictationView[]
-  const make = (o: { hasSpeech?: (samples: Float32Array, signal: AbortSignal) => Promise<boolean>; read?: (s: Float32Array, partial: boolean) => Promise<string>; paste?: () => Promise<DictationDelivery> } = {}) => {
+  const make = (o: { hasSpeech?: (samples: Float32Array, signal: AbortSignal) => Promise<boolean>; read?: (samples: Float32Array, signal: AbortSignal) => Promise<string>; paste?: () => Promise<DictationDelivery> } = {}) => {
     views = []
     const d = {
       hasSpeech: vi.fn(o.hasSpeech ?? (async () => true)),
@@ -80,13 +80,15 @@ describe('a dictation', () => {
   beforeEach(() => { vi.useFakeTimers() })
   afterEach(() => { vi.useRealTimers() })
 
-  it('shows what is heard while the person talks, then types the whole of it with their spelling', async () => {
+  it('shows the meter while listening, then types the complete dictation with the chosen spelling', async () => {
     const { d, s } = make()
     s.press(); s.release()
     expect(d.show).toHaveBeenCalled(); expect(d.listen).toHaveBeenCalled()
     s.audio(second(2))
-    await vi.advanceTimersByTimeAsync(PARTIAL_EVERY_MS)
-    expect(views.at(-1)).toMatchObject({ state: 'listening', text: 'heard 2 s of Frigade' })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(views).toEqual([{ state: 'listening' }])
+    expect(d.read).not.toHaveBeenCalled()
+    expect(d.level).toHaveBeenCalledOnce()
     s.audio(second(1))
     s.press()
     await vi.runAllTimersAsync()
@@ -129,46 +131,42 @@ describe('a dictation', () => {
     expect(s.active()).toBe(false)
   })
 
-  it('holds the preview through a long silence and an empty partial, then finalizes every sample', async () => {
-    const { d, s } = make({ read: async (_samples, partial) => partial ? 'A steady preview.' : 'The final words.' })
+  it('keeps every sample through a long silence and recognizes it only on release', async () => {
+    const { d, s } = make()
     s.press(); s.release(); s.audio(second())
-    await vi.advanceTimersByTimeAsync(PARTIAL_EVERY_MS)
-    const last = views.at(-1)
-    expect(last?.text).toBe('A steady preview.')
     for (let n = 0; n < 24; n++) {
       s.audio(new Float32Array(16000))
       await vi.advanceTimersByTimeAsync(1000)
     }
-    expect(d.read).toHaveBeenCalledTimes(1)
-    expect(views.at(-1)).toBe(last)
-    d.read.mockResolvedValueOnce('')
-    s.audio(second()); await vi.advanceTimersByTimeAsync(PARTIAL_EVERY_MS)
-    expect(views.at(-1)).toBe(last)
-    s.press(); await vi.advanceTimersByTimeAsync(1)
-    expect(d.read.mock.calls.at(-1)?.[0].length).toBe(26 * 16000)
-    expect(d.type).toHaveBeenCalledWith('The final words.', expect.any(AbortSignal), expect.any(Function))
+    s.audio(second())
+    expect(d.read).not.toHaveBeenCalled()
+    expect(d.hasSpeech).not.toHaveBeenCalled()
+    expect(views).toEqual([{ state: 'listening' }])
+    s.press(); await vi.runAllTimersAsync()
+    expect(d.read).toHaveBeenCalledOnce()
+    expect(d.read.mock.calls[0][0].length).toBe(26 * 16000)
+    expect(d.type).toHaveBeenCalledWith('heard 26 s of Frigade', expect.any(AbortSignal), expect.any(Function))
   })
 
-  it('skips Finishing for a fast final read', async () => {
+  it('dismisses the still meter as soon as a fast final read lands', async () => {
     const { s, d } = make()
     s.press(); s.release(); s.audio(second()); s.press()
-    await vi.advanceTimersByTimeAsync(149)
+    await vi.advanceTimersByTimeAsync(0)
     expect(d.hide).toHaveBeenCalledOnce()
-    expect(views.some(v => v.state === 'finishing')).toBe(false)
+    expect(views).toEqual([{ state: 'listening' }, { state: 'finishing' }, { state: 'pasting' }])
   })
 
-  it('shows Finishing after 150 ms and clears it before the target can receive the paste', async () => {
+  it('holds the still meter from release through dispatch and closes when the target receives the paste', async () => {
     let finish!: (words: string) => void, confirm!: (result: 'pasted') => void
     const { s, d } = make({ read: () => new Promise(resolve => { finish = resolve }),
       paste: () => new Promise(resolve => { confirm = resolve }) })
     s.press(); s.release(); s.audio(second()); s.press()
-    await vi.advanceTimersByTimeAsync(149)
-    expect(views.at(-1)?.state).toBe('listening')
-    await vi.advanceTimersByTimeAsync(1)
-    expect(views.at(-1)?.state).toBe('finishing')
+    expect(views.at(-1)).toEqual({ state: 'finishing' })
+    await vi.advanceTimersByTimeAsync(500)
+    expect(d.hide).not.toHaveBeenCalled()
     finish('A sample')
     await vi.advanceTimersByTimeAsync(0)
-    expect(views.at(-1)?.state).toBe('pasting')
+    expect(views.at(-1)).toEqual({ state: 'pasting' })
     confirm('pasted')
     await vi.advanceTimersByTimeAsync(0)
     expect(d.hide).toHaveBeenCalledOnce()
@@ -217,27 +215,27 @@ describe('a dictation', () => {
     expect(s.active()).toBe(true)
   })
 
-  it('a cue that the recognizer would call “Yeah.” closes like silence, including in the live preview', async () => {
+  it('a cue that the recognizer would call “Yeah.” closes like silence', async () => {
     const { d, s } = make({ hasSpeech: async () => false, read: async () => 'Yeah.' })
     s.press(); s.release(); s.audio(second())
-    await vi.advanceTimersByTimeAsync(PARTIAL_EVERY_MS)
+    await vi.advanceTimersByTimeAsync(1000)
     s.press(); await vi.runAllTimersAsync()
-    expect(d.hasSpeech).toHaveBeenCalledTimes(2)
+    expect(d.hasSpeech).toHaveBeenCalledOnce()
     expect(d.read).not.toHaveBeenCalled()
     expect(d.type).not.toHaveBeenCalled()
     expect(d.save).not.toHaveBeenCalled()
     expect(d.doneSound).not.toHaveBeenCalled()
-    expect(views.every(v => !v.text)).toBe(true)
+    expect(views).toEqual([{ state: 'listening' }, { state: 'finishing' }])
     expect(d.hide).toHaveBeenCalledOnce()
   })
 
-  it('keeps a genuinely spoken “Yeah.” and checks the final capture after a positive partial', async () => {
+  it('keeps a genuinely spoken “Yeah.” and checks the full capture for speech', async () => {
     const { d, s } = make({ read: async () => 'Yeah.' })
     s.press(); s.release(); s.audio(second())
-    await vi.advanceTimersByTimeAsync(PARTIAL_EVERY_MS)
-    s.audio(second()); await vi.advanceTimersByTimeAsync(PARTIAL_EVERY_MS)
+    await vi.advanceTimersByTimeAsync(1000)
+    s.audio(second()); await vi.advanceTimersByTimeAsync(1000)
     s.press(); await vi.runAllTimersAsync()
-    expect(d.hasSpeech).toHaveBeenCalledTimes(2)
+    expect(d.hasSpeech).toHaveBeenCalledOnce()
     expect(d.type).toHaveBeenCalledWith('Yeah.', expect.any(AbortSignal), expect.any(Function))
     expect(d.save).toHaveBeenCalledWith('Yeah.', 2000)
   })
@@ -270,15 +268,16 @@ describe('a dictation', () => {
     } finally { match.mockRestore() }
   })
 
-  it('checks the preview again after its 15-second window slides past the confirmed speech', async () => {
+  it('includes speech from the beginning after a quiet tail longer than 15 seconds', async () => {
     const { d, s } = make({ hasSpeech: async samples => samples[0] > 0.05 })
     s.press(); s.release(); s.audio(second())
-    await vi.advanceTimersByTimeAsync(PARTIAL_EVERY_MS)
-    s.audio(new Float32Array(16 * 16000).fill(0.04))
-    await vi.advanceTimersByTimeAsync(PARTIAL_EVERY_MS)
-    expect(d.hasSpeech).toHaveBeenCalledTimes(2)
-    expect(d.read).toHaveBeenCalledOnce()
-    s.cancel()
+    s.audio(new Float32Array(16 * 16000))
+    await vi.advanceTimersByTimeAsync(17000)
+    expect(d.read).not.toHaveBeenCalled()
+    s.press(); await vi.runAllTimersAsync()
+    expect(d.hasSpeech).toHaveBeenCalledOnce()
+    expect(d.hasSpeech.mock.calls[0][0]).toHaveLength(17 * 16000)
+    expect(d.type).toHaveBeenCalledOnce()
   })
 
   it('cancelling during the speech check cannot start a stale read', async () => {
@@ -296,7 +295,7 @@ describe('a dictation', () => {
     const { d, s } = make({ hasSpeech: async () => { throw Error('fixture') } })
     s.press(); s.release(); s.audio(second()); s.press()
     await vi.advanceTimersByTimeAsync(0)
-    expect(views.at(-1)).toMatchObject({ state: 'error', problem: 'read', text: '' })
+    expect(views.at(-1)).toMatchObject({ state: 'error', problem: 'read' })
     expect(d.read).not.toHaveBeenCalled()
     expect(d.type).not.toHaveBeenCalled()
     expect(d.save).not.toHaveBeenCalled()
@@ -335,7 +334,7 @@ describe('a dictation', () => {
     s.press(); s.release(); s.audio(second()); s.press()
     await vi.advanceTimersByTimeAsync(0)
     expect(d.save).toHaveBeenCalledOnce()
-    expect(views.at(-1)).toEqual({ state: 'error', text: '', problem: 'clipboard' })
+    expect(views.at(-1)).toEqual({ state: 'error', problem: 'clipboard' })
     expect(d.doneSound).not.toHaveBeenCalled()
   })
 
@@ -355,13 +354,10 @@ describe('a dictation', () => {
     const spies = (['warn', 'info', 'error'] as const).map(level =>
       vi.spyOn(console, level).mockImplementation((...args) => { recorded.push(logLine(level, args)) }))
     try {
-      const { s } = make({ read: async (_samples, partial) => {
-        if (partial) return sentinel
-        throw new Error(sentinel)
-      } })
+      const { s } = make({ read: async () => { throw new Error(sentinel) } })
       s.press(); s.release(); s.audio(second())
-      await vi.advanceTimersByTimeAsync(PARTIAL_EVERY_MS)
-      expect(views.at(-1)?.text).toBe(sentinel)
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(views).toEqual([{ state: 'listening' }])
       s.press(); await vi.runAllTimersAsync()
       expect(recorded.join('')).toContain('DICTATION read-failed')
       expect(recorded.join('')).not.toContain(sentinel)
@@ -369,7 +365,7 @@ describe('a dictation', () => {
   })
 
   it('a reading that fails says so instead of typing something half done', async () => {
-    const { d, s } = make({ read: async (_s, partial) => { if (partial) return 'part'; throw new Error('server gone') } })
+    const { d, s } = make({ read: async () => { throw new Error('server gone') } })
     s.press(); s.release(); s.audio(second(1)); s.press()
     await vi.advanceTimersByTimeAsync(100)
     expect(views.at(-1)).toMatchObject({ state: 'error' })

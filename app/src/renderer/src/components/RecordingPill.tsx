@@ -6,7 +6,7 @@ import { t } from '../../../shared/i18n'
 
 type Props = ComponentPropsWithRef<'div'> & { time: string; expanded?: boolean; muted?: boolean; illustration?: boolean }
 
-function StillMeter() {
+export function StillMeter() {
   return <svg data-testid="widget-wave" width="15" height="16" aria-hidden="true" fill="var(--pill-accent)" opacity=".835">
     {[8, 10, 12, 10, 8].map((height, i) =>
       <rect key={i} x={i * (15 - 1.75) / 4} y={(16 - height) / 2} width="1.75" height={height} rx=".875" />)}

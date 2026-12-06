@@ -6,22 +6,24 @@ import { DictationPill } from '../src/renderer/src/windows/Dictation'
 
 const pill = (view: DictationView) => renderToStaticMarkup(createElement(DictationPill, { view }))
 
-it('shows microphone levels only while listening and keeps the final preview during finishing', () => {
-  expect(pill({ state: 'listening', text: '' })).toContain('dictation-wave')
-  for (const text of ['', 'A sample phrase']) {
-    const finishing = pill({ state: 'finishing', text })
-    expect(finishing).toContain('Finishing…')
-    expect(finishing).not.toContain('dictation-wave')
-    if (text) expect(finishing).toContain(text)
+it('shows only the recording wave while listening and its still meter through delivery', () => {
+  for (const state of ['listening', 'finishing', 'pasting'] as const) {
+    const html = pill({ state })
+    expect(html).toContain('widget-pill')
+    expect(html).toContain(state === 'listening' ? 'dictation-wave' : 'widget-wave')
+    expect(html.replace(/<[^>]*>/g, '')).toBe('')
+    expect(html).not.toContain('<path')
   }
-  const pasting = pill({ state: 'pasting', text: 'A sample phrase' })
-  expect(pasting).toContain('A sample phrase')
-  expect(pasting).not.toContain('Finishing…')
-  expect(pill({ state: 'error', text: '', problem: 'microphone-blocked' })).not.toContain('dictation-wave')
 })
 
-it('shows a clipboard error only when copying actually failed', () => {
-  const failed = pill({ state: 'error', text: '', problem: 'clipboard' })
-  expect(failed).toContain('Couldn’t copy. Try again.')
-  expect(failed).not.toContain('>Copied<')
+it.each([
+  ['clipboard', 'Couldn’t copy. Try again.'],
+  ['microphone-blocked', 'Allow microphone access to dictate.'],
+  ['microphone-device', 'Check your microphone and try again.'],
+  ['model', 'Finish speech model setup in Yogurt.'],
+  ['read', "Couldn't hear that. Try again."],
+] as const)('keeps the recovery message for %s', (problem, message) => {
+  const html = pill({ state: 'error', problem })
+  expect(html).toContain(message.replaceAll("'", '&#x27;'))
+  expect(html.includes('<button')).toBe(problem === 'microphone-blocked' || problem === 'model')
 })

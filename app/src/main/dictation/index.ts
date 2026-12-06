@@ -12,14 +12,13 @@ import { createDictation } from './session'
 import { hasDictationSpeech } from './speech'
 import { playDictationSound } from './sound'
 
-/** the pill's window: room for two lines of words under the shadow (the pill itself is drawn by CSS, see Dictation.tsx) */
+/** the pill's window: room for localized error messages and their recovery actions */
 const W = 520, H = 132
 
 /**
- * Dictation (Settings → Dictation, off until turned on): a shortcut in any app starts listening, the pill shows the words
- * as they come, and the shortcut again types them where the person was. Mac and Windows; never Linux.
+ * Dictation (Settings → Dictation, off until turned on): a shortcut starts capture and a level meter, and the next press types the final words. Mac and Windows; never Linux.
  */
-export function hookDictation(d: { settingsFile: string; profile: string; canPaste(): Promise<boolean>; allowPaste(): Promise<void>; read(samples: Float32Array, partial: boolean, signal: AbortSignal, words: string[]): Promise<string>; words(): string[] }) {
+export function hookDictation(d: { settingsFile: string; profile: string; canPaste(): Promise<boolean>; allowPaste(): Promise<void>; read(samples: Float32Array, signal: AbortSignal, words: string[]): Promise<string>; words(): string[] }) {
   const available = dictationAvailable(process.platform)
   const history = createHistory(join(d.profile, 'dictations.json'))
   let win: BrowserWindow | undefined
@@ -77,7 +76,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; canPas
   const transfer = createDictationClipboard()
   const session = createDictation({
     hasSpeech: (samples, signal) => isFake() ? Promise.resolve(true) : hasDictationSpeech(samples, signal),
-    read: (samples, partial, signal) => d.read(samples, partial, signal, d.words()),
+    read: (samples, signal) => d.read(samples, signal, d.words()),
     words: d.words,
     level: packet => send('dictation:level', packet),
     type: (text, signal, beforePaste) => isFake() ? Promise.resolve('pasted') : transfer.paste(text, signal, beforePaste),

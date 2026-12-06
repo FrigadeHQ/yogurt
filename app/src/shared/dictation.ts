@@ -2,16 +2,12 @@
 
 export type Dictation = { id: string; text: string; at: number; /** how long the person talked */ ms: number }
 
-/**
- * The pill shows a live preview, a slow final read, or a failure.
- */
 export class MissingDictationModel extends Error {}
 export type DictationProblem = 'microphone-blocked' | 'microphone-device' | 'model' | 'read' | 'clipboard'
 
 export type DictationView =
-  | { state: 'listening'; text: string }
-  | { state: 'finishing' | 'pasting'; text: string }
-  | { state: 'error'; text: string; problem: DictationProblem }
+  | { state: 'listening' | 'finishing' | 'pasting' }
+  | { state: 'error'; problem: DictationProblem }
 
 export type DictationSettings = {
   on: boolean

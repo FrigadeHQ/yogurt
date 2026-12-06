@@ -163,7 +163,7 @@ let dictationDeps: Pick<Parameters<typeof hookTranscription>[0], 'modelPath' | '
  * spoken language (about 0.3 s for 10 s of speech on an M-series Mac), whisper otherwise, prompted with the person's
  * own words. The servers are shared with meetings and let go after the same idle time.
  */
-export async function readDictation(samples: Float32Array, o: { partial: boolean; signal?: AbortSignal; words: string[] }): Promise<string> {
+export async function readDictation(samples: Float32Array, o: { signal?: AbortSignal; words: string[] }): Promise<string> {
   if (isFake()) return (await import('./fake')).fakeDictation(samples)
   const p = dictationDeps
   const model = p?.modelPath()
@@ -175,15 +175,15 @@ export async function readDictation(samples: Float32Array, o: { partial: boolean
     if (pk && (!told || parakeetCovers(told))) {
       const srv = serverFor(pk.model, pidBeside('parakeet-server.pid'), p.server, { slot: 'parakeet' })
       const read = createParakeetReader({ url: () => srv.url(), recover: (reason, used) => recoverer(srv)(reason, used) }, { signal: o.signal })
-      const r = await read({ track: 'me', startMs: 0, samples }, { partial: o.partial })
-      // Multi-language and it sounds like a language Parakeet doesn't know: whisper reads it (not for the quick look)
+      const r = await read({ track: 'me', startMs: 0, samples })
+      // Multi-language and it sounds like a language Parakeet doesn't know: whisper reads it
       // silence or a word or two says nothing about the language: whisper (a much bigger model) isn't started for it
-      if (!(r.flagged && !told && !o.partial && r.text.trim().split(/\s+/).length > 3)) return r.said || r.text
+      if (!(r.flagged && !told && r.text.trim().split(/\s+/).length > 3)) return r.said || r.text
     }
     const srv = serverFor(model, p.pidFile, p.server)
     const read = createTranscriber({ url: () => srv.url(), recover: (reason, used) => recoverer(srv)(reason, used), signal: o.signal,
       prompt: () => whisperPrompt({ title: '', names: [], companies: [], jargon: o.words }), language: () => told })
-    return (await read({ track: 'me', startMs: 0, samples }, { partial: o.partial })).map((l) => l.text.trim()).filter(Boolean).join(' ')
+    return (await read({ track: 'me', startMs: 0, samples })).map((l) => l.text.trim()).filter(Boolean).join(' ')
   } finally { armServerIdle() }
 }
 

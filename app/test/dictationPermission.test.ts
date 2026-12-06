@@ -43,9 +43,11 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); ipc.keys.clear(); i
 it('explains on enable, defers once, and requests Accessibility only on an explicit Allow', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'dictation-permission-'))
   const request = vi.fn(async () => {})
+  const phrase = ('Fictional résumé 🍋, "line two".\n').repeat(220).trim()
+  expect(phrase.length).toBeGreaterThan(5_000)
   ipc.paste.mockResolvedValue('copied'); ipc.copy.mockResolvedValue(true)
   const service = hookDictation({ profile: dir, settingsFile: join(dir, 'settings.json'), words: () => [],
-    read: async () => 'fixture', canPaste: async () => false, allowPaste: request })
+    read: async () => phrase, canPaste: async () => false, allowPaste: request })
   const call = (key: string, sender: object, ...values: unknown[]) => ipc.handlers.get('dictation:' + key)!({ sender }, ...values)
   const main = {}
   const dictate = async () => {
@@ -60,12 +62,12 @@ it('explains on enable, defers once, and requests Accessibility only on an expli
   expect(ipc.hide).toHaveBeenCalledOnce()
   expect(ipc.sound.mock.calls.map(([cue]) => cue)).toEqual(['start', 'done'])
   expect(ipc.send).not.toHaveBeenCalledWith('dictation:view', expect.objectContaining({ state: 'copied' }))
-  expect(ipc.paste).toHaveBeenCalledOnce()
+  expect(ipc.paste).toHaveBeenCalledExactlyOnceWith(phrase, expect.any(AbortSignal), expect.any(Function))
   expect(ipc.copy).not.toHaveBeenCalled()
   const [item] = await call('history', main)
-  expect(item.text).toBe('fixture')
+  expect(item.text).toBe(phrase)
   expect(await call('copy', main, item.id)).toBe(true)
-  expect(ipc.copy).toHaveBeenCalledExactlyOnceWith('fixture')
+  expect(ipc.copy).toHaveBeenCalledExactlyOnceWith(phrase)
   expect(request).not.toHaveBeenCalled()
   await call('allow-paste', main)
   expect(request).not.toHaveBeenCalled()

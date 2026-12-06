@@ -2,14 +2,10 @@ import { MissingDictationModel, type DictationProblem, type DictationView } from
 import { pcmLevel, micFloor, silentSpeech, speechSample, type MeterPacket, type SpeechAnchor } from '../../shared/speechWave'
 import type { DictationDelivery } from './clipboard'
 import { spellWords } from './words'
-import { duckPurr, findPurr, outsidePurr, PURR_SEARCH_SAMPLES } from './purr'
+import { duckPurr, findPurr, outsidePurr } from './purr'
 
 export type { DictationView }
 
-/** how often the pill's words are read again while the person talks */
-export const PARTIAL_EVERY_MS = 700
-/** the live reading covers the last 15 s (Parakeet's longest pass): a long dictation stays quick to preview */
-const PARTIAL_TAIL = 16000 * 15
 /** two escapes this close throw a dictation away (one alone is just a key for the app underneath) */
 const ESCAPE_TWICE_MS = 800
 /** under this, the shortcut was pressed twice by mistake: nothing to read */
@@ -18,13 +14,12 @@ const TOO_SHORT = 16000 * 0.3
 export const HOLD_MS = 400
 
 /**
- * One dictation at a time: the shortcut starts listening, the words so far show in the pill, the shortcut again reads
- * the whole of it, spells the person's own words as they typed them and types it into the app they're in.
+ * Capture one dictation, then read the complete recording and deliver it with the person's preferred spelling.
  */
 export function createDictation(d: {
   hasSpeech(samples: Float32Array, signal: AbortSignal): Promise<boolean>
-  /** reads 16 kHz mono audio (partial: a quick look while the person is still talking) */
-  read(samples: Float32Array, partial: boolean, signal: AbortSignal): Promise<string>
+  /** Reads the final 16 kHz mono recording. */
+  read(samples: Float32Array, signal: AbortSignal): Promise<string>
   /** the person's own words, spelled as typed (Settings → Language) */
   words(): string[]
   /** puts the text into the app in front */
@@ -38,83 +33,45 @@ export function createDictation(d: {
 }) {
   type Run = {
     chunks: Float32Array[]; length: number; firstSampleAt?: number
-    purrRequestedAt?: number; purrSample?: number; previewSpeechFrom?: number
-    read: number; voiced: number; floor: number[]; speech: SpeechAnchor; text: string
-    abort: AbortController; timer?: ReturnType<typeof setInterval>; finishingTimer?: ReturnType<typeof setTimeout>
+    purrRequestedAt?: number
+    floor: number[]; speech: SpeechAnchor; abort: AbortController
     escapeAt: number; finishing: boolean
   }
   let run: Run | undefined
   let noteTimer: ReturnType<typeof setTimeout> | undefined
   let holding = false, pressedAt = 0
 
-  const join = (r: Run, from = 0, to = r.length): Float32Array => {
-    const all = new Float32Array(to - from)
-    let start = 0
-    for (const chunk of r.chunks) {
-      const end = start + chunk.length
-      if (end > from) all.set(chunk.subarray(Math.max(0, from - start), Math.min(chunk.length, to - start)), Math.max(0, start - from))
-      if (end >= to) break
-      start = end
-    }
-    return all
-  }
-  const read = async (r: Run, partial: boolean, from = 0, to = r.length) => {
-    const samples = join(r, from, to)
-    if (r.purrSample === undefined && r.purrRequestedAt !== undefined && r.firstSampleAt !== undefined) {
-      const expected = Math.round((r.purrRequestedAt - r.firstSampleAt) * 16) - from
-      const onset = findPurr(samples, expected)
-      if (onset !== undefined) {
-        r.purrSample = from + onset
-        r.previewSpeechFrom = undefined
-      } else if (from === 0 && samples.length >= expected + PURR_SEARCH_SAMPLES) r.purrRequestedAt = undefined
-    }
-    const onset = r.purrSample === undefined ? undefined : r.purrSample - from
-    if (!partial || r.previewSpeechFrom !== from) {
-      const speech = await d.hasSpeech(onset === undefined ? samples : outsidePurr(samples, onset), r.abort.signal)
-      if (!speech || run !== r || (partial && r.finishing)) return ''
-      if (partial) r.previewSpeechFrom = from
-    }
+  const read = async (r: Run) => {
+    const samples = new Float32Array(r.length)
+    let offset = 0
+    for (const chunk of r.chunks) { samples.set(chunk, offset); offset += chunk.length }
+    const onset = r.purrRequestedAt !== undefined && r.firstSampleAt !== undefined
+      ? findPurr(samples, Math.round((r.purrRequestedAt - r.firstSampleAt) * 16)) : undefined
+    const speech = await d.hasSpeech(onset === undefined ? samples : outsidePurr(samples, onset), r.abort.signal)
+    if (!speech || run !== r) return ''
     if (onset !== undefined) duckPurr(samples, onset)
-    return d.read(samples, partial, r.abort.signal)
+    return d.read(samples, r.abort.signal)
   }
   const end = (r: Run) => {
-    clearInterval(r.timer)
-    clearTimeout(r.finishingTimer)
     r.abort.abort()
     // a finishing one stopped the microphone already
     if (!r.finishing) d.stopListening()
     if (run === r) run = undefined
   }
   const note = (problem: DictationProblem) => {
-    d.send({ state: 'error', text: '', problem })
+    d.send({ state: 'error', problem })
     clearTimeout(noteTimer)
     noteTimer = setTimeout(() => { if (!run) d.hide() }, 8500)
-  }
-
-  const preview = async (r: Run) => {
-    if (r.finishing || r.voiced === r.read || r.length < TOO_SHORT) return
-    const voiced = r.voiced
-    // A quiet tail can finish the last word, but silence must not slide the preview past it.
-    const upTo = Math.min(r.length, voiced + TOO_SHORT)
-    try {
-      const text = spellWords(await read(r, true, Math.max(0, upTo - PARTIAL_TAIL), upTo), d.words())
-      if (run !== r || r.finishing) return
-      r.read = voiced
-      if (!text.trim()) return
-      r.text = upTo > PARTIAL_TAIL ? `… ${text}` : text
-      d.send({ state: 'listening', text: r.text })
-    } catch { /* the final reading tells */ }
   }
 
   const finish = async (r: Run) => {
     d.stopListening()
     r.finishing = true
-    clearInterval(r.timer)
     const ms = Math.round(r.length / 16)
     if (r.length < TOO_SHORT) { end(r); d.hide(); return }
-    r.finishingTimer = setTimeout(() => d.send({ state: 'finishing', text: r.text }), 150)
+    d.send({ state: 'finishing' })
     let text: string
-    try { text = spellWords((await read(r, false)).trim(), d.words()) } catch (error) {
+    try { text = spellWords((await read(r)).trim(), d.words()) } catch (error) {
       if (run !== r) return
       const problem = error instanceof MissingDictationModel ? 'model' : 'read'
       console.warn(problem === 'model' ? 'DICTATION model-missing' : 'DICTATION read-failed')
@@ -125,9 +82,8 @@ export function createDictation(d: {
     try { d.save(text, ms) } catch { console.warn('DICTATION history-write-failed') }
     const typed = await d.type(text, r.abort.signal, () => {
       if (run !== r) return
-      clearTimeout(r.finishingTimer)
       // The target can paint the words before the native paste helper returns.
-      d.send({ state: 'pasting', text: r.text || text })
+      d.send({ state: 'pasting' })
     }).catch(() => 'failed' as const)
     if (run !== r) return
     end(r)
@@ -151,13 +107,11 @@ export function createDictation(d: {
       holding = true
       pressedAt = Date.now()
       clearTimeout(noteTimer)
-      const r: Run = { chunks: [], length: 0, read: 0, voiced: 0, floor: [], speech: silentSpeech, text: '', abort: new AbortController(), escapeAt: 0, finishing: false }
+      const r: Run = { chunks: [], length: 0, floor: [], speech: silentSpeech, abort: new AbortController(), escapeAt: 0, finishing: false }
       run = r
-      d.send({ state: 'listening', text: '' })
+      d.send({ state: 'listening' })
       d.show()
       d.listen(r.abort.signal)
-      let busy = false
-      r.timer = setInterval(() => { if (busy) return; busy = true; void preview(r).finally(() => { busy = false }) }, PARTIAL_EVERY_MS)
       return r.abort.signal
     },
     /** the shortcut's keys came up: after a hold, that's the end of the dictation */
@@ -177,7 +131,6 @@ export function createDictation(d: {
       run.length += samples.length
       const levels = { me: pcmLevel(samples), them: 0 }
       run.speech = speechSample(run.speech, levels, performance.timeOrigin + performance.now(), micFloor(run.floor, levels))
-      if (run.speech.speaking) run.voiced = run.length
       d.level({ ...levels, speech: run.speech })
     },
     escape() {

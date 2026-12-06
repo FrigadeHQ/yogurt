@@ -12,10 +12,10 @@ enum DictationTarget {
         return IsSecureEventInputEnabled() ? .protected : target
     }
 
-    static func classify(secureInput: Bool, trusted: Bool, focused: () -> Self) -> Self {
+    static func classify(secureInput: Bool, trusted: Bool, focused: () -> Self?) -> Self {
         if secureInput { return .protected }
-        // Without Accessibility, only the system secure-input signal is available.
-        return trusted ? focused() : .copyOnly
+        // If AX cannot identify the control, only the system secure-input signal is available.
+        return trusted ? focused() ?? .copyOnly : .copyOnly
     }
 
     static func control(role: String, subrole: String?, canEdit: () -> Bool) -> Self {
@@ -23,13 +23,12 @@ enum DictationTarget {
         return canEdit() ? .editable : .copyOnly
     }
 
-    private static func focusedControl() -> Self {
+    private static func focusedControl() -> Self? {
         let system = AXUIElementCreateSystemWide()
         AXUIElementSetMessagingTimeout(system, 0.25)
         var focused: CFTypeRef?
         let status = AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &focused)
-        if status == .noValue { return .copyOnly }
-        guard status == .success, let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else { return .protected }
+        guard status == .success, let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else { return nil }
         let field = focused as! AXUIElement
         AXUIElementSetMessagingTimeout(field, 0.25)
         func attribute(_ name: String, _ value: inout CFTypeRef?) -> AXError {
@@ -40,10 +39,12 @@ enum DictationTarget {
             return AXUIElementIsAttributeSettable(field, name as CFString, &settable) == .success && settable.boolValue
         }
         var role: CFTypeRef?, subrole: CFTypeRef?, enabled: CFTypeRef?, editable: CFTypeRef?
-        guard attribute(kAXRoleAttribute, &role) == .success, let role = role as? String else { return .protected }
+        let roleStatus = attribute(kAXRoleAttribute, &role)
         let sub = attribute(kAXSubroleAttribute, &subrole)
-        guard sub == .success || sub == .attributeUnsupported || sub == .noValue else { return .protected }
-        if sub == .success && !(subrole is String) { return .protected }
+        if role as? String == kAXSecureTextFieldSubrole || subrole as? String == kAXSecureTextFieldSubrole { return .protected }
+        guard roleStatus == .success, let role = role as? String else { return nil }
+        guard sub == .success || sub == .attributeUnsupported || sub == .noValue else { return nil }
+        if sub == .success && !(subrole is String) { return nil }
         return control(role: role, subrole: subrole as? String) {
             if attribute(kAXEnabledAttribute, &enabled) == .success && enabled as? Bool == false { return false }
             if attribute(kAXIsEditableAttribute, &editable) == .success, let editable = editable as? Bool { return editable }
@@ -60,6 +61,7 @@ protocol DictationPasteboard {
     var pasteboardItems: [NSPasteboardItem]? { get }
     var types: [NSPasteboard.PasteboardType]? { get }
     func prepareForNewContents(with options: NSPasteboard.ContentsOptions) -> Int
+    func setString(_ string: String, forType dataType: NSPasteboard.PasteboardType) -> Bool
     func writeObjects(_ objects: [any NSPasteboardWriting]) -> Bool
 }
 extension NSPasteboard: DictationPasteboard {}
@@ -112,9 +114,18 @@ func dictationClipboard(_ board: NSPasteboard, automatic: Bool) -> DictationClip
 func withDictationClipboard(_ board: some DictationPasteboard, text: String, automatic: Bool,
                             target: () -> DictationTarget, approve: (Bool) -> Bool, paste: () -> Bool) -> DictationClipboardStatus {
     let previous = board.changeCount
-    let initial = target()
+    let initial = automatic ? target() : .copyOnly
     guard initial != .protected else { return .protected }
-    let willPaste = automatic && initial == .editable
+    if initial == .copyOnly {
+        guard approve(false) else { return .failed }
+        if automatic {
+            guard target() != .protected else { return .protected }
+            guard board.changeCount == previous else { return .failed }
+        }
+        // An intentional copy only needs a local text write, even when another window has focus.
+        _ = board.prepareForNewContents(with: .currentHostOnly)
+        return board.setString(text, forType: .string) ? .copied : .failed
+    }
     // Restore old formats only if delivery is interrupted before paste or focus becomes protected.
     let saved = snapshot(board)
     let item = NSPasteboardItem()
@@ -123,7 +134,7 @@ func withDictationClipboard(_ board: some DictationPasteboard, text: String, aut
     let token = UUID().uuidString
     // Wait for the live session before publishing anything to local history.
     guard item.setString(text, forType: .string), item.setString(token, forType: ownerType),
-          approve(willPaste) else { return .failed }
+          approve(true) else { return .failed }
     let destination = target()
     guard destination != .protected else { return .protected }
     guard board.changeCount == previous else { return .failed }
@@ -140,7 +151,7 @@ func withDictationClipboard(_ board: some DictationPasteboard, text: String, aut
     }
     guard written else { rollBack(); return .failed }
     guard stillOwns() else { return .failed }
-    if willPaste && destination == .editable {
+    if destination == .editable {
         let focused = target()
         if focused == .protected { rollBack(); return .protected }
         guard stillOwns() else { return .failed }

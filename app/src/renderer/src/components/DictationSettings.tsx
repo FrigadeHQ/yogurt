@@ -94,10 +94,10 @@ export function DictationSettings() {
     <div className="settings-group" data-testid="dictation-settings">
       <div className="settings-row">
         <div className="settings-row-copy">
-          <p className="settings-label">{t('Dictate in any app')}</p>
-          <p className="settings-description">{t('Speech is processed on this computer.')} {!s.shortcut && t('No shortcut set.')}</p>
+          <p className="settings-label">{t('Type with your voice')}</p>
+          <p className="settings-description">{t('Works wherever you can type, with the shortcut below. Speech is processed on this computer.')} {!s.shortcut && t('No shortcut set.')}</p>
         </div>
-        <SettingsToggle data-testid="dictation-toggle" role="switch" aria-checked={s.on} aria-label={t('Dictate in any app')} className="settings-toggle"
+        <SettingsToggle data-testid="dictation-toggle" role="switch" aria-checked={s.on} aria-label={t('Type with your voice')} className="settings-toggle"
           onClick={() => window.yogurt.dictation.set({ on: !s.on }).then(setS)}>
           <span className="settings-toggle-knob" />
         </SettingsToggle>

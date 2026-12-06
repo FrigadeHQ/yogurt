@@ -17,6 +17,10 @@ private final class FixtureBoard: DictationPasteboard {
         pasteboardItems = []; changeCount += 1
         return changeCount
     }
+    func setString(_ string: String, forType type: NSPasteboard.PasteboardType) -> Bool {
+        let item = NSPasteboardItem()
+        return item.setString(string, forType: type) && writeObjects([item])
+    }
     func writeObjects(_ objects: [any NSPasteboardWriting]) -> Bool {
         if failNextWrite { failNextWrite = false; return false }
         pasteboardItems = objects as? [NSPasteboardItem]
@@ -85,18 +89,31 @@ private final class FixtureBoard: DictationPasteboard {
                                                      approve: { $0 }, paste: { true })
         precondition(unsnapshottable == .pasted && board.history.last == "new")
 
-        for automatic in [false, true] {
-            for initial in [DictationTarget.protected, .editable] {
-                let original = board.changeCount, history = board.history
-                var focus = initial
-                let result = withDictationClipboard(board, text: "sensitive fixture", automatic: automatic,
-                    target: { focus }, approve: { _ in
-                        precondition(initial != .protected)
-                        focus = .protected
-                        return true
-                    }, paste: { preconditionFailure() })
-                precondition(result == .protected && board.changeCount == original && board.history == history)
-            }
+        let longText = String(repeating: "Résumé — a long fixture 🍋.\n", count: 240)
+        precondition(longText.count >= 5_000)
+        for focus in [DictationTarget.editable, .copyOnly] {
+            let destination = FixtureBoard()
+            let result = withDictationClipboard(destination, text: longText, automatic: true, target: { focus },
+                approve: { $0 == (focus == .editable) }, paste: { false })
+            precondition(result == .copied && destination.pasteboardItems?.first?.string(forType: .string) == longText)
+        }
+        let copyBoard = FixtureBoard()
+        let manual = withDictationClipboard(copyBoard, text: longText, automatic: false,
+            target: { preconditionFailure("Copy must not inspect the focused window") },
+            approve: { !$0 }, paste: { preconditionFailure() })
+        precondition(manual == .copied && copyBoard.history == [longText])
+        precondition(DictationTarget.classify(secureInput: false, trusted: true) { nil } == .copyOnly)
+
+        for initial in [DictationTarget.protected, .editable, .copyOnly] {
+            let original = board.changeCount, history = board.history
+            var focus = initial
+            let result = withDictationClipboard(board, text: "sensitive fixture", automatic: true,
+                target: { focus }, approve: { _ in
+                    precondition(initial != .protected)
+                    focus = .protected
+                    return true
+                }, paste: { preconditionFailure() })
+            precondition(result == .protected && board.changeCount == original && board.history == history)
         }
         let first = item("old"), second = item("another item")
         precondition(first.setData(Data([0, 123, 255]), forType: binary))

@@ -132,3 +132,36 @@ it('keeps the Fn permission hint in the layout when focus moves to another setti
   row.props.onBlur({ currentTarget: { contains: () => false }, relatedTarget: null })
   expect(hint()?.props).toMatchObject({ className: 'invisible', inert: true })
 })
+
+it('uses the approved dictation label and keeps the missing-shortcut suffix until a shortcut is set', () => {
+  vi.stubGlobal('window', { yogurt: { platform: 'darwin' } })
+  for (const shortcut of ['', 'F8']) {
+    const settings = host(DictationSettings, [{ on: true, available: true, canPaste: true, shortcut }, []])
+    const nodes = elements(settings())
+    const toggle = nodes.find(e => e.props['data-testid'] === 'dictation-toggle')!
+    expect(toggle.props['aria-label']).toBe('Type with your voice')
+    expect(nodes.some(e => e.props.children === toggle.props['aria-label'])).toBe(true)
+    const description = nodes.find(e => Array.isArray(e.props.children) && e.props.children.includes(
+      'Works wherever you can type, with the shortcut below. Speech is processed on this computer.'))!
+    expect(description.props.children.includes('No shortcut set.')).toBe(!shortcut)
+  }
+})
+
+it('the Recent Copy button requests the complete saved dictation by ID even with capture off', async () => {
+  const item = { id: 'long-fixture', text: 'A fictional paragraph.\n'.repeat(260), ms: 120000, at: 1 }
+  const copy = vi.fn().mockResolvedValue(true)
+  vi.stubGlobal('window', { yogurt: { platform: 'darwin', dictation: { copy } } })
+  const settings = host(DictationSettings, [{ on: false, available: true, canPaste: false, shortcut: '' }, [item]])
+  expect(item.text.length).toBeGreaterThan(5_000)
+  const button = () => elements(settings()).find(e => e.props['aria-label'] === 'Copy')!
+  const originalIcon = button().props.children.type
+  vi.useFakeTimers()
+  try {
+    button().props.onClick()
+    await Promise.resolve()
+    expect(copy).toHaveBeenCalledExactlyOnceWith(item.id)
+    expect(button().props.children.type).not.toBe(originalIcon)
+    await vi.runAllTimersAsync()
+    expect(button().props.children.type).toBe(originalIcon)
+  } finally { vi.useRealTimers() }
+})
