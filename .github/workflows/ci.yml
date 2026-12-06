@@ -7,9 +7,9 @@ name: CI
 on:
   push:
     branches: [main]
-    paths-ignore: ['docs/**', '**/*.md', 'LICENSE', 'ios/**']
+    paths-ignore: ['docs/**', '**/*.md', 'LICENSE', 'ios/**', 'share/**']
   pull_request:
-    paths-ignore: ['docs/**', '**/*.md', 'LICENSE', 'ios/**']
+    paths-ignore: ['docs/**', '**/*.md', 'LICENSE', 'ios/**', 'share/**']
   workflow_dispatch:
 
 concurrency:
