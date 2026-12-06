@@ -70,12 +70,14 @@ export async function hookMcp(d: {
   ipcMain.handle('mcp:add', (_e, name: unknown) => {
     const label = text(name, 60)
     const added = label ? d.apps.add(label) : null
-    return { status: status(), ...(added ? { setup: setupFor(command(), added.token) } : {}) }
+    return { status: status(), ...(added ? { setup: setupFor(command(), added.token), key: added.token } : {}) }
   })
   ipcMain.handle('mcp:setup', (_e, id: unknown) => {
     const token = isId(id) ? d.apps.token(id) : null
     return token ? setupFor(command(), token) : null
   })
+  // for apps with a field for the key (Raycast, Obsidian) instead of a place to paste a whole setup
+  ipcMain.handle('mcp:key', (_e, id: unknown) => (isId(id) ? d.apps.token(id) : null))
   ipcMain.handle('mcp:remove', (_e, id: unknown) => {
     if (isId(id) && d.apps.remove(id)) server?.drop(id)
     return status()

@@ -15,8 +15,9 @@ This extension brings your Yogurt meetings and recording controls into Raycast o
 
 1. Install Yogurt from [yogurt.so](https://yogurt.so) in your Applications folder and keep it running.
 2. In Yogurt, open Settings › Connections and turn on "Let AI apps read your meetings".
-3. For recording controls, also turn on "Let AI apps make changes".
-4. For calendar commands, connect a calendar in Yogurt.
+3. Yogurt shares meetings only with apps you add (the "Only apps added here" switch, on to start). Under "AI apps", add Raycast, choose Copy key, and paste it into this extension's preferences as the Yogurt Key. Leave it empty if you turned that switch off.
+4. For recording controls, also turn on "Let AI apps make changes".
+5. For calendar commands, connect a calendar in Yogurt.
 
 ## Privacy
 

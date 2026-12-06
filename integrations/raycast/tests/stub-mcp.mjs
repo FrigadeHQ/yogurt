@@ -32,6 +32,14 @@ const meetings = [
     app: null,
   },
 ];
+// the real helper stops before opening anything when its key isn't shaped like a Yogurt key
+const token = process.env.YOGURT_MCP_TOKEN;
+if (token && !/^[A-Za-z0-9_-]{20,200}$/.test(token)) {
+  process.stderr.write(
+    "YOGURT_MCP_TOKEN isn't a Yogurt key. Copy the app's setup again in Yogurt: Settings, AI apps.\n",
+  );
+  process.exit(1);
+}
 if (scenario === "closed") {
   process.stderr.write(
     "Yogurt isn't running, and it couldn't be opened. Open Yogurt, then try again.\n",
@@ -67,6 +75,16 @@ input.on("line", (line) => {
   if (scenario === "hang-tool") return;
   if (scenario === "disconnect") {
     process.exit(0);
+  }
+  if (scenario === "needs-key" && process.env.YOGURT_MCP_TOKEN !== process.env.STUB_KEY) {
+    send(
+      message.id,
+      content(
+        "Yogurt only shares meetings with AI apps added in its Settings. The person can add this app in Yogurt: Settings, AI apps, Add an app, then paste the setup it gives into this app, or just its key where the app has a field for one.",
+        true,
+      ),
+    );
+    return;
   }
   if (scenario === "reads-off") {
     send(

@@ -22,6 +22,16 @@
   "categories": [
     "Productivity"
   ],
+  "preferences": [
+    {
+      "name": "key",
+      "type": "password",
+      "required": false,
+      "title": "Yogurt Key",
+      "description": "Needed when Yogurt shares meetings only with apps you add. In Yogurt, open Settings › Connections, add Raycast under “AI apps”, then copy its key here.",
+      "placeholder": "yog_…"
+    }
+  ],
   "commands": [
     {
       "name": "search-meetings",
