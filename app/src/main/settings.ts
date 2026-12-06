@@ -95,7 +95,13 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   /** new versions download by themselves; on unless turned off */
   autoUpdate?: boolean
   /** when the updater last fetched latest*.yml (ms): checks happen about once a day (updates.ts) */
-  lastUpdateCheck?: number }
+  lastUpdateCheck?: number
+  /** what writes each kind of text (shared/ai.ts); the model on this computer when left out */
+  ai?: Partial<Record<import('../shared/ai').AiTask, string>>
+  /** Settings → AI models: Yogurt AI (the notes model) kept on this computer; on unless turned off */
+  localNotes?: boolean
+  /** the person's own OpenAI-compatible server; key sealed with the system's keychain where it has one */
+  aiServer?: { url: string; model: string; contextSize?: number; key?: string } }
 
 /** A missing welcome flag is not a fresh install; a profile with either settings or notes is already in use. */
 export function beginReminderOnboarding(file: string): void {
