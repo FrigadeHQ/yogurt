@@ -23,7 +23,7 @@ it.each(['start', 'done'] as const)('waits for the %s helper to close even when 
   expect(quiet).toBe(true)
 })
 
-it('opens the Purr search window when the start helper spawns', async () => {
+it('opens the cue search window when the start helper spawns', async () => {
   const child = new EventEmitter(), controller = new AbortController(), started = vi.fn()
   vi.mocked(spawn).mockReturnValueOnce(child as ReturnType<typeof spawn>)
   const playback = playDictationSound('start', controller.signal, started)

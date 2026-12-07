@@ -115,7 +115,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; canPas
         if (!granted) { session.fail('microphone-blocked'); return }
         listening = true
         send('dictation:listen')
-        play('start', process.platform === 'darwin' ? at => session.purrRequested(at, signal) : undefined)
+        play('start', process.platform === 'darwin' ? at => session.startCueRequested(at, signal) : undefined)
       }
       if (!globalShortcut.isRegistered('Escape')) globalShortcut.register('Escape', () => session.escape())
       const status = process.platform === 'darwin' ? systemPreferences.getMediaAccessStatus('microphone') : 'granted'

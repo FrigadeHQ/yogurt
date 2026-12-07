@@ -240,14 +240,14 @@ describe('a dictation', () => {
     expect(d.save).toHaveBeenCalledWith('Yeah.', 2000)
   })
 
-  it('aligns the requested cue to the microphone and gives Silero and transcription their own audio', async () => {
+  it('aligns the fallback Purr to the microphone and gives Silero and transcription their own audio', async () => {
     const match = vi.spyOn(purr, 'findPurr').mockReturnValue(320)
     try {
       const { d, s } = make(), mic = second()
       const signal = s.press()!
       s.release()
       s.audio(mic, 5000)
-      s.purrRequested(5020, signal)
+      s.startCueRequested(5020, signal)
       s.press(); await vi.runAllTimersAsync()
       expect(match).toHaveBeenCalledWith(expect.any(Float32Array), 320)
       const checked = d.hasSpeech.mock.calls[0][0]
@@ -260,7 +260,7 @@ describe('a dictation', () => {
 
       const next = make()
       next.s.press(); next.s.release()
-      next.s.purrRequested(5020, signal)
+      next.s.startCueRequested(5020, signal)
       next.s.audio(mic, 5000); next.s.press(); await vi.runAllTimersAsync()
       expect(match).toHaveBeenCalledOnce()
       expect(next.d.hasSpeech.mock.calls[0][0]).toEqual(mic)

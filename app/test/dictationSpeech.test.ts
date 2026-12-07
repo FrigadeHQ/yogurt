@@ -5,6 +5,27 @@ import { vadModelPath } from '../src/main/asr/server'
 import { readWav } from '../src/main/asr/speedCheck'
 import { duckPurr, findPurr, outsidePurr } from '../src/main/dictation/purr'
 import { hasDictationSpeech } from '../src/main/dictation/speech'
+import { removeStartCue } from '../src/main/dictation/startCue'
+
+it('removes the full start cue without cutting the word spoken over it', () => {
+  let seed = 713
+  const cue = Float32Array.from({ length: 19512 }, (_, i) => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return (seed / 2 ** 31 - 1) * (i < 4800 ? 0.02 : 0.2)
+  })
+  const words = readWav(readFileSync(join(__dirname, '../resources/speed/clip.wav')))
+  const speech = new Float32Array(24000)
+  speech.set(words.subarray(4800, 8000), 5400)
+  const quiet = speech.slice()
+  expect(removeStartCue(quiet, 0, cue)).toBe(false)
+  expect(quiet).toEqual(speech)
+  for (const onset of [517, -2400]) {
+    const mic = speech.map((x, i) => x - 0.3 * (cue[i - onset] ?? 0))
+    expect(removeStartCue(mic, onset - 400, cue)).toBe(true)
+    expect(mic).toHaveLength(speech.length)
+    expect(mic.reduce((max, x, i) => Math.max(max, Math.abs(x - speech[i])), 0)).toBeLessThan(0.003)
+  }
+})
 
 it('matches a delayed cue on the mic, including when capture missed its first burst', () => {
   let seed = 719

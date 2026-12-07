@@ -3,6 +3,7 @@ import { pcmLevel, micFloor, silentSpeech, speechSample, type MeterPacket, type 
 import type { DictationDelivery } from './clipboard'
 import { spellWords } from './words'
 import { duckPurr, findPurr, outsidePurr } from './purr'
+import { removeStartCue } from './startCue'
 
 export type { DictationView }
 
@@ -33,7 +34,7 @@ export function createDictation(d: {
 }) {
   type Run = {
     chunks: Float32Array[]; length: number; firstSampleAt?: number
-    purrRequestedAt?: number
+    startCueRequestedAt?: number
     floor: number[]; speech: SpeechAnchor; abort: AbortController
     escapeAt: number; finishing: boolean
   }
@@ -45,8 +46,9 @@ export function createDictation(d: {
     const samples = new Float32Array(r.length)
     let offset = 0
     for (const chunk of r.chunks) { samples.set(chunk, offset); offset += chunk.length }
-    const onset = r.purrRequestedAt !== undefined && r.firstSampleAt !== undefined
-      ? findPurr(samples, Math.round((r.purrRequestedAt - r.firstSampleAt) * 16)) : undefined
+    const expected = r.startCueRequestedAt !== undefined && r.firstSampleAt !== undefined
+      ? Math.round((r.startCueRequestedAt - r.firstSampleAt) * 16) : undefined
+    const onset = expected !== undefined && !removeStartCue(samples, expected) ? findPurr(samples, expected) : undefined
     const speech = await d.hasSpeech(onset === undefined ? samples : outsidePurr(samples, onset), r.abort.signal)
     if (!speech || run !== r) return ''
     if (onset !== undefined) duckPurr(samples, onset)
@@ -120,8 +122,8 @@ export function createDictation(d: {
       if (run && !run.finishing && Date.now() - pressedAt >= HOLD_MS) void finish(run)
     },
     /** The helper can start before or after the mic. Only its sound in this capture gets ducked. */
-    purrRequested(at: number, signal: AbortSignal) {
-      if (run?.abort.signal === signal && !signal.aborted) run.purrRequestedAt = at
+    startCueRequested(at: number, signal: AbortSignal) {
+      if (run?.abort.signal === signal && !signal.aborted) run.startCueRequestedAt = at
     },
     /** Time of the first sample in this 16 kHz mono microphone packet, in epoch milliseconds. */
     audio(samples: Float32Array, startedAt = performance.timeOrigin + performance.now() - samples.length / 16) {
