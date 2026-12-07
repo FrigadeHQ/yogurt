@@ -2,12 +2,17 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { WidgetIntent, WidgetRow, widgetContains, widgetExpanded, widgetSizedPill, type WidgetLayout, type WidgetSurface } from '../../../shared/widgetMorph'
 
 /** Measure compact content, never an interpolated timer or the stretched open row. */
-export function widgetPillWidth(readout: HTMLElement) {
+export function widgetPillWidth(readout: HTMLElement, withMic = false) {
   const items = [...readout.children].filter(child => !child.matches('.widget-time,.widget-mic-status'))
-  const badge = readout.querySelector<HTMLElement>('.widget-mic-off')
   // The meter is SVG, so offsetWidth is unavailable; the logo wrapper stays unscaled.
-  return 28 + items.reduce((width, child) => width + child.getBoundingClientRect().width, 0) + 12 * (items.length - 1)
-    + (badge ? 25 + badge.getBoundingClientRect().width : 0)
+  const width = 28 + items.reduce((sum, child) => sum + child.getBoundingClientRect().width, 0) + 12 * (items.length - 1)
+  if (withMic) {
+    const clock = readout.querySelector<HTMLElement>('.widget-time')!
+    // The open row adds 4px on the left, a 12px clock gap and 32px for the mic.
+    return width + 48 + parseFloat(getComputedStyle(clock).maxWidth)
+  }
+  const badge = readout.querySelector<HTMLElement>('.widget-mic-off')
+  return width + (badge ? 25 + badge.getBoundingClientRect().width : 0)
 }
 
 export function useWidgetLayout() {
@@ -21,7 +26,7 @@ export function useWidgetLayout() {
   return layout
 }
 
-export function useWidgetMorph(card: React.RefObject<HTMLDivElement | null>, layout: WidgetLayout, warning: boolean, time: string, muted: boolean) {
+export function useWidgetMorph(card: React.RefObject<HTMLDivElement | null>, layout: WidgetLayout, warning: boolean, time: string, muted: boolean, micOnly = false) {
   const intent = useRef(new WidgetIntent()).current
   const [open, setOpen] = useState(false)
   const pointer = useRef({ x: -1, y: -1 })
@@ -80,9 +85,9 @@ export function useWidgetMorph(card: React.RefObject<HTMLDivElement | null>, lay
     const readout = el.querySelector<HTMLElement>('.widget-readout')!
     // Measure the mounted row, including its badge, before the same React commit paints.
     const fit = () => {
-      const measured = widgetPillWidth(readout)
+      const measured = widgetPillWidth(readout, open && micOnly)
       const expanded = widgetExpanded(layout, warning)
-      const box = open ? expanded : widgetSizedPill(layout, measured)
+      const box = open && !micOnly ? expanded : widgetSizedPill(layout, measured)
       // Native drag coordinates already moved; do not ease their compensation.
       if (intent.pressed) el.dataset.ready = 'false'
       el.style.setProperty('--preview-width', `${expanded.width - 2}px`)
@@ -110,7 +115,7 @@ export function useWidgetMorph(card: React.RefObject<HTMLDivElement | null>, lay
     additions.observe(readout, { childList: true })
     return () => { watcher.disconnect(); additions.disconnect() }
 
-  }, [layout, open, warning, muted, time.length])
+  }, [layout, open, warning, muted, time.length, micOnly])
 
   useEffect(() => {
     let frame = 0, lastPoint = { x: -1, y: -1 }

@@ -29,6 +29,10 @@ export function MicToggle({ id, state, paused, pill, tooltip }: { id: string; st
 }
 
 export function MicFeedback({ state, paused }: { state?: MicState; paused?: boolean }) {
+  return useMicFeedback(state, paused).message
+}
+
+export function useMicFeedback(state?: MicState, paused?: boolean) {
   const pending = micPendingAction(state)
   const [slow, setSlow] = useState<typeof pending>()
   useEffect(() => {
@@ -42,6 +46,9 @@ export function MicFeedback({ state, paused }: { state?: MicState; paused?: bool
     : state === 'unconfirmed' ? t('Mic mute couldn’t be confirmed.') : state === 'still-off' ? t('Mic is still off. Try again.')
     : off && paused ? t('Mic will stay off on resume') : off ? t('Mic off in Yogurt') : t('Mic on in Yogurt')
   const quiet = !state || state === 'on' || (state === 'off' && !paused)
-  if (pending) return <p role="status" className={slow === pending ? 'mic-pending-status' : 'sr-only'}>{slow === pending ? text : ''}</p>
-  return <p role="status" className={quiet ? 'sr-only' : 'mic-feedback'}>{text}</p>
+  const delayed = !!pending && slow === pending
+  const message = pending
+    ? <p role="status" className={delayed ? 'mic-pending-status' : 'sr-only'}>{delayed ? text : ''}</p>
+    : <p role="status" className={quiet ? 'sr-only' : 'mic-feedback'}>{text}</p>
+  return { delayed, message }
 }
