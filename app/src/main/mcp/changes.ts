@@ -177,6 +177,7 @@ export function changeHandlers({ d, meetingOf, folderOf, summary, log }: Ctx): R
     async rewrite_summary(a) {
       const m = meetingOf(a.id)
       if (m.state === 'recording') throw new Refusal('That meeting is recording. Its summary is written once it stops.')
+      if (m.transcriptDeletedAt != null) throw new Refusal("That meeting's transcript was deleted, as set in Yogurt's Settings, so its summary can't be written again.")
       const instruction = str(a, 'instruction', { max: REWRITE_NOTE_MAX }) ?? ''
       if (d.app.rewriteSummary(m.id, instruction) === 'busy') throw new Refusal('Yogurt is still working on this meeting (its transcript or summary). Try again once it is done.')
       return d.app.notesReady() ? 'Yogurt is writing the summary again. get_meeting shows it once done, usually within a minute or two.'

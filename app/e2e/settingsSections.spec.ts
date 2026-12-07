@@ -75,7 +75,8 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(filter).toHaveValue('language')
       await expect(page.getByTestId('settings-page-recording')).toBeVisible()
       expect(await scroll.evaluate(el => el.scrollTop)).toBe(pos)
-      await filter.fill('Trash')
+      // words in a note under a page (not a setting's label) match nothing
+      await filter.fill('deleted for good')
       await expect(sidebar.getByRole('status')).toHaveText('No settings match')
       await filter.press('Escape')
       await expect(filter).toHaveValue('')
