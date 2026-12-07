@@ -25,6 +25,7 @@ import { SettingsToggle } from '../components/SettingsToggle'
 import { VoiceModelStatus } from '../components/VoiceModelStatus'
 import { CalendarSettings } from '../components/CalendarSettings'
 import { PhoneSettings } from '../components/PhoneSettings'
+import { AiModels } from '../components/AiModels'
 import { supportedKinds } from '../../../shared/platform'
 import { Swap, SwapText } from '../components/Swap'
 import { earlierStep, savingText, type Earlier } from '../autoExportProgress'
@@ -355,6 +356,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
             </div>
             <NotesModel reveal={focus === 'notes-model'} />
           </div>
+          <AiModels />
         </>)}
         {page('notifications', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading">
