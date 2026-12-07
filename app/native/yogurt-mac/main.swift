@@ -397,7 +397,13 @@ func isMeetTitle(_ t: String) -> Bool { t.range(of: #"\bMeet\b"#, options: .regu
 func callWindows(_ app: AXUIElement, _ id: String) -> (wins: [AXUIElement], tab: String?) {
   let all = (axAttr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
   if id == "us.zoom.xos" {
-    return (all.filter { w in
+    // The window list leaves out a window on another desktop or in full screen, but the app's children still have it:
+    // a full-screen Zoom 7.2.5 meeting read as out of sight after 13 s and was never read again (#230), while its
+    // children showed the meeting window the whole call
+    let kids = ((axAttr(app, kAXChildrenAttribute) as? [AXUIElement]) ?? []).filter { k in
+      (axText(axAttr(k, kAXRoleAttribute)) ?? "") == "AXWindow" && !all.contains { CFEqual($0, k) }
+    }
+    return ((all + kids).filter { w in
       let ident = axText(axAttr(w, kAXIdentifierAttribute)) ?? "", title = axText(axAttr(w, kAXTitleAttribute)) ?? ""
       // while the person shares their screen Zoom hides the meeting window and shows its floating video window
       // ("zoom floating video window"), which still shows the tiles and who is talking
