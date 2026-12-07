@@ -98,7 +98,15 @@ export function hookDictation(d: { settingsFile: string; profile: string; canPas
       fit(W, H)
       w.showInactive()
     },
-    hide() { latest = undefined; workArea = undefined; if (win && !win.isDestroyed()) win.hide(); globalShortcut.unregister('Escape') },
+    hide() {
+      latest = undefined
+      workArea = undefined
+      if (win && !win.isDestroyed()) {
+        win.hide()
+        win.webContents.send('dictation:view', { state: 'hidden' })
+      }
+      globalShortcut.unregister('Escape')
+    },
     doneSound() { play('done') },
     listen(signal) {
       micRequest = signal

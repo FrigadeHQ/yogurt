@@ -6,13 +6,25 @@ import { DictationPill } from '../src/renderer/src/windows/Dictation'
 
 const pill = (view: DictationView) => renderToStaticMarkup(createElement(DictationPill, { view }))
 
-it('shows only the recording wave while listening and its still meter through delivery', () => {
-  for (const state of ['listening', 'finishing', 'pasting'] as const) {
+it('shows the live wave while listening and clears the contents when hidden', () => {
+  const html = pill({ state: 'listening' })
+  expect(html).toContain('widget-pill dictation-capsule')
+  expect(html).toContain('dictation-wave')
+  expect(html).not.toContain('<path')
+  expect(html.replace(/<[^>]*>/g, '')).toBe('')
+  expect(pill({ state: 'hidden' })).toBe('')
+})
+
+it('cross-fades the live meter to the reduced-motion-aware setup spinner through delivery', () => {
+  for (const state of ['finishing', 'pasting'] as const) {
     const html = pill({ state })
-    expect(html).toContain('widget-pill')
-    expect(html).toContain(state === 'listening' ? 'dictation-wave' : 'widget-wave')
+    expect(html).toContain('widget-pill dictation-capsule')
+    expect(html).toContain('dictation-wave')
+    expect(html).toContain('data-icon="LoaderCircle"')
+    expect(html.match(/<path\b/g)).toHaveLength(1)
+    expect(html).toContain('animate-spin motion-reduce:animate-none')
+    expect(html).toContain('aria-label="Finishing…"')
     expect(html.replace(/<[^>]*>/g, '')).toBe('')
-    expect(html).not.toContain('<path')
   }
 })
 
@@ -27,4 +39,5 @@ it.each([
   expect(html).toContain('max-width:320px')
   expect(html).toContain(message.replaceAll("'", '&#x27;'))
   expect(html.includes('<button')).toBe(problem === 'microphone-blocked' || problem === 'model')
+  expect(html).not.toContain('data-icon="LoaderCircle"')
 })

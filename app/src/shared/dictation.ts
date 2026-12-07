@@ -6,7 +6,7 @@ export class MissingDictationModel extends Error {}
 export type DictationProblem = 'microphone-blocked' | 'microphone-device' | 'model' | 'read' | 'clipboard'
 
 export type DictationView =
-  | { state: 'listening' | 'finishing' | 'pasting' }
+  | { state: 'hidden' | 'listening' | 'finishing' | 'pasting' }
   | { state: 'error'; problem: DictationProblem; /** available width on the active display, in CSS pixels */ maxWidth?: number }
 
 export type DictationSettings = {

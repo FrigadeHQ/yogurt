@@ -148,7 +148,7 @@ describe('a dictation', () => {
     expect(d.type).toHaveBeenCalledWith('heard 26 s of Frigade', expect.any(AbortSignal), expect.any(Function))
   })
 
-  it('dismisses the still meter as soon as a fast final read lands', async () => {
+  it('dismisses processing as soon as a fast final read lands', async () => {
     const { s, d } = make()
     s.press(); s.release(); s.audio(second()); s.press()
     await vi.advanceTimersByTimeAsync(0)
@@ -156,7 +156,7 @@ describe('a dictation', () => {
     expect(views).toEqual([{ state: 'listening' }, { state: 'finishing' }, { state: 'pasting' }])
   })
 
-  it('holds the still meter from release through dispatch and closes when the target receives the paste', async () => {
+  it('signals processing on the second press and closes when the target receives the paste', async () => {
     let finish!: (words: string) => void, confirm!: (result: 'pasted') => void
     const { s, d } = make({ read: () => new Promise(resolve => { finish = resolve }),
       paste: () => new Promise(resolve => { confirm = resolve }) })

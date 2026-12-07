@@ -60,6 +60,7 @@ it('explains on enable, defers once, and requests Accessibility only on an expli
   await call('paste-explanation', main, false)
   await dictate()
   expect(ipc.hide).toHaveBeenCalledOnce()
+  expect(ipc.send).toHaveBeenCalledWith('dictation:view', { state: 'hidden' })
   expect(ipc.sound.mock.calls.map(([cue]) => cue)).toEqual(['start', 'done'])
   expect(ipc.send).not.toHaveBeenCalledWith('dictation:view', expect.objectContaining({ state: 'copied' }))
   expect(ipc.paste).toHaveBeenCalledExactlyOnceWith(phrase, expect.any(AbortSignal), expect.any(Function))
