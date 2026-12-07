@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { DictationView } from '../../../shared/dictation'
 import { t } from '../../../shared/i18n'
 import { LevelBars } from '../components/LevelBars'
@@ -50,6 +50,17 @@ export function Dictation() {
 }
 
 export function DictationPill({ view }: { view: DictationView }) {
+  const stage = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (view.state !== 'error' || !stage.current) return
+    const el = stage.current
+    const observer = new ResizeObserver(() => {
+      const { width, height } = el.getBoundingClientRect()
+      window.yogurt.dictation.size(view.problem, width, height)
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [view])
   let note: string | undefined
   if (view.state === 'error') {
     switch (view.problem) {
@@ -60,18 +71,16 @@ export function DictationPill({ view }: { view: DictationView }) {
       case 'read': note = t("Couldn't hear that. Try again."); break
     }
   }
-  return <div className="dictation-stage">
-    <div className="widget-pill min-w-[79px] max-w-full" data-testid="dictation-pill" data-state={view.state} role="status"
+  return <div className="dictation-stage" ref={stage} style={view.state === 'error' ? { maxWidth: view.maxWidth } : undefined}>
+    <div className="widget-pill dictation-capsule" data-testid="dictation-pill" data-state={view.state} role="status"
       aria-label={note ? undefined : view.state === 'listening' ? t('Listening…') : t('Finishing…')}>
-      <div className="widget-details"><div className="widget-readout justify-center">
-        {note
-          ? <p className="dictation-note" data-testid="dictation-note">{note}</p>
-          : view.state === 'listening'
-            ? <LevelBars testId="dictation-wave" source="dictation" height={16} className="text-[var(--pill-accent)]" />
-            : <StillMeter />}
-        {view.state === 'error' && view.problem === 'microphone-blocked' && <button className="dictation-pill-action" onClick={() => { void window.yogurt.permissions.open('mic') }}>{t('Open Settings')}</button>}
-        {view.state === 'error' && view.problem === 'model' && <button className="dictation-pill-action" onClick={() => window.yogurt.nav.go('')}>{t('Open Yogurt')}</button>}
-      </div></div>
+      {note
+        ? <p className="dictation-note" data-testid="dictation-note">{note}</p>
+        : view.state === 'listening'
+          ? <LevelBars testId="dictation-wave" source="dictation" height={16} className="text-[var(--pill-accent)]" />
+          : <StillMeter />}
+      {view.state === 'error' && view.problem === 'microphone-blocked' && <button className="dictation-pill-action" onClick={() => { void window.yogurt.permissions.open('mic') }}>{t('Open Settings')}</button>}
+      {view.state === 'error' && view.problem === 'model' && <button className="dictation-pill-action" onClick={() => window.yogurt.nav.go('')}>{t('Open Yogurt')}</button>}
     </div>
   </div>
 }

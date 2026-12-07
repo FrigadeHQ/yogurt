@@ -10,7 +10,7 @@ import { DEFAULT_SHORTCUT } from '../src/shared/dictation'
 const ipc = vi.hoisted(() => ({
   handlers: new Map<string, (...args: any[]) => any>(), keys: new Map<string, () => void>(),
   send: vi.fn(), paste: vi.fn(), copy: vi.fn(), watchFn: vi.fn<(event: (edge: FnEvent) => void) => () => void>(),
-  owner: vi.fn(), hide: vi.fn(), ignoreMouse: vi.fn(), sound: vi.fn<(cue: 'start' | 'done', signal: AbortSignal, started?: (at: number) => void) => Promise<void>>(),
+  owner: vi.fn(), hide: vi.fn(), bounds: vi.fn(), ignoreMouse: vi.fn(), sound: vi.fn<(cue: 'start' | 'done', signal: AbortSignal, started?: (at: number) => void) => Promise<void>>(),
 }))
 vi.mock('electron', () => ({
   ipcMain: { handle: (k: string, f: () => void) => ipc.handlers.set(k, f), on: (k: string, f: () => void) => ipc.handlers.set(k, f) },
@@ -19,7 +19,7 @@ vi.mock('electron', () => ({
     static getAllWindows() { return [] }
     static fromWebContents(sender: object) { return ipc.owner(sender) }
     webContents = contents
-    setIgnoreMouseEvents = ipc.ignoreMouse; loadFile() {} setBounds() {} showInactive() {} hide = ipc.hide; destroy() {} isDestroyed() { return false }
+    setIgnoreMouseEvents = ipc.ignoreMouse; loadFile() {} setBounds = ipc.bounds; showInactive() {} hide = ipc.hide; destroy() {} isDestroyed() { return false }
   },
   systemPreferences: { getMediaAccessStatus: () => 'granted' },
   screen: { getCursorScreenPoint: () => ({}), getDisplayNearestPoint: () => ({ workArea: { x: 0, y: 0, width: 1000, height: 700 } }) },
@@ -31,7 +31,7 @@ vi.mock('../src/main/float', () => ({ floatingType: vi.fn(), floatOverFullScreen
 vi.mock('../src/main/dictation/clipboard', () => ({ createDictationClipboard: () => ({ paste: ipc.paste, copy: ipc.copy }) }))
 vi.mock('../src/main/dictation/paste', () => ({ untilReleased: async () => {} }))
 vi.mock('../src/main/paths', async (original) => ({ ...await original<object>(), isFake: () => false }))
-const contents = { send: ipc.send }
+const contents = { send: ipc.send, getZoomFactor: vi.fn(() => 1) }
 beforeEach(() => {
   vi.useFakeTimers()
   const actual = process
@@ -144,6 +144,30 @@ it('lets clicks pass through the overlay except when it offers a recovery action
   expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(true)
   call('mic-error', contents, false)
   expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(true)
+  service.stop()
+})
+
+it('fits the capsule and its recovery message around the same bottom anchor', async () => {
+  const { service, press, call } = soundFixture()
+  press(); await vi.advanceTimersByTimeAsync(0)
+  const compact = { x: 476, y: 628, width: 49, height: 38 }
+  expect(ipc.bounds).toHaveBeenLastCalledWith(compact)
+  contents.getZoomFactor.mockReturnValueOnce(2.5).mockReturnValueOnce(2.5)
+  call('mic-error', contents, true)
+  expect(ipc.send).toHaveBeenCalledWith('dictation:view', { state: 'error', problem: 'microphone-blocked', maxWidth: 400 })
+  const before = ipc.bounds.mock.calls.length
+  call('size', {}, 'microphone-blocked', 332, 38)
+  call('size', contents, 'model', 332, 38)
+  call('size', contents, 'microphone-blocked', NaN, 38)
+  expect(ipc.bounds).toHaveBeenCalledTimes(before)
+  call('size', contents, 'microphone-blocked', 331.25, 55.5)
+  expect(ipc.bounds).toHaveBeenLastCalledWith({ x: 334, y: 610, width: 332, height: 56 })
+  contents.getZoomFactor.mockReturnValueOnce(1.5)
+  call('size', contents, 'microphone-blocked', 331.25, 55.5)
+  expect(ipc.bounds).toHaveBeenLastCalledWith({ x: 252, y: 582, width: 497, height: 84 })
+  press(); await vi.advanceTimersByTimeAsync(0)
+  call('size', contents, 'microphone-blocked', 332, 56)
+  expect(ipc.bounds).toHaveBeenLastCalledWith(compact)
   service.stop()
 })
 

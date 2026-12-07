@@ -23,7 +23,8 @@ it.each([
   ['model', 'Finish speech model setup in Yogurt.'],
   ['read', "Couldn't hear that. Try again."],
 ] as const)('keeps the recovery message for %s', (problem, message) => {
-  const html = pill({ state: 'error', problem })
+  const html = pill({ state: 'error', problem, maxWidth: 320 })
+  expect(html).toContain('max-width:320px')
   expect(html).toContain(message.replaceAll("'", '&#x27;'))
   expect(html.includes('<button')).toBe(problem === 'microphone-blocked' || problem === 'model')
 })

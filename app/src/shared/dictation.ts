@@ -7,7 +7,7 @@ export type DictationProblem = 'microphone-blocked' | 'microphone-device' | 'mod
 
 export type DictationView =
   | { state: 'listening' | 'finishing' | 'pasting' }
-  | { state: 'error'; problem: DictationProblem }
+  | { state: 'error'; problem: DictationProblem; /** available width on the active display, in CSS pixels */ maxWidth?: number }
 
 export type DictationSettings = {
   on: boolean

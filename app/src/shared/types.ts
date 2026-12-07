@@ -200,6 +200,7 @@ export type YogurtApi = {
     onSettings(fn: () => void): () => void
     audio(samples: Float32Array, startedAt: number): void
     micError(blocked: boolean): void
+    size(problem: import('./dictation').DictationProblem, width: number, height: number): void
     onView(fn: (v: import('./dictation').DictationView) => void): () => void
     onLevel(cb: (packet: MeterPacket) => void): () => void
     onListen(fn: (on: boolean) => void): () => void

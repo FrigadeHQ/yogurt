@@ -12,8 +12,9 @@ import { createDictation } from './session'
 import { hasDictationSpeech } from './speech'
 import { playDictationSound } from './sound'
 
-/** the pill's window: room for localized error messages and their recovery actions */
-const W = 520, H = 132
+// A 41 × 30 capsule with four transparent pixels on each side.
+const W = 49, H = 38
+const RECOVERY_W = 520, RECOVERY_H = 132
 
 /**
  * Dictation (Settings → Dictation, off until turned on): a shortcut starts capture and a level meter, and the next press types the final words. Mac and Windows; never Linux.
@@ -22,6 +23,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; canPas
   const available = dictationAvailable(process.platform)
   const history = createHistory(join(d.profile, 'dictations.json'))
   let win: BrowserWindow | undefined
+  let workArea: Electron.Rectangle | undefined
   let registered: string | null = null
   let picker: BrowserWindow | undefined
   let stopFn: (() => void) | undefined
@@ -65,6 +67,15 @@ export function hookDictation(d: { settingsFile: string; profile: string; canPas
     return win
   }
   const send = (channel: string, v?: unknown) => { if (win && !win.isDestroyed()) win.webContents.send(channel, v) }
+  function fit(cssWidth: number, cssHeight: number) {
+    if (!workArea || !win || win.isDestroyed()) return
+    const zoom = win.webContents.getZoomFactor()
+    const width = Math.min(workArea.width, Math.ceil(Math.min(RECOVERY_W, Math.max(W, cssWidth)) * zoom))
+    const height = Math.min(workArea.height, Math.ceil(Math.min(RECOVERY_H, Math.max(H, cssHeight)) * zoom))
+    // Four pixels of transparent inset put the capsule at the original 38 px bottom offset.
+    win.setBounds({ x: workArea.x + Math.round((workArea.width - width) / 2),
+      y: workArea.y + Math.max(0, workArea.height - height - 34), width, height })
+  }
 
   const play = (which: 'start' | 'done', started?: (at: number) => void) => {
     cue?.abort()
@@ -83,11 +94,11 @@ export function hookDictation(d: { settingsFile: string; profile: string; canPas
     show() {
       const w = pill()
       // the screen the person is working on (the mouse is there), a little above the bottom
-      const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
-      w.setBounds({ x: Math.round(workArea.x + (workArea.width - W) / 2), y: Math.round(workArea.y + workArea.height - H - 24), width: W, height: H })
+      workArea = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
+      fit(W, H)
       w.showInactive()
     },
-    hide() { latest = undefined; if (win && !win.isDestroyed()) win.hide(); globalShortcut.unregister('Escape') },
+    hide() { latest = undefined; workArea = undefined; if (win && !win.isDestroyed()) win.hide(); globalShortcut.unregister('Escape') },
     doneSound() { play('done') },
     listen(signal) {
       micRequest = signal
@@ -112,11 +123,15 @@ export function hookDictation(d: { settingsFile: string; profile: string; canPas
       send('dictation:stop-listening'); globalShortcut.unregister('Escape')
     },
     send(view) {
-      latest = view
       if (win && !win.isDestroyed()) {
+        if (view.state === 'error' && workArea) {
+          fit(RECOVERY_W, RECOVERY_H)
+          view = { ...view, maxWidth: Math.min(RECOVERY_W, Math.floor(workArea.width / win.webContents.getZoomFactor())) }
+        }
         const hasAction = view.state === 'error' && (view.problem === 'microphone-blocked' || view.problem === 'model')
         win.setIgnoreMouseEvents(!hasAction)
       }
+      latest = view
       send('dictation:view', view)
     },
     save(text, ms) { history.add(text, ms); toSettingsWindows('dictation:history-changed') },
@@ -233,6 +248,10 @@ export function hookDictation(d: { settingsFile: string; profile: string; canPas
     if (event.sender !== win?.webContents) return
     if (latest) send('dictation:view', latest)
     if (listening) send('dictation:listen')
+  })
+  ipcMain.on('dictation:size', (event, problem, width, height) => {
+    if (event.sender !== win?.webContents || latest?.state !== 'error' || latest.problem !== problem) return
+    if (Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0) fit(width, height)
   })
   // the pill's microphone: 16 kHz mono floats
   ipcMain.on('dictation:audio', (event, samples: unknown, startedAt: unknown) => {

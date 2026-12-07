@@ -162,12 +162,14 @@ body:where(:has(> #root:empty)) { background: transparent; }
 /* The recorder floats inside a transparent native window. */
 html.widget, html.widget body, html.widget #root { background: transparent; }
 html.dictation, html.dictation body, html.dictation #root { background:transparent; }
-.dictation-stage { height:100%;display:flex;align-items:flex-end;justify-content:center;padding:0 16px 14px; }
+html.dictation #root { display:grid;grid-template-columns:minmax(0,1fr);place-items:end center; }
+.dictation-stage { width:max-content;max-width:100vw;padding:4px; }
+.dictation-capsule { display:flex;align-items:center;justify-content:center;gap:12px;min-height:30px;padding:5px 12px;border-radius:9999px;color:var(--pill-ink); }
 .settings-row.dictation-permission { flex-flow:column nowrap;align-items:stretch;gap:10px; }
 .dictation-permission .settings-row-copy { flex:none; }
 .dictation-permission-actions { display:flex;align-items:center;gap:14px; }
 .dictation-pill-action { flex:none;color:var(--pill-ink);font:inherit;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer; }
-.dictation-note { margin:0;max-width:400px;font-size:13px;line-height:18px;color:#D4D4D8; }
+.dictation-note { margin:0;max-width:400px;overflow-wrap:anywhere;font-size:13px;line-height:18px;color:#D4D4D8; }
 html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--pill-ink:#F7F7FA;--widget-line:#48484D; }
 .widget-pill {
   background: var(--pill);
@@ -191,10 +193,10 @@ html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--
 .widget-brand svg { transform-origin:left center;transform:scale(calc(20 / 24)); }
 .widget-pill[data-open=true] .widget-brand svg { transform:scale(.75); }
 .widget-readout>:not(:first-child):not(.widget-time):not(.widget-mic-status) { margin-left:12px; }
-/* The first-run recorder and dictation both use the fixed-size recording row. */
-.widget-pill:not(.widget-morph) { width:max-content;border-radius:10px;color:var(--pill-ink);direction:ltr; }
-.widget-pill:not(.widget-morph) .widget-details { position:static;height:40px;padding:0 13.5px 0 12px; }
-.widget-pill:not(.widget-morph) .widget-details>* { position:static;height:100%; }
+/* The first-run recorder uses the fixed-size recording row. */
+.widget-pill[data-illustration] { width:max-content;border-radius:10px;color:var(--pill-ink);direction:ltr; }
+.widget-pill[data-illustration] .widget-details { position:static;height:40px;padding:0 13.5px 0 12px; }
+.widget-pill[data-illustration] .widget-details>* { position:static;height:100%; }
 /* Match the half-pixel flex space in the native 79px pill. */
 .widget-pill[data-illustration] .widget-brand { margin-right:.5px; }
 .widget-pill[data-illustration] [data-testid=widget-wave] { margin-left:12px; }
