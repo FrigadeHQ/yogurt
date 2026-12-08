@@ -91,11 +91,11 @@ test('Share beside the meeting controls offers explicit copy choices and Save Ma
   try {
     await finished(app, page)
     await expect(page.locator('#workspace-note-actions').getByTestId('share-button')).toHaveText('Share')
-    await page.getByTestId('share-button').click()
+    await page.getByTestId('share-export-menu').click()
     await expect(page.getByTestId('share-menu').getByRole('menuitem')).toHaveText(['Copy summary', 'Copy my notes', 'Copy transcript', 'Save Markdown…'])
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('share-menu')).toHaveCount(0)
-    await page.getByTestId('share-button').click()
+    await page.getByTestId('share-export-menu').click()
     await page.getByTestId('share-copy-summary').click()
     await expect(page.getByTestId('share-said')).toHaveText('Copied')
     expect(await clip(app)).toContain('Launch plan')
