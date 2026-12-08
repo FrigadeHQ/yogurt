@@ -174,6 +174,15 @@ export type YogurtApi = {
     onChange(cb: (v: NoteView) => void): () => void
   }
   share: {
+    get(meetingId: string): Promise<import('./sharing').ShareView>
+    list(): Promise<import('./sharing').SharedLink[]>
+    create(meetingId: string, options: import('./sharing').ShareOptions): Promise<import('./sharing').ShareView>
+    update(meetingId: string, options?: import('./sharing').ShareUpdate): Promise<import('./sharing').ShareView>
+    stop(meetingId: string): Promise<import('./sharing').ShareView>
+    copyLink(meetingId: string): Promise<import('./sharing').ShareView>
+    retry(meetingId: string): Promise<import('./sharing').ShareView>
+    onProgress(cb: (id: string, phase: 'encrypting' | 'uploading') => void): () => void
+    onChange(cb: () => void): () => void
     /** opens the Mac share menu for the public Yogurt website, anchored in renderer CSS pixels */
     appLink(x: number, y: number): Promise<boolean>
     /** puts the notes or the transcript on the clipboard as text and HTML; nothing: there was nothing to copy */
