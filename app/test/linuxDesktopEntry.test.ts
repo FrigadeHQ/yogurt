@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DESKTOP_ID, desktopEntry, ensureDesktopEntry } from '../src/main/linuxDesktopEntry'
+import { DESKTOP_ID, desktopEntry, ensureDesktopEntry, execArg } from '../src/main/linuxDesktopEntry'
 
 const dirs: string[] = []
 afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })))
@@ -52,6 +52,27 @@ describe('Linux: an installed desktop file gives GNOME the dock icon', () => {
     writeFileSync(own(q), '[Desktop Entry]\nName=Mine\n')
     expect(ensureDesktopEntry(q)).toBe('packaged')
     expect(readFileSync(own(q), 'utf8')).toBe('[Desktop Entry]\nName=Mine\n')
+  })
+
+  it('escapes the Exec path the way the desktop entry spec asks', () => {
+    expect(execArg('/opt/Yogurt.AppImage')).toBe('/opt/Yogurt.AppImage')
+    // a literal % is doubled, quoted or not, so it is never read as a field code
+    expect(execArg('/opt/100%/Yogurt')).toBe('/opt/100%%/Yogurt')
+    expect(execArg('/my apps/50%')).toBe('"/my apps/50%%"')
+    // inside the quotes " ` $ \ get a backslash, then every backslash is doubled for the string escape
+    expect(execArg('/a "b"/Y')).toBe('"/a \\\\"b\\\\"/Y"')
+    expect(execArg('/a\\b/Y')).toBe('"/a\\\\\\\\b/Y"')
+    expect(execArg('/$HOME/`x`')).toBe('"/\\\\$HOME/\\\\`x\\\\`"')
+    // a single quote only needs the double quotes around it
+    expect(execArg("/it's/Y")).toBe('"/it\'s/Y"')
+  })
+
+  it('writes nothing when the path has a line break, which would split the Exec line', () => {
+    for (const appImage of ['/a\nExec=evil/Yogurt.AppImage', '/a\r/Yogurt.AppImage']) {
+      const p = place({ appImage })
+      expect(ensureDesktopEntry(p)).toBe('skipped')
+      expect(existsSync(own(p))).toBe(false)
+    }
   })
 
   it('the text is a valid entry: a header first, one key per line', () => {

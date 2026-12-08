@@ -38,20 +38,33 @@ export function desktopEntry(exec: string, icon: string, hidden: boolean): strin
   ].join('\n')
 }
 
-/** quoted for a desktop file's Exec line when the path has spaces or quotes */
-const quote = (path: string): string => (/[\s"'\\$`]/.test(path) ? `"${path.replace(/(["\\$`])/g, '\\$1')}"` : path)
+/** a path as one argument of a desktop file's Exec line, by the desktop entry spec: a literal % doubled (%% is not
+ * a field code); quoted when it holds a reserved character, with " ` $ \ backslashed inside the quotes; then every
+ * backslash doubled again, since the value is a string and string escapes are undone before the quoting is read.
+ * So a \ in the path is written \\\\ and a " is written \\" */
+export function execArg(path: string): string {
+  const percent = path.replace(/%/g, '%%')
+  if (!/[\s"'\\><~|&;$*?#()`]/.test(percent)) return percent
+  return `"${percent.replace(/(["`$\\])/g, '\\$1')}"`.replace(/\\/g, '\\\\')
+}
+
+/** a line break would end the Exec line early and turn the rest of the path into keys of its own */
+const hasLineBreak = (text: string): boolean => /[\r\n]/.test(text)
 
 /** Writes Yogurt's desktop file and its icon under dataHome, unless a package installed one already. Rewrites only
- * when the text changed (the AppImage moved). Returns what it did, for the log. */
-export function ensureDesktopEntry(place: DesktopEntryPlace): 'written' | 'current' | 'packaged' {
+ * when the text changed (the AppImage moved), and skips a path with a line break, which no desktop file can hold.
+ * Returns what it did, for the log. */
+export function ensureDesktopEntry(place: DesktopEntryPlace): 'written' | 'current' | 'packaged' | 'skipped' {
+  const exec = place.appImage ?? place.execPath
+  const icon = join(place.dataHome, 'icons', 'hicolor', '256x256', 'apps', 'yogurt.png')
+  if (hasLineBreak(exec) || hasLineBreak(icon)) return 'skipped'
   const own = join(place.dataHome, 'applications', DESKTOP_ID)
   for (const dir of place.dataDirs) {
     const other = join(dir, 'applications', DESKTOP_ID)
     if (other !== own && existsSync(other)) return 'packaged'
   }
   if (existsSync(own) && !readFileSync(own, 'utf8').includes(MARK)) return 'packaged'
-  const icon = join(place.dataHome, 'icons', 'hicolor', '256x256', 'apps', 'yogurt.png')
-  const text = desktopEntry(quote(place.appImage ?? place.execPath), icon, !place.appImage)
+  const text = desktopEntry(execArg(exec), icon, !place.appImage)
   const iconCurrent = existsSync(icon) && readFileSync(icon).equals(readFileSync(place.icon))
   if (iconCurrent && existsSync(own) && readFileSync(own, 'utf8') === text) return 'current'
   mkdirSync(join(icon, '..'), { recursive: true })
