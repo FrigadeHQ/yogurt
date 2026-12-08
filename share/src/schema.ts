@@ -13,8 +13,10 @@ export const shares = pgTable('shares', {
   summary: jsonb('summary').$type<Sealed>().notNull(),
   /** kept apart so the page loads without it; null when the person didn't share the transcript */
   transcript: jsonb('transcript').$type<Sealed>(),
-  /** ms; every share has one (at most a year by default), so nothing stays on the server for ever */
+  /** ms; every share has one (30 days by default), so nothing stays on the server for ever */
   expiresAt: bigint('expires_at', { mode: 'number' }).notNull(),
   createdAt: bigint('created_at', { mode: 'number' }).notNull(),
   updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
-}, (t) => [index('shares_expires_at').on(t.expiresAt)])
+  /** who made it, as a keyed hash of their address (IPv6 by /64): never the address. Null when the server has no key */
+  createdByIpHash: text('created_by_ip_hash'),
+}, (t) => [index('shares_expires_at').on(t.expiresAt), index('shares_creator').on(t.createdByIpHash, t.createdAt)])

@@ -45,7 +45,7 @@ What this does and doesn't protect against:
 | `GET /health` | `{ ok: true }` |
 
 `summary` and `transcript` are what `seal()` returns: `{ iv, data }`, both base64url. `expiresAt` is a time in ms, at most
-a year away; leave it out (or send `null`) for the longest. Expired shares answer `404` at once and are deleted within
+30 days away by default (`SHARE_MAX_DAYS`); leave it out (or send `null`) for the longest. Expired shares answer `404` at once and are deleted within
 5 minutes of the server running (and when it starts). Database backups keep deleted rows for as long as backups are kept.
 
 ```sh
@@ -91,7 +91,9 @@ Or with Docker:
 |---|---|
 | `DATABASE_URL` | Postgres connection string. Unset: a local database in `SHARE_DATA_DIR` (default `.data`); with `NODE_ENV=production` the server refuses to start without it |
 | `PORT` | default `3100` |
-| `SHARE_MAX_DAYS` | the longest a share lives, default `365` |
+| `SHARE_MAX_DAYS` | the longest a share lives, and how long one without an expiry lives, default `30` |
+| `SHARE_IP_HEADER` | where the client's address is: `x-forwarded-for` (its right end, what your proxy saw) or `cf-connecting-ip` |
+| `SHARE_IP_HASH_KEY` | a long random secret. With it and `SHARE_IP_HEADER`, each share keeps who made it as a keyed hash of their address (IPv6 by its /64), never the address: `pnpm admin top` lists the ones that made the most in the last day. Unset: nothing about addresses is kept |
 
 Serve it over HTTPS only.
 

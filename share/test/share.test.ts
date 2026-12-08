@@ -144,6 +144,34 @@ describe('share API', () => {
       for (const path of [`/v1/shares/${bad}`, `/v1/shares/${bad}/transcript`]) expect((await req('GET', path)).status).toBe(404)
   })
 
+  // Who made a share is kept only as a keyed hash of their address (the server never stores an address), enough to see
+  // one address making many links. IPv6 counts by its /64; a hash can't be turned back into an address without the key.
+  it('stores who made a share as a keyed hash of their address, never the address', async () => {
+    const withIp = createApi(store, { now: () => clock, ipHeader: 'x-forwarded-for', ipHashKey: 'k'.repeat(32) })
+    const post = (ip: string) => withIp.request('/v1/shares', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': `9.9.9.9, ${ip}` },
+      body: JSON.stringify({ summary: { iv: 'aaaaaaaaaaaaaaaa', data: 'abcd' } }) })
+    for (const ip of ['203.0.113.7', '203.0.113.7', '2001:db8:1:2::5', '2001:db8:1:2::9', '198.51.100.1']) expect((await post(ip)).status).toBe(201)
+    const rows = await db.select({ h: shares.createdByIpHash }).from(shares)
+    expect(rows.every((r) => r.h && r.h.length === 22 && !r.h.includes('203'))).toBe(true)
+    // the right end of X-Forwarded-For (what the proxy saw), never the made-up left end
+    const counts = await store.topCreators(clock - 1, 10)
+    expect(counts.map((c) => c.n)).toEqual([2, 2, 1])
+  })
+
+  it('without a key, nothing about the address is kept', async () => {
+    await share()
+    expect((await db.select({ h: shares.createdByIpHash }).from(shares))[0].h).toBeNull()
+  })
+
+  it('a share lives 30 days by default, and no longer', async () => {
+    const def = createApi(store, { now: () => clock })
+    const r = await def.request('/v1/shares', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ summary: { iv: 'aaaaaaaaaaaaaaaa', data: 'abcd' } }) })
+    const { id } = await r.json() as { id: string }
+    expect((await store.head(id, clock))!.expiresAt).toBe(clock + 30 * 86_400_000)
+    const tooLong = await def.request('/v1/shares', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ summary: { iv: 'aaaaaaaaaaaaaaaa', data: 'abcd' }, expiresAt: clock + 31 * 86_400_000 }) })
+    expect(tooLong.status).toBe(400)
+  })
+
   it('answers health checks', async () => {
     expect(await (await req('GET', '/health')).json()).toEqual({ ok: true })
   })

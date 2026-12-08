@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto'
 import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
@@ -12,6 +13,10 @@ export type ApiOptions = {
   maxSummary?: number; maxTranscript?: number
   /** the longest a share lives; one sent without an expiry gets this */
   maxDays?: number
+  /** where the client's address is: the right end of X-Forwarded-For (what the proxy in front saw) or a CDN's own header */
+  ipHeader?: 'x-forwarded-for' | 'cf-connecting-ip'
+  /** the key that hashes who made a share; unset, nothing about the address is kept */
+  ipHashKey?: string
   now?: () => number
 }
 
@@ -22,9 +27,21 @@ export type ApiOptions = {
 /** a share id as newId makes them: 22 base64url characters */
 const isId = (s: string | undefined) => !!s && /^[A-Za-z0-9_-]{22}$/.test(s)
 
+/** an address as one network: IPv6 by its /64 (one household gets that many), IPv4 as itself, junk as one */
+export function network(ip: string): string {
+  if (ip.length > 45) return 'invalid'
+  const v4 = /^(?:::ffff:)?(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip)
+  if (v4) return v4[1]
+  if (!ip.includes(':')) return ip
+  const [head, tail = ''] = ip.toLowerCase().replace(/^\[|\]$/g, '').split('%')[0].split('::')
+  const left = head ? head.split(':') : [], right = ip.includes('::') && tail ? tail.split(':') : []
+  const full = [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right]
+  return full.slice(0, 4).map((h) => h.replace(/^0+(?=.)/, '')).join(':') + '::/64'
+}
+
 export function createApi(store: Store, o: ApiOptions = {}) {
   const maxSummary = o.maxSummary ?? 300_000, maxTranscript = o.maxTranscript ?? 3_000_000
-  const maxMs = (o.maxDays ?? 365) * DAY, now = o.now ?? Date.now
+  const maxMs = (o.maxDays ?? 30) * DAY, now = o.now ?? Date.now
 
   /** one sealed part: base64url only, a 96-bit IV, under max characters. Its contents can't be checked: the server can't open it */
   const sealed = (v: unknown, max: number): Sealed | null => {
@@ -50,6 +67,13 @@ export function createApi(store: Store, o: ApiOptions = {}) {
   const answer = (r: Outcome) => ({ ok: 204, forbidden: 403, missing: 404 } as const)[r]
   const json = (c: Context) => c.req.json().catch(() => null)
 
+  /** who made a share, as a keyed hash of their address; null without a key or an address */
+  const creator = (c: Context): string | null => {
+    if (!o.ipHashKey || !o.ipHeader) return null
+    const raw = o.ipHeader === 'x-forwarded-for' ? c.req.header('x-forwarded-for')?.split(',').at(-1)?.trim() : c.req.header(o.ipHeader)?.trim()
+    return raw ? createHmac('sha256', o.ipHashKey).update(network(raw)).digest('base64url').slice(0, 22) : null
+  }
+
   const app = new Hono()
   // nothing here may be cached: a share that was deleted or expired must be gone everywhere at once
   app.use('*', async (c, next) => { await next(); c.header('Cache-Control', 'no-store'); c.header('X-Content-Type-Options', 'nosniff') })
@@ -72,7 +96,7 @@ export function createApi(store: Store, o: ApiOptions = {}) {
     const p = parse(await json(c))
     if (!p?.summary) return c.json({ error: 'invalid' }, 400)
     const id = newId(), ownerToken = newOwnerToken()
-    await store.create({ transcript: null, expiresAt: now() + maxMs, ...p, summary: p.summary }, id, hashToken(ownerToken), now())
+    await store.create({ transcript: null, expiresAt: now() + maxMs, ...p, summary: p.summary }, id, hashToken(ownerToken), now(), creator(c))
     return c.json({ id, ownerToken }, 201)
   })
 

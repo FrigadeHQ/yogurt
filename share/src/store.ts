@@ -1,4 +1,4 @@
-import { and, eq, lte, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, isNotNull, lte, sql } from 'drizzle-orm'
 import type { Sealed } from './client.ts'
 import type { Db } from './db.ts'
 import { shares } from './schema.ts'
@@ -20,8 +20,14 @@ export function createStore(db: Db) {
   return {
     /** whether this token owns the share, before anything it sent is read */
     owns: owner,
-    async create(s: ShareInput, id: string, ownerHash: string, now: number) {
-      await db.insert(shares).values({ id, ownerHash, ...s, createdAt: now, updatedAt: now })
+    async create(s: ShareInput, id: string, ownerHash: string, now: number, createdByIpHash: string | null = null) {
+      await db.insert(shares).values({ id, ownerHash, ...s, createdAt: now, updatedAt: now, createdByIpHash })
+    },
+    /** the addresses (hashed) that made the most shares since a time, for spotting one that makes too many (admin) */
+    async topCreators(since: number, limit: number): Promise<Array<{ ipHash: string; n: number }>> {
+      return db.select({ ipHash: shares.createdByIpHash, n: sql<number>`count(*)::int` }).from(shares)
+        .where(and(gte(shares.createdAt, since), isNotNull(shares.createdByIpHash))).groupBy(shares.createdByIpHash)
+        .orderBy(desc(sql`count(*)`)).limit(limit) as Promise<Array<{ ipHash: string; n: number }>>
     },
     async head(id: string, now: number): Promise<ShareHead | null> {
       const [r] = await db.select({ id: shares.id, summary: shares.summary, hasTranscript: sql<boolean>`${shares.transcript} is not null`, expiresAt: shares.expiresAt, createdAt: shares.createdAt, updatedAt: shares.updatedAt })
