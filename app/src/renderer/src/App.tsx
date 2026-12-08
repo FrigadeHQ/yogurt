@@ -17,6 +17,7 @@ import { Workspace } from './components/Workspace'
 import { command, onMac } from './keys'
 import { TrashToast } from './components/TrashToast'
 import { Trash } from './screens/Trash'
+import { SharedLinks } from './screens/SharedLinks'
 import { ChatPage } from './screens/ChatPage'
 import { BootScreen, MacLaunch } from './components/BootScreen'
 import { bootHoldMs } from '../../shared/onboarding'
@@ -247,7 +248,7 @@ export function App() {
     folderSuggestion={suggestedFolder ? { folder: suggestedFolder, dismiss: () => dismissFolderSuggestion(noteId) } : undefined} /></div>
     : chatId !== undefined ? <ChatPage id={chatId} go={go} openSource={openSource} />
     : route === '/search' ? <MeetingSearch state={meetingSearch} change={setMeetingSearch} position={searchScroll} folders={folders} back={() => go(searchOrigin.current)} open={open} />
-    : trash ? <Trash open={open} /> : folderScreen || <Home open={open} openSearch={openSearch} onCalendarGone={() => setCalendarRevision(n => n + 1)} openFolder={(id) => go(`/folder/${id}`)} agendaJump={agendaJump} searching={!!searching} />
+    : route === '/shared-links' ? <SharedLinks /> : trash ? <Trash open={open} /> : folderScreen || <Home open={open} openSearch={openSearch} onCalendarGone={() => setCalendarRevision(n => n + 1)} openFolder={(id) => go(`/folder/${id}`)} agendaJump={agendaJump} searching={!!searching} />
   const mac = window.yogurt.platform === 'darwin'
   const startupError = !setup && setupFailed
   const launching = mac && !startupError && (!booted || holding)

@@ -1799,11 +1799,39 @@ it.each([false, true].flatMap(panel => [false, true].flatMap(inline => [
   },
 )
 
+it.each([true, false])('opens sharing only after the latest note saves: %s', async saved => {
+  const { ShareMenu } = await import('../src/renderer/src/components/ShareMenu')
+  const beforeUse = vi.fn(async () => saved)
+  const render = renderer(() => ShareMenu({ id: 'note', shown: 'mine', status: 'idle', hasEnhanced: true, beforeUse }))
+  find(render(), 'share-button').props.onClick()
+  await Promise.resolve(); await Promise.resolve()
+  expect(beforeUse).toHaveBeenCalledOnce()
+  if (saved) expect(find(render(), 'ShareDialog').props.id).toBe('note')
+  else expect(() => find(render(), 'ShareDialog')).toThrow('Missing')
+})
+
+it('retries the pending share operation through main after reopening a failed link', async () => {
+  vi.useFakeTimers()
+  const { ShareDialog } = await import('../src/renderer/src/components/ShareDialog')
+  const value = { meetingId: 'note', title: 'Fictional note', startedAt: 0, summary: '', available: true, problem: 'network', share: { status: 'live', expiresAt: Date.now(), transcript: false } }
+  const share = { get: vi.fn(async () => value), retry: vi.fn(async () => value), create: vi.fn(), onChange: () => () => {}, onProgress: () => () => {} }
+  vi.stubGlobal('window', { yogurt: { share } })
+  const render = renderer(() => ShareDialog({ id: 'note', onClose() {} }))
+  render()
+  const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
+  await Promise.resolve()
+  find(render(), 'share-retry').props.onClick()
+  await Promise.resolve()
+  expect(share.retry).toHaveBeenCalledExactlyOnceWith('note')
+  expect(share.create).not.toHaveBeenCalled()
+  if (typeof cleanup === 'function') cleanup()
+})
+
 it.each([true, false])('focuses the first available Share action when a summary exists: %s', async hasEnhanced => {
   const { ShareMenu } = await import('../src/renderer/src/components/ShareMenu')
   vi.stubGlobal('document', new EventTarget())
   const render = renderer(() => ShareMenu({ id: 'note', shown: 'mine', status: 'idle', hasEnhanced, beforeUse: async () => true }))
-  find(render(), 'share-button').props.onClick({ detail: 0 })
+  find(render(), 'share-export-menu').props.onClick({ detail: 0 })
   const menu = find(render(), 'share-menu')
   const items = menu.props.children.filter((item: ReactElement<any>) => item.props.role === 'menuitem')
   expect(items.map((item: ReactElement<any>) => item.props['data-testid'])).toEqual(['share-copy-summary', 'share-copy-notes', 'share-copy-transcript', 'share-export'])
@@ -1822,7 +1850,7 @@ it('retains an export error and reopens the file save action on retry', async ()
   const save = vi.fn().mockResolvedValueOnce('failed').mockResolvedValueOnce('saved')
   vi.stubGlobal('window', { yogurt: { share: { save } } })
   const render = renderer(() => ShareMenu({ id: 'note', shown: 'mine', status: 'idle', hasEnhanced: false, beforeUse: async () => true }))
-  find(render(), 'share-button').props.onClick({ detail: 0 })
+  find(render(), 'share-export-menu').props.onClick({ detail: 0 })
   find(render(), 'share-export').props.onClick()
   await vi.advanceTimersByTimeAsync(2100)
   expect(() => find(render(), 'share-export-retry')).toThrow('Missing')

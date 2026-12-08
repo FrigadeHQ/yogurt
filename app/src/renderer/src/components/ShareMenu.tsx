@@ -1,6 +1,7 @@
 import { usePopoverPresence } from '../motion'
 import { retryToast, toasts } from './TrashToast'
-import { Copy, Check, CircleAlert, FileDown, Lock } from './Icons'
+import { Copy, Check, CircleAlert, FileDown, Lock, ChevronDown } from './Icons'
+import { ShareDialog } from './ShareDialog'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { t } from '../../../shared/i18n'
 import { command, onMac } from '../keys'
@@ -13,6 +14,8 @@ type Feedback = { text: string; kind: 'copied' | 'saved' | 'notice' | 'error' }
 
 /** Copy choices stay beside the meeting controls. Saving before use protects the latest edits. */
 export function ShareMenu({ id, shown, status, hasEnhanced, beforeUse }: { id: string; shown: 'mine' | 'enhanced'; status: NoteStatus; hasEnhanced: boolean; beforeUse: () => Promise<boolean> }) {
+  const [sharing, setSharing] = useState(false)
+  const shareButton = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState<false | 'pointer' | 'keyboard'>(false)
   const presence = usePopoverPresence(open)
   const [said, setSaid] = useState<Feedback>()
@@ -29,7 +32,7 @@ export function ShareMenu({ id, shown, status, hasEnhanced, beforeUse }: { id: s
     timer.current = setTimeout(() => setSaid(undefined), 2000)
   }, [])
   // a message belongs to the note it was said in
-  useEffect(() => { setSaid(undefined); setOpen(false); return () => clearTimeout(timer.current) }, [id])
+  useEffect(() => { setSaid(undefined); setOpen(false); setSharing(false); return () => clearTimeout(timer.current) }, [id])
 
   const { side, writing, fellBack } = target
   const copy = useCallback(async (what: 'notes' | 'transcript', selected = shown) => {
@@ -113,11 +116,14 @@ export function ShareMenu({ id, shown, status, hasEnhanced, beforeUse }: { id: s
         </>}
       </span>
       </PopupLayer>
-      <button ref={button} data-testid="share-button" data-state={copied ? 'copied' : 'idle'} aria-haspopup="menu" aria-expanded={!!open} title={t('Share')}
+      <button ref={shareButton} data-testid="share-button" aria-haspopup="dialog" title={t('Share')} className="ghost-btn" onClick={() => {
+        void beforeUse().then(saved => { if (saved) setSharing(true); else say(t("Couldn't save your latest changes. Try again before sharing."), 'error') }).catch(() => say(t("Couldn't save your latest changes. Try again before sharing."), 'error'))
+      }}><Lock size={14} aria-hidden="true" /><span>{t('Share')}</span></button>
+      <button ref={button} data-testid="share-export-menu" data-state={copied ? 'copied' : 'idle'} aria-haspopup="menu" aria-expanded={!!open} title={t('Copy or export')} aria-label={t('Copy or export')}
         onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setOpen('keyboard') } }}
         onClick={(e) => setOpen((o) => o ? false : e.detail > 0 ? 'pointer' : 'keyboard')} className="ghost-btn">
         {/* the status under the button confirms a copy; the button itself stays put */}
-        <Lock size={14} aria-hidden="true" /><span>{t('Share')}</span>
+        <ChevronDown size={14} aria-hidden="true" />
       </button>
       {presence.value && (
         <PopupLayer anchor={button}>
@@ -140,6 +146,7 @@ export function ShareMenu({ id, shown, status, hasEnhanced, beforeUse }: { id: s
         </div>
         </PopupLayer>
       )}
+      {sharing && <ShareDialog id={id} onClose={() => { setSharing(false); shareButton.current?.focus() }} />}
     </div>
   )
 }
