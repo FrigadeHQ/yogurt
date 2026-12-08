@@ -262,6 +262,19 @@ describe('a dictation', () => {
   })
 
   // Yogurt's own start beep reached the mic and lifted the meter as if the person had spoken (Eric, 12-07)
+  it('says when a dictation starts and ends, once each, so model work can wait meanwhile', async () => {
+    const { d, s } = make()
+    const active = vi.fn()
+    Object.assign(d, { active })
+    const { s: t } = { s: createDictation(d) }
+    t.press(); t.release(); t.audio(second(2)); t.press()
+    await vi.runAllTimersAsync()
+    expect(active.mock.calls).toEqual([[true], [false]])
+    t.press(); t.cancel()
+    expect(active.mock.calls).toEqual([[true], [false], [true], [false]])
+    void s
+  })
+
   it('the meter stays flat for Yogurt\'s own start sound, and moves again right after it', () => {
     const { d, s } = make()
     const signal = s.press()!

@@ -34,6 +34,8 @@ export function createDictation(d: {
   listen(signal: AbortSignal): void; stopListening(): void
   level(packet: MeterPacket): void
   send(view: DictationView): void
+  /** a dictation started (true) or ended (false): other model work waits meanwhile */
+  active?(on: boolean): void
   save(text: string, ms: number): void
 }) {
   type Run = {
@@ -62,7 +64,7 @@ export function createDictation(d: {
     r.abort.abort()
     // a finishing one stopped the microphone already
     if (!r.finishing) d.stopListening()
-    if (run === r) run = undefined
+    if (run === r) { run = undefined; d.active?.(false) }
   }
   const note = (problem: DictationProblem) => {
     d.send({ state: 'error', problem })
@@ -121,6 +123,7 @@ export function createDictation(d: {
       clearTimeout(noteTimer)
       const r: Run = { chunks: [], length: 0, floor: [], speech: silentSpeech, abort: new AbortController(), escapeAt: 0, finishing: false }
       run = r
+      d.active?.(true)
       d.send({ state: 'listening' })
       d.show()
       d.listen(r.abort.signal)
