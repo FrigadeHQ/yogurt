@@ -247,6 +247,9 @@ export class Store {
       PRAGMA journal_mode = WAL;
       PRAGMA foreign_keys = ON;
       CREATE TABLE IF NOT EXISTS own_emails (email TEXT PRIMARY KEY);
+      -- Kept after meeting deletion so its owner can still stop sharing. Credentials are sealed by safeStorage.
+      CREATE TABLE IF NOT EXISTS meeting_shares (id TEXT PRIMARY KEY, meeting_id TEXT NOT NULL, payload TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS meeting_shares_meeting ON meeting_shares(meeting_id);
       CREATE TABLE IF NOT EXISTS meetings (
         id TEXT PRIMARY KEY, title TEXT NOT NULL, started_at INTEGER NOT NULL, ended_at INTEGER, event_id TEXT, app TEXT,
         attendees TEXT NOT NULL DEFAULT '[]', state TEXT NOT NULL, language TEXT);
