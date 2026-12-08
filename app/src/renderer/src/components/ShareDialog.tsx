@@ -1,0 +1,131 @@
+import { useEffect, useRef, useState } from 'react'
+import { Dialog } from '@base-ui/react/dialog'
+import { Menu } from '@base-ui/react/menu'
+import { Popover } from '@base-ui/react/popover'
+import { Modal, ModalClose } from './Modal'
+import { Checkbox } from './Checkbox'
+import { Check, ChevronDown, Link as LinkIcon, Lock, X } from './Icons'
+import { SharePreview } from './SharePreview'
+import { osWords } from '../keys'
+import { language, t } from '../../../shared/i18n'
+import { SHARE_DAYS, type ShareDays, type ShareProblem, type ShareView } from '../../../shared/sharing'
+import { flushOpenNotes } from '../noteAutosave'
+
+export const shareDate = (at: number, time = false) => new Date(at).toLocaleString(language(), { month: 'short', day: 'numeric', ...(time ? { hour: 'numeric', minute: '2-digit' } as const : {}) })
+const problemText = (problem: ShareProblem) => ({
+  network: t("Couldn't reach the share server. Your note is still saved here."),
+  storage: t("Couldn't save or unlock this link on this computer. Try again when secure storage is available."),
+  'too-large': t('This note is too large to share. Shorten it or leave out the transcript, then try again.'),
+  unavailable: t('This note is no longer available to share.'), busy: t('Still generating your summary'),
+  clipboard: t("Couldn't copy. Try again."),
+  expired: t('This link has expired. Create a new link to share this note again.'),
+  pending: t("Couldn't finish. Your note is still saved here."),
+})[problem]
+
+/** Both the note and Shared links open this dialog; no upload can originate in the renderer. */
+export function ShareDialog({ id, onClose }: { id: string; onClose(): void }) {
+  const [view, setView] = useState<ShareView>(), [failed, setFailed] = useState(false)
+  const [days, setDays] = useState<ShareDays>(30), [transcript, setTranscript] = useState(false)
+  const [busy, setBusy] = useState(false), [creating, setCreating] = useState(false)
+  const [phase, setPhase] = useState<'encrypting' | 'uploading'>('encrypting')
+  const [stopping, setStopping] = useState(false), [copied, setCopied] = useState(false)
+  const cancelStop = useRef<HTMLButtonElement>(null), url = useRef<HTMLInputElement>(null)
+  const busyRef = useRef(false), alive = useRef(true), sequence = useRef(0)
+  const load = async () => {
+    const version = ++sequence.current
+    try { const value = await window.yogurt.share.get(id); if (alive.current && sequence.current === version && !busyRef.current) { setView(value); setFailed(false) } }
+    catch { if (alive.current && sequence.current === version) setFailed(true) }
+  }
+  useEffect(() => {
+    alive.current = true; void load()
+    const off = window.yogurt.share.onChange(() => { if (!busyRef.current) void load() })
+    const progress = window.yogurt.share.onProgress((meetingId, phase) => { if (meetingId === id && busyRef.current) setPhase(phase) })
+    const timer = setInterval(() => { if (!busyRef.current) void load() }, 30_000)
+    return () => { alive.current = false; sequence.current++; off(); progress(); clearInterval(timer) }
+  }, [id])
+  useEffect(() => { if (!copied) return; const timer = setTimeout(() => setCopied(false), 2000); return () => clearTimeout(timer) }, [copied])
+  const run = async (action: () => Promise<ShareView>, make = false) => {
+    if (busyRef.current) return
+    sequence.current++
+    busyRef.current = true; setBusy(true); setCreating(make); setCopied(false); setPhase('encrypting')
+    try {
+      if (make && !await flushOpenNotes()) { setFailed(true); return }
+      const value = await action()
+      if (alive.current) { setView(value); setFailed(false); setCopied(!!value.copied); if (value.problem === 'clipboard') { url.current?.focus(); url.current?.select() } }
+    } catch { if (alive.current) setFailed(true) }
+    finally { busyRef.current = false; if (alive.current) { setBusy(false); setCreating(false) } }
+  }
+  const shared = view?.share, linked = shared?.status === 'live', expired = shared?.status === 'expired' || view?.problem === 'expired', ended = shared?.status === 'ended' || expired
+  const problem = view?.problem
+  const computer = osWords({ mac: t('this Mac'), other: t('this computer') })
+  const choices = { 1: t('In 1 day'), 7: t('In 7 days'), 30: t('In 30 days') }
+  const expiryControl = <Menu.Root modal={false}>
+    <Menu.Trigger aria-label={t('Link expires')} disabled={busy} data-dialog-focus={linked ? undefined : ''} className="share-row-control">
+      <span className="share-value"><span>{linked ? shareDate(shared.expiresAt, true) : choices[days]}</span><ChevronDown size={13} aria-hidden="true" /></span>
+    </Menu.Trigger>
+    <Menu.Portal><Menu.Positioner align="end" sideOffset={6} className="ask-menu-positioner"><Menu.Popup aria-label={t('Link expires')} className="menu-entry ask-actions-menu player-audio-menu">
+      <Menu.RadioGroup value={linked ? undefined : String(days)} onValueChange={value => {
+        const picked = Number(value) as ShareDays
+        if (linked) void run(() => window.yogurt.share.update(id, { days: picked }))
+        else setDays(picked)
+      }}>{SHARE_DAYS.map(day => <Menu.RadioItem key={day} value={String(day)} label={choices[day]} closeOnClick className="flex items-center justify-between gap-2">
+        {choices[day]}<Menu.RadioItemIndicator keepMounted className="invisible data-checked:visible"><Check size={13} aria-hidden="true" /></Menu.RadioItemIndicator>
+      </Menu.RadioItem>)}</Menu.RadioGroup>
+    </Menu.Popup></Menu.Positioner></Menu.Portal>
+  </Menu.Root>
+  return <Modal testId="share-modal" title={linked ? t('Manage link') : ended ? expired ? t('Link expired') : t('Sharing stopped') : t('Create link')} busy={busy} onCancel={onClose}>
+    <ModalClose disabled={busy} className="ghost-btn workspace-icon share-close" aria-label={t('Close')}><X size={16} aria-hidden="true" /></ModalClose>
+    <div className="share-body">
+      <Dialog.Description className="share-about">
+        {linked ? t('Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.', { computer })
+          : ended ? expired ? t('This link has expired. Create a new link to share this note again.') : t('This note is no longer shared. Anyone with the old link has lost access.')
+          : t('Your note stays on {computer} until you create a link. It’s encrypted here before it’s uploaded, so only you and people with the link can read it. The shared copy is deleted when the link expires or you stop sharing.', { computer })}{' '}
+        <Popover.Root><Popover.Trigger className="text-action">{t('Learn more')}</Popover.Trigger><Popover.Portal><Popover.Positioner sideOffset={6} className="ask-menu-positioner"><Popover.Popup className="menu-entry share-help">
+          {t('Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.')}
+        </Popover.Popup></Popover.Positioner></Popover.Portal></Popover.Root>
+      </Dialog.Description>
+      {view && <SharePreview title={view.title} startedAt={view.startedAt} summary={view.summary} transcript={linked ? shared.transcript : transcript} working={creating} />}
+      <div className="share-stage" data-linked={!!linked}>
+        {!view ? !failed && <p role="status">{t('Loading…')}</p> : creating ? <div className="share-working" role="status">
+          {phase === 'encrypting' ? t('Encrypting on {computer}…', { computer }) : t('Uploading the encrypted copy…')}<div className="share-bar share-indeterminate"><i /></div>
+        </div> : <div className="share-settings">
+          {linked && <div className="share-setting-row"><span id="share-link-label">{t('Link')}</span><div className="share-value share-address">
+            <Lock size={13} aria-hidden="true" /><input ref={url} data-testid="share-url" readOnly dir="ltr" aria-labelledby="share-link-label" value={view.url ?? ''} onFocus={e => e.currentTarget.select()} />
+            <span className="share-url-preview" dir="ltr" aria-hidden="true">{view.url ? `yogurt.so/s/${shared.id.slice(0, 6)}…` : t('Unavailable')}</span>
+          </div></div>}
+          {(!ended || view.available) && <>
+            <div className="share-setting-row"><span className="share-setting-label">{t('Expires')}</span>{expiryControl}</div>
+            {linked ? <div className="share-setting-row"><span className="share-setting-label">{t('Transcript')}</span>
+              <button className="share-row-control" data-testid="share-transcript" aria-label={t('Include transcript')} aria-pressed={shared.transcript} disabled={busy || !view.available && !shared.transcript} onClick={() => void run(() => window.yogurt.share.update(id, { transcript: !shared.transcript }))}>
+                {shared.transcript ? t('Included') : t('Not included')}
+              </button></div> : <label className="share-setting-row share-setting-check"><span className="share-setting-label">{t('Include transcript')}</span>
+                <Checkbox aria-label={t('Include transcript')} data-testid="share-transcript" checked={transcript} disabled={busy} onChange={e => setTranscript(e.target.checked)} /></label>}
+          </>}
+          {linked && !view.available && <p className="share-unavailable">{t('Meeting deleted. This link is still shared until you stop sharing or it expires.')}</p>}
+        </div>}
+        {(failed || problem && problem !== 'expired') && <p role="alert" className="share-error">{failed ? view ? t("Couldn't finish. Your note is still saved here.") : t("Couldn't load this link.") : problemText(problem!)}{' '}
+          <button disabled={busy} data-testid="share-retry" className="text-action" onClick={() => {
+            if (!view) void load()
+            else if (problem === 'clipboard') void run(() => window.yogurt.share.copyLink(id))
+            else if (linked) void run(() => window.yogurt.share.retry(id))
+            else void run(() => window.yogurt.share.create(id, { days, transcript }), true)
+          }}>{t('Retry')}</button></p>}
+      </div>
+    </div>
+    <footer className="modal-actions share-actions">
+      {linked && <Popover.Root open={stopping} onOpenChange={setStopping} modal="trap-focus">
+        <Popover.Trigger disabled={busy} className="workspace-button share-stop" data-testid="share-stop">{t('Stop sharing')}</Popover.Trigger>
+        <Popover.Portal><Popover.Positioner side="top" align="end" sideOffset={4} collisionPadding={24} className="ask-menu-positioner"><Popover.Popup className="menu-entry notes-download-menu share-stop-confirm" aria-label={t('Stop sharing')} initialFocus={cancelStop}>
+          <Popover.Arrow className="share-confirm-arrow" /><p>{t('Anyone with this link loses access.')}</p><div className="share-confirm-actions">
+            <Popover.Close ref={cancelStop} className="workspace-button">{t('Cancel')}</Popover.Close><button className="modal-button danger" onClick={() => { setStopping(false); void run(() => window.yogurt.share.stop(id)) }}>{t('Stop sharing')}</button>
+          </div>
+        </Popover.Popup></Popover.Positioner></Popover.Portal>
+      </Popover.Root>}
+      <button data-testid="share-action" data-dialog-focus={linked ? '' : undefined} aria-disabled={busy || undefined} disabled={!view || (linked ? !view.url : !view.available)} className="workspace-button primary share-primary"
+        onClick={() => void run(() => linked ? window.yogurt.share.copyLink(id) : window.yogurt.share.create(id, { days, transcript }), !linked)}>
+        {busy ? creating ? t('Encrypting…') : t('Saving…') : linked ? <>{copied ? <Check size={14} aria-hidden="true" /> : <LinkIcon size={14} aria-hidden="true" />}{copied ? t('Copied') : t('Copy link')}</> : ended ? t('Share again') : t('Create link')}
+      </button>
+    </footer>
+    <span className="sr-only" role="status">{copied ? t('Copied') : linked ? t('Encrypted link ready') : ''}</span>
+  </Modal>
+}
