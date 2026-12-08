@@ -13,7 +13,7 @@ test('meeting tools expose all copy choices, an anchored search, and a multiline
     await app.evaluate(() => (globalThis as unknown as { __fake__: { manyMeetings(n: number): void } }).__fake__.manyMeetings(1))
     await page.reload()
     await page.getByTestId('past-note').click()
-    const share = page.getByTestId('share-button')
+    const share = page.getByTestId('share-export-menu')
     await expect(page.locator('#workspace-note-actions').getByTestId('share-button')).toHaveText('Share')
     await share.click()
     await expect(page.getByTestId('share-menu').getByRole('menuitem')).toHaveText(['Copy summary', 'Copy my notes', 'Copy transcript', 'Save Markdown…'])
