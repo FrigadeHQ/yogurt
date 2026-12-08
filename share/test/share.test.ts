@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createApi } from '../src/api.ts'
+import { bucket, createApi } from '../src/api.ts'
 import { newShareKey, open, parseLink, seal, shareLink, type SharedSummary, type SharedTranscript } from '../src/client.ts'
 import { openDb, type Db } from '../src/db.ts'
 import { createHits, shares } from '../src/schema.ts'
@@ -135,6 +135,37 @@ describe('share API', () => {
     expect(read.headers.get('cache-control')).toBe('no-store')
     const preflight = await app.request('/v1/shares', { method: 'OPTIONS', headers: { origin: 'https://evil.test', 'access-control-request-method': 'POST' } })
     expect(preflight.headers.get('access-control-allow-methods')).toBe('GET')
+  })
+
+  // a page can POST text/plain cross-origin with no preflight: each visitor's browser would upload from its own address,
+  // around the per-address limit. The app writes from Node, which sends no Origin, so any write with one is a web page
+  it('refuses any write that comes from a web page', async () => {
+    const { id, ownerToken } = await share()
+    const page = { origin: 'https://evil.test', 'content-type': 'text/plain' }
+    expect((await req('POST', '/v1/shares', { summary: await seal(newShareKey(), 'summary', summary) }, page)).status).toBe(403)
+    expect((await req('PUT', `/v1/shares/${id}`, { expiresAt: null }, { ...owner(ownerToken), ...page })).status).toBe(403)
+    expect((await req('DELETE', `/v1/shares/${id}`, undefined, { ...owner(ownerToken), ...page })).status).toBe(403)
+    expect((await req('GET', `/v1/shares/${id}`, undefined, page)).status).toBe(200)
+  })
+
+  it('an id that could never be one is not found, without asking the database', async () => {
+    for (const bad of ['abc%00def', 'short', 'x'.repeat(23), '..%2F..%2Fetc'])
+      for (const path of [`/v1/shares/${bad}`, `/v1/shares/${bad}/transcript`]) expect((await req('GET', path)).status).toBe(404)
+  })
+
+  it('an address that is too long to be one, and the IPv6 addresses of one network, share a bucket', async () => {
+    const bad = { summary: { iv: 'abc', data: 'abc' } }
+    // one /64 is one household or server: rotating its addresses mustn't reset the limit
+    for (let i = 0; i < 10; i++) expect((await req('POST', '/v1/shares', bad, { 'x-forwarded-for': `2001:db8:1:2::${i}` })).status).toBe(400)
+    expect((await req('POST', '/v1/shares', bad, { 'x-forwarded-for': '2001:db8:1:2:ffff::1' })).status).toBe(429)
+    expect((await req('POST', '/v1/shares', bad, { 'x-forwarded-for': '2001:db8:1:3::1' })).status).toBe(400)
+  })
+
+  it('groups addresses for the limit: IPv6 by /64, IPv4 written as IPv6 as itself, junk as one', () => {
+    expect(bucket('2001:0db8:0001:0002:aaaa::1')).toBe(bucket('[2001:db8:1:2::9]'))
+    expect(bucket('::ffff:10.0.0.1')).toBe('10.0.0.1')
+    expect(bucket('::ffff:10.0.0.2')).not.toBe(bucket('::ffff:10.0.0.1'))
+    expect(bucket('x'.repeat(60))).toBe('invalid')
   })
 
   it('answers health checks', async () => {

@@ -28,6 +28,8 @@ What this does and doesn't protect against:
 - Viewer: no analytics, error reporting or third-party scripts (they record the full URL, key included), a strict CSP
   (`default-src 'self'`, `connect-src` this API), `Referrer-Policy: no-referrer`, Markdown sanitized, no remote images.
 - Viewer: treat `expiresAt`, `createdAt`, `updatedAt` and `hasTranscript` as the server's word, not as verified.
+- App: write (create, change, delete) from the app's own process, not a web page: a write that carries an `Origin`
+  header is refused, so a web page can't make its visitors' browsers write.
 - App: keep owner tokens in the system keychain; never log links. To take something back for good (a transcript shared
   by mistake), stop the share and make a new one with a new key, since an old copy stays readable with the old key.
 
@@ -44,7 +46,7 @@ What this does and doesn't protect against:
 
 `summary` and `transcript` are what `seal()` returns: `{ iv, data }`, both base64url. `expiresAt` is a time in ms, at most
 a year away; leave it out (or send `null`) for the longest. Expired shares answer `404` at once and are deleted within
-5 minutes.
+5 minutes of the server running (and when it starts). Database backups keep deleted rows for as long as backups are kept.
 
 ```sh
 # share (the app does this with client.ts; the parts are already encrypted)
@@ -67,7 +69,8 @@ curl -X DELETE https://share.yogurt.so/v1/shares/Xw3Jd0yq9cT8VbL2nRk4pA -H 'auth
 ```
 
 Limits: 60 writes (create, change, delete) per address per hour; summary up to 300 KB and transcript up to 3 MB,
-encoded. Reads have no limit here: put a per-address limit on them at your proxy or CDN.
+encoded. IPv6 addresses count by their /64. Reads have no limit here: put a per-address limit on them at your proxy or
+CDN, and one on creating shares too, since this limit is per address.
 
 ## Run it
 
@@ -87,9 +90,9 @@ Or with Docker:
 
 | Variable | |
 |---|---|
-| `DATABASE_URL` | Postgres connection string. Unset: a local database in `SHARE_DATA_DIR` (default `.data`) |
+| `DATABASE_URL` | Postgres connection string. Unset: a local database in `SHARE_DATA_DIR` (default `.data`); with `NODE_ENV=production` the server refuses to start without it |
 | `PORT` | default `3100` |
-| `SHARE_PROXY_HOPS` | how many proxies in front of it add to `X-Forwarded-For` (default `0`: the connection's address). Set it behind a proxy, or every visitor shares one rate limit |
+| `SHARE_PROXY_HOPS` | how many proxies in front of it add to `X-Forwarded-For` (default `0`: the connection's address). Set it behind a proxy, or every visitor shares one rate limit. Too high, or the server reachable around the proxy, and visitors can pick their own address |
 | `SHARE_MAX_DAYS` | the longest a share lives, default `365` |
 
 Serve it over HTTPS only.
