@@ -597,6 +597,13 @@
   "AI upgrade paused": "AI-upgrade gepauzeerd",
   "Better notes model": "Beter notitiemodel",
   "Download ({size} GB)": "Downloaden ({size} GB)",
+  "Downloading {name} · {percent}": "{name} downloaden · {percent}",
+  "{name} takes over once nothing is being transcribed.": "{name} neemt het over zodra er niets meer wordt getranscribeerd.",
+  "Couldn't download it. {error}": "Kon het niet downloaden. {error}",
+  "Transcribing with {name}.": "Wordt getranscribeerd met {name}.",
+  "Transcription": "Transcriptie",
+  "Always on this computer.": "Altijd op deze computer.",
+  "Auto ({name})": "Automatisch ({name})",
   "Getting the smaller model · {progress}": "Kleiner model downloaden · {progress}",
   "The larger model keeps running summaries and Ask until then, and is removed after.": "Het grotere model verzorgt tot dan samenvattingen en Vragen en wordt daarna verwijderd.",
   "Removing…": "Verwijderen…",
@@ -1043,5 +1050,6 @@
   "Previous page": "Vorige pagina",
   "Next page": "Volgende pagina",
   "Clear {filter}": "{filter} wissen",
-  "{label}: {value}": "{label}: {value}"
+  "{label}: {value}": "{label}: {value}",
+  "Auto takes over the next time Yogurt starts.": "Automatisch wordt toegepast zodra Yogurt de volgende keer start."
 }

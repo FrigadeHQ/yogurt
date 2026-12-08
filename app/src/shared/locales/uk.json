@@ -623,6 +623,13 @@
   "AI upgrade paused": "Покращення ШІ призупинено",
   "Better notes model": "Краща модель для нотаток",
   "Download ({size} GB)": "Завантажити ({size} ГБ)",
+  "Downloading {name} · {percent}": "Завантаження {name} · {percent}",
+  "{name} takes over once nothing is being transcribed.": "{name} почне працювати, коли нічого не транскрибуватиметься.",
+  "Couldn't download it. {error}": "Не вдалося завантажити. {error}",
+  "Transcribing with {name}.": "Транскрибує {name}.",
+  "Transcription": "Транскрибування",
+  "Always on this computer.": "Завжди на цьому комп’ютері.",
+  "Auto ({name})": "Авто ({name})",
   "Getting the smaller model · {progress}": "Завантаження меншої моделі · {progress}",
   "The larger model keeps running summaries and Ask until then, and is removed after.": "Доти більша модель створює підсумки й відповідає в «Запитати», потім видаляється.",
   "Removing…": "Видалення…",
@@ -1081,5 +1088,6 @@
   "Previous page": "Попередня сторінка",
   "Next page": "Наступна сторінка",
   "Clear {filter}": "Очистити {filter}",
-  "{label}: {value}": "{label}: {value}"
+  "{label}: {value}": "{label}: {value}",
+  "Auto takes over the next time Yogurt starts.": "Авто почне діяти під час наступного запуску Yogurt."
 }

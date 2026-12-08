@@ -435,3 +435,65 @@ describe('Parakeet is tried before it is adopted', () => {
     expect(landed).toEqual([1])
   })
 })
+
+describe('a whisper model picked in Settings → Transcription', () => {
+  const SMALL_ID = 'whisper-small-q5_1'
+  it('reads every language by itself from the start: no Parakeet is fetched or used', async () => {
+    const { c, rec } = setup({ speechChoice: () => SMALL_ID, speechBusy: () => false })
+    await c.start(); await c.idle()
+    expect(c.state).toMatchObject({ phase: 'ready', speechModel: SMALL_ID })
+    expect(c.installed()!.asr).toContain(SMALL)
+    expect(c.installed()!.parakeet).toBeUndefined()
+    expect(rec.asked).not.toContain(PARAKEET)
+    expect(c.speechModels()!.auto).toBeUndefined()
+  })
+  it('replaces Parakeet while it is picked and gives it back with Auto, with nothing downloaded again', async () => {
+    let choice: string | undefined
+    const { c, rec } = setup({ modelsDir: profileWith(TURBO), speechChoice: () => choice, speechBusy: () => false })
+    await c.start(); await c.idle()
+    expect(c.installed()).toMatchObject({ parakeet: expect.stringContaining(PARAKEET), lid: expect.stringContaining(BASE) })
+    expect(c.state.speechModel).toBe('parakeet')
+    expect(c.speechModels()!.auto).toEqual({ id: 'parakeet', name: 'NVIDIA Parakeet', bytes: catalog.parakeet!.bytes })
+    const auto = c.installed()!
+    choice = SMALL_ID
+    await c.switchSpeech()
+    expect(c.state.speechModel).toBe(SMALL_ID)
+    expect(c.installed()!.asr).toContain(SMALL)
+    expect(c.installed()!.parakeet).toBeUndefined()
+    expect(c.installed()!.lid).toBeUndefined()
+    // Auto's files are kept for when it comes back, and it still says what it is
+    expect(existsSync(auto.parakeet!)).toBe(true)
+    expect(c.speechModels()!.auto).toMatchObject({ id: 'parakeet', name: 'NVIDIA Parakeet' })
+    const asked = rec.asked.length
+    choice = undefined
+    await c.switchSpeech()
+    expect(c.state.speechModel).toBe('parakeet')
+    expect(c.installed()).toEqual(auto)
+    expect(existsSync(join(c['deps'].modelsDir, 'asr', SMALL))).toBe(false)
+    expect(rec.asked.length).toBe(asked)
+  })
+  it('a computer that started with a pick has Auto from the next start, and says so', async () => {
+    let choice: string | undefined = SMALL_ID
+    const { c } = setup({ speechChoice: () => choice, speechBusy: () => false })
+    await c.start(); await c.idle()
+    choice = undefined
+    await c.switchSpeech()
+    expect(c.state).toMatchObject({ speechModel: SMALL_ID, speechNextStart: true })
+    expect(c.installed()!.asr).toContain(SMALL)
+  })
+  it('Parakeet that lands while a model is picked waits for Auto instead of reading', async () => {
+    let choice: string | undefined
+    const rec = recorder({ hold: (n) => n === PARAKEET })
+    const { c } = setup({ modelsDir: profileWith(TURBO), speechChoice: () => choice, speechBusy: () => false }, rec)
+    await c.start()
+    await vi.waitFor(() => expect(rec.asked).toContain(PARAKEET))
+    choice = SMALL_ID
+    await c.switchSpeech()
+    rec.release()
+    await c.idle()
+    expect(c.installed()!.parakeet).toBeUndefined()
+    choice = undefined
+    await c.switchSpeech()
+    expect(c.installed()!.parakeet).toContain(PARAKEET)
+  })
+})
