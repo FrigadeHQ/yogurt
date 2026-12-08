@@ -1,7 +1,7 @@
 import { and, eq, lte, sql } from 'drizzle-orm'
 import type { Sealed } from './client.ts'
 import type { Db } from './db.ts'
-import { createHits, shares } from './schema.ts'
+import { shares } from './schema.ts'
 
 /** what the app sends: sealed parts (client.ts) and an optional expiry */
 export type ShareInput = { summary: Sealed; transcript: Sealed | null; expiresAt: number }
@@ -48,17 +48,9 @@ export function createStore(db: Db) {
     async adminRemove(id: string): Promise<boolean> {
       return (await db.delete(shares).where(eq(shares.id, id)).returning({ id: shares.id })).length > 0
     },
-    /** expired shares, gone for good; old rate-limit counts too. Returns how many shares went */
+    /** expired shares, gone for good. Returns how many went */
     async sweep(now: number): Promise<number> {
-      await db.delete(createHits).where(lte(createHits.hour, Math.floor(now / 3_600_000) - 2))
       return (await db.delete(shares).where(lte(shares.expiresAt, now)).returning({ id: shares.id })).length
-    },
-    /** counts a create from this address in the current hour; returns the count so far */
-    async hit(ip: string, now: number): Promise<number> {
-      const hour = Math.floor(now / 3_600_000)
-      const [r] = await db.insert(createHits).values({ ip, hour, n: 1 })
-        .onConflictDoUpdate({ target: [createHits.ip, createHits.hour], set: { n: sql`${createHits.n} + 1` } }).returning({ n: createHits.n })
-      return r.n
     },
   }
 }

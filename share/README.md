@@ -68,9 +68,8 @@ curl -X DELETE https://share.yogurt.so/v1/shares/Xw3Jd0yq9cT8VbL2nRk4pA -H 'auth
 # → 204
 ```
 
-Limits: 60 writes (create, change, delete) per address per hour; summary up to 300 KB and transcript up to 3 MB,
-encoded. IPv6 addresses count by their /64. Reads have no limit here: put a per-address limit on them at your proxy or
-CDN, and one on creating shares too, since this limit is per address.
+Limits: summary up to 300 KB and transcript up to 3 MB, encoded. The server keeps no addresses and has no rate limit of
+its own: put one on creating shares and on reads at your proxy or CDN, and let only that proxy reach the server.
 
 ## Run it
 
@@ -92,7 +91,6 @@ Or with Docker:
 |---|---|
 | `DATABASE_URL` | Postgres connection string. Unset: a local database in `SHARE_DATA_DIR` (default `.data`); with `NODE_ENV=production` the server refuses to start without it |
 | `PORT` | default `3100` |
-| `SHARE_PROXY_HOPS` | how many proxies in front of it add to `X-Forwarded-For` (default `0`: the connection's address). Set it behind a proxy, or every visitor shares one rate limit. Too high, or the server reachable around the proxy, and visitors can pick their own address |
 | `SHARE_MAX_DAYS` | the longest a share lives, default `365` |
 
 Serve it over HTTPS only.

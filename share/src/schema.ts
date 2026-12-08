@@ -1,4 +1,4 @@
-import { bigint, index, integer, jsonb, pgTable, primaryKey, text } from 'drizzle-orm/pg-core'
+import { bigint, index, jsonb, pgTable, text } from 'drizzle-orm/pg-core'
 import type { Sealed } from './client.ts'
 
 /**
@@ -18,10 +18,3 @@ export const shares = pgTable('shares', {
   createdAt: bigint('created_at', { mode: 'number' }).notNull(),
   updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
 }, (t) => [index('shares_expires_at').on(t.expiresAt)])
-
-/** creates per address per hour (rate limit, kept in the database so several server processes share it) */
-export const createHits = pgTable('create_hits', {
-  ip: text('ip').notNull(),
-  hour: bigint('hour', { mode: 'number' }).notNull(),
-  n: integer('n').notNull(),
-}, (t) => [primaryKey({ columns: [t.ip, t.hour] })])
