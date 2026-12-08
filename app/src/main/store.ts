@@ -239,8 +239,10 @@ function companionTables(db: DatabaseSync) {
 export class Store {
   /** public only so tests can poke at tables */
   readonly db: DatabaseSync
-  constructor(file: string) {
-    this.db = new DatabaseSync(file)
+  constructor(file: string, o: { readOnly?: boolean } = {}) {
+    this.db = o.readOnly ? new DatabaseSync(file, { readOnly: true }) : new DatabaseSync(file)
+    // a second connection that only reads (search's thread): the app's own connection set the tables up
+    if (o.readOnly) return
     this.db.exec(`
       PRAGMA journal_mode = WAL;
       PRAGMA foreign_keys = ON;

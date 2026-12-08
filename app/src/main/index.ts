@@ -13,6 +13,7 @@ import { hookAudioUploads } from './audioUploadIpc'
 import { uploadedAudio } from './audioUpload'
 import { hookRendererErrors } from './rendererErrors'
 import { hookSearch } from './searchIpc'
+import { searchThread } from './searchThread'
 import { resolvePeople } from './people'
 import { createFolderSuggestions } from './folderSuggestions'
 import { speakerColor } from '../shared/speakerColors'
@@ -26,7 +27,7 @@ import { isAppRoute } from '../shared/routes'
 import { resumesNote } from '../shared/agendaNote'
 import { relaunchOptions, stripAppImageEnv } from './relaunch'
 import { capabilities, micListHelper, platformOf, supportedKinds } from '../shared/platform'
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, net, powerMonitor, protocol, safeStorage, screen, session, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, net, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session, shell } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import { basename, join } from 'node:path'
@@ -47,6 +48,7 @@ import { wavOf } from './fakeCapture'
 import { askFakeNotifications, chatMeetings, fakeAccess, fakeDownloadDeps, fakeHardware, fakeHelper, fakeNow, installFakeHooks, manyMeetings, mediaCalls, waitForFakeAudioMetadata } from './fake'
 import { createPermissions } from './permissions'
 import { hookPreferences, onboardingShowing } from './preferences'
+import { BOOT } from '../shared/onboarding'
 import { loginItemOn, openedAtLogin, setLoginItem, syncLoginItem } from './loginItem'
 import { createMedia } from './media'
 import { createTray, linuxTrayHost } from './tray'
@@ -78,6 +80,7 @@ import { macFullName } from './user'
 import { setJargon, setOwnerName } from './vocab'
 import { cleanJargon } from '../shared/jargon'
 import { hookDictation } from './dictation'
+import { createKeepAwake } from './keepAwake'
 import { setGenericTitles } from './titles'
 import { installAppMenu } from './appMenu'
 import { backendOrder, engineShim, SHIM, UtilityEngine } from './engine'
@@ -154,6 +157,8 @@ let win: BrowserWindow | undefined
 let companion: Companion | undefined
 let allowQuit = false
 let presentMain = (_foreground = false) => {}
+/** settles once the main window's first screen has handed over; at once with no window at launch */
+let launched = Promise.resolve()
 let updateMainMenu = () => {}
 let menuBar: ReturnType<typeof createTray> | undefined
 /** test runs: no window on screen, never takes focus from what the person is doing */
@@ -199,7 +204,9 @@ function createWindow() {
     webPreferences: { preload: join(__dirname, '../preload/index.cjs'), sandbox: false, ...(BACKGROUND ? { backgroundThrottling: false } : {}) },
   })
   presentMain = keepMainWindow(win, { background: BACKGROUND, canClose: () => allowQuit, activate: () => app.focus({ steal: true }),
-    closeTo: () => closeAction(process.platform, menuBar?.shown() ?? true), glass: process.platform === 'darwin', lift: process.platform === 'darwin' })
+    closeTo: () => closeAction(process.platform, menuBar?.shown() ?? true), glass: process.platform === 'darwin', lift: process.platform === 'darwin', maximize: place.maximized })
+  // the launch's catch-up reads the whole library on this thread: it waits for the first screen to hand over (BOOT), or 10 s
+  launched = new Promise((resolve) => { setTimeout(resolve, 10_000); win!.once('ready-to-show', () => setTimeout(resolve, BOOT.showAfterMs + BOOT.minShownMs)) })
   if (process.platform !== 'darwin') {
     win.setMenuBarVisibility(false)
     // the window buttons follow light and dark mode
@@ -207,7 +214,6 @@ function createWindow() {
     nativeTheme.on('updated', recolor)
     win.on('closed', () => nativeTheme.off('updated', recolor))
   }
-  if (place.maximized) win.maximize()
   if (remember) {
     // saved a moment after a move or resize settles, and whenever the window is hidden or closed
     const w = win
@@ -514,6 +520,10 @@ function startDetection(refreshCalendarLinks: () => void) {
   powerMonitor.on('resume', () => { suspended = false; signals.invalidateCalendar() })
   powerMonitor.on('unlock-screen', () => { locked = false; signals.invalidateCalendar() })
   onMeetingStart(() => preCall.clear())
+  // no idle sleep while a meeting records (#254)
+  const keepAwake = createKeepAwake(powerSaveBlocker)
+  onMeetingStart(() => keepAwake.started())
+  onMeetingStop(() => keepAwake.stopped())
   app.on('will-quit', () => preCall.clear())
   const preferences = loadSettings(join(userDataDir(), 'settings.json'))
   detectionChanged = on => {
@@ -536,6 +546,8 @@ function startDetection(refreshCalendarLinks: () => void) {
     open: (id) => goTo(`/note/${id}`),
     stop: (id) => { stopMeeting(id, 'widget') },
     foreground: () => !!win && !win.isDestroyed() && win.isVisible() && !win.isMinimized() && win.isFocused(),
+    // one live timer on screen: the menu bar drops its time while the pill or notch shows it
+    onScreenChanged: () => menuBar?.indicatorChanged(),
   })
   onMeetingStart(() => { prompts.hide(); watcher.cleared() })
   // Recording needs the mic and the call audio: one never asked is asked now (the Mac's own prompt, as any app does
@@ -629,6 +641,7 @@ function startDetection(refreshCalendarLinks: () => void) {
   const tray = createTray({
     show: !BACKGROUND, visible: visibility.showInMenuBar, showNextMeeting: preferences.showNextMeeting,
     recordingIndicatorVisible: () => recordingIndicator !== 'off',
+    recordingIndicatorShown: widget.onScreen,
     open: () => { presented++; showMain() },
     newNote: () => { if (!activeMeeting()) begin({ title: '', event: null, app: null }) },
     stop: (id) => { stopMeeting(id, 'menu') },
@@ -943,7 +956,9 @@ app.whenReady().then(() => {
   const library = new Library(store.db)
   const indexer = createIndexer({ store, library, embedder, queue })
   indexerRef = indexer
-  setup.onEmbedModel(() => void indexer.schedule())
+  // found on disk at every launch: the catch-up's pass covers that (one pass, not two: each reads every transcript line)
+  let launchIndexed = false
+  setup.onEmbedModel(() => { if (launchIndexed) void indexer.schedule() })
   onMeetingStop(() => queue.recordingChanged())
   // the meeting is read into the model as it happens, so its notes start within seconds of stopping
   const readAhead = hookReadAhead({
@@ -1296,7 +1311,7 @@ app.whenReady().then(() => {
   // meetings whose notes a quit or crash cut short: caught up once the models are ready, one at a time
   let caughtUp = false
   // and meetings not in the library yet (or changed since) are indexed, once nothing else is waiting
-  const catchUp = () => { if (!caughtUp && setup.state.phase === 'ready') { caughtUp = true; void rejoined.catch(e => console.warn('audio startup repair retained its files', e)).finally(() => { notes.recover(); folderSuggestions.refresh(); void indexer.schedule() }) } }
+  const catchUp = () => { if (!caughtUp && setup.state.phase === 'ready') { caughtUp = true; void Promise.all([rejoined.catch(e => console.warn('audio startup repair retained its files', e)), launched]).then(() => { notes.recover(); folderSuggestions.refresh(); launchIndexed = true; void indexer.schedule() }) } }
   setup.onState(catchUp)
   // meetings recorded before the speech model was in (#30): transcribed from their saved recording once it is, one at
   // a time and never while recording (a new recording pauses it; it carries on after)
@@ -1605,7 +1620,7 @@ app.whenReady().then(() => {
     }
     return was
   })
-  hookSearch(store)
+  hookSearch(store, searchThread(join(userDataDir(), 'yogurt.db')))
   // the window's own moves (home, a note from the list): remembered here so a reload stays where it was
   ipcMain.on('nav:go', (_e, r: unknown) => {
     if (!isAppRoute(r)) return
