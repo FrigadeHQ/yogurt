@@ -91,7 +91,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; canPas
     hasSpeech: (samples, signal) => isFake() ? Promise.resolve(true) : hasDictationSpeech(samples, signal),
     read: (samples, signal) => d.read(samples, signal, d.words()),
     words: d.words,
-    active: (on) => d.active?.(on),
+    active: d.active,
     level: packet => send('dictation:level', packet),
     type: (text, signal, beforePaste) => isFake() ? Promise.resolve('pasted') : transfer.paste(text, signal, beforePaste),
     show() {
