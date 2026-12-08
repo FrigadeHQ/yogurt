@@ -1061,5 +1061,16 @@
   "Previous page": "Page précédente",
   "Next page": "Page suivante",
   "Clear {filter}": "Effacer {filter}",
-  "{label}: {value}": "{label} : {value}"
+  "{label}: {value}": "{label} : {value}",
+  "Only apps added here": "Seulement les apps ajoutées ici",
+  "Each app gets its own key, and other apps on this Mac can’t read anything.": "Chaque app reçoit sa propre clé, et les autres apps de ce Mac ne peuvent rien lire.",
+  "Each app gets its own key, and other apps on this computer can’t read anything.": "Chaque app reçoit sa propre clé, et les autres apps de cet ordinateur ne peuvent rien lire.",
+  "Add each app here, then paste its setup into the app as a local MCP server.": "Ajoutez chaque app ici, puis collez sa configuration dans l’app comme serveur MCP local.",
+  "No apps added yet.": "Aucune app ajoutée pour l’instant.",
+  "Copy setup": "Copier la configuration",
+  "Copy key": "Copier la clé",
+  "Raycast, Obsidian and other apps with a key field take just the key.": "Raycast, Obsidian et les autres apps dotées d’un champ pour la clé n’ont besoin que de la clé.",
+  "App name": "Nom de l’app",
+  "Add an app": "Ajouter une app",
+  "Paste this setup into {name}. It holds the app’s key, so keep it private.": "Collez cette configuration dans {name}. Elle contient la clé de l’app, gardez-la privée."
 }

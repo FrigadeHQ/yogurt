@@ -1084,5 +1084,16 @@
   "Previous page": "Předchozí stránka",
   "Next page": "Další stránka",
   "Clear {filter}": "Vymazat {filter}",
-  "{label}: {value}": "{label}: {value}"
+  "{label}: {value}": "{label}: {value}",
+  "Only apps added here": "Jen aplikace přidané zde",
+  "Each app gets its own key, and other apps on this Mac can’t read anything.": "Každá aplikace dostane vlastní klíč a ostatní aplikace na tomto Macu nemohou nic číst.",
+  "Each app gets its own key, and other apps on this computer can’t read anything.": "Každá aplikace dostane vlastní klíč a ostatní aplikace na tomto počítači nemohou nic číst.",
+  "Add each app here, then paste its setup into the app as a local MCP server.": "Přidejte sem každou aplikaci a pak vložte její nastavení do aplikace jako místní MCP server.",
+  "No apps added yet.": "Zatím nejsou přidané žádné aplikace.",
+  "Copy setup": "Kopírovat nastavení",
+  "Copy key": "Kopírovat klíč",
+  "Raycast, Obsidian and other apps with a key field take just the key.": "Raycast, Obsidian a další aplikace s polem pro klíč potřebují jen klíč.",
+  "App name": "Název aplikace",
+  "Add an app": "Přidat aplikaci",
+  "Paste this setup into {name}. It holds the app’s key, so keep it private.": "Vložte toto nastavení do aplikace {name}. Obsahuje klíč aplikace, tak ho nikomu neukazujte."
 }

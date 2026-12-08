@@ -14,8 +14,8 @@ import type { Meeting } from "./src/notes.ts";
 import { importMeetings, type Vault } from "./src/sync.ts";
 import { openYogurt, YogurtError, type Yogurt } from "./src/yogurt.ts";
 
-type Settings = { folder: string; includeTranscript: boolean; syncOnStartup: boolean; insert: "summary" | "link" };
-const DEFAULTS: Settings = { folder: "Yogurt", includeTranscript: false, syncOnStartup: false, insert: "summary" };
+type Settings = { folder: string; includeTranscript: boolean; syncOnStartup: boolean; insert: "summary" | "link"; key: string };
+const DEFAULTS: Settings = { folder: "Yogurt", includeTranscript: false, syncOnStartup: false, insert: "summary", key: "" };
 
 export default class YogurtPlugin extends Plugin {
   settings: Settings = { ...DEFAULTS };
@@ -64,7 +64,7 @@ export default class YogurtPlugin extends Plugin {
     this.importing = true;
     const working = new Notice("Bringing in your meetings from Yogurt…", 0);
     try {
-      const { created, updated } = await withYogurt((yogurt) =>
+      const { created, updated } = await withYogurt(this.settings.key, (yogurt) =>
         importMeetings(yogurt, this.vault(), {
           folder: normalizePath(this.settings.folder.trim() || DEFAULTS.folder),
           includeTranscript: this.settings.includeTranscript,
@@ -83,7 +83,7 @@ export default class YogurtPlugin extends Plugin {
 
   private async pickMeeting(editor: Editor, view: MarkdownView | MarkdownFileInfo) {
     try {
-      const meetings = await withYogurt(async (y) => JSON.parse(await y.call("list_meetings", { limit: 100 })) as Meeting[]);
+      const meetings = await withYogurt(this.settings.key, async (y) => JSON.parse(await y.call("list_meetings", { limit: 100 })) as Meeting[]);
       if (!meetings.length) return void new Notice("There are no meetings in Yogurt yet.");
       new MeetingPicker(this.app, meetings, (m) => this.insert(m, editor, view)).open();
     } catch (e) {
@@ -99,7 +99,7 @@ export default class YogurtPlugin extends Plugin {
         editor.replaceSelection(this.app.fileManager.generateMarkdownLink(file, view.file?.path ?? ""));
         return;
       }
-      const got = await withYogurt(async (y) => JSON.parse(await y.call("get_meeting", { id: m.id })));
+      const got = await withYogurt(this.settings.key, async (y) => JSON.parse(await y.call("get_meeting", { id: m.id })));
       const text = (got.summary || got.myNotes || "").trim();
       if (!text) return void new Notice("This meeting has no summary yet.");
       editor.replaceSelection(text + "\n");
@@ -110,8 +110,8 @@ export default class YogurtPlugin extends Plugin {
 }
 
 /** one helper for one job, always closed after */
-async function withYogurt<T>(job: (yogurt: Yogurt) => Promise<T>): Promise<T> {
-  const yogurt = await openYogurt();
+async function withYogurt<T>(key: string, job: (yogurt: Yogurt) => Promise<T>): Promise<T> {
+  const yogurt = await openYogurt(key);
   try {
     return await job(yogurt);
   } finally {
@@ -186,6 +186,20 @@ class YogurtSettings extends PluginSettingTab {
           void save();
         }),
       );
+    new Setting(containerEl)
+      .setName("Yogurt key")
+      .setDesc(
+        "Needed when Yogurt shares meetings only with apps you add. In Yogurt, open Settings › Connections, add Obsidian under “AI apps”, then copy its key and paste it here. It is kept in this plugin's settings file in your vault.",
+      )
+      .addText((t) => {
+        t.inputEl.type = "password";
+        t.inputEl.autocomplete = "off";
+        t.inputEl.spellcheck = false;
+        t.setPlaceholder("yog_…").setValue(s.key).onChange((v) => {
+          s.key = v.trim();
+          void save();
+        });
+      });
     new Setting(containerEl)
       .setName("Insert a meeting as")
       .setDesc("What “Insert a Yogurt meeting” puts in your note. A link needs the meeting imported first; until then, you get its summary.")

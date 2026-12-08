@@ -4,7 +4,7 @@ import { readFile, rm, stat } from "node:fs/promises";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, resolve, join } from "node:path";
-import { createCaller, callYogurt } from "../src/lib/mcp";
+import { createCaller, callYogurt, keyFrom } from "../src/lib/mcp";
 import {
   api,
   meetingsApi,
@@ -35,6 +35,7 @@ function fixture(
   scenario = "ok",
   extra: Record<string, string> = {},
   timeout = 2000,
+  key?: string,
 ) {
   const log = join(directory, `${sequence++}.jsonl`);
   logs.push(log);
@@ -45,6 +46,7 @@ function fixture(
       env: { STUB_SCENARIO: scenario, STUB_LOG: log, ...extra },
     },
     timeout,
+    key,
   });
   return { call, service: meetingsApi(call), log };
 }
@@ -263,6 +265,50 @@ for (const [scenario, expected] of Object.entries({
     );
   });
 }
+
+const KEY = "yog_Qm3x8Zk2Vn7Lp0Ra5Td9Wy1Hc4Bf6Js_Ue-GiOo";
+
+test("Yogurt asking for a key: none, or one it doesn't know, says where to get it", async () => {
+  for (const key of [undefined, "", "yog_NotTheKeyOfAnyAppAddedInYogurt0000"]) {
+    const { service } = fixture("needs-key", { STUB_KEY: KEY }, 2000, key);
+    await assert.rejects(service.recent(), { message: states.key });
+  }
+  assert.match(states.key, /Settings › Connections/);
+  assert.match(states.key, /Raycast/);
+  assert.match(states.key, /preferences/);
+});
+
+test("the key in the extension's preferences reaches Yogurt: alone, or as the whole setup Yogurt copies", async () => {
+  const setup = JSON.stringify(
+    { mcpServers: { yogurt: { command: "/x/yogurt-mcp", env: { YOGURT_MCP_TOKEN: KEY } } } },
+    null,
+    2,
+  );
+  for (const key of [KEY, `  ${KEY}\n`, setup]) {
+    const { service } = fixture("needs-key", { STUB_KEY: KEY }, 2000, key);
+    assert.equal((await service.recent()).length, 2);
+  }
+});
+
+test("a key that isn't shaped like Yogurt's stops the helper: says to copy the key again", async () => {
+  const { service } = fixture("needs-key", { STUB_KEY: KEY }, 2000, "not a key");
+  await assert.rejects(service.recent(), { message: states.badKey });
+});
+
+test("what is pasted as the key is cleaned up: spaces, quotes, or the whole setup", () => {
+  assert.equal(keyFrom(undefined), undefined);
+  assert.equal(keyFrom("  "), undefined);
+  assert.equal(keyFrom(`"${KEY}"`), KEY);
+  assert.equal(keyFrom("not a key"), "not a key");
+});
+
+test("the extension asks for the key in its preferences, optional and hidden", async () => {
+  const { preferences } = JSON.parse(await readFile("package.json", "utf8"));
+  assert.deepEqual(
+    preferences.map((p: { name: string; type: string; required: boolean }) => [p.name, p.type, p.required]),
+    [["key", "password", false]],
+  );
+});
 
 for (const scenario of ["hang-connect", "hang-tool"]) {
   test(`${scenario} times out and closes the child`, async () => {

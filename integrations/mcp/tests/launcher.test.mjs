@@ -117,6 +117,16 @@ test("with Yogurt installed, the helper gets the arguments, the messages and the
   assert.equal(code, 7);
 });
 
+test("the app's key (YOGURT_MCP_TOKEN) reaches the helper as it is", async () => {
+  const key = "yog_" + "k".repeat(43);
+  const { replies } = await launch(
+    { YOGURT_MCP_HELPER: process.execPath, YOGURT_MCP_TOKEN: key },
+    [rpc(1, "initialize", {})],
+    [here("stub-helper.mjs")],
+  );
+  assert.equal(replies[0].result.key, key);
+});
+
 test("without Yogurt it still answers as Yogurt's server, with the app's own tool list", async () => {
   const { code, replies } = await launch(nowhere, [
     rpc(1, "initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "test", version: "1" } }),

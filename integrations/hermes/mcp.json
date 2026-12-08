@@ -4,7 +4,8 @@
     "yogurt": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "yogurt-mcp@0.1.0"]
+      "args": ["-y", "yogurt-mcp@0.1.0"],
+      "env": { "YOGURT_MCP_TOKEN": "${YOGURT_MCP_TOKEN}" }
     }
   }
 }

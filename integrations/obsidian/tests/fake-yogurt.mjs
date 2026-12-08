@@ -8,6 +8,12 @@ if (scenario === "closed") {
   process.stderr.write("Yogurt isn't running, and it couldn't be opened. Open Yogurt, then try again.\n");
   process.exit(1);
 }
+// the real helper stops before opening anything when its key isn't shaped like a Yogurt key
+const key = process.env.YOGURT_MCP_TOKEN;
+if (key && !/^[A-Za-z0-9_-]{20,200}$/.test(key)) {
+  process.stderr.write("YOGURT_MCP_TOKEN isn't a Yogurt key. Copy the app's setup again in Yogurt: Settings, AI apps.\n");
+  process.exit(1);
+}
 const meetings = JSON.parse(readFileSync(process.env.FAKE_MEETINGS, "utf8"));
 const send = (id, result) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, result }) + "\n");
 const said = (id, text, isError = false) =>
@@ -22,6 +28,13 @@ createInterface({ input: process.stdin })
     if (method !== "tools/call") return send(id, {});
     const { name, arguments: a = {} } = params;
     if (process.env.FAKE_LOG) appendFileSync(process.env.FAKE_LOG, name + "\n");
+    // "Only apps added here" is on: Yogurt knows the key FAKE_KEY and refuses a connection that gave another, or none
+    if (scenario === "needs-key" && key !== process.env.FAKE_KEY)
+      return said(
+        id,
+        "Yogurt only shares meetings with AI apps added in its Settings. The person can add this app in Yogurt: Settings, AI apps, Add an app, then paste the setup it gives into this app, or just its key where the app has a field for one.",
+        true,
+      );
     if (scenario === "access-off")
       return said(id, "Yogurt has connecting AI apps turned off. The person can turn it on in Yogurt: Settings, AI apps.", true);
     const one = meetings.find((m) => m.id === a.id);

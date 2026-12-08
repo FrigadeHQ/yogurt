@@ -1019,5 +1019,16 @@
   "Previous page": "আগের পৃষ্ঠা",
   "Next page": "পরের পৃষ্ঠা",
   "Clear {filter}": "{filter} মুছুন",
-  "{label}: {value}": "{label}: {value}"
+  "{label}: {value}": "{label}: {value}",
+  "Only apps added here": "শুধু এখানে যোগ করা অ্যাপ",
+  "Each app gets its own key, and other apps on this Mac can’t read anything.": "প্রতিটি অ্যাপ নিজের একটি কী পায়, এবং এই Mac-এর অন্য অ্যাপগুলো কিছুই পড়তে পারে না।",
+  "Each app gets its own key, and other apps on this computer can’t read anything.": "প্রতিটি অ্যাপ নিজের একটি কী পায়, এবং এই কম্পিউটারের অন্য অ্যাপগুলো কিছুই পড়তে পারে না।",
+  "Add each app here, then paste its setup into the app as a local MCP server.": "প্রতিটি অ্যাপ এখানে যোগ করুন, তারপর এর সেটআপ অ্যাপে স্থানীয় MCP সার্ভার হিসেবে পেস্ট করুন।",
+  "No apps added yet.": "এখনও কোনো অ্যাপ যোগ করা হয়নি।",
+  "Copy setup": "সেটআপ কপি করুন",
+  "Copy key": "কী কপি করুন",
+  "Raycast, Obsidian and other apps with a key field take just the key.": "Raycast, Obsidian এবং কী-র জন্য ঘর থাকা অন্য অ্যাপে শুধু কী-টি দিলেই হয়।",
+  "App name": "অ্যাপের নাম",
+  "Add an app": "একটি অ্যাপ যোগ করুন",
+  "Paste this setup into {name}. It holds the app’s key, so keep it private.": "এই সেটআপটি {name}-এ পেস্ট করুন। এতে অ্যাপের কী আছে, তাই এটি গোপন রাখুন।"
 }
