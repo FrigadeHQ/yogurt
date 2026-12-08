@@ -50,21 +50,21 @@ a year away; leave it out (or send `null`) for the longest. Expired shares answe
 
 ```sh
 # share (the app does this with client.ts; the parts are already encrypted)
-curl -X POST https://share.yogurt.so/v1/shares -H 'content-type: application/json' \
+curl -X POST https://share-api.yogurt.so/v1/shares -H 'content-type: application/json' \
   -d '{"summary":{"iv":"q3V6pX1k0c9mJb2a","data":"4n0T...encrypted..."},"expiresAt":1797000000000}'
 # → 201 {"id":"Xw3Jd0yq9cT8VbL2nRk4pA","ownerToken":"b7Hc...keep this..."}
 
 # open (the viewer page does this, then decrypts with the key from the link)
-curl https://share.yogurt.so/v1/shares/Xw3Jd0yq9cT8VbL2nRk4pA
+curl https://share-api.yogurt.so/v1/shares/Xw3Jd0yq9cT8VbL2nRk4pA
 # → {"id":"Xw3Jd0yq9cT8VbL2nRk4pA","summary":{"iv":"...","data":"..."},"hasTranscript":false,"expiresAt":1797000000000,...}
 
 # stop sharing the transcript, or change the expiry
-curl -X PUT https://share.yogurt.so/v1/shares/Xw3Jd0yq9cT8VbL2nRk4pA -H 'authorization: Bearer b7Hc...' \
+curl -X PUT https://share-api.yogurt.so/v1/shares/Xw3Jd0yq9cT8VbL2nRk4pA -H 'authorization: Bearer b7Hc...' \
   -H 'content-type: application/json' -d '{"transcript":null}'
 # → 204
 
 # stop sharing
-curl -X DELETE https://share.yogurt.so/v1/shares/Xw3Jd0yq9cT8VbL2nRk4pA -H 'authorization: Bearer b7Hc...'
+curl -X DELETE https://share-api.yogurt.so/v1/shares/Xw3Jd0yq9cT8VbL2nRk4pA -H 'authorization: Bearer b7Hc...'
 # → 204
 ```
 
