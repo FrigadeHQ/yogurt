@@ -24,8 +24,6 @@
 //   yogurt-mac media-resume ID...    → {"resumed":[bundle ids]}: plays those again, unless they are already playing
 //   yogurt-mac mic-devices           → {"devices":[{"uid","name","default":bool}]}: every microphone, and which one the Mac uses now
 //   yogurt-mac ax-auth               → asks for Accessibility once (the system's own prompt), then {"trusted":bool}
-//   yogurt-mac paste                 → presses ⌘V in the app in front (dictation: the words are on the clipboard);
-//                                       exit 2 without pressing when Accessibility is off, so Yogurt can ask for it
 //   yogurt-mac fn-watch              → standalone Fn down/up/cancel until stdin closes; requires Accessibility
 //   yogurt-mac held cmd,shift        → returns once one of those keys is let go (dictation's push to talk)
 //   yogurt-mac call-watch MS [--pid N]... ID...
@@ -814,15 +812,6 @@ case "dictation-sound":
 case "dictation-deliver":
   guard args.count == 2, ["paste", "copy"].contains(args[1]) else { exit(1) }
   exit(dictationClipboard(.general, automatic: args[1] == "paste").rawValue)
-case "paste":
-  waitForPasteModifiers()
-  switch DictationTarget.current() {
-  case .protected: exit(3)
-  case .copyOnly: exit(2)
-  case .editable: break
-  }
-  if args.count > 1 && Int(args[1]) != NSPasteboard.general.changeCount { exit(1) }
-  exit(sendPasteShortcut() ? 0 : 1)
 case "fn-watch":
   watchFn()
 case "held":
@@ -841,5 +830,5 @@ case "call-watch":
 case "mic-devices":
   out(["devices": inputDevices()])
 default:
-  fail("usage: yogurt-mac display-notch | computer-name | calendar-status | calendar-auth | calendars | events FROM TO | mic-apps | mic-watch | running-apps ID... | browser-title ID | permissions | media-auth | mic-auth | audio-auth | media-pause | media-resume ID... | mic-devices | ax-auth | dictation-deliver paste|copy | dictation-sound start|done | paste | fn-watch | held KEYS | call-watch MS [--pid N]... ID...")
+  fail("usage: yogurt-mac display-notch | computer-name | calendar-status | calendar-auth | calendars | events FROM TO | mic-apps | mic-watch | running-apps ID... | browser-title ID | permissions | media-auth | mic-auth | audio-auth | media-pause | media-resume ID... | mic-devices | ax-auth | dictation-deliver paste|copy | dictation-sound start|done | fn-watch | held KEYS | call-watch MS [--pid N]... ID...")
 }

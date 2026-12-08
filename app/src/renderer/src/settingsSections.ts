@@ -16,6 +16,6 @@ export const sections = {
 export function sectionFor(focus?: string) {
   if (focus === 'calendar') return 'connections'
   if (focus === 'recordings' || focus === 'import') return 'storage'
-  if (focus === 'notes-model' || focus === 'custom-words') return 'recording'
+  if (focus === 'notes-model') return 'recording'
   return settingsSections.find(id => id === focus) ?? 'general'
 }

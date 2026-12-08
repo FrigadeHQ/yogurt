@@ -6,7 +6,6 @@ const RATE = 16000
 const BURSTS = [[10 * 16, 60 * 16], [130 * 16, 150 * 16]] as const
 const PREFIX = BURSTS[1][1]
 const MAX_START_DELAY = RATE
-export const PURR_SEARCH_SAMPLES = MAX_START_DELAY + PREFIX
 const DUCK_GAIN = 10 ** (-18 / 20)
 const RAMP = 2 * 16
 let reference: Float32Array | null | undefined

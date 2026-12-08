@@ -5,7 +5,7 @@ import { t } from '../../../shared/i18n'
 import { addTerm, MAX_TERM, MAX_TERMS } from '../../../shared/jargon'
 
 /** Settings → Language: names, products and acronyms the person wants spelled right. Enter adds, Backspace in the empty field takes the last one off */
-export function Jargon({ reveal = false, description }: { reveal?: boolean; description?: string }) {
+export function Jargon({ description }: { description?: string }) {
   const [loaded, setLoaded] = useState(false)
   const [terms, setTerms] = useState<string[]>([])
   const [text, setText] = useState('')
@@ -17,12 +17,6 @@ export function Jargon({ reveal = false, description }: { reveal?: boolean; desc
     void window.yogurt.settings.get().then((p) => { if (current) { setTerms(p.jargon); setLoaded(true) } })
     return () => { current = false; off() }
   }, [])
-  useEffect(() => {
-    if (reveal && loaded) {
-      input.current?.focus({ preventScroll: true })
-      input.current?.scrollIntoView({ block: 'center', behavior: 'instant' })
-    }
-  }, [reveal, loaded])
   // main cleans the list the same way, so what is shown is what is saved
   const save = (next: string[]) => { setTerms(next); void window.yogurt.settings.setJargon(next) }
   const next = addTerm(terms, text)

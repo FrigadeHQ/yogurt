@@ -6,7 +6,6 @@
 //!   browser-title ID       {"title": the app's front window title, or null}
 //!   call-watch MS ID...    one JSON line every MS with the call app's windows (yogurt-mac's call-watch)
 //!   dictation-deliver MODE copies for local clipboard history and pastes in eligible controls (Windows)
-//!   paste                  presses Ctrl+V in the app in front (dictation; Windows only, exit 1 elsewhere)
 //!
 //! IDs are the program's file name: "zoom.exe" (lowercased) on Windows, "zoom" or a Flatpak app id on Linux.
 
@@ -37,7 +36,7 @@ use win as os;
 use serde_json::{json, Value};
 use std::io::Write;
 
-const USAGE: &str = "yogurt-system mic-apps | running-apps APP_ID... | browser-title APP_ID | call-watch MS APP_ID... | paste | held KEYS";
+const USAGE: &str = "yogurt-system mic-apps | running-apps APP_ID... | browser-title APP_ID | call-watch MS APP_ID... | held KEYS";
 
 fn out(v: Value) {
     let mut stdout = std::io::stdout().lock();
@@ -106,21 +105,6 @@ fn main() {
             }
             #[cfg(not(windows))]
             fail("dictation-deliver: Windows only")
-        }
-        Some("paste") => {
-            #[cfg(windows)]
-            {
-                match win::dictation_target() {
-                    win::DictationTarget::Protected => std::process::exit(3),
-                    win::DictationTarget::CopyOnly => std::process::exit(2),
-                    win::DictationTarget::Editable => (),
-                }
-                if !args.get(1).map_or(true, |s| s.parse::<u32>().is_ok_and(clipboard::owns)) || !win::paste() {
-                    fail("paste: the keys were not sent")
-                }
-            }
-            #[cfg(not(windows))]
-            fail("paste: Windows only")
         }
         _ => fail(USAGE),
     }

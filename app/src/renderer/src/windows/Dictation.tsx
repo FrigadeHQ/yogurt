@@ -62,16 +62,13 @@ export function DictationPill({ view }: { view: DictationView }) {
     return () => observer.disconnect()
   }, [view])
   if (view.state === 'hidden') return null
-  let note: string | undefined
-  if (view.state === 'error') {
-    switch (view.problem) {
-      case 'microphone-blocked': note = t('Allow microphone access to dictate.'); break
-      case 'microphone-device': note = t('Check your microphone and try again.'); break
-      case 'model': note = t('Finish speech model setup in Yogurt.'); break
-      case 'clipboard': note = t('Couldn’t copy. Try again.'); break
-      case 'read': note = t("Couldn't hear that. Try again."); break
-    }
-  }
+  const note = view.state === 'error' ? {
+    'microphone-blocked': t('Allow microphone access to dictate.'),
+    'microphone-device': t('Check your microphone and try again.'),
+    model: t('Finish speech model setup in Yogurt.'),
+    clipboard: t('Couldn’t copy. Try again.'),
+    read: t("Couldn't hear that. Try again."),
+  }[view.problem] : undefined
   return <div className="dictation-stage" ref={stage} style={view.state === 'error' ? { maxWidth: view.maxWidth } : undefined}>
     <div className="widget-pill dictation-capsule" data-testid="dictation-pill" data-state={view.state} role="status"
       aria-label={note ? undefined : view.state === 'listening' ? t('Listening…') : t('Finishing…')}>
