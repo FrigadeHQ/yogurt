@@ -41,6 +41,7 @@ extension S {
 
     // Home and the note, until the computer has it
     static let recordedHere = String(localized: "Recorded on this iPhone")
+    static let recordedOnWatch = String(localized: "Recorded on Apple Watch")
     static let waitingForComputer = String(localized: "waiting for your computer")
     static let writingNotes = String(localized: "Writing notes…")
     static let notesFromComputer = String(localized: "Notes will be written when your computer has it.")

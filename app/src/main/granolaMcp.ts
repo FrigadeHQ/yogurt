@@ -3,6 +3,7 @@ import { t } from '../shared/i18n'
 import { Refusal, type Args } from './mcp/args'
 import { accessDenied, GranolaDenied, granolaResource, signInAgain } from './granolaOAuth'
 import { granolaDocumentId, type GranolaItem } from './granola'
+import { TEXT_MAX } from './mcp/importMeeting'
 
 const unreadable = () => new Refusal(t("Yogurt couldn't read Granola's response. Try again."))
 export class GranolaLimit extends Refusal {
@@ -63,6 +64,9 @@ type Tool = { name: string; inputSchema: { properties?: Record<string, { type?: 
 
 const field = (s: string, tag: string) => s.match(new RegExp('<' + tag + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + tag + '>', 'i'))?.[1]?.trim()
 const unescapeXml = (s: string) => s.replace(/&(lt|gt|quot|apos|amp);/g, (_, name: string) => ({ lt:'<', gt:'>', quot:'"', apos:"'", amp:'&' })[name]!)
+/** A value Granola sends as a JSON field, an XML attribute or an XML element */
+const meta = (value: unknown, name: string) => String(typeof value === 'string'
+  ? value.match(new RegExp('\\b' + name + '=["\']([^"\']*)'))?.[1] ?? field(value, name) : object(value)[name])
 function unpack(result: Obj): unknown {
   const content = Array.isArray(result.content) ? result.content : []
   const text = content.map(c => string(object(c).text) || '').join('\n').trim()
@@ -72,6 +76,16 @@ function unpack(result: Obj): unknown {
   return text
 }
 
+/** People as "Name <email>" lines, or on one line as "Name (note creator) from Company (email), Name (email), email" */
+function participants(text: string) {
+  // A company can hold a comma, so an entry ends only at a comma after a bracket or a bare email.
+  return text.split('\n').flatMap(line => line.split(/(?<=[)>]|@[^\s,()<>]+)\s*,/)).flatMap(entry => {
+    const email = entry.match(/[(<]\s*([^\s()<>]+@[^\s()<>]+?)\s*[)>]\s*$/)?.[1] ?? entry.match(/^\s*([^\s,()<>]+@[^\s,()<>]+)\s*$/)?.[1]
+    const name = entry.replace(/[(<][^()<>]*@[^()<>]*[)>]\s*$/, '').replace(/\s*\(note creator\)/, '').replace(/\s+from\s.*$/, '').trim()
+    return name || email ? [{ name: name || email, email }] : []
+  })
+}
+
 function meetings(value: unknown): Obj[] {
   if (typeof value !== 'string') {
     const o = object(value)
@@ -79,17 +93,15 @@ function meetings(value: unknown): Obj[] {
     if (!Array.isArray(list)) throw unreadable()
     return list.map(object)
   }
-  const recorded = value.replace(/<upcoming_meetings\b[^>]*>[\s\S]*?<\/upcoming_meetings>/gi, '')
+  // Upcoming events are not notes yet. Omitted meetings were too big for this response and are asked for again.
+  const recorded = value.replace(/<(upcoming|omitted)_meetings\b[^>]*>[\s\S]*?<\/\1_meetings>/gi, '')
   if (recorded !== value && !recorded.trim()) return []
   const rows: Obj[] = []
   for (const match of recorded.matchAll(/<meeting\b([^>]*?)>([\s\S]*?)<\/meeting>/gi)) {
     const attrs = Object.fromEntries([...match[1].matchAll(/([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].map(m => [m[1], unescapeXml(m[2] ?? m[3])]))
     const body = match[2]
     rows.push({ ...attrs, summary: field(body, 'summary') ?? field(body, 'enhanced_notes'), private_notes: field(body, 'private_notes'),
-      attendees: (field(body, 'known_participants') ?? '').split('\n').map(line => line.trim()).filter(Boolean).map(line => {
-        const person = line.match(/^(.*?)(?:\s+\(note creator\))?(?:\s+from\s+.*?)?\s*<([^<>\s]+@[^<>\s]+)>$/)
-        return { name: person?.[1]?.trim() || line, email: person?.[2] }
-      }) })
+      attendees: participants(unescapeXml(field(body, 'known_participants') ?? '')) })
   }
   if (!rows.length && !/<meetings_data\b[^>]*\bcount=["']0["']|^no meetings\b/i.test(recorded)) throw unreadable()
   return rows
@@ -100,6 +112,9 @@ const idOf = (row: Obj) => {
   return granolaDocumentId(id)
 }
 function transcript(value: unknown, id: string): Args {
+  // A meeting without a transcript says why instead.
+  if (typeof value === 'string' ? /<transcript_unavailable\b|\btranscript_unavailable=/.test(value)
+    : object(value).transcript == null && object(value).transcript_unavailable) throw new NoTranscript()
   if (typeof value === 'string') {
     if (!value.startsWith('<transcript')) return { transcript: value }
     const returnedId = value.match(/\bmeeting_id=["']([^"']+)["']/)?.[1]
@@ -195,6 +210,23 @@ export async function granolaMcpItems(o: { signal?: AbortSignal; token(refresh: 
     last = Date.now()
     return unpack(await send('tools/call', { name:tool.name, arguments:args }))
   }
+  /** The whole transcript: Granola sends a long one in pages and says where the next one starts. */
+  const readTranscript = async (tool: Tool, key: string, id: string): Promise<Args> => {
+    let raw = await call(tool, { [key]:id })
+    const first = transcript(raw, id)
+    if (typeof first.transcript !== 'string' || !tool.inputSchema.properties?.offset) return first
+    let text = first.transcript, offset = 0
+    while (meta(raw, 'truncated') === 'true' && text.length <= TEXT_MAX) {
+      const next = Number(meta(raw, 'next_offset')), cut = meta(raw, 'ends_mid_utterance') === 'true'
+      if (!Number.isSafeInteger(next) || next <= offset) throw unreadable()
+      raw = await call(tool, { [key]:id, offset:offset = next })
+      const page = transcript(raw, id).transcript
+      if (typeof page !== 'string') throw unreadable()
+      // A page cut inside a line goes on where it stopped. Otherwise the next page starts a new line.
+      text += cut || meta(raw, 'starts_mid_utterance') === 'true' || text.endsWith('\n') || page.startsWith('\n') ? page : '\n' + page
+    }
+    return { transcript: text }
+  }
   if (!words) o.notesOnly(false)
   const args: Obj = {}
   const props = list.inputSchema.properties ?? {}
@@ -274,11 +306,12 @@ export async function granolaMcpItems(o: { signal?: AbortSignal; token(refresh: 
     let details: Promise<Map<string, Obj>> | undefined
     for (const [id, summary] of batch) items.push({ title:string(summary.title) || id, read: async () => {
       details ??= call(get, { [idsKey]:batch.map(([key]) => key) }).then(value => new Map(meetings(value).map(row => [idOf(row), row])))
-      const row = (await details).get(id)
+      // Granola leaves out what doesn't fit in one response, but always sends a meeting asked for alone.
+      const row = (await details).get(id) ?? meetings(await call(get, { [idsKey]:[id] })).find(r => idOf(r) === id)
       if (!row) throw unreadable()
       let text: Args = {}
       if (words && wordKey) {
-        try { text = transcript(await call(words, { [wordKey]:id }), id) }
+        try { text = await readTranscript(words, wordKey, id) }
         catch (e) {
           if (e instanceof PlanLimit || e instanceof GranolaDenied) { words = undefined; o.notesOnly(e instanceof PlanLimit) }
           else if (!(e instanceof NoTranscript)) throw e

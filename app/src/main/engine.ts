@@ -200,10 +200,11 @@ export class UtilityEngine implements Engine {
       this.proc = undefined
       this.onCard = undefined
       const loading = !!this.opts.gpuFallback && !this.loaded && [...this.pending.values()].some((p) => p.load)
-      const starting = loading && !this.cpuOnly
+      // quitting (dispose) is not the card failing: a GraphicsGaveUpError would load the model again on the processor (#241)
+      const starting = loading && !this.cpuOnly && !this.disposed
       // it died starting without the card too (Linux, code 132): staying off the card would only crash again, so the
       // next try uses the card, with a fresh look at it (the first look sometimes finds no card at all)
-      const backToCard = loading && this.cpuOnly
+      const backToCard = loading && this.cpuOnly && !this.disposed
       if (starting) this.cpuOnly = true
       if (backToCard) this.cpuOnly = false
       if (!this.disposed) console.error(`notes engine stopped (code ${code})${starting ? '; starting it again without the graphics card' : backToCard ? ' without the graphics card too; the next try uses the card again' : ''}`)
@@ -217,6 +218,8 @@ export class UtilityEngine implements Engine {
   private call<T>(req: Req, onToken?: (t: string) => void, signal?: AbortSignal): { id: number; done: Promise<T> } {
     const id = this.nextId++
     if (signal?.aborted) return { id, done: Promise.reject(new Error('Stopped')) }
+    // after dispose (quitting) no engine starts again, or it outlives Yogurt (#241)
+    if (this.disposed) return { id, done: Promise.reject(new Error('The notes engine has stopped')) }
     const model = req.type === 'load', load = model || req.type === 'probe'
     const done = new Promise<T>((resolve, reject) => this.pending.set(id, { resolve: resolve as (v: unknown) => void, reject, onToken, ...(load ? { load, model } : {}) }))
     this.ensure().postMessage({ ...req, id })
@@ -274,6 +277,8 @@ export class UtilityEngine implements Engine {
       return r
     })
   }
+  /** the loaded notes model runs on the processor alone: its replies take minutes (#272) */
+  onProcessor() { return this.onCard?.model === this.model && this.onCard.layers === 0 }
   async unload() { if (this.proc) await this.call({ type: 'unload' }).done }
   count(texts: string[], signal?: AbortSignal) { return this.call<number[]>({ type: 'count', texts }, undefined, signal).done }
   chat(req: ChatRequest, onToken: (text: string) => void, signal?: AbortSignal) {

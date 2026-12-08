@@ -83,7 +83,7 @@ for (const theme of ['light', 'dark'] as const) {
       for (const section of settingsSections) {
         const name = await page.getByTestId('settings-nav-' + section).innerText()
         await page.keyboard.press('ControlOrMeta+k')
-        await expect(page.locator('[data-testid^="command-settings-"] .command-label')).toHaveText(['General', 'Notifications', 'Recording & notes', 'Connections', 'Storage & backup', 'Beta'])
+        await expect(page.locator('[data-testid^="command-settings-"] .command-label')).toHaveText(['General', 'Notifications', 'Recording & notes'])
         await page.getByTestId('search-input').fill(name)
         const command = page.getByTestId('command-settings-' + section)
         await expect(command).toHaveAttribute('aria-selected', 'true')
@@ -93,11 +93,13 @@ for (const theme of ['light', 'dark'] as const) {
       }
       await page.getByTestId('settings-nav-notifications').click()
       await expect(page.getByTestId('autostop-toggle')).toHaveCount(0)
-      await page.getByTestId('detect-meetings').click()
+      await expect(page.getByTestId('detect-meetings')).toHaveValue('on-call')
+      await page.getByTestId('detect-meetings').selectOption('off')
+      await expect.poll(() => page.evaluate(async () => (await window.yogurt.settings.get()).meetingReminders)).toBe('off')
       await page.getByTestId('settings-nav-recording').click()
       await expect(page.getByTestId('autostop-toggle')).toBeDisabled()
       await expect(page.getByTestId('autostop-toggle')).toBeChecked()
-      await expect(page.locator('#auto-stop-description')).toHaveText('Turn on Detect meetings automatically in Notifications to use this.')
+      await expect(page.locator('#auto-stop-description')).toHaveText('Turn on Meeting reminders in Notifications to use this.')
       await scroll.evaluate(el => el.scrollTo({ top: 0, behavior: 'instant' }))
       await expect(page.getByTestId('autostop-toggle')).toBeInViewport()
       await capture('recording', 'recording-detection-off')
@@ -116,7 +118,7 @@ for (const theme of ['light', 'dark'] as const) {
       }
       await page.reload()
       await page.getByTestId('settings-nav-notifications').click()
-      await expect(page.getByTestId('detect-meetings')).not.toBeChecked()
+      await expect(page.getByTestId('detect-meetings')).toHaveValue('off')
       await page.getByTestId('settings-nav-recording').click()
       await expect(page.getByTestId('autostop-toggle')).toBeDisabled()
     } finally { await app.close() }

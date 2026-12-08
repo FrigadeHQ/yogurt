@@ -56,3 +56,60 @@ it('migrates the boolean, validates timing values and keeps the old settings API
   handlers.get('settings:live-transcript')!({}, false)
   expect(prefs.read().transcriptionTiming).toBe('after-call')
 })
+
+it('migrates detection without opting anyone into advance reminders and validates the new mode', async () => {
+  dir = mkdtempSync(join(tmpdir(), 'yogurt-prefs-'))
+  const file = join(dir, 'settings.json'), changed = vi.fn()
+  const { read } = hookPreferences({ file, permissions: { request: vi.fn(async () => 'granted') } as unknown as Parameters<typeof hookPreferences>[0]['permissions'], ask: false,
+    setLogin: vi.fn(), setTrayVisible: vi.fn(), setShowNextMeeting: vi.fn(), setDockVisible: vi.fn(), detectionChanged: changed,
+    loginOn: () => false, macName: () => '', relaunch: () => false })
+  expect(read().meetingReminders).toBe('on-call')
+  updateSettings(file, { detectMeetingsAutomatically: false })
+  expect(read().meetingReminders).toBe('off')
+  const set = (value: unknown) => handlers.get('settings:meeting-reminders')!({}, value)
+  for (const value of [true, null, {}, 'before', '']) set(value)
+  expect(read().meetingReminders).toBe('off')
+  expect(changed).not.toHaveBeenCalled()
+  await set('before-calendar')
+  expect(read()).toMatchObject({ meetingReminders: 'before-calendar', detectMeetingsAutomatically: true })
+  expect(loadSettings(file).meetingReminders).toBe('before-calendar')
+  set('on-call')
+  expect(changed.mock.calls).toEqual([[true], [true]])
+  set('off')
+  expect(read()).toMatchObject({ meetingReminders: 'off', detectMeetingsAutomatically: false })
+  handlers.get('settings:detect-meetings')!({}, true)
+  expect(read().meetingReminders).toBe('on-call')
+})
+
+it('asks for notification permission when switching to advance reminders and still saves a denied choice', async () => {
+  dir = mkdtempSync(join(tmpdir(), 'yogurt-prefs-'))
+  const file = join(dir, 'settings.json'), request = vi.fn(async () => 'denied'), changed = vi.fn()
+  const { read } = hookPreferences({ file, permissions: { request } as unknown as Parameters<typeof hookPreferences>[0]['permissions'], ask: false,
+    setLogin: vi.fn(), setTrayVisible: vi.fn(), setShowNextMeeting: vi.fn(), setDockVisible: vi.fn(), detectionChanged: changed,
+    loginOn: () => false, macName: () => '', relaunch: () => false })
+  const set = (value: unknown) => handlers.get('settings:meeting-reminders')!({}, value)
+  await set('invalid'); await set('off'); await set('on-call')
+  expect(request).not.toHaveBeenCalled()
+  const saving = set('before-calendar')
+  expect(request).toHaveBeenCalledExactlyOnceWith('notifications')
+  expect(read().meetingReminders).toBe('on-call')
+  await saving
+  expect(read().meetingReminders).toBe('before-calendar')
+  await set('before-calendar')
+  expect(request).toHaveBeenCalledOnce()
+})
+
+it.each(['off', 'on-call', 'legacy'] as const)('does not overwrite a later %s choice when a permission prompt finishes', async choice => {
+  dir = mkdtempSync(join(tmpdir(), 'yogurt-prefs-'))
+  let resolve!: (access: string) => void
+  const request = () => new Promise<string>(done => { resolve = done })
+  const { read } = hookPreferences({ file: join(dir, 'settings.json'), permissions: { request } as unknown as Parameters<typeof hookPreferences>[0]['permissions'], ask: false,
+    setLogin: vi.fn(), setTrayVisible: vi.fn(), setShowNextMeeting: vi.fn(), setDockVisible: vi.fn(),
+    loginOn: () => false, macName: () => '', relaunch: () => false })
+  const set = (value: unknown) => handlers.get('settings:meeting-reminders')!({}, value)
+  const waiting = set('before-calendar')
+  if (choice === 'legacy') handlers.get('settings:detect-meetings')!({}, false)
+  else await set(choice)
+  resolve('granted'); await waiting
+  expect(read().meetingReminders).toBe(choice === 'on-call' ? 'on-call' : 'off')
+})

@@ -135,7 +135,7 @@ enum S {
 
     // Search
     static let searchPrompt = String(localized: "Search your meetings")
-    static let searchHint = String(localized: "Search titles, notes and transcripts.")
+    static let searchHint = String(localized: "Search people, titles, notes and transcripts.")
     static func noResults(_ q: String) -> String { String(localized: "Nothing matches “\(q)”.") }
     // whole sentences, so each language can say "in the title" its own way
     static let foundInTitle = String(localized: "In the title")

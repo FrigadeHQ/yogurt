@@ -7,6 +7,11 @@ const other = { name: 'Riley Sample', email: null }
 const people = [person, other]
 
 describe('people in search', () => {
+  it.each(['', '   ', '\n\t'])('does not inspect attendees for a blank query %j', query => {
+    const unread = { get name(): string { throw new Error('Blank search inspected attendees') }, email: null }
+    expect(matchSearchPeople(query, [unread], [unread])).toEqual({ text: query, matches: [], suggestions: [] })
+  })
+
   it('completes a suggestion in place and removes only its text when cleared', () => {
     const query = 'notes with Ril today'
     const choice = matchSearchPeople(query, people).suggestions[0]

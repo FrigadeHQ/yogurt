@@ -1,10 +1,21 @@
 import { afterEach, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { useEffect, useRef } from 'react'
 import { silentSpeech, speechAt, speechBars, speechSample, type MeterPacket } from '../src/shared/speechWave'
 import { LevelBars } from '../src/renderer/src/components/LevelBars'
 
 vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useEffect: vi.fn(), useRef: vi.fn() }))
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.clearAllMocks() })
+
+it.each([14, 16])('provides the %s px reduced-motion marker before effects or media-change handlers run', height => {
+  const tree = LevelBars({ height, testId: 'meter', stillBars: true })
+  expect(tree.props['data-still-bars']).toBe(true)
+  const scales = tree.props.children.props.children.map((line: any) => Number(line.props.style['--still-scale'].slice(7, -1)))
+  expect(scales.map((scale: number) => 1.75 + scale * (height - 1.75))).toEqual([.35, .525, .7, .525, .35].map(value => 3 + value * (height - 3)))
+  const css = readFileSync(new URL('../src/renderer/src/styles.css', import.meta.url), 'utf8')
+  expect(css).toContain('@media (prefers-reduced-motion:reduce) { .recording-wave[data-still-bars=true] line { transform:var(--still-scale)!important;opacity:.835!important; } }')
+  expect(LevelBars({ height, testId: 'meter' }).props['data-still-bars']).toBeUndefined()
+})
 
 it.each([
   { testId: 'widget-wave', restOpacity: undefined, expectedRest: .45 },

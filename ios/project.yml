@@ -17,16 +17,20 @@ settings:
     DEVELOPMENT_TEAM: 2JNSQVN3N8
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "14"
+    CURRENT_PROJECT_VERSION: "19"
 targets:
   Yogurt:
     type: application
     platform: iOS
     sources:
       - path: Yogurt
+      - path: RecordingShared
+      - path: RecordingAssets.xcassets
     dependencies:
       - package: YogurtKit
       - package: WatchTransfer
+      - target: YogurtRecording
+        embed: true
       - target: YogurtWatch
         embed: true
         link: false
@@ -40,10 +44,16 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Yogurt/Info.plist
         ENABLE_PREVIEWS: YES
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) RECORDING_APP"
+        SWIFT_STRICT_CONCURRENCY: complete
     info:
       path: Yogurt/Info.plist
       properties:
         CFBundleDisplayName: Yogurt
+        NSSupportsLiveActivities: true
+        CFBundleURLTypes:
+          - CFBundleURLName: so.yogurt.ios.recording
+            CFBundleURLSchemes: [yogurt]
         # the languages Localizable.xcstrings has, the same as desktop Yogurt's: iOS shows its per-app Language picker
         CFBundleLocalizations:
           - en
@@ -93,6 +103,30 @@ targets:
         NSFaceIDUsageDescription: Yogurt can ask for Face ID before showing your meetings.
         UIBackgroundModes:
           - audio
+
+  YogurtRecording:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: RecordingShared
+        excludes:
+          - RecordingActivityLifecycle.swift
+      - path: RecordingWidgets
+        excludes:
+          - Info.plist
+      - path: RecordingAssets.xcassets
+      - path: Yogurt/Localizable.xcstrings
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: so.yogurt.ios.liveactivity
+        PRODUCT_NAME: YogurtRecording
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: RecordingWidgets/Info.plist
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SWIFT_STRICT_CONCURRENCY: complete
+
 
   YogurtWatch:
     type: application

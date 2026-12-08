@@ -87,15 +87,19 @@ final class Recorder: @unchecked Sendable {
         if let mic = session.availableInputs?.first(where: { $0.portType == .builtInMic }) { try? session.setPreferredInput(mic) }
     }
 
-    func pause() {
+    /// Writing stops. A pause by you keeps the microphone on: iOS won't let an app in the background turn it back on,
+    /// so Resume on the Lock Screen would fail and the file would be lost while the app sleeps.
+    func pause(keepingMicrophone: Bool = false) {
         engineQueue.sync {
             setRunning(false)
-            engine.pause()
+            if !keepingMicrophone { engine.pause() }
         }
     }
 
     func resume() throws {
         try engineQueue.sync {
+            // the microphone stayed on: writing picks up again
+            if engine.isRunning { setRunning(true); return }
             let session = AVAudioSession.sharedInstance()
             try session.setActive(true)
             Self.preferBuiltInMic(session)
@@ -220,7 +224,8 @@ final class Recorder: @unchecked Sendable {
                 guard let self, let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
                       let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
                 let report = self.events.interrupted
-                if type == .began { self.setRunning(false) }
+                // a call takes the microphone even during a pause, so Resume has to start it again
+                if type == .began { self.setRunning(false); self.engineQueue.async { self.engine.pause() } }
                 Task { @MainActor in report(type == .began) }
             },
             // a headset plugged in or taken out: the input's format can change, so the tap starts again

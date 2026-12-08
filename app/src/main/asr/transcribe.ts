@@ -187,7 +187,7 @@ function linesOf(c: Chunk, segments: Heard[], prompt: string): Line[] {
   return lines
 }
 
-export type ParakeetReading = { lines: Line[]; text: string; /** it reads like a language Parakeet doesn't know (asr/parakeet.ts garbageSignal) */ flagged: boolean; meanLogprob: number | null; tokensPerSecond: number }
+export type ParakeetReading = { lines: Line[]; text: string; /** the server's own text: spaced right around numbers, which the tokens can lose ("at10") */ said: string; /** it reads like a language Parakeet doesn't know (asr/parakeet.ts garbageSignal) */ flagged: boolean; meanLogprob: number | null; tokensPerSecond: number }
 
 /**
  * Sends a chunk to parakeet-server and makes lines of its tokens: the same shape whisper's lines have (times on meeting
@@ -197,15 +197,17 @@ export type ParakeetReading = { lines: Line[]; text: string; /** it reads like a
 export function createParakeetReader(t: Target, o: { signal?: AbortSignal; fetchFn?: typeof fetch } = {}): (c: Chunk, opt?: { partial?: boolean }) => Promise<ParakeetReading> {
   return async (c, opt) => {
     const tokens: ParakeetToken[] = []
+    const said: string[] = []
     for (const pass of parakeetPasses(c.samples)) {
-      const body = (await post(t, pass.samples, {}, { ...o, timed: !opt?.partial, name: 'parakeet-server' })) as { tokens?: ParakeetToken[] }
+      const body = (await post(t, pass.samples, {}, { ...o, timed: !opt?.partial, name: 'parakeet-server' })) as { tokens?: ParakeetToken[]; text?: string }
+      said.push(String(body.text ?? ''))
       const at = pass.offset / 16000
       for (const k of body.tokens ?? []) tokens.push({ text: String(k.text ?? ''), start: at + Number(k.start), end: at + Number(k.end), logprob: Number(k.logprob) })
     }
     const lines = linesOf(c, parakeetSegments(tokens), '')
     // tokens a second of clear speech where that is known: a chunk is cut at pauses of 1 s, so a slow talker's shorter pauses are in it
     const spoken = (c.clearMs ?? 0) >= GARBAGE_MIN_CLEAR_MS ? c.clearMs! / 1000 : c.samples.length / 16000
-    return { lines, text: joinSaid(lines.map((l) => l.text)), ...garbageSignal(tokens, spoken) }
+    return { lines, text: joinSaid(lines.map((l) => l.text)), said: joinSaid(said), ...garbageSignal(tokens, spoken) }
   }
 }
 

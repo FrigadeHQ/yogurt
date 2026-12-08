@@ -7,7 +7,7 @@ import { createIndexer } from '../src/main/library/indexer'
 import { createEmbedder } from '../src/main/library/embedder'
 import { createQueue } from '../src/main/notes/queue'
 import { FakeEngine } from '../src/main/notes/fake'
-import { betaOn, BETA_FEATURES } from '../src/shared/beta'
+import { BETA_FEATURES } from '../src/shared/beta'
 import type { Llm } from '../src/main/notes/enhance'
 import type { ConversationView } from '../src/shared/types'
 
@@ -31,7 +31,7 @@ async function rig(initial: boolean | undefined, held = false, scoped = false) {
   const agent = vi.fn<NonNullable<Llm['agent']>>(async req => { started(); await wait; return { text: 'The paper guide is ready. [1]', calls: [], history: req.history, read: 10, written: 10 } })
   const views: ConversationView[] = []
   const deps = { store, library, indexer, embedder, queue, model: { llm: async () => ({ readAhead: async () => {}, contextSize: 32768, count: async (texts: string[]) => texts.map(s => Math.ceil(s.length / 4)), chat, agent }) },
-    send: (v: ConversationView) => views.push(v), sendList: () => {}, waitsForMeeting: () => false, waitsForModel: () => false, now: () => now, betaEnabled: () => betaOn(settings, 'askAgent'), agentEnabled: () => true }
+    send: (v: ConversationView) => views.push(v), sendList: () => {}, waitsForMeeting: () => false, waitsForModel: () => false, now: () => now, betaEnabled: () => settings.askAgent === true, agentEnabled: () => true }
   const api = hookConversations(deps), id = library.current(scoped ? [{ kind: 'meeting', id: meeting.id }] : [], true)
   return { api, id, settings, chat, agent, began, release, views, deps, library }
 }
@@ -71,10 +71,12 @@ it('keeps small-model Ask on the one-shot path with the Beta presentation', asyn
   expect(r.agent).not.toHaveBeenCalled(); expect(r.chat).toHaveBeenCalledOnce()
   expect(api.view(r.id)?.turns[0].askBeta).toBe(true)
 })
-it('defaults old and malformed settings off and exposes one translated Settings entry without an environment bypass', () => {
-  for (const value of [undefined, null, false, 1, 'true']) expect(betaOn({ askAgent: value }, 'askAgent')).toBe(false)
-  expect(BETA_FEATURES.filter(f => f.key === 'askAgent')).toHaveLength(1)
+it('Ask uses tool calls for everyone: no Beta switch for it, and settings saved with one are ignored', () => {
+  expect(BETA_FEATURES.some(f => (f.key as string) === 'askAgent')).toBe(false)
   const source = readFileSync(new URL('../src/main/index.ts', import.meta.url), 'utf8')
-  expect(source.match(/betaOn\(loadSettings\(settingsFile\), 'askAgent'\)/g)).toHaveLength(1)
+  expect(source).toContain('betaEnabled: () => true,')
+  // the stand-in model of test mode makes no tool calls, so tests ask the one-shot way it can answer
+  expect(source).toContain('agentEnabled: () => !isFake() && agentEnabled(')
+  expect(source).not.toContain("'askAgent'")
   expect(source).not.toContain('YOGURT_ASK_AGENT')
 })

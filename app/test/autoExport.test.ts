@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openStore, type Store } from '../src/main/store'
-import { audioName, createAutoExporter, Debounce, exportMarkdown, exportStem, idInFile, pickName, recordingLine } from '../src/main/autoExport'
+import { audioName, createAutoExporter, Debounce, exportMarkdown, exportStem, idInFile, keepFrontMatter, pickName, recordingLine } from '../src/main/autoExport'
 import type { Meeting, Segment } from '../src/shared/types'
 
 const at = new Date(2026, 2, 7, 9, 5).getTime()
@@ -64,6 +64,27 @@ describe('idInFile', () => {
     expect(idInFile('# Notes\nyogurt-id: abc')).toBeNull()
     expect(idInFile('')).toBeNull()
   })
+  it('finds it wherever the person put it, such as after a property they added', () => {
+    expect(idInFile('---\nproject: Atlas\nyogurt-id: abc-123\ntags: [work]\n---\n\n# Hi')).toBe('abc-123')
+    expect(idInFile('---\nproject: Atlas\n---\n\nyogurt-id: abc')).toBeNull()
+  })
+})
+
+describe('keepFrontMatter', () => {
+  const generated = '---\nyogurt-id: m1\n---\n\n# Roadmap\n'
+  it('keeps the properties the person added, and only one yogurt-id', () => {
+    const kept = keepFrontMatter('---\nproject: Atlas\nyogurt-id: m1\nstatus: draft\n---\n\n# Old\n', generated)
+    expect(kept).toBe('---\nyogurt-id: m1\nproject: Atlas\nstatus: draft\n---\n\n# Roadmap\n')
+  })
+  it('the folders in the file are Yogurt’s too: the generated ones take their place', () => {
+    const kept = keepFrontMatter('---\nyogurt-id: m1\nfolders:\n  - "Old"\n  - "Older"\nstatus: draft\n---\n\n# Old\n', '---\nyogurt-id: m1\nfolders:\n  - "New"\n---\n\n# Roadmap\n')
+    expect(kept).toBe('---\nyogurt-id: m1\nfolders:\n  - "New"\nstatus: draft\n---\n\n# Roadmap\n')
+    expect(keepFrontMatter('---\nfolders: [Old]\nyogurt-id: m1\ntags:\n  - work\n---\n\n# Old\n', generated)).toBe('---\nyogurt-id: m1\ntags:\n  - work\n---\n\n# Roadmap\n')
+  })
+  it('takes the generated body and the generated id when the file had none', () => {
+    expect(keepFrontMatter('# Notes\n', generated)).toBe(generated)
+    expect(keepFrontMatter('---\nproject: Atlas\n---\n\n# Old\n', generated)).toBe(generated)
+  })
 })
 
 const meeting = (over: Partial<Meeting> = {}): Meeting => ({ id: 'm1', title: 'Roadmap', startedAt: at, endedAt: at + 60_000, eventId: null, app: 'Zoom',
@@ -88,6 +109,11 @@ describe('exportMarkdown', () => {
     expect(out).toContain('just mine')
     expect(out).not.toContain('## My notes')
     expect(out).not.toContain('## Transcript')
+  })
+  it('names the meeting’s folders under the id, each as text whatever it holds, and has no such lines without any', () => {
+    const out = exportMarkdown(meeting(), { mine: 'x', enhanced: null, edited: false }, [], false, {}, ['Client work', 'a: "b"\n---'])
+    expect(out.startsWith('---\nyogurt-id: m1\nfolders:\n  - "Client work"\n  - "a: \\"b\\"\\n---"\n---\n\n# Roadmap\n')).toBe(true)
+    expect(exportMarkdown(meeting(), { mine: 'x', enhanced: null, edited: false }, [], false).startsWith('---\nyogurt-id: m1\n---\n\n# Roadmap\n')).toBe(true)
   })
   it('adds the credit when the setting is on, like Export Markdown', () => {
     expect(exportMarkdown(meeting(), { mine: '', enhanced: null, edited: false }, [], true)).toContain('Recorded with')
@@ -193,6 +219,33 @@ describe('createAutoExporter', () => {
     expect(files()).toEqual(['2026-03-07 0905 Daily.md'])
   })
 
+  it('keeps the properties the person added to the file when the meeting changes', async () => {
+    const x = make(); x.start()
+    const m = add('Standup')
+    await settle(x)
+    const file = join(folder, files()[0])
+    writeFileSync(file, readFileSync(file, 'utf8').replace(`yogurt-id: ${m.id}`, `project: Atlas\nyogurt-id: ${m.id}\nstatus: draft`))
+    await settle(x)
+    expect(readFileSync(file, 'utf8')).toContain('project: Atlas')
+    store.setNotes(m.id, { mine: 'later' }); await settle(x)
+    const after = readFileSync(file, 'utf8')
+    expect(after).toContain('project: Atlas')
+    expect(after).toContain('status: draft')
+    expect(after).toContain('later')
+    expect(after.match(/^yogurt-id:/gm)).toHaveLength(1)
+  })
+
+  it('leaves a file whose front matter never closes as it is, and writes beside it', async () => {
+    const x = make(); x.start()
+    const m = add('Standup')
+    await settle(x)
+    const file = join(folder, files()[0])
+    writeFileSync(file, `---\nproject: Atlas\nyogurt-id: ${m.id}\n\n# Half written\n`)
+    store.setNotes(m.id, { mine: 'later' }); await settle(x)
+    expect(readFileSync(file, 'utf8')).toContain('Half written')
+    expect(files().some((name) => name.includes('(2)'))).toBe(true)
+  })
+
   it('keeps the file name across restarts, and two meetings with one name get two files', async () => {
     let x = make(); x.start()
     add('Sync'); await settle(x)
@@ -289,6 +342,23 @@ describe('createAutoExporter', () => {
     x.start()
     await x.saveEarlier()
     expect(files()).toEqual(['2026-03-07 0905 Mine.md'])
+  })
+
+  it('keeps the folders named in a file up as the meeting moves between them and as they are renamed or deleted', async () => {
+    const head = () => readFileSync(join(folder, '2026-03-07 0905 Plan.md'), 'utf8').split('\n---\n')[0]
+    let x = make(); x.start()
+    const m = add('Plan'); await settle(x)
+    expect(head()).not.toContain('folders')
+    const a = store.createFolder('Acme'), b = store.createFolder('Client work')
+    store.addToFolder(a.id, m.id); store.addToFolder(b.id, m.id); await settle(x)
+    expect(head()).toContain('folders:\n  - "Acme"\n  - "Client work"')
+    store.renameFolder(a.id, 'Acme Corp'); await settle(x)
+    expect(head()).toContain('folders:\n  - "Acme Corp"\n  - "Client work"')
+    x = make()
+    store.removeFromFolder(a.id, m.id); await settle(x)
+    expect(head()).toContain('folders:\n  - "Client work"')
+    store.deleteFolder(b.id); await settle(x)
+    expect(head()).not.toContain('folders')
   })
 
   describe('with recordings saved too', () => {

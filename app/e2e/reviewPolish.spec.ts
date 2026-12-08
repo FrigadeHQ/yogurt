@@ -103,11 +103,13 @@ test('Ask shows progress through the first-token gap, then an attached copy acti
     await expect(page.locator('.chat-progress')).toBeVisible()
     await expect(page.locator('.ask-conversation')).toHaveAttribute('aria-busy', 'true')
     await send('Keep the first release focused.', 'answering')
-    await expect(page.locator('.chat-progress')).toHaveCount(0)
+    // while the words come in, the progress line says it is writing; it goes once the answer is done
+    await expect(page.getByTestId('chat-step')).toHaveText('Writing the answer…')
     await expect(page.getByTestId('chat-answer')).toBeVisible()
     await send('Keep the first release focused.', 'done')
-    await expect(page.getByTestId('chat-copy-answer')).toHaveText('Copy')
+    await expect(page.locator('.chat-progress')).toHaveCount(0)
+    await expect(page.getByTestId('chat-copy-answer')).toHaveAttribute('aria-label', 'Copy')
     await page.getByTestId('chat-copy-answer').click()
-    await expect(page.getByTestId('chat-copy-answer')).toHaveText('Copied')
+    await expect(page.getByTestId('chat-copy-answer')).toHaveAttribute('aria-label', 'Copied')
   } finally { await app.close() }
 })

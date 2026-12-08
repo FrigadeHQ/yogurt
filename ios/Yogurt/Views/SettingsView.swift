@@ -7,6 +7,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @AppStorage("lockWithFaceID") private var lockWithFaceID = false
+    @AppStorage(RecordingActivityState.transcriptSetting) private var showLockTranscript = true
     /// empty: the iPhone's language
     @AppStorage(SpokenLanguage.defaultsKey) private var spoken = ""
     @State private var confirmUnpair = false
@@ -27,6 +28,14 @@ struct SettingsView: View {
                 spokenLanguage
                 permissions
                 Section {
+                    Toggle(isOn: $showLockTranscript) {
+                        rowLabel(String(localized: "Show transcript on the Lock Screen"), icon: "text.bubble")
+                    }
+                    .tint(Theme.accent)
+                    .accessibilityIdentifier("settings-lock-screen-transcript")
+                    .onChange(of: showLockTranscript) { _, _ in
+                        Task { await RecordingController.active?.refreshActivity() }
+                    }
                     Toggle(isOn: $lockWithFaceID) { rowLabel(S.faceIDLock, icon: "faceid") }
                         .tint(Theme.accent)
                         .disabled(!lockAvailable)

@@ -7,6 +7,7 @@ import YogurtKit
 @main
 struct YogurtApp: App {
     @State private var model = AppModel.open()
+    @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
@@ -16,6 +17,10 @@ struct YogurtApp: App {
                 } else {
                     Text(S.storeFailed).foregroundStyle(Theme.muted).multilineTextAlignment(.center).padding(32)
                 }
+            }
+            .onOpenURL { RecordingNavigation.shared.open($0) }
+            .onChange(of: phase) { _, phase in
+                if phase == .active && model == nil { model = AppModel.open() }
             }
         }
     }
@@ -62,12 +67,6 @@ actor StoreReader {
         var hasTranscript = false
     }
 
-    struct Found: Sendable, Identifiable {
-        var hit: SearchHit
-        var startedAt: Date?
-        var id: String { hit.id }
-    }
-
     func note(_ id: String) -> Note {
         Note(meeting: store.meeting(id), notes: store.notes(id), folders: store.folders(), inFolders: store.folderIds(of: id),
              hasTranscript: store.hasSegments(id))
@@ -78,14 +77,27 @@ actor StoreReader {
     /// where a meeting's transcript says what an Ask answer took from its notes
     func moment(_ id: String, claim: String) -> Int? { CitedMoment.atMs(claim: claim, segments: store.segments(id)) }
 
-    func search(_ query: String, limit: Int) -> [Found] {
-        store.search(query, limit: limit).map { Found(hit: $0, startedAt: store.meeting($0.meetingId)?.startedAt) }
+    func searchCatalog(ownCompanyDomain: String?) throws -> SearchCatalog {
+        try Task.checkCancellation()
+        return try store.searchCatalog(ownCompanyDomain: ownCompanyDomain)
+    }
+
+    func titles(_ query: MeetingSearch) throws -> [Meeting] {
+        try Task.checkCancellation()
+        return try store.searchTitles(query)
+    }
+
+    func results(_ query: MeetingSearch, offset: Int) throws -> SearchPage {
+        try Task.checkCancellation()
+        return try store.searchResults(query, limit: 50, offset: offset)
     }
 }
 
 /// The phone's meetings and whatever keeps them in sync. One per app, on the main actor like the Store.
 @MainActor @Observable
 final class AppModel {
+    static private(set) weak var current: AppModel?
+    var recording: RecordingController?
     /// the real meetings
     let library: Library
     /// the real sync with the paired computer
@@ -122,14 +134,20 @@ final class AppModel {
 
     init(library: Library, sync: SyncEngine, preview: PreviewSyncEngine, samples: Library) {
         self.library = library; self.sync = sync; self.preview = preview; self.samples = samples
+        Self.current = self
+        Task { await RecordingActivity.recover() }
     }
     #else
     init(library: Library, sync: SyncEngine) {
         self.library = library; self.sync = sync
+        Self.current = self
+        Task { await RecordingActivity.recover() }
     }
     #endif
 
     static func open() -> AppModel? {
+        if let current { return current }
+        guard UIApplication.shared.isProtectedDataAvailable else { return nil }
         let support = URL.applicationSupportDirectory
         // nothing can still be sharing an export from before this launch
         ShareFiles.clearOld(all: true)

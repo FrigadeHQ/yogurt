@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { loadSettings, updateSettings } from '../src/main/settings'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { calendars, calendarStatus, meetingLink, parseEvents, refreshCalendarStatus, requestCalendarAccess, setCalendarLinkSource, setCalendarSelection, setCalendarSupported, setHelper, upcoming } from '../src/main/calendar'
 
 const fixture = JSON.parse(readFileSync(join(__dirname, 'fixtures/helper-events.json'), 'utf8'))
@@ -278,4 +278,54 @@ it('keeps a known decline from a visible duplicate when the first copy lacks an 
   const events = [copy, { ...copy, id: 'invitation', calendarId: 'two', declined: true }]
   expect(parseEvents(events)[0]).toMatchObject({ id: 'copy', declined: true })
   expect(parseEvents(events, ['two'])[0].declined).toBeUndefined()
+})
+
+it('prefers an actual conference link over an unrelated event URL', () => {
+  const row = { id: 'conference-only', start: '2026-12-01T18:00:00Z', end: '2026-12-01T19:00:00Z',
+    url: 'https://docs.example.test/agenda', conference: 'https://meet.google.com/abc-defg-hij', location: '', notes: 'Safe fixture' }
+  expect(parseEvents([row])[0].url).toBe(row.conference)
+  expect(parseEvents([{ ...row, conference: null }])[0].url).toBeNull()
+})
+
+it('reports raw EventKit window/selection gates before filtering, without changing the agenda result', async () => {
+  const at = Date.parse('2026-12-01T18:00:00Z'), source = vi.fn(), event = vi.fn(), calls: string[][] = []
+  const raw = { id: 'fixture', start: new Date(at + 180_000).toISOString(), end: new Date(at + 780_000).toISOString(), calendarId: 'work' }
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(at)
+  setCalendarLinkSource(null); setCalendarSupported(true)
+  setHelper(async args => { calls.push(args); return args[0] === 'calendar-status' ? { status: 'granted' } : [raw] })
+  try {
+    setCalendarSelection(() => ({ hiddenCalendarIds: ['work'] }))
+    expect(await upcoming(at, at + 1_800_000, undefined, undefined, { fullRange: true, diagnostics: { source, event } })).toEqual([])
+    expect(source).toHaveBeenCalledWith('eventkit', 'granted', 1)
+    expect(event).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'fixture' }), 'eventkit', 'hidden-calendar')
+    expect(calls.find(args => args[0] === 'events')).toContain('--full-range')
+    setCalendarSelection(() => ({ hideEventsWithoutCallLink: true }))
+    await upcoming(at, at + 1_800_000, undefined, undefined, { diagnostics: { source, event } })
+    expect(event).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'fixture' }), 'eventkit', 'hidden-no-link')
+  } finally { clock.mockRestore(); setCalendarSelection(() => ({})) }
+})
+
+it('reports missing calendar access without requesting event data', async () => {
+  const source = vi.fn(), event = vi.fn(), read = vi.fn(async () => ({ status: 'denied' }))
+  setCalendarLinkSource(null); setHelper(read)
+  expect(await upcoming(0, 1e12, undefined, undefined, { diagnostics: { source, event } })).toEqual([])
+  expect(source).toHaveBeenCalledWith('eventkit', 'denied', 0)
+  expect(read).toHaveBeenCalledExactlyOnceWith(['calendar-status'])
+  expect(event).not.toHaveBeenCalled()
+})
+
+it('diagnoses hidden and visible copies independently while the agenda deduplicates them', async () => {
+  const at = Date.parse('2026-12-01T18:00:00Z'), event = vi.fn()
+  const row = { id: 'hidden-copy', externalId: 'shared', calendarId: 'hidden', start: new Date(at + 180_000).toISOString(), end: new Date(at + 780_000).toISOString() }
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(at)
+  setCalendarLinkSource(null); setCalendarSupported(true)
+  setCalendarSelection(() => ({ hiddenCalendarIds: ['hidden'] }))
+  setHelper(async args => args[0] === 'calendar-status' ? { status: 'granted' } : [row, { ...row, id: 'visible-copy', calendarId: 'visible' }])
+  try {
+    const events = await upcoming(at, at + 1_800_000, undefined, undefined, { diagnostics: { source() {}, event } })
+    expect(events.map(e => e.id)).toEqual(['visible-copy'])
+    expect(event.mock.calls.map(([e, source, gate]) => [e.id, source, gate])).toEqual([
+      ['hidden-copy', 'eventkit', 'hidden-calendar'], ['visible-copy', 'eventkit', null],
+    ])
+  } finally { clock.mockRestore(); setCalendarSelection(() => ({})) }
 })

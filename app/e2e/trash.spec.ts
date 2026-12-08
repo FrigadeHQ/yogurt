@@ -1,3 +1,4 @@
+import { expectFolderCount } from './folderCount'
 import { openFromCorner } from './cornerNavigation'
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { existsSync, mkdtempSync } from 'node:fs'
@@ -219,13 +220,12 @@ test('the Trash: deleted meetings wait there, out of Meetings, folders and searc
     await expect(page.getByTestId('folder-title')).toHaveText('Team')
     await page.getByTestId('nav-home').click()
     await page.getByTestId('past-note').filter({ hasText: 'Weekly sync' }).dragTo(page.getByTestId('sidebar-folder').filter({ hasText: 'Team' }).getByTestId('sidebar-folder-open'))
-    const count = page.getByTestId('sidebar-folder').filter({ hasText: 'Team' }).getByTestId('sidebar-folder-count')
-    await expect(count).toHaveText('1')
+    await expectFolderCount(page, 'Team', 1)
 
     await del(page, 'Weekly sync')
     await del(page, 'Design crit')
     await expect(page.getByTestId('past-note')).toHaveCount(2)
-    await expect(count).toHaveText('0')
+    await expectFolderCount(page, 'Team', 0)
     expect((await page.evaluate(() => window.yogurt.search.query('Weekly'))).map((h) => h.title)).toEqual([])
 
     await openFromCorner(page, 'nav-trash')
@@ -247,7 +247,7 @@ test('the Trash: deleted meetings wait there, out of Meetings, folders and searc
     await page.getByTestId('trash-row').getByTestId('trash-restore').click()
     await expect(page.getByTestId('trash-none')).toContainText('The Trash is empty')
     await expect(page.getByTestId('trash-empty')).toHaveCount(0)
-    await expect(count).toHaveText('1')
+    await expectFolderCount(page, 'Team', 1)
     await page.getByTestId('nav-home').click()
     await expect(page.getByTestId('past-note')).toHaveCount(4)
     expect((await page.evaluate(() => window.yogurt.search.query('Weekly'))).map((h) => h.title)).toEqual(['Weekly sync'])

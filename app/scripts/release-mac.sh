@@ -38,6 +38,7 @@ JS
   set -- --config "$LOCAL_DIR/config.json"
 fi
 rm -rf dist
+node scripts/notification-native.mjs
 sh scripts/native.sh
 npx electron-vite build
 EXTRA=""

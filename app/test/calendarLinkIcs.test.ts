@@ -72,6 +72,24 @@ END:VEVENT`
 const at = (iso: string) => Date.parse(iso)
 const link = { id: 'link-1', name: 'Work' }
 
+it('identifies an organizer-only event even when a calendar link does not identify its owner', () => {
+  const text = (guest: string) => `BEGIN:VCALENDAR
+VERSION:2.0
+X-WR-CALNAME:Work
+BEGIN:VEVENT
+UID:focus
+DTSTART:20261118T100000Z
+DTEND:20261118T103000Z
+ORGANIZER:mailto:self@example.test
+ATTENDEE:mailto:self@example.test
+${guest}
+END:VEVENT
+END:VCALENDAR`
+  const events = (guest: string) => parseEvents(icsEvents(text(guest), at('2026-11-18T00:00:00Z'), at('2026-11-19T00:00:00Z'), link))
+  expect(events('')[0]).toMatchObject({ solo: true })
+  expect(events('ATTENDEE:mailto:guest@example.test')[0].solo).toBeUndefined()
+})
+
 describe('a calendar link: events from an iCal feed, in the shape the Mac helper gives', () => {
   it('names the calendar after the feed, and knows the address it belongs to', () => {
     expect(icsName(feed(sync))).toEqual({ name: 'alex@example.com', me: 'alex@example.com' })
@@ -248,4 +266,27 @@ END:VCALENDAR`
     const raw = icsEvents(text(owner, attendee), at('2026-11-18T00:00:00Z'), at('2026-11-19T00:00:00Z'), link)
     expect(parseEvents(raw)[0].declined === true).toBe(declined)
   }
+})
+
+it('keeps a free private conference-only invitation with an unanswered guest eligible', async () => {
+  const { preCallEligible } = await import('../src/main/preCall')
+  const text = `BEGIN:VCALENDAR
+VERSION:2.0
+X-WR-CALNAME:self@example.test
+BEGIN:VEVENT
+UID:conference-only
+DTSTART:20261201T180000Z
+DTEND:20261201T181000Z
+ORGANIZER:mailto:self@example.test
+ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:guest@example.test
+CLASS:PRIVATE
+TRANSP:TRANSPARENT
+URL:https://docs.example.test/agenda
+X-GOOGLE-CONFERENCE:https://meet.google.com/abc-defg-hij
+DESCRIPTION:Safe fixture
+END:VEVENT
+END:VCALENDAR`
+  const [event] = parseEvents(icsEvents(text, at('2026-12-01T00:00:00Z'), at('2026-12-02T00:00:00Z'), link))
+  expect(event).toMatchObject({ url: 'https://meet.google.com/abc-defg-hij', ownEmail: 'self@example.test', attendees: [{ name: 'guest@example.test', email: 'guest@example.test' }] })
+  expect(preCallEligible(event)).toBe(true)
 })

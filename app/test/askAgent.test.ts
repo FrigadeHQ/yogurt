@@ -95,6 +95,18 @@ it('ends exploration at the time budget', async () => {
   expect(turn.mock.calls.at(-1)![0].tools).toBeUndefined()
 })
 
+// #272: on the processor one turn took ~100 s, so the 60 s budget ran out before the first search. A longer budget
+// (given when the notes model runs without the graphics card) lets the same slow turns search and answer
+it('a longer budget lets slow turns keep searching', async () => {
+  const t = await rig(); let elapsed = 0
+  const turn = vi.fn<AgentModel['turn']>(async req => {
+    elapsed += 51000
+    return { text: req.tools ? '' : 'No answer yet.', history: req.history, calls: req.tools ? [{ name: 'find_meetings', args: {} }] : [], read: 1, written: 1 }
+  })
+  await runAgent({ tools: t.tools(), question: 'Standup today', history: [], now, clock: () => elapsed, budgetMs: 300_000, model: model(turn) })
+  expect(turn.mock.calls.filter(([req]) => req.tools).length).toBeGreaterThan(1)
+})
+
 it('heads starts respect dates, people, current titles, folder scope and follow-ups', async () => {
   const t = await rig()
   const ids = (q: string, scope?: string[], follow?: string[]) => t.tools(scope).headStart(q, follow).items.map(i => i.meetingId)
@@ -107,6 +119,28 @@ it('heads starts respect dates, people, current titles, folder scope and follow-
   expect(ids('And how many seats?', undefined, [t.ids.c25])).toEqual([t.ids.c25])
   expect(ids('Standup')).toHaveLength(5)
   expect(ids('What happened on Sunday?')).toEqual([])
+})
+it('a title match only narrows the head start when those meetings hold the rest of the question', async () => {
+  const t = await rig(), now2 = now - 3_600_000
+  const plain = t.store.createMeeting({ title: 'Meeting', startedAt: now2, endedAt: now2 + 60_000, eventId: null, app: null, attendees: [], state: 'done' })
+  t.store.addSegments([{ meetingId: plain.id, track: 'them', speaker: null, text: 'Let us look at the roadmap.', startMs: 0, endMs: 1000 }])
+  const planning = t.store.createMeeting({ title: 'Planning', startedAt: now2 - 86_400_000, endedAt: now2 - 86_340_000, eventId: null, app: null, attendees: [], state: 'done' })
+  t.store.addSegments([{ meetingId: planning.id, track: 'them', speaker: null, text: 'The Lisbon offsite moves to May.', startMs: 0, endMs: 1000 }])
+  t.indexer.ensure([plain.id, planning.id])
+  // "in some meeting" is not the meeting titled "Meeting" when that one never mentions Lisbon
+  expect(t.tools().headStart('what was the thing about lisbon we talked about in some meeting').searchIds ?? []).not.toEqual([plain.id])
+  // a title still narrows when its meeting holds the rest
+  expect(t.tools().headStart('what was the roadmap in the Meeting meeting').searchIds).toEqual([plain.id])
+})
+it('search by meaning also counts the exact words, so a name like "lisbon" is found even when meaning alone misses it', async () => {
+  const t = await rig(), at = now - 3_600_000
+  const m = t.store.createMeeting({ title: 'Planning', startedAt: at, endedAt: at + 60_000, eventId: null, app: null, attendees: [], state: 'done' })
+  t.store.addSegments([{ meetingId: m.id, track: 'them', speaker: null, text: 'The Lisbon offsite moves to May.', startMs: 0, endMs: 1000 }])
+  t.indexer.ensure([m.id])
+  // a meaning model that finds nothing close
+  const tools = createAskTools({ ...t, embedder: { ready: () => true, query: async () => undefined } }, { now })
+  const got = await tools.call('search_meaning', { question: 'what was the thing about lisbon we talked about in some meeting', meeting_ids: null })
+  expect(got.items.map(i => i.meetingId)).toContain(m.id)
 })
 it('finds by title, date, person and folder and shares MCP word search', async () => {
   const t = await rig(), tools = t.tools()
@@ -217,6 +251,8 @@ it('asks the model to search incomplete evidence instead of reusing the closed o
     expect(req.history[0].type).toBe('system')
     const text = JSON.stringify(req.history)
     expect(text).toContain('before saying the notes do not hold the answer')
+    expect(text).toContain("I couldn't find anything about")
+    expect(text).not.toContain("Your notes don't hold that answer.")
     expect(text).toContain('initial summaries are not a complete search')
     expect(text).not.toContain('Use only what is in these parts')
     expect(text).not.toContain('<meetings>')

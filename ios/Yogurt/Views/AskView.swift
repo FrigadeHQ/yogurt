@@ -6,6 +6,8 @@ import YogurtKit
 struct AskView: View {
     /// opened from a note: asks about that meeting first
     let meetingId: String?
+    var searchQuestion: String?
+    @State private var receivedQuestion = false
     @Environment(AppModel.self) private var model
     @State private var session = AskSession.shared
     @State private var text = ""
@@ -212,6 +214,13 @@ struct AskView: View {
     }
 
     private func launch() {
+        if let searchQuestion {
+            guard !receivedQuestion else { return }
+            receivedQuestion = true
+            text = searchQuestion
+            if AskSession.whereAnswered(model) != .nowhere { send(searchQuestion) }
+            return
+        }
         #if DEBUG
         // screenshots: -openAsk "question" asks it once
         if let q = UserDefaults.standard.string(forKey: "openAsk") {

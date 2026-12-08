@@ -14,7 +14,10 @@ export const IMPORT_LINES_MAX = 20_000
 export const IMPORT_BATCH_MAX = 50
 const BATCH_LINES_MAX = 50_000
 const LINE_MAX = 10_000
-const TEXT_MAX = 2_000_000
+export const TEXT_MAX = 2_000_000
+
+/** An older Granola import kept everyone as one person, named with the whole list or an email */
+export const garbledPeople = (people: { name: string; email: string | null }[]) => people.length === 1 && !people[0].email && /[@,]/.test(people[0].name)
 
 const meetingProps = {
   title: { type: 'string', description: `At most ${TITLE_MAX} characters` },
@@ -112,6 +115,10 @@ export function meetingImporter(d: ImportDeps, folderOf: Ctx['folderOf'], log: C
         const timed = timedLines(m.lines)
         s.addSegments(toSegments(already.id, timed, d.me()))
         if (already.endedAt === already.startedAt) s.updateMeeting(already.id, { endedAt: already.startedAt + timed[timed.length - 1].endMs })
+        d.app.imported(already.id)
+      }
+      if (m.sourceId?.startsWith('granola:') && garbledPeople(already.attendees) && m.attendees.length && !garbledPeople(m.attendees)) {
+        s.updateMeeting(already.id, { attendees: m.attendees })
         d.app.imported(already.id)
       }
       // Importing again files meetings brought in before their folders came along, but only those in no folder yet:

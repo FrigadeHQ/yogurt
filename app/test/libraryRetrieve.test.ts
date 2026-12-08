@@ -72,6 +72,17 @@ describe('finding what was said across meetings', () => {
     // nothing on that day: nothing found, rather than something from another day
     expect((await t.r('what happened on Sunday?')).items).toEqual([])
   })
+  it('a name only narrows the search when what else was asked is said in that person\'s meetings, in any language', async () => {
+    const t = await rig({ embeds: false })
+    // a call label saved as an attendee ("Meeting host") must not hide the meeting that has the answer
+    t.add('Browser call', daysAgo(3), ['Meeting host'], [[null, 'Let us look at the roadmap.']])
+    const lisbon = t.add('Planning', daysAgo(4), ['Bo Park'], [['Bo Park', 'The Lisbon offsite moves to May.']])
+    await t.indexer.schedule()
+    expect((await t.r('what was the thing about lisbon we talked about in some meeting')).items.map((i) => i.meetingId)).toContain(lisbon.id)
+    expect((await t.r('was war das mit lisbon in irgendeinem meeting')).items.map((i) => i.meetingId)).toContain(lisbon.id)
+    // a real name still narrows when its meetings hold the rest
+    expect(new Set((await t.r('what did Tarun say about dollars?')).items.map((i) => i.meetingId))).toEqual(new Set([t.pricing.id]))
+  })
   it('within the meetings given (a folder), never outside them', async () => {
     const t = await rig()
     const got = await t.r('twenty dollars', { scope: [t.launch.id] })

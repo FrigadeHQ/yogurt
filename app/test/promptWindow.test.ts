@@ -4,6 +4,7 @@ const state = vi.hoisted(() => ({ windows: [] as any[], notices: [] as any[], ha
 vi.mock('electron', () => ({
   BrowserWindow: class {
     options: any; dead = false; listeners = new Map<string, Array<() => void>>()
+    webContents = { send: vi.fn() }
     setBackgroundColor = vi.fn()
     constructor(options: any) { this.options = options; state.windows.push(this) }
     on(event: string, fn: () => void) { this.listeners.set(event, [...this.listeners.get(event) ?? [], fn]) }
@@ -217,4 +218,125 @@ it('a withdrawn call-ended notification can no longer open its note', async () =
     expect(notice.close).toHaveBeenCalledOnce()
     expect(r.open).not.toHaveBeenCalled()
   } finally { r.store.close() }
+})
+
+const reminder = { id: 'fixture', title: 'Standup', start: 1_000_000, end: 4_000_000, url: 'https://call.example/fixture', attendees: [{ name: 'Guest', email: 'guest@example.test' }] }
+const liveCall = { key: 'fixture', app: 'Zoom', title: 'Standup', event: reminder }
+
+it('uses one wider card for the reminder and its handoff, with no native banner on either', async () => {
+  const { createPrompts } = await import('../src/main/prompts')
+  prompts = createPrompts({ windowVisible:()=>false,takeNotes:vi.fn(),stop:vi.fn(),dismissed:vi.fn(),keepGoing:vi.fn(),dismissStop:vi.fn(),open:vi.fn() })
+  const closeReminder = prompts.remind(reminder, vi.fn())
+  const card = state.windows.at(-1)
+  expect(card.options).toMatchObject({ width: 520, height: 60, type: 'panel', focusable: false })
+  expect(state.handlers.get('prompt:state')!()).toMatchObject({ kind: 'reminder', title: 'Standup', start: reminder.start, end: reminder.end })
+  closeReminder(liveCall)
+  prompts.offer(liveCall) // Watcher's offer follows its read/pre-call tick.
+  expect(state.windows).toHaveLength(1)
+  expect(card.dead).toBe(false)
+  expect(card.webContents.send).toHaveBeenCalledExactlyOnceWith('prompt:state', expect.objectContaining({ kind: 'start', key: liveCall.key }))
+  closeReminder()
+  expect(card.dead).toBe(false)
+  expect(state.notices).toHaveLength(0)
+  expect(prompts.notice()).toBeNull()
+})
+
+it('Not now leaves the later call offer available and a stale reminder cleanup cannot close it', () => {
+  const accept = vi.fn(), closeReminder = prompts.remind(reminder, accept)
+  state.handlers.get('prompt:act')!({}, 'close')
+  expect(accept).not.toHaveBeenCalled()
+  expect(state.windows[0].dead).toBe(true)
+  closeReminder(liveCall)
+  expect(state.windows).toHaveLength(1)
+  prompts.offer(liveCall)
+  closeReminder()
+  expect(state.windows).toHaveLength(2)
+  expect(state.windows[1].dead).toBe(false)
+})
+
+it('accepts Join and record once and ignores a queued join action after the handoff', () => {
+  const accept = vi.fn()
+  prompts.remind(reminder, accept)
+  state.handlers.get('prompt:act')!({}, 'join-record')
+  state.handlers.get('prompt:act')!({}, 'join-record')
+  expect(accept).toHaveBeenCalledOnce()
+  expect(state.windows[0].dead).toBe(true)
+  const closeReminder = prompts.remind(reminder, accept)
+  closeReminder(liveCall)
+  state.handlers.get('prompt:act')!({}, 'join-record')
+  expect(state.windows.at(-1).dead).toBe(false)
+  expect(accept).toHaveBeenCalledOnce()
+})
+
+it('only keeps one live card when another reminder or a stop question replaces it', () => {
+  const closeOld = prompts.remind(reminder, vi.fn())
+  prompts.remind({ ...reminder, id: 'other' }, vi.fn())
+  closeOld()
+  expect(state.windows.filter(w => !w.dead)).toHaveLength(1)
+  prompts.askStop({ id: 'recording', title: 'Standup' } as any)
+  expect(state.windows.filter(w => !w.dead)).toHaveLength(1)
+  expect(state.handlers.get('prompt:state')!()).toMatchObject({ kind: 'stop' })
+})
+
+async function reminderFlow() {
+  const { createPreCall } = await import('../src/main/preCall')
+  const { Watcher, NEW_CALL_MS } = await import('../src/main/watch')
+  const { watchIds } = await import('../src/main/callNames')
+  const { callAppName } = await import('../src/main/detect')
+  const bundleId = watchIds(null)[0], app = callAppName(bundleId)!
+  let now = reminder.start - 180_000, live = false, recording: any = null
+  const reading = () => ({ events: [reminder], micApps: live ? [{ bundleId, name: app }] : [] })
+  const join = vi.fn(async () => {})
+  const preCall = createPreCall({
+    now: () => now, enabled: () => true, ready: () => !recording,
+    read: async () => reading(), freshEvents: async () => [reminder], available: () => true,
+    prepare: () => 'fixture-note', valid: () => true, open: () => prompts.hide(), unavailable: vi.fn(), join,
+    canRecord: async () => true, earlyStart: async () => false,
+    start: (id, app) => { recording = { id, app, state: 'recording', startedAt: now }; prompts.hide(); watcher.joined(id); watcher.cleared(); return true },
+    notify: prompts.remind, observe: vi.fn(), othersPresent: () => false, changed: vi.fn(),
+  })
+  const watcher = new Watcher({
+    now: () => now, read: async () => { const r = reading(); await preCall.tick(r); return r },
+    active: () => recording, bindApp: () => undefined,
+    offer: p => { if (!preCall.armed()) prompts.offer(p) }, askStop: vi.fn(), hide: prompts.hide,
+  })
+  return { watcher, preCall, join, live: () => { live = true }, start: () => { now = reminder.start },
+    end: () => { live = false; now += NEW_CALL_MS + 1 } }
+}
+
+it('the real watcher and reminder controller hand off in place and close the pinned offer when the call ends', async () => {
+  const f = await reminderFlow()
+  await f.watcher.tick()
+  const card = state.windows[0]
+  f.start(); f.live(); await f.watcher.tick(); await f.watcher.tick()
+  expect(state.windows).toHaveLength(1)
+  expect(card.dead).toBe(false)
+  expect(state.handlers.get('prompt:state')!()).toMatchObject({ kind: 'start' })
+  f.end(); await f.watcher.tick()
+  expect(card.dead).toBe(true)
+})
+
+it('Join and record suppresses Take notes throughout accepting, the pre-call wait and recording', async () => {
+  const f = await reminderFlow(); await f.watcher.tick()
+  state.handlers.get('prompt:act')!({}, 'join-record')
+  f.live(); await f.watcher.tick()
+  await vi.waitFor(() => expect(f.join).toHaveBeenCalledOnce())
+  await f.watcher.tick()
+  expect(f.preCall.armed()).toBe(true)
+  expect(state.handlers.get('prompt:state')!()).toBeNull()
+  f.start(); await f.watcher.tick(); await f.watcher.tick()
+  expect(state.windows).toHaveLength(1)
+  expect(state.windows[0].dead).toBe(true)
+  expect(f.preCall.state()).toBeNull()
+})
+
+it('Not now closes only the reminder; the real watcher still offers Take notes at call start', async () => {
+  const f = await reminderFlow(); await f.watcher.tick()
+  state.handlers.get('prompt:act')!({}, 'close')
+  f.start(); f.live(); await f.watcher.tick()
+  expect(state.windows).toHaveLength(2)
+  expect(state.windows[0].dead).toBe(true)
+  expect(state.windows[1].dead).toBe(false)
+  expect(state.handlers.get('prompt:state')!()).toMatchObject({ kind: 'start' })
+  expect(f.join).not.toHaveBeenCalled()
 })

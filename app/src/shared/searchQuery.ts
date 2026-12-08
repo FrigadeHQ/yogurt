@@ -18,6 +18,9 @@ import { casual as hant } from 'chrono-node/zh/hant'
 import type { ParsedComponents } from 'chrono-node'
 import type { Person } from './types'
 export type SearchDate = { start: number; end: number }
+export const PALETTE_MEETINGS = 5
+export const SEARCH_PAGE_SIZE = 50
+export const SEARCH_FILTER_LIMIT = 20
 export type SearchOptions = { now?: Date; locale?: string; language?: string; people?: Person[]; since?: boolean }
 const stopWords = new Set(['with', 'about', 'from', 'on', 'the', 'a', 'and', 'meeting'])
 export const searchWords = (text: string) => text.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w && !stopWords.has(w))
@@ -33,6 +36,7 @@ export function parseSearchQuery(query: string, { now = new Date(), locale = new
   let date: SearchDate | undefined
   let dateSpan: { start: number; end: number } | undefined
   let text = query
+  if (!query.trim()) return { text, words: [], date, jumpAt }
   const day = (offset = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)
   const consume = (span: { start: number; end: number }, start: Date, end: Date, calendarStart = start.getTime()) => {
     if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start) return

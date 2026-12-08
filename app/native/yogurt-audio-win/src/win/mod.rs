@@ -19,6 +19,7 @@ use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Pr
 use windows::Win32::System::Threading::{CreateEventW, GetCurrentProcessId, SetEvent, WaitForSingleObject};
 
 use crate::gap::GapFiller;
+use crate::resample::To48k;
 use crate::out::log;
 
 /// What the capture threads and Windows tell the recorder
@@ -169,8 +170,10 @@ fn format(channels: u16) -> WAVEFORMATEX {
     }
 }
 
-/// Shared mode, 200 ms buffer; mono first, stereo where the stream refuses mono. Returns the channel count.
-fn initialize(client: &IAudioClient, loopback: bool) -> WinResult<u16> {
+/// Shared mode, 200 ms buffer; mono first, stereo where the stream refuses mono, then the device's own format where
+/// Windows won't convert at all (#268: "the parameter is incorrect" for both, a Logitech headset). Returns the channel
+/// count and the rate.
+fn initialize(client: &IAudioClient, loopback: bool) -> WinResult<(u16, u32)> {
     let mut flags = AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
     if loopback {
         flags |= AUDCLNT_STREAMFLAGS_LOOPBACK;
@@ -179,7 +182,7 @@ fn initialize(client: &IAudioClient, loopback: bool) -> WinResult<u16> {
     for ch in [1u16, 2] {
         let f = format(ch);
         match unsafe { client.Initialize(AUDCLNT_SHAREMODE_SHARED, flags, 2_000_000, 0, &f, None) } {
-            Ok(()) => return Ok(ch),
+            Ok(()) => return Ok((ch, 48_000)),
             Err(e) => {
                 if e.code() == E_ACCESSDENIED {
                     return Err(e);
@@ -188,7 +191,22 @@ fn initialize(client: &IAudioClient, loopback: bool) -> WinResult<u16> {
             }
         }
     }
-    Err(last.unwrap_or_else(|| E_FAIL.into()))
+    let last = last.unwrap_or_else(|| E_FAIL.into());
+    // the device's own format: shared mode mixes in 32-bit float
+    let Ok(mix) = (unsafe { client.GetMixFormat() }) else { return Err(last) };
+    let w = unsafe { *mix };
+    let flags = if loopback { AUDCLNT_STREAMFLAGS_LOOPBACK } else { 0 };
+    let got = if w.wBitsPerSample == 32 && (w.wFormatTag == 3 || w.wFormatTag == 0xFFFE) {
+        unsafe { client.Initialize(AUDCLNT_SHAREMODE_SHARED, flags, 2_000_000, 0, mix, None) }
+    } else {
+        Err(last)
+    };
+    unsafe { CoTaskMemFree(Some(mix as *const _)) };
+    let (ch, rate) = (w.nChannels, w.nSamplesPerSec);
+    got.map(|()| {
+        log(&format!("recording in the device's own format: {ch} channels at {rate} Hz"));
+        (ch, rate)
+    })
 }
 
 /// A running capture thread; stopping waits for it
@@ -248,7 +266,7 @@ fn read_packet(cap: &IAudioCaptureClient, channels: u16) -> WinResult<Option<(Ve
 
 /// Starts a stream on its own thread; the thread reports whether it got going before this returns
 fn spawn(
-    setup: impl FnOnce() -> Result<(IAudioClient, u16, bool), StartError> + Send + 'static,
+    setup: impl FnOnce() -> Result<(IAudioClient, (u16, u32), bool), StartError> + Send + 'static,
     each: impl FnMut(Option<(Vec<f32>, u64)>) + Send + 'static,
     lost: impl FnOnce() + Send + 'static,
 ) -> Result<Stream, StartError> {
@@ -258,7 +276,7 @@ fn spawn(
     let thread = std::thread::spawn(move || {
         com();
         let mut each = each;
-        let (client, ch, excl) = match setup() {
+        let (client, (ch, rate), excl) = match setup() {
             Ok(x) => x,
             Err(e) => {
                 let _ = ready_tx.send(Err(e));
@@ -277,14 +295,15 @@ fn spawn(
             return;
         }
         let _ = ready_tx.send(Ok(excl));
+        let mut to48k = (rate != 48_000).then(|| To48k::new(rate));
         'run: while !s.load(Ordering::SeqCst) {
             std::thread::sleep(POLL);
             let mut got = false;
             loop {
                 match read_packet(&cap, ch) {
-                    Ok(Some(p)) => {
+                    Ok(Some((samples, qpc))) => {
                         got = true;
-                        each(Some(p))
+                        each(Some((match to48k.as_mut() { Some(r) => r.process(&samples), None => samples }, qpc)))
                     }
                     Ok(None) => break,
                     Err(e) => {
@@ -328,8 +347,8 @@ pub fn start_mic(uid: Option<String>, tx: Sender<Ev>, generation: u64, clock: Cl
             }
             .ok_or(StartError::NoDevice)?;
             let client: IAudioClient = unsafe { dev.Activate(CLSCTX_ALL, None) }.map_err(start_error)?;
-            let ch = initialize(&client, false).map_err(start_error)?;
-            Ok((client, ch, false))
+            let fmt = initialize(&client, false).map_err(start_error)?;
+            Ok((client, fmt, false))
         },
         move |p| {
             if let Some((s, qpc)) = p {
@@ -392,9 +411,9 @@ fn start_output(lane: usize, id: Option<String>, process: bool, tx: Sender<Ev>, 
             if parent != 0 {
                 match process_loopback(parent) {
                     Ok(client) => match initialize(&client, true) {
-                        Ok(ch) => {
+                        Ok(fmt) => {
                             log("system audio: every app except Yogurt");
-                            return Ok((client, ch, true));
+                            return Ok((client, fmt, true));
                         }
                         Err(e) => log(&format!("process loopback didn't start ({e}): recording the whole output")),
                     },
@@ -408,14 +427,14 @@ fn start_output(lane: usize, id: Option<String>, process: bool, tx: Sender<Ev>, 
             }
             .map_err(|_| StartError::NoDevice)?;
             let client: IAudioClient = unsafe { dev.Activate(CLSCTX_ALL, None) }.map_err(start_error)?;
-            let ch = initialize(&client, true).map_err(start_error)?;
+            let fmt = initialize(&client, true).map_err(start_error)?;
             let name = friendly_name(&dev).unwrap_or_default();
             if lane == 0 {
                 log(&format!("system audio: the whole output, Yogurt's own sound included ({name})"));
             } else {
                 log(&format!("system audio: the communication device too, where calls play ({name})"));
             }
-            Ok((client, ch, false))
+            Ok((client, fmt, false))
         },
         move |p| match p {
             Some((s, qpc)) => {

@@ -30,7 +30,7 @@ const card = async (app: ElectronApplication): Promise<Page> => {
 }
 const event = () => {
   const start = Date.now() - 60_000
-  return { id: 'ev1', title: 'Design review', start, end: start + 30 * 60_000, attendees: [{ name: 'Ann Lee', email: 'ann@example.com' }], url: 'https://zoom.us/j/1' }
+  return { id: 'ev1', title: 'Design review', start, end: start + 30 * 60_000, attendees: [{ name: 'Guest', email: 'guest@example.test' }], url: 'https://zoom.us/j/1' }
 }
 
 test('a call starts: the card offers notes, and Take notes opens the meeting recording', async () => {
@@ -43,7 +43,7 @@ test('a call starts: the card offers notes, and Take notes opens the meeting rec
     await expect(p.getByTestId('prompt-title')).toHaveCSS('font-size', '12px')
     await expect(p.getByTestId('prompt-take-notes')).toHaveText('Start recording')
     await expect(p.getByTestId('prompt-take-notes')).not.toHaveClass(/primary/)
-    await expect(p.getByTestId('prompt-title')).toHaveText('Zoom call')
+    await expect(p.getByTestId('prompt-title')).toHaveText('Design review')
     await p.getByTestId('prompt-take-notes').click()
     await expect(page.getByTestId('note-title')).toHaveText('Design review')
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
@@ -62,7 +62,7 @@ test('a call with no event is named after the app', async () => {
   } finally { await app.close() }
 })
 
-test('the compact start offer follows appearance and dismisses only after twelve idle seconds', async () => {
+test('the compact start offer follows appearance and stays open after interaction', async () => {
   const { app, page } = await launch()
   try {
     await page.evaluate(() => window.yogurt.settings.setTheme('light'))
@@ -87,11 +87,31 @@ test('the compact start offer follows appearance and dismisses only after twelve
     await p.clock.fastForward(20_000)
     expect(p.isClosed()).toBe(false)
     await p.getByTestId('prompt-take-notes').evaluate(el => (el as HTMLElement).blur())
-    await p.clock.fastForward(11_900)
+    await p.clock.fastForward(60_000)
     expect(p.isClosed()).toBe(false)
-    await p.clock.fastForward(101)
+    await expect(p.getByTestId('prompt')).toHaveAttribute('data-paused', 'true')
+    await expect(p.getByTestId('prompt-countdown')).toHaveCSS('opacity', '0')
+    await p.getByTestId('prompt-close').click()
     await expect.poll(() => p.isClosed()).toBe(true)
     await signals(app, { micApps: [zoom], events: [event()] })
+    expect(app.windows().filter(w => w.url().includes('#prompt'))).toHaveLength(0)
+  } finally { await app.close() }
+})
+
+test('an untouched start offer dismisses after twelve seconds and stays quiet for that meeting', async () => {
+  const { app } = await launch()
+  try {
+    const ev = event()
+    await signals(app, { micApps: [zoom], events: [ev] })
+    const p = await card(app)
+    await p.mouse.move(-10, -10)
+    await p.clock.install({ time: 0 }); await p.clock.pauseAt(60_000); await p.reload()
+    await expect(p.getByTestId('prompt')).toHaveAttribute('data-paused', 'false')
+    await p.clock.fastForward(11_999)
+    expect(p.isClosed()).toBe(false)
+    await p.clock.fastForward(1)
+    await expect.poll(() => p.isClosed()).toBe(true)
+    await signals(app, { micApps: [zoom], events: [ev] })
     expect(app.windows().filter(w => w.url().includes('#prompt'))).toHaveLength(0)
   } finally { await app.close() }
 })

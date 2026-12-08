@@ -3,6 +3,10 @@ import { oneEdit, parseSearchQuery } from '../src/shared/searchQuery'
 
 const now = new Date(2026, 10, 12, 14)
 const parse = (query: string, locale = 'en-US') => parseSearchQuery(query, { now, locale })
+
+it.each(['', '   ', '\n\t'])('leaves a blank query unfiltered: %j', query => {
+  expect(parse(query)).toEqual({ text: query, words: [], date: undefined, jumpAt: undefined })
+})
 const at = (month: number, day: number, year = 2026) => new Date(year, month - 1, day).getTime()
 
 describe('search dates', () => {

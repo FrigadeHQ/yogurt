@@ -392,11 +392,13 @@ let pageOne = """
             audioURL: home.appendingPathComponent("Library/Recordings/p1.m4a"), myNotes: "", transcript: [], summary: nil)
         let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(rec)) as? [String: Any]
         #expect(json?["audioPath"] as? String == "Library/Recordings/p1.m4a")
+        #expect(json?["source"] as? String == "phone")
         #expect(try JSONDecoder().decode(LocalRecording.self, from: JSONEncoder().encode(rec)).audioURL.path == rec.audioURL.path)
         // fields added later decode with defaults
         let old = try JSONDecoder().decode(LocalRecording.self, from: Data(#"{"id":"p2","audioPath":"Library/p2.m4a"}"#.utf8))
         #expect(old.audioURL.path == home.appendingPathComponent("Library/p2.m4a").path)
         #expect(old.title == "" && old.transcript.isEmpty)
+        #expect(old.source == .phone)
     }
 
     @Test func anUndecodableRecordingIsLoggedNotDropped() throws {

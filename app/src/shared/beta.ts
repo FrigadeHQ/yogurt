@@ -10,11 +10,6 @@ export const BETA_FEATURES = [
     title: msg('Tell speakers apart'),
     description: msg('After a meeting, Yogurt tells people apart by their voices and labels them Speaker 1, Speaker 2 and so on. It all happens on this computer. Turning this on downloads a small model, about 100 MB.'),
   },
-  {
-    key: 'askAgent',
-    title: msg('Improved Ask'),
-    description: msg("We're building a better Ask that uses tool calls to search your meetings and shows each step as it answers, all on this computer. It's still in beta and coming to everyone soon. Turn it on for early access."),
-  },
 ] as const
 
 export type BetaKey = typeof BETA_FEATURES[number]['key']

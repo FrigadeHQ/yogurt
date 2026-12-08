@@ -93,8 +93,9 @@
 .call-prompt-actions { display:flex;align-items:center;justify-content:flex-end;flex:none;gap:8px; }
 /* The Dock asset includes its own transparent inset: 38px gives a 32px icon plate. */
 .call-prompt-icon { width:38px;height:38px;margin:-3px;object-fit:contain;flex:none; }
-.call-prompt-countdown { position:absolute;inset:0 0 auto;height:2px;background:var(--accent);transform-origin:left;pointer-events:none;animation:call-countdown 12s linear forwards; }
-.call-prompt[data-paused=true] .call-prompt-countdown { animation-play-state:paused; }
+.call-prompt-countdown { position:absolute;inset:0 0 auto;height:2px;background:var(--accent);transform-origin:left;pointer-events:none;animation:call-countdown 12s linear forwards;transition:opacity 150ms ease-out; }
+.call-prompt[data-paused=true] .call-prompt-countdown { animation-play-state:paused;opacity:0; }
+.call-prompt-relative { color:var(--accent);font-variant-numeric:tabular-nums; }
 @keyframes call-countdown { to { transform:scaleX(0); } }
 @media (prefers-reduced-motion:reduce) { .call-prompt-countdown { animation:none;display:none; } }
 .call-prompt button:focus-visible { outline:2px solid var(--focus);outline-offset:2px; }
@@ -497,7 +498,8 @@ button.settings-row:focus-visible { --arrow-offset:2px;background-color:var(--ro
 .settings-nav-list .workspace-nav { min-height:35px;height:auto;padding-block:7px;line-height:18px; }
 .settings-nav-result,.settings-nav-empty { width:100%;padding:6px var(--nav-inset);text-align:start;font-size:13px;line-height:18px;color:var(--muted);overflow-wrap:anywhere; }
 .settings-nav-result { padding-inline-start:calc(var(--nav-inset) + 26px);border-radius:6px; }
-.settings-nav-result:hover { background-color:var(--row-hover); }
+@media (hover:hover) { .settings-nav-result:hover { background-color:var(--row-hover); } }
+.settings-nav-result:active { background-color:var(--control-pressed); }
 .settings-nav-result:focus-visible { outline-offset:-2px; }
 .settings-heading:focus,.settings-section-heading:focus { outline:none; }
 .settings-heading+.settings-group,.settings-content>button.settings-group { margin-top:16px; }
@@ -545,3 +547,11 @@ button.settings-row:focus-visible { --arrow-offset:2px;background-color:var(--ro
 .settings-model-size { font-variant-numeric:tabular-nums; }
 .settings-model-name { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
 .settings-model-row .settings-action { white-space:nowrap; }
+
+.meeting-reminder-setting { flex-wrap:wrap; }
+.meeting-reminder-setting .settings-row-copy { flex:1 1 220px; }
+.meeting-reminder-setting .settings-select-wrap { min-width:0;max-width:100%; }
+.meeting-reminder-calendar { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-basis:100%; }
+.meeting-reminder-calendar .workspace-button { flex:none; }
+/* Dictation's rows after its switch sit in a folding panel (off: only the switch shows), so they draw their own top line */
+.dictation-more .settings-row:first-child::before { content:"";position:absolute;inset-block-start:0;inset-inline:20px;height:1px;background:var(--line);pointer-events:none; }

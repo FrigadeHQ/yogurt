@@ -3,7 +3,8 @@ import type { Store } from '../store'
 import type { Library } from './store'
 import type { Indexer } from './indexer'
 import type { Embedder } from './embedder'
-import { wordsOf, type Item } from './retrieve'
+import { narrows, wordsOf, type Item } from './retrieve'
+import { fuse } from './vectors'
 import { parseSearchQuery } from '../../shared/searchQuery'
 import { questionKind } from './kind'
 import { parseFilters } from './filters'
@@ -52,10 +53,15 @@ export function createAskTools(d: Deps, o: { now: number; scope?: string[]; loca
       // Match a full title or a distinctive title word, never a substring inside a word.
       const titleWords = (title: string) => title.split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 3 && !/^(meeting|call|review|weekly|customer|session)$/i.test(w))
       const titleQuestion = period ? filters.rest : question
-      const titled = meetings.filter(m => titleMatch(titleQuestion, m.title) || titleWords(m.title).some(w => !filters.people.some(p => titleMatch(p, w)) && titleMatch(titleQuestion, w)))
+      const byTitle = meetings.filter(m => titleMatch(titleQuestion, m.title) || titleWords(m.title).some(w => !filters.people.some(p => titleMatch(p, w)) && titleMatch(titleQuestion, w)))
+      const titled = byTitle.length && narrows(d.library, byTitle.map(m => m.title), filters.rest, byTitle.map(m => m.id)) ? byTitle : []
       if (titled.length) meetings = titled
       if (filters.from !== undefined) meetings = meetings.filter(m => m.startedAt >= filters.from! && m.startedAt < filters.to!)
-      if (filters.people.length) meetings = meetings.filter(m => filters.people.every(p => names(m).includes(p)))
+      if (filters.people.length) {
+        const theirs = meetings.filter(m => filters.people.every(p => names(m).includes(p)))
+        if (narrows(d.library, filters.people, filters.rest, theirs.map(m => m.id))) meetings = theirs
+        else filters.people = []
+      }
       let followed = false
       if (!titled.length && filters.from === undefined && !filters.people.length) {
         const prior = follow?.length ? follow : previousQuestion ? this.headStart(previousQuestion).meetings?.map(m => m.id) : undefined
@@ -170,7 +176,10 @@ export function createAskTools(d: Deps, o: { now: number; scope?: string[]; loca
       const meetingIds = meetings.map(m => m.id)
       d.indexer.ensure(meetingIds)
       const vector = await d.embedder.query(context?.previousQuestion ? `${context.previousQuestion}\n${query}` : query)
-      const chunks = vector ? d.library.chunks(d.indexer.vectors().top(vector, 12, new Set(meetingIds))) : []
+      // meaning alone misses exact names ("android" in a long question): words count too, fused as in one-shot Ask
+      const words = d.library.wordHits(wordsOf(topic), meetingIds).slice(0, 50)
+      const near = vector ? d.indexer.vectors().top(vector, 50, new Set(meetingIds)) : []
+      const chunks = d.library.chunks(fuse([words, near])).slice(0, 12)
       const items = chunks.filter(c => within.has(c.meetingId)).flatMap((c): Item[] => {
         const m = within.get(c.meetingId)!
         const lines = speakers.length ? d.store.segments(m.id).filter(s => s.startMs >= c.startMs && s.startMs < c.endMs && s.speaker !== null && speakers.includes(s.speaker)) : []

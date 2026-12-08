@@ -114,7 +114,7 @@ test('approved welcome conversation and wordmark belong to the introduction', as
   } finally { await app.close() }
 })
 
-test('approved compact call card shows the Dock icon and pausing countdown in both themes', async ({}, info) => {
+test('approved compact call card shows the Dock icon and fades its paused countdown in both themes', async ({}, info) => {
   const app = await launch()
   try {
     const page = await app.firstWindow()
@@ -133,8 +133,9 @@ test('approved compact call card shows the Dock icon and pausing countdown in bo
         await expect(prompt.locator('.call-prompt-icon')).toBeVisible()
         const bar = prompt.getByTestId('prompt-countdown')
         await expect(bar).toHaveCSS('animation-play-state', 'paused')
-        await bar.evaluate(el => { el.getAnimations()[0].currentTime = 3000 })
+        await bar.evaluate(el => { el.getAnimations().find((animation): animation is CSSAnimation => animation instanceof CSSAnimation && animation.animationName === 'call-countdown')!.currentTime = 3000 })
         await expect(bar).toHaveCSS('transform', 'matrix(0.75, 0, 0, 1, 0, 0)')
+        await expect(bar).toHaveCSS('opacity', '0')
         await expect(prompt.getByTestId('prompt-take-notes')).not.toHaveClass(/primary/)
       }
       await prompt.screenshot({ path: info.outputPath(`call-card-${before ? 'before' : 'after'}-${theme}.png`) })

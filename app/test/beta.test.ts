@@ -16,7 +16,7 @@ describe('Settings → Beta', () => {
     expect(sections.beta.label()).toBe('Beta')
   })
   it('lists what can be tried: a title, a plain description and the setting it switches', () => {
-    expect(BETA_FEATURES.map((f) => f.key)).toEqual(['tellSpeakersApart', 'askAgent'])
+    expect(BETA_FEATURES.map((f) => f.key)).toEqual(['tellSpeakersApart'])
     for (const f of BETA_FEATURES) {
       expect(f.title.length).toBeGreaterThan(3)
       expect(f.description.length).toBeGreaterThan(20)

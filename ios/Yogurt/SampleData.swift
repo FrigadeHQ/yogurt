@@ -4,6 +4,7 @@ import YogurtKit
 
 /// Made-up meetings for trying the app before it is paired. Names and companies are invented.
 enum SampleData {
+    static let ownCompanyDomain = "example.test"
     private struct Sample {
         var id: String
         var title: String
@@ -48,6 +49,11 @@ enum SampleData {
                    ("Sam Rivera", "Thursday works. I still owe you the pricing page copy, I'll have it this week."),
                    ("Maya Chen", "I'll set up a design review for onboarding too."),
                ],
+               folders: ["product"]),
+        Sample(id: "sample-renewal", title: "Northwind renewal", daysAgo: 18, hour: 11, minute: 0, minutes: 25,
+               people: ["Maya Chen", "Grace Holm"], app: nil, mine: "",
+               summary: "### Billing &amp; renewal\n- Share the **pricing** proposal before Friday.",
+               transcript: [("Grace Holm", "Could you share the pricing proposal before Friday?")],
                folders: ["product"]),
         Sample(id: "sample-coffee", title: "Coffee with Priya", daysAgo: 0, hour: 8, minute: 30, minutes: 25,
                people: ["Priya Nair"], app: nil,
@@ -175,6 +181,11 @@ enum SampleData {
                folders: ["hiring"]),
     ]
 
+    private static func email(_ name: String) -> String {
+        let domain = ["Grace Holm", "Tomás Silva"].contains(name) ? "northwind.example.test" : ownCompanyDomain
+        return name.lowercased().replacingOccurrences(of: " ", with: ".") + "@" + domain
+    }
+
     /// The samples as one pull page.
     static func changes(now: Date = Date()) -> [Change] {
         var out: [[String: Any]] = []
@@ -186,7 +197,7 @@ enum SampleData {
             let started = start > now ? now.addingTimeInterval(-Double(s.minutes + 20) * 60) : start
             let startMs = started.timeIntervalSince1970 * 1000
             let attendees = s.people.map { name in
-                ["name": name, "email": name.lowercased().replacingOccurrences(of: " ", with: ".") + "@example.com"]
+                ["name": name, "email": email(name)]
             }
             out.append(["entity": "meeting", "id": s.id, "record": [
                 "id": s.id, "title": s.title, "startedAt": startMs, "endedAt": startMs + Double(s.minutes) * 60_000,
@@ -210,7 +221,7 @@ enum SampleData {
             ] as [String: Any]])
         }
         for s in samples { for name in s.people {
-            let email = name.lowercased().replacingOccurrences(of: " ", with: ".") + "@example.com"
+            let email = Self.email(name)
             out.append(["entity": "people", "id": email, "record": ["email": email, "displayName": name]])
         } }
         guard let data = try? JSONSerialization.data(withJSONObject: out) else { return [] }

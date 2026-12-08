@@ -77,6 +77,19 @@ describe('calendar links (Windows and Linux): a private calendar address, kept o
     expect(events).toEqual([])
     expect(unavailable).toEqual(['Work'])
   })
+  it('refreshes an accepted reminder immediately and marks any offline fallback as unavailable', async () => {
+    let fail = false, text = ics('Work')
+    const r = rig(() => { if (fail) throw new Error('offline'); return text })
+    await r.links.add('https://example.com/cal.ics')
+    text = text.replace('SUMMARY:Standup', 'SUMMARY:Planning')
+    r.links.invalidate()
+    expect((await r.links.events(...day)).map(e => e.title)).toEqual(['Planning'])
+    expect(r.fetched).toHaveLength(2)
+    fail = true; r.links.invalidate()
+    const unavailable: string[] = []
+    expect((await r.links.events(...day, unavailable)).map(e => e.title)).toEqual(['Planning'])
+    expect(unavailable).toEqual(['Work'])
+  })
   it('keeps cached and healthy meetings, skips hidden feeds, and clears the warning on recovery', async () => {
     let offline = false
     const r = rig(url => {

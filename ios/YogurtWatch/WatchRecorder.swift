@@ -21,7 +21,17 @@ final class WatchRecorder: NSObject, AVAudioRecorderDelegate {
     }
     private struct Active: Codable { let id: UUID; let startedAt: Date; var endedAt: Date? = nil }
     private enum RecorderError: Int, Error { case prepareFailed = 1, recordFailed = 2, noRecoverableFrames = 3 }
-    private(set) var screen: Screen = .home
+    private(set) var screen: Screen = .home {
+        didSet {
+            savedConfirmation?.cancel()
+            guard screen == .saved else { return }
+            savedConfirmation = Task { [weak self] in
+                do { try await Task.sleep(for: .seconds(2)) } catch { return }
+                guard let self, self.screen == .saved else { return }
+                self.screen = .home
+            }
+        }
+    }
     private(set) var starting = false
     private var heldDuration: TimeInterval = 0
     var notice: String?
@@ -30,6 +40,9 @@ final class WatchRecorder: NSObject, AVAudioRecorderDelegate {
     @ObservationIgnored private var active: Active?
     @ObservationIgnored private var observer: NSObjectProtocol?
     @ObservationIgnored private var spaceCheck: Task<Void, Never>?
+    @ObservationIgnored private var savedConfirmation: Task<Void, Never>?
+    @ObservationIgnored private var speech = SpeechWave()
+    @ObservationIgnored private var heard = Date.distantPast
     @ObservationIgnored var changed: () -> Void = {}
     private var journal: URL { outbox.folder.appending(path: "active.json") }
 
@@ -44,10 +57,16 @@ final class WatchRecorder: NSObject, AVAudioRecorderDelegate {
     }
     var needsRecovery: Bool { recorder == nil && FileManager.default.fileExists(atPath: journal.path) }
     func elapsed(at date: Date) -> Int { Int(screen == .recording ? recorder?.currentTime ?? heldDuration : heldDuration) }
-    func audioBands(at date: Date) -> SIMD3<Double> {
-        guard screen == .recording, let recorder else { return .zero }
-        recorder.updateMeters()
-        return SIMD3(repeating: min(1, max(0, pow(10, Double(recorder.averagePower(forChannel: 0)) / 20) * 3)))
+    /// The recording wave at `date`, from the mic read about ten times a second as desktop's capture sends it. None
+    /// while paused or saving: the mic is off, so the screen shows no waves.
+    func wave(at date: Date) -> SpeechWave.State? {
+        guard screen == .recording, let recorder else { return nil }
+        if date.timeIntervalSince(heard) >= 0.1 {
+            heard = date
+            recorder.updateMeters()
+            speech.hear(Double(recorder.averagePower(forChannel: 0)), at: date.timeIntervalSinceReferenceDate)
+        }
+        return speech.state(at: date.timeIntervalSinceReferenceDate)
     }
     static func time(_ seconds: Int) -> String { String(format: "%d:%02d", seconds / 60, seconds % 60) }
 
@@ -90,7 +109,7 @@ final class WatchRecorder: NSObject, AVAudioRecorderDelegate {
             step = "record"
             guard recorder.record() else { throw RecorderError.recordFailed }
             self.recorder = recorder
-            heldDuration = 0
+            heldDuration = 0; speech = SpeechWave(); heard = .distantPast
             withAnimation(.easeInOut(duration: 0.24)) { screen = .recording }
             spaceCheck = Task { [weak self] in
                 while !Task.isCancelled {
@@ -203,6 +222,23 @@ final class WatchRecorder: NSObject, AVAudioRecorderDelegate {
         do {
             let entry = try JSONDecoder().decode(Active.self, from: Data(contentsOf: journal))
             active = entry
+            let url = outbox.folder.appending(path: entry.id.uuidString.lowercased() + ".m4a")
+            let exists = FileManager.default.fileExists(atPath: url.path)
+            // Allow 4 KiB for AAC/MP4 metadata and padding when no audio frames can be read.
+            if !outbox.contains(entry.id),
+               let bytes = try (exists ? url.resourceValues(forKeys: [.fileSizeKey]).fileSize : 0), bytes <= 4096,
+               bytes == 0 || ((try? AVAudioFile(forReading: url).length) ?? 0) == 0 {
+                // Remove the journal first so a partial cleanup cannot strand a missing audio file.
+                try FileManager.default.removeItem(at: journal)
+                active = nil; heldDuration = 0; screen = .home
+                notice = "Couldn't start recording. Try again."
+                if exists {
+                    do { try FileManager.default.removeItem(at: url) }
+                    catch { logRecordingError(error, step: "removeEmptyAudio") }
+                }
+                recordingLog.notice("Cleared empty recording recovery")
+                return
+            }
             try finalize(entry)
             active = nil; screen = .saved
             notice = "An interrupted recording was saved on this watch."

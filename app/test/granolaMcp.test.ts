@@ -249,3 +249,103 @@ it('keeps the legacy custom time range for servers without date parameters', asy
   expect(queries[0]).toEqual({ time_range: 'custom', custom_start: '1970-01-01T00:00:00Z', custom_end: expect.any(String) })
   expect(queries[1]).toEqual({ ...queries[0], cursor: 'next' })
 })
+
+type Words = { meeting_id: string; offset?: number }
+function readFixture(details: (ids: string[]) => string, words: (args: Words) => object = () => text('A fictional transcript'), offset = true) {
+  const reads: string[][] = [], pages: Words[] = []
+  const request = vi.fn<typeof fetch>(async (_url, init) => {
+    const { id, method, params } = JSON.parse(String(init?.body))
+    const reply = (result: unknown) => Response.json({ jsonrpc: '2.0', id, result })
+    if (method === 'initialize') return reply({ protocolVersion: '2025-11-25' })
+    if (method === 'notifications/initialized') return new Response(null, { status: 202 })
+    if (method === 'tools/list') return reply({ tools: [
+      tool('search_meetings', { from_date: { type: 'string' }, to_date: { type: 'string' } }, []),
+      tool('get_meetings', { meeting_ids: { type: 'array', maxItems: 10 } }),
+      tool('get_meeting_transcript', { meeting_id: { type: 'string' }, ...(offset && { offset: { type: 'integer' } }) }, ['meeting_id']),
+    ] })
+    if (params.name === 'search_meetings') return reply(text('<meetings_data count="2"><meeting id="first" title="First"></meeting><meeting id="second" title="Second"></meeting></meetings_data>'))
+    if (params.name === 'get_meetings') { reads.push(params.arguments.meeting_ids); return reply(text(details(params.arguments.meeting_ids))) }
+    if (params.name === 'get_meeting_transcript') { pages.push(params.arguments); return reply(words(params.arguments)) }
+    throw Error('Unexpected tool')
+  })
+  const read = async () => {
+    const items = await granolaMcpItems({ token: async () => 'fiction', hasDocument: () => false, notesOnly: vi.fn() }, request, async () => {})
+    const all = []
+    for (const item of items) all.push(await item.read())
+    return all
+  }
+  return { reads, pages, read }
+}
+const note = (id: string, body = '') => `<meeting id="${id}" date="${date}" title="${id}"><summary>Fictional notes</summary>${body}</meeting>`
+
+it('reads every participant shape Granola sends, so a long list never fails the meeting', async () => {
+  const line = 'Ana Ruiz (note creator) from Fable, Inc. (ana@example.test), Bo Chen from Lumen Labs (bo.chen@example.test), Cy Park (cy@example.test), ' +
+    'Dee Long from North Star, LLC (dee@example.example.test), eli@example.test, fay.o@example.co.test'
+  expect(line.length).toBeGreaterThan(200)
+  const f = readFixture(() => '<meetings_data>' + note('first', `<known_participants total="6" omitted="0">${line}</known_participants>`) +
+    note('second', '<known_participants>\nGus Hale (note creator) from Fable <gus@example.test>\nIda Moon <ida@example.test>\n</known_participants>') + '</meetings_data>')
+  const [first, second] = await f.read()
+  expect(first.attendees).toEqual([
+    { name: 'Ana Ruiz', email: 'ana@example.test' }, { name: 'Bo Chen', email: 'bo.chen@example.test' }, { name: 'Cy Park', email: 'cy@example.test' },
+    { name: 'Dee Long', email: 'dee@example.example.test' }, { name: 'eli@example.test', email: 'eli@example.test' }, { name: 'fay.o@example.co.test', email: 'fay.o@example.co.test' },
+  ])
+  expect(second.attendees).toEqual([{ name: 'Gus Hale', email: 'gus@example.test' }, { name: 'Ida Moon', email: 'ida@example.test' }])
+  const { mcp } = setup({ changes: true })
+  expect(await json(mcp, 'create_meeting', first)).toMatchObject({ title: 'first' })
+})
+
+it('brings in the notes of a meeting Granola has no transcript for', async () => {
+  const f = readFixture(ids => '<meetings_data>' + ids.map(id => note(id)).join('') + '</meetings_data>', ({ meeting_id }) => meeting_id === 'first'
+    ? text(JSON.stringify({ meeting_id, transcript: null, transcript_unavailable: { reason: 'no_transcript' } }))
+    : text(`<transcript meeting_id="${meeting_id}" transcript_unavailable="transcript_pending"></transcript>`))
+  const read = await f.read()
+  expect(read).toHaveLength(2)
+  for (const meeting of read) {
+    expect(meeting).toMatchObject({ summary: 'Fictional notes' })
+    expect(meeting).not.toHaveProperty('transcript')
+  }
+})
+
+it('follows a long transcript page by page and joins a line cut between pages', async () => {
+  const pages: Record<number, object> = {
+    0: { transcript: 'Ana Ruiz: First point.', truncated: true, next_offset: 23 },
+    23: { transcript: 'Bo Chen: Second point', truncated: true, next_offset: 44, ends_mid_utterance: true },
+    44: { transcript: ' is long.\nCy Park: Third.', truncated: false, starts_mid_utterance: true },
+  }
+  const details = (ids: string[]) => '<meetings_data>' + ids.map(id => note(id)).join('') + '</meetings_data>'
+  const f = readFixture(details, ({ meeting_id, offset = 0 }) => ({ structuredContent: { meeting_id, ...pages[offset] } }))
+  const [first] = await f.read()
+  expect(first.transcript).toBe('Ana Ruiz: First point.\nBo Chen: Second point is long.\nCy Park: Third.')
+  expect(f.pages.filter(p => p.meeting_id === 'first')).toEqual([{ meeting_id: 'first' }, { meeting_id: 'first', offset: 23 }, { meeting_id: 'first', offset: 44 }])
+  // Without an offset to send, the first page is all there is.
+  const unpaged = readFixture(details, ({ meeting_id, offset = 0 }) => ({ structuredContent: { meeting_id, ...pages[offset] } }), false)
+  expect((await unpaged.read())[0].transcript).toBe('Ana Ruiz: First point.')
+  expect(unpaged.pages.every(p => p.offset === undefined)).toBe(true)
+  const stuck = readFixture(details, ({ meeting_id }) => ({ structuredContent: { meeting_id, transcript: 'Again', truncated: true, next_offset: 0 } }))
+  await expect(stuck.read()).rejects.toThrow("Yogurt couldn't read Granola's response")
+})
+
+it('asks again, alone, for a meeting Granola left out of a full response', async () => {
+  const f = readFixture(ids => ids.length > 1
+    ? `<meetings_data>${note('first')}</meetings_data><omitted_meetings><meeting id="second" title="second"></meeting></omitted_meetings>`
+    : `<meetings_data>${note(ids[0])}</meetings_data>`)
+  const read = await f.read()
+  expect(read.map(m => m.summary)).toEqual(['Fictional notes', 'Fictional notes'])
+  expect(f.reads).toEqual([['first', 'second'], ['second']])
+})
+
+it('fixes the people of a Granola meeting an older import saved as one person, and only those', async () => {
+  const { mcp, store } = setup({ changes: true })
+  const people = [{ name: 'Ana Ruiz', email: 'ana@example.test' }, { name: 'Bo Chen', email: 'bo@example.test' }]
+  const meeting = { title: 'Plan', started_at: date, summary: 'Fictional notes' }
+  const garbled = [{ name: 'Ana Ruiz (ana@example.test), Bo Chen (bo@example.test)' }]
+  const broken = await json(mcp, 'create_meeting', { ...meeting, source_id: 'granola:broken', attendees: garbled })
+  expect(await json(mcp, 'create_meeting', { ...meeting, source_id: 'granola:broken', attendees: people })).toMatchObject({ id: broken.id, already_imported: true })
+  expect(store.meeting(broken.id)!.attendees).toEqual(people)
+  const other = await json(mcp, 'create_meeting', { ...meeting, source_id: 'elsewhere:1', attendees: garbled })
+  await json(mcp, 'create_meeting', { ...meeting, source_id: 'elsewhere:1', attendees: people })
+  expect(store.meeting(other.id)!.attendees).toEqual([{ ...garbled[0], email: null }])
+  const fixed = await json(mcp, 'create_meeting', { ...meeting, source_id: 'granola:fixed', attendees: [{ name: 'Ana Ruiz', email: 'ana@example.test' }] })
+  await json(mcp, 'create_meeting', { ...meeting, source_id: 'granola:fixed', attendees: people })
+  expect(store.meeting(fixed.id)!.attendees).toEqual([{ name: 'Ana Ruiz', email: 'ana@example.test' }])
+})

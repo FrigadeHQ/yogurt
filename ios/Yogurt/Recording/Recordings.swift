@@ -30,6 +30,8 @@ final class RecordingController {
     var myNotes = "" { didSet { if myNotes != oldValue { scheduleSave() } } }
     /// a sentence about the live transcript (downloading the language, turned off) or space running low
     private(set) var transcriptNotice: String?
+    private(set) var savedMeetingID: String?
+    var movedToTrash: Bool { trashedAt != nil }
     let id = UUID().uuidString.lowercased()
     private(set) var startedAt = Date()
     private(set) var spokenSelection = Spoken.picked ?? ""
@@ -44,6 +46,8 @@ final class RecordingController {
     @ObservationIgnored private var finishedDurationMs: Int?
     @ObservationIgnored private var saving: Task<Void, Never>?
     @ObservationIgnored private var ticker: Task<Void, Never>?
+    @ObservationIgnored private var activityHeartbeat: Task<Void, Never>?
+    @ObservationIgnored private var activityRefreshPending = false
     @ObservationIgnored private var resuming: Task<Void, Never>?
     @ObservationIgnored private weak var model: AppModel?
     #if DEBUG
@@ -52,6 +56,19 @@ final class RecordingController {
 
     /// the recording in progress, so a recovery at launch never takes it
     static private(set) var liveId: String?
+
+    static var active: RecordingController? {
+        guard let recording = AppModel.current?.recording,
+              recording.state.isLive || recording.state.phase == .starting || recording.state.phase == .stopping else { return nil }
+        return recording
+    }
+
+    static func acquire(model: AppModel) -> RecordingController {
+        if let active { return active }
+        let recording = RecordingController()
+        model.recording = recording
+        return recording
+    }
     /// below this the recording doesn't start; below `lowSpace` it warns (64 kbps is about 30 MB an hour)
     private static let noSpace: Int64 = 50_000_000
     private static let lowSpace: Int64 = 200_000_000
@@ -103,6 +120,18 @@ final class RecordingController {
             }
         }
         startTranscription()
+        // Capture and journal are already running; a denied activity must never delay or stop audio.
+        do { try await RecordingActivity.shared.begin(id, state: activityState()) }
+        catch { log.notice("Live Activity unavailable: \(String(describing: error), privacy: .public)") }
+        guard state.isLive else { await RecordingActivity.shared.end(id); return }
+        await refreshActivity()
+        activityHeartbeat = Task { [weak self] in
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(5)) } catch { return }
+                guard let self, !Task.isCancelled, self.state.isLive else { return }
+                await self.refreshActivity()
+            }
+        }
     }
 
     func changeLanguage(to selection: String) {
@@ -128,6 +157,7 @@ final class RecordingController {
             result: { [weak self] text, start, end, final in
                 guard let self, recognitionPass == pass else { return }
                 transcript.update(text, startMs: start, endMs: end, isFinal: final)
+                refreshActivitySoon()
             },
             notice: { [weak self] message in
                 guard let self, recognitionPass == pass else { return }
@@ -138,8 +168,10 @@ final class RecordingController {
 
     func pause() {
         guard state.pause(.byYou, at: Date()) else { return }
-        recorder.pause()
+        recorder.pause(keepingMicrophone: true)
+        relay.pause()
         saveProgress()
+        Task { await refreshActivity() }
     }
 
     func resume() {
@@ -151,6 +183,7 @@ final class RecordingController {
             log.error("resume failed: \(String(describing: error), privacy: .public)")
             _ = state.pause(.interrupted, at: Date())
         }
+        Task { await refreshActivity() }
     }
 
     /// Yogurt is on screen again (opened from the notification, or unlocked): a recording a call paused picks up.
@@ -163,7 +196,9 @@ final class RecordingController {
         if began {
             guard state.pause(.interrupted, at: Date()) else { return }
             recorder.pause()
+            relay.pause()
             saveProgress()
+            Task { await refreshActivity() }
             if UIApplication.shared.applicationState != .active { postPausedNotification() }
         } else if state.interruptionEnded(at: Date()) {
             // the microphone can take a moment to be free again after a call
@@ -172,12 +207,13 @@ final class RecordingController {
                 for delay in [0.0, 0.5, 1.5, 3] {
                     if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
                     guard let self, !Task.isCancelled, self.state.phase == .recording else { return }
-                    do { try self.recorder.resume(); self.clearPausedNotification(); return } catch {
+                    do { try self.recorder.resume(); self.clearPausedNotification(); await self.refreshActivity(); return } catch {
                         log.error("resume after a call failed: \(String(describing: error), privacy: .public)")
                     }
                 }
                 guard let self, self.state.phase == .recording else { return }
                 _ = self.state.pause(.interrupted, at: Date())
+                await self.refreshActivity()
                 if UIApplication.shared.applicationState != .active { self.postPausedNotification() }
             }
         }
@@ -192,7 +228,9 @@ final class RecordingController {
             trashedAt = now
             saveProgress()
         }
-        return await finish(model: model)
+        let saved = await finish(model: model)
+        savedMeetingID = saved
+        return saved
     }
 
     /// The audio couldn't be written any more (the disk is full, the audio system restarted): what was saved is
@@ -203,9 +241,12 @@ final class RecordingController {
     }
 
     private func finish(model: AppModel) async -> String? {
+        activityHeartbeat?.cancel()
         ticker?.cancel(); saving?.cancel(); resuming?.cancel()
         clearPausedNotification()
+        async let activityEnded: Void = RecordingActivity.shared.end(id)
         let durationMs = await recorder.stop()
+        await activityEnded
         finishedDurationMs = durationMs
         if trashedAt != nil { saveProgress() }
         transcription?.cancel()
@@ -229,6 +270,38 @@ final class RecordingController {
         PhoneDrafts.shared.write(id, model: model)
         Task { await model.engine.syncNow() }
         return id
+    }
+
+    func stopFromIntent() async {
+        guard let model else { return }
+        _ = await stop(model: model)
+    }
+
+    /// New words reach the Lock Screen within a second, and at most once a second.
+    private func refreshActivitySoon() {
+        guard !activityRefreshPending else { return }
+        activityRefreshPending = true
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard let self else { return }
+            activityRefreshPending = false
+            await refreshActivity()
+        }
+    }
+
+    func refreshActivity() async {
+        guard state.isLive else { return }
+        await RecordingActivity.shared.refresh(id, state: activityState())
+    }
+
+    private func activityState() -> RecordingActivityState {
+        let lines = transcript.bubbles().suffix(3).map {
+            RecordingActivityLine(id: $0.id, text: [$0.text, $0.liveText].filter { !$0.isEmpty }.joined(separator: " "))
+        }
+        return RecordingActivityState(elapsed: state.elapsed(at: .now), paused: state.isPaused,
+                                      transcript: lines.last?.text ?? "",
+                                      showsTranscript: RecordingActivityState.showsTranscript(in: .standard),
+                                      lines: lines)
     }
 
     private func freeSpace() -> Int64? {
@@ -417,9 +490,10 @@ final class PhoneDrafts {
     /// The line under a phone recording's title on Home, until the computer's notes replace the draft.
     func homeDetail(for meeting: Meeting, recordings: [String: LocalRecording], model: AppModel) -> String? {
         guard let rec = recordings[meeting.id], model.store.notes(meeting.id)?.summarySource == .phoneDraft else { return nil }
-        if writing.contains(meeting.id) { return "\(S.recordedHere) · \(S.writingNotes)" }
-        if model.engine.status != .notPaired && rec.uploadedAt == nil && !model.store.audioDeleted(meeting.id) { return "\(S.recordedHere) · \(S.waitingForComputer)" }
-        return S.recordedHere
+        let source = rec.source == .watch ? S.recordedOnWatch : S.recordedHere
+        if writing.contains(meeting.id) { return "\(source) · \(S.writingNotes)" }
+        if model.engine.status != .notPaired && rec.uploadedAt == nil && !model.store.audioDeleted(meeting.id) { return "\(source) · \(S.waitingForComputer)" }
+        return source
     }
 }
 

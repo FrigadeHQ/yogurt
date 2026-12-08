@@ -73,9 +73,19 @@ struct RecordView: View {
                 return
             }
             #endif
-            await recording.start(model: model)
+            if let active = RecordingController.active {
+                recording = active
+            } else {
+                recording = RecordingController.acquire(model: model)
+                await recording.start(model: model)
+            }
         }
         .onChange(of: phase) { _, now in if now == .active { recording.cameBack() } }
+        .onChange(of: recording.savedMeetingID) { _, id in
+            guard let id else { return }
+            dismiss()
+            if recording.movedToTrash { trashed(id) } else { saved(id) }
+        }
     }
 
     // MARK: - Timer and level
@@ -261,10 +271,7 @@ struct RecordView: View {
             return
         }
         #endif
-        if let id = await recording.stop(model: model, moveToTrash: moveToTrash) {
-            dismiss()
-            if moveToTrash { trashed(id) } else { saved(id) }
-        }
+        _ = await recording.stop(model: model, moveToTrash: moveToTrash)
     }
 }
 

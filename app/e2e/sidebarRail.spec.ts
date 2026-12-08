@@ -17,7 +17,7 @@ test('the hidden sidebar peeks over a full-width page and keeps folder actions a
     await page.getByTestId('folder-name-save').click()
     const corner = page.getByTestId('corner-menu-button')
     const footer = page.locator('.workspace-corner')
-    await expect(footer).toHaveCSS('border-top-width', '1px')
+    await expect(footer).toHaveCSS('border-top-width', '0px')
     const markInset = () => corner.locator('svg path').evaluate(mark =>
       Math.round(mark.getBoundingClientRect().left - mark.closest('.workspace-corner')!.getBoundingClientRect().left))
     await expect.poll(markInset).toBe(21)

@@ -6,11 +6,12 @@ import { granolaApi, granolaCsv, granolaDocumentId, type GranolaItem } from './g
 import { Refusal, type Args } from './mcp/args'
 import { connectGranola, refreshGranola, GranolaReconnect, GranolaDenied, signInAgain, type GranolaConnection } from './granolaOAuth'
 import { GranolaLimit, granolaMcpItems } from './granolaMcp'
+import { tidyPeople } from './meeting'
 import { loadSettings, updateSettings } from './settings'
 
 export function hookGranola(d: {
   settingsFile: string; window(): BrowserWindow | undefined; save(a: Args, fillMissingTranscript?: boolean): { already_imported?: boolean; id: string; title?: string }
-  usedGranola: boolean; sourceIds(): string[]
+  usedGranola: boolean; sourceIds(): string[]; garbledSourceIds(): string[]
   previouslyImported(): boolean; recording(): boolean
 }) {
   let operation: AbortController | undefined
@@ -116,6 +117,8 @@ export function hookGranola(d: {
           if (item.folders?.length) args.folders = item.folders
           const id = String(args.source_id).slice('granola:'.length)
           args.source_id = known.get(id) ?? args.source_id
+          // One odd person never costs the whole meeting.
+          if (Array.isArray(args.attendees)) args.attendees = tidyPeople(args.attendees)
           const saved = d.save(args, fillMissingTranscript)
           if (saved.already_imported) result.skipped++
           else {
@@ -199,9 +202,11 @@ export function hookGranola(d: {
     let connection: GranolaConnection = JSON.parse(unseal(sealed))
     if (!connection?.clientId || !connection.access) throw signInAgain()
     const known = savedDocuments()
+    // Read again the meetings an older import saved with everyone as one person, so the save can fix them.
+    const garbled = new Set(d.garbledSourceIds().map(source => granolaDocumentId(source.slice('granola:'.length))))
     const items = await granolaMcpItems({
       signal: operation?.signal,
-      hasDocument: id => known.has(id),
+      hasDocument: id => known.has(id) && !garbled.has(id),
       rateLimited: waitForQuota,
       notesOnly: basic => {
         state.notice = basic ? t("On Granola Basic, Connect brings in the last 30 days without transcripts. Choose CSV for your full history.") : t("Use CSV to include transcripts.")

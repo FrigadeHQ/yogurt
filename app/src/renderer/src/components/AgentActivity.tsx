@@ -59,7 +59,7 @@ export function AgentActivity({ turn, onSource, answerVisible = !!turn.answer }:
       : active ? agentStepText(current!) : steps.length || !turn.step || turn.step.kind === 'thinking' ? thinking : stepText(turn.step, tick)
   const dots = running && !answerVisible && <ThinkingDots />
   const time = elapsed !== undefined && <span className="agent-duration" aria-hidden={running || undefined}>{duration(running ? Math.floor(elapsed / 1000) * 1000 : elapsed)}</span>
-  if (!steps.length) return running ? <p className="chat-progress">{dots}<span className="chat-step" role="status">{label}</span>{time}</p> : null
+  if (!steps.length) return running ? <p className="chat-progress">{dots}<span data-testid="chat-step" className="chat-step" role="status">{label}</span>{time}</p> : null
   return <div className="agent-activity">
     <span className="sr-only" role="status">{label}{!running && elapsed !== undefined ? ` · ${duration(elapsed)}` : ''}</span>
     <details className="agent-timeline">

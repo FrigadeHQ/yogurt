@@ -218,14 +218,16 @@ export function renameMeeting(id: string, raw: string): Meeting | undefined {
 export const PEOPLE_MAX = 100
 const tidy = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '')
 
-/** Who was there, as the person set it: names tidied, rows without a name dropped */
+/** People as given: names tidied, rows without a name dropped, at most PEOPLE_MAX */
+export const tidyPeople = (people: { name?: unknown; email?: unknown }[]) => people.slice(0, PEOPLE_MAX).flatMap(p => {
+  const name = tidy(p?.name, TITLE_MAX)
+  return name ? [{ name, email: tidy(p?.email, TITLE_MAX) || null }] : []
+})
+
+/** Who was there, as the person set it */
 export function setAttendees(id: string, people: unknown): Meeting | undefined {
   if (!store || !store.meeting(id) || !Array.isArray(people)) return undefined
-  const attendees = people.slice(0, PEOPLE_MAX).flatMap((p: { name?: unknown; email?: unknown }) => {
-    const name = tidy(p?.name, TITLE_MAX)
-    return name ? [{ name, email: tidy(p?.email, TITLE_MAX) || null }] : []
-  })
-  return update(id, { attendees, keepAttendees: true })
+  return update(id, { attendees: tidyPeople(people), keepAttendees: true })
 }
 
 /** Change one attendee against the current membership, including Undo after the popover closes. */

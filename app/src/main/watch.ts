@@ -1,5 +1,5 @@
 import type { Meeting } from './store'
-import { callAppName, callGone, decide, ended, windowGone, type Prompt, type Signals } from './detect'
+import { callAppName, callGone, decide, ended, windowGone, WINDOW_GONE_MS, type Prompt, type Signals } from './detect'
 import type { Reading } from './detectSignals'
 
 /** Everything the watcher needs from outside, so tests and fake mode can stand in */
@@ -195,14 +195,17 @@ export class Watcher {
       console.info(`CALL window-gone meeting=${m.id} app=${m.app} window_ms=${goneMs} on_mic=${onMic} mic=${mic} silent_ms=${silentMs}`)
     } else if (goneMs === 0) r.windowLogAt = undefined
     const byWindow = windowGone(goneMs)
+    // a window that looks gone while the app holds the mic and people still talk is no hang-up (a stalled reader read it
+    // gone mid-call, 12-03): that only asks. A call that ended goes quiet, and then the window ends it.
+    const hungUp = byWindow && !(onMic && silentMs < WINDOW_GONE_MS)
     const byMic = !r.byHand && callGone({ app: m.app, seen: r.seen, micIdleMs: now - r.lastMic, silentMs, graceMs: this.d.graceMs })
-    if ((byWindow || byMic) && this.d.autoStop && this.d.autoStopOn?.()) {
-      console.info(`CALL gone meeting=${m.id} app=${m.app} idle_ms=${now - r.lastMic} silent_ms=${silentMs} via=${byWindow ? 'window' : 'mic'} window_ms=${goneMs} mic=${mic}`)
+    if ((hungUp || byMic) && this.d.autoStop && this.d.autoStopOn?.()) {
+      console.info(`CALL gone meeting=${m.id} app=${m.app} idle_ms=${now - r.lastMic} silent_ms=${silentMs} via=${hungUp ? 'window' : 'mic'} window_ms=${goneMs} mic=${mic}`)
       r.stopped = true
       if (this.shown === 'stop') { this.shown = null; this.d.hide() }
       this.d.autoStop(m)
       // the app still on the mic: the window may only have looked gone, so watch a while for it to show the call again
-      if (byWindow && onMic && m.app) { const app = m.app; this.d.lookForCall?.(m, () => this.back.add(app)) }
+      if (hungUp && onMic && m.app) { const app = m.app; this.d.lookForCall?.(m, () => this.back.add(app)) }
       return
     }
     const over = byWindow || ended(now - r.lastMic, silentMs)

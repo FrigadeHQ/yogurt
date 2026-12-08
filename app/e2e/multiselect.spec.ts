@@ -1,3 +1,4 @@
+import { expectFolderCount } from './folderCount'
 import { _electron as electron, expect, test, type Page } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -95,7 +96,7 @@ test('folder checks show mixed membership, toggle the selection, and dragging re
     await page.keyboard.press('Escape')
     const folder = page.getByTestId('sidebar-folder').filter({ hasText: 'Hiring' })
     await page.getByTestId('past-note').first().dragTo(folder.getByTestId('sidebar-folder-open'))
-    await expect(folder.getByTestId('sidebar-folder-count')).toHaveText('2')
+    await expectFolderCount(page, 'Hiring', 2)
     await folder.getByTestId('sidebar-folder-open').click()
     await expect(page.getByTestId('folder-page')).toBeVisible()
     await expect(bar).toHaveCount(0)
@@ -130,7 +131,9 @@ for (const theme of ['light', 'dark'] as const) test(`one selected meeting has t
       return { id, launch, hiring }
     })
     const row = page.getByTestId('past-note').first()
-    await expect(row.getByTestId('past-note-folder')).toHaveText('Hiring')
+    // every folder pill on the row, as a list: right after a change the row can briefly show both, and one pill's text
+    // then fails at once (two elements) instead of waiting for the list to settle
+    await expect(row.getByTestId('past-note-folder')).toHaveText(['Hiring'])
     await selectFirst(page)
     const bar = page.getByTestId('meeting-selection-bar')
     await bar.getByRole('button', { name: 'Add to folder', exact: true }).click()
@@ -156,7 +159,7 @@ for (const theme of ['light', 'dark'] as const) test(`one selected meeting has t
     await second.click()
     await expect.poll(memberships).toEqual([launch])
     await expect.poll(listed).toEqual(['Launch'])
-    await expect(row.getByTestId('past-note-folder'), await windowState()).toHaveText('Launch').catch(async (e: Error) => { e.message += `\n${await changes()}, read error shown: ${await page.getByTestId('meetings-read-error').count()}`; throw e })
+    await expect(row.getByTestId('past-note-folder'), await windowState()).toHaveText(['Launch']).catch(async (e: Error) => { e.message += `\n${await changes()}, read error shown: ${await page.getByTestId('meetings-read-error').count()}`; throw e })
     console.log(`multiselect ${theme}: ${await changes()}`)
     await expect(first).toHaveAttribute('aria-checked', 'true')
     await expect(second).toHaveAttribute('aria-checked', 'false')
@@ -166,7 +169,7 @@ for (const theme of ['light', 'dark'] as const) test(`one selected meeting has t
     await expect(first).toHaveAttribute('aria-disabled', 'false')
     await first.click()
     await expect.poll(memberships).toEqual([hiring])
-    await expect(row.getByTestId('past-note-folder')).toHaveText('Hiring')
+    await expect(row.getByTestId('past-note-folder')).toHaveText(['Hiring'])
     await expect(first).toHaveAttribute('aria-checked', 'false')
     await expect(second).toHaveAttribute('aria-checked', 'true')
     await page.keyboard.press('Escape')

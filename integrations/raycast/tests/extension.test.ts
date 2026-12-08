@@ -3,7 +3,7 @@ import { test, after, mock } from "node:test";
 import { readFile, rm, stat } from "node:fs/promises";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { resolve, join } from "node:path";
+import { basename, resolve, join } from "node:path";
 import { createCaller, callYogurt } from "../src/lib/mcp";
 import {
   api,
@@ -123,6 +123,12 @@ test("Recent Meetings sorts newest first and supports older records", async () =
   );
   assert.match(emptySummary, /no summary yet/);
   assert.match(emptySummary, /No attendees/);
+  const notesOnly = meetingMarkdown({
+    ...(await service.meeting("fictional-library")),
+    myNotes: "Bring the sign-up sheet.",
+  });
+  assert.match(notesOnly, /## My notes\n\nBring the sign-up sheet\./);
+  assert.doesNotMatch(notesOnly, /no summary yet/);
 });
 
 test("copy transcript and Markdown export preserve the text response", async () => {
@@ -158,6 +164,15 @@ test("copy transcript and Markdown export preserve the text response", async () 
     saveMarkdown("Meeting", markdown, join(directory, "missing")),
     /could not be saved/,
   );
+});
+
+test("Markdown export keeps a long CJK title under the 255-byte filename limit", async () => {
+  const path = await saveMarkdown("会𠀀".repeat(100), "# Notes", directory);
+  const filename = basename(path);
+  assert.ok(Buffer.byteLength(filename) <= 255);
+  assert.equal(Buffer.from(filename).toString(), filename);
+  assert.match(filename, /^会𠀀/);
+  assert.equal(await readFile(path, "utf8"), "# Notes");
 });
 
 test("Upcoming Meetings maps calendar data and starts with the exact event ID", async () => {
@@ -364,7 +379,7 @@ test("manifest exposes only requested Mac commands and explicit AI tools", async
   );
   assert.equal(
     manifest.scripts.build,
-    "ray build -e dist",
+    "ray build -e dist -o dist",
     "build must stay outside Raycast installation",
   );
   assert.equal(manifest.scripts.dev, undefined);

@@ -57,6 +57,8 @@ export function createCalendarLinks(d: {
   }
 
   return {
+    /** Recheck an accepted reminder against its source without losing the agenda's offline copy. */
+    invalidate() { for (const hit of cache.values()) hit.at = -Infinity },
     /** the connected calendars, never their addresses */
     list: () => stored().map(({ id, name, host }) => ({ id, name, host })),
     status: (): 'granted' | 'notDetermined' => (stored().length ? 'granted' : 'notDetermined'),

@@ -122,6 +122,45 @@ describe('Zoom tiles', () => {
 
   // "No audio connected" was 170 of 1744 tiles read on a real call: someone who never joined audio is in it as much
   // as the muted and unmuted people, and dropping them broke the counts the same way the reaction did
+  // Zoom 7.2.5 marks nobody as talking any more, in gallery or speaker view (#230; measured on a live 7.2.5 call: tiles
+  // and the participants panel say only name, audio and video). A muted person can't be heard, so with exactly one
+  // other person unmuted, the other side's sound is theirs, as in Teams meetings.
+  describe('nobody marked talking (Zoom 7.2.5)', () => {
+    const call = (...others: string[]) => zoomTiles('Christian Mathiesen, Computer audio muted, Video off', ...others)!
+    it('the one other person unmuted is the one talking', () => {
+      expect(readCall('zoom', call('Eric Brownrout, Computer audio unmuted, Video on', 'Ann Lee, Computer audio muted, Video off'), { myNames: ['Christian Mathiesen'] }))
+        .toEqual({ speaking: ['Eric Brownrout'], participants: ['Christian Mathiesen', 'Eric Brownrout', 'Ann Lee'], me: null, byMute: true })
+    })
+    it('two others unmuted, or one whose audio Zoom does not say, name nobody', () => {
+      const me = { myNames: ['Christian Mathiesen'] }
+      expect(readCall('zoom', call('Eric Brownrout, Computer audio unmuted, Video on', 'Ann Lee, Computer audio unmuted, Video off'), me).speaking).toEqual([])
+      expect(readCall('zoom', call('Eric Brownrout, Computer audio unmuted, Video on', 'Bo Park, No audio connected, Video off'), me).speaking).toEqual([])
+    })
+    it('without knowing which tile is mine, nobody is named by mute', () => {
+      expect(readCall('zoom', call('Eric Brownrout, Computer audio unmuted, Video on', 'Ann Lee, Computer audio muted, Video off')).speaking).toEqual([])
+    })
+    it('a real active-speaker mark still wins over mute', () => {
+      expect(readCall('zoom', call('Eric Brownrout, Computer audio unmuted, Video on', 'Ann Lee, Computer audio unmuted, Video off, Active speaker'), { myNames: ['Christian Mathiesen'] }))
+        .toEqual({ speaking: ['Ann Lee'], participants: ['Christian Mathiesen', 'Eric Brownrout', 'Ann Lee'], me: null })
+    })
+  })
+
+  // The participants panel lists the waiting room above the meeting, each under a group row ("Waiting Room (1)",
+  // "In the Meeting (2)"). Read as people, a call of two read as four for its first minute (a live 7.2.5 call), and
+  // a call of two that looks like four names nobody.
+  it('the waiting room and the panel group rows are not people in the call', () => {
+    const row = (id: string, text: string): AxNode => ({ r: 'AXRow', k: [{ r: 'AXCell', i: id, k: [{ r: 'AXStaticText', v: text }] }] })
+    const windows = [{ id: 'zm.meeting.window.main', tree: { r: 'AXWindow', k: [
+      { r: 'AXTabGroup', d: 'Christian Mathiesen, Computer audio muted', k: [{ r: 'AXOutline', d: 'Participants list', k: [
+        row('ZMHCTableItemType_WAITINGLIST_Group', 'Waiting Room (1)'),
+        row('ZMHCTableItemType_WAITINGLIST', 'Eric Brownrout'),
+        row('ZMHCTableItemType_PANELIST_Group', 'In the Meeting (1)'),
+        row('ZMHCTableItemType_PANELIST', 'Christian Mathiesen (Host, me)'),
+      ] }] },
+    ] } }] as WatchLine['windows']
+    expect(readCall('zoom', windows!)).toEqual({ speaking: [], participants: ['Christian Mathiesen'], me: 'Christian Mathiesen' })
+  })
+
   it('a person who never connected their audio is a person in the call', () => {
     expect(readCall('zoom', zoomTiles('Alex Morgan, Computer audio muted, Video on', 'Bo Park, No audio connected, Video off')!))
       .toEqual({ speaking: [], participants: ['Alex Morgan', 'Bo Park'], me: null })
@@ -550,6 +589,21 @@ describe('hookCallNames', () => {
     expect(pictures).toHaveLength(2)
     expect(pictures[1]).toContain('.v5h6Xc')
     expect(pictures[1]).toContain('AXStaticText "‹10›"')
+    expect(s.logs.join('\n')).not.toContain('Dana Smith')
+  })
+
+  it('pictures a Zoom window again the first time three or more are in the call and nobody is marked talking, so a log shows where the mark went (#230)', () => {
+    const s = setup({ app: 'Zoom' })
+    s.start()
+    const tile = (name: string): AxNode => ({ r: 'AXTabGroup', d: `${name}, Computer audio unmuted, Video off` })
+    const call = (names: string[]): WatchLine['windows'] => [{ title: 'Zoom Meeting', tree: { r: 'AXWindow', k: names.map(tile) } }]
+    s.emit({ t: 1_000_000, app: 'us.zoom.xos', windows: call(['Dana Smith']) })
+    s.emit({ t: 1_000_500, app: 'us.zoom.xos', windows: call(['Dana Smith', 'Ann Lee']) })
+    s.emit({ t: 1_001_000, app: 'us.zoom.xos', windows: call(['Dana Smith', 'Ann Lee', 'Bo Park']) })
+    s.emit({ t: 1_001_500, app: 'us.zoom.xos', windows: call(['Dana Smith', 'Ann Lee', 'Bo Park', 'Priya Nair']) })
+    const pictures = s.logs.filter((l) => l.startsWith('call names: reading us.zoom.xos (zoom), its window in short'))
+    expect(pictures).toHaveLength(2)
+    expect(pictures[1]).toContain('AXTabGroup=3')
     expect(s.logs.join('\n')).not.toContain('Dana Smith')
   })
 

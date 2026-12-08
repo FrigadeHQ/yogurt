@@ -22,7 +22,8 @@ it('gives the hidden track back to the meeting list on either side of the stacki
 
 it('fills a normal pane with both sidebars open and caps the rows when the pane grows', () => {
   const maxWidth = Number(css.match(/--meeting-list-max-width:(\d+)px/)?.[1])
-  const sidebar = Number(css.match(/\.workspace-sidebar,\.workspace-sidebar-gap \{ width:(\d+)px/)?.[1])
+  // the width it starts at, before anyone drags its edge
+  const sidebar = Number(css.match(/\.workspace-sidebar,\.workspace-sidebar-gap \{ width:var\(--sidebar-width,(\d+)px\)/)?.[1])
   const collapsed = Number(css.match(/\.sidebar-collapsed \.workspace-sidebar-gap \{ width:(\d+)px/)?.[1])
   const agenda = Number(css.match(/\.native-home \{ --agenda-size:(\d+)px/)?.[1])
   expect([sidebar, collapsed, agenda, maxWidth]).toEqual([208, 0, 270, 1080])
