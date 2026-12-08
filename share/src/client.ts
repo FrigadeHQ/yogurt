@@ -2,7 +2,7 @@
  * The encryption every Yogurt share uses, for the app (sharing) and the viewer page (reading). WebCrypto only, so it
  * runs the same in Node and in browsers.
  *
- * A share has one random 256-bit key. It travels only in the link's fragment (https://share.yogurt.so/<id>#<key>),
+ * A share has one random 256-bit key. It travels only in the link's fragment (https://yogurt.so/s/<id>#<key>),
  * which browsers never send to a server, so the server stores ciphertext it can't open. Each part (the summary, the
  * transcript) is sealed on its own with AES-256-GCM and a fresh 96-bit IV; the part's name is bound in as additional
  * data, so a server can't serve one part as the other.
@@ -42,10 +42,10 @@ export async function open<T>(key: string, part: Part, sealed: Sealed): Promise<
 }
 
 /** the link a person sends: the key after #, never in the path or query */
-export const shareLink = (origin: string, id: string, key: string): string => `${origin.replace(/\/$/, '')}/${id}#${key}`
+export const shareLink = (origin: string, id: string, key: string): string => `${origin.replace(/\/$/, '')}/s/${id}#${key}`
 
 /** a link's id and key; null when it isn't a share link */
 export function parseLink(link: string): { id: string; key: string } | null {
-  const m = /\/([A-Za-z0-9_-]{22})#([A-Za-z0-9_-]{43})$/.exec(link.trim())
+  const m = /\/s\/([A-Za-z0-9_-]{22})#([A-Za-z0-9_-]{43})$/.exec(link.trim())
   return m ? { id: m[1], key: m[2] } : null
 }

@@ -41,10 +41,12 @@ describe('sealing a share', () => {
   })
   it('puts the key after # in the link, and reads it back', () => {
     const key = newShareKey()
-    const link = shareLink('https://share.yogurt.so', 'AbCdEfGhIjKlMnOpQrStUv', key)
-    expect(link).toBe(`https://share.yogurt.so/AbCdEfGhIjKlMnOpQrStUv#${key}`)
+    const link = shareLink('https://yogurt.so', 'AbCdEfGhIjKlMnOpQrStUv', key)
+    expect(link).toBe(`https://yogurt.so/s/AbCdEfGhIjKlMnOpQrStUv#${key}`)
     expect(parseLink(link)).toEqual({ id: 'AbCdEfGhIjKlMnOpQrStUv', key })
-    expect(parseLink('https://share.yogurt.so/AbCdEfGhIjKlMnOpQrStUv')).toBeNull()
+    expect(parseLink('https://yogurt.so/s/AbCdEfGhIjKlMnOpQrStUv')).toBeNull()
+    // a page of the site that happens to end like an id is no share link
+    expect(parseLink(`https://yogurt.so/AbCdEfGhIjKlMnOpQrStUv#${key}`)).toBeNull()
   })
 })
 

@@ -8,7 +8,7 @@ can't read.
 
 1. The app makes a random key, encrypts the summary (and the transcript, if shared) with AES-256-GCM, and uploads them.
 2. The server stores them and returns an id and an owner token. The app keeps the token, to change or stop the share later.
-3. The link is `https://share.yogurt.so/<id>#<key>`. Browsers never send the part after `#` to a server, so the viewer page
+3. The link is `https://yogurt.so/s/<id>#<key>`. Browsers never send the part after `#` to a server, so the viewer page
    reads the key in the browser, fetches the encrypted parts and decrypts them there.
 
 `src/client.ts` has the encryption both sides use (`newShareKey`, `seal`, `open`, `shareLink`, `parseLink`). It runs in
