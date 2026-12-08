@@ -11,6 +11,8 @@ export type { DictationView }
 const ESCAPE_TWICE_MS = 800
 /** the longest a take runs: 10 minutes at 16 kHz */
 const MAX_SAMPLES = 10 * 60 * 16_000
+/** how long the start sound plays, with its echo off the room: the meter ignores the mic meanwhile */
+const START_CUE_MS = 700
 /** under this, the shortcut was pressed twice by mistake: nothing to read */
 const TOO_SHORT = 16000 * 0.3
 /** held at least this long, the shortcut is push to talk: letting go types it. Shorter is a tap: press again to finish */
@@ -75,6 +77,7 @@ export function createDictation(d: {
     if (r.length < TOO_SHORT) { end(r); d.hide(); return }
     d.send({ state: 'finishing' })
     let text: string
+    const readFrom = Date.now()
     try { text = spellWords((await read(r)).trim(), d.words()) } catch (error) {
       if (run !== r) return
       const problem = error instanceof MissingDictationModel ? 'model' : 'read'
@@ -83,6 +86,7 @@ export function createDictation(d: {
     }
     if (run !== r) return
     if (!text) { end(r); d.hide(); return }
+    const deliverFrom = Date.now()
     const typed = await d.type(text, r.abort.signal, () => {
       if (run !== r) return
       // The target can paint the words before the native paste helper returns.
@@ -91,6 +95,8 @@ export function createDictation(d: {
     // kept after delivery, so words meant for a password field are never in history; kept when delivery failed, so
     // they can be copied again from there
     if (typed !== 'secure') try { d.save(text, ms) } catch { console.warn('DICTATION history-write-failed') }
+    // where a slow dictation's time went (a summary being written alongside made it lag, 12-07): numbers only
+    console.info(`DICTATION took ${ms} ms of audio: read ${deliverFrom - readFrom} ms, delivered in ${Date.now() - deliverFrom} ms (${typed})`)
     if (run !== r) return
     end(r)
     if (typed === 'failed') { note('clipboard'); return }
@@ -137,7 +143,11 @@ export function createDictation(d: {
       run.length += samples.length
       // a tap that's never finished ends by itself, as a hold does: the mic doesn't stay open for good
       if (run.length > MAX_SAMPLES) { void finish(run); return }
-      const levels = { me: pcmLevel(samples), them: 0 }
+      // Yogurt's own start sound reaches the mic: the meter shouldn't jump for it as if the person spoke. The read
+      // removes it from the audio; the meter just stays flat while it plays.
+      const cue = run.startCueRequestedAt
+      const end = startedAt + samples.length / 16
+      const levels = { me: cue !== undefined && end > cue && startedAt < cue + START_CUE_MS ? 0 : pcmLevel(samples), them: 0 }
       run.speech = speechSample(run.speech, levels, performance.timeOrigin + performance.now(), micFloor(run.floor, levels))
       d.level({ ...levels, speech: run.speech })
     },

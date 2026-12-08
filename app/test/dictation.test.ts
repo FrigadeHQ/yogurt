@@ -261,6 +261,19 @@ describe('a dictation', () => {
     expect(d.save).toHaveBeenCalledWith('Yeah.', 2000)
   })
 
+  // Yogurt's own start beep reached the mic and lifted the meter as if the person had spoken (Eric, 12-07)
+  it('the meter stays flat for Yogurt\'s own start sound, and moves again right after it', () => {
+    const { d, s } = make()
+    const signal = s.press()!
+    s.startCueRequested(5000, signal)
+    const loud = () => new Float32Array(1600).fill(0.4)
+    s.audio(loud(), 5100)
+    expect(d.level.mock.lastCall![0].me).toBe(0)
+    s.audio(loud(), 5900)
+    expect(d.level.mock.lastCall![0].me).toBeGreaterThan(0)
+    s.cancel()
+  })
+
   it('aligns the fallback Purr to the microphone and gives Silero and transcription their own audio', async () => {
     const match = vi.spyOn(purr, 'findPurr').mockReturnValue(320)
     try {
