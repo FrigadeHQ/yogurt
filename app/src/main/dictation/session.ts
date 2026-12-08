@@ -9,6 +9,8 @@ export type { DictationView }
 
 /** two escapes this close throw a dictation away (one alone is just a key for the app underneath) */
 const ESCAPE_TWICE_MS = 800
+/** the longest a take runs: 10 minutes at 16 kHz */
+const MAX_SAMPLES = 10 * 60 * 16_000
 /** under this, the shortcut was pressed twice by mistake: nothing to read */
 const TOO_SHORT = 16000 * 0.3
 /** held at least this long, the shortcut is push to talk: letting go types it. Shorter is a tap: press again to finish */
@@ -81,12 +83,14 @@ export function createDictation(d: {
     }
     if (run !== r) return
     if (!text) { end(r); d.hide(); return }
-    try { d.save(text, ms) } catch { console.warn('DICTATION history-write-failed') }
     const typed = await d.type(text, r.abort.signal, () => {
       if (run !== r) return
       // The target can paint the words before the native paste helper returns.
       d.send({ state: 'pasting' })
     }).catch(() => 'failed' as const)
+    // kept after delivery, so words meant for a password field are never in history; kept when delivery failed, so
+    // they can be copied again from there
+    if (typed !== 'secure') try { d.save(text, ms) } catch { console.warn('DICTATION history-write-failed') }
     if (run !== r) return
     end(r)
     if (typed === 'failed') { note('clipboard'); return }
@@ -131,6 +135,8 @@ export function createDictation(d: {
       run.firstSampleAt ??= startedAt
       run.chunks.push(samples)
       run.length += samples.length
+      // a tap that's never finished ends by itself, as a hold does: the mic doesn't stay open for good
+      if (run.length > MAX_SAMPLES) { void finish(run); return }
       const levels = { me: pcmLevel(samples), them: 0 }
       run.speech = speechSample(run.speech, levels, performance.timeOrigin + performance.now(), micFloor(run.floor, levels))
       d.level({ ...levels, speech: run.speech })

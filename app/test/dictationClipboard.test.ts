@@ -125,3 +125,19 @@ it('only reports paste after authorizing the actual shortcut', async () => {
   expect(await work).toBe('failed')
   expect(beforePaste).not.toHaveBeenCalled()
 })
+
+// A clipboard owner that hangs (an app that renders its data on request) used to leave the pill spinning for good, and
+// every later press was ignored while it waited
+it('gives up on a helper that never answers, and stops it', async () => {
+  vi.useFakeTimers()
+  const h = helper()
+  const kill = vi.fn(() => { h.close(1) })
+  const clip = createDictationClipboard()
+  const result = clip.paste(text, new AbortController().signal, () => {})
+  await vi.advanceTimersByTimeAsync(0)
+  const child = vi.mocked(spawn).mock.results[0].value as { kill?: () => void }
+  child.kill = kill
+  await vi.advanceTimersByTimeAsync(8_000)
+  expect(kill).toHaveBeenCalled()
+  expect(await result).toBe('failed')
+})

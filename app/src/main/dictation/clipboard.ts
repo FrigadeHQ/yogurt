@@ -27,9 +27,13 @@ function transfer(text: string, automatic: boolean, signal?: AbortSignal, before
       approved = ready
       child.stdin.end('commit\n')
     })
+    // an app that hangs while handing over its clipboard data would leave the pill spinning, and every later press
+    // waiting: give up after 8 s (the helper's own steps take well under one)
+    const stuck = setTimeout(() => { cancel(); child.kill?.() }, 8_000)
     child.on('error', () => { /* close follows a failed spawn */ })
     child.stdin.on('error', () => { /* the helper can exit immediately on secure focus */ })
     child.once('close', code => {
+      clearTimeout(stuck)
       signal?.removeEventListener('abort', cancel)
       lines.close()
       if (code === 3) resolve('secure')

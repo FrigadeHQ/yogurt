@@ -10,7 +10,12 @@ import { DEFAULT_SHORTCUT } from '../src/shared/dictation'
 const ipc = vi.hoisted(() => ({
   handlers: new Map<string, (...args: any[]) => any>(), keys: new Map<string, () => void>(),
   send: vi.fn(), paste: vi.fn(), copy: vi.fn(), watchFn: vi.fn<(event: (edge: FnEvent) => void) => () => void>(),
-  owner: vi.fn(), hide: vi.fn(), bounds: vi.fn(), ignoreMouse: vi.fn(), sound: vi.fn<(cue: 'start' | 'done', signal: AbortSignal, started?: (at: number) => void) => Promise<void>>(),
+  power: (() => {
+    const fns = new Map<string, Set<() => void>>()
+    const of = (e: string) => fns.get(e) ?? fns.set(e, new Set()).get(e)!
+    return { on: (e: string, f: () => void) => { of(e).add(f) }, off: (e: string, f: () => void) => { of(e).delete(f) },
+      emit: (e: string) => { for (const f of of(e)) f() }, listenerCount: (e: string) => of(e).size }
+  })(), owner: vi.fn(), hide: vi.fn(), bounds: vi.fn(), ignoreMouse: vi.fn(), sound: vi.fn<(cue: 'start' | 'done', signal: AbortSignal, started?: (at: number) => void) => Promise<void>>(),
 }))
 vi.mock('electron', () => ({
   ipcMain: { handle: (k: string, f: () => void) => ipc.handlers.set(k, f), on: (k: string, f: () => void) => ipc.handlers.set(k, f) },
@@ -22,6 +27,7 @@ vi.mock('electron', () => ({
     setIgnoreMouseEvents = ipc.ignoreMouse; loadFile() {} setBounds = ipc.bounds; showInactive() {} hide = ipc.hide; destroy() {} isDestroyed() { return false }
   },
   systemPreferences: { getMediaAccessStatus: () => 'granted' },
+  powerMonitor: { on: (e: string, f: () => void) => ipc.power.on(e, f), off: (e: string, f: () => void) => ipc.power.off(e, f) },
   screen: { getCursorScreenPoint: () => ({}), getDisplayNearestPoint: () => ({ workArea: { x: 0, y: 0, width: 1000, height: 700 } }) },
 }))
 vi.mock('../src/main/dictation/speech', async original => ({ ...await original<object>(), hasDictationSpeech: async () => true }))
@@ -198,6 +204,19 @@ it('opens the mic at the shortcut and retains the first samples while the start 
   expect(ipc.hide).toHaveBeenCalledOnce() // Done is still playing.
   finishDone()
   service.stop()
+})
+
+it('a sleep or a screen lock ends a dictation that is listening', async () => {
+  for (const event of ['suspend', 'lock-screen']) {
+    const { service, press, read } = soundFixture()
+    press(); await vi.advanceTimersByTimeAsync(0)
+    ipc.send.mockClear()
+    ipc.power.emit(event); await vi.advanceTimersByTimeAsync(0)
+    expect(ipc.send).toHaveBeenCalledWith('dictation:stop-listening', undefined)
+    expect(read).not.toHaveBeenCalled()
+    service.stop()
+    expect(ipc.power.listenerCount(event)).toBe(0)
+  }
 })
 
 it('stops the microphone and cancels the cue on a quick stop without reopening capture', async () => {

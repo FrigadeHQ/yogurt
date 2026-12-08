@@ -1,4 +1,4 @@
-import { BrowserWindow, globalShortcut, ipcMain, screen, systemPreferences } from 'electron'
+import { BrowserWindow, globalShortcut, ipcMain, powerMonitor, screen, systemPreferences } from 'electron'
 import { join } from 'node:path'
 import { DEFAULT_SHORTCUT, dictationAvailable, heldKeys, type DictationSettings, type DictationView } from '../../shared/dictation'
 import { floatingType, floatOverFullScreen } from '../float'
@@ -283,6 +283,10 @@ export function hookDictation(d: { settingsFile: string; profile: string; canPas
     dictationWindow: () => !!win && !win.isDestroyed() && win.isVisible(),
   })
 
+  // asleep or locked, the microphone track ends: a dictation going then would sit listening to nothing
+  const asleep = () => { if (session.active()) session.cancel() }
+  powerMonitor.on('suspend', asleep)
+  powerMonitor.on('lock-screen', asleep)
   apply()
-  return { apply, stop() { cue?.abort(); leavePicker(); stopFn?.(); session.cancel(); if (registered) globalShortcut.unregister(registered); win?.destroy() } }
+  return { apply, stop() { powerMonitor.off('suspend', asleep); powerMonitor.off('lock-screen', asleep); cue?.abort(); leavePicker(); stopFn?.(); session.cancel(); if (registered) globalShortcut.unregister(registered); win?.destroy() } }
 }

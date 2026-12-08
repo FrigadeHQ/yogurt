@@ -80,6 +80,27 @@ describe('a dictation', () => {
   beforeEach(() => { vi.useFakeTimers() })
   afterEach(() => { vi.useRealTimers() })
 
+  // a password field refuses the words: they are never kept in history either
+  it('keeps nothing in history when the words went to a password field', async () => {
+    const { d, s } = make({ paste: async () => 'secure' })
+    s.press(); s.release(); s.audio(second(2)); s.press()
+    await vi.runAllTimersAsync()
+    expect(d.type).toHaveBeenCalled()
+    expect(d.save).not.toHaveBeenCalled()
+  })
+
+  // a tap that's never finished (walked away, mic left open) ends itself, like a hold does
+  it('a take ends by itself after ten minutes', async () => {
+    const { d, s } = make()
+    s.press(); s.release()
+    for (let i = 0; i < 600; i++) s.audio(second(1))
+    expect(d.stopListening).not.toHaveBeenCalled()
+    s.audio(second(1))
+    await vi.runAllTimersAsync()
+    expect(d.stopListening).toHaveBeenCalled()
+    expect(d.type).toHaveBeenCalled()
+  })
+
   it('shows the meter while listening, then types the complete dictation with the chosen spelling', async () => {
     const { d, s } = make()
     s.press(); s.release()
@@ -311,12 +332,15 @@ describe('a dictation', () => {
     expect(d.hide).toHaveBeenCalled()
   })
 
-  it.each(['pasted', 'copied', 'secure'] as const)('saves once and closes immediately on %s', async result => {
+  it.each(['pasted', 'copied', 'secure'] as const)('saves once (never for a password field) and closes immediately on %s', async result => {
     const { d, s } = make({ paste: async () => result })
     s.press(); s.release(); s.audio(second()); s.press()
     await vi.advanceTimersByTimeAsync(0)
-    expect(d.save).toHaveBeenCalledExactlyOnceWith('heard 1 s of Frigade', 1000)
-    expect(d.save).toHaveBeenCalledBefore(d.type)
+    if (result === 'secure') expect(d.save).not.toHaveBeenCalled()
+    else {
+      expect(d.save).toHaveBeenCalledExactlyOnceWith('heard 1 s of Frigade', 1000)
+      expect(d.type).toHaveBeenCalledBefore(d.save)
+    }
     expect(d.hide).toHaveBeenCalledOnce()
     expect(views.map(v => v.state)).not.toContain('copied')
     expect(views.some(v => v.state === 'error')).toBe(false)
