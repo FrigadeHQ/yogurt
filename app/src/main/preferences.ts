@@ -186,6 +186,7 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
   const setJargon = (v: unknown): string[] => {
     const jargon = cleanJargon(v)
     updateSettings(d.file, { jargon: jargon.length ? jargon : undefined })
+    for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('settings:jargon-changed', jargon)
     return jargon
   }
   ipcMain.handle('settings:jargon', (_e, v: unknown) => setJargon(v))

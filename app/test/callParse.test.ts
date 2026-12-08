@@ -14,13 +14,13 @@ const zoomWindow = (tiles: string[], rows: string[] = [], extra: AxNode[] = []) 
   node('AXButton', { d: 'Mute my audio', i: 'audio' }), ...extra))
 
 describe('Zoom', () => {
-  it('reads a tile: the name, and whether it carries the active-speaker mark', () => {
-    expect(zoomTile('Ana Ruiz, Computer audio unmuted, Video off, Active speaker')).toEqual({ name: 'Ana Ruiz', talking: true })
-    expect(zoomTile('Ana Ruiz, Computer audio muted, Video on')).toEqual({ name: 'Ana Ruiz', talking: false })
+  it('reads a tile: the name, whether it carries the active-speaker mark, and whether it is muted', () => {
+    expect(zoomTile('Ana Ruiz, Computer audio unmuted, Video off, Active speaker')).toEqual({ name: 'Ana Ruiz', talking: true, muted: false })
+    expect(zoomTile('Ana Ruiz, Computer audio muted, Video on')).toEqual({ name: 'Ana Ruiz', talking: false, muted: true })
     // a comma in a name stays; a role tag goes
-    expect(zoomTile('Smith, Dana (Host), Computer audio unmuted')).toEqual({ name: 'Smith, Dana', talking: false })
+    expect(zoomTile('Smith, Dana (Host), Computer audio unmuted')).toEqual({ name: 'Smith, Dana', talking: false, muted: false })
     // another language Zoom speaks
-    expect(zoomTile('Ana Ruiz, Audio de la computadora no silenciado, Orador activo')).toEqual({ name: 'Ana Ruiz', talking: true })
+    expect(zoomTile('Ana Ruiz, Audio de la computadora no silenciado, Orador activo')).toEqual({ name: 'Ana Ruiz', talking: true, muted: false })
     // not a tile: buttons and anything without Zoom's status words
     expect(zoomTile('Mute my audio')).toBeNull()
     expect(zoomTile('Share screen, Alt+S')).toBeNull()

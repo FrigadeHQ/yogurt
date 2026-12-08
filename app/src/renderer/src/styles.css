@@ -144,6 +144,8 @@ body {
   letter-spacing: -.012em;
   -webkit-font-smoothing: antialiased;
 }
+/* An empty renderer shows the native window background until its surface is ready. */
+body:where(:has(> #root:empty)) { background: transparent; }
 /* Native thin overlay scrollbars, shared by every main-window scroll surface. */
 .main-window * { scrollbar-width:thin;scrollbar-color:transparent transparent;scrollbar-gutter:auto; }
 .main-window :is(*:hover,*:focus-visible,[data-scrolling]) { scrollbar-color:color-mix(in srgb,var(--muted) 25%,transparent) transparent; }
@@ -159,7 +161,21 @@ body {
 
 /* The recorder floats inside a transparent native window. */
 html.widget, html.widget body, html.widget #root { background: transparent; }
-html.widget, .widget-pill[data-illustration] { --pill:#232326;--pill-ink:#F7F7FA;--widget-line:#48484D; }
+html.dictation, html.dictation body, html.dictation #root { background:transparent; }
+html.dictation #root { display:grid;grid-template-columns:minmax(0,1fr);place-items:end center; }
+.dictation-stage { width:max-content;max-width:100vw;padding:4px; }
+.dictation-capsule { display:flex;align-items:center;justify-content:center;gap:12px;min-height:30px;padding:5px 12px;border-radius:9999px;color:var(--pill-ink); }
+.dictation-meter { display:grid;place-items:center;color:var(--pill-accent); }
+.dictation-meter > * { grid-area:1/1; }
+.dictation-capsule:not([data-state=listening]) .dictation-meter > * { transition:opacity var(--default-transition-duration) linear; }
+.dictation-capsule:not([data-state=listening]) .recording-wave { opacity:0; }
+@starting-style { .dictation-meter [data-icon=LoaderCircle] { opacity:0; } }
+.settings-row.dictation-permission { flex-flow:column nowrap;align-items:stretch;gap:10px; }
+.dictation-permission .settings-row-copy { flex:none; }
+.dictation-permission-actions { display:flex;align-items:center;gap:14px; }
+.dictation-pill-action { flex:none;color:var(--pill-ink);font:inherit;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer; }
+.dictation-note { margin:0;max-width:400px;overflow-wrap:anywhere;font-size:13px;line-height:18px;color:#D4D4D8; }
+html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--pill-ink:#F7F7FA;--widget-line:#48484D; }
 .widget-pill {
   background: var(--pill);
   border:1px solid var(--widget-line);
@@ -182,7 +198,7 @@ html.widget, .widget-pill[data-illustration] { --pill:#232326;--pill-ink:#F7F7FA
 .widget-brand svg { transform-origin:left center;transform:scale(calc(20 / 24)); }
 .widget-pill[data-open=true] .widget-brand svg { transform:scale(.75); }
 .widget-readout>:not(:first-child):not(.widget-time):not(.widget-mic-status) { margin-left:12px; }
-/* The resting recorder in the first-run call uses the same compact row. */
+/* The first-run recorder uses the fixed-size recording row. */
 .widget-pill[data-illustration] { width:max-content;border-radius:10px;color:var(--pill-ink);direction:ltr; }
 .widget-pill[data-illustration] .widget-details { position:static;height:40px;padding:0 13.5px 0 12px; }
 .widget-pill[data-illustration] .widget-details>* { position:static;height:100%; }
@@ -1213,3 +1229,23 @@ button.primary:disabled { background:var(--control);border-color:transparent;box
 .pre-call-copy [role="timer"] { font-variant-numeric:tabular-nums; }
 .pre-call-copy .settings-description { margin-top:4px; }
 .pre-call-controls .note-record-action { flex:none;white-space:nowrap; }
+
+/* Settings → Dictation */
+.dictation-shortcut { flex:none;display:inline-flex;min-height:30px;border-radius:7px;border:1px solid var(--line);background:var(--bg);font-size:13px;color:var(--ink); }
+.dictation-shortcut button { background:transparent;border:0;border-radius:6px;color:inherit;padding:0 9px;font:inherit;cursor:pointer; }
+.dictation-shortcut .dictation-shortcut-clear { display:grid;place-items:center;padding:0 6px;color:var(--muted); }
+.dictation-shortcut .dictation-shortcut-clear:hover { color:var(--ink);background:var(--control-hover); }
+.dictation-shortcut kbd { font:inherit;font-weight:500;letter-spacing:.02em; }
+.dictation-shortcut:hover { border-color:var(--muted); }
+.dictation-shortcut[data-recording=true] { border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.dictation-shortcut[data-taken=true] { border-color:#E5484D; }
+.dictation-history-head { display:flex;align-items:baseline;justify-content:space-between;gap:12px; }
+.dictation-clear { font-size:12px;color:var(--muted); }
+.dictation-history { list-style:none;padding:0;margin:0;font-size:14px;line-height:20px; }
+.dictation-time { color:var(--muted); }
+.dictation-text { margin:0;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere; }
+.dictation-item { display:flex;align-items:flex-start;gap:12px;padding-block:10px; }
+.dictation-item + .dictation-item { border-block-start:1px solid var(--line); }
+.dictation-actions { flex:none;display:flex;gap:2px;opacity:.55;transition:opacity .12s; }
+.dictation-item:hover .dictation-actions, .dictation-actions:focus-within { opacity:1; }
+.dictation-actions .ghost-btn { width:28px;height:28px;display:grid;place-items:center;border-radius:6px; }

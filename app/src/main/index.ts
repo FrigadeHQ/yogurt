@@ -9,10 +9,12 @@ import { loadWindowState, placeWindow, saveWindowState } from './windowState'
 import { trustSystemCertificates } from './systemCerts'
 import { createSavedTranscriptions } from './savedTranscription'
 import { transcriptionBusy } from '../shared/transcription'
+import { localeTag } from '../shared/dates'
 import { hookAudioUploads } from './audioUploadIpc'
 import { uploadedAudio } from './audioUpload'
 import { hookRendererErrors } from './rendererErrors'
 import { hookSearch } from './searchIpc'
+import { searchThread } from './searchThread'
 import { resolvePeople } from './people'
 import { createFolderSuggestions } from './folderSuggestions'
 import { speakerColor } from '../shared/speakerColors'
@@ -32,6 +34,7 @@ import os from 'node:os'
 import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isFake, modelsFolder, userDataDir } from './paths'
+import { ensureDesktopEntry } from './linuxDesktopEntry'
 import { logToFile } from './log'
 import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, visibilityOf, summaryLanguageSetting } from './settings'
 import { CALL_GONE_MS, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
@@ -47,6 +50,7 @@ import { wavOf } from './fakeCapture'
 import { askFakeNotifications, chatMeetings, fakeAccess, fakeDownloadDeps, fakeHardware, fakeHelper, fakeNow, installFakeHooks, manyMeetings, mediaCalls, waitForFakeAudioMetadata } from './fake'
 import { createPermissions } from './permissions'
 import { hookPreferences, onboardingShowing } from './preferences'
+import { BOOT } from '../shared/onboarding'
 import { loginItemOn, openedAtLogin, setLoginItem, syncLoginItem } from './loginItem'
 import { createMedia } from './media'
 import { createTray, linuxTrayHost } from './tray'
@@ -71,12 +75,13 @@ import { isId, text, rewriteNote } from './ipcArgs'
 import { hookMics } from './mics'
 import { activeCapture, audioHelperPath, hookCapture, joinParts, onCaptureStart, onRecordingEvent, prepareAppend, recordingFinished, recordingPaused, recordingSettled, rejoinInterrupted, setMicMuted, setRecordingPaused, settleRecording, tell, type WarnCode } from './capture'
 import { createWidget } from './widget'
-import { liveSilentMs, hookTranscription, transcribing, transcribeRecorded, onWhisperGpuOff, meetingLanguage, settleTranscription, speechLocaleFor, spokenChanged, transcriptionBacklogMs, stopTranscriptionServer, releaseIdleSpeech, transcriptFinished, transcriptOpen, transcriptPartials } from './asr'
+import { liveSilentMs, hookTranscription, transcribing, transcribeRecorded, onWhisperGpuOff, meetingLanguage, settleTranscription, speechLocaleFor, spokenChanged, transcriptionBacklogMs, stopTranscriptionServer, releaseIdleSpeech, transcriptFinished, transcriptOpen, transcriptPartials, readDictation, warmDictation } from './asr'
 import { hookCallNames, type Watch } from './callNames'
 import { helperWatch, killAllWatches } from './callNames/watch'
 import { macFullName } from './user'
 import { setJargon, setOwnerName } from './vocab'
 import { cleanJargon } from '../shared/jargon'
+import { hookDictation } from './dictation'
 import { createKeepAwake } from './keepAwake'
 import { setGenericTitles } from './titles'
 import { installAppMenu } from './appMenu'
@@ -154,6 +159,8 @@ let win: BrowserWindow | undefined
 let companion: Companion | undefined
 let allowQuit = false
 let presentMain = (_foreground = false) => {}
+/** settles once the main window's first screen has handed over; at once with no window at launch */
+let launched = Promise.resolve()
 let updateMainMenu = () => {}
 let menuBar: ReturnType<typeof createTray> | undefined
 /** test runs: no window on screen, never takes focus from what the person is doing */
@@ -184,6 +191,12 @@ let detectionChanged = (_on: boolean) => {}
 let recordingIndicatorChanged = (_value: RecordingIndicator) => {}
 let displayNotch: DisplayNotch | null = null
 let sendWidgetTranscript = (_channel: string, _value: unknown) => {}
+/** the app's logo for a Linux window: packed next to the app (electron-builder.yml's linux extraResources), or the build folder's in dev */
+function linuxWindowIcon(): string {
+  const packed = process.resourcesPath && join(process.resourcesPath, 'icon.png')
+  return packed && existsSync(packed) ? packed : join(__dirname, '../../build/icons/256x256.png')
+}
+
 function createWindow() {
   // the size and place it was left at (windowState.ts); test runs (fake mode) always start at the default, so one
   // test's resize never carries into the next
@@ -193,13 +206,18 @@ function createWindow() {
   win = new BrowserWindow({
     x: place.x, y: place.y, width: place.width, height: place.height, minWidth: 720, minHeight: 520,
     title: 'Yogurt',
+    // Linux takes the dock and Alt+Tab icon from the window itself when no installed .desktop file claims it
+    // (an AppImage, or pnpm dev); without one the desktop shows a generic gear
+    ...(process.platform === 'linux' ? { icon: linuxWindowIcon() } : {}),
     ...windowChrome(process.platform, nativeTheme.shouldUseDarkColors),
     show: false,
     // hidden pages would otherwise pause timers and animations
     webPreferences: { preload: join(__dirname, '../preload/index.cjs'), sandbox: false, ...(BACKGROUND ? { backgroundThrottling: false } : {}) },
   })
   presentMain = keepMainWindow(win, { background: BACKGROUND, canClose: () => allowQuit, activate: () => app.focus({ steal: true }),
-    closeTo: () => closeAction(process.platform, menuBar?.shown() ?? true), glass: process.platform === 'darwin', lift: process.platform === 'darwin' })
+    closeTo: () => closeAction(process.platform, menuBar?.shown() ?? true), glass: process.platform === 'darwin', lift: process.platform === 'darwin', maximize: place.maximized })
+  // the launch's catch-up reads the whole library on this thread: it waits for the first screen to hand over (BOOT), or 10 s
+  launched = new Promise((resolve) => { setTimeout(resolve, 10_000); win!.once('ready-to-show', () => setTimeout(resolve, BOOT.showAfterMs + BOOT.minShownMs)) })
   if (process.platform !== 'darwin') {
     win.setMenuBarVisibility(false)
     // the window buttons follow light and dark mode
@@ -207,7 +225,6 @@ function createWindow() {
     nativeTheme.on('updated', recolor)
     win.on('closed', () => nativeTheme.off('updated', recolor))
   }
-  if (place.maximized) win.maximize()
   if (remember) {
     // saved a moment after a move or resize settles, and whenever the window is hidden or closed
     const w = win
@@ -540,6 +557,8 @@ function startDetection(refreshCalendarLinks: () => void) {
     open: (id) => goTo(`/note/${id}`),
     stop: (id) => { stopMeeting(id, 'widget') },
     foreground: () => !!win && !win.isDestroyed() && win.isVisible() && !win.isMinimized() && win.isFocused(),
+    // one live timer on screen: the menu bar drops its time while the pill or notch shows it
+    onScreenChanged: () => menuBar?.indicatorChanged(),
   })
   onMeetingStart(() => { prompts.hide(); watcher.cleared() })
   // Recording needs the mic and the call audio: one never asked is asked now (the Mac's own prompt, as any app does
@@ -633,6 +652,7 @@ function startDetection(refreshCalendarLinks: () => void) {
   const tray = createTray({
     show: !BACKGROUND, visible: visibility.showInMenuBar, showNextMeeting: preferences.showNextMeeting,
     recordingIndicatorVisible: () => recordingIndicator !== 'off',
+    recordingIndicatorShown: widget.onScreen,
     open: () => { presented++; showMain() },
     newNote: () => { if (!activeMeeting()) begin({ title: '', event: null, app: null }) },
     stop: (id) => { stopMeeting(id, 'menu') },
@@ -715,6 +735,14 @@ app.whenReady().then(() => {
   quietStart = createQuietStart({ reason: started, quit: () => app.quit(), busy: () => busyNow() })
   // Local Electron launches need the same Dock icon as the packaged application.
   if (!app.isPackaged && process.platform === 'darwin') app.dock?.setIcon(join(__dirname, '../../build/icon.png'))
+  // GNOME shows the dock icon only from an installed desktop file; an AppImage or pnpm dev has none (test runs leave the home folder alone)
+  if (process.platform === 'linux' && !isFake()) {
+    try {
+      const dataHome = process.env.XDG_DATA_HOME || join(os.homedir(), '.local', 'share')
+      const dataDirs = (process.env.XDG_DATA_DIRS || '/usr/local/share:/usr/share').split(':').filter(Boolean)
+      console.info('APP', `desktop file: ${ensureDesktopEntry({ dataHome, dataDirs, icon: linuxWindowIcon(), appImage: process.env.APPIMAGE, execPath: process.execPath })}`)
+    } catch (e) { console.warn('APP', 'desktop file not written', e) }
+  }
   const askOnboarding = !isFake() || !!process.env.YOGURT_FAKE_PERMISSIONS
   if (askOnboarding) beginReminderOnboarding(join(userDataDir(), 'settings.json'))
   const settings = loadSettings(join(userDataDir(), 'settings.json'))
@@ -807,6 +835,16 @@ app.whenReady().then(() => {
   const me = () => loadSettings(settingsFile).myName?.trim() || macName()
   setOwnerName(me)
   setJargon(() => cleanJargon(loadSettings(settingsFile).jargon))
+  // Settings → Dictation: the same speech models type into any app (Mac and Windows)
+  // a dictation pauses model work (a summary, Ask) so it reads at once; on a small Mac the notes model is let go for it
+  let dictating = false, onDictation: (() => void) | undefined
+  const dictation = hookDictation({ settingsFile, profile: userDataDir(),
+    active: (on) => { dictating = on; onDictation?.() },
+    canPaste: async () => (await permissions.status()).accessibility === 'granted',
+    allowPaste: () => permissions.openSettings('accessibility'),
+    words: () => cleanJargon(loadSettings(settingsFile).jargon),
+    read: (samples, signal, words) => readDictation(samples, { signal, words }), warm: warmDictation })
+  app.on('will-quit', () => dictation.stop())
   // names from the call: the call app is read while a meeting records, and each line of the other side gets the name talking then
   const callNames = hookCallNames({
     store, watch: !caps.callNames ? () => ({ stop() {} }) : isFake() ? fakeCallWatch : helperWatch(helperPath), myNames: () => [me(), macName()],
@@ -917,7 +955,8 @@ app.whenReady().then(() => {
   // first run: the notes model lands after recording already works; jobs wait in the queue for it
   // the embedding model (meaning search across meetings) runs in the same worker and is let go with the notes model
   const embedder = createEmbedder({ engine, modelPath: () => setup.installed()?.embed, id: bundledCatalog.embedding.id, dims: bundledCatalog.embedding.dims })
-  const queue = createQueue({ recording: () => !!activeMeeting(), smallMac, idleMs: memory.idleMs, backlogMs: transcriptionBacklogMs, onIdle: async () => { await Promise.all([model.unload().catch(e => console.error('letting the notes model go failed', e)), embedder.unload()]) }, modelReady: () => !!setup.notesPath() })
+  const queue = createQueue({ recording: () => !!activeMeeting(), smallMac, idleMs: memory.idleMs, backlogMs: transcriptionBacklogMs, onIdle: async () => { await Promise.all([model.unload().catch(e => console.error('letting the notes model go failed', e)), embedder.unload()]) }, modelReady: () => !!setup.notesPath(), dictating: () => dictating })
+  onDictation = () => queue.dictationChanged()
   // set once the voice model exists, further down
   let voiceActivity: (() => { file: string; inUse: boolean; fraction?: number } | undefined) | undefined
   const modelStorage = createModelStorage({ dir: modelsFolder(), catalog: loadCatalog({ bundled: bundledCatalog, licenses }),
@@ -940,7 +979,9 @@ app.whenReady().then(() => {
   const library = new Library(store.db)
   const indexer = createIndexer({ store, library, embedder, queue })
   indexerRef = indexer
-  setup.onEmbedModel(() => void indexer.schedule())
+  // found on disk at every launch: the catch-up's pass covers that (one pass, not two: each reads every transcript line)
+  let launchIndexed = false
+  setup.onEmbedModel(() => { if (launchIndexed) void indexer.schedule() })
   onMeetingStop(() => queue.recordingChanged())
   // the meeting is read into the model as it happens, so its notes start within seconds of stopping
   const readAhead = hookReadAhead({
@@ -1122,10 +1163,10 @@ app.whenReady().then(() => {
   // Both Ask surfaces share saved conversations and the same recording-first model queue.
   const conversations = hookConversations({
     betaEnabled: () => true,
-    locale: () => app.getSystemLocale(),
+    locale: () => localeTag(app.getSystemLocale()),
     // test mode's stand-in model makes no tool calls: it answers the one-shot way
     agentEnabled: () => !isFake() && agentEnabled(true, bundledCatalog.models.find(m => m.builds.some(b => basename(setup.notesPath() ?? '') === b.url.split('/').pop()))?.id),
-    store, library, indexer, embedder, queue, model,
+    store, library, indexer, embedder, queue, model, onProcessor: () => 'onProcessor' in engine && engine.onProcessor(),
     send: (v) => {
       win?.webContents.send('conversations:changed', v)
       if (v.chips.length === 1 && v.chips[0].kind === 'meeting') win?.webContents.send('chat:changed', { ...v, meetingId: v.chips[0].id })
@@ -1293,7 +1334,7 @@ app.whenReady().then(() => {
   // meetings whose notes a quit or crash cut short: caught up once the models are ready, one at a time
   let caughtUp = false
   // and meetings not in the library yet (or changed since) are indexed, once nothing else is waiting
-  const catchUp = () => { if (!caughtUp && setup.state.phase === 'ready') { caughtUp = true; void rejoined.catch(e => console.warn('audio startup repair retained its files', e)).finally(() => { notes.recover(); folderSuggestions.refresh(); void indexer.schedule() }) } }
+  const catchUp = () => { if (!caughtUp && setup.state.phase === 'ready') { caughtUp = true; void Promise.all([rejoined.catch(e => console.warn('audio startup repair retained its files', e)), launched]).then(() => { notes.recover(); folderSuggestions.refresh(); launchIndexed = true; void indexer.schedule() }) } }
   setup.onState(catchUp)
   // meetings recorded before the speech model was in (#30): transcribed from their saved recording once it is, one at
   // a time and never while recording (a new recording pauses it; it carries on after)
@@ -1602,7 +1643,7 @@ app.whenReady().then(() => {
     }
     return was
   })
-  hookSearch(store)
+  hookSearch(store, searchThread(join(userDataDir(), 'yogurt.db')))
   // the window's own moves (home, a note from the list): remembered here so a reload stays where it was
   ipcMain.on('nav:go', (_e, r: unknown) => {
     if (!isAppRoute(r)) return

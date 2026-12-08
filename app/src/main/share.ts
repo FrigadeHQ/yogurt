@@ -1,7 +1,7 @@
 import { app, clipboard, ClipboardItem, dialog, ipcMain, ShareMenu, type BrowserWindow } from 'electron'
 import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { fileNameFor, toClipboard, toMarkdownFile, transcriptClipboard } from '../shared/exportNotes'
+import { fileNameFor, toClipboard, toMarkdownFile, transcriptClipboard, withHead } from '../shared/exportNotes'
 import type { Store } from './store'
 import { isFake } from './paths'
 import { t } from '../shared/i18n'
@@ -34,8 +34,9 @@ export function hookShare(d: { store: Pick<Store, 'meeting' | 'notes' | 'segment
   ipcMain.handle('share:copy', async (_e, id: unknown, what: unknown, side: unknown): Promise<'copied' | 'nothing' | 'failed'> => {
     if (typeof id !== 'string' || (what !== 'notes' && what !== 'transcript')) return 'nothing'
     const notes = what === 'notes' ? notesOf(d.store, id, side) : null
+    const meeting = d.store.meeting(id)
     const data = notes
-      ? toClipboard(notes.md, notes.summary && d.includeRecordingCredit())
+      ? toClipboard(notes.summary && meeting && notes.md.trim() ? withHead(meeting, notes.md) : notes.md, notes.summary && d.includeRecordingCredit())
       : transcriptClipboard(d.store.segments(id))
     if (!data.text.trim()) return 'nothing'
     try {

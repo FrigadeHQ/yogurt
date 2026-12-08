@@ -27,6 +27,15 @@ it.each(['count', 'summary', 'next steps'] as const)('stops after %s without sta
 
 describe('enhancePrompt', () => {
   const base = { title: 'Launch sync', attendees: [{ name: 'Maya Chen', email: null }], mine: '- ship Tuesday\n- pricing?', transcript: 'You: Hi.\nMaya Chen: Hello.', language: 'Spanish' }
+  // Granola comparisons and a blind eval of 10 real meetings (12-08): invented "Decided:" lines, figures and acronyms made
+  // people were the summary's worst errors. These rules halved invented facts without naming anyone more often
+  it('asks for decisions only where someone decided, exact numbers, acronyms as said, and only future next steps', () => {
+    const p = enhancePrompt(base)
+    expect(p).toContain('Write "Decided:" only when the transcript has someone clearly deciding or agreeing to it')
+    expect(p).toContain('Copy numbers, amounts, dates and durations exactly as said')
+    expect(p).toContain('never turn one into a person')
+    expect(p).toContain('what was already done during the meeting')
+  })
   it('keeps the default prompt byte-for-byte for an absent or blank rewrite note', () => {
     expect(enhancePrompt({ ...base, note: '' })).toBe(enhancePrompt(base))
     expect(enhancePrompt({ ...base, note: '  ' })).toBe(enhancePrompt(base))

@@ -91,11 +91,14 @@ describe('share:copy', () => {
     includeCredit = on
     store.notes = () => ({ mine: 'my line', enhanced: '## Plan', edited: true })
     expect(await call('share:copy', 'm', 'notes', 'enhanced')).toBe('copied')
-    expect(written.at(-1)!['text/plain']).toBe(on ? 'Plan\n\nRecorded with Yogurt · yogurt.so' : 'Plan')
+    // the meeting's title and date come first, so a pasted summary still says which meeting it was
+    expect(written.at(-1)!['text/plain']).toMatch(/^Sync\n\n.+\n\n/)
+    expect(written.at(-1)!['text/plain']).toMatch(on ? /\nPlan\n\nRecorded with Yogurt · yogurt\.so$/ : /\nPlan$/)
+    expect(written.at(-1)!['text/html']).toMatch(/^<h2>Sync<\/h2>/)
     if (on) {
-      expect(written.at(-1)!['text/html']).toMatch(/^<h2>Plan<\/h2><p[^>]*><small>Recorded with <a href="https:\/\/yogurt\.so"[^>]*>Yogurt<\/a> · yogurt\.so<\/small><\/p>$/)
+      expect(written.at(-1)!['text/html']).toMatch(/<h2>Plan<\/h2><p[^>]*><small>Recorded with <a href="https:\/\/yogurt\.so"[^>]*>Yogurt<\/a> · yogurt\.so<\/small><\/p>$/)
     } else {
-      expect(written.at(-1)!['text/html']).toBe('<h2>Plan</h2>')
+      expect(written.at(-1)!['text/html']).toMatch(/<h2>Plan<\/h2>$/)
     }
     const personal = { 'text/plain': 'my line', 'text/html': '<p>my line</p>' }
     expect(await call('share:copy', 'm', 'notes', 'mine')).toBe('copied')

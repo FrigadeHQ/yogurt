@@ -72,6 +72,8 @@ const broadcast = (channel: string, v: unknown) => { for (const w of BrowserWind
  * meetings use a native notification. The notch stays visible while paused and while the recording finishes.
  */
 export function createWidget(d: { open(meetingId: string): void; stop(meetingId: string): void; foreground(): boolean; recordingIndicator?(): RecordingIndicator; notch?(): DisplayNotch | null; os?: string
+  /** the pill or notch came on or went off screen (onScreen): the menu bar leaves its timer to it */
+  onScreenChanged?(): void
   /** the computer the windows are made for (a Mac's panel, a tool window elsewhere) */
   windowOs?: string
   /** the computer Yogurt really runs on (tests pass one) */
@@ -103,6 +105,10 @@ export function createWidget(d: { open(meetingId: string): void; stop(meetingId:
   let notification: Notification | undefined
   /** what a test can see: the window itself is hidden in tests */
   let shown = false
+  /** On screen: shown, and its window up once the first surface is painted (visibilityChanged shows it only then). */
+  const onScreen = () => shown && sized
+  let reported = false
+  const report = () => { if (onScreen() !== reported) { reported = !reported; d.onScreenChanged?.() } }
 
   const hitTest = () => {
     if (!win || win.isDestroyed()) return false
@@ -151,7 +157,7 @@ export function createWidget(d: { open(meetingId: string): void; stop(meetingId:
     selectSurface(choice)
     shown = !!view && !!win && choice !== 'off' && !d.foreground() && (!!layout?.notch || (view.kind === 'recording' && !view.paused))
     if (!shown) { clearTimeout(pointerTimer); pressed = false; win?.webContents.send('widget:reset') }
-    hitTest(); poll()
+    hitTest(); poll(); report()
     if (!win || win.isDestroyed()) return
     // hidden, it is throttled like any hidden window (its clock, meter and preview pause); floating over other apps it
     // runs freely, which is why the window is made with throttling off
@@ -167,7 +173,7 @@ export function createWidget(d: { open(meetingId: string): void; stop(meetingId:
   const close = () => {
     clearTimeout(noteTimer)
     shown = false; sized = false; dragPosition = null; dragFrame = null
-    clearTimeout(pointerTimer); surface = null; pressed = false
+    clearTimeout(pointerTimer); surface = null; pressed = false; report()
     screen.removeListener('display-added', displayChanged)
     screen.removeListener('display-removed', displayChanged)
     screen.removeListener('display-metrics-changed', displayChanged)
@@ -266,7 +272,7 @@ export function createWidget(d: { open(meetingId: string): void; stop(meetingId:
     const id = model.meetingId
     if (!id || !owns(e.sender)) return
     shown = false
-    clearTimeout(pointerTimer); pressed = false
+    clearTimeout(pointerTimer); pressed = false; report()
     if (win && !win.isDestroyed()) { win.webContents.send('widget:reset'); hitTest(); win.hide() }
     d.open(id)
   })
@@ -337,6 +343,7 @@ export function createWidget(d: { open(meetingId: string): void; stop(meetingId:
 
   return {
     visibilityChanged,
+    onScreen,
     owns,
     elapsed: () => model.view(Date.now())?.elapsedMs ?? 0,
     /** the recording is about to stop because its call ended: the finished card says so */

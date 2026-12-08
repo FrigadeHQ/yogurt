@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { activeMeeting, onMeetingChange } from './meeting'
 import { execFile } from 'node:child_process'
 import { formatTrayTime, hasTrayHost, nextTrayEvent, trayItems, trayLook, type TrayItem } from './trayMenu'
-import { daysAgo } from '../shared/dates'
+import { daysAgo, localeTag } from '../shared/dates'
 import { onLanguage } from '../shared/i18n'
 import { onRecordingEvent, recordingPaused } from './capture'
 import { matchesEvent, type CalEvent } from './calendar'
@@ -16,7 +16,7 @@ function systemTrayTime(start: number, dated: boolean): string {
     if (systemPreferences.getUserDefault('AppleICUForce24HourTime', 'boolean')) hour12 = false
     else if (systemPreferences.getUserDefault('AppleICUForce12HourTime', 'boolean')) hour12 = true
   }
-  return formatTrayTime(start, dated, app.getSystemLocale() || undefined, hour12)
+  return formatTrayTime(start, dated, localeTag(app.getSystemLocale()), hour12)
 }
 
 function iconPath(name = 'tray'): string {
@@ -37,7 +37,9 @@ export const linuxTrayHost = (): Promise<boolean> => new Promise((done) => {
  * Yogurt in the menu bar (the notification area on Windows, the tray on Linux): it keeps running there with its window closed, so it still notices calls.
  * The menu says what is recording. Tests run without it on screen (show: false) and read the menu through items().
  */
-export function createTray(d: { show: boolean; visible?: boolean; showNextMeeting?: boolean; recordingIndicatorVisible?(): boolean; open(): void; newNote(): void; stop(id: string): void
+export function createTray(d: { show: boolean; visible?: boolean; showNextMeeting?: boolean; recordingIndicatorVisible?(): boolean
+  /** Yogurt's pill or notch is on screen now (widget.onScreen): a Mac's menu bar then leaves the timer to it */
+  recordingIndicatorShown?(): boolean; open(): void; newNote(): void; stop(id: string): void
   pause(id: string, paused: boolean): void; ask(): void; settings(): void; openNote(id: string): void
   events(): Promise<CalEvent[]>; event(event: CalEvent, join: boolean): void | Promise<void>
   recent(): { id: string; title: string; startedAt: number }[]; elapsed(): number; now?: () => number
@@ -78,7 +80,7 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
     else if (id === 'quit') quitByUser()
   }
   const look = (m: ReturnType<typeof activeMeeting>, next?: CalEvent, at = now()) =>
-    trayLook(os, m ? { paused: recordingPaused(m.id) } : null, m ? d.elapsed() : 0, next, at, systemTrayTime)
+    trayLook(os, m ? { paused: recordingPaused(m.id), indicatorShown: !!d.recordingIndicatorShown?.() } : null, m ? d.elapsed() : 0, next, at, systemTrayTime)
   const themedIcon = (name: string) => os !== 'darwin' && nativeTheme.shouldUseDarkColors ? name + '-dark' : name
   const image = (name: string) => {
     const icon = nativeImage.createFromPath(iconPath(name))
@@ -177,6 +179,8 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
   return {
     setVisible, setShowNextMeeting: (on: boolean) => { showNextMeeting = on; refresh() },
     refresh, refreshCalendar, items: () => { refresh(); return items.map((i) => i.label) },
+    /** the pill or notch came on or went off screen: the title and icon only, so an open menu isn't rebuilt */
+    indicatorChanged: updateLook,
     click: (id: TrayItem['id']) => act(id, items.find(i => i.id === id)?.eventId),
     /** whether the person can see the icon (on in Settings, and a tray to show it in): closing hides the window only then */
     shown: () => visible && hosted,

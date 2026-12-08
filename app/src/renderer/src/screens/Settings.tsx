@@ -1,3 +1,4 @@
+import { DictationSettings } from '../components/DictationSettings'
 import { MeetingReminderSetting } from '../components/MeetingReminderSetting'
 import { ModelsSettings } from '../components/ModelsSettings'
 import type { SettingsSection } from '../../../shared/routes'
@@ -376,6 +377,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
           </LoadingContent></div>
           {permissions(['notifications'], t('System notifications'))}
         </>)}
+        {page('dictation', () => <DictationSettings />)}
         {page('connections', () => <>
           {window.yogurt.capabilities.calendar && <CalendarSettings connect={focus === 'calendar'} access={perms?.calendar} onAccessChanged={reload} />}
           <AiApps />
