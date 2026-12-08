@@ -97,15 +97,11 @@ export function meetingImporter(d: ImportDeps, folderOf: Ctx['folderOf'], log: C
     }
     return names
   }
+  // the names are already unique, so a folder made here is never looked up again
   const fileIn = (meetingId: string, names: string[]) => {
-    if (!names.length) return false
     const existing = s.folders()
-    for (const name of names) {
-      const f = existing.find(x => x.name.toLowerCase() === name.toLowerCase()) ?? s.createFolder(name)
-      if (!existing.includes(f)) existing.push(f)
-      s.addToFolder(f.id, meetingId)
-    }
-    return true
+    for (const name of names) s.addToFolder((existing.find(x => x.name.toLowerCase() === name.toLowerCase()) ?? s.createFolder(name)).id, meetingId)
+    return names.length > 0
   }
   const save = (m: ReturnType<typeof check>, fillMissingTranscript = false) => {
     const already = m.sourceId ? s.meetingFromSource('import', m.sourceId) : undefined

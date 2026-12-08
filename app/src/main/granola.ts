@@ -203,21 +203,11 @@ export function granolaApi(key: string, request = fetch, wait: (ms: number) => P
       }
       inside.set(folder.id, notes)
     }
-    const inChild = new Map<string, Set<string>>()
-    for (const folder of all.values()) {
-      if (!folder.parent || !all.has(folder.parent) || folder.parent === folder.id) continue
-      const below = inChild.get(folder.parent) ?? new Set<string>()
-      for (const id of inside.get(folder.id)!) below.add(id)
-      inChild.set(folder.parent, below)
-    }
     const byNote = new Map<string, string[]>()
     for (const folder of all.values()) {
-      const name = path(folder)
+      const children = [...all.values()].filter(c => c.parent === folder.id && c.id !== folder.id)
       for (const id of inside.get(folder.id)!) {
-        if (inChild.get(folder.id)?.has(id)) continue
-        const names = byNote.get(id) ?? []
-        if (!names.includes(name)) names.push(name)
-        byNote.set(id, names)
+        if (!children.some(c => inside.get(c.id)!.has(id))) byNote.set(id, [...byNote.get(id) ?? [], path(folder)])
       }
     }
     return byNote
