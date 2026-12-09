@@ -45,10 +45,12 @@ jobs:
       - name: Prepare CI motion capture
         run: pnpm -C app exec playwright install ffmpeg
       - name: End-to-end tests
-        # windows are shown on CI (nobody is watching)
+        # windows are shown on CI (nobody is watching). The runner has 3 cores, so Playwright's default is one test at a
+        # time: two at once. The fake engine never starts whisper-server, so it isn't built here (as on Windows and Linux).
         env:
           YOGURT_BACKGROUND: '0'
-        run: pnpm -C app e2e --shard=${{ matrix.shard }}/4
+          YOGURT_NO_WHISPER: '1'
+        run: pnpm -C app e2e --shard=${{ matrix.shard }}/4 --workers=2
       - name: Keep agenda motion review
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
