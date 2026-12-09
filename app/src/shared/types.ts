@@ -189,7 +189,7 @@ export type YogurtApi = {
     pick(start: boolean): void
     fnSystemAction(): Promise<boolean | null>
     onFnPicked(cb: (valid: boolean) => void): () => void
-    set(patch: { on?: boolean; shortcut?: string; playSounds?: boolean }): Promise<import('./dictation').DictationSettings>
+    set(patch: { on?: boolean; shortcut?: string; playSounds?: boolean; pasteAutomatically?: boolean; restoreClipboard?: boolean }): Promise<import('./dictation').DictationSettings>
     history(): Promise<import('./dictation').Dictation[]>
     copy(id: string): Promise<boolean>
     remove(id: string): Promise<import('./dictation').Dictation[]>

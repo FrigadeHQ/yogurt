@@ -2,7 +2,7 @@
 // Internet Accounts) through EventKit, and which apps are using the microphone (Core Audio, macOS 14+).
 // Prints JSON; errors go to stderr with exit 1.
 //   yogurt-mac display-notch         → active built-in camera housing in screen-local points, or {}
-//   yogurt-mac dictation-deliver paste|copy → reads JSON text, checks focus, then waits for commit before writing
+//   yogurt-mac dictation-deliver paste|copy|copy-only [restore] → reads JSON text, checks focus, then waits for commit before writing
 //   yogurt-mac dictation-sound start|done  → plays the system cue and exits when it ends
 //   yogurt-mac computer-name         → {"name":string}: the name in System Settings, or empty if unavailable
 //   yogurt-mac calendar-status       → {"status":"granted"|"denied"|"notDetermined"}
@@ -824,8 +824,9 @@ case "dictation-sound":
     }
   }
 case "dictation-deliver":
-  guard args.count == 2, ["paste", "copy"].contains(args[1]) else { exit(1) }
-  exit(dictationClipboard(.general, automatic: args[1] == "paste").rawValue)
+  guard (args.count == 2 || (args.count == 3 && args[1] == "paste" && args[2] == "restore")),
+    ["paste", "copy", "copy-only"].contains(args[1]) else { exit(1) }
+  exit(dictationClipboard(.general, automatic: args[1] != "copy", pasteAutomatically: args[1] == "paste", restoreClipboard: args.count == 3).rawValue)
 case "fn-watch":
   watchFn(args.count >= 2 ? args[1] : "fn")
 case "held":
@@ -844,5 +845,5 @@ case "call-watch":
 case "mic-devices":
   out(["devices": inputDevices()])
 default:
-  fail("usage: yogurt-mac display-notch | computer-name | calendar-status | calendar-auth | calendars | events FROM TO | mic-apps | mic-watch | running-apps ID... | browser-title ID | permissions | media-auth | mic-auth | audio-auth | media-pause | media-resume ID... | mic-devices | ax-auth | dictation-deliver paste|copy | dictation-sound start|done | fn-watch | held KEYS | call-watch MS [--pid N]... ID...")
+  fail("usage: yogurt-mac display-notch | computer-name | calendar-status | calendar-auth | calendars | events FROM TO | mic-apps | mic-watch | running-apps ID... | browser-title ID | permissions | media-auth | mic-auth | audio-auth | media-pause | media-resume ID... | mic-devices | ax-auth | dictation-deliver paste|copy|copy-only [restore] | dictation-sound start|done | fn-watch | held KEYS | call-watch MS [--pid N]... ID...")
 }

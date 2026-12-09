@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { acceleratorOf, shortcutLabel, soloShortcutFrom, type Dictation, type DictationSettings as Settings } from '../../../shared/dictation'
+import { acceleratorOf, DICTATION_SHORTCUTS, shortcutLabel, soloShortcutFrom, type Dictation, type DictationSettings as Settings } from '../../../shared/dictation'
 import { t } from '../../../shared/i18n'
-import { Check, Copy, Trash2, X } from './Icons'
+import { usePopoverPresence } from '../motion'
+import { Check, ChevronDown, Copy, Trash2, X } from './Icons'
 import { Jargon } from './Jargon'
 import { SettingsToggle } from './SettingsToggle'
 
@@ -27,6 +28,9 @@ export function DictationSettings() {
   const [fnAction, setFnAction] = useState<boolean | null>()
   const [copyError, setCopyError] = useState<string>()
   const [copied, setCopied] = useState<string>()
+  const [open, setOpen] = useState<false | 'pointer' | 'keyboard'>(false)
+  const presence = usePopoverPresence(open, open === 'pointer')
+  const shortcutMenu = useRef<HTMLDivElement>(null)
   const refresh = useCallback(() => { void window.yogurt.dictation.history().then(setItems) }, [])
   useEffect(() => {
     void window.yogurt.dictation.settings().then(setS)
@@ -40,11 +44,24 @@ export function DictationSettings() {
   }, [refresh])
 
   const cancel = useCallback(() => { picking.current = false; setRecording(false) }, [])
+  useEffect(() => { if (!s?.on) { setOpen(false); cancel() } }, [s?.on, cancel])
   const choose = useCallback((shortcut: string) => {
     void window.yogurt.dictation.set({ shortcut }).then(setS)
     setInvalid(false)
     cancel()
+    setOpen(false)
+    shortcutButton.current?.focus()
   }, [cancel])
+  useEffect(() => {
+    if (!open) return
+    const root = shortcutMenu.current
+    ;(root?.querySelector<HTMLElement>('[aria-checked="true"]') ?? root?.querySelector<HTMLElement>('[role="menuitemradio"], [role="menuitem"]'))?.focus()
+    const away = (e: MouseEvent) => { if (!root?.contains(e.target as Node)) setOpen(false) }
+    const blur = () => setOpen(false)
+    document.addEventListener('mousedown', away)
+    window.addEventListener('blur', blur)
+    return () => { document.removeEventListener('mousedown', away); window.removeEventListener('blur', blur) }
+  }, [open])
   useEffect(() => {
     if (!recording) return
     const api = window.yogurt.dictation
@@ -86,12 +103,25 @@ export function DictationSettings() {
     else if (solo) choose(solo)
     else if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) setInvalid(true)
   }
+  function menuKey(e: React.KeyboardEvent) {
+    if (e.key === 'Tab') { setOpen(false); shortcutButton.current?.focus(); return }
+    if (!['Escape', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
+    e.preventDefault(); e.stopPropagation()
+    if (e.key === 'Escape') { setOpen(false); shortcutButton.current?.focus(); return }
+    const items = Array.from(shortcutMenu.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"], [role="menuitem"]') ?? [])
+    const at = items.indexOf(document.activeElement as HTMLElement)
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : (at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
+    items[next]?.focus()
+  }
 
   if (!s) return null
   if (!s.available) return <div className="settings-group"><div className="settings-row"><p className="settings-description" data-testid="dictation-unavailable">{t('Dictation is not available on Linux.')}</p></div></div>
 
   const copy = (d: Dictation) => { void window.yogurt.dictation.copy(d.id).then((ok) => { setCopyError(ok ? undefined : d.id); if (!ok) return; setCopied(d.id); setTimeout(() => setCopied((c) => (c === d.id ? undefined : c)), 1500) }) }
   const keys = shortcutLabel(s.shortcut, mac())
+  const presets = DICTATION_SHORTCUTS[window.yogurt.platform] ?? []
+  const shortcuts = s.shortcut && !presets.includes(s.shortcut) ? [...presets, s.shortcut] : presets
+  const menuRow = 'flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-start text-sm hover:bg-[var(--line)] focus-visible:bg-[var(--line)] focus-visible:outline-none'
   return <>
     <div className="settings-group" data-testid="dictation-settings">
       <div className="settings-row">
@@ -104,78 +134,110 @@ export function DictationSettings() {
           <span className="settings-toggle-knob" />
         </SettingsToggle>
       </div>
-      {/* off: only the switch shows; the shortcut and the rest fold out once it's on */}
-      <div className="accordion dictation-more" data-open={s.on} inert={!s.on}><div>
-        <div className="settings-row" onFocus={() => setShortcutFocused(true)}
-          onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setShortcutFocused(false) }}>
-          <div className="settings-row-copy">
-            <p className="settings-label">{t('Shortcut')}</p>
-            <p className="settings-description" data-testid="dictation-shortcut-hint">
-              {s.taken && !recording ? t('Another app uses this shortcut. Pick a different one.') : t('Hold to talk, or tap to start and stop. Press Escape twice to cancel.')} {!recording && !s.taken && !!s.shortcut && t('Try it in any text field.')}
-            </p>
-            <div id="dictation-key-feedback" aria-live="polite">
-              {invalid && <p className="settings-description">{t('That key can’t be used. Try another shortcut.')}</p>}
-              {/* Keep the hint's space on blur so the next control stays under the pointer through mouseup. */}
-              {mac() && <div className={showFn ? undefined : 'invisible'} inert={!showFn}>
-                {(s.fnStatus === 'permission' || !s.canPaste) && <button className="text-action" onMouseDown={e => e.preventDefault()} onClick={() => { cancel(); void window.yogurt.permissions.open('accessibility').then(() => window.yogurt.dictation.settings()).then(setS) }}>{t('Allow Accessibility to use Fn.')}</button>}
-                {s.fnStatus === 'unavailable' && <p className="settings-description">{t('Fn is unavailable.')}</p>}
-                {fnAction !== undefined && fnAction !== false && <p className="settings-description">{fnAction && t('macOS also uses Fn.')} {t('In System Settings → Keyboard, set “Press 🌐 key to” to “Do Nothing”.')}</p>}
-              </div>}
-            </div>
+      <div className="settings-row" onFocus={() => setShortcutFocused(true)}
+        onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setShortcutFocused(false) }}>
+        <div className="settings-row-copy">
+          <p className="settings-label">{t('Shortcut')}</p>
+          <p className="settings-description" data-testid="dictation-shortcut-hint">
+            {s.taken && !recording ? t('Another app uses this shortcut. Pick a different one.') : t('Hold to talk, or tap to start and stop.')}
+          </p>
+          <div id="dictation-key-feedback" aria-live="polite">
+            {invalid && <p className="settings-description">{t('That key can’t be used. Try another shortcut.')}</p>}
+            {/* Keep the hint's space on blur so the next control stays under the pointer through mouseup. */}
+            {mac() && <div className={showFn ? undefined : 'invisible'} inert={!showFn}>
+              {(s.fnStatus === 'permission' || !s.canPaste) && <button className="text-action" onMouseDown={e => e.preventDefault()} onClick={() => { cancel(); void window.yogurt.permissions.open('accessibility').then(() => window.yogurt.dictation.settings()).then(setS) }}>{t('Allow Accessibility to use Fn.')}</button>}
+              {s.fnStatus === 'unavailable' && <p className="settings-description">{t('Fn is unavailable.')}</p>}
+              {fnAction !== undefined && fnAction !== false && <p className="settings-description">{fnAction && t('macOS also uses Fn.')} {t('In System Settings → Keyboard, set “Press 🌐 key to” to “Do Nothing”.')}</p>}
+            </div>}
           </div>
-          <div className="dictation-shortcut" data-recording={recording} data-taken={s.taken && !recording} onKeyDownCapture={keyDown} onKeyUp={keyUp}>
-            <button ref={shortcutButton} type="button" data-testid="dictation-shortcut" aria-pressed={recording} aria-describedby="dictation-key-feedback"
-              aria-label={recording || !keys ? t('Press new shortcut') : t('Change shortcut {keys}', { keys })}
-              onBlur={cancel} onClick={e => { e.currentTarget.focus(); picking.current = !picking.current; setInvalid(false); setRecording(picking.current) }}>
-              {recording || !keys ? t('Press new shortcut') : <kbd dir="ltr">{keys}</kbd>}
+        </div>
+        <div ref={shortcutMenu} className="relative flex-none">
+          <div className="dictation-shortcut" data-recording={recording} data-taken={s.taken && !recording} data-disabled={!s.on}>
+            <button ref={shortcutButton} type="button" disabled={!s.on} data-testid="dictation-shortcut" aria-pressed={recording ? true : undefined} aria-describedby="dictation-key-feedback"
+              aria-haspopup={recording ? undefined : 'menu'} aria-expanded={recording ? undefined : !!open}
+              aria-label={recording ? t('Press new shortcut') : keys ? t('Change shortcut {keys}', { keys }) : t('Shortcut')}
+              className="flex items-center gap-2" onKeyUp={keyUp} onKeyDownCapture={e => {
+                if (!picking.current && ['ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); setOpen('keyboard') }
+                keyDown(e)
+              }} onBlur={cancel} onClick={e => {
+                e.currentTarget.focus(); setInvalid(false)
+                if (recording) cancel()
+                else setOpen(o => o ? false : e.detail > 0 ? 'pointer' : 'keyboard')
+              }}>
+              {recording ? t('Press new shortcut') : keys ? <kbd dir="ltr">{keys}</kbd> : t('No shortcut set.')}
+              {!recording && <ChevronDown size={13} aria-hidden="true" />}
             </button>
-            {(!!keys || recording) && <button type="button" className="dictation-shortcut-clear" aria-label={t('Clear shortcut')}
-              onMouseDown={e => e.preventDefault()} onClick={() => { choose(''); shortcutButton.current?.focus() }}><X size={13} aria-hidden="true" /></button>}
+            {(!!keys || recording) && <button type="button" disabled={!s.on} className="dictation-shortcut-clear" aria-label={t('Clear shortcut')}
+              onMouseDown={e => e.preventDefault()} onClick={() => choose('')}><X size={13} aria-hidden="true" /></button>}
           </div>
+          {presence.value && s.on && <div role="menu" aria-label={t('Shortcut')} data-testid="dictation-shortcut-menu" {...presence.props} data-anchor="end" onKeyDown={menuKey}
+            className="menu-entry absolute z-30 w-64 rounded-xl border border-line bg-float p-1.5 text-ink shadow-[var(--shadow)] top-full end-0 mt-1">
+            {shortcuts.map(shortcut => <button type="button" role="menuitemradio" aria-checked={s.shortcut === shortcut} key={shortcut} className={menuRow} onClick={() => choose(shortcut)}>
+              <span dir="ltr">{shortcutLabel(shortcut, mac())}</span>
+              <Check size={15} aria-hidden="true" className={`ms-auto shrink-0 ${s.shortcut === shortcut ? '' : 'invisible'}`} />
+            </button>)}
+            <div aria-hidden="true" className="mx-2 my-1 h-px bg-[var(--line)]" />
+            <button type="button" role="menuitem" className={menuRow} onClick={() => {
+              setOpen(false); shortcutButton.current?.focus(); picking.current = true; setInvalid(false); setRecording(true)
+            }}>{t('Define your own…')}</button>
+          </div>}
         </div>
-        <div className="settings-row">
-          <div className="settings-row-copy"><p className="settings-label" id="dictation-sounds-label">{t('Play sounds')}</p></div>
-          <SettingsToggle data-testid="dictation-sounds" role="switch" aria-checked={s.playSounds} aria-labelledby="dictation-sounds-label" className="settings-toggle"
-            onClick={() => window.yogurt.dictation.set({ playSounds: !s.playSounds }).then(setS)}>
-            <span className="settings-toggle-knob" />
-          </SettingsToggle>
+      </div>
+      <div className="settings-row">
+        <div className="settings-row-copy"><p className="settings-label" id="dictation-sounds-label">{t('Play sounds')}</p></div>
+        <SettingsToggle data-testid="dictation-sounds" disabled={!s.on} role="switch" aria-checked={s.playSounds} aria-labelledby="dictation-sounds-label" className="settings-toggle"
+          onClick={() => window.yogurt.dictation.set({ playSounds: !s.playSounds }).then(setS)}>
+          <span className="settings-toggle-knob" />
+        </SettingsToggle>
+      </div>
+      <div className="settings-row">
+        <div className="settings-row-copy">
+          <p className="settings-label" id="dictation-paste-label">{t('Paste automatically')}</p>
+          <p className="settings-description" id="dictation-paste-description">{mac() && !s.canPaste
+            ? t('Allow Accessibility to paste into other apps.') : t("Put your words in the field you're typing in.")}</p>
+          {mac() && !s.canPaste && <button className="text-action" disabled={!s.on} data-testid="dictation-allow-paste" onClick={() =>
+            window.yogurt.dictation.pasteExplanation(true).then(() => window.yogurt.dictation.allowPaste())
+              .then(() => window.yogurt.dictation.settings()).then(setS)
+          }>{t('Allow pasting')}</button>}
         </div>
-        {s.on && !s.canPaste && (s.pasteDeferred
-          ? <div className="settings-row"><button className="text-action" onClick={() => { void window.yogurt.dictation.pasteExplanation(true).then(setS) }}>{t('Allow pasting')}</button></div>
-          : <div className="settings-row dictation-permission" role="group" aria-labelledby="dictation-permission-title" aria-describedby="dictation-permission-why" data-testid="dictation-paste-permission">
-          <div className="settings-row-copy">
-            <p className="settings-label" id="dictation-permission-title">{t('Let Yogurt paste for you')}</p>
-            <p className="settings-description" id="dictation-permission-why">{t("To put your words where you're typing, macOS needs to let Yogurt press ⌘V for you. Your words stay on the clipboard either way, so you can paste them with ⌘V. Yogurt skips fields that macOS marks as secure.")}</p>
-          </div>
-          <div className="dictation-permission-actions">
-            <button className="workspace-button primary" data-testid="dictation-allow-paste" onClick={() => { void window.yogurt.dictation.allowPaste().then(() => window.yogurt.dictation.settings()).then(setS) }}>{t('Allow pasting')}</button>
-            <button className="text-action" onClick={() => { void window.yogurt.dictation.pasteExplanation(false).then(setS) }}>{t('Not now')}</button>
-          </div>
-        </div>)}
-        <Jargon description={t('Shared with meeting transcripts.')} />
-      </div></div>
+        <SettingsToggle data-testid="dictation-auto-paste" disabled={!s.on} role="switch" aria-checked={s.pasteAutomatically}
+          aria-labelledby="dictation-paste-label" aria-describedby="dictation-paste-description" className="settings-toggle"
+          onClick={() => window.yogurt.dictation.set({ pasteAutomatically: !s.pasteAutomatically }).then(setS)}>
+          <span className="settings-toggle-knob" />
+        </SettingsToggle>
+      </div>
+      <div className="settings-row">
+        <div className="settings-row-copy">
+          <p className="settings-label" id="dictation-restore-label">{t('Restore clipboard')}</p>
+          <p className="settings-description" id="dictation-restore-description">{t('After pasting, put back what was on the clipboard.')}</p>
+        </div>
+        <SettingsToggle data-testid="dictation-restore-clipboard" disabled={!s.on || !s.pasteAutomatically || !s.canPaste} role="switch" aria-checked={s.restoreClipboard}
+          aria-labelledby="dictation-restore-label" aria-describedby="dictation-restore-description" className="settings-toggle"
+          onClick={() => window.yogurt.dictation.set({ restoreClipboard: !s.restoreClipboard }).then(setS)}>
+          <span className="settings-toggle-knob" />
+        </SettingsToggle>
+      </div>
+      <Jargon icon={false} description={t('The same list is used for meeting transcripts.')} />
     </div>
 
-    <div className="accordion dictation-more" data-open={s.on} inert={!s.on}><div>
-      <div className="dictation-history-head">
-        <h2 className="settings-section-heading">{t('Recent dictations')}</h2>
-        {items.length > 0 && <button className="ghost-btn dictation-clear" data-testid="dictation-clear" onClick={() => { void window.yogurt.dictation.clear().then(setItems) }}>{t('Clear all')}</button>}
-      </div>
-      <ul className="dictation-history" data-testid="dictation-history">
-        {items.length === 0
-          ? <li className="settings-description">{t('What you dictate shows up here, so you can copy it again.')}</li>
-          : items.map((d) => <li className="dictation-item" key={d.id} data-testid="dictation-item">
-            <div className="settings-row-copy">
-              <p className="dictation-text">{d.text}</p>
-              <time className="dictation-time" dateTime={new Date(d.at).toISOString()}>{when(d.at)}</time>
-              {copyError === d.id && <p role="alert" className="settings-description">{t('Couldn’t copy. Try again.')}</p>}
-            </div>
-            <div className="dictation-actions">
-              <button className="ghost-btn" aria-label={t('Copy')} title={t('Copy')} onClick={() => copy(d)}>{copied === d.id ? <Check size={14} /> : <Copy size={14} />}</button>
-              <button className="ghost-btn" aria-label={t('Delete')} title={t('Delete')} onClick={() => { void window.yogurt.dictation.remove(d.id).then(setItems) }}><Trash2 size={14} /></button>
-            </div>
-          </li>)}
-      </ul>
-    </div></div>
+    <div className="dictation-history-head">
+      <h2 id="dictation-history-heading" className="settings-section-heading">{t('Recent dictations')}</h2>
+      {items.length > 0 && <button className="ghost-btn dictation-clear" data-testid="dictation-clear" onClick={() => { void window.yogurt.dictation.clear().then(setItems) }}>{t('Clear all')}</button>}
+    </div>
+    <ul className="settings-group dictation-history" aria-labelledby="dictation-history-heading" data-testid="dictation-history">
+      {items.length === 0
+        ? <li className="settings-row"><p className="settings-description">{t('What you dictate shows up here, so you can copy it again.')}</p></li>
+        : items.map((d) => <li className="settings-row settings-row-inline" key={d.id} data-testid="dictation-item">
+          <div className="settings-row-copy">
+            <p className="dictation-text">{d.text}</p>
+            {copyError === d.id && <p role="alert" className="settings-description">{t('Couldn’t copy. Try again.')}</p>}
+          </div>
+          <div className="dictation-actions">
+            <time className="dictation-time" dateTime={new Date(d.at).toISOString()}>{when(d.at)}</time>
+            <button className="ghost-btn" aria-label={t('Copy')} title={t('Copy')} onClick={() => copy(d)}>{copied === d.id ? <Check size={14} /> : <Copy size={14} />}</button>
+            <button className="ghost-btn" aria-label={t('Delete')} title={t('Delete')} onClick={() => { void window.yogurt.dictation.remove(d.id).then(setItems) }}><Trash2 size={14} /></button>
+          </div>
+        </li>)}
+    </ul>
   </>
 }

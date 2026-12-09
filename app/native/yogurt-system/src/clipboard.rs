@@ -1,4 +1,4 @@
-//! Dictated text is a normal local-history entry. The old formats are needed only for rollback.
+//! Dictated text is a normal local-history entry. Keep old formats for rollback and optional restoration.
 use crate::win::{dictation_target, DictationTarget};
 use std::io::{self, BufRead, Write};
 use std::thread::sleep;
@@ -102,13 +102,19 @@ pub fn owns(sequence: u32) -> bool { unsafe { GetClipboardSequenceNumber() == se
 
 pub enum Transfer { Pasted = 0, Failed = 1, Copied = 2, Protected = 3 }
 
-unsafe fn roll_back(window: HWND, sequence: u32, saved: Option<Vec<Item>>) {
+unsafe fn roll_back(window: HWND, sequence: u32, saved: Option<Vec<Item>>, keep_text: Option<&[u8]>) {
     let Some(_lock) = Lock::acquire(window) else { return };
     if !owns(sequence) || EmptyClipboard().is_err() { return; }
-    for mut item in saved.into_iter().flatten() { let _ = item.publish(); }
+    let mut restored = true;
+    for mut item in saved.into_iter().flatten() { restored = item.publish() && restored; }
+    if !restored {
+        if let Some(mut items) = keep_text.and_then(|text| dictation_text(text)) {
+            if EmptyClipboard().is_ok() { for item in &mut items { let _ = item.publish(); } }
+        }
+    }
 }
 
-pub fn transfer(automatic: bool) -> Option<Transfer> {
+pub fn transfer(automatic: bool, paste_automatically: bool, restore: bool) -> Option<Transfer> {
     let mut input = io::stdin().lock();
     let mut line = String::new();
     input.read_line(&mut line).ok()?;
@@ -120,10 +126,10 @@ pub fn transfer(automatic: bool) -> Option<Transfer> {
         let target = || if automatic { dictation_target() } else { DictationTarget::CopyOnly };
         let initial = target();
         if initial == DictationTarget::Protected { return Some(Transfer::Protected); }
-        let will_paste = automatic && initial == DictationTarget::Editable;
+        let will_paste = automatic && paste_automatically && initial == DictationTarget::Editable;
         let owner = Owner(CreateWindowExW(Default::default(), w!("STATIC"), None, WINDOW_STYLE(0),
             0, 0, 0, 0, HWND_MESSAGE, None, None, None).ok()?);
-        let saved = if automatic {
+        let saved = if will_paste {
             let _lock = Lock::acquire(owner.0)?;
             if !owns(previous) { return None; }
             snapshot()
@@ -144,12 +150,19 @@ pub fn transfer(automatic: bool) -> Option<Transfer> {
         let written = items.iter_mut().all(|item| item.publish());
         let sequence = GetClipboardSequenceNumber();
         drop(lock);
-        if !written { roll_back(owner.0, sequence, saved); return None; }
+        if !written { roll_back(owner.0, sequence, saved, None); return None; }
 
         if will_paste && destination == DictationTarget::Editable {
             match dictation_target() {
-                DictationTarget::Protected => { roll_back(owner.0, sequence, saved); return Some(Transfer::Protected); }
-                DictationTarget::Editable if owns(sequence) && crate::win::paste() => return Some(Transfer::Pasted),
+                DictationTarget::Protected => { roll_back(owner.0, sequence, saved, None); return Some(Transfer::Protected); }
+                DictationTarget::Editable if owns(sequence) && crate::win::paste() => {
+                    if restore && saved.is_some() {
+                        // shortcut: shortcut paste has no read receipt; allow 500 ms, revisit if a target reads later.
+                        sleep(Duration::from_millis(500));
+                        roll_back(owner.0, sequence, saved, Some(&utf16));
+                    }
+                    return Some(Transfer::Pasted);
+                }
                 _ => (),
             }
         }

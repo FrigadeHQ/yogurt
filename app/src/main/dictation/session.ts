@@ -17,6 +17,8 @@ const START_CUE_MS = 700
 const TOO_SHORT = 16000 * 0.3
 /** held at least this long, the shortcut is push to talk: letting go types it. Shorter is a tap: press again to finish */
 export const HOLD_MS = 400
+/** a take still being read when the next one starts is typed if its words come this soon after that press; later, Recent only */
+const QUICK_MS = 2000
 
 /**
  * Capture one dictation, then read the complete recording and deliver it with the person's preferred spelling.
@@ -45,10 +47,16 @@ export function createDictation(d: {
     startCueRequestedAt?: number
     floor: number[]; speech: SpeechAnchor; abort: AbortController
     escapeAt: number; finishing: boolean
+    /** when the next take started while this one was still being read */
+    replacedAt?: number
+    /** its start cue came back through the microphone: the cue is muted in a password field, so it didn't start in one */
+    cueHeard?: boolean
   }
   let run: Run | undefined
   let noteTimer: ReturnType<typeof setTimeout> | undefined
   let holding = false, pressedAt = 0
+  /** when any take's words last started going into the app */
+  let typedAt = 0
 
   const read = async (r: Run) => {
     const samples = new Float32Array(r.length)
@@ -56,9 +64,11 @@ export function createDictation(d: {
     for (const chunk of r.chunks) { samples.set(chunk, offset); offset += chunk.length }
     const expected = r.startCueRequestedAt !== undefined && r.firstSampleAt !== undefined
       ? Math.round((r.startCueRequestedAt - r.firstSampleAt) * 16) : undefined
-    const onset = expected !== undefined && !removeStartCue(samples, expected) ? findPurr(samples, expected) : undefined
+    const removed = expected !== undefined && removeStartCue(samples, expected)
+    const onset = expected !== undefined && !removed ? findPurr(samples, expected) : undefined
+    r.cueHeard = removed || onset !== undefined
     const speech = await d.hasSpeech(onset === undefined ? samples : outsidePurr(samples, onset), r.abort.signal)
-    if (!speech || run !== r) return ''
+    if (!speech || r.abort.signal.aborted) return ''
     if (onset !== undefined) duckPurr(samples, onset)
     return d.read(samples, r.abort.signal)
   }
@@ -67,7 +77,10 @@ export function createDictation(d: {
     // a finishing one stopped the microphone already
     if (!r.finishing) d.stopListening()
     if (run === r) { run = undefined; d.active?.(false) }
+    // the keys of the press that ended it may still be down: their release no longer comes (its signal is aborted)
+    holding = false
   }
+  const keep = (text: string, ms: number) => { try { d.save(text, ms) } catch { console.warn('DICTATION history-write-failed') } }
   const note = (problem: DictationProblem) => {
     d.send({ state: 'error', problem })
     clearTimeout(noteTimer)
@@ -88,8 +101,17 @@ export function createDictation(d: {
       console.warn(problem === 'model' ? 'DICTATION model-missing' : 'DICTATION read-failed')
       end(r); note(problem); return
     }
-    if (run !== r) return
-    if (!text) { end(r); d.hide(); return }
+    const replaced = run !== r
+    // Nothing tells the app the field a replaced take started in but its start cue, muted in a password field: not
+    // heard, it may have started in one, so none of it is kept.
+    const keepable = !replaced || r.cueHeard
+    if (replaced) {
+      // Cancelled, or the next take started while this one was read. Typed only if it came quickly and ahead of any
+      // newer words; otherwise kept in Recent, so nothing lands after the person has moved on and nothing is lost.
+      if (r.abort.signal.aborted || !text) return
+      if (Date.now() - r.replacedAt! > QUICK_MS || typedAt >= r.replacedAt!) { if (keepable) keep(text, ms); return }
+    } else if (!text) { end(r); d.hide(); return }
+    typedAt = Date.now()
     const deliverFrom = Date.now()
     const typed = await d.type(text, r.abort.signal, () => {
       if (run !== r) return
@@ -98,9 +120,10 @@ export function createDictation(d: {
     }).catch(() => 'failed' as const)
     // kept after delivery, so words meant for a password field are never in history; kept when delivery failed, so
     // they can be copied again from there
-    if (typed !== 'secure') try { d.save(text, ms) } catch { console.warn('DICTATION history-write-failed') }
+    if (typed !== 'secure' && keepable) keep(text, ms)
     // where a slow dictation's time went (a summary being written alongside made it lag, 12-07): numbers only
     console.info(`DICTATION took ${ms} ms of audio: read ${deliverFrom - readFrom} ms, delivered in ${Date.now() - deliverFrom} ms (${typed})`)
+    // a replaced take leaves the pill, the microphone and the sounds to the one listening now
     if (run !== r) return
     end(r)
     if (typed === 'failed') { note('clipboard'); return }
@@ -116,10 +139,19 @@ export function createDictation(d: {
   }
   return {
     cancel,
-    /** the shortcut went down: start, or finish the one going (the keys repeat while held: those presses don't count) */
+    /**
+     * The shortcut went down: start, or finish the one going (the keys repeat while held: those presses don't count until
+     * release). One still being read goes on reading while the next starts: see finish for where its words go.
+     */
     press() {
       if (holding) return
-      if (run) { if (!run.finishing) void finish(run); return }
+      if (run && !run.finishing) {
+        const r = run
+        holding = true
+        void finish(r)
+        return r.abort.signal
+      }
+      if (run) run.replacedAt = Date.now()
       holding = true
       pressedAt = Date.now()
       clearTimeout(noteTimer)
@@ -169,5 +201,7 @@ export function createDictation(d: {
     /** the microphone couldn't be opened: this dictation ends and the pill says so */
     fail(problem: DictationProblem) { if (!run || run.finishing) return; end(run); note(problem) },
     active: () => !!run,
+    /** the microphone is open: the next press finishes this one (one being read is not: the next press starts another) */
+    listening: () => !!run && !run.finishing,
   }
 }

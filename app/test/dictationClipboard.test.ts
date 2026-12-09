@@ -25,6 +25,30 @@ const text = 'two\nlines'
 const payload = JSON.stringify(text) + '\n'
 
 it.each([
+  [true, false, ['paste']], [true, true, ['paste', 'restore']],
+  [false, false, ['copy-only']], [false, true, ['copy-only']],
+] as const)('passes paste=%s and restore=%s to the native helper', async (pasteAutomatically, restoreClipboard, args) => {
+  const child = helper(), beforePaste = vi.fn()
+  const done = createDictationClipboard().paste(text, new AbortController().signal, beforePaste, { pasteAutomatically, restoreClipboard })
+  await setImmediate()
+  expect(spawn).toHaveBeenCalledExactlyOnceWith('fixture-helper', ['dictation-deliver', ...args], expect.anything())
+  child.ready(pasteAutomatically ? 'paste' : 'copy')
+  child.close(pasteAutomatically ? 0 : 2)
+  expect(await done).toBe(pasteAutomatically ? 'pasted' : 'copied')
+  expect(beforePaste).toHaveBeenCalledTimes(pasteAutomatically ? 1 : 0)
+})
+
+it('never authorizes a paste when automatic pasting is off', async () => {
+  const child = helper(), beforePaste = vi.fn()
+  const done = createDictationClipboard().paste(text, new AbortController().signal, beforePaste, { pasteAutomatically: false })
+  await setImmediate()
+  child.ready('paste'); child.close(0)
+  expect(await done).toBe('failed')
+  expect(beforePaste).not.toHaveBeenCalled()
+  expect(child.input()).toBe(payload)
+})
+
+it.each([
   { ready: 'paste', code: 0, result: 'pasted' },
   { ready: 'paste', code: 2, result: 'copied' }, // App refused paste. The original write stays available.
   { ready: 'copy', code: 2, result: 'copied' }, // No writable field or missing macOS Accessibility.
