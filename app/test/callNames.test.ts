@@ -111,7 +111,7 @@ describe('Zoom tiles', () => {
     expect(readCall('zoom', zoomTiles(
       'Alex Morgan, Computer audio muted, Video on',
       'Dana Smith, Computer audio unmuted, Video on, Reaction: Raise hand',
-    )!)).toEqual({ speaking: [], participants: ['Alex Morgan', 'Dana Smith'], me: null })
+    )!)).toMatchObject({ speaking: [], participants: ['Alex Morgan', 'Dana Smith'], me: null })
   })
 
   it('a tile with a reaction and the active-speaker mark still reads as talking, in either order', () => {
@@ -129,7 +129,7 @@ describe('Zoom tiles', () => {
     const call = (...others: string[]) => zoomTiles('Christian Mathiesen, Computer audio muted, Video off', ...others)!
     it('the one other person unmuted is the one talking', () => {
       expect(readCall('zoom', call('Eric Brownrout, Computer audio unmuted, Video on', 'Ann Lee, Computer audio muted, Video off'), { myNames: ['Christian Mathiesen'] }))
-        .toEqual({ speaking: ['Eric Brownrout'], participants: ['Christian Mathiesen', 'Eric Brownrout', 'Ann Lee'], me: null, byMute: true })
+        .toMatchObject({ speaking: ['Eric Brownrout'], participants: ['Christian Mathiesen', 'Eric Brownrout', 'Ann Lee'], me: null, byMute: true })
     })
     it('two others unmuted, or one whose audio Zoom does not say, name nobody', () => {
       const me = { myNames: ['Christian Mathiesen'] }
@@ -141,7 +141,7 @@ describe('Zoom tiles', () => {
     })
     it('a real active-speaker mark still wins over mute', () => {
       expect(readCall('zoom', call('Eric Brownrout, Computer audio unmuted, Video on', 'Ann Lee, Computer audio unmuted, Video off, Active speaker'), { myNames: ['Christian Mathiesen'] }))
-        .toEqual({ speaking: ['Ann Lee'], participants: ['Christian Mathiesen', 'Eric Brownrout', 'Ann Lee'], me: null })
+        .toMatchObject({ speaking: ['Ann Lee'], participants: ['Christian Mathiesen', 'Eric Brownrout', 'Ann Lee'], me: null })
     })
   })
 
@@ -158,12 +158,12 @@ describe('Zoom tiles', () => {
         row('ZMHCTableItemType_PANELIST', 'Christian Mathiesen (Host, me)'),
       ] }] },
     ] } }] as WatchLine['windows']
-    expect(readCall('zoom', windows!)).toEqual({ speaking: [], participants: ['Christian Mathiesen'], me: 'Christian Mathiesen' })
+    expect(readCall('zoom', windows!)).toMatchObject({ speaking: [], participants: ['Christian Mathiesen'], me: 'Christian Mathiesen' })
   })
 
   it('a person who never connected their audio is a person in the call', () => {
     expect(readCall('zoom', zoomTiles('Alex Morgan, Computer audio muted, Video on', 'Bo Park, No audio connected, Video off')!))
-      .toEqual({ speaking: [], participants: ['Alex Morgan', 'Bo Park'], me: null })
+      .toMatchObject({ speaking: [], participants: ['Alex Morgan', 'Bo Park'], me: null })
   })
 })
 

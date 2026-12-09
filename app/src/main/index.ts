@@ -1028,7 +1028,7 @@ app.whenReady().then(() => {
   })
   const voices = hookVoices({
     early,
-    store, queue, on: speakersApart, model: voicesModel.path, off: isFake() && process.env.YOGURT_FAKE_VOICES !== '1', fake: isFake(),
+    store, queue, on: speakersApart, model: voicesModel.path, myNames: () => [me(), macName()], off: isFake() && process.env.YOGURT_FAKE_VOICES !== '1', fake: isFake(),
     trackFile: (id, track) => trackFile(meetingDir(id), track, audioKinds),
     passed: passedMeetings(join(userDataDir(), 'voices-passed.json')),
     meetings: () => store.meetings({ limit: 1000 }).filter(m => m.state === 'stopped' || m.state === 'done').map(m => m.id),

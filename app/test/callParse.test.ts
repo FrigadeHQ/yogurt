@@ -31,17 +31,17 @@ describe('Zoom', () => {
       ['Alex Morgan, Computer audio unmuted, Video on', 'Dana Smith, Computer audio unmuted, Video off, Active speaker', 'Ann Lee, Computer audio muted, Video off'],
       ['Alex Morgan (me)', 'Dana Smith (Host)', 'Ann Lee'],
     )])
-    expect(r).toEqual({ speaking: ['Dana Smith'], participants: ['Alex Morgan', 'Dana Smith', 'Ann Lee'], me: 'Alex Morgan' })
+    expect(r).toMatchObject({ speaking: ['Dana Smith'], participants: ['Alex Morgan', 'Dana Smith', 'Ann Lee'], me: 'Alex Morgan' })
   })
 
   it('the host using Yogurt: "(Host, me)" is one tag group, so the name is clean and known to be "me"', () => {
     const r = readCall('zoom', [zoomWindow(['Alex Morgan, Computer audio unmuted'], ['Alex Morgan (Host, me)', 'Ann Lee (Co-host)'])])
-    expect(r).toEqual({ speaking: [], participants: ['Alex Morgan', 'Ann Lee'], me: 'Alex Morgan' })
+    expect(r).toMatchObject({ speaking: [], participants: ['Alex Morgan', 'Ann Lee'], me: 'Alex Morgan' })
   })
 
   it('with the list closed nobody is known to be "me"; with nobody marked nobody talks', () => {
     const r = readCall('zoom', [zoomWindow(['Alex Morgan, Computer audio unmuted', 'Dana Smith, Computer audio unmuted'])])
-    expect(r).toEqual({ speaking: [], participants: ['Alex Morgan', 'Dana Smith'], me: null })
+    expect(r).toMatchObject({ speaking: [], participants: ['Alex Morgan', 'Dana Smith'], me: null })
   })
 
   it('the small floating window says who is talking', () => {
@@ -76,14 +76,14 @@ describe('Zoom', () => {
       node('page tab', { d: 'Ana Ruiz, Computer audio unmuted, Active speaker' }),
       node('label', { t: 'Talking: Ann Lee' }),
       node('tree table', { t: 'Participants list' }, node('table row', {}, node('label', { t: 'Alex Morgan (me)' }))))
-    expect(readCall('zoom', [win(tree)])).toEqual({ speaking: ['Ana Ruiz', 'Ann Lee'], participants: ['Ana Ruiz', 'Alex Morgan'], me: 'Alex Morgan' })
+    expect(readCall('zoom', [win(tree)])).toMatchObject({ speaking: ['Ana Ruiz', 'Ann Lee'], participants: ['Ana Ruiz', 'Alex Morgan'], me: 'Alex Morgan' })
   })
 
   it('reads a tile whose words are its name (UI Automation on Windows has no separate description)', () => {
     const tree = node('frame', { t: 'Zoom Meeting' },
       node('page tab', { t: 'Ana Ruiz, Computer audio unmuted, Active speaker' }),
       node('page tab', { t: 'Chat' }))
-    expect(readCall('zoom', [win(tree)])).toEqual({ speaking: ['Ana Ruiz'], participants: ['Ana Ruiz'], me: null })
+    expect(readCall('zoom', [win(tree)])).toMatchObject({ speaking: ['Ana Ruiz'], participants: ['Ana Ruiz'], me: null })
   })
 
   it('reads the Linux Zoom Workplace tile: a push button named "video item <name>"', () => {

@@ -12,7 +12,9 @@ export type AxNode = { r: string; s?: string; d?: string; t?: string; v?: string
 export type AxWindow = { title?: string; id?: string; tree: AxNode; minimized?: boolean }
 export type CallKind = 'zoom' | 'teams' | 'meet' | 'webex'
 /** byMute: `speaking` is only the one other person not muted (Teams meetings mark nobody), not a mark of the app */
-export type CallReading = { speaking: string[]; participants: string[]; me: string | null; byMute?: boolean }
+export type CallReading = { speaking: string[]; participants: string[]; me: string | null; byMute?: boolean
+  /** Zoom's tiles that say unmuted: who might be talking, matched to voices after the meeting (voices/unmuted.ts) */
+  unmuted?: string[] }
 
 // A role has two names: macOS Accessibility says AXTabGroup, AXStaticText, AXRow, AXOutline; AT-SPI (Linux) says
 // page tab, label/static/text, table row/list item, tree table/table/list. The rules below know both. Windows's helper
@@ -182,7 +184,8 @@ function readZoom(windows: AxWindow[], myNames: string[] = []): CallReading {
     const open = others.filter((t) => t.muted === false)
     if (others.length >= 2 && others.every((t) => t.muted !== null) && open.length === 1) { speaking.push(open[0].name); byMute = true }
   }
-  return { speaking: uniq(speaking), participants: uniq(participants), me, ...(byMute ? { byMute } : {}) }
+  const unmuted = uniq(tiles.filter((t) => t.muted === false).map((t) => t.name))
+  return { speaking: uniq(speaking), participants: uniq(participants), me, ...(byMute ? { byMute } : {}), ...(tiles.length ? { unmuted } : {}) }
 }
 
 // ---- Google Meet (in Chrome, Arc, Brave, Edge; Safari and Firefox too where they show the same tree) ----

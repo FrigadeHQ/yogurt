@@ -560,7 +560,7 @@ export class Store {
       // A damaged speaker timeline in a backup must not prevent transcription of its audio.
       try {
         const samples = JSON.parse(String(row.samples))
-        return Array.isArray(samples) ? samples.filter(s => s && Number.isFinite(s.ms) && names(s.speaking) && names(s.participants) && (s.me == null || typeof s.me === 'string')) : []
+        return Array.isArray(samples) ? samples.filter(s => s && Number.isFinite(s.ms) && names(s.speaking) && names(s.participants) && (s.me == null || typeof s.me === 'string') && (s.unmuted == null || names(s.unmuted))) : []
       } catch { return [] }
     })
   }

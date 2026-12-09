@@ -52,7 +52,6 @@ export function createSavedTranscriptions(d: {
           if(meeting.transcriptionAgain&&!d.store.transcriptionDraft(id).some(line=>!line.hidden&&line.text.trim())){d.store.cancelTranscriptionReplacement(id);d.changed(id);continue}
           if(meeting.transcriptionAgain)d.store.commitTranscriptionDraft(id)
           else d.store.updateMeeting(id,{transcriptionPending:false,transcriptionDeferred:false,transcriptionState:'done'})
-          d.store.clearRecordingSpeakers(id)
           d.changed(id,!!meeting.transcriptionAgain)
           d.transcribed?.(id)
           // Replacing a transcript must not overwrite an existing or edited summary.
