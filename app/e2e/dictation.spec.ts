@@ -33,6 +33,8 @@ test('dictation is off until turned on, keeps the shortcut picked, and lists wha
     await expect(page.getByRole('menuitemradio')).toHaveCount(mac ? 4 : 1)
     await page.keyboard.press('Escape')
     await expect(chooser).toBeFocused()
+    // the Globe key's own setting matters only when Fn is the shortcut
+    await expect(page.getByText('Press 🌐 key to', { exact: false })).toHaveCount(0)
     await chooser.click()
     await page.getByRole('menuitem', { name: 'Define your own…' }).click()
     await page.keyboard.press('a')
