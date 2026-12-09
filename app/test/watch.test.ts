@@ -526,6 +526,26 @@ describe('the call window going away ends the call', () => {
     clock += 3_000; await w.tick()
     expect(log).toEqual(['auto:m1', `offer:event:e2:${next.start}`])
   })
+  it('another meeting\'s window replacing the recorded one stops it and offers the new meeting, no calendar needed', async () => {
+    await callStartedByHand()
+    win = { goneMs: 0, replaced: true } as { goneMs: number }; silent = 0
+    clock += 1_500; await w.tick()
+    expect(log).toEqual(['auto:m1'])
+    active = null; w.cleared()
+    clock += 3_000; await w.tick()
+    expect(log).toEqual(['auto:m1', 'offer:app:us.zoom.xos'])
+  })
+  it('with stopping by itself off, a replaced window asks to stop the recording', async () => {
+    await callStartedByHand()
+    auto = false
+    win = { goneMs: 0, replaced: true } as { goneMs: number }
+    clock += 1_500; await w.tick()
+    expect(log).toEqual(['stop'])
+    // the person presses Stop on the card: the new meeting is offered, not dismissed
+    active = null; w.cleared()
+    clock += 3_000; await w.tick()
+    expect(log).toEqual(['stop', 'offer:app:us.zoom.xos'])
+  })
   it('a note started by hand stops by itself once Zoom\'s meeting window is gone, though Zoom keeps the mic', async () => {
     const info = vi.spyOn(console, 'info')
     await callStartedByHand()

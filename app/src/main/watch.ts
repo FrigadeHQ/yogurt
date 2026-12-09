@@ -27,7 +27,7 @@ export type WatchDeps = {
   graceMs?: number
   /** the call names reader's view of the meeting's call window: null before a call window with people was seen; tab: a
    * browser's call tab, which another tab in front hides as well */
-  callWindow?(meetingId: string): { goneMs: number; tab?: boolean } | null
+  callWindow?(meetingId: string): { goneMs: number; tab?: boolean; /** another meeting's call window has taken its place */ replaced?: boolean } | null
   /** after a stop by the call window while the app still held the mic: `back` runs if that window shows the call again */
   lookForCall?(m: Meeting, back: () => void): void
 }
@@ -123,12 +123,15 @@ export class Watcher {
     if (justStopped) this.calls.clear()
     if (justStopped) {
       this.stopKeys.clear()
-      for (let p = decide(s, now, this.dismissed); p; p = decide(s, now, this.dismissed)) {
-        if (p.key === this.switchKey) break // the next meeting, already on: offer it, do not close it
-        this.dismissed.add(p.key)
+      // the next meeting, already on (see switchKey), is offered, not closed
+      const skip = new Set(this.dismissed)
+      if (this.switchKey) skip.add(this.switchKey)
+      for (let p = decide(s, now, skip); p; p = decide(s, now, skip)) {
+        skip.add(p.key); this.dismissed.add(p.key)
         const app = p.app ?? p.key
         this.stopKeys.set(app, [...(this.stopKeys.get(app) ?? []), p.key])
       }
+      this.switchKey = null
     }
     // the call window came back after a stop by it (a popup hid it, #138): that call goes on, so it is offered again
     for (const app of this.back) {
@@ -208,21 +211,27 @@ export class Watcher {
     // for that one. Holding the mic and talking there is not this call going on.
     const next = byWindow && onMic ? decide({ ...s, recording: false }, now, new Set()) : null
     const switched = !!next?.event?.url && !matchesEvent(next.event, m.eventId)
-    const hungUp = byWindow && (switched || !(onMic && silentMs < WINDOW_GONE_MS))
+    // Another meeting's call window has replaced this one (window identity, callNames): the person left this call for
+    // that one, whatever the calendar says, and with no wait for the old window to stay gone.
+    const replaced = !!win?.replaced && onMic
+    const replacedBy = replaced ? decide({ ...s, recording: false }, now, new Set()) : null
+    const hungUp = replaced || (byWindow && (switched || !(onMic && silentMs < WINDOW_GONE_MS)))
     const byMic = !r.byHand && callGone({ app: m.app, seen: r.seen, micIdleMs: now - r.lastMic, silentMs, graceMs: this.d.graceMs })
     if ((hungUp || byMic) && this.d.autoStop && this.d.autoStopOn?.()) {
       console.info(`CALL gone meeting=${m.id} app=${m.app} idle_ms=${now - r.lastMic} silent_ms=${silentMs} via=${hungUp ? 'window' : 'mic'} window_ms=${goneMs} mic=${mic}`)
       r.stopped = true
-      this.switchKey = hungUp && switched ? next!.key : null
+      this.switchKey = hungUp ? (replacedBy?.key ?? (switched ? next!.key : null)) : null
       if (this.shown === 'stop') { this.shown = null; this.d.hide() }
       this.d.autoStop(m)
       // the app still on the mic: the window may only have looked gone, so watch a while for it to show the call again
       if (hungUp && onMic && m.app) { const app = m.app; this.d.lookForCall?.(m, () => this.back.add(app)) }
       return
     }
-    const over = byWindow || ended(now - r.lastMic, silentMs)
+    // another meeting's window took over: with auto-stop off, ask to stop this recording (the next call is offered once it stops)
+    const over = replaced || byWindow || ended(now - r.lastMic, silentMs)
     if (over && this.shown !== 'stop' && now >= r.snoozeUntil) {
-      console.info(`CALL stop-card meeting=${m.id} app=${m.app ?? 'none'} reason=${byWindow ? 'window-gone' : 'mic-idle-and-silent'} window_ms=${goneMs} idle_ms=${now - r.lastMic} silent_ms=${silentMs}`)
+      console.info(`CALL stop-card meeting=${m.id} app=${m.app ?? 'none'} reason=${replaced ? 'window-replaced' : byWindow ? 'window-gone' : 'mic-idle-and-silent'} window_ms=${goneMs} idle_ms=${now - r.lastMic} silent_ms=${silentMs}`)
+      if (replaced) this.switchKey = replacedBy?.key ?? null // stopped from the card: the new meeting is offered next
       this.shown = 'stop'; this.d.askStop(m)
     }
     else if (!over && this.shown === 'stop') { this.shown = null; this.d.hide() }

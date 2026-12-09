@@ -63,11 +63,17 @@ const RECENT_MS = 60_000
 const MAX_RESTARTS = 20
 /** changes of who talks written to the log, per meeting (enough to check a real call, never a flood) */
 const LOGGED_CHANGES = 30
+/** readings in a row (about a second) a different call window must show, with the recorded one gone, to be another meeting */
+export const REPLACED_READINGS = 3
+/** The call windows with people in them, each by its id, else its title: one meeting's window is not another's */
+export function windowKeys(kind: CallKind, windows: AxWindow[], myNames: string[]): string[] {
+  return windows.flatMap((w) => (w.minimized || !readCall(kind, [w], { myNames }).participants.length ? [] : [w.id || w.title || '?']))
+}
 /** how long after a stop by the call window a call coming back is still that call */
 const LOOK_BACK_MS = 2 * 60_000
 
 type Sample = Omit<CallSample, 'ms'> & { t: number }
-type Session = { app: string | null; ids: string[]; pids?: number[]; heardAt: number; quietMs: number; restarts: number; samples: Sample[]; priorLines: Set<number>; watch?: { stop(): void }; everyApp: boolean; offset?: number; startedAt: number; pictured: boolean; missPictured?: boolean; picturedPeople?: boolean; picturedTalking?: boolean; picturedUnmarked?: boolean; errors: Set<string>; last: string; logged: number; /** a call window with people was read (Zoom, Teams, a Meet tab) */ windowSeen?: CallKind; /** since when the readings say that window is gone, and the last one that said so */ goneSince?: number; goneAt?: number }
+type Session = { /** the recorded call window (id or title), a different one seen with people since, and that it took over */ windowKey?: string; otherKey?: { key: string; n: number }; replaced?: boolean; app: string | null; ids: string[]; pids?: number[]; heardAt: number; quietMs: number; restarts: number; samples: Sample[]; priorLines: Set<number>; watch?: { stop(): void }; everyApp: boolean; offset?: number; startedAt: number; pictured: boolean; missPictured?: boolean; picturedPeople?: boolean; picturedTalking?: boolean; picturedUnmarked?: boolean; errors: Set<string>; last: string; logged: number; /** a call window with people was read (Zoom, Teams, a Meet tab) */ windowSeen?: CallKind; /** since when the readings say that window is gone, and the last one that said so */ goneSince?: number; goneAt?: number }
 
 export function hookCallNames(p: {
   store: Pick<Store, 'meeting' | 'segments' | 'setSegmentSpeakers' | 'updateMeeting' | 'saveRecordingSpeakers' | 'recordingSpeakers'>
@@ -168,6 +174,18 @@ export function hookCallNames(p: {
     if (kind === 'zoom' || kind === 'teams' || kind === 'meet') {
       if (r.participants.length) s.windowSeen ??= kind
       windowBack(s)
+      // Which call window this is: the first with people in it is the meeting's. A different one with people in it and
+      // the first one nowhere, for REPLACED_READINGS readings in a row, is another meeting joined as this was left.
+      const keys = kind === 'meet' ? [] : windowKeys(kind, l.windows, p.myNames())
+      if (keys.length) {
+        if (s.windowKey === undefined) s.windowKey = keys[0]
+        else if (keys.includes(s.windowKey)) s.otherKey = undefined
+        else {
+          const same = !!s.otherKey && keys.includes(s.otherKey.key)
+          s.otherKey = { key: same ? s.otherKey!.key : keys[0], n: same ? s.otherKey!.n + 1 : 1 }
+          if (s.otherKey.n >= REPLACED_READINGS && !s.replaced) { s.replaced = true; log(`call names: a different ${kind} call window replaced the recorded one`) }
+        }
+      }
     }
     // counts only: main.log is pasted into public issues, and names belong to the people in the call
     const said = `${r.speaking.length} of ${r.participants.length}${r.me ? ', me known' : ''}`
@@ -206,7 +224,7 @@ export function hookCallNames(p: {
     const ids = watchIds(m.app)
     s.ids = ids; s.heardAt = now()
     // a window read before may have been another app's
-    s.windowSeen = undefined; s.goneSince = undefined; s.goneAt = undefined
+    s.windowSeen = undefined; s.goneSince = undefined; s.goneAt = undefined; s.windowKey = undefined; s.otherKey = undefined; s.replaced = undefined
     log(`call names: the call is in ${m.app}, reading only it`)
     if (!ids.length) return
     // the log says again what the call's own app shows, even when it reads as what the last app did (#83)
@@ -272,7 +290,7 @@ export function hookCallNames(p: {
         log(`call names: ${s.app} is on the mic now, reading only its process`)
         s.watch.stop(); s.watch = undefined
         s.samples = []; s.heardAt = now(); s.pictured = false; s.picturedPeople = false; s.picturedTalking = false
-        s.windowSeen = undefined; s.goneSince = undefined; s.goneAt = undefined
+        s.windowSeen = undefined; s.goneSince = undefined; s.goneAt = undefined; s.windowKey = undefined; s.otherKey = undefined; s.replaced = undefined
         begin(id, s)
         continue
       }
@@ -305,11 +323,11 @@ export function hookCallNames(p: {
      * read; goneMs 0 while it is there, hidden, or the reader has said nothing lately (no evidence is not gone). tab: a Meet
      * tab, which another tab in front hides as well.
      */
-    callWindow(meetingId: string): { goneMs: number; tab?: boolean } | null {
+    callWindow(meetingId: string): { goneMs: number; tab?: boolean; replaced?: boolean } | null {
       const s = sessions.get(meetingId)
       if (!s?.windowSeen) return null
       const fresh = s.goneSince !== undefined && s.goneAt !== undefined && now() - s.goneAt <= s.quietMs
-      return { goneMs: fresh ? now() - s.goneSince! : 0, ...(s.windowSeen === 'meet' ? { tab: true } : {}) }
+      return { goneMs: fresh ? now() - s.goneSince! : 0, ...(s.windowSeen === 'meet' ? { tab: true } : {}), ...(s.replaced ? { replaced: true } : {}) }
     },
     /**
      * After a recording stopped because its call window looked gone while the app still held the mic: the window read
