@@ -81,6 +81,14 @@ describe('a dictation', () => {
   beforeEach(() => { vi.useFakeTimers() })
   afterEach(() => { vi.useRealTimers() })
 
+  // the same clean-up as a meeting's transcript: um, uh and stutters out, the sentence still capitalized
+  it('types the words clean: no um, uh or words said twice', async () => {
+    const { d, s } = make({ read: async () => 'Um, send the uh the report to Ana by Friday.' })
+    s.press(); s.release(); s.audio(second(2)); s.press()
+    await vi.runAllTimersAsync()
+    expect(d.type.mock.calls.map(([text]) => text)).toEqual(['Send the report to Ana by Friday.'])
+  })
+
   // a password field refuses the words: they are never kept in history either
   it('keeps nothing in history when the words went to a password field', async () => {
     const { d, s } = make({ paste: async () => 'secure' })

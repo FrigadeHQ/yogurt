@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanLine, cleanLines, isBackchannel, looksEnglish } from '../src/shared/cleanRead'
+import { cleanLine, cleanLines, cleanSpoken, isBackchannel, looksEnglish } from '../src/shared/cleanRead'
 
 const en = (s: string) => cleanLine(s, true)
 
@@ -13,6 +13,9 @@ describe('cleanLine: fillers (English)', () => {
   it('keeps the end of a sentence when the filler held it', () => {
     expect(en('That was the picnic, uh.')).toBe('That was the picnic.')
     expect(en('So um. We paint the fence.')).toBe('So. We paint the fence.')
+  })
+  it('takes out the longer sounds too: uhhh, ehh, mh', () => {
+    expect(en('Uhhh, the plan is ehh fine, mh.')).toBe('The plan is fine.')
   })
   it('leaves nothing for a line of fillers only', () => {
     expect(en('Um.')).toBe('')
@@ -171,5 +174,22 @@ describe('cleanLines: turn merge', () => {
   it('gives back the same line when nothing changed', () => {
     const l = line('me', null, 0, 'All good here.')
     expect(cleanLines([l], true)[0]).toBe(l)
+  })
+})
+
+describe('cleanSpoken: one piece of speech (dictation)', () => {
+  it('cleans English the way a transcript reads', () => {
+    expect(cleanSpoken('Um, I I think we can ship it.')).toBe('I think we can ship it.')
+  })
+  it('keeps line breaks and spacing, and gives the text back as it was when nothing is clutter', () => {
+    expect(cleanSpoken('First line,  two spaces.\nSecond line.')).toBe('First line,  two spaces.\nSecond line.')
+    expect(cleanSpoken('Um, first line.\n\nSecond uh line.', true)).toBe('First line.\n\nSecond line.')
+  })
+  it('takes English fillers out of a short dictation when the spoken language is English', () => {
+    expect(cleanSpoken('Um, sounds good.')).toBe('Um, sounds good.')
+    expect(cleanSpoken('Um, sounds good.', true)).toBe('Sounds good.')
+  })
+  it('leaves another language\'s words alone: um is a word in German', () => {
+    expect(cleanSpoken('Wir treffen uns um drei Uhr.')).toBe('Wir treffen uns um drei Uhr.')
   })
 })

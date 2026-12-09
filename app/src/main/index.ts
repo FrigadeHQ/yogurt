@@ -839,7 +839,7 @@ app.whenReady().then(() => {
   // Settings → Dictation: the same speech models type into any app (Mac and Windows)
   // a dictation pauses model work (a summary, Ask) so it reads at once; on a small Mac the notes model is let go for it
   let dictating = false, onDictation: (() => void) | undefined
-  const dictation = hookDictation({ settingsFile, profile: userDataDir(),
+  const dictation = hookDictation({ settingsFile, profile: userDataDir(), english: () => spokenSetting(loadSettings(settingsFile)) === 'en',
     active: (on) => { dictating = on; onDictation?.() },
     canPaste: async () => (await permissions.status()).accessibility === 'granted',
     allowPaste: () => permissions.openSettings('accessibility'),

@@ -1,14 +1,14 @@
 /**
- * Clean read: the transcript without the clutter of speech (um, uh, "I I think", the other side's "mm-hmm" cutting a
- * sentence in two), for reading only. What is saved stays word for word; Verbatim shows it. Kept free of imports, so it
- * is pure and runs anywhere.
+ * Clean read: speech without its clutter (um, uh, "I I think", the other side's "mm-hmm" cutting a sentence in two).
+ * One set of rules for everything transcribed: a meeting's transcript as it is shown, copied and exported (what is
+ * saved stays word for word), and dictation before it is typed. Kept free of imports, so it is pure and runs anywhere.
  *
  * It is careful on purpose: a word goes only when it is a filler or the same word said again straight after. Numbers,
  * names, negations and quoted text are never touched, and anything that could be grammar ("that that", "had had") stays.
  */
 
 /** sounds that are only thinking aloud */
-const FILLERS = new Set(['um', 'umm', 'uhm', 'uh', 'uhh', 'erm', 'er', 'hmm', 'hm', 'hmmm', 'mm', 'mmm'])
+const FILLERS = new Set(['um', 'umm', 'uhm', 'uh', 'uhh', 'uhhh', 'erm', 'er', 'ehh', 'hmm', 'hm', 'hmmm', 'mm', 'mmm', 'mh'])
 /** a listener's yes: clutter inside a sentence, but the whole line can be an answer (cleanLines decides) */
 const SOFT = new Set(['mm-hmm', 'mhm', 'uh-huh'])
 /** words people stutter on: small words that carry no weight said twice. "that", "had", "is", "do" and "to" are left out, since doubling them can be grammar */
@@ -154,6 +154,19 @@ export function cleanLine(text: string, english: boolean): string {
   if (!tokens.length) return text
   const out = collapseRepeats(english ? dropFillers(tokens) : tokens, english)
   return untokenize(out)
+}
+
+/**
+ * One piece of speech read clean (a dictation). English fillers only for English ("um" is German too): as the spoken
+ * language says when it is English only, else where the words read as English.
+ */
+export function cleanSpoken(text: string, saidEnglish = false): string {
+  const english = saidEnglish || looksEnglish([text])
+  // line by line, and a line with nothing to take out stays exactly as typed: its spacing and line breaks are the person's
+  return text.split('\n').map((line) => {
+    const clean = cleanLine(line, english)
+    return clean === line.trim().split(/\s+/).join(' ') ? line : clean
+  }).join('\n')
 }
 
 /** A short line that only acknowledges ("Mm-hmm.", "Yeah, yeah.", "Got it."): never one with a question or content */
