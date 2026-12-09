@@ -147,7 +147,7 @@ export function DictationSettings() {
             {mac() && <div className={showFn ? undefined : 'invisible'} inert={!showFn}>
               {(s.fnStatus === 'permission' || !s.canPaste) && <button className="text-action" onMouseDown={e => e.preventDefault()} onClick={() => { cancel(); void window.yogurt.permissions.open('accessibility').then(() => window.yogurt.dictation.settings()).then(setS) }}>{t('Allow Accessibility to use Fn.')}</button>}
               {s.fnStatus === 'unavailable' && <p className="settings-description">{t('Fn is unavailable.')}</p>}
-              {fnAction !== undefined && fnAction !== false && <p className="settings-description">{fnAction && t('macOS also uses Fn.')} {t('In System Settings → Keyboard, set “Press 🌐 key to” to “Do Nothing”.')}</p>}
+              {s.shortcut === 'Fn' && fnAction !== undefined && fnAction !== false && <p className="settings-description">{fnAction && t('macOS also uses Fn.')} {t('In System Settings → Keyboard, set “Press 🌐 key to” to “Do Nothing”.')}</p>}
             </div>}
           </div>
         </div>
