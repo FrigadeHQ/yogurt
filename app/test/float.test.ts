@@ -27,8 +27,26 @@ describe('floating window type', () => {
   })
   it('Linux makes a window that never takes focus a notification, which window managers never focus (#193)', () => {
     // a toolbar that refuses focus still gets it on some (Mango on Wayland): the keyboard is then stuck on Yogurt
-    expect(floatingType('linux', 'panel', false)).toBe('notification')
-    expect(floatingType('linux', undefined, false)).toBe('notification')
+    expect(floatingType('linux', 'panel', false, true, false)).toBe('notification')
+    expect(floatingType('linux', undefined, false, true, false)).toBe('notification')
     expect(floatingType('darwin', 'panel', false)).toBe('panel')
+  })
+  it('Hyprland never clicks an XWayland notification window: a window people click stays a tool window there', () => {
+    expect(floatingType('linux', 'panel', false, true, true)).toBe('toolbar')
+    // the dictation pill is never clicked: it stays a notification, so the app being typed in keeps the keyboard
+    expect(floatingType('linux', 'panel', false, false, true)).toBe('notification')
+    expect(floatingType('darwin', 'panel', false, true, true)).toBe('panel')
+  })
+  it('knows Hyprland by its instance signature', () => {
+    const was = process.env.HYPRLAND_INSTANCE_SIGNATURE
+    try {
+      process.env.HYPRLAND_INSTANCE_SIGNATURE = 'abc'
+      expect(floatingType('linux', 'panel', false)).toBe('toolbar')
+      delete process.env.HYPRLAND_INSTANCE_SIGNATURE
+      expect(floatingType('linux', 'panel', false)).toBe('notification')
+    } finally {
+      if (was === undefined) delete process.env.HYPRLAND_INSTANCE_SIGNATURE
+      else process.env.HYPRLAND_INSTANCE_SIGNATURE = was
+    }
   })
 })

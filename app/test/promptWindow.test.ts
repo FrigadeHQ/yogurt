@@ -30,7 +30,7 @@ vi.mock('electron', () => ({
 vi.mock('../src/main/float', async (real) => ({ ...(await real<typeof import('../src/main/float')>()), floatOverFullScreen: vi.fn() }))
 let prompts: ReturnType<typeof import('../src/main/prompts').createPrompts>
 beforeEach(async () => {
-  vi.stubEnv('YOGURT_BACKGROUND', '0'); vi.resetModules()
+  vi.stubEnv('YOGURT_BACKGROUND', '0'); vi.stubEnv('HYPRLAND_INSTANCE_SIGNATURE', ''); vi.resetModules()
   state.windows.length = 0; state.notices.length = 0; state.handlers.clear(); state.theme.clear(); state.dark = false
   const { createPrompts } = await import('../src/main/prompts')
   prompts = createPrompts({ windowVisible:()=>true,takeNotes:vi.fn(),stop:vi.fn(),dismissed:vi.fn(),keepGoing:vi.fn(),dismissStop:vi.fn(),open:vi.fn()})
@@ -60,6 +60,11 @@ it("a Mac's Take notes card is a non-activating panel, so its X never brings Yog
   expect(state.windows.at(-1).options).toMatchObject({type:'notification',focusable:false})
   linux.askStop({id:'meeting',title:'Design review'} as any)
   expect(state.windows.at(-1).options).toMatchObject({type:'toolbar',focusable:true})
+  linux.hide()
+  // Hyprland never delivers a click to an XWayland notification window: the reminder and Take notes cards stay tool windows there
+  vi.stubEnv('HYPRLAND_INSTANCE_SIGNATURE', 'abc')
+  linux.offer({key:'call',app:'Zoom',title:''} as any)
+  expect(state.windows.at(-1).options).toMatchObject({type:'toolbar',focusable:false})
   linux.hide()
 })
 it('uses the current app appearance and updates the native background without leaking listeners', () => {
