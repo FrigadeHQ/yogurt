@@ -1050,10 +1050,5 @@
   "Put your words in the field you're typing in.": "Βάζει τα λόγια σας στο πεδίο όπου πληκτρολογείτε.",
   "Allow Accessibility to paste into other apps.": "Επιτρέψτε την Προσβασιμότητα για επικόλληση σε άλλες εφαρμογές.",
   "Restore clipboard": "Επαναφορά προχείρου",
-  "After pasting, put back what was on the clipboard.": "Μετά την επικόλληση, επαναφέρει το προηγούμενο περιεχόμενο του προχείρου.",
-  "How the transcript reads": "Πώς διαβάζεται η απομαγνητοφώνηση",
-  "Clean": "Καθαρό",
-  "Verbatim": "Αυτολεξεί",
-  "Leaves out filler words and repeats": "Παραλείπει λέξεις-γεμίσματα και επαναλήψεις",
-  "Every word, as it was heard": "Κάθε λέξη, όπως ακούστηκε"
+  "After pasting, put back what was on the clipboard.": "Μετά την επικόλληση, επαναφέρει το προηγούμενο περιεχόμενο του προχείρου."
 }

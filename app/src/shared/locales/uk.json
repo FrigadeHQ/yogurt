@@ -1085,10 +1085,5 @@
   "Put your words in the field you're typing in.": "Вставляє ваші слова в поле, у якому ви друкуєте.",
   "Allow Accessibility to paste into other apps.": "Надайте дозвіл на доступність для вставлення в інші програми.",
   "Restore clipboard": "Відновлювати буфер обміну",
-  "After pasting, put back what was on the clipboard.": "Після вставлення повертає попередній вміст буфера обміну.",
-  "How the transcript reads": "Як читається розшифровка",
-  "Clean": "Чиста",
-  "Verbatim": "Дослівна",
-  "Leaves out filler words and repeats": "Прибирає слова-паразити й повтори",
-  "Every word, as it was heard": "Кожне слово, як його почули"
+  "After pasting, put back what was on the clipboard.": "Після вставлення повертає попередній вміст буфера обміну."
 }

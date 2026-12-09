@@ -1066,10 +1066,5 @@
   "Put your words in the field you're typing in.": "Pune cuvintele tale în câmpul în care scrii.",
   "Allow Accessibility to paste into other apps.": "Permite Accesibilitatea pentru a lipi în alte aplicații.",
   "Restore clipboard": "Restabilește clipboardul",
-  "After pasting, put back what was on the clipboard.": "După lipire, restabilește conținutul anterior al clipboardului.",
-  "How the transcript reads": "Cum se citește transcrierea",
-  "Clean": "Curată",
-  "Verbatim": "Ad litteram",
-  "Leaves out filler words and repeats": "Omite cuvintele de umplutură și repetițiile",
-  "Every word, as it was heard": "Fiecare cuvânt, așa cum s-a auzit"
+  "After pasting, put back what was on the clipboard.": "După lipire, restabilește conținutul anterior al clipboardului."
 }

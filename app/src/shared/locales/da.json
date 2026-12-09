@@ -1047,10 +1047,5 @@
   "Put your words in the field you're typing in.": "Indsæt dine ord i det felt, du skriver i.",
   "Allow Accessibility to paste into other apps.": "Tillad Tilgængelighed for at indsætte i andre apps.",
   "Restore clipboard": "Gendan udklipsholder",
-  "After pasting, put back what was on the clipboard.": "Gendan udklipsholderens tidligere indhold efter indsættelse.",
-  "How the transcript reads": "Sådan læses transskriptionen",
-  "Clean": "Ren",
-  "Verbatim": "Ordret",
-  "Leaves out filler words and repeats": "Udelader fyldord og gentagelser",
-  "Every word, as it was heard": "Hvert ord, som det blev hørt"
+  "After pasting, put back what was on the clipboard.": "Gendan udklipsholderens tidligere indhold efter indsættelse."
 }

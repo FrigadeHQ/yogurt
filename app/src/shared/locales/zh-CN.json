@@ -990,10 +990,5 @@
   "Put your words in the field you're typing in.": "将你说的话填入正在输入的字段。",
   "Allow Accessibility to paste into other apps.": "允许辅助功能权限，以便粘贴到其他应用。",
   "Restore clipboard": "恢复剪贴板",
-  "After pasting, put back what was on the clipboard.": "粘贴后，恢复剪贴板原来的内容。",
-  "How the transcript reads": "转写的阅读方式",
-  "Clean": "精简",
-  "Verbatim": "逐字",
-  "Leaves out filler words and repeats": "去掉口头语和重复",
-  "Every word, as it was heard": "每个字都按听到的样子"
+  "After pasting, put back what was on the clipboard.": "粘贴后，恢复剪贴板原来的内容。"
 }

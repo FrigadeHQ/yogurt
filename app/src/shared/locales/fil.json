@@ -1038,10 +1038,5 @@
   "Put your words in the field you're typing in.": "Ilagay ang mga sinabi mo sa field kung saan ka nagta-type.",
   "Allow Accessibility to paste into other apps.": "Payagan ang Accessibility para makapag-paste sa ibang app.",
   "Restore clipboard": "Ibalik ang clipboard",
-  "After pasting, put back what was on the clipboard.": "Pagkatapos mag-paste, ibalik ang dating laman ng clipboard.",
-  "How the transcript reads": "Paano binabasa ang transcript",
-  "Clean": "Malinis",
-  "Verbatim": "Eksakto",
-  "Leaves out filler words and repeats": "Inaalis ang mga pampunong salita at ulit",
-  "Every word, as it was heard": "Bawat salita, gaya ng narinig"
+  "After pasting, put back what was on the clipboard.": "Pagkatapos mag-paste, ibalik ang dating laman ng clipboard."
 }

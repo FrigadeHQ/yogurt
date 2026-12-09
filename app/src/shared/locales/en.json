@@ -497,10 +497,5 @@
   "Put your words in the field you're typing in.": "Put your words in the field you're typing in.",
   "Allow Accessibility to paste into other apps.": "Allow Accessibility to paste into other apps.",
   "Restore clipboard": "Restore clipboard",
-  "After pasting, put back what was on the clipboard.": "After pasting, put back what was on the clipboard.",
-  "How the transcript reads": "How the transcript reads",
-  "Clean": "Clean",
-  "Verbatim": "Verbatim",
-  "Leaves out filler words and repeats": "Leaves out filler words and repeats",
-  "Every word, as it was heard": "Every word, as it was heard"
+  "After pasting, put back what was on the clipboard.": "After pasting, put back what was on the clipboard."
 }

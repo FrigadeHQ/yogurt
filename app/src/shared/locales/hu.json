@@ -1023,10 +1023,5 @@
   "Put your words in the field you're typing in.": "Beilleszti a szavait abba a mezőbe, amelybe gépel.",
   "Allow Accessibility to paste into other apps.": "Engedélyezze a Kisegítő lehetőségeket a más appokba való beillesztéshez.",
   "Restore clipboard": "Vágólap visszaállítása",
-  "After pasting, put back what was on the clipboard.": "Beillesztés után visszaállítja a vágólap korábbi tartalmát.",
-  "How the transcript reads": "Hogyan olvasható az átirat",
-  "Clean": "Tiszta",
-  "Verbatim": "Szó szerinti",
-  "Leaves out filler words and repeats": "Kihagyja a töltelékszavakat és az ismétléseket",
-  "Every word, as it was heard": "Minden szó, ahogy elhangzott"
+  "After pasting, put back what was on the clipboard.": "Beillesztés után visszaállítja a vágólap korábbi tartalmát."
 }

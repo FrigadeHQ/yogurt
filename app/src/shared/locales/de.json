@@ -1047,10 +1047,5 @@
   "Put your words in the field you're typing in.": "Fügt deine Worte in das Feld ein, in dem du schreibst.",
   "Allow Accessibility to paste into other apps.": "Erlaube Bedienungshilfen, um in andere Apps einzufügen.",
   "Restore clipboard": "Zwischenablage wiederherstellen",
-  "After pasting, put back what was on the clipboard.": "Stellt nach dem Einfügen den vorherigen Inhalt der Zwischenablage wieder her.",
-  "How the transcript reads": "Wie sich das Transkript liest",
-  "Clean": "Bereinigt",
-  "Verbatim": "Wörtlich",
-  "Leaves out filler words and repeats": "Lässt Füllwörter und Wiederholungen weg",
-  "Every word, as it was heard": "Jedes Wort, wie es gesagt wurde"
+  "After pasting, put back what was on the clipboard.": "Stellt nach dem Einfügen den vorherigen Inhalt der Zwischenablage wieder her."
 }

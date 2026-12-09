@@ -1088,10 +1088,5 @@
   "Put your words in the field you're typing in.": "Vloží vaše slova do pole, do kterého píšete.",
   "Allow Accessibility to paste into other apps.": "Povolte Zpřístupnění pro vkládání do jiných aplikací.",
   "Restore clipboard": "Obnovit schránku",
-  "After pasting, put back what was on the clipboard.": "Po vložení vrátí do schránky její původní obsah.",
-  "How the transcript reads": "Jak se přepis čte",
-  "Clean": "Čistý",
-  "Verbatim": "Doslovný",
-  "Leaves out filler words and repeats": "Vynechá vycpávková slova a opakování",
-  "Every word, as it was heard": "Každé slovo, jak zaznělo"
+  "After pasting, put back what was on the clipboard.": "Po vložení vrátí do schránky její původní obsah."
 }

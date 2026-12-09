@@ -990,10 +990,5 @@
   "Put your words in the field you're typing in.": "ใส่คำพูดของคุณในช่องที่คุณกำลังพิมพ์",
   "Allow Accessibility to paste into other apps.": "อนุญาตการช่วยการเข้าถึงเพื่อวางในแอปอื่น",
   "Restore clipboard": "คืนค่าคลิปบอร์ด",
-  "After pasting, put back what was on the clipboard.": "หลังจากวาง ให้คืนค่าเนื้อหาเดิมของคลิปบอร์ด",
-  "How the transcript reads": "รูปแบบการอ่านบันทึกคำพูด",
-  "Clean": "เรียบร้อย",
-  "Verbatim": "ตามจริงทุกคำ",
-  "Leaves out filler words and repeats": "ตัดคำเติมและคำซ้ำออก",
-  "Every word, as it was heard": "ทุกคำตามที่ได้ยิน"
+  "After pasting, put back what was on the clipboard.": "หลังจากวาง ให้คืนค่าเนื้อหาเดิมของคลิปบอร์ด"
 }

@@ -990,10 +990,5 @@
   "Put your words in the field you're typing in.": "Đưa lời nói của bạn vào ô bạn đang nhập.",
   "Allow Accessibility to paste into other apps.": "Cho phép Trợ năng để dán vào ứng dụng khác.",
   "Restore clipboard": "Khôi phục bảng nhớ tạm",
-  "After pasting, put back what was on the clipboard.": "Sau khi dán, khôi phục nội dung trước đó của bảng nhớ tạm.",
-  "How the transcript reads": "Cách đọc bản ghi",
-  "Clean": "Gọn",
-  "Verbatim": "Nguyên văn",
-  "Leaves out filler words and repeats": "Bỏ từ đệm và chỗ lặp lại",
-  "Every word, as it was heard": "Mọi từ, đúng như đã nghe"
+  "After pasting, put back what was on the clipboard.": "Sau khi dán, khôi phục nội dung trước đó của bảng nhớ tạm."
 }

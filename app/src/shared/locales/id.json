@@ -990,10 +990,5 @@
   "Put your words in the field you're typing in.": "Masukkan ucapan Anda ke kolom tempat Anda mengetik.",
   "Allow Accessibility to paste into other apps.": "Izinkan Aksesibilitas untuk menempel ke aplikasi lain.",
   "Restore clipboard": "Pulihkan papan klip",
-  "After pasting, put back what was on the clipboard.": "Setelah menempel, kembalikan isi papan klip sebelumnya.",
-  "How the transcript reads": "Cara transkrip dibaca",
-  "Clean": "Rapi",
-  "Verbatim": "Apa adanya",
-  "Leaves out filler words and repeats": "Menghapus kata pengisi dan pengulangan",
-  "Every word, as it was heard": "Setiap kata, seperti yang terdengar"
+  "After pasting, put back what was on the clipboard.": "Setelah menempel, kembalikan isi papan klip sebelumnya."
 }

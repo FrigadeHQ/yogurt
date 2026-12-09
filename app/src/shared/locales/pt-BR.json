@@ -1065,10 +1065,5 @@
   "Put your words in the field you're typing in.": "Insere suas palavras no campo em que você está digitando.",
   "Allow Accessibility to paste into other apps.": "Permita a Acessibilidade para colar em outros apps.",
   "Restore clipboard": "Restaurar área de transferência",
-  "After pasting, put back what was on the clipboard.": "Após colar, restaura o conteúdo anterior da área de transferência.",
-  "How the transcript reads": "Como a transcrição é lida",
-  "Clean": "Limpa",
-  "Verbatim": "Literal",
-  "Leaves out filler words and repeats": "Tira vícios de linguagem e repetições",
-  "Every word, as it was heard": "Cada palavra, como foi ouvida"
+  "After pasting, put back what was on the clipboard.": "Após colar, restaura o conteúdo anterior da área de transferência."
 }

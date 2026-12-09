@@ -1059,10 +1059,5 @@
   "Put your words in the field you're typing in.": "הכנסת המילים שלך לשדה שבו מקלידים.",
   "Allow Accessibility to paste into other apps.": "יש לאפשר נגישות כדי להדביק באפליקציות אחרות.",
   "Restore clipboard": "שחזור לוח ההעתקה",
-  "After pasting, put back what was on the clipboard.": "לאחר ההדבקה, החזרת התוכן הקודם של לוח ההעתקה.",
-  "How the transcript reads": "איך התמלול נקרא",
-  "Clean": "נקי",
-  "Verbatim": "מילה במילה",
-  "Leaves out filler words and repeats": "משמיט מילות מילוי וחזרות",
-  "Every word, as it was heard": "כל מילה, כפי שנשמעה"
+  "After pasting, put back what was on the clipboard.": "לאחר ההדבקה, החזרת התוכן הקודם של לוח ההעתקה."
 }

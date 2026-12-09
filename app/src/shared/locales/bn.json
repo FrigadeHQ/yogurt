@@ -1023,10 +1023,5 @@
   "Put your words in the field you're typing in.": "আপনি যে ঘরে লিখছেন, সেখানে আপনার কথা বসান।",
   "Allow Accessibility to paste into other apps.": "অন্য অ্যাপে পেস্ট করতে অ্যাক্সেসিবিলিটির অনুমতি দিন।",
   "Restore clipboard": "ক্লিপবোর্ড পুনরুদ্ধার করুন",
-  "After pasting, put back what was on the clipboard.": "পেস্ট করার পর ক্লিপবোর্ডে আগে যা ছিল তা ফিরিয়ে দিন।",
-  "How the transcript reads": "ট্রান্সক্রিপ্ট কীভাবে দেখাবে",
-  "Clean": "পরিচ্ছন্ন",
-  "Verbatim": "হুবহু",
-  "Leaves out filler words and repeats": "অপ্রয়োজনীয় শব্দ আর পুনরাবৃত্তি বাদ দেয়",
-  "Every word, as it was heard": "প্রতিটি শব্দ, যেমন শোনা গেছে"
+  "After pasting, put back what was on the clipboard.": "পেস্ট করার পর ক্লিপবোর্ডে আগে যা ছিল তা ফিরিয়ে দিন।"
 }

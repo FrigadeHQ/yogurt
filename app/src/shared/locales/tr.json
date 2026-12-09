@@ -1023,10 +1023,5 @@
   "Put your words in the field you're typing in.": "Söylediklerinizi yazdığınız alana yerleştirir.",
   "Allow Accessibility to paste into other apps.": "Diğer uygulamalara yapıştırmak için Erişilebilirlik izni verin.",
   "Restore clipboard": "Panoyu geri yükle",
-  "After pasting, put back what was on the clipboard.": "Yapıştırdıktan sonra panonun önceki içeriğini geri yükler.",
-  "How the transcript reads": "Transkript nasıl okunsun",
-  "Clean": "Temiz",
-  "Verbatim": "Kelimesi kelimesine",
-  "Leaves out filler words and repeats": "Dolgu sözcüklerini ve tekrarları çıkarır",
-  "Every word, as it was heard": "Her kelime, duyulduğu gibi"
+  "After pasting, put back what was on the clipboard.": "Yapıştırdıktan sonra panonun önceki içeriğini geri yükler."
 }

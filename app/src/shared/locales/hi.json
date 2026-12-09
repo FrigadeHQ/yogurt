@@ -1032,10 +1032,5 @@
   "Put your words in the field you're typing in.": "आप जिस फ़ील्ड में लिख रहे हैं, उसमें आपकी बात डालें।",
   "Allow Accessibility to paste into other apps.": "दूसरे ऐप्स में पेस्ट करने के लिए ऐक्सेसिबिलिटी की अनुमति दें।",
   "Restore clipboard": "क्लिपबोर्ड बहाल करें",
-  "After pasting, put back what was on the clipboard.": "पेस्ट करने के बाद क्लिपबोर्ड पर पहले जो था, उसे वापस रखें।",
-  "How the transcript reads": "ट्रांसक्रिप्ट कैसे पढ़ी जाए",
-  "Clean": "साफ़",
-  "Verbatim": "शब्दशः",
-  "Leaves out filler words and repeats": "भराव वाले शब्द और दोहराव हटा देता है",
-  "Every word, as it was heard": "हर शब्द, जैसा सुना गया"
+  "After pasting, put back what was on the clipboard.": "पेस्ट करने के बाद क्लिपबोर्ड पर पहले जो था, उसे वापस रखें।"
 }
