@@ -144,8 +144,8 @@ function cells(line: string): string[] {
   if (cur.trim() || !t.endsWith('|')) out.push(cur.trim())
   return out
 }
-const tableRow = (texts: string[], width: number, type: string, o: Opts): PMNode =>
-  ({ type: 'tableRow', content: Array.from({ length: width }, (_, i) => ({ type, content: [para(texts[i] ?? '', o)] })) })
+const tableRow = (texts: string[], width: number, type: string, o: Opts, align: (string | null)[]): PMNode =>
+  ({ type: 'tableRow', content: Array.from({ length: width }, (_, i) => ({ type, ...(align[i] ? { attrs: { align: align[i] } } : {}), content: [para(texts[i] ?? '', o)] })) })
 
 export function mdToDoc(md: string, o: Opts = {}): PMNode {
   // While streaming, nothing shows until it has a character to show: a trailing blank line or a bare list or
@@ -167,9 +167,10 @@ export function mdToDoc(md: string, o: Opts = {}): PMNode {
     // a header row with its rule under it starts a table; its rows run to the first line without a pipe
     if (o.tables && line.includes('|') && lines[lineIndex + 1]?.includes('|') && TABLE_RULE.test(lines[lineIndex + 1])) {
       const head = cells(line)
-      const rows = [tableRow(head, head.length, 'tableHeader', o)]
+      const align = cells(lines[lineIndex + 1]).map(rule => rule.endsWith(':') ? (rule.startsWith(':') ? 'center' : 'right') : rule.startsWith(':') ? 'left' : null)
+      const rows = [tableRow(head, head.length, 'tableHeader', o, align)]
       lineIndex++
-      while (lineIndex + 1 < lines.length && lines[lineIndex + 1].includes('|')) rows.push(tableRow(cells(lines[++lineIndex]), head.length, 'tableCell', o))
+      while (lineIndex + 1 < lines.length && lines[lineIndex + 1].includes('|')) rows.push(tableRow(cells(lines[++lineIndex]), head.length, 'tableCell', o, align))
       stack = []; content.push({ type: 'table', content: rows }); continue
     }
     // a blank line is an empty paragraph: what the person typed comes back as it was
@@ -276,8 +277,11 @@ function tableMd(table: PMNode, lines: string[]) {
   const rows = (table.content ?? []).map(r => (r.content ?? []).map(cellMd))
   const width = Math.max(1, ...rows.map(r => r.length))
   const line = (r: string[]) => `| ${Array.from({ length: width }, (_, i) => r[i] ?? '').join(' | ')} |`
-  // ponytail: column alignment (:---:) isn't kept; every column comes back as ---
-  rows.forEach((r, i) => { lines.push(line(r)); if (i === 0) lines.push(line(Array(width).fill('---'))) })
+  const rule = Array.from({ length: width }, (_, i) => {
+    const align = table.content?.[0].content?.[i]?.attrs?.align
+    return align === 'center' ? ':---:' : align === 'right' ? '---:' : align === 'left' ? ':---' : '---'
+  })
+  rows.forEach((r, i) => { lines.push(line(r)); if (i === 0) lines.push(line(rule)) })
 }
 
 export function docToMd(doc: PMNode): string {

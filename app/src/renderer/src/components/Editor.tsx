@@ -9,6 +9,7 @@ import { docToMd, mdToDoc } from '../../../shared/markdown'
 import { citationTargetIndex } from '../../../shared/citations'
 import { EditorToolbar } from './EditorToolbar'
 import { inkKey, StreamingInk } from '../streamingInk'
+import { tableNumbers } from '../tableNumbers'
 import { useReducedMotion } from '../motion'
 
 /** The person's own words inside the enhanced notes: shown darker. Typing next to them is not theirs-marked. */
@@ -55,7 +56,7 @@ export function Editor(p: {
       }),
       Placeholder.configure({ placeholder: p.placeholder ?? '' }),
       // tables written into notes (an assistant's briefing, a pasted table) show as tables; no UI makes one yet
-      TableKit.configure({ table: { resizable: false } }),
+      TableKit.extend({ addProseMirrorPlugins: () => [tableNumbers] }).configure({ table: { resizable: false } }),
       Mine,
       StreamingInk,
     ],
