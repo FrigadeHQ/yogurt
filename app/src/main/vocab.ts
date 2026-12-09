@@ -118,6 +118,8 @@ export function dictionaryFiles(platform: string, resourcesPath: string | undefi
   ]
 }
 let dictionary: Set<string> | undefined
+/** tests: a word list of their own, or none (Windows and Linux without the bundled list, as on CI) */
+export function useDictionary(words: Iterable<string> | undefined) { dictionary = words === undefined ? undefined : new Set([...words].map((w) => w.toLowerCase())) }
 /** the word list; without one every name counts as a word, so lowercase words are never changed */
 function isWord(w: string): boolean {
   if (!dictionary) {
@@ -128,6 +130,8 @@ function isWord(w: string): boolean {
   }
   return !dictionary.size || dictionary.has(w.toLowerCase())
 }
+/** in the word list for sure: without one, a capitalised word opening a sentence may still be a misheard name */
+const listed = (w: string) => isWord(w) && !!dictionary?.size
 
 /** shorter words are too often an everyday word one letter off a name */
 const MIN_RESPELL = 5
@@ -225,7 +229,7 @@ export function respellEdits(text: string, w: MeetingWords): Array<{ at: number;
       const sound = () => (heardSound ??= soundOf(heard))
       const shown = text.slice(span[0].at, span.at(-1)!.end)
       // a word starting a sentence has its capital from the sentence, not from being a name
-      const capital = span.every((t, k) => /^\p{Lu}/u.test(t.s) && !(k === 0 && sentenceStart(i) && isWord(t.s)))
+      const capital = span.every((t, k) => /^\p{Lu}/u.test(t.s) && !(k === 0 && sentenceStart(i) && listed(t.s)))
       // lowercase words are joined only into a term with exactly their letters
       if (n > 1 && !capital && !keys.has(heard)) continue
       const caps = n === 1 && /^\p{Lu}{2,}$/u.test(shown)

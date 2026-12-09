@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
-import { companyOf, forgetOwnEmails, meetingWords, noteOwnEmail, dictionaryFiles, respell, setJargon, setOwnerName, spellingLine, whisperPrompt } from '../src/main/vocab'
+import { companyOf, forgetOwnEmails, meetingWords, noteOwnEmail, dictionaryFiles, respell, useDictionary, setJargon, setOwnerName, spellingLine, whisperPrompt } from '../src/main/vocab'
 import { enhancePrompt } from '../src/main/notes/enhance'
 import { contextTail } from '../src/main/chat'
 import { parseEvents } from '../src/main/calendar'
@@ -208,5 +208,17 @@ describe('the word list for lowercase respelling', () => {
     expect(dictionaryFiles('darwin', '/R')).toEqual(['/usr/share/dict/words'])
     expect(dictionaryFiles('win32', 'C:\\Y\\resources')[0]).toMatch(/resources[\\/]dict[\\/]words$/)
     expect(dictionaryFiles('linux', '/opt/y/resources')).toEqual([expect.stringMatching(/[\\/]opt[\\/]y[\\/]resources[\\/]dict[\\/]words$/), expect.stringMatching(/resources[\\/]dict[\\/]words$/), '/usr/share/dict/words'])
+  })
+})
+
+// Windows and Linux without the bundled word list (CI): every word counts as a word, yet a misheard name that opens a
+// sentence is still fixed, as it was before
+describe('without a word list', () => {
+  afterEach(() => useDictionary(undefined))
+  it('fixes a capitalised near-miss at the start of a sentence, and still never a lowercase word', () => {
+    useDictionary([])
+    const words = { title: '', names: [], companies: ['Zentrik'] }
+    expect(respell('Zentric ships Tuesday.', words as never)).toBe('Zentrik ships Tuesday.')
+    expect(respell('we zentric it', words as never)).toBe('we zentric it')
   })
 })
