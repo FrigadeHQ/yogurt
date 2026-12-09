@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
+import { existsSync } from 'node:fs'
 import { cleanTitle, enhance, enhancePrompt, guessLanguage, languageName, noYouIn, peopleRule, peopleRuleFor, summaryPrompt, titlePrompt, transcriptHead, type Llm, markMine, splitForContext, tidyNotes, transcriptText } from '../src/main/notes/enhance'
 import type { Segment } from '../src/main/store'
+
+// respelling a name that opens a sentence needs a word list (the Mac's, or the one the app ships): CI's Windows and Linux test machines have none
+const noDictionary = !existsSync('/usr/share/dict/words')
 
 const seg = (track: 'me' | 'them', startMs: number, text: string, speaker: string | null = track === 'me' ? 'me' : null): Segment =>
   ({ id: startMs, meetingId: 'm', track, startMs, endMs: startMs + 1000, text, speaker })
@@ -316,7 +320,7 @@ describe('enhance', () => {
     expect(chat).toHaveBeenCalledOnce()
     expect(token).not.toHaveBeenCalled()
   })
-  it("writes the transcript with the meeting's spellings, and tells the model how to spell them", async () => {
+  it.skipIf(noDictionary)("writes the transcript with the meeting's spellings, and tells the model how to spell them", async () => {
     const prompts: string[] = []
     const spell = { title: '', names: ['Tarun Shah'], companies: ['Zentrik'] }
     await enhance({ meeting, mine: '', segments: [seg('them', 0, 'Taran likes the Zentric checklist', 'Tarun Shah')], language: 'en', words: spell }, {

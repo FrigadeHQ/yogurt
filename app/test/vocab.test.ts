@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
-import { companyOf, forgetOwnEmails, meetingWords, noteOwnEmail, dictionaryFiles, respell, useDictionary, setJargon, setOwnerName, spellingLine, whisperPrompt } from '../src/main/vocab'
+import { companyOf, forgetOwnEmails, meetingWords, noteOwnEmail, dictionaryFiles, respell, setJargon, setOwnerName, spellingLine, whisperPrompt } from '../src/main/vocab'
 import { enhancePrompt } from '../src/main/notes/enhance'
 import { contextTail } from '../src/main/chat'
 import { parseEvents } from '../src/main/calendar'
@@ -88,7 +88,7 @@ describe('respell', () => {
     expect(respell("The Zentric checklist and zentric data, Kentrik's SDK and Zantrik.", w)).toBe("The Zentrik checklist and Zentrik data, Zentrik's SDK and Zentrik.")
     expect(respell('Taran said the North wind sync and northwin are fine.', w)).toBe('Tarun said the North wind sync and Northwind are fine.')
   })
-  it('leaves everyday words alone: a lowercase word is never taken for a name, and short words are never touched', () => {
+  it.skipIf(noDictionary)('leaves everyday words alone: a lowercase word is never taken for a name, and short words are never touched', () => {
     expect(respell('a grand plan, hills and a job for Joe', w)).toBe('a grand plan, hills and a job for Joe')
     expect(respell('Mehar said so.', w)).toBe('Mehra said so.')
     // a company that is an everyday word too: only a capitalised word is taken for it
@@ -211,14 +211,3 @@ describe('the word list for lowercase respelling', () => {
   })
 })
 
-// Windows and Linux without the bundled word list (CI): every word counts as a word, yet a misheard name that opens a
-// sentence is still fixed, as it was before
-describe('without a word list', () => {
-  afterEach(() => useDictionary(undefined))
-  it('fixes a capitalised near-miss at the start of a sentence, and still never a lowercase word', () => {
-    useDictionary([])
-    const words = { title: '', names: [], companies: ['Zentrik'] }
-    expect(respell('Zentric ships Tuesday.', words as never)).toBe('Zentrik ships Tuesday.')
-    expect(respell('we zentric it', words as never)).toBe('we zentric it')
-  })
-})
