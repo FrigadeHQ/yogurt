@@ -1047,10 +1047,5 @@
   "Put your words in the field you're typing in.": "Setter ordene dine inn i feltet du skriver i.",
   "Allow Accessibility to paste into other apps.": "Tillat Tilgjengelighet for å lime inn i andre apper.",
   "Restore clipboard": "Gjenopprett utklippstavlen",
-  "After pasting, put back what was on the clipboard.": "Sett tilbake det forrige innholdet på utklippstavlen etter innliming.",
-  "How the transcript reads": "Slik leses transkripsjonen",
-  "Clean": "Ren",
-  "Verbatim": "Ordrett",
-  "Leaves out filler words and repeats": "Utelater fyllord og gjentakelser",
-  "Every word, as it was heard": "Hvert ord, slik det ble hørt"
+  "After pasting, put back what was on the clipboard.": "Sett tilbake det forrige innholdet på utklippstavlen etter innliming."
 }

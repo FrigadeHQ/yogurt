@@ -990,10 +990,5 @@
   "Put your words in the field you're typing in.": "將你說的話填入正在輸入的欄位。",
   "Allow Accessibility to paste into other apps.": "允許輔助使用權限，以便貼上到其他 App。",
   "Restore clipboard": "還原剪貼簿",
-  "After pasting, put back what was on the clipboard.": "貼上後，還原剪貼簿原本的內容。",
-  "How the transcript reads": "逐字稿的閱讀方式",
-  "Clean": "精簡",
-  "Verbatim": "逐字",
-  "Leaves out filler words and repeats": "去掉口頭禪和重複",
-  "Every word, as it was heard": "每個字都照聽到的樣子"
+  "After pasting, put back what was on the clipboard.": "貼上後，還原剪貼簿原本的內容。"
 }

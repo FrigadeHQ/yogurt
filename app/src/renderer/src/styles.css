@@ -802,11 +802,6 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-primary-tools .transcript-actions { order:-1;margin-inline-start:0; }
 .transcript-toolbar { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;padding:10px 12px;border-bottom:1px solid var(--line); }
 .note-primary-tabs { z-index:2; }
-/* Clean or Verbatim, beside search; it steps aside while the search field is open over it */
-.transcript-mode { display:flex;align-items:center;gap:2px;flex:none;transition:opacity var(--dur-micro) var(--ease-out); }
-.transcript-toolbar:has(.transcript-find[data-open=true]) .transcript-mode { opacity:0;pointer-events:none; }
-/* a narrow window has no room for it beside the tabs: Verbatim would sit over the Summary tab */
-@container (max-width:15rem) { .note-primary-tools .transcript-mode { display:none; } }
 .transcript-find { position:relative;width:32px;height:32px;z-index:2;clip-path:inset(-4px -4px -4px -600px); }
 .ghost-btn.transcript-find-trigger { width:32px;height:32px;justify-content:center;padding:0;opacity:1;transition:opacity var(--dur-micro) var(--ease-out) var(--dur-micro); }
 .transcript-find[data-open=true] .transcript-find-trigger { opacity:0;pointer-events:none;transition-delay:0s; }

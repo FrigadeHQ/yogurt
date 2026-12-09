@@ -990,10 +990,5 @@
   "Put your words in the field you're typing in.": "入力中のフィールドに話した内容を挿入します。",
   "Allow Accessibility to paste into other apps.": "他のアプリに貼り付けるには、アクセシビリティを許可してください。",
   "Restore clipboard": "クリップボードを復元",
-  "After pasting, put back what was on the clipboard.": "貼り付け後、クリップボードを元の内容に戻します。",
-  "How the transcript reads": "文字起こしの表示",
-  "Clean": "整理",
-  "Verbatim": "そのまま",
-  "Leaves out filler words and repeats": "つなぎ言葉と繰り返しを省きます",
-  "Every word, as it was heard": "聞こえたとおりのすべての言葉"
+  "After pasting, put back what was on the clipboard.": "貼り付け後、クリップボードを元の内容に戻します。"
 }

@@ -1093,10 +1093,5 @@
   "Put your words in the field you're typing in.": "Wstawia Twoje słowa w polu, w którym piszesz.",
   "Allow Accessibility to paste into other apps.": "Zezwól na dostęp do ułatwień dostępu, aby wklejać w innych aplikacjach.",
   "Restore clipboard": "Przywracaj schowek",
-  "After pasting, put back what was on the clipboard.": "Po wklejeniu przywraca poprzednią zawartość schowka.",
-  "How the transcript reads": "Jak czyta się transkrypcję",
-  "Clean": "Czysta",
-  "Verbatim": "Dosłowna",
-  "Leaves out filler words and repeats": "Pomija wtrącenia i powtórzenia",
-  "Every word, as it was heard": "Każde słowo, tak jak padło"
+  "After pasting, put back what was on the clipboard.": "Po wklejeniu przywraca poprzednią zawartość schowka."
 }

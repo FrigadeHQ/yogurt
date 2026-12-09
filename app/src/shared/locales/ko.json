@@ -990,10 +990,5 @@
   "Put your words in the field you're typing in.": "입력 중인 필드에 말한 내용을 넣습니다.",
   "Allow Accessibility to paste into other apps.": "다른 앱에 붙여넣으려면 손쉬운 사용 권한을 허용하세요.",
   "Restore clipboard": "클립보드 복원",
-  "After pasting, put back what was on the clipboard.": "붙여넣은 후 클립보드의 이전 내용을 복원합니다.",
-  "How the transcript reads": "녹취록 보기 방식",
-  "Clean": "깔끔하게",
-  "Verbatim": "그대로",
-  "Leaves out filler words and repeats": "군말과 반복을 빼고 보여 줍니다",
-  "Every word, as it was heard": "들린 그대로의 모든 단어"
+  "After pasting, put back what was on the clipboard.": "붙여넣은 후 클립보드의 이전 내용을 복원합니다."
 }

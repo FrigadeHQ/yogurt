@@ -1047,10 +1047,5 @@
   "Put your words in the field you're typing in.": "Zet je woorden in het veld waarin je typt.",
   "Allow Accessibility to paste into other apps.": "Sta Toegankelijkheid toe om in andere apps te plakken.",
   "Restore clipboard": "Klembord herstellen",
-  "After pasting, put back what was on the clipboard.": "Zet na het plakken de vorige inhoud terug op het klembord.",
-  "How the transcript reads": "Hoe het transcript leest",
-  "Clean": "Opgeschoond",
-  "Verbatim": "Letterlijk",
-  "Leaves out filler words and repeats": "Laat stopwoorden en herhalingen weg",
-  "Every word, as it was heard": "Elk woord, zoals het werd gehoord"
+  "After pasting, put back what was on the clipboard.": "Zet na het plakken de vorige inhoud terug op het klembord."
 }

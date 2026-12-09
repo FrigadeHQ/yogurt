@@ -1062,10 +1062,5 @@
   "Put your words in the field you're typing in.": "Inserta tus palabras en el campo donde estás escribiendo.",
   "Allow Accessibility to paste into other apps.": "Permite Accesibilidad para pegar en otras apps.",
   "Restore clipboard": "Restaurar portapapeles",
-  "After pasting, put back what was on the clipboard.": "Después de pegar, restaura el contenido anterior del portapapeles.",
-  "How the transcript reads": "Cómo se lee la transcripción",
-  "Clean": "Limpia",
-  "Verbatim": "Literal",
-  "Leaves out filler words and repeats": "Quita muletillas y repeticiones",
-  "Every word, as it was heard": "Cada palabra, tal como se oyó"
+  "After pasting, put back what was on the clipboard.": "Después de pegar, restaura el contenido anterior del portapapeles."
 }

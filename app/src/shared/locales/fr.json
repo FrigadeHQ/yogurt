@@ -1065,10 +1065,5 @@
   "Put your words in the field you're typing in.": "Insère vos mots dans le champ où vous écrivez.",
   "Allow Accessibility to paste into other apps.": "Autorisez l’accessibilité pour coller dans d’autres apps.",
   "Restore clipboard": "Restaurer le presse-papiers",
-  "After pasting, put back what was on the clipboard.": "Après le collage, remet le contenu précédent du presse-papiers.",
-  "How the transcript reads": "Comment se lit la transcription",
-  "Clean": "Épurée",
-  "Verbatim": "Mot à mot",
-  "Leaves out filler words and repeats": "Retire les mots de remplissage et les répétitions",
-  "Every word, as it was heard": "Chaque mot, tel qu’il a été entendu"
+  "After pasting, put back what was on the clipboard.": "Après le collage, remet le contenu précédent du presse-papiers."
 }

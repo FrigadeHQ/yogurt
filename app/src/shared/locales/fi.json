@@ -1053,10 +1053,5 @@
   "Put your words in the field you're typing in.": "Lisää sanasi kenttään, johon kirjoitat.",
   "Allow Accessibility to paste into other apps.": "Salli Käyttöapu, jotta voit liittää muihin appeihin.",
   "Restore clipboard": "Palauta leikepöytä",
-  "After pasting, put back what was on the clipboard.": "Palauta leikepöydän aiempi sisältö liittämisen jälkeen.",
-  "How the transcript reads": "Miltä litterointi näyttää",
-  "Clean": "Siisti",
-  "Verbatim": "Sanatarkka",
-  "Leaves out filler words and repeats": "Jättää pois täytesanat ja toistot",
-  "Every word, as it was heard": "Jokainen sana niin kuin se kuultiin"
+  "After pasting, put back what was on the clipboard.": "Palauta leikepöydän aiempi sisältö liittämisen jälkeen."
 }

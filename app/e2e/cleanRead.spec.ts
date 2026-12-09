@@ -14,38 +14,19 @@ async function launch(userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))) {
 const fake = <T>(app: ElectronApplication, fn: string, arg?: unknown): Promise<T> =>
   app.evaluate((_e, [fn, arg]) => (globalThis as unknown as Record<string, Record<string, (a?: unknown) => unknown>>).__fake__[fn as string](arg), [fn, arg] as const) as Promise<T>
 
-test('the transcript reads Clean by default, Verbatim shows every word, and the choice is remembered', async () => {
-  let { app, page, userData } = await launch()
+test('the transcript reads clean: no um, uh or stutters, and no switch for it', async () => {
+  const { app, page } = await launch()
   try {
     const id = await fake<string>(app, 'messyMeeting')
     await fake(app, 'go', `/note/${id}`)
     await page.getByRole('tab', { name: 'Transcript', exact: true }).click()
     const text = page.getByTestId('transcript-text'), turns = page.getByTestId('transcript-turn')
-    const clean = page.getByTestId('transcript-mode-clean'), verbatim = page.getByTestId('transcript-mode-verbatim')
-
-    // Clean: no um, uh or stutters, and the mm-hmm that cut Ann's sentence in two is left out, so her turn reads as one
-    await expect(clean).toHaveAttribute('aria-pressed', 'true')
+    // the mm-hmm that cut Ann's sentence in two is left out, so her turn reads as one
     await expect(text).toHaveText(['So, how is the launch looking?', 'Pretty good. I think the site is ready,', 'and we can ship it on Tuesday.',
       "Great. I don't think we need another review.", 'No. One more review just to be safe.'])
     await expect(turns).toHaveCount(4)
     // the merged turn keeps the time of its first line
     await expect(turns.nth(1).locator('.turn-time')).toHaveText('0:03')
-
-    // Verbatim: word for word, as saved
-    await verbatim.click()
-    await expect(verbatim).toHaveAttribute('aria-pressed', 'true')
-    await expect(clean).toHaveAttribute('aria-pressed', 'false')
-    await expect(text).toHaveText(['Um, so, how is the the launch looking?', 'Uh, pretty good. I I think the site is ready,', 'Mm-hmm.', 'and we we can ship it on Tuesday.',
-      "Great. I don't think we need, uh, another review.", 'No, no, no. One more review, you know, just to be safe.'])
-    await expect(turns).toHaveCount(6)
-
-    // remembered after a restart
-    await expect.poll(() => page.evaluate(() => window.yogurt.settings.get().then((s) => s.cleanTranscript))).toBe(false)
-    await app.close()
-    ;({ app, page } = await launch(userData))
-    await fake(app, 'go', `/note/${id}`)
-    await page.getByRole('tab', { name: 'Transcript', exact: true }).click()
-    await expect(page.getByTestId('transcript-mode-verbatim')).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.getByTestId('transcript-text')).toHaveCount(6)
+    await expect(page.getByTestId('transcript-mode')).toHaveCount(0)
   } finally { await app.close() }
 })

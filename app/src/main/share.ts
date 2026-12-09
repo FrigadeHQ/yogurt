@@ -20,8 +20,8 @@ function notesOf(store: Pick<Store, 'notes'>, id: string, side: unknown) {
  */
 export function hookShare(d: { store: Pick<Store, 'meeting' | 'notes' | 'segments'>; window: () => BrowserWindow | undefined; includeRecordingCredit: () => boolean
   /** Clean is on: copies and files read like the transcript on screen */
-  clean?: () => boolean }) {
-  const transcript = (id: string) => { const lines = d.store.segments(id); return d.clean?.() ? readClean(lines) : lines }
+}) {
+  const transcript = (id: string) => { const lines = d.store.segments(id); return readClean(lines) }
   ipcMain.handle('share:app-link', (event, x: unknown, y: unknown) => {
     const win = d.window()
     if (process.platform !== 'darwin' || !win || win.isDestroyed() || win.webContents !== event.sender || event.senderFrame !== event.sender.mainFrame) return false
