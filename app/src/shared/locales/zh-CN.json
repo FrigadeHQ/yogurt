@@ -987,5 +987,10 @@
   "Next page": "下一页",
   "Clear {filter}": "清除{filter}",
   "{label}: {value}": "{label}：{value}",
-  "Right {key}": "右{key}"
+  "Right {key}": "右{key}",
+  "How the transcript reads": "转写的阅读方式",
+  "Clean": "精简",
+  "Verbatim": "逐字",
+  "Leaves out filler words and repeats": "去掉口头语和重复",
+  "Every word, as it was heard": "每个字都按听到的样子"
 }

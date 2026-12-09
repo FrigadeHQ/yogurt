@@ -1029,5 +1029,10 @@
   "Next page": "अगला पृष्ठ",
   "Clear {filter}": "{filter} साफ़ करें",
   "{label}: {value}": "{label}: {value}",
-  "Right {key}": "दायाँ {key}"
+  "Right {key}": "दायाँ {key}",
+  "How the transcript reads": "ट्रांसक्रिप्ट कैसे पढ़ी जाए",
+  "Clean": "साफ़",
+  "Verbatim": "शब्दशः",
+  "Leaves out filler words and repeats": "भराव वाले शब्द और दोहराव हटा देता है",
+  "Every word, as it was heard": "हर शब्द, जैसा सुना गया"
 }

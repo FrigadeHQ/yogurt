@@ -1020,5 +1020,10 @@
   "Next page": "পরের পৃষ্ঠা",
   "Clear {filter}": "{filter} মুছুন",
   "{label}: {value}": "{label}: {value}",
-  "Right {key}": "ডান {key}"
+  "Right {key}": "ডান {key}",
+  "How the transcript reads": "ট্রান্সক্রিপ্ট কীভাবে দেখাবে",
+  "Clean": "পরিচ্ছন্ন",
+  "Verbatim": "হুবহু",
+  "Leaves out filler words and repeats": "অপ্রয়োজনীয় শব্দ আর পুনরাবৃত্তি বাদ দেয়",
+  "Every word, as it was heard": "প্রতিটি শব্দ, যেমন শোনা গেছে"
 }

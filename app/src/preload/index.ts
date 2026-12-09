@@ -354,6 +354,7 @@ const api: YogurtApi = {
     setDetectMeetingsAutomatically: on => ipcRenderer.invoke('settings:detect-meetings', on),
     setStopWhenCallEnds: (on) => ipcRenderer.invoke('settings:auto-stop', on),
     setIncludeRecordingCredit: (on) => ipcRenderer.invoke('settings:recording-credit', on),
+    setCleanTranscript: (on) => ipcRenderer.invoke('settings:clean-transcript', on),
     setBeta: (key, on) => ipcRenderer.invoke('settings:beta', key, on),
     setLiveTranscript: on => ipcRenderer.invoke('settings:live-transcript', on),
     setTranscriptionTiming: value => ipcRenderer.invoke('settings:transcription-timing', value),

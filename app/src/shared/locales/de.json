@@ -1044,5 +1044,10 @@
   "Next page": "Nächste Seite",
   "Clear {filter}": "{filter} löschen",
   "{label}: {value}": "{label}: {value}",
-  "Right {key}": "{key} rechts"
+  "Right {key}": "{key} rechts",
+  "How the transcript reads": "Wie sich das Transkript liest",
+  "Clean": "Bereinigt",
+  "Verbatim": "Wörtlich",
+  "Leaves out filler words and repeats": "Lässt Füllwörter und Wiederholungen weg",
+  "Every word, as it was heard": "Jedes Wort, wie es gesagt wurde"
 }

@@ -987,5 +987,10 @@
   "Next page": "Halaman berikutnya",
   "Clear {filter}": "Hapus {filter}",
   "{label}: {value}": "{label}: {value}",
-  "Right {key}": "{key} kanan"
+  "Right {key}": "{key} kanan",
+  "How the transcript reads": "Cara transkrip dibaca",
+  "Clean": "Rapi",
+  "Verbatim": "Apa adanya",
+  "Leaves out filler words and repeats": "Menghapus kata pengisi dan pengulangan",
+  "Every word, as it was heard": "Setiap kata, seperti yang terdengar"
 }

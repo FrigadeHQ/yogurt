@@ -1062,5 +1062,10 @@
   "Next page": "Próxima página",
   "Clear {filter}": "Limpar {filter}",
   "{label}: {value}": "{label}: {value}",
-  "Right {key}": "{key} direito"
+  "Right {key}": "{key} direito",
+  "How the transcript reads": "Como a transcrição é lida",
+  "Clean": "Limpa",
+  "Verbatim": "Literal",
+  "Leaves out filler words and repeats": "Tira vícios de linguagem e repetições",
+  "Every word, as it was heard": "Cada palavra, como foi ouvida"
 }

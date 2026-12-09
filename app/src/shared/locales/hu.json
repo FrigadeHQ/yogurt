@@ -1020,5 +1020,10 @@
   "Next page": "Következő oldal",
   "Clear {filter}": "{filter} törlése",
   "{label}: {value}": "{label}: {value}",
-  "Right {key}": "Jobb {key}"
+  "Right {key}": "Jobb {key}",
+  "How the transcript reads": "Hogyan olvasható az átirat",
+  "Clean": "Tiszta",
+  "Verbatim": "Szó szerinti",
+  "Leaves out filler words and repeats": "Kihagyja a töltelékszavakat és az ismétléseket",
+  "Every word, as it was heard": "Minden szó, ahogy elhangzott"
 }

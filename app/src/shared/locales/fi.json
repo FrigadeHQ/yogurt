@@ -1050,5 +1050,10 @@
   "Next page": "Seuraava sivu",
   "Clear {filter}": "Tyhjennä {filter}",
   "{label}: {value}": "{label}: {value}",
-  "Right {key}": "Oikea {key}"
+  "Right {key}": "Oikea {key}",
+  "How the transcript reads": "Miltä litterointi näyttää",
+  "Clean": "Siisti",
+  "Verbatim": "Sanatarkka",
+  "Leaves out filler words and repeats": "Jättää pois täytesanat ja toistot",
+  "Every word, as it was heard": "Jokainen sana niin kuin se kuultiin"
 }

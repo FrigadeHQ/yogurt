@@ -987,5 +987,10 @@
   "Next page": "다음 페이지",
   "Clear {filter}": "{filter} 지우기",
   "{label}: {value}": "{label}: {value}",
-  "Right {key}": "오른쪽 {key}"
+  "Right {key}": "오른쪽 {key}",
+  "How the transcript reads": "녹취록 보기 방식",
+  "Clean": "깔끔하게",
+  "Verbatim": "그대로",
+  "Leaves out filler words and repeats": "군말과 반복을 빼고 보여 줍니다",
+  "Every word, as it was heard": "들린 그대로의 모든 단어"
 }

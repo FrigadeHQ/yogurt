@@ -1035,5 +1035,10 @@
   "Next page": "Susunod na pahina",
   "Clear {filter}": "I-clear ang {filter}",
   "{label}: {value}": "{label}: {value}",
-  "Right {key}": "Kanang {key}"
+  "Right {key}": "Kanang {key}",
+  "How the transcript reads": "Paano binabasa ang transcript",
+  "Clean": "Malinis",
+  "Verbatim": "Eksakto",
+  "Leaves out filler words and repeats": "Inaalis ang mga pampunong salita at ulit",
+  "Every word, as it was heard": "Bawat salita, gaya ng narinig"
 }

@@ -987,5 +987,10 @@
   "Next page": "Trang sau",
   "Clear {filter}": "Xóa {filter}",
   "{label}: {value}": "{label}: {value}",
-  "Right {key}": "{key} phải"
+  "Right {key}": "{key} phải",
+  "How the transcript reads": "Cách đọc bản ghi",
+  "Clean": "Gọn",
+  "Verbatim": "Nguyên văn",
+  "Leaves out filler words and repeats": "Bỏ từ đệm và chỗ lặp lại",
+  "Every word, as it was heard": "Mọi từ, đúng như đã nghe"
 }

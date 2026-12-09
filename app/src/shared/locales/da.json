@@ -1044,5 +1044,10 @@
   "Next page": "Næste side",
   "Clear {filter}": "Ryd {filter}",
   "{label}: {value}": "{label}: {value}",
-  "Right {key}": "Højre {key}"
+  "Right {key}": "Højre {key}",
+  "How the transcript reads": "Sådan læses transskriptionen",
+  "Clean": "Ren",
+  "Verbatim": "Ordret",
+  "Leaves out filler words and repeats": "Udelader fyldord og gentagelser",
+  "Every word, as it was heard": "Hvert ord, som det blev hørt"
 }

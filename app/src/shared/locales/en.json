@@ -492,5 +492,10 @@
   "Previous page": "Previous page",
   "Next page": "Next page",
   "Clear {filter}": "Clear {filter}",
-  "{label}: {value}": "{label}: {value}"
+  "{label}: {value}": "{label}: {value}",
+  "How the transcript reads": "How the transcript reads",
+  "Clean": "Clean",
+  "Verbatim": "Verbatim",
+  "Leaves out filler words and repeats": "Leaves out filler words and repeats",
+  "Every word, as it was heard": "Every word, as it was heard"
 }

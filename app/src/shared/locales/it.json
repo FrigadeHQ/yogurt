@@ -1065,5 +1065,10 @@
   "Next page": "Pagina successiva",
   "Clear {filter}": "Cancella {filter}",
   "{label}: {value}": "{label}: {value}",
-  "Right {key}": "{key} destro"
+  "Right {key}": "{key} destro",
+  "How the transcript reads": "Come si legge la trascrizione",
+  "Clean": "Pulita",
+  "Verbatim": "Letterale",
+  "Leaves out filler words and repeats": "Toglie gli intercalari e le ripetizioni",
+  "Every word, as it was heard": "Ogni parola, così come è stata sentita"
 }

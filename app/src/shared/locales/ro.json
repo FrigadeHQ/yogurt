@@ -1063,5 +1063,10 @@
   "Next page": "Pagina următoare",
   "Clear {filter}": "Șterge {filter}",
   "{label}: {value}": "{label}: {value}",
-  "Right {key}": "{key} dreapta"
+  "Right {key}": "{key} dreapta",
+  "How the transcript reads": "Cum se citește transcrierea",
+  "Clean": "Curată",
+  "Verbatim": "Ad litteram",
+  "Leaves out filler words and repeats": "Omite cuvintele de umplutură și repetițiile",
+  "Every word, as it was heard": "Fiecare cuvânt, așa cum s-a auzit"
 }

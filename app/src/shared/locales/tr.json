@@ -1020,5 +1020,10 @@
   "Next page": "Sonraki sayfa",
   "Clear {filter}": "{filter} temizle",
   "{label}: {value}": "{label}: {value}",
-  "Right {key}": "Sağ {key}"
+  "Right {key}": "Sağ {key}",
+  "How the transcript reads": "Transkript nasıl okunsun",
+  "Clean": "Temiz",
+  "Verbatim": "Kelimesi kelimesine",
+  "Leaves out filler words and repeats": "Dolgu sözcüklerini ve tekrarları çıkarır",
+  "Every word, as it was heard": "Her kelime, duyulduğu gibi"
 }

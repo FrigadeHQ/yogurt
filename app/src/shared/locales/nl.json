@@ -1044,5 +1044,10 @@
   "Next page": "Volgende pagina",
   "Clear {filter}": "{filter} wissen",
   "{label}: {value}": "{label}: {value}",
-  "Right {key}": "Rechter {key}"
+  "Right {key}": "Rechter {key}",
+  "How the transcript reads": "Hoe het transcript leest",
+  "Clean": "Opgeschoond",
+  "Verbatim": "Letterlijk",
+  "Leaves out filler words and repeats": "Laat stopwoorden en herhalingen weg",
+  "Every word, as it was heard": "Elk woord, zoals het werd gehoord"
 }

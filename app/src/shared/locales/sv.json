@@ -1044,5 +1044,10 @@
   "Next page": "Nästa sida",
   "Clear {filter}": "Rensa {filter}",
   "{label}: {value}": "{label}: {value}",
-  "Right {key}": "Höger {key}"
+  "Right {key}": "Höger {key}",
+  "How the transcript reads": "Hur transkriptionen läses",
+  "Clean": "Ren",
+  "Verbatim": "Ordagrann",
+  "Leaves out filler words and repeats": "Utelämnar utfyllnadsord och upprepningar",
+  "Every word, as it was heard": "Varje ord, som det hördes"
 }

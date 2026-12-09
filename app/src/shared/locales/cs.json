@@ -1085,5 +1085,10 @@
   "Next page": "Další stránka",
   "Clear {filter}": "Vymazat {filter}",
   "{label}: {value}": "{label}: {value}",
-  "Right {key}": "Pravý {key}"
+  "Right {key}": "Pravý {key}",
+  "How the transcript reads": "Jak se přepis čte",
+  "Clean": "Čistý",
+  "Verbatim": "Doslovný",
+  "Leaves out filler words and repeats": "Vynechá vycpávková slova a opakování",
+  "Every word, as it was heard": "Každé slovo, jak zaznělo"
 }

@@ -987,5 +987,10 @@
   "Next page": "次のページ",
   "Clear {filter}": "{filter}をクリア",
   "{label}: {value}": "{label}：{value}",
-  "Right {key}": "右{key}"
+  "Right {key}": "右{key}",
+  "How the transcript reads": "文字起こしの表示",
+  "Clean": "整理",
+  "Verbatim": "そのまま",
+  "Leaves out filler words and repeats": "つなぎ言葉と繰り返しを省きます",
+  "Every word, as it was heard": "聞こえたとおりのすべての言葉"
 }

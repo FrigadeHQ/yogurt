@@ -987,5 +987,10 @@
   "Next page": "หน้าถัดไป",
   "Clear {filter}": "ล้าง{filter}",
   "{label}: {value}": "{label}: {value}",
-  "Right {key}": "{key} ขวา"
+  "Right {key}": "{key} ขวา",
+  "How the transcript reads": "รูปแบบการอ่านบันทึกคำพูด",
+  "Clean": "เรียบร้อย",
+  "Verbatim": "ตามจริงทุกคำ",
+  "Leaves out filler words and repeats": "ตัดคำเติมและคำซ้ำออก",
+  "Every word, as it was heard": "ทุกคำตามที่ได้ยิน"
 }

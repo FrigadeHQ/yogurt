@@ -1082,5 +1082,10 @@
   "Next page": "Наступна сторінка",
   "Clear {filter}": "Очистити {filter}",
   "{label}: {value}": "{label}: {value}",
-  "Right {key}": "Правий {key}"
+  "Right {key}": "Правий {key}",
+  "How the transcript reads": "Як читається розшифровка",
+  "Clean": "Чиста",
+  "Verbatim": "Дослівна",
+  "Leaves out filler words and repeats": "Прибирає слова-паразити й повтори",
+  "Every word, as it was heard": "Кожне слово, як його почули"
 }

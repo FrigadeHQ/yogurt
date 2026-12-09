@@ -1082,5 +1082,10 @@
   "Next page": "Следующая страница",
   "Clear {filter}": "Очистить {filter}",
   "{label}: {value}": "{label}: {value}",
-  "Right {key}": "Правый {key}"
+  "Right {key}": "Правый {key}",
+  "How the transcript reads": "Как читается расшифровка",
+  "Clean": "Чистая",
+  "Verbatim": "Дословная",
+  "Leaves out filler words and repeats": "Убирает слова-паразиты и повторы",
+  "Every word, as it was heard": "Каждое слово, как оно прозвучало"
 }

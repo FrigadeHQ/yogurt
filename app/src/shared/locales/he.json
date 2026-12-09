@@ -1056,5 +1056,10 @@
   "Next page": "העמוד הבא",
   "Clear {filter}": "ניקוי {filter}",
   "{label}: {value}": "{label}: {value}",
-  "Right {key}": "{key} ימני"
+  "Right {key}": "{key} ימני",
+  "How the transcript reads": "איך התמלול נקרא",
+  "Clean": "נקי",
+  "Verbatim": "מילה במילה",
+  "Leaves out filler words and repeats": "משמיט מילות מילוי וחזרות",
+  "Every word, as it was heard": "כל מילה, כפי שנשמעה"
 }
