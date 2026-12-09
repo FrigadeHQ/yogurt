@@ -16,6 +16,7 @@ it('records a right-side modifier pressed and let go alone, on a Mac only', () =
 })
 
 it('names the key for the Mac helper, and labels it', () => {
+  expect(shortcutLabel('Fn', true)).toBe('Fn')
   expect(soloKeyOf('Fn')).toBe('fn')
   expect(soloKeyOf('RightShift')).toBe('right-shift')
   expect(soloKeyOf('CommandOrControl+Shift+Space')).toBeUndefined()

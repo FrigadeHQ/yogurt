@@ -14,13 +14,16 @@ enum DictationTarget {
 
     static func classify(secureInput: Bool, trusted: Bool, focused: () -> Self?) -> Self {
         if secureInput { return .protected }
-        // If AX cannot identify the control, only the system secure-input signal is available.
-        return trusted ? focused() ?? .copyOnly : .copyOnly
+        // Terminals and some web views cannot report focus; secure input still takes precedence.
+        return trusted ? focused() ?? .editable : .copyOnly
     }
 
-    static func control(role: String, subrole: String?, canEdit: () -> Bool) -> Self {
+    static func control(role: String, subrole: String?, canEdit: () -> Bool?) -> Self? {
         if role == kAXSecureTextFieldSubrole || subrole == kAXSecureTextFieldSubrole { return .protected }
-        return canEdit() ? .editable : .copyOnly
+        if let editable = canEdit() { return editable ? .editable : .copyOnly }
+        if [kAXButtonRole, kAXCheckBoxRole, kAXRadioButtonRole, kAXPopUpButtonRole,
+            kAXMenuItemRole, kAXSliderRole, kAXStaticTextRole].contains(role) { return .copyOnly }
+        return nil
     }
 
     private static func focusedControl() -> Self? {
@@ -34,9 +37,10 @@ enum DictationTarget {
         func attribute(_ name: String, _ value: inout CFTypeRef?) -> AXError {
             AXUIElementCopyAttributeValue(field, name as CFString, &value)
         }
-        func writable(_ name: String) -> Bool {
+        func writable(_ name: String) -> Bool? {
             var settable = DarwinBoolean(false)
-            return AXUIElementIsAttributeSettable(field, name as CFString, &settable) == .success && settable.boolValue
+            guard AXUIElementIsAttributeSettable(field, name as CFString, &settable) == .success else { return nil }
+            return settable.boolValue
         }
         var role: CFTypeRef?, subrole: CFTypeRef?, enabled: CFTypeRef?, editable: CFTypeRef?
         let roleStatus = attribute(kAXRoleAttribute, &role)
@@ -49,7 +53,9 @@ enum DictationTarget {
             if attribute(kAXEnabledAttribute, &enabled) == .success && enabled as? Bool == false { return false }
             if attribute(kAXIsEditableAttribute, &editable) == .success, let editable = editable as? Bool { return editable }
             let textRole = [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole].contains(role)
-            return writable(kAXSelectedTextAttribute) || (textRole && writable(kAXValueAttribute))
+            let selection = writable(kAXSelectedTextAttribute), value = textRole ? writable(kAXValueAttribute) : nil
+            if selection == true || value == true { return true }
+            return textRole && selection == false && value == false ? false : nil
         }
     }
 }
@@ -101,9 +107,9 @@ func sendPasteShortcut() -> Bool {
     return true
 }
 
-func dictationClipboard(_ board: NSPasteboard, automatic: Bool) -> DictationClipboardStatus {
+func dictationClipboard(_ board: NSPasteboard, automatic: Bool, pasteAutomatically: Bool, restoreClipboard: Bool) -> DictationClipboardStatus {
     guard let line = readLine(), let text = try? JSONDecoder().decode(String.self, from: Data(line.utf8)) else { return .failed }
-    return withDictationClipboard(board, text: text, automatic: automatic, target: DictationTarget.current, approve: { willPaste in
+    return withDictationClipboard(board, text: text, automatic: automatic, pasteAutomatically: pasteAutomatically, restoreClipboard: restoreClipboard, target: DictationTarget.current, approve: { willPaste in
         if willPaste { waitForPasteModifiers() }
         print(willPaste ? "paste" : "copy")
         fflush(stdout)
@@ -112,11 +118,13 @@ func dictationClipboard(_ board: NSPasteboard, automatic: Bool) -> DictationClip
 }
 
 func withDictationClipboard(_ board: some DictationPasteboard, text: String, automatic: Bool,
-                            target: () -> DictationTarget, approve: (Bool) -> Bool, paste: () -> Bool) -> DictationClipboardStatus {
+                            pasteAutomatically: Bool = true, restoreClipboard: Bool = false,
+                            target: () -> DictationTarget, approve: (Bool) -> Bool, paste: () -> Bool,
+                            settle: () -> Void = { usleep(500_000) }) -> DictationClipboardStatus {
     let previous = board.changeCount
     let initial = automatic ? target() : .copyOnly
     guard initial != .protected else { return .protected }
-    if initial == .copyOnly {
+    if initial == .copyOnly || !pasteAutomatically {
         guard approve(false) else { return .failed }
         if automatic {
             guard target() != .protected else { return .protected }
@@ -126,7 +134,7 @@ func withDictationClipboard(_ board: some DictationPasteboard, text: String, aut
         _ = board.prepareForNewContents(with: .currentHostOnly)
         return board.setString(text, forType: .string) ? .copied : .failed
     }
-    // Restore old formats only if delivery is interrupted before paste or focus becomes protected.
+    // Keep all old formats for rollback and optional restoration after paste.
     let saved = snapshot(board)
     let item = NSPasteboardItem()
     // Identify our write even if someone copies the same text before we can send paste.
@@ -144,10 +152,12 @@ func withDictationClipboard(_ board: some DictationPasteboard, text: String, aut
     func stillOwns() -> Bool {
         (!written || board.pasteboardItems?.first?.string(forType: ownerType) == token) && board.changeCount == owner
     }
-    func rollBack() {
+    func rollBack(keepTextOnFailure: Bool = false) {
         guard stillOwns() else { return }
-        _ = board.prepareForNewContents(with: .currentHostOnly)
-        if let saved, !saved.isEmpty { _ = board.writeObjects(saved) }
+        let cleared = board.prepareForNewContents(with: .currentHostOnly)
+        if let saved, !saved.isEmpty, !board.writeObjects(saved), keepTextOnFailure, board.changeCount == cleared {
+            _ = board.writeObjects([item])
+        }
     }
     guard written else { rollBack(); return .failed }
     guard stillOwns() else { return .failed }
@@ -155,7 +165,14 @@ func withDictationClipboard(_ board: some DictationPasteboard, text: String, aut
         let focused = target()
         if focused == .protected { rollBack(); return .protected }
         guard stillOwns() else { return .failed }
-        if focused == .editable && paste() { return .pasted }
+        if focused == .editable && paste() {
+            if restoreClipboard, saved != nil {
+                // shortcut: shortcut paste has no read receipt; allow 500 ms, revisit if a target reads later.
+                settle()
+                rollBack(keepTextOnFailure: true)
+            }
+            return .pasted
+        }
     }
     return stillOwns() ? .copied : .failed
 }

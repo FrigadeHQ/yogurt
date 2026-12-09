@@ -97,8 +97,9 @@ fn main() {
         Some("dictation-deliver") => {
             #[cfg(windows)]
             match args.get(1).map(String::as_str) {
-                Some(mode @ ("paste" | "copy")) => {
-                    let result = clipboard::transfer(mode == "paste").unwrap_or(clipboard::Transfer::Failed);
+                Some(mode @ ("paste" | "copy" | "copy-only")) if args.len() == 2 ||
+                    (args.len() == 3 && mode == "paste" && args[2] == "restore") => {
+                    let result = clipboard::transfer(mode != "copy", mode == "paste", args.len() == 3).unwrap_or(clipboard::Transfer::Failed);
                     std::process::exit(result as i32);
                 }
                 _ => std::process::exit(1),

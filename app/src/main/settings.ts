@@ -70,6 +70,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   /** Beta Ask, off unless enabled in Settings. */
   /** Credit on copied summaries and saved Markdown; on unless turned off. */
   includeRecordingCredit?: boolean
+  /** the transcript reads clean (no um, uh or stutters) on screen, in copies and exports; on unless turned off (Verbatim) */
+  cleanTranscript?: boolean
   /** keep audio after its transcript and summary are saved; on unless turned off */
   keepRecordings?: boolean
   /** Only meetings ending after this opt-out may lose their audio automatically. */
@@ -83,7 +85,7 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   /** names, products and acronyms to spell right in transcripts and notes (shared/jargon.ts) */
   jargon?: string[]
   /** Settings → Dictation: off until turned on; the shortcut as an Electron accelerator (shared/dictation.ts) */
-  dictation?: { on?: boolean; shortcut?: string; pasteDeferred?: boolean; playSounds?: boolean }
+  dictation?: { on?: boolean; shortcut?: string; pasteDeferred?: boolean; playSounds?: boolean; pasteAutomatically?: boolean; restoreClipboard?: boolean }
   /** the language people speak in meetings: English only unless 'multi' or another language's code (shared/spoken.ts) */
   spoken?: Spoken
   /** the default for newly written summaries; the meeting's language when left out */
@@ -120,6 +122,7 @@ export const meetingRemindersSetting = (s: Settings): MeetingReminders =>
   s.meetingReminders === 'off' || s.meetingReminders === 'on-call' || s.meetingReminders === 'before-calendar'
     ? s.meetingReminders : s.detectMeetingsAutomatically === false ? 'off' : 'on-call'
 export const detectsMeetings = (s: Settings): boolean => meetingRemindersSetting(s) !== 'off'
+export const readsClean = (s: Settings): boolean => s.cleanTranscript !== false
 export const includesRecordingCredit = (s: Settings): boolean => s.includeRecordingCredit !== false
 /** "Tell speakers apart", in Settings → Beta: off unless the person turned it on */
 export const tellsSpeakersApart = (s: Settings): boolean => betaOn(s, 'tellSpeakersApart')

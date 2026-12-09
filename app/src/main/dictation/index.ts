@@ -43,7 +43,8 @@ export function hookDictation(d: { settingsFile: string; profile: string; canPas
   const conf = () => {
     const s = loadSettings(d.settingsFile)
     return { on: available && s.dictation?.on === true, shortcut: s.dictation?.shortcut ?? DEFAULT_SHORTCUT,
-      playSounds: s.dictation?.playSounds !== false }
+      playSounds: s.dictation?.playSounds !== false, pasteAutomatically: s.dictation?.pasteAutomatically !== false,
+      restoreClipboard: s.dictation?.restoreClipboard === true }
   }
   const settings = async (): Promise<DictationSettings> => ({ ...conf(), taken, available, fnStatus,
     canPaste: process.platform !== 'darwin' || await d.canPaste(),
@@ -96,7 +97,10 @@ export function hookDictation(d: { settingsFile: string; profile: string; canPas
     active: d.active,
     warm: d.warm,
     level: packet => send('dictation:level', packet),
-    type: (text, signal, beforePaste) => isFake() ? Promise.resolve('pasted') : transfer.paste(text, signal, beforePaste),
+    type: (text, signal, beforePaste) => {
+      const { pasteAutomatically, restoreClipboard } = conf()
+      return isFake() ? Promise.resolve('pasted') : transfer.paste(text, signal, beforePaste, { pasteAutomatically, restoreClipboard })
+    },
     show() {
       const w = pill()
       // the screen the person is working on (the mouse is there), a little above the bottom
@@ -164,12 +168,13 @@ export function hookDictation(d: { settingsFile: string; profile: string; canPas
       cancelFnPress()
     } else if (edge === 'down' && !fnDown) {
       if (picker) fnDown = 'pick'
-      else if (session.active()) fnDown = 'stop'
+      else if (session.listening()) fnDown = 'stop'
       else if (session.press()) fnDown = 'start'
     } else if (edge === 'up') {
       if (fnDown === 'pick' && picker?.isFocused()) picker.webContents.send('dictation:fn-picked', true)
       if (fnDown === 'start') session.release()
-      if (fnDown === 'stop' && session.active()) session.press()
+      // Fn is already up: the press that finishes counts once, and the next Fn down starts another
+      if (fnDown === 'stop' && session.listening()) { session.press(); session.release() }
       fnDown = undefined
     }
   }
@@ -227,7 +232,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; canPas
   })
   ipcMain.handle('dictation:settings', () => settings())
   ipcMain.handle('dictation:set', (_e, patch: unknown) => {
-    const p = (patch ?? {}) as { on?: unknown; shortcut?: unknown; playSounds?: unknown }
+    const p = (patch ?? {}) as { on?: unknown; shortcut?: unknown; playSounds?: unknown; pasteAutomatically?: unknown; restoreClipboard?: unknown }
     const now = loadSettings(d.settingsFile).dictation ?? {}
     if (typeof p.shortcut === 'string' && p.shortcut !== conf().shortcut && session.active()) session.cancel()
     updateSettings(d.settingsFile, { dictation: {
@@ -235,6 +240,8 @@ export function hookDictation(d: { settingsFile: string; profile: string; canPas
       ...(p.on === true && !now.on ? { pasteDeferred: false } : {}),
       ...(typeof p.on === 'boolean' ? { on: p.on } : {}),
       ...(typeof p.playSounds === 'boolean' ? { playSounds: p.playSounds } : {}),
+      ...(typeof p.pasteAutomatically === 'boolean' ? { pasteAutomatically: p.pasteAutomatically } : {}),
+      ...(typeof p.restoreClipboard === 'boolean' ? { restoreClipboard: p.restoreClipboard } : {}),
       ...(typeof p.shortcut === 'string' && p.shortcut.length < 60 ? { shortcut: p.shortcut } : {}),
     } })
     if (p.playSounds === false || p.on === false) cue?.abort()

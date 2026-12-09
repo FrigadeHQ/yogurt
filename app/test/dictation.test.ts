@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { spellWords } from '../src/main/dictation/words'
 import { createHistory } from '../src/main/dictation/history'
 import * as purr from '../src/main/dictation/purr'
+import * as startCue from '../src/main/dictation/startCue'
 import { createDictation, HOLD_MS, type DictationView } from '../src/main/dictation/session'
 import type { DictationDelivery } from '../src/main/dictation/clipboard'
 import { heldKeys } from '../src/shared/dictation'
@@ -192,6 +193,113 @@ describe('a dictation', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(d.hide).toHaveBeenCalledOnce()
     expect(s.active()).toBe(false)
+    expect(s.press()).toBeInstanceOf(AbortSignal)
+    s.cancel()
+  })
+
+  // the read can sit behind the notes model on the graphics card: the shortcut must still answer at once
+  describe('a press while the last take is still being read', () => {
+    afterEach(() => { vi.restoreAllMocks() })
+    /** heard: the first take's start cue came back through the microphone, so it was played (not in a password field) */
+    const chained = async (heard = true) => {
+      vi.spyOn(startCue, 'removeStartCue').mockReturnValue(heard)
+      if (!heard) vi.spyOn(purr, 'findPurr').mockReturnValue(undefined)
+      const reads: Array<(words: string) => void> = []
+      const made = make({ read: () => new Promise(resolve => { reads.push(resolve) }) })
+      const { d, s } = made
+      const first = s.press()!
+      s.startCueRequested(1000, first)
+      s.release(); s.audio(second(), 1000); s.press(); s.release()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(views.at(-1)).toEqual({ state: 'finishing' })
+      expect(s.press()).toBeInstanceOf(AbortSignal)
+      s.release()
+      expect(views.at(-1)).toEqual({ state: 'listening' })
+      expect(d.show).toHaveBeenCalledTimes(2); expect(d.listen).toHaveBeenCalledTimes(2)
+      expect(first.aborted).toBe(false)
+      const next = async (words: string) => {
+        s.audio(second()); s.press()
+        await vi.advanceTimersByTimeAsync(0)
+        reads[1](words); await vi.advanceTimersByTimeAsync(0)
+      }
+      return { ...made, old: (words: string) => reads[0](words), next }
+    }
+
+    it('starts the next take at once and types the old words first when they come quickly', async () => {
+      const { d, old, next } = await chained()
+      await vi.advanceTimersByTimeAsync(1500)
+      old('old words'); await vi.advanceTimersByTimeAsync(0)
+      expect(d.type).toHaveBeenCalledExactlyOnceWith('old words', expect.any(AbortSignal), expect.any(Function))
+      expect(d.save).toHaveBeenCalledExactlyOnceWith('old words', 1000)
+      // the new take is still listening: its pill, microphone and sounds are left alone
+      expect(views.at(-1)).toEqual({ state: 'listening' })
+      expect(d.hide).not.toHaveBeenCalled(); expect(d.doneSound).not.toHaveBeenCalled(); expect(d.stopListening).toHaveBeenCalledOnce()
+      await next('new words')
+      expect(d.type.mock.calls.map(([text]) => text)).toEqual(['old words', 'new words'])
+      expect(d.doneSound).toHaveBeenCalledOnce()
+    })
+
+    it('keeps the old words in Recent only when they come late, and never types them', async () => {
+      const { d, old, next } = await chained()
+      await vi.advanceTimersByTimeAsync(2500)
+      old('old words'); await vi.advanceTimersByTimeAsync(0)
+      expect(d.save).toHaveBeenCalledExactlyOnceWith('old words', 1000)
+      expect(d.type).not.toHaveBeenCalled()
+      expect(views.at(-1)).toEqual({ state: 'listening' })
+      expect(d.hide).not.toHaveBeenCalled()
+      await next('new words')
+      expect(d.type).toHaveBeenCalledExactlyOnceWith('new words', expect.any(AbortSignal), expect.any(Function))
+    })
+
+    it('never types the old words after the new ones, however quick', async () => {
+      const { d, old, next } = await chained()
+      await next('new words')
+      old('old words'); await vi.advanceTimersByTimeAsync(0)
+      expect(d.type).toHaveBeenCalledExactlyOnceWith('new words', expect.any(AbortSignal), expect.any(Function))
+      expect(d.save.mock.calls.map(([text]) => text)).toEqual(['new words', 'old words'])
+    })
+
+    // a password field mutes the start cue, and the app is never told so: no cue heard, nothing of that take is kept
+    it('keeps nothing of an old take whose start cue was not heard, late or quick', async () => {
+      const late = await chained(false)
+      await vi.advanceTimersByTimeAsync(2500)
+      late.old('old words'); await vi.advanceTimersByTimeAsync(0)
+      expect(late.d.type).not.toHaveBeenCalled(); expect(late.d.save).not.toHaveBeenCalled()
+      late.s.cancel()
+      const quick = await chained(false)
+      quick.old('old words'); await vi.advanceTimersByTimeAsync(0)
+      // typed where the person is (the paste checks that field itself), never kept in Recent
+      expect(quick.d.type).toHaveBeenCalledExactlyOnceWith('old words', expect.any(AbortSignal), expect.any(Function))
+      expect(quick.d.save).not.toHaveBeenCalled()
+      quick.s.cancel()
+    })
+
+    it('model work keeps waiting from the first take until the last one ends', async () => {
+      const reads: Array<(words: string) => void> = []
+      const { d } = make({ read: () => new Promise(resolve => { reads.push(resolve) }) })
+      let dictating = false
+      const s = createDictation({ ...d, active: on => { dictating = on } })
+      s.press(); s.release(); s.audio(second()); s.press(); s.release()
+      await vi.advanceTimersByTimeAsync(0)
+      s.press(); s.release()
+      reads[0]('old words'); await vi.advanceTimersByTimeAsync(0)
+      expect(dictating).toBe(true)
+      s.audio(second()); s.press()
+      await vi.advanceTimersByTimeAsync(0)
+      reads[1]('new words'); await vi.advanceTimersByTimeAsync(0)
+      expect(d.type.mock.calls.map(([text]) => text)).toEqual(['old words', 'new words'])
+      expect(dictating).toBe(false)
+    })
+  })
+
+  it('the key repeating after the finishing press is not a new press', async () => {
+    const { d, s } = make({ read: () => new Promise(() => {}) })
+    s.press(); s.release(); s.audio(second())
+    s.press(); s.press()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(views.at(-1)).toEqual({ state: 'finishing' })
+    expect(d.show).toHaveBeenCalledOnce()
+    s.release()
     expect(s.press()).toBeInstanceOf(AbortSignal)
     s.cancel()
   })

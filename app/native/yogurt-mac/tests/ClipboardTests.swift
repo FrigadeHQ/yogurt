@@ -70,6 +70,8 @@ private final class FixtureBoard: DictationPasteboard {
             precondition(secure == .protected && !secure.allowsSound)
         }
         precondition(DictationTarget.classify(secureInput: false, trusted: false) { preconditionFailure() } == .copyOnly)
+        precondition(DictationTarget.classify(secureInput: false, trusted: true) { nil } == .editable)
+        precondition(DictationTarget.classify(secureInput: false, trusted: true) { .copyOnly } == .copyOnly)
         for role in [kAXTextFieldRole, kAXTextAreaRole] {
             let secure = DictationTarget.classify(secureInput: false, trusted: true) {
                 .control(role: role, subrole: kAXSecureTextFieldSubrole) { preconditionFailure() }
@@ -79,6 +81,13 @@ private final class FixtureBoard: DictationPasteboard {
             precondition(DictationTarget.control(role: role, subrole: nil) { false } == .copyOnly)
         }
         precondition(DictationTarget.editable.allowsSound && DictationTarget.copyOnly.allowsSound)
+        for role in [kAXGroupRole, kAXTextFieldRole, kAXTextAreaRole, "AXUnknown"] {
+            precondition(DictationTarget.control(role: role, subrole: nil) { nil } == nil)
+        }
+        for role in [kAXButtonRole, kAXCheckBoxRole, kAXStaticTextRole] {
+            precondition(DictationTarget.control(role: role, subrole: nil) { nil } == .copyOnly)
+        }
+        precondition(DictationTarget.control(role: kAXSecureTextFieldSubrole, subrole: nil) { preconditionFailure() } == .protected)
 
         let board = FixtureBoard()
         deliveries(board)
@@ -102,7 +111,6 @@ private final class FixtureBoard: DictationPasteboard {
             target: { preconditionFailure("Copy must not inspect the focused window") },
             approve: { !$0 }, paste: { preconditionFailure() })
         precondition(manual == .copied && copyBoard.history == [longText])
-        precondition(DictationTarget.classify(secureInput: false, trusted: true) { nil } == .copyOnly)
 
         for initial in [DictationTarget.protected, .editable, .copyOnly] {
             let original = board.changeCount, history = board.history
@@ -160,6 +168,7 @@ private final class FixtureBoard: DictationPasteboard {
                                            approve: { $0 }, paste: { preconditionFailure() })
         precondition(raced == .failed && board.history.last == "fixture")
         precondition(board.pasteboardItems?.first?.types == [.string])
+        restoration()
         print("AppKit clipboard retention, history, secure focus, ownership, cancellation and rollback checks passed")
 
         let named = NSPasteboard.withUniqueName()
@@ -168,5 +177,61 @@ private final class FixtureBoard: DictationPasteboard {
         guard named.setString("fixture", forType: .string) else { print("Named pasteboard service unavailable"); return }
         deliveries(named)
         print("Named pasteboard round trip passed")
+    }
+
+    static func restoration() {
+        let board = FixtureBoard(), first = item("original"), second = item("second item")
+        let formats: [NSPasteboard.PasteboardType] = [.rtf, .png, .fileURL, binary]
+        for (i, type) in formats.enumerated() { precondition(first.setData(Data([UInt8(i), 0, 255]), forType: type)) }
+        board.pasteboardItems = [first, second]
+        var pasted = false, settled = false
+        let restored = withDictationClipboard(board, text: "dictated", automatic: true, restoreClipboard: true,
+            target: { .editable }, approve: { $0 }, paste: {
+                precondition(board.pasteboardItems?.first?.string(forType: .string) == "dictated")
+                pasted = true
+                return true
+            }, settle: {
+                precondition(pasted && board.pasteboardItems?.first?.string(forType: .string) == "dictated")
+                settled = true
+            })
+        precondition(restored == .pasted && settled)
+        precondition(board.pasteboardItems?.first?.string(forType: .string) == "original")
+        precondition(board.pasteboardItems?[1].string(forType: .string) == "second item")
+        for (i, type) in formats.enumerated() { precondition(board.pasteboardItems?.first?.data(forType: type) == Data([UInt8(i), 0, 255])) }
+
+        for (automatic, enabled, focus, accepts) in [
+            (true, false, DictationTarget.editable, true), (false, true, .editable, true),
+            (true, true, .copyOnly, true), (true, true, .editable, false)
+        ] {
+            let copied = withDictationClipboard(board, text: "keep for manual paste", automatic: automatic,
+                pasteAutomatically: enabled, restoreClipboard: true, target: { focus }, approve: { _ in true },
+                paste: { accepts }, settle: { preconditionFailure("Copy-only results must never restore") })
+            precondition(copied == .copied && board.pasteboardItems?.first?.string(forType: .string) == "keep for manual paste")
+        }
+        let protectedCopy = withDictationClipboard(board, text: "sensitive", automatic: true, pasteAutomatically: false,
+            target: { .protected }, approve: { _ in preconditionFailure() }, paste: { preconditionFailure() })
+        precondition(protectedCopy == .protected)
+
+        for sameText in [false, true] {
+            let newer = sameText ? "dictated" : "newer copy"
+            let status = withDictationClipboard(board, text: "dictated", automatic: true, restoreClipboard: true,
+                target: { .editable }, approve: { $0 }, paste: { true }, settle: {
+                    _ = board.prepareForNewContents(with: .currentHostOnly)
+                    precondition(board.writeObjects([item(newer)]))
+                })
+            precondition(status == .pasted && board.pasteboardItems?.first?.string(forType: .string) == newer)
+            precondition(board.pasteboardItems?.first?.types == [.string])
+        }
+        board.pasteboardItems = []
+        let empty = withDictationClipboard(board, text: "dictated", automatic: true, restoreClipboard: true,
+            target: { .editable }, approve: { $0 }, paste: { true }, settle: {})
+        precondition(empty == .pasted && board.pasteboardItems?.isEmpty == true)
+        board.pasteboardItems = nil
+        let unreadable = withDictationClipboard(board, text: "dictated", automatic: true, restoreClipboard: true,
+            target: { .editable }, approve: { $0 }, paste: { true }, settle: { preconditionFailure("No complete snapshot") })
+        precondition(unreadable == .pasted && board.pasteboardItems?.first?.string(forType: .string) == "dictated")
+        let failedRestore = withDictationClipboard(board, text: "keep on restore failure", automatic: true, restoreClipboard: true,
+            target: { .editable }, approve: { $0 }, paste: { true }, settle: { board.failNextWrite = true })
+        precondition(failedRestore == .pasted && board.pasteboardItems?.first?.string(forType: .string) == "keep on restore failure")
     }
 }

@@ -460,8 +460,6 @@
     "other": "{count}m ago"
   },
   "Allow pasting": "Allow pasting",
-  "To put your words where you're typing, macOS needs to let Yogurt press ⌘V for you. Your words stay on the clipboard either way, so you can paste them with ⌘V. Yogurt skips fields that macOS marks as secure.": "To put your words where you're typing, macOS needs to let Yogurt press ⌘V for you. Your words stay on the clipboard either way, so you can paste them with ⌘V. Yogurt skips fields that macOS marks as secure.",
-  "Try it in any text field.": "Try it in any text field.",
   "Play sounds": "Play sounds",
   "Couldn’t copy. Try again.": "Couldn’t copy. Try again.",
   "Allow microphone access to dictate.": "Allow microphone access to dictate.",
@@ -471,7 +469,6 @@
   "Press new shortcut": "Press new shortcut",
   "Type with your voice": "Type with your voice",
   "Works wherever you can type, with the shortcut below. Speech is processed on this computer.": "Works wherever you can type, with the shortcut below. Speech is processed on this computer.",
-  "Shared with meeting transcripts.": "Shared with meeting transcripts.",
   "No shortcut set.": "No shortcut set.",
   "Clear shortcut": "Clear shortcut",
   "That key can’t be used. Try another shortcut.": "That key can’t be used. Try another shortcut.",
@@ -492,5 +489,18 @@
   "Previous page": "Previous page",
   "Next page": "Next page",
   "Clear {filter}": "Clear {filter}",
-  "{label}: {value}": "{label}: {value}"
+  "{label}: {value}": "{label}: {value}",
+  "Define your own…": "Define your own…",
+  "Hold to talk, or tap to start and stop.": "Hold to talk, or tap to start and stop.",
+  "The same list is used for meeting transcripts.": "The same list is used for meeting transcripts.",
+  "Paste automatically": "Paste automatically",
+  "Put your words in the field you're typing in.": "Put your words in the field you're typing in.",
+  "Allow Accessibility to paste into other apps.": "Allow Accessibility to paste into other apps.",
+  "Restore clipboard": "Restore clipboard",
+  "After pasting, put back what was on the clipboard.": "After pasting, put back what was on the clipboard.",
+  "How the transcript reads": "How the transcript reads",
+  "Clean": "Clean",
+  "Verbatim": "Verbatim",
+  "Leaves out filler words and repeats": "Leaves out filler words and repeats",
+  "Every word, as it was heard": "Every word, as it was heard"
 }

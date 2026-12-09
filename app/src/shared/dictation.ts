@@ -13,6 +13,8 @@ export type DictationView =
 export type DictationSettings = {
   on: boolean
   playSounds: boolean
+  pasteAutomatically: boolean
+  restoreClipboard: boolean
   /** An Electron accelerator, standalone Mac Fn, or the empty string for an explicitly cleared binding. */
   shortcut: string
   /** the shortcut could not be claimed: another app has it */
@@ -26,6 +28,11 @@ export type DictationSettings = {
 }
 
 export const DEFAULT_SHORTCUT = 'CommandOrControl+Shift+Space'
+
+export const DICTATION_SHORTCUTS: Readonly<Record<string, readonly string[]>> = {
+  darwin: ['Fn', 'RightOption', 'RightCommand', DEFAULT_SHORTCUT],
+  win32: [DEFAULT_SHORTCUT],
+}
 
 /** Dictation runs on Mac and Windows; Linux is not supported */
 export const dictationAvailable = (platform: string): boolean => platform === 'darwin' || platform === 'win32'
@@ -66,7 +73,7 @@ export function soloShortcutFrom(e: { code: string; ctrlKey: boolean; altKey: bo
 }
 
 export function shortcutLabel(accel: string, mac: boolean): string {
-  if (mac && accel === 'Fn') return '🌐 Fn'
+  if (mac && accel === 'Fn') return 'Fn'
   if (mac && RIGHT_SYMBOL[accel]) return t('Right {key}', { key: RIGHT_SYMBOL[accel] })
   const parts = accel.split('+')
   if (!mac) return parts.map((p) => ({ CommandOrControl: 'Ctrl', Control: 'Ctrl', Super: 'Win' } as Record<string, string>)[p] ?? p).join('+')

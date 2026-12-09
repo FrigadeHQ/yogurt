@@ -5,7 +5,7 @@ import { t } from '../../../shared/i18n'
 import { addTerm, MAX_TERM, MAX_TERMS } from '../../../shared/jargon'
 
 /** Settings → Language: names, products and acronyms the person wants spelled right. Enter adds, Backspace in the empty field takes the last one off */
-export function Jargon({ description }: { description?: string }) {
+export function Jargon({ description, icon = true }: { description?: string; icon?: boolean }) {
   const [loaded, setLoaded] = useState(false)
   const [terms, setTerms] = useState<string[]>([])
   const [text, setText] = useState('')
@@ -35,7 +35,7 @@ export function Jargon({ description }: { description?: string }) {
   }
   return (
     <LoadingContent pending={!loaded}><div className="settings-row">
-      <span className="settings-permission-icon"><BookA size={17} aria-hidden="true" /></span>
+      {icon && <span className="settings-permission-icon"><BookA size={17} aria-hidden="true" /></span>}
       <div className="settings-row-copy">
         <label htmlFor={id} className="settings-label">{t('Custom words')}</label>
         <p className="settings-description">{description ?? t('Yogurt uses these words to spell names and terms in your transcripts and notes.')}</p>
