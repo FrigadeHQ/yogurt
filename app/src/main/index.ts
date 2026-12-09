@@ -425,7 +425,7 @@ let indexerRef: { schedule(): Promise<unknown> } | undefined
 
 /** Notice calls, offer to take notes, stop when the call ends (or ask, with that setting off). Starts nothing without a click. */
 function startDetection(refreshCalendarLinks: () => void) {
-  if (isFake()) setHelper(fakeHelper)
+  if (isFake()) setHelper(fakeHelper, { remember: false })
   // Start the native watcher on the first authorized read, including after a quiet launch or re-enabling detection.
   let micWatch: ReturnType<typeof createMicWatch> | undefined
   const makeSignals = () => createSignals({ helper: runHelper, events: (from, to) => readCalendar(from, to, undefined, undefined, {
@@ -758,7 +758,7 @@ app.whenReady().then(() => {
   const generic = () => setGenericTitles({ meeting: t('Meeting'), appCall: t('{app} call', { app: '\u0000' }) })
   generic()
   onLanguage(generic)
-  if (isFake()) setHelper(fakeHelper)
+  if (isFake()) setHelper(fakeHelper, { remember: false })
   if (platform === 'darwin') watchDisplayNotch(notch => {
     const availabilityChanged = !!displayNotch !== !!notch
     displayNotch = notch
@@ -1624,19 +1624,19 @@ app.whenReady().then(() => {
   ipcMain.handle('calendar:add-link', async (_e, url: unknown) => {
     if (!calendarLinks || typeof url !== 'string' || url.length > 4096) return { ok: false, error: 'bad-url' }
     const got = await calendarLinks.add(url)
-    if (got.ok) { await refreshCalendarStatus(); refreshCalendarConsumers(); win?.webContents.send('calendar:changed') }
+    if (got.ok) { await refreshCalendarStatus({ fresh: true }); refreshCalendarConsumers(); win?.webContents.send('calendar:changed') }
     return got
   })
   ipcMain.handle('calendar:remove-link', async (_e, id: unknown) => {
     if (!calendarLinks || typeof id !== 'string') return false
     calendarLinks.remove(id)
-    await refreshCalendarStatus(); refreshCalendarConsumers(); win?.webContents.send('calendar:changed')
+    await refreshCalendarStatus({ fresh: true }); refreshCalendarConsumers(); win?.webContents.send('calendar:changed')
     return true
   })
   ipcMain.handle('calendar:connect', async () => {
     // a calendar link is pasted in Settings' calendars: the same form as the first run's
-    if (calendarLinks && caps.calendarLink) { goTo('/settings/calendar'); return refreshCalendarStatus() }
-    const was = await refreshCalendarStatus()
+    if (calendarLinks && caps.calendarLink) { goTo('/settings/calendar'); return refreshCalendarStatus({ fresh: true }) }
+    const was = await refreshCalendarStatus({ fresh: true })
     if (was === 'notDetermined') return requestCalendarAccess()
     if (was === 'denied') {
       if (isFake()) settingsOpened++
