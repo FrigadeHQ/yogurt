@@ -1,5 +1,6 @@
 import type { Meeting } from './store'
 import { callAppName, callGone, decide, ended, windowGone, WINDOW_GONE_MS, type Prompt, type Signals } from './detect'
+import { matchesEvent } from '../shared/calendarIdentity'
 import type { Reading } from './detectSignals'
 
 /** Everything the watcher needs from outside, so tests and fake mode can stand in */
@@ -61,6 +62,8 @@ export class Watcher {
   private stopKeys = new Map<string, string[]>()
   /** apps whose call came back after its recording stopped as ended */
   private back = new Set<string>()
+  /** the offer key of a different calendar call that ended the recording just stopped: it must still be offered */
+  private switchKey: string | null = null
 
   constructor(private d: WatchDeps) {}
 
@@ -121,6 +124,7 @@ export class Watcher {
     if (justStopped) {
       this.stopKeys.clear()
       for (let p = decide(s, now, this.dismissed); p; p = decide(s, now, this.dismissed)) {
+        if (p.key === this.switchKey) break // the next meeting, already on: offer it, do not close it
         this.dismissed.add(p.key)
         const app = p.app ?? p.key
         this.stopKeys.set(app, [...(this.stopKeys.get(app) ?? []), p.key])
@@ -200,11 +204,16 @@ export class Watcher {
     const byWindow = windowGone(goneMs)
     // a window that looks gone while the app holds the mic and people still talk is no hang-up (a stalled reader read it
     // gone mid-call, 12-03): that only asks. A call that ended goes quiet, and then the window ends it.
-    const hungUp = byWindow && !(onMic && silentMs < WINDOW_GONE_MS)
+    // Another calendar meeting with a call link is on now and this recording's window is gone: the person left this call
+    // for that one. Holding the mic and talking there is not this call going on.
+    const next = byWindow && onMic ? decide({ ...s, recording: false }, now, new Set()) : null
+    const switched = !!next?.event?.url && !matchesEvent(next.event, m.eventId)
+    const hungUp = byWindow && (switched || !(onMic && silentMs < WINDOW_GONE_MS))
     const byMic = !r.byHand && callGone({ app: m.app, seen: r.seen, micIdleMs: now - r.lastMic, silentMs, graceMs: this.d.graceMs })
     if ((hungUp || byMic) && this.d.autoStop && this.d.autoStopOn?.()) {
       console.info(`CALL gone meeting=${m.id} app=${m.app} idle_ms=${now - r.lastMic} silent_ms=${silentMs} via=${hungUp ? 'window' : 'mic'} window_ms=${goneMs} mic=${mic}`)
       r.stopped = true
+      this.switchKey = hungUp && switched ? next!.key : null
       if (this.shown === 'stop') { this.shown = null; this.d.hide() }
       this.d.autoStop(m)
       // the app still on the mic: the window may only have looked gone, so watch a while for it to show the call again
