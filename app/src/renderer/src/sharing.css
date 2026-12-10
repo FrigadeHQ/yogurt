@@ -23,7 +23,7 @@
 .share-preview { grid-area:preview;position:relative;isolation:isolate;display:grid;place-items:center;min-height:176px;padding-block:16px;margin:16px var(--inset) 0;overflow:hidden;border-radius:12px;background:var(--card); }
 .share-sky { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;opacity:.77; }
 .share-stack { position:relative;z-index:1;display:grid;width:min(256px,calc(100% - 32px)); }
-/* Paper stays light enough to read during both the note and its cipher animation. */
+/* Paper and cipher inherit the app's theme, including its Appearance setting. */
 /* With the transcript included a second sheet shows under the card. The card itself never changes size. */
 .share-sheet { position:absolute;inset:auto 8px 0;height:20px;border:1px solid var(--line);border-radius:10px;background:var(--float);box-shadow:var(--shadow-soft);opacity:0;transform:translateY(0);
   /* Keep the sheet visible until it is behind the note; fading during withdrawal hid the exit. */
@@ -112,7 +112,7 @@
 }
 
 /* The shipping mark stays still while only the paper's words encrypt. */
-.share-yogurt-mark { display:block;color:var(--muted);margin-block-end:8px; }
+.share-yogurt-mark { display:block;color:var(--accent);margin-block-end:8px; }
 .share-paper-copy { position:relative;min-width:0;overflow:hidden; }
 
 
@@ -159,6 +159,5 @@
   .share-sky-light { display:none; }
   .share-sky-dark { display:block; }
   .share-sky { opacity:.60; }
-  .share-stack { --float:#F7F4EF;--ink:#29292C;--heading:#29292C;--written:#54545A;--muted:#606066;--line:#E6E6E8; }
 }
 @media (prefers-reduced-motion:reduce) { .share-indeterminate i { animation:none;width:100%;opacity:.5; } }
