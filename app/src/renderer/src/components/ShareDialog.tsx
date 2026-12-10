@@ -26,6 +26,7 @@ const problemText = (problem: ShareProblem) => ({
 export function ShareDialog({ id, onClose }: { id: string; onClose(): void }) {
   const [view, setView] = useState<ShareView>(), [failed, setFailed] = useState(false)
   const [days, setDays] = useState<ShareDays>(30), [transcript, setTranscript] = useState(false)
+  const [expiryNow, setExpiryNow] = useState(Date.now)
   const [busy, setBusy] = useState(false), [creating, setCreating] = useState(false)
   const [phase, setPhase] = useState<'encrypting' | 'uploading'>('encrypting')
   const [stopping, setStopping] = useState(false), [copied, setCopied] = useState<'link' | 'button' | false>(false)
@@ -59,7 +60,8 @@ export function ShareDialog({ id, onClose }: { id: string; onClose(): void }) {
   const problem = view?.problem
   const computer = osWords({ mac: t('this Mac'), other: t('this computer') })
   const choices = { 1: t('In 1 day'), 7: t('In 7 days'), 30: t('In 30 days') }
-  const expiryControl = <Menu.Root modal={false}>
+  const expiryChoice = (day: ShareDays) => `${choices[day]} · ${shareDate(expiryNow + day * 86_400_000)}`
+  const expiryControl = <Menu.Root modal={false} onOpenChange={open => { if (open) setExpiryNow(Date.now()) }}>
     <Menu.Trigger aria-label={t('Link expires')} disabled={busy} data-dialog-focus={linked ? undefined : ''} className="share-row-control">
       <span className="share-value"><span>{linked ? shareDate(shared.expiresAt, true) : choices[days]}</span><ChevronDown size={13} aria-hidden="true" /></span>
     </Menu.Trigger>
@@ -68,8 +70,8 @@ export function ShareDialog({ id, onClose }: { id: string; onClose(): void }) {
         const picked = Number(value) as ShareDays
         if (linked) void run(() => window.yogurt.share.update(id, { days: picked }))
         else setDays(picked)
-      }}>{SHARE_DAYS.map(day => <Menu.RadioItem key={day} value={String(day)} label={choices[day]} closeOnClick className="flex items-center justify-between gap-2">
-        {choices[day]}<Menu.RadioItemIndicator keepMounted className="invisible data-checked:visible"><Check size={13} aria-hidden="true" /></Menu.RadioItemIndicator>
+      }}>{SHARE_DAYS.map(day => <Menu.RadioItem key={day} value={String(day)} label={expiryChoice(day)} closeOnClick className="flex items-center justify-between gap-2">
+        {expiryChoice(day)}<Menu.RadioItemIndicator keepMounted className="invisible data-checked:visible"><Check size={13} aria-hidden="true" /></Menu.RadioItemIndicator>
       </Menu.RadioItem>)}</Menu.RadioGroup>
     </Menu.Popup></Menu.Positioner></Menu.Portal>
   </Menu.Root>
