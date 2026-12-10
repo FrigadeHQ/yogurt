@@ -3,9 +3,52 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { loadSettings, updateSettings } from '../src/main/settings'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { calendars, calendarStatus, linkMissLine, matchesEvent, meetingLink, parseEvents, refreshCalendarStatus, requestCalendarAccess, setCalendarLinkSource, setCalendarSelection, setCalendarSupported, setHelper, upcoming } from '../src/main/calendar'
+import { calendars, calendarStatus, createCalendarWatch, linkMissLine, matchesEvent, meetingLink, parseEvents, refreshCalendarStatus, requestCalendarAccess, setCalendarLinkSource, setCalendarSelection, setCalendarSupported, setHelper, upcoming } from '../src/main/calendar'
 
 const fixture = JSON.parse(readFileSync(join(__dirname, 'fixtures/helper-events.json'), 'utf8'))
+
+describe('calendar changes', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: 1_000_000 })
+    setCalendarSupported(true); setCalendarLinkSource(null); setCalendarSelection(() => ({}))
+  })
+  afterEach(() => { vi.useRealTimers(); setCalendarLinkSource(null); setCalendarSupported(true) })
+  const source = () => {
+    let title = 'Before'
+    const helper = vi.fn(async (args: string[]) => args[0] === 'events'
+      ? [{ id: 'event', title, start: '2026-12-10T18:00:00Z', end: '2026-12-10T19:00:00Z' }] : { status: 'granted' })
+    setHelper(helper)
+    return { helper, change: () => { title = 'After' } }
+  }
+  it('a watcher line clears cached answers before consumers re-read, and restarts only one watcher', async () => {
+    const s = source(), reads: Promise<unknown>[] = []
+    const processes: { line: (line: string) => void; exit: () => void; stop: ReturnType<typeof vi.fn> }[] = []
+    const start = () => {
+      const p = { line: (_line: string) => {}, exit: () => {}, stop: vi.fn() }
+      processes.push(p)
+      return { onLine: (fn: typeof p.line) => { p.line = fn }, onExit: (fn: typeof p.exit) => { p.exit = fn }, send() {}, stop: p.stop }
+    }
+    const watch = createCalendarWatch({ start, changed: () => { reads.push(upcoming(0, 1e12)) } })
+    expect((await upcoming(0, 1e12))[0].title).toBe('Before')
+    s.change()
+    processes[0].line('garbage')
+    expect(reads).toHaveLength(0)
+    processes[0].line('changed')
+    expect((await reads[0] as { title: string }[])[0].title).toBe('After')
+    expect(s.helper.mock.calls.map(([args]) => args[0])).toEqual(['calendar-status', 'events', 'calendar-status', 'events'])
+    processes[0].exit(); processes[0].exit()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(processes).toHaveLength(2)
+    processes[0].line('changed')
+    expect(reads).toHaveLength(1)
+    watch.stop()
+    expect(processes[1].stop).toHaveBeenCalledOnce()
+    processes[1].exit(); processes[1].line('changed')
+    await vi.advanceTimersByTimeAsync(300_000)
+    expect(processes).toHaveLength(2)
+    expect(reads).toHaveLength(1)
+  })
+})
 
 describe('parseEvents', () => {
   it('orders attendees consistently across helper reads, including duplicate names', () => {

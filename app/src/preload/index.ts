@@ -232,6 +232,7 @@ const api: YogurtApi = {
     setEnabled: (id, enabled) => ipcRenderer.invoke('calendar:set-enabled', id, enabled),
     setHideWithoutLink: (hide) => ipcRenderer.invoke('calendar:set-hide-without-link', hide),
     onChange: (cb) => { ipcRenderer.on('calendar:changed', cb); return () => { ipcRenderer.off('calendar:changed', cb) } },
+    onEventsChange: (cb) => { ipcRenderer.on('calendar:events-changed', cb); return () => { ipcRenderer.off('calendar:events-changed', cb) } },
     comingUp: () => ipcRenderer.invoke('calendar:coming-up'),
     connect: () => ipcRenderer.invoke('calendar:connect'),
     day: (at, purpose) => ipcRenderer.invoke('calendar:day', at, purpose),

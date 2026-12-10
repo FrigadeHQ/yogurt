@@ -60,9 +60,10 @@ export function RecordingButton({ folderId, onUploaded, onGone, emptyActions, te
     const refresh = () => { setNow(Date.now()); void load() }
     const timer = setInterval(refresh, 60_000)
     const off = window.yogurt.calendar.onChange(() => { setEvents([]); refresh() })
+    const offEvents = window.yogurt.calendar.onEventsChange(refresh)
     const offMeetings = window.yogurt.meetings.onChange(refresh)
     window.addEventListener('focus', refresh)
-    return () => { seq.current++; off(); offMeetings(); clearInterval(timer); window.removeEventListener('focus', refresh) }
+    return () => { seq.current++; off(); offEvents(); offMeetings(); clearInterval(timer); window.removeEventListener('focus', refresh) }
   }, [load, today])
   useEffect(() => {
     // Switch at the live/soon boundaries, even between calendar refreshes.

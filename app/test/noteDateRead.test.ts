@@ -37,11 +37,12 @@ function find(node: any, match: (node: any) => boolean): any {
 }
 const byId = (tree: any, id: string) => find(tree, node => node.props?.['data-testid'] === id)
 const picker = (tree: any) => find(tree, node => node.type?.name === 'EventPicker')
+let eventsChanged: () => void
 function setup(day: ReturnType<typeof vi.fn>, onClose = vi.fn()) {
   vi.useFakeTimers()
   vi.setSystemTime(at)
   vi.stubGlobal('requestAnimationFrame', vi.fn())
-  vi.stubGlobal('window', { yogurt: { capabilities: { calendar: true }, calendar: { day, onChange: () => () => {} } }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} })
+  vi.stubGlobal('window', { yogurt: { capabilities: { calendar: true }, calendar: { day, onChange: () => () => {}, onEventsChange: (cb: () => void) => { eventsChanged = cb; return () => {} } } }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} })
   h.details = undefined
   function cardFor(m: Meeting) {
     const cardState = h.values
@@ -67,6 +68,23 @@ function setup(day: ReturnType<typeof vi.fn>, onClose = vi.fn()) {
   }
 }
 afterEach(() => { for (const effect of h.effects.values()) effect.cleanup?.(); h.effects.clear(); vi.useRealTimers(); vi.unstubAllGlobals() })
+it('refreshes unlinked event changes in place while keeping the available events', async () => {
+  const value = { status: 'granted', events: [event] }
+  const day = vi.fn().mockResolvedValue(value)
+  const render = setup(day)
+  render(unlinked); await Promise.resolve(); await Promise.resolve()
+  expect(picker(render(unlinked)).props.result).toBe(value)
+  let reply!: (value: unknown) => void
+  day.mockImplementationOnce(() => new Promise(resolve => { reply = resolve }))
+  eventsChanged()
+  const pending = picker(render(unlinked))
+  expect(day).toHaveBeenCalledTimes(2)
+  expect(pending.props.result).toBe(value)
+  expect(pending.props.loading).toBeNull()
+  const updated = { ...value, events: [{ ...event, title: 'Updated meeting' }] }
+  reply(updated); await Promise.resolve(); await Promise.resolve()
+  expect(picker(render(unlinked)).props.result).toBe(updated)
+})
 it('keeps the card and cached results through unlink and selecting the event again without an extra step', async () => {
   const value = { status: 'granted', events: [event] }
   const day = vi.fn().mockResolvedValue(value)

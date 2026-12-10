@@ -35,6 +35,24 @@ const actions = () => ({ open: vi.fn(), newNote: vi.fn(), stop: vi.fn(), pause: 
   mics: { read: vi.fn(async (): Promise<MicsView> => ({ devices: [], choice: null, using: null, defaultName: null })), setMic: vi.fn((_id: unknown) => true), onChange: vi.fn((_fn: () => void) => vi.fn()) },
 })
 
+it('polls calendars every five minutes, refreshes on change and wake, and stops polling at quit', async () => {
+  const d = actions(), tray = createTray({ show: true, ...d })
+  expect(d.events).toHaveBeenCalledOnce()
+  await vi.advanceTimersByTimeAsync(299_999)
+  expect(d.events).toHaveBeenCalledOnce()
+  await vi.advanceTimersByTimeAsync(1)
+  expect(d.events).toHaveBeenCalledTimes(2)
+  await tray.refreshCalendar()
+  expect(d.events).toHaveBeenCalledTimes(3)
+  const [name, resume] = vi.mocked(powerMonitor.on).mock.lastCall!
+  expect(name).toBe('resume')
+  resume()
+  expect(d.events).toHaveBeenCalledTimes(4)
+  state.quit()
+  await vi.advanceTimersByTimeAsync(300_000)
+  expect(d.events).toHaveBeenCalledTimes(4)
+})
+
 it('builds native radio items and uses the shared setting for Auto and a device', async () => {
   const d = actions(), devices = [{ id: 'usb', name: 'USB microphone', isDefault: true }]
   let choice: string | null = null

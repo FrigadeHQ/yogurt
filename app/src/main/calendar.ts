@@ -8,6 +8,7 @@ import type { Settings } from './settings'
 import { noteOwnEmail } from './vocab'
 import { normalizedEmail } from '../shared/people'
 import { eventIds } from '../shared/calendarIdentity'
+import type { HelperWatchProc } from './micWatch'
 
 /** One meeting on the calendar, times in ms */
 export type CalEvent = { id: string; title: string; start: number; end: number; attendees: Person[]; url: string | null; calendar?: CalendarSource; aliases?: string[]; items?: string[]; externalId?: string; occurrence?: string; ownEmail?: string | null; declined?: boolean; solo?: boolean }
@@ -106,6 +107,30 @@ export const setCalendarLinkSource = (s: CalendarLinkSource | null, o: { alongsi
 export const systemCalendarStatus = (): CalendarStatus => (links && !alongside ? 'unsupported' : macStatus)
 /** with links alongside, a connected link is a calendar even while the Mac's own one isn't allowed */
 const overall = (mac: CalendarStatus): CalendarStatus => (links && mac !== 'granted' && links.status() === 'granted' ? 'granted' : mac)
+
+/** One native listener for the app's lifetime; link-only calendars use the background poll. */
+export function createCalendarWatch(d: { start: () => HelperWatchProc; changed(): void }) {
+  let proc: HelperWatchProc | undefined, restart: NodeJS.Timeout | undefined
+  let stopped = false, retryMs = 1000
+  const run = () => {
+    if (stopped || proc) return
+    const startedAt = Date.now(), p = d.start()
+    proc = p
+    p.onLine(line => { if (proc === p && line === 'changed') { forget(); d.changed() } })
+    p.onExit(() => {
+      if (proc !== p) return
+      proc = undefined
+      if (stopped) return
+      if (Date.now() - startedAt >= 60_000) retryMs = 1000
+      restart = setTimeout(run, retryMs).unref()
+      retryMs = Math.min(retryMs * 2, 60_000)
+    })
+  }
+  run()
+  return {
+    stop() { stopped = true; clearTimeout(restart); proc?.stop(); proc = undefined },
+  }
+}
 
 export async function refreshCalendarStatus(o: { fresh?: boolean } = {}): Promise<CalendarStatus> {
   if (links && !alongside) return status = links.status()

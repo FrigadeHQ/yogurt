@@ -96,7 +96,8 @@ function Card({ m, me, motionProps, chip, onClose }: { m: Meeting; me: string; m
     }
     load()
     const offPeople = window.yogurt.meetings.onChange(load), offCalendar = window.yogurt.calendar.onChange(load)
-    return () => { sequence++; offPeople(); offCalendar() }
+    const offEvents = window.yogurt.calendar.onEventsChange(load)
+    return () => { sequence++; offPeople(); offCalendar(); offEvents() }
   }, [m.id, m.startedAt, m.eventStartedAt, m.eventId])
   const input = useRef<HTMLInputElement>(null)
   const card = useRef<HTMLDivElement>(null)
