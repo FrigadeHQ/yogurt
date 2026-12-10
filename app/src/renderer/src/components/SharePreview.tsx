@@ -18,7 +18,8 @@ export function SharePreview({ title, startedAt, summary, transcript, working }:
   const reduced = useReducedMotion(), note = useRef<HTMLDivElement>(null)
   const body = summary.split('\n').filter(line => line && !line.startsWith('# '))
   const heading = body[0]?.startsWith('#') ? body[0].replace(/^#+\s*/, '') : ''
-  const opening = body.find(line => !line.startsWith('#')) ?? ''
+  // the words of the first line, without a list marker (- * + 1. or a checkbox)
+  const opening = (body.find(line => !line.startsWith('#')) ?? '').replace(/^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/, '')
   const date = new Date(startedAt).toLocaleDateString(language(), { month: 'short', day: 'numeric', year: 'numeric' })
   const rows = [[title.slice(0, COLS)], [date], ...(heading ? [[heading.slice(0, COLS)]] : []), [opening.slice(0, COLS), opening.slice(COLS, COLS * 2).trimStart(), opening.slice(COLS * 2, COLS * 3).trimStart()]]
   const content = useRef(rows), begun = useRef(0)

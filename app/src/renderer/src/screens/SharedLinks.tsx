@@ -55,7 +55,7 @@ export function SharedLinks() {
         {tab === 'open' ? t('Open') : t('No longer shared')} <span>{tab === 'open' ? open.length : ended.length}</span>
       </button>)}</div><div className="results-field links-search"><Search size={16} aria-hidden="true" /><input ref={search} maxLength={200} aria-label={t('Search shared links')} placeholder={t('Search shared links')} value={query} onChange={e => { setQuery(e.target.value); changePage(0) }} />
         {query && <button aria-label={t('Clear search')} onClick={() => { setQuery(''); changePage(0); search.current?.focus() }}><X size={14} aria-hidden="true" /></button>}
-      </div></div><div className="links-results"><span role="status">{matching.length ? t('{first}–{last} of {total} links', { first: page * PAGE_SIZE + 1, last: page * PAGE_SIZE + rows.length, total: matching.length }) : t('No matches')}</span>{pager()}</div></div>
+      </div></div><div className="links-results"><span role="status">{matching.length ? t('{first}–{last} of {total} links', { first: page * PAGE_SIZE + 1, last: page * PAGE_SIZE + rows.length, total: matching.length }) : query.trim() ? t('No matches') : ''}</span>{pager()}</div></div>
       <section id="links-panel" role="tabpanel" aria-labelledby={`links-${scope}-tab`} className={`links-group ${scope === 'ended' ? 'ended' : ''}`}>
         {scope === 'open' && rows.length > 0 && <div ref={installSharedLinkHover} className="links-hover" aria-hidden="true" data-paused={!!manage} />}
         {scope === 'ended' && <p className="tombstone-note">{osWords({ mac: t('Kept on this Mac, even after the meeting is deleted.'), other: t('Kept on this computer, even after the meeting is deleted.') })}</p>}
