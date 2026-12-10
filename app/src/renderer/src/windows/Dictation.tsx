@@ -31,13 +31,6 @@ async function openMic(signal: AbortSignal): Promise<void> {
 export function Dictation() {
   const [view, setView] = useState<DictationView>({ state: 'hidden' })
   useEffect(() => window.yogurt.dictation.onView(setView), [])
-  // the start sound waits for the pill to be on screen (its bars, or the spinner while the speech model loads): the frame
-  // that draws it, then the next, after it went out
-  useLayoutEffect(() => {
-    if (view.state !== 'starting' && view.state !== 'loading') return
-    let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => window.yogurt.dictation.painted()) })
-    return () => cancelAnimationFrame(frame)
-  }, [view])
   useEffect(() => {
     let mic: AbortController | undefined
     const off = window.yogurt.dictation.onListen((on) => {
@@ -53,7 +46,8 @@ export function Dictation() {
     return () => { off(); mic?.abort() }
   }, [])
 
-  return <DictationPill view={view} />
+  // The native window hides; keep its resting capsule painted for the next press.
+  return <DictationPill view={view.state === 'hidden' ? { state: 'starting' } : view} />
 }
 
 export function DictationPill({ view }: { view: DictationView }) {
@@ -83,7 +77,7 @@ export function DictationPill({ view }: { view: DictationView }) {
         ? <p className="dictation-note" data-testid="dictation-note">{note}</p>
         : <span className="dictation-meter" aria-hidden="true">
             {/* the speech model is still loading: a spinner, not bars that look like it isn't hearing */}
-            {view.state !== 'loading' && <LevelBars testId="dictation-wave" source="dictation" height={16} />}
+            {view.state !== 'loading' && <LevelBars testId="dictation-wave" source="dictation" height={16} paused={view.state === 'starting'} />}
             {view.state !== 'listening' && view.state !== 'starting' && <LoaderCircle size={14} data-testid={view.state === 'loading' ? 'dictation-loading' : undefined} className="animate-spin motion-reduce:animate-none" />}
           </span>}
       {view.state === 'error' && view.problem === 'microphone-blocked' && <button className="dictation-pill-action" onClick={() => { void window.yogurt.permissions.open('mic') }}>{t('Open Settings')}</button>}
