@@ -987,5 +987,7 @@
   "Starts with call": "통화와 함께 시작",
   "Don't start automatically": "자동으로 시작하지 않기",
   "Calendar changed. Start manually.": "일정이 변경되었습니다. 직접 시작하세요.",
-  "Couldn't start automatically.": "자동 시작 실패."
+  "Couldn't start automatically.": "자동 시작 실패.",
+  "Hide Yogurt when sharing your screen": "화면 공유 시 Yogurt 숨기기",
+  "Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.": "화면 공유나 녹화에서 다른 사람에게 Yogurt 창이 보이지 않습니다. 나에게는 계속 보입니다."
 }

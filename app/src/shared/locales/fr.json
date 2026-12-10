@@ -1062,5 +1062,7 @@
   "Starts with call": "Démarre avec l’appel",
   "Don't start automatically": "Ne pas démarrer automatiquement",
   "Calendar changed. Start manually.": "Événement modifié. Démarrez manuellement.",
-  "Couldn't start automatically.": "Échec du démarrage automatique."
+  "Couldn't start automatically.": "Échec du démarrage automatique.",
+  "Hide Yogurt when sharing your screen": "Masquer Yogurt lors du partage d’écran",
+  "Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.": "Les autres ne verront pas les fenêtres de Yogurt dans les partages d’écran ni les enregistrements. Vous les voyez toujours."
 }

@@ -1044,5 +1044,7 @@
   "Starts with call": "Startet mit Anruf",
   "Don't start automatically": "Nicht automatisch starten",
   "Calendar changed. Start manually.": "Termin geändert. Manuell starten.",
-  "Couldn't start automatically.": "Autostart fehlgeschlagen."
+  "Couldn't start automatically.": "Autostart fehlgeschlagen.",
+  "Hide Yogurt when sharing your screen": "Yogurt beim Teilen des Bildschirms ausblenden",
+  "Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.": "Andere sehen die Fenster von Yogurt nicht in Bildschirmfreigaben oder Aufnahmen. Du siehst sie weiterhin."
 }

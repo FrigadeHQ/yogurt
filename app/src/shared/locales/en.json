@@ -494,5 +494,7 @@
   "Starts with call": "Starts with call",
   "Don't start automatically": "Don't start automatically",
   "Calendar changed. Start manually.": "Calendar changed. Start manually.",
-  "Couldn't start automatically.": "Couldn't start automatically."
+  "Couldn't start automatically.": "Couldn't start automatically.",
+  "Hide Yogurt when sharing your screen": "Hide Yogurt when sharing your screen",
+  "Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.": "Others won’t see Yogurt’s windows in screen shares or recordings. You still see them."
 }

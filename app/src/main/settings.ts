@@ -70,6 +70,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   /** Beta Ask, off unless enabled in Settings. */
   /** Credit on copied summaries and saved Markdown; on unless turned off. */
   includeRecordingCredit?: boolean
+  /** Yogurt's windows stay out of screen shares and recordings (#292); off unless turned on */
+  hideFromScreenShare?: boolean
   /** keep audio after its transcript and summary are saved; on unless turned off */
   keepRecordings?: boolean
   /** Only meetings ending after this opt-out may lose their audio automatically. */
@@ -121,6 +123,7 @@ export const meetingRemindersSetting = (s: Settings): MeetingReminders =>
     ? s.meetingReminders : s.detectMeetingsAutomatically === false ? 'off' : 'on-call'
 export const detectsMeetings = (s: Settings): boolean => meetingRemindersSetting(s) !== 'off'
 export const includesRecordingCredit = (s: Settings): boolean => s.includeRecordingCredit !== false
+export const hidesFromScreenShare = (s: Settings): boolean => s.hideFromScreenShare === true
 /** "Tell speakers apart", in Settings → Beta: off unless the person turned it on */
 export const tellsSpeakersApart = (s: Settings): boolean => betaOn(s, 'tellSpeakersApart')
 export const recordingReminderOn = (s: Settings): boolean => s.recordingReminder !== false

@@ -1029,5 +1029,7 @@
   "Starts with call": "कॉल के साथ शुरू होगा",
   "Don't start automatically": "अपने आप शुरू न करें",
   "Calendar changed. Start manually.": "इवेंट बदल गया। खुद शुरू करें।",
-  "Couldn't start automatically.": "अपने आप शुरू नहीं हो सका।"
+  "Couldn't start automatically.": "अपने आप शुरू नहीं हो सका।",
+  "Hide Yogurt when sharing your screen": "स्क्रीन शेयर करते समय Yogurt छिपाएं",
+  "Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.": "स्क्रीन शेयर या रिकॉर्डिंग में दूसरों को Yogurt की विंडो नहीं दिखेंगी। आपको वे दिखती रहेंगी।"
 }

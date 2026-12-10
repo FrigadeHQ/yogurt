@@ -1050,5 +1050,7 @@
   "Starts with call": "Alkaa puhelun alkaessa",
   "Don't start automatically": "Älä aloita automaattisesti",
   "Calendar changed. Start manually.": "Tapahtuma muuttui. Aloita itse.",
-  "Couldn't start automatically.": "Automaattinen aloitus epäonnistui."
+  "Couldn't start automatically.": "Automaattinen aloitus epäonnistui.",
+  "Hide Yogurt when sharing your screen": "Piilota Yogurt, kun jaat näyttösi",
+  "Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.": "Muut eivät näe Yogurtin ikkunoita näytönjaoissa tai tallenteissa. Sinä näet ne edelleen."
 }

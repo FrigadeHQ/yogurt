@@ -1020,5 +1020,7 @@
   "Starts with call": "Aramayla başlar",
   "Don't start automatically": "Otomatik başlatma",
   "Calendar changed. Start manually.": "Etkinlik değişti. Elle başlatın.",
-  "Couldn't start automatically.": "Otomatik başlatma başarısız."
+  "Couldn't start automatically.": "Otomatik başlatma başarısız.",
+  "Hide Yogurt when sharing your screen": "Ekran paylaşırken Yogurt’u gizle",
+  "Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.": "Başkaları ekran paylaşımlarında veya kayıtlarda Yogurt pencerelerini görmez. Sen görmeye devam edersin."
 }

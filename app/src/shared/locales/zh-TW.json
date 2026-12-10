@@ -987,5 +987,7 @@
   "Starts with call": "隨通話開始",
   "Don't start automatically": "不要自動開始",
   "Calendar changed. Start manually.": "行程已變更，請手動開始。",
-  "Couldn't start automatically.": "自動開始失敗。"
+  "Couldn't start automatically.": "自動開始失敗。",
+  "Hide Yogurt when sharing your screen": "分享螢幕時隱藏 Yogurt",
+  "Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.": "在螢幕分享或錄影中，其他人看不到 Yogurt 的視窗。你自己仍看得到。"
 }

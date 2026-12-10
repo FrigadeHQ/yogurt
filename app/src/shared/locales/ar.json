@@ -1099,5 +1099,7 @@
   "Starts with call": "يبدأ مع المكالمة",
   "Don't start automatically": "عدم البدء تلقائيًا",
   "Calendar changed. Start manually.": "تغيّر الموعد. ابدأ يدويًا.",
-  "Couldn't start automatically.": "تعذّر البدء التلقائي."
+  "Couldn't start automatically.": "تعذّر البدء التلقائي.",
+  "Hide Yogurt when sharing your screen": "إخفاء Yogurt عند مشاركة الشاشة",
+  "Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.": "لن يرى الآخرون نوافذ Yogurt في مشاركة الشاشة أو التسجيلات. ستظل تراها أنت."
 }
