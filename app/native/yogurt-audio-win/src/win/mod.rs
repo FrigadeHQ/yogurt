@@ -21,6 +21,7 @@ use windows::Win32::System::Threading::{CreateEventW, GetCurrentProcessId, SetEv
 use crate::gap::GapFiller;
 use crate::resample::To48k;
 use crate::out::log;
+use crate::stamp::Stamps;
 
 /// What the capture threads and Windows tell the recorder
 pub enum Ev {
@@ -351,6 +352,7 @@ fn spawn(
 /// The microphone: the one with this ID, or Windows' default input
 pub fn start_mic(uid: Option<String>, tx: Sender<Ev>, generation: u64, clock: Clock) -> Result<Stream, StartError> {
     let lost_tx = tx.clone();
+    let mut stamps = Stamps::new("microphone");
     spawn(
         move || {
             let dev = match &uid {
@@ -363,7 +365,7 @@ pub fn start_mic(uid: Option<String>, tx: Sender<Ev>, generation: u64, clock: Cl
         },
         move |p| {
             if let Some((s, qpc)) = p {
-                let heard = (qpc != 0).then(|| clock.qpc_ms(qpc));
+                let heard = (qpc != 0).then(|| stamps.heard(clock.qpc_ms(qpc), clock.now_ms(), s.len()));
                 let _ = tx.send(Ev::Mic(s, generation, heard));
             }
         },
@@ -416,6 +418,7 @@ pub fn start_system(tx: Sender<Ev>, clock: Clock) -> Result<Vec<Stream>, StartEr
 fn start_output(lane: usize, id: Option<String>, process: bool, tx: Sender<Ev>, clock: Clock) -> Result<Stream, StartError> {
     let lost_tx = tx.clone();
     let mut gap = GapFiller::new(clock.now_ms());
+    let mut stamps = Stamps::new("system audio");
     spawn(
         move || {
             let parent = if process { parent_pid() } else { 0 };
@@ -446,7 +449,8 @@ fn start_output(lane: usize, id: Option<String>, process: bool, tx: Sender<Ev>, 
         move |p| match p {
             Some((s, qpc)) => {
                 let frames = s.len();
-                let heard = if qpc != 0 { clock.qpc_ms(qpc) } else { clock.now_ms() - frames as f64 / 48.0 };
+                let now = clock.now_ms();
+                let heard = if qpc != 0 { stamps.heard(clock.qpc_ms(qpc), now, frames) } else { now - frames as f64 / 48.0 };
                 let skip = gap.packet(heard, frames);
                 if skip < frames {
                     let _ = tx.send(Ev::Sys(lane, s[skip..].to_vec(), heard + skip as f64 / 48.0));

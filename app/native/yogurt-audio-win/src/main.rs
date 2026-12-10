@@ -25,6 +25,7 @@ mod out;
 #[cfg(windows)]
 mod record;
 mod resample;
+mod stamp;
 mod track;
 mod wav;
 #[cfg(windows)]
