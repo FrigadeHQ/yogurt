@@ -992,5 +992,8 @@
   "This shortcut is already in use. Pick a different one.": "Phím tắt này đang được sử dụng. Hãy chọn phím tắt khác.",
   "Global shortcuts are not available on Linux.": "Phím tắt toàn cục không khả dụng trên Linux.",
   "Start or stop recording": "Bắt đầu hoặc dừng ghi",
-  "A keyboard shortcut that works in any app.": "Phím tắt hoạt động trong mọi ứng dụng."
+  "A keyboard shortcut that works in any app.": "Phím tắt hoạt động trong mọi ứng dụng.",
+  "in {time}": "sau {time}",
+  "Hide Yogurt when sharing your screen": "Ẩn Yogurt khi chia sẻ màn hình",
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Khi bật, Yogurt cũng không xuất hiện trong ảnh chụp và bản ghi màn hình."
 }

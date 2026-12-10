@@ -1070,5 +1070,8 @@
   "This shortcut is already in use. Pick a different one.": "Questa abbreviazione è già in uso. Scegline un’altra.",
   "Global shortcuts are not available on Linux.": "Le abbreviazioni globali non sono disponibili su Linux.",
   "Start or stop recording": "Avvia o interrompi la registrazione",
-  "A keyboard shortcut that works in any app.": "Un’abbreviazione da tastiera che funziona in qualsiasi app."
+  "A keyboard shortcut that works in any app.": "Un’abbreviazione da tastiera che funziona in qualsiasi app.",
+  "in {time}": "tra {time}",
+  "Hide Yogurt when sharing your screen": "Nascondi Yogurt quando condividi lo schermo",
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Finché è attivo, Yogurt non compare nemmeno negli screenshot e nelle registrazioni dello schermo."
 }

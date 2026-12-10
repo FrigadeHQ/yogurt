@@ -1034,5 +1034,8 @@
   "This shortcut is already in use. Pick a different one.": "यह शॉर्टकट पहले से इस्तेमाल हो रहा है। कोई दूसरा चुनें।",
   "Global shortcuts are not available on Linux.": "Linux पर ग्लोबल शॉर्टकट उपलब्ध नहीं हैं।",
   "Start or stop recording": "रिकॉर्डिंग शुरू करें या रोकें",
-  "A keyboard shortcut that works in any app.": "एक कीबोर्ड शॉर्टकट, जो हर ऐप में काम करता है।"
+  "A keyboard shortcut that works in any app.": "एक कीबोर्ड शॉर्टकट, जो हर ऐप में काम करता है।",
+  "in {time}": "{time} में",
+  "Hide Yogurt when sharing your screen": "स्क्रीन शेयर करते समय Yogurt छिपाएँ",
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "यह चालू रहने पर स्क्रीनशॉट और स्क्रीन रिकॉर्डिंग में भी Yogurt नहीं दिखता।"
 }

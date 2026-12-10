@@ -422,3 +422,19 @@ it('refuses common and system keys in the recording picker without saving', () =
     expect(nodes().some(e => e.props.children === 'That key can’t be used. Try another shortcut.')).toBe(true)
   }
 })
+
+it.each(['darwin', 'win32', 'linux'])('offers hiding Yogurt from screen sharing in General, off by default, except on Linux (%s)', async platform => {
+  const write = vi.fn(async () => {})
+  vi.stubGlobal('window', { yogurt: { os: platform, platform, capabilities: {}, settings: { setHideWhenSharing: write } } })
+  const settings = host(() => Settings({}), [{}, 'notDetermined', { showInMenuBar: true, recordingIndicator: 'pill', hideWhenSharing: false }])
+  const find = () => elements(settings()).find(e => e.props['data-testid'] === 'hide-when-sharing-toggle')
+  if (platform === 'linux') { expect(find()).toBeUndefined(); return }
+  const toggle = host(() => SettingsToggle(find()!.props as any))
+  expect(toggle().props['aria-checked']).toBe(false)
+  expect(elements(settings()).find(e => e.props.htmlFor === find()!.props.id)?.props.children).toBe('Hide Yogurt when sharing your screen')
+  expect(elements(settings()).find(e => e.props.id === toggle().props['aria-describedby'])?.props.children)
+    .toBe('Screenshots and screen recordings also leave Yogurt out while this is on.')
+  await toggle().props.onClick()
+  expect(write).toHaveBeenCalledExactlyOnceWith(true)
+  expect(toggle().props['aria-checked']).toBe(true)
+})

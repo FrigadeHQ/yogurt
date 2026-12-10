@@ -1061,5 +1061,8 @@
   "This shortcut is already in use. Pick a different one.": "הקיצור הזה כבר בשימוש. בחרו קיצור אחר.",
   "Global shortcuts are not available on Linux.": "קיצורים גלובליים אינם זמינים ב-Linux.",
   "Start or stop recording": "התחלה או עצירה של הקלטה",
-  "A keyboard shortcut that works in any app.": "קיצור מקלדת שעובד בכל אפליקציה."
+  "A keyboard shortcut that works in any app.": "קיצור מקלדת שעובד בכל אפליקציה.",
+  "in {time}": "בעוד {time}",
+  "Hide Yogurt when sharing your screen": "הסתרת Yogurt בשיתוף מסך",
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "כל עוד האפשרות פעילה, Yogurt לא יופיע גם בצילומי מסך ובהקלטות מסך."
 }

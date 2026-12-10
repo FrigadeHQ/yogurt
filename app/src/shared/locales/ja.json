@@ -992,5 +992,8 @@
   "This shortcut is already in use. Pick a different one.": "このショートカットはすでに使われています。別のものを選んでください。",
   "Global shortcuts are not available on Linux.": "Linux ではグローバルショートカットを利用できません。",
   "Start or stop recording": "録音を開始/停止",
-  "A keyboard shortcut that works in any app.": "どのアプリでも使えるキーボードショートカットです。"
+  "A keyboard shortcut that works in any app.": "どのアプリでも使えるキーボードショートカットです。",
+  "in {time}": "{time}後",
+  "Hide Yogurt when sharing your screen": "画面共有中は Yogurt を隠す",
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "オンの間は、スクリーンショットや画面収録にも Yogurt は写りません。"
 }

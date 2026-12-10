@@ -428,3 +428,19 @@ it('keeps the recording warning available when the pill is hidden, through pause
   state.recording({ t: 'warn', code: 'falling-behind' })
   expect(menu()[1]).toMatchObject({ label: warning, enabled: false })
 })
+
+it('names no meeting in the menu bar title while Yogurt hides from screen sharing, and follows the switch on refresh', async () => {
+  const d = actions(), at = Date.now()
+  d.events.mockResolvedValue([{ id: 'review', title: 'Budget review', start: at + 30 * 60_000, end: at + 3_600_000, url: null, attendees: [{ name: 'Guest', email: null }] }])
+  let hidden = true
+  const tray = createTray({ show: true, ...d, namesHidden: () => hidden })
+  await tray.refreshCalendar()
+  const icon = state.trays[0]
+  expect(icon.setTitle).toHaveBeenLastCalledWith('in 30m', { fontType: 'monospacedDigit' })
+  expect(tray.items().some(label => label.includes('Budget review'))).toBe(true)
+  state.meeting = { id: 'm1', title: 'Private planning' }; tray.refresh()
+  expect(tray.items()).toContain('Recording · Private planning')
+  state.meeting = null
+  hidden = false; tray.refresh()
+  expect(icon.setTitle).toHaveBeenLastCalledWith('Budget review · in 30m', { fontType: 'monospacedDigit' })
+})

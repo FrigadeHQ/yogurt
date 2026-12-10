@@ -992,5 +992,8 @@
   "This shortcut is already in use. Pick a different one.": "这个快捷键已被占用。请换一个。",
   "Global shortcuts are not available on Linux.": "Linux 不支持全局快捷键。",
   "Start or stop recording": "开始或停止录音",
-  "A keyboard shortcut that works in any app.": "在任何应用里都能用的键盘快捷键。"
+  "A keyboard shortcut that works in any app.": "在任何应用里都能用的键盘快捷键。",
+  "in {time}": "{time}后",
+  "Hide Yogurt when sharing your screen": "共享屏幕时隐藏 Yogurt",
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "开启后，截屏和录屏中也不会出现 Yogurt。"
 }

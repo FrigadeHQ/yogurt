@@ -141,6 +141,20 @@ describe('idle meeting title', () => {
     }
   })
 
+  // Settings → General "Hide Yogurt when sharing your screen": the menu bar can't be hidden, so it shows no meeting name
+  it.each([
+    [360, '7:00 PM'], [30, 'in 30m'], [0, 'Now'], [24 * 60, 'Nov 10 1:00 PM'], [-30, ''],
+  ] as const)('names no meeting %s minutes before it while Yogurt hides from screen sharing', (offset, when) => {
+    const start = now + offset * min
+    const next = nextTrayEvent([{ ...event, start, end: start + 30 * min }], now)
+    expect(trayTitle(null, next, now, formatTrayTime, false)).toBe(when)
+    expect(trayLook('darwin', null, 0, next, now, formatTrayTime, false)).toMatchObject({ title: when, icon: when ? 'tray-titled' : 'tray' })
+    for (const os of ['linux', 'win32']) expect(trayLook(os, null, 0, next, now, formatTrayTime, false).tooltip).toBe(when || 'Yogurt')
+    // a recording shows its time either way
+    expect(trayLook('darwin', { paused: false }, 723000, undefined, now, formatTrayTime, false).title).toBe('12:03')
+    expect(trayLook('win32', { paused: false }, 723000, undefined, now, formatTrayTime, false).tooltip).toBe('● 12:03')
+  })
+
   it('shows the next date after the last meeting ends, through the seventh local date', () => {
     const at = new Date(2026, 10, 19, 17, 15).getTime()
     const meeting = (day: number, hour: number) => {

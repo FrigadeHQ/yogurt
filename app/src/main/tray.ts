@@ -50,6 +50,7 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
   os?: string
   /** Linux: whether a tray host is there to show the icon */
   host?: () => Promise<boolean>
+  namesHidden?(): boolean
 }) {
   const os = d.os ?? 'darwin'
   let visible = d.visible !== false, hosted = true, iconName = ''
@@ -88,7 +89,7 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
     else if (id === 'quit') quitByUser()
   }
   const look = (m: ReturnType<typeof activeMeeting>, next?: CalEvent, at = now()) =>
-    trayLook(os, m ? { paused: recordingPaused(m.id), indicatorShown: !!d.recordingIndicatorShown?.() } : null, m ? d.elapsed() : 0, next, at, systemTrayTime)
+    trayLook(os, m ? { paused: recordingPaused(m.id), indicatorShown: !!d.recordingIndicatorShown?.() } : null, m ? d.elapsed() : 0, next, at, systemTrayTime, !d.namesHidden?.())
   const themedIcon = (name: string) => os !== 'darwin' && nativeTheme.shouldUseDarkColors ? name + '-dark' : name
   const image = (name: string) => {
     const icon = nativeImage.createFromPath(iconPath(name))

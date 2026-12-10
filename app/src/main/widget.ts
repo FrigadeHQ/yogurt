@@ -1,3 +1,4 @@
+import { newWindow } from './windows'
 import { isDeepStrictEqual } from 'node:util'
 import { recordingSpeech, silentSpeech } from '../shared/speechWave'
 import { BrowserWindow, ipcMain, Notification, screen } from 'electron'
@@ -37,7 +38,7 @@ function createWindow(os = 'darwin'): BrowserWindow {
   const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
   const bounds = fit({ ...initialPill(workArea), ...lastPosition })
   lastPosition = { x: bounds.x, y: bounds.y }
-  const w = new BrowserWindow({
+  const w = newWindow({
     ...widgetLayout(bounds, screen.getDisplayMatching(bounds).workArea).bounds,
     // One open-sized window avoids native resizing during the morph; transparent space passes clicks through.
     type: floatingType(os, 'panel', false),

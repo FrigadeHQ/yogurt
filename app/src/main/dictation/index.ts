@@ -1,3 +1,4 @@
+import { newWindow } from '../windows'
 import { BrowserWindow, globalShortcut, ipcMain, powerMonitor, screen, systemPreferences } from 'electron'
 import { join } from 'node:path'
 import { DEFAULT_SHORTCUT, dictationAvailable, heldKeys, sameShortcut, soloKeyOf, type DictationSettings, type DictationView } from '../../shared/dictation'
@@ -67,7 +68,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
 
   const pill = (): BrowserWindow => {
     if (win && !win.isDestroyed()) return win
-    win = new BrowserWindow({
+    win = newWindow({
       width: W, height: H, show: false, frame: false, transparent: true, roundedCorners: false, hasShadow: false, resizable: false, movable: false,
       minimizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true, focusable: false,
       // a Mac panel that never takes focus: the app the person is typing in keeps it, so paste lands there

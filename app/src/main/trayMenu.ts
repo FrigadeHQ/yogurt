@@ -48,16 +48,16 @@ export function formatTrayTime(start: number, dated: boolean, locale: string = l
   return dated ? `${date.toLocaleDateString(tag, { month: 'short', day: 'numeric' })} ${time}` : time
 }
 
-export function trayTitle(active: { elapsedMs: number; paused: boolean } | null, next?: CalEvent, now = Date.now(), clock = formatTrayTime): string {
+export function trayTitle(active: { elapsedMs: number; paused: boolean } | null, next?: CalEvent, now = Date.now(), clock = formatTrayTime, named = true): string {
   if (active) return active.paused ? t('Paused') : formatElapsed(active.elapsedMs)
   if (!next || next.end <= now) return ''
   const title = shortMeetingTitle(next.title)
-  if (next.start <= now) return t('Now · {title}', { title })
+  if (next.start <= now) return named ? t('Now · {title}', { title }) : t('Now')
   const dated = daysAgo(next.start, now) !== 0
   const minutes = Math.ceil((next.start - now) / MINUTE)
-  if (dated || minutes > 60) return `${title} · ${clock(next.start, dated)}`
+  if (dated || minutes > 60) return named ? `${title} · ${clock(next.start, dated)}` : clock(next.start, dated)
   const time = new Intl.NumberFormat(language(), { style: 'unit', unit: minutes === 60 ? 'hour' : 'minute', unitDisplay: 'narrow' }).format(minutes === 60 ? 1 : minutes)
-  return t('{title} · in {time}', { title, time })
+  return named ? t('{title} · in {time}', { title, time }) : t('in {time}', { time })
 }
 
 /** Keep native and hidden-test menus identical; only the native icon is optional. */
@@ -98,9 +98,9 @@ export function trayItems(active: { id?: string; title: string; paused?: boolean
 
 /** macOS shows the timer beside its template icon, except while Yogurt's pill or notch is on screen showing the recording
  * (indicatorShown): one live timer on screen. Other platforms mark the running timer in the tooltip. */
-export function trayLook(os: string, active: { paused: boolean; indicatorShown?: boolean } | null, elapsedMs: number, next?: CalEvent, now = Date.now(), clock = formatTrayTime): { icon: 'tray' | 'tray-titled' | 'tray-color' | 'tray-recording'; template: boolean; title: string | null; tooltip: string } {
+export function trayLook(os: string, active: { paused: boolean; indicatorShown?: boolean } | null, elapsedMs: number, next?: CalEvent, now = Date.now(), clock = formatTrayTime, named = true): { icon: 'tray' | 'tray-titled' | 'tray-color' | 'tray-recording'; template: boolean; title: string | null; tooltip: string } {
   const tooltip = active?.paused ? t('Recording paused') : active ? t('Yogurt is recording') : 'Yogurt'
-  const title = trayTitle(active ? { elapsedMs, paused: active.paused } : null, next, now, clock)
+  const title = trayTitle(active ? { elapsedMs, paused: active.paused } : null, next, now, clock, named)
   if (os === 'darwin') {
     const shown = active?.indicatorShown ? '' : title
     // The titled template adds 1 pt between the mark and the native title.

@@ -992,5 +992,8 @@
   "This shortcut is already in use. Pick a different one.": "Pintasan ini sudah digunakan. Pilih yang lain.",
   "Global shortcuts are not available on Linux.": "Pintasan global tidak tersedia di Linux.",
   "Start or stop recording": "Mulai atau hentikan rekaman",
-  "A keyboard shortcut that works in any app.": "Pintasan papan ketik yang berfungsi di app apa pun."
+  "A keyboard shortcut that works in any app.": "Pintasan papan ketik yang berfungsi di app apa pun.",
+  "in {time}": "{time} lagi",
+  "Hide Yogurt when sharing your screen": "Sembunyikan Yogurt saat berbagi layar",
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Selama ini aktif, Yogurt juga tidak muncul di tangkapan layar dan rekaman layar."
 }

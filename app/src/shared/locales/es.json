@@ -1064,5 +1064,8 @@
   "This shortcut is already in use. Pick a different one.": "Este atajo ya está en uso. Elige otro.",
   "Global shortcuts are not available on Linux.": "Los atajos globales no están disponibles en Linux.",
   "Start or stop recording": "Empezar o detener la grabación",
-  "A keyboard shortcut that works in any app.": "Un atajo de teclado que funciona en cualquier app."
+  "A keyboard shortcut that works in any app.": "Un atajo de teclado que funciona en cualquier app.",
+  "in {time}": "en {time}",
+  "Hide Yogurt when sharing your screen": "Ocultar Yogurt al compartir la pantalla",
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Mientras esté activado, Yogurt tampoco aparece en capturas ni grabaciones de pantalla."
 }
