@@ -27,7 +27,7 @@ export const SpokenMenu = () => <SpokenPicker state={useSpoken()} />
  * language it is) and every language to pin instead, so none is guessed. Choosing counts for the recording going on
  * from its next words, and is remembered for the next ones. settings: the control in Settings, which opens downward.
  */
-export function SpokenPicker({ state: [spoken, pick], settings = false }: { state: ReturnType<typeof useSpoken>; settings?: boolean }) {
+export function SpokenPicker({ state: [spoken, pick], settings = false, disabled = false }: { state: ReturnType<typeof useSpoken>; settings?: boolean; disabled?: boolean }) {
   const [open, setOpen] = useState<false | 'pointer' | 'keyboard'>(false)
   /** the list of languages is showing in place of the two choices */
   const [listing, setListing] = useState(false)
@@ -101,7 +101,7 @@ export function SpokenPicker({ state: [spoken, pick], settings = false }: { stat
       {settings
         ? <>
           <button ref={button} id="settings-spoken" data-testid="settings-spoken" aria-haspopup="menu" aria-expanded={!!open} aria-describedby="settings-spoken-description"
-            onClick={toggle} className="settings-select truncate text-start">{name}</button>
+            onClick={toggle} disabled={disabled} className="settings-select truncate text-start">{name}</button>
           <ChevronDown size={14} aria-hidden="true" />
         </>
         : <button ref={button} data-testid="spoken-chip" aria-haspopup="menu" aria-expanded={!!open} title={t('Spoken language')}

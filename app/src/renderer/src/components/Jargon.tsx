@@ -5,7 +5,7 @@ import { t } from '../../../shared/i18n'
 import { addTerm, MAX_TERM, MAX_TERMS } from '../../../shared/jargon'
 
 /** Settings → Language: names, products and acronyms the person wants spelled right. Enter adds, Backspace in the empty field takes the last one off */
-export function Jargon({ description, icon = true }: { description?: string; icon?: boolean }) {
+export function Jargon({ description, icon = true, disabled = false }: { description?: string; icon?: boolean; disabled?: boolean }) {
   const [loaded, setLoaded] = useState(false)
   const [terms, setTerms] = useState<string[]>([])
   const [text, setText] = useState('')
@@ -39,7 +39,7 @@ export function Jargon({ description, icon = true }: { description?: string; ico
       <div className="settings-row-copy">
         <label htmlFor={id} className="settings-label">{t('Custom words')}</label>
         <p className="settings-description">{description ?? t('Yogurt uses these words to spell names and terms in your transcripts and notes.')}</p>
-        <div data-testid="jargon-field" className="settings-jargon-field" onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); input.current?.focus() } }}>
+        <div data-testid="jargon-field" className="settings-jargon-field" data-disabled={disabled || undefined} inert={disabled || undefined} onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); input.current?.focus() } }}>
           {terms.map((term) => (
             <span key={term.toLowerCase()} data-testid="jargon-chip" className="settings-jargon-chip">
               <span dir="auto">{term}</span>
@@ -48,7 +48,7 @@ export function Jargon({ description, icon = true }: { description?: string; ico
               </button>
             </span>
           ))}
-          <input ref={input} id={id} data-testid="jargon-input" value={text} maxLength={MAX_TERM + 20} autoComplete="off" spellCheck={false}
+          <input ref={input} id={id} data-testid="jargon-input" disabled={disabled} value={text} maxLength={MAX_TERM + 20} autoComplete="off" spellCheck={false}
             role="combobox" aria-expanded={fresh} aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={fresh ? `${id}-option` : undefined}
             placeholder={full ? t('The list is full.') : t('Add a term and press Enter')}
             onChange={(e) => setText(e.target.value)} onKeyDown={keys} className="settings-jargon-input" />

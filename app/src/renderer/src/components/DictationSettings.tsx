@@ -218,8 +218,9 @@ export function DictationSettings() {
           <span className="settings-toggle-knob" />
         </SettingsToggle>
       </div>
-      <SpokenSetting icon={false} description={t('The same language is used for meeting transcripts.')} />
-      <Jargon icon={false} description={t('The same list is used for meeting transcripts.')} />
+      {/* shared with meetings, so they stay shown, but greyed out like the rest while dictation is off */}
+      <SpokenSetting icon={false} disabled={!s.on} description={t('The same language is used for meeting transcripts.')} />
+      <Jargon icon={false} disabled={!s.on} description={t('The same list is used for meeting transcripts.')} />
     </div>
 
     <div className="dictation-history-head">

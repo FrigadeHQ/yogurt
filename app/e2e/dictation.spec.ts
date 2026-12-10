@@ -21,6 +21,9 @@ test('dictation is off until turned on, keeps the shortcut picked, and lists wha
     await expect(toggle).toHaveAttribute('aria-checked', 'false')
     // the spoken language is here too, the same setting meetings use
     await expect(page.getByTestId('dictation-settings').getByTestId('settings-spoken')).toHaveText('English only')
+    // greyed out with the rest while dictation is off
+    await expect(page.getByTestId('dictation-settings').getByTestId('settings-spoken')).toBeDisabled()
+    await expect(page.getByTestId('dictation-settings').getByTestId('jargon-input')).toBeDisabled()
     const mac = process.platform === 'darwin'
     await expect(page.getByTestId('dictation-shortcut')).toHaveText(mac ? '⌘⇧ Space' : 'Ctrl+Shift+Space')
     await expect(page.getByTestId('dictation-shortcut')).toBeDisabled()
@@ -28,6 +31,8 @@ test('dictation is off until turned on, keeps the shortcut picked, and lists wha
     await expect(page.getByTestId('dictation-history')).toBeVisible()
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('dictation-settings').getByTestId('settings-spoken')).toBeEnabled()
+    await expect(page.getByTestId('dictation-settings').getByTestId('jargon-input')).toBeEnabled()
     await expect(page.getByTestId('dictation-shortcut')).toHaveText(mac ? '⌘⇧ Space' : 'Ctrl+Shift+Space')
 
     const chooser = page.getByTestId('dictation-shortcut')
