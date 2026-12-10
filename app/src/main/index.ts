@@ -782,7 +782,7 @@ app.whenReady().then(() => {
   // set once the voice model's download exists, further down
   let speakersApartChanged: (() => void) | undefined
   const preferences = hookPreferences({
-    betaChanged: (key) => { if (key === 'tellSpeakersApart') speakersApartChanged?.(); },
+    speakersApartChanged: () => speakersApartChanged?.(),
     detectionChanged: on => detectionChanged(on),
     usedGranola,
     recordingIndicatorChanged: value => recordingIndicatorChanged(value),
