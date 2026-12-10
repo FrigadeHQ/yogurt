@@ -57,7 +57,7 @@ it.each([
   ['de', 'changed', 'Termin geändert. Manuell starten.'],
   ['en', 'failed', "Couldn't start automatically."],
   ['de', 'failed', 'Autostart fehlgeschlagen.'],
-] as const)('keeps %s %s feedback beside a complete Start recording action', (locale, phase, reason) => {
+] as const)('keeps the %s %s manual action without an inline failure notice', (locale, phase, reason) => {
   setLanguage(locale)
   const html = render({ ...state, phase })
   const button = html.match(/<button[^>]*data-testid="note-start"[^>]*>[\s\S]*?<\/button>/)![0]
@@ -66,10 +66,8 @@ it.each([
   expect(button).toContain(`>${action}</span>`)
   expect(button).toContain(`aria-label="${action}"`)
   expect(button).not.toContain('role="status"')
-  expect(html).toContain(encodedReason)
-  expect(html).toMatch(new RegExp(`class="recording-split[^>]*>[\\s\\S]*data-testid="pre-call-${phase}"[\\s\\S]*data-testid="note-start"`))
-  expect(html).toContain('role="status" aria-live="polite"')
-  expect(html).toMatch(new RegExp(`<button(?=[^>]*class="[^"]*pre-call-warning)(?=[^>]*aria-label="${encodedReason}")[^>]*>`))
+  expect(html).not.toContain(encodedReason)
+  expect(html).not.toMatch(/pre-call-notice|pre-call-warning|role="status"/)
   expect(html).not.toMatch(/pre-call-copy|<p\b|disabled=""|Starts in|Starts with call/)
 })
 

@@ -3,6 +3,7 @@ import { Toast } from '@animate-ui/react/primitives/base-ui/toast'
 import { X } from './Icons'
 import { t } from '../../../shared/i18n'
 import type { SetupState } from '../../../shared/types'
+import type { PreCallState } from '../../../shared/preCall'
 import { motion, useReducedMotion } from '../motion'
 import { notesReadyNotice } from '../notesSetup'
 import { changeMeetingRows } from '../meetingRowMotion'
@@ -32,7 +33,7 @@ export function setToastDialog(dialog: HTMLDialogElement | null, beside = false,
 
 type Shown = { ids: string[]; bulk?: boolean; error?: string; /** the note it was moved from: Undo opens it again */ from?: string }
 let show: ((s: Shown) => void) | undefined
-export const toasts = Toast.createToastManager<{ testId?: string; actionTestId?: string }>()
+export const toasts = Toast.createToastManager<{ testId?: string; actionTestId?: string; noteRoute?: string }>()
 
 /** A failed action can be retried or dismissed without obscuring the working screen. */
 export function retryToast(id: string, title: string, actionTestId: string, retry: () => Promise<void>, testId = id) {
@@ -72,8 +73,30 @@ export async function moveMeetingsToTrash(ids: string[], from?: string, bulk = t
 }
 
 /** "Moved to the Trash" with Undo, for a few seconds; one at a time, the newest wins */
-export function TrashToast({ go }: { go: (route: string) => void }) {
+export function TrashToast({ go, route }: { go: (route: string) => void; route: string }) {
   const [host] = useState(() => document.createElement('div'))
+  const preCallFailure = useRef<{ key: string; id: string }>(undefined)
+  useEffect(() => {
+    let active = true, received = false
+    const update = (state: PreCallState | null) => {
+      if (state?.phase === 'cancelled') return
+      const failed = state?.phase === 'changed' || state?.phase === 'failed'
+      const key = failed ? `${state.meetingId}:${state.start}:${state.phase}` : undefined
+      if (key === preCallFailure.current?.key) return
+      if (preCallFailure.current) toasts.close(preCallFailure.current.id)
+      preCallFailure.current = undefined
+      if (failed && key) {
+        const id = toasts.add({ title: state.phase === 'changed' ? t('Calendar changed. Start manually.') : t("Couldn't start automatically."), timeout: 0,
+          data: { testId: `pre-call-${state.phase}`, actionTestId: 'pre-call-open-note', noteRoute: `/note/${state.meetingId}` },
+          actionProps: { children: t('Open note'), onClick: () => window.yogurt.nav.go(`/note/${state.meetingId}`) },
+        })
+        preCallFailure.current = { key, id }
+      }
+    }
+    const off = window.yogurt.preCall.onChange(state => { received = true; update(state) })
+    void window.yogurt.preCall.state().then(state => { if (active && !received) update(state) }).catch(() => {})
+    return () => { active = false; off() }
+  }, [])
   const notice = useRef<ReturnType<typeof notesReadyNotice>>(undefined)
   notice.current ??= notesReadyNotice()
   useEffect(() => {
@@ -131,19 +154,19 @@ export function TrashToast({ go }: { go: (route: string) => void }) {
     return () => { show = undefined }
   }, [go])
   return <Toast.Provider toastManager={toasts} timeout={6000} limit={3} progressBar={false}>
-    <Toast.Portal container={host}><Toast.Viewport className="app-toast-viewport"><ToastList /></Toast.Viewport></Toast.Portal>
+    <Toast.Portal container={host}><Toast.Viewport className="app-toast-viewport"><ToastList route={route} /></Toast.Viewport></Toast.Portal>
   </Toast.Provider>
 }
 
-function ToastList() {
+function ToastList({ route }: { route: string }) {
   const reduced = useReducedMotion()
-  const { toasts: shown } = Toast.useToastManager<{ testId?: string; actionTestId?: string }>()
+  const { toasts: shown } = Toast.useToastManager<{ testId?: string; actionTestId?: string; noteRoute?: string }>()
   const front = shown.find(item => item.transitionStatus !== 'ending')
   return shown.map(item => <Toast.Root key={item.id} toast={item} className="app-toast" transition={{ duration: (reduced ? motion.micro : motion.surface) / 1000, ease: motion.softCurve }} exitTransition={{ duration: (reduced ? motion.micro : motion.base) / 1000, ease: motion.out }} swipeDirection={['down', 'right']}
     data-kind={item.data?.testId} data-testid={item.transitionStatus === 'ending' ? undefined : item.data?.testId ?? 'app-toast'}>
     <Toast.Content className="app-toast-content" transition={{ duration: motion.micro / 1000, ease: motion.out }}>
       <Toast.Title className="app-toast-title" />
-      {item.actionProps && <Toast.Action className="workspace-button" data-testid={item.data?.actionTestId} />}
+      {item.actionProps && item.data?.noteRoute !== route && <Toast.Action className="workspace-button" data-testid={item.data?.actionTestId} />}
       <Toast.Close {...(item === front && { 'aria-hidden': false })} className="ghost-btn workspace-icon" aria-label={t('Close')}><X size={14} aria-hidden="true" /></Toast.Close>
     </Toast.Content>
   </Toast.Root>)
