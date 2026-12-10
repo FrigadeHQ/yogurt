@@ -1099,5 +1099,7 @@
   "Learn more": "Daha fazla bilgi",
   "Stopped {date}": "Durduruldu: {date}",
   "Create link…": "Bağlantı oluştur…",
-  "Link settings…": "Bağlantı ayarları…"
+  "Link settings…": "Bağlantı ayarları…",
+  "Waiting for the summary…": "Özet bekleniyor…",
+  "Yogurt couldn't finish the summary.": "Yogurt özeti tamamlayamadı."
 }

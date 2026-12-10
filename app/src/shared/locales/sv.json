@@ -1123,5 +1123,7 @@
   "Learn more": "Läs mer",
   "Stopped {date}": "Avslutad {date}",
   "Create link…": "Skapa länk…",
-  "Link settings…": "Länkinställningar…"
+  "Link settings…": "Länkinställningar…",
+  "Waiting for the summary…": "Väntar på sammanfattningen…",
+  "Yogurt couldn't finish the summary.": "Yogurt kunde inte slutföra sammanfattningen."
 }

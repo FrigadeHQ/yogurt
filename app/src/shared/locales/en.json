@@ -564,5 +564,7 @@
   "No past links yet.": "No past links yet.",
   "Stopped {date}": "Stopped {date}",
   "Link settings…": "Link settings…",
-  "Create link…": "Create link…"
+  "Create link…": "Create link…",
+  "Yogurt couldn't finish the summary.": "Yogurt couldn't finish the summary.",
+  "Waiting for the summary…": "Waiting for the summary…"
 }

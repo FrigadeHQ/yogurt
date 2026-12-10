@@ -1161,5 +1161,7 @@
   "Learn more": "Докладніше",
   "Stopped {date}": "Припинено {date}",
   "Create link…": "Створити посилання…",
-  "Link settings…": "Налаштування посилання…"
+  "Link settings…": "Налаштування посилання…",
+  "Waiting for the summary…": "Очікування підсумку…",
+  "Yogurt couldn't finish the summary.": "Yogurt не вдалося завершити підсумок."
 }

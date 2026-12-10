@@ -1066,5 +1066,7 @@
   "Learn more": "เรียนรู้เพิ่มเติม",
   "Stopped {date}": "หยุดเมื่อ {date}",
   "Create link…": "สร้างลิงก์…",
-  "Link settings…": "การตั้งค่าลิงก์…"
+  "Link settings…": "การตั้งค่าลิงก์…",
+  "Waiting for the summary…": "กำลังรอสรุป…",
+  "Yogurt couldn't finish the summary.": "Yogurt ไม่สามารถสรุปให้เสร็จได้"
 }

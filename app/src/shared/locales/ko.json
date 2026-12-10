@@ -1066,5 +1066,7 @@
   "Learn more": "자세히 알아보기",
   "Stopped {date}": "{date}에 중지됨",
   "Create link…": "링크 만들기…",
-  "Link settings…": "링크 설정…"
+  "Link settings…": "링크 설정…",
+  "Waiting for the summary…": "요약을 기다리는 중…",
+  "Yogurt couldn't finish the summary.": "Yogurt가 요약을 완료하지 못했습니다."
 }

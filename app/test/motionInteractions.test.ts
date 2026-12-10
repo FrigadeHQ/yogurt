@@ -1842,13 +1842,13 @@ it('retries the pending share operation through main after reopening a failed li
   const { ShareDialog } = await import('../src/renderer/src/components/ShareDialog')
   const value = { meetingId: 'note', title: 'Fictional note', startedAt: 0, summary: '', available: true, problem: 'network', share: { status: 'live', expiresAt: Date.now(), transcript: false } }
   const share = { get: vi.fn(async () => value), retry: vi.fn(async () => value), create: vi.fn(), onChange: () => () => {}, onProgress: () => () => {} }
-  vi.stubGlobal('window', { yogurt: { share } })
+  vi.stubGlobal('window', { yogurt: { share, notes: { get: async () => ({ meetingId: 'note', status: 'done' }), onChange: () => () => {} } } })
   const render = renderer(() => ShareDialog({ id: 'note', onClose() {} }))
   render()
   const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
   await Promise.resolve()
   find(render(), 'share-retry').props.onClick()
-  await Promise.resolve()
+  for (let i = 0; i < 6; i++) await Promise.resolve()
   expect(share.retry).toHaveBeenCalledExactlyOnceWith('note')
   expect(share.create).not.toHaveBeenCalled()
   if (typeof cleanup === 'function') cleanup()

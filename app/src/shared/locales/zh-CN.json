@@ -1066,5 +1066,7 @@
   "Learn more": "了解更多",
   "Stopped {date}": "已于{date}停止",
   "Create link…": "创建链接…",
-  "Link settings…": "链接设置…"
+  "Link settings…": "链接设置…",
+  "Waiting for the summary…": "正在等待摘要…",
+  "Yogurt couldn't finish the summary.": "Yogurt 未能完成摘要。"
 }

@@ -1144,5 +1144,7 @@
   "Learn more": "Scopri di più",
   "Stopped {date}": "Interrotto il {date}",
   "Create link…": "Crea link…",
-  "Link settings…": "Impostazioni del link…"
+  "Link settings…": "Impostazioni del link…",
+  "Waiting for the summary…": "In attesa del riepilogo…",
+  "Yogurt couldn't finish the summary.": "Yogurt non ha potuto completare il riepilogo."
 }

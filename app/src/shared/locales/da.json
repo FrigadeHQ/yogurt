@@ -1123,5 +1123,7 @@
   "Learn more": "Læs mere",
   "Stopped {date}": "Stoppet {date}",
   "Create link…": "Opret link…",
-  "Link settings…": "Linkindstillinger…"
+  "Link settings…": "Linkindstillinger…",
+  "Waiting for the summary…": "Venter på opsummeringen…",
+  "Yogurt couldn't finish the summary.": "Yogurt kunne ikke færdiggøre opsummeringen."
 }

@@ -1066,5 +1066,7 @@
   "Learn more": "詳しく見る",
   "Stopped {date}": "{date}に停止",
   "Create link…": "リンクを作成…",
-  "Link settings…": "リンクの設定…"
+  "Link settings…": "リンクの設定…",
+  "Waiting for the summary…": "要約を待っています…",
+  "Yogurt couldn't finish the summary.": "Yogurtは要約を完了できませんでした。"
 }
