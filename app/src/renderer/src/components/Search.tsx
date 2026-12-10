@@ -168,10 +168,11 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
     { id: 'theme-system', synonyms: ['theme', 'appearance', 'mode', 'system'], label: osWords({ mac: t('Match my Mac'), windows: t('Match Windows'), linux: t('Match my system') }), group: t('Appearance'), run: () => settingsAction(() => window.yogurt.settings.setTheme('system')) },
     ...(prefs ? [
       { id: 'login', label: prefs.openAtLogin ? t('Turn off open at login') : t('Open Yogurt at login'), group: t('Settings'), run: () => settingsAction(() => window.yogurt.settings.setOpenAtLogin(!prefs.openAtLogin)) },
+      { id: 'auto-record', label: prefs.recordCallsAutomatically ? t('Ask before taking notes on calls') : t('Record calls automatically'), group: t('Settings'), run: () => settingsAction(() => window.yogurt.settings.setRecordCallsAutomatically(!prefs.recordCallsAutomatically)) },
       { id: 'auto-stop', label: prefs.stopWhenCallEnds ? t('Keep recording when the call ends') : t('Stop recording when the call ends'), group: t('Settings'), run: () => settingsAction(() => window.yogurt.settings.setStopWhenCallEnds(!prefs.stopWhenCallEnds)) },
     ] : []),
     ...inSettings ? [] : sectionCommands,
-  ].filter(c => (!c.id.startsWith('theme-') || !!prefs) && (c.id !== 'auto-stop' || prefs?.detectMeetingsAutomatically !== false))
+  ].filter(c => (!c.id.startsWith('theme-') || !!prefs) && (c.id !== 'auto-stop' && c.id !== 'auto-record' || prefs?.detectMeetingsAutomatically !== false))
   const rank = (search: typeof request, list: SearchResult[]) => {
     const date = searchDateCommand(search.jumpAt, search.q)
     const commands: typeof allCommands = date ? [{ ...date, run: () => onNavigate('', date.at) }, ...allCommands] : allCommands

@@ -995,5 +995,8 @@
   "in {time}": "{time}后",
   "Hide Yogurt when sharing your screen": "共享屏幕时隐藏 Yogurt",
   "Screenshots and screen recordings also leave Yogurt out while this is on.": "开启后，截屏和录屏中也不会出现 Yogurt。",
-  "Upcoming in {time}": "{time}后开始"
+  "Upcoming in {time}": "{time}后开始",
+  "Record calls automatically": "自动录制通话",
+  "Starts notes when Yogurt detects a call, instead of asking.": "Yogurt 检测到通话时直接开始记笔记，不再询问。",
+  "Ask before taking notes on calls": "记通话笔记前先询问"
 }

@@ -45,6 +45,10 @@ export function createPrompts(d: {
   /** the call-ended notice notifies only while Yogurt is away; every other prompt is the card alone */
   windowVisible(): boolean
   takeNotes(p: Prompt): void
+  /** "Record calls automatically": a detected call starts its notes the way Take notes does, with no card */
+  autoRecord?(): boolean
+  /** recording has what it needs without asking (mic and call audio allowed); otherwise the card asks as always */
+  canRecord?(): Promise<boolean>
   stop(meetingId: string): void
   dismissed(key: string): void
   keepGoing(): void
@@ -60,8 +64,11 @@ export function createPrompts(d: {
   let joinRecord: (() => void) | null = null
   /** the call-ended system notification, while nothing of Yogurt is on screen; kept so its click still arrives */
   let notice: { title: string; body: string; click: () => void; n?: Notification } | null = null
+  /** bumped by every card change: a call still being checked for starting by itself gives way to whatever came next */
+  let turn = 0
 
   const close = () => {
+    turn++
     view = null; prompt = null; joinRecord = null
     if (card && !card.isDestroyed()) card.destroy()
     card = undefined
@@ -88,6 +95,7 @@ export function createPrompts(d: {
     }
   }
   const show = (v: PromptView) => {
+    turn++
     const handoff = view?.kind === 'reminder' && v.kind === 'start' && card && !card.isDestroyed()
     view = v
     if (handoff) card!.webContents.send('prompt:state', v)
@@ -106,8 +114,16 @@ export function createPrompts(d: {
 
   const offer = (p: Prompt) => {
     if (view?.kind === 'start' && view.key === p.key) return
-    prompt = p; joinRecord = null
-    show({ kind: 'start', key: p.key, app: p.app, title: p.title })
+    const ask = () => { prompt = p; joinRecord = null; show({ kind: 'start', key: p.key, app: p.app, title: p.title }) }
+    if (!d.autoRecord?.()) return ask()
+    // starts as a Take notes click would, once nothing changed meanwhile (the call ended, another card came)
+    const mine = ++turn
+    void (d.canRecord?.() ?? Promise.resolve(true)).catch(() => false).then((can) => {
+      if (mine !== turn || activeMeeting()) return
+      if (!can) return ask()
+      close()
+      d.takeNotes(p)
+    })
   }
   return {
     remind(event: CalEvent, accept: () => void) {

@@ -438,3 +438,30 @@ it.each(['darwin', 'win32', 'linux'])('offers hiding Yogurt from screen sharing 
   expect(write).toHaveBeenCalledExactlyOnceWith(true)
   expect(toggle().props['aria-checked']).toBe(true)
 })
+
+it('offers recording calls automatically right before auto-stop in Recording & notes, off by default', async () => {
+  const write = vi.fn(async () => {})
+  vi.stubGlobal('window', { yogurt: { os: 'darwin', platform: 'darwin', capabilities: {}, settings: { setRecordCallsAutomatically: write } } })
+  const settings = host(() => Settings({ focus: 'recording' }), [{}, 'notDetermined', { detectMeetingsAutomatically: true, stopWhenCallEnds: true, recordCallsAutomatically: false }])
+  const switches = () => elements(settings()).filter(e => e.props.role === 'switch').map(e => e.props['data-testid'])
+  expect(switches().indexOf('autorecord-toggle')).toBe(switches().indexOf('autostop-toggle') - 1)
+  const find = () => elements(settings()).find(e => e.props['data-testid'] === 'autorecord-toggle')!
+  const toggle = host(() => SettingsToggle(find().props as any))
+  expect(toggle().props['aria-checked']).toBe(false)
+  expect(toggle().props.disabled).toBe(false)
+  expect(elements(settings()).find(e => e.props.htmlFor === find().props.id)?.props.children).toBe('Record calls automatically')
+  expect(elements(settings()).find(e => e.props.id === toggle().props['aria-describedby'])?.props.children)
+    .toBe('Starts notes when Yogurt detects a call, instead of asking.')
+  await toggle().props.onClick()
+  expect(write).toHaveBeenCalledExactlyOnceWith(true)
+  expect(toggle().props['aria-checked']).toBe(true)
+})
+
+it('turns recording calls automatically off with meeting detection, like auto-stop', () => {
+  vi.stubGlobal('window', { yogurt: { os: 'darwin', platform: 'darwin', capabilities: {}, settings: {} } })
+  const settings = host(() => Settings({ focus: 'recording' }), [{}, 'notDetermined', { detectMeetingsAutomatically: false, stopWhenCallEnds: true, recordCallsAutomatically: true }])
+  const toggle = elements(settings()).find(e => e.props['data-testid'] === 'autorecord-toggle')!
+  expect(toggle.props.disabled).toBe(true)
+  expect(elements(settings()).find(e => e.props.id === toggle.props['aria-describedby'])?.props.children)
+    .toBe('Turn on Meeting reminders in Notifications to use this.')
+})

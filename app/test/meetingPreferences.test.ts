@@ -140,3 +140,24 @@ it.each(['darwin', 'win32', 'linux'])('defaults capture protection off and valid
   expect(changed).toHaveBeenLastCalledWith(false)
   expect(loadSettings(file)).toEqual({})
 })
+
+it('records calls automatically only once turned on, off for anyone who already had Yogurt', () => {
+  dir = mkdtempSync(join(tmpdir(), 'yogurt-prefs-'))
+  const file = join(dir, 'settings.json')
+  // an existing install: other choices saved, this one never seen
+  updateSettings(file, { stopWhenCallEnds: false, meetingReminders: 'on-call', myName: 'Sam Rivera' })
+  const deps = { file, permissions: {} as Parameters<typeof hookPreferences>[0]['permissions'], ask: false,
+    setLogin: vi.fn(), setTrayVisible: vi.fn(), setShowNextMeeting: vi.fn(), setDockVisible: vi.fn(),
+    loginOn: () => false, macName: () => '', relaunch: () => false }
+  const { read } = hookPreferences(deps)
+  const set = (on: unknown) => handlers.get('settings:auto-record')!({}, on)
+  expect(read().recordCallsAutomatically).toBe(false)
+  set('true')
+  expect(loadSettings(file)).not.toHaveProperty('recordCallsAutomatically')
+  set(true)
+  expect(loadSettings(file)).toEqual({ stopWhenCallEnds: false, meetingReminders: 'on-call', myName: 'Sam Rivera', recordCallsAutomatically: true })
+  expect(hookPreferences(deps).read().recordCallsAutomatically).toBe(true)
+  set(false)
+  expect(read().recordCallsAutomatically).toBe(false)
+  expect(loadSettings(file)).toEqual({ stopWhenCallEnds: false, meetingReminders: 'on-call', myName: 'Sam Rivera' })
+})

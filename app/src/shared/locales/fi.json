@@ -1058,5 +1058,8 @@
   "in {time}": "{time} kuluttua",
   "Hide Yogurt when sharing your screen": "Piilota Yogurt, kun jaat näyttösi",
   "Screenshots and screen recordings also leave Yogurt out while this is on.": "Kun tämä on käytössä, Yogurt ei näy myöskään kuvakaappauksissa eikä näyttötallenteissa.",
-  "Upcoming in {time}": "Seuraava {time} kuluttua"
+  "Upcoming in {time}": "Seuraava {time} kuluttua",
+  "Record calls automatically": "Tallenna puhelut automaattisesti",
+  "Starts notes when Yogurt detects a call, instead of asking.": "Aloittaa muistiinpanot kysymättä, kun Yogurt havaitsee puhelun.",
+  "Ask before taking notes on calls": "Kysy ennen muistiinpanoja puheluista"
 }

@@ -995,5 +995,8 @@
   "in {time}": "{time} 후",
   "Hide Yogurt when sharing your screen": "화면 공유 중 Yogurt 숨기기",
   "Screenshots and screen recordings also leave Yogurt out while this is on.": "켜져 있는 동안에는 스크린샷과 화면 녹화에도 Yogurt가 나오지 않습니다.",
-  "Upcoming in {time}": "{time} 후 시작"
+  "Upcoming in {time}": "{time} 후 시작",
+  "Record calls automatically": "통화 자동 녹음",
+  "Starts notes when Yogurt detects a call, instead of asking.": "Yogurt가 통화를 감지하면 묻지 않고 노트 기록을 시작합니다.",
+  "Ask before taking notes on calls": "통화 노트 기록 전에 묻기"
 }

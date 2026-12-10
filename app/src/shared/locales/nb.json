@@ -1052,5 +1052,8 @@
   "in {time}": "om {time}",
   "Hide Yogurt when sharing your screen": "Skjul Yogurt når du deler skjermen",
   "Screenshots and screen recordings also leave Yogurt out while this is on.": "Mens dette er på, er Yogurt heller ikke med på skjermbilder og skjermopptak.",
-  "Upcoming in {time}": "Neste om {time}"
+  "Upcoming in {time}": "Neste om {time}",
+  "Record calls automatically": "Ta opp samtaler automatisk",
+  "Starts notes when Yogurt detects a call, instead of asking.": "Starter notater når Yogurt oppdager en samtale, i stedet for å spørre.",
+  "Ask before taking notes on calls": "Spør før det tas notater fra samtaler"
 }

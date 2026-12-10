@@ -1043,5 +1043,8 @@
   "in {time}": "makalipas ang {time}",
   "Hide Yogurt when sharing your screen": "Itago ang Yogurt kapag nagbabahagi ng screen",
   "Screenshots and screen recordings also leave Yogurt out while this is on.": "Habang naka-on ito, wala rin ang Yogurt sa mga screenshot at screen recording.",
-  "Upcoming in {time}": "Susunod sa loob ng {time}"
+  "Upcoming in {time}": "Susunod sa loob ng {time}",
+  "Record calls automatically": "Awtomatikong i-record ang mga tawag",
+  "Starts notes when Yogurt detects a call, instead of asking.": "Nagsisimula ng notes kapag may na-detect na tawag ang Yogurt, sa halip na magtanong.",
+  "Ask before taking notes on calls": "Magtanong bago mag-note sa mga tawag"
 }

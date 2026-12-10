@@ -37,7 +37,7 @@ import { pathToFileURL } from 'node:url'
 import { isFake, modelsFolder, userDataDir } from './paths'
 import { ensureDesktopEntry } from './linuxDesktopEntry'
 import { logToFile } from './log'
-import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, visibilityOf, summaryLanguageSetting } from './settings'
+import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, loadSettings, localeOf, keepsRecording, recordingReminderOn, recordsCallsAutomatically, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, visibilityOf, summaryLanguageSetting } from './settings'
 import { CALL_GONE_MS, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
 import { systemLocale } from './locale'
 import { onLanguage, setLanguage, t } from '../shared/i18n'
@@ -426,7 +426,8 @@ let lookForCallOf: (app: string, back: () => void) => void = () => {}
 let storeRef: Store | undefined
 let indexerRef: { schedule(): Promise<unknown> } | undefined
 
-/** Notice calls, offer to take notes, stop when the call ends (or ask, with that setting off). Starts nothing without a click. */
+/** Notice calls, offer to take notes, stop when the call ends (or ask, with that setting off). Starts nothing without a click,
+ * unless Record calls automatically is on: then a call that would get the Take notes card starts its notes instead. */
 function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeof hookMics>) {
   if (isFake()) setHelper(fakeHelper, { remember: false })
   // Start the native watcher on the first authorized read, including after a quiet launch or re-enabling detection.
@@ -471,9 +472,16 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     lookForCall: (m, back) => { if (m.app) lookForCallOf(m.app, back) },
   })
   onMeetingStop(() => { watcher.cleared() })
+  // a start nobody clicked never asks for access: without the mic and call audio it stays the card
+  const canRecord = async () => {
+    const status = await permissions.status()
+    return status.mic === 'granted' && status.systemAudio === 'granted'
+  }
   const prompts = createPrompts({
     windowVisible: () => !!win && win.isVisible() && !win.isMinimized(),
     takeNotes: (p) => begin({ title: p.title || t('{app} call', { app: p.app ?? '' }).trim(), event: p.event, app: p.app }),
+    autoRecord: () => recordsCallsAutomatically(loadSettings(join(userDataDir(), 'settings.json'))),
+    canRecord,
     stop: (id) => { stopMeeting(id, 'card') },
     dismissed: (key) => watcher.dismiss(key),
     keepGoing: () => watcher.keepGoing(),
@@ -507,10 +515,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     unavailable: () => goTo(''),
     join: async url => { if (!isFake() && /^https:\/\//.test(url)) await shell.openExternal(url) },
     earlyStart: async () => caps.callNames && (await permissions.status()).accessibility === 'granted',
-    canRecord: async () => {
-      const status = await permissions.status()
-      return status.mic === 'granted' && status.systemAudio === 'granted'
-    },
+    canRecord,
     start: (id, app) => {
       if (activeMeeting()) return false
       const m = startPreparedMeeting(id, app)

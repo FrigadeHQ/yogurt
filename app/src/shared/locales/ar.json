@@ -1107,5 +1107,8 @@
   "in {time}": "بعد {time}",
   "Hide Yogurt when sharing your screen": "إخفاء Yogurt عند مشاركة الشاشة",
   "Screenshots and screen recordings also leave Yogurt out while this is on.": "لا تُظهر لقطات الشاشة وتسجيلات الشاشة Yogurt أيضًا ما دام هذا الخيار مفعّلًا.",
-  "Upcoming in {time}": "القادم بعد {time}"
+  "Upcoming in {time}": "القادم بعد {time}",
+  "Record calls automatically": "تسجيل المكالمات تلقائيًا",
+  "Starts notes when Yogurt detects a call, instead of asking.": "يبدأ تدوين الملاحظات عندما يكتشف Yogurt مكالمة، بدلًا من السؤال.",
+  "Ask before taking notes on calls": "السؤال قبل تدوين ملاحظات المكالمات"
 }

@@ -1028,5 +1028,8 @@
   "in {time}": "{time} sonra",
   "Hide Yogurt when sharing your screen": "Ekran paylaşırken Yogurt’u gizle",
   "Screenshots and screen recordings also leave Yogurt out while this is on.": "Bu açıkken Yogurt ekran görüntülerinde ve ekran kayıtlarında da görünmez.",
-  "Upcoming in {time}": "{time} sonra başlayacak"
+  "Upcoming in {time}": "{time} sonra başlayacak",
+  "Record calls automatically": "Aramaları otomatik kaydet",
+  "Starts notes when Yogurt detects a call, instead of asking.": "Yogurt bir arama algıladığında sormadan not almaya başlar.",
+  "Ask before taking notes on calls": "Aramalarda not almadan önce sor"
 }

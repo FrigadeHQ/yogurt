@@ -1037,5 +1037,8 @@
   "in {time}": "{time} में",
   "Hide Yogurt when sharing your screen": "स्क्रीन शेयर करते समय Yogurt छिपाएँ",
   "Screenshots and screen recordings also leave Yogurt out while this is on.": "यह चालू रहने पर स्क्रीनशॉट और स्क्रीन रिकॉर्डिंग में भी Yogurt नहीं दिखता।",
-  "Upcoming in {time}": "अगली मीटिंग {time} में"
+  "Upcoming in {time}": "अगली मीटिंग {time} में",
+  "Record calls automatically": "कॉल अपने आप रिकॉर्ड करें",
+  "Starts notes when Yogurt detects a call, instead of asking.": "Yogurt के कॉल पहचानते ही पूछे बिना नोट्स लेना शुरू कर देता है।",
+  "Ask before taking notes on calls": "कॉल पर नोट्स लेने से पहले पूछें"
 }

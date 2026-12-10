@@ -345,3 +345,136 @@ it('Not now closes only the reminder; the real watcher still offers Take notes a
   expect(state.handlers.get('prompt:state')!()).toMatchObject({ kind: 'start' })
   expect(f.join).not.toHaveBeenCalled()
 })
+
+/** "Record calls automatically": the real watcher feeding the real card, with only the native windows replaced */
+const zoomOnMic = { micApps: [{ bundleId: 'us.zoom.xos', name: 'zoom.us' }], events: [] as any[] }
+const settle = () => new Promise(resolve => setImmediate(resolve))
+async function autoRecord(o: { on: boolean; can?: () => Promise<boolean>; ready?: () => boolean }) {
+  const { Watcher } = await import('../src/main/watch')
+  const detect = await import('../src/main/detect')
+  const { createPrompts } = await import('../src/main/prompts')
+  const takeNotes = vi.fn()
+  let reading: any = { micApps: [], events: [] }, active: any = null
+  prompts.hide()
+  prompts = createPrompts({ windowVisible: () => true, takeNotes, stop: vi.fn(), dismissed: vi.fn(), keepGoing: vi.fn(), dismissStop: vi.fn(), open: vi.fn(),
+    autoRecord: () => o.on, canRecord: o.can ?? (async () => true) })
+  const watcher = new Watcher({ now: () => 1_000_000, read: async () => reading, active: () => active, bindApp: () => undefined,
+    offer: p => prompts.offer(p), askStop: m => prompts.askStop(m), hide: () => prompts.hide(), ready: o.ready })
+  return {
+    watcher, detect, takeNotes,
+    tick: async (r: any) => { reading = r; await watcher.tick(); await settle() },
+    recording: (m: any) => { active = m },
+    cards: () => state.windows.filter(w => !w.dead),
+  }
+}
+const zoomCall = { key: 'app:us.zoom.xos', title: '', app: 'Zoom', event: null }
+
+it('with Record calls automatically off, a detected call gets the Take notes card as today, and only its click starts notes', async () => {
+  const r = await autoRecord({ on: false })
+  await r.tick(zoomOnMic)
+  expect(r.cards()).toHaveLength(1)
+  expect(state.handlers.get('prompt:state')!()).toMatchObject({ kind: 'start', key: zoomCall.key, app: 'Zoom' })
+  expect(r.takeNotes).not.toHaveBeenCalled()
+  state.handlers.get('prompt:act')!({}, 'take-notes')
+  expect(r.takeNotes).toHaveBeenCalledExactlyOnceWith(zoomCall)
+})
+
+it('with it on, the same call starts its notes through the Take notes path, with no card, once per call', async () => {
+  const r = await autoRecord({ on: true })
+  await r.tick(zoomOnMic)
+  expect(r.takeNotes).toHaveBeenCalledExactlyOnceWith(zoomCall)
+  expect(state.windows).toHaveLength(0)
+  expect(state.handlers.get('prompt:state')!()).toBeNull()
+  await r.tick(zoomOnMic)
+  expect(r.takeNotes).toHaveBeenCalledOnce()
+})
+
+it('with it on, notes stopped by hand while the call goes on are not started again', async () => {
+  const r = await autoRecord({ on: true })
+  // what Take notes does: the recording starts, and its start clears the watcher (index.ts onMeetingStart)
+  r.takeNotes.mockImplementation(() => { r.recording({ id: 'm1', app: 'Zoom', state: 'recording', startedAt: 0 }); r.watcher.cleared() })
+  await r.tick(zoomOnMic)
+  await r.tick(zoomOnMic)
+  r.recording(null); r.watcher.cleared() // Stop by hand (index.ts onMeetingStop), Zoom still on the mic
+  await r.tick(zoomOnMic)
+  await r.tick(zoomOnMic)
+  expect(r.takeNotes).toHaveBeenCalledOnce()
+  expect(r.cards()).toHaveLength(0)
+})
+
+it('with it on, a call on a calendar meeting starts notes for that meeting', async () => {
+  const r = await autoRecord({ on: true })
+  const event = { id: 'review', title: 'Design review', start: 1_000_000, end: 3_000_000, url: 'https://call.example/review', attendees: [] }
+  await r.tick({ ...zoomOnMic, events: [event] })
+  expect(r.takeNotes).toHaveBeenCalledExactlyOnceWith({ key: `event:review:${event.start}`, title: 'Design review', app: 'Zoom', event })
+  expect(state.windows).toHaveLength(0)
+})
+
+it('with it on, a meeting reminder whose call starts closes and starts the notes instead of turning into the Take notes card', async () => {
+  const { createPrompts } = await import('../src/main/prompts')
+  const takeNotes = vi.fn()
+  prompts = createPrompts({ windowVisible: () => true, takeNotes, stop: vi.fn(), dismissed: vi.fn(), keepGoing: vi.fn(), dismissStop: vi.fn(), open: vi.fn(),
+    autoRecord: () => true, canRecord: async () => true })
+  const closeReminder = prompts.remind(reminder, vi.fn())
+  closeReminder(liveCall)
+  prompts.offer(liveCall) // the watcher's offer follows its read/pre-call tick
+  await settle()
+  expect(takeNotes).toHaveBeenCalledExactlyOnceWith(liveCall)
+  expect(state.windows[0].dead).toBe(true)
+  expect(state.windows[0].webContents.send).not.toHaveBeenCalled()
+  expect(state.windows).toHaveLength(1)
+})
+
+it.each([
+  ['onboarding is on screen', { ready: () => false }, async () => {}],
+  ['a recording is already going', {}, async (r: Awaited<ReturnType<typeof autoRecord>>) => { r.recording({ id: 'm1', app: 'Zoom', state: 'recording', startedAt: 0 }) }],
+  ['meeting detection is off', {}, async (r: Awaited<ReturnType<typeof autoRecord>>) => { r.watcher.setDetectionEnabled(false) }],
+] as const)('with it on, nothing starts while %s', async (_gate, o, before) => {
+  const r = await autoRecord({ on: true, ...o })
+  await before(r)
+  await r.tick(zoomOnMic)
+  expect(r.takeNotes).not.toHaveBeenCalled()
+  expect(r.cards()).toHaveLength(0)
+})
+
+it.each([['darwin', 'so.yogurt.app'], ['win32', 'yogurt.exe'], ['linux', 'yogurt']])("with it on, Yogurt's own dictation on the mic starts nothing (%s)", async (os, own) => {
+  const r = await autoRecord({ on: true })
+  r.detect.useCallApps(os)
+  try {
+    await r.tick({ micApps: [{ bundleId: own, name: 'Yogurt' }], events: [] })
+    expect(r.takeNotes).not.toHaveBeenCalled()
+    expect(r.cards()).toHaveLength(0)
+  } finally { r.detect.useCallApps('darwin') }
+})
+
+it('with it on, a Yogurt an AI app started watches no calls, so an app holding the mic starts nothing until the person opens Yogurt', async () => {
+  const r = await autoRecord({ on: true })
+  const { createQuietStart } = await import('../src/main/quietStart')
+  const quit = vi.fn(), quiet = createQuietStart({ reason: 'ai-app', quit, busy: () => false })
+  quiet.clients(1)
+  await quiet.detect(() => r.tick(zoomOnMic))
+  expect(r.takeNotes).not.toHaveBeenCalled()
+  expect(r.cards()).toHaveLength(0)
+  quiet.opened()
+  await quiet.detect(() => r.tick(zoomOnMic))
+  expect(r.takeNotes).toHaveBeenCalledExactlyOnceWith(zoomCall)
+  expect(quit).not.toHaveBeenCalled()
+})
+
+it('with it on but without mic or call audio access, the call gets the Take notes card instead, so nothing asks for access by itself', async () => {
+  const r = await autoRecord({ on: true, can: async () => false })
+  await r.tick(zoomOnMic)
+  expect(r.takeNotes).not.toHaveBeenCalled()
+  expect(r.cards()).toHaveLength(1)
+  expect(state.handlers.get('prompt:state')!()).toMatchObject({ kind: 'start', key: zoomCall.key })
+})
+
+it('with it on, a call that ends while access is still being checked starts nothing', async () => {
+  let allow!: (can: boolean) => void
+  const r = await autoRecord({ on: true, can: () => new Promise(resolve => { allow = resolve }) })
+  await r.tick(zoomOnMic)
+  prompts.hide() // the watcher takes the offer down: its call is over
+  allow(true); await settle()
+  expect(r.takeNotes).not.toHaveBeenCalled()
+  expect(r.cards()).toHaveLength(0)
+})

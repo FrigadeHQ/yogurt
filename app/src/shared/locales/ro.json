@@ -1071,5 +1071,8 @@
   "in {time}": "peste {time}",
   "Hide Yogurt when sharing your screen": "Ascunde Yogurt când partajezi ecranul",
   "Screenshots and screen recordings also leave Yogurt out while this is on.": "Cât timp opțiunea este activă, Yogurt lipsește și din capturile și înregistrările de ecran.",
-  "Upcoming in {time}": "Urmează în {time}"
+  "Upcoming in {time}": "Urmează în {time}",
+  "Record calls automatically": "Înregistrează apelurile automat",
+  "Starts notes when Yogurt detects a call, instead of asking.": "Începe notițele când Yogurt detectează un apel, în loc să întrebe.",
+  "Ask before taking notes on calls": "Întreabă înainte de a lua notițe la apeluri"
 }

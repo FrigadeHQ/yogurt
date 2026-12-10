@@ -145,6 +145,11 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
     const on = !prefs.stopWhenCallEnds
     return general.save(async () => { await window.yogurt.settings.setStopWhenCallEnds(on); setPrefs(p => p && { ...p, stopWhenCallEnds: on }) }, 'settings-auto-stop-retry')
   }
+  const autoRecord = () => {
+    if (!prefs) return
+    const on = !prefs.recordCallsAutomatically
+    return general.save(async () => { await window.yogurt.settings.setRecordCallsAutomatically(on); setPrefs(p => p && { ...p, recordCallsAutomatically: on }) }, 'settings-auto-record-retry')
+  }
   const menuBar = () => {
     if (!prefs) return
     const on = !prefs.showInMenuBar
@@ -328,6 +333,16 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
                 </select>
                 <ChevronDown size={14} aria-hidden="true" />
               </span>
+            </div>
+            <div className="settings-row">
+              <div className="settings-row-copy">
+                <label htmlFor="auto-record" className="settings-label">{t('Record calls automatically')}</label>
+                <p id="auto-record-description" className="settings-description">{detectionOff ? t('Turn on Meeting reminders in Notifications to use this.') : t('Starts notes when Yogurt detects a call, instead of asking.')}</p>
+              </div>
+              <SettingsToggle id="auto-record" data-testid="autorecord-toggle" aria-describedby="auto-record-description" disabled={!prefs || detectionOff} role="switch" aria-checked={!!prefs?.recordCallsAutomatically} onClick={autoRecord}
+                className="settings-toggle">
+                <span className="settings-toggle-knob" />
+              </SettingsToggle>
             </div>
             <div className="settings-row">
               <div className="settings-row-copy">

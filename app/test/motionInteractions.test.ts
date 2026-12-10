@@ -2169,6 +2169,34 @@ it('indexes transcription timing in Recording & notes in every language', async 
   } finally { setLanguage('en') }
 })
 
+it('indexes Record calls automatically in Recording & notes, labelled for Settings search, in every language', async () => {
+  const { Settings } = await import('../src/renderer/src/screens/Settings')
+  const { LOCALES, setLanguage, t } = await import('../src/shared/i18n')
+  vi.stubGlobal('window', { yogurt: { capabilities: {} } })
+  try {
+    for (const { id } of LOCALES) {
+      setLanguage(id)
+      const page = find(renderer(() => Settings({ focus: 'general', indexing: true }))(), 'settings-page-recording')
+      const toggle = find(page, 'autorecord-toggle')
+      const labels: ReactElement<any>[] = []
+      const visit = (node: ReactNode) => {
+        if (Array.isArray(node)) { node.forEach(visit); return }
+        if (!node || typeof node !== 'object' || !('props' in node)) return
+        if ((node as ReactElement<any>).props.className === 'settings-label') labels.push(node as ReactElement<any>)
+        visit((node as ReactElement<any>).props.children)
+      }
+      visit(page)
+      const label = labels.find(l => l.props.htmlFor === toggle.props.id)!
+      expect(label.type).toBe('label')
+      // right before Stop recording when the call ends, as on screen
+      expect(labels[labels.indexOf(label) + 1].props.children).toBe(t('Stop recording when the call ends'))
+      expect(label.props.children).toBe(t('Record calls automatically'))
+      if (id !== 'en') expect(label.props.children).not.toBe('Record calls automatically')
+      expect(find(page, 'auto-record-description').props.children).toBe(t('Starts notes when Yogurt detects a call, instead of asking.'))
+    }
+  } finally { setLanguage('en') }
+})
+
 it('keeps Settings open when Escape dismisses a native select, then allows Back outside the select', async () => {
   vi.useFakeTimers()
   const go = vi.fn(), addEventListener = vi.fn(), removeEventListener = vi.fn()

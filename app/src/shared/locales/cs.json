@@ -1093,5 +1093,8 @@
   "in {time}": "za {time}",
   "Hide Yogurt when sharing your screen": "Skrýt Yogurt při sdílení obrazovky",
   "Screenshots and screen recordings also leave Yogurt out while this is on.": "Dokud je tato volba zapnutá, Yogurt chybí i na snímcích a záznamech obrazovky.",
-  "Upcoming in {time}": "Nadcházející za {time}"
+  "Upcoming in {time}": "Nadcházející za {time}",
+  "Record calls automatically": "Nahrávat hovory automaticky",
+  "Starts notes when Yogurt detects a call, instead of asking.": "Když Yogurt rozpozná hovor, začne dělat poznámky, místo aby se ptal.",
+  "Ask before taking notes on calls": "Před poznámkami z hovoru se zeptat"
 }
