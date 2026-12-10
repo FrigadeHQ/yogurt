@@ -1810,6 +1810,26 @@ it.each([true, false])('opens sharing only after the latest note saves: %s', asy
   else expect(() => find(render(), 'ShareDialog')).toThrow('Missing')
 })
 
+it('shows the first summary line in the link preview without its list marker', async () => {
+  const { SharePreview } = await import('../src/renderer/src/components/SharePreview')
+  for (const [line, words] of [['- Keep the hero simple.', 'Keep the hero simple.'], ['  * [x] Ship it', 'Ship it'], ['2. Pricing in the nav', 'Pricing in the nav'], ['-1 is not a list', '-1 is not a list']]) {
+    const tree = renderer(() => SharePreview({ title: 'Planning', startedAt: 0, summary: `## Launch page\n${line}`, transcript: false, working: false }))()
+    expect(find(tree, 'share-note-text').props.text).toBe(words)
+  }
+})
+
+it.each([['', ''], ['roadmap', 'No matches']])('says No matches on Shared links only while searching: "%s"', async (query, said) => {
+  const { SharedLinks } = await import('../src/renderer/src/screens/SharedLinks')
+  vi.stubGlobal('window', { yogurt: { platform: 'darwin', share: { list: async () => [], onChange: () => () => {} }, meetings: { onChange: () => () => {} } } })
+  const render = renderer(() => SharedLinks())
+  render()
+  const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
+  await Promise.resolve(); await Promise.resolve()
+  if (query) find(render(), 'Search shared links').props.onChange({ target: { value: query } })
+  expect(find(render(), 'links-results').props.children[0].props.children).toBe(said)
+  if (typeof cleanup === 'function') cleanup()
+})
+
 it('retries the pending share operation through main after reopening a failed link', async () => {
   vi.useFakeTimers()
   const { ShareDialog } = await import('../src/renderer/src/components/ShareDialog')
