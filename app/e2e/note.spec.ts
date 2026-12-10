@@ -189,7 +189,7 @@ test('stopping writes the enhanced notes, streamed in, with their own line marke
 
     await selectNoteVersion(page, 'mine')
     await expect(page.getByTestId('note-mine')).toHaveText('ship site on tuesday')
-    await expect(page.getByTestId('note-enhanced')).toHaveCount(0)
+    await expect(page.getByTestId('note-enhanced')).toBeHidden()
     await selectNoteVersion(page, 'enhanced')
     await expect(page.getByTestId('note-enhanced-editor').locator('h2').first()).toHaveText('Launch plan')
     await page.getByTestId('note-summary-tab').press('ArrowLeft')

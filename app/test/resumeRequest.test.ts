@@ -81,6 +81,7 @@ beforeEach(() => {
   })
   stopSummary.mockResolvedValue(undefined); stopTranscription.mockResolvedValue(undefined)
   vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn(), matchMedia: () => ({ matches: true }), yogurt: {
+    pageUndo: { setActive: vi.fn(), onCommand: () => vi.fn(), native: vi.fn() },
     meetings: { get: async () => meeting, onChange: (cb: typeof meetingChanged) => { meetingListeners.add(cb); return ()=>meetingListeners.delete(cb) }, resume, setPaused, stop: vi.fn() },
     notes: { stop: stopSummary, setMine: async (_id: string, _text: string, revision: number) => ({ revision, status: 'saved' }), get: async () => notes, onChange: (cb: typeof notesChanged) => { notesChanged = cb; return vi.fn() } },
     transcript: { stop: stopTranscription, get: transcriptGet, onSegment: (cb: typeof segmentChanged) => { segmentChanged = cb; return vi.fn() }, onSpeakers: (cb: typeof transcriptChanged) => { transcriptChanged = cb; return vi.fn() } },
@@ -511,6 +512,25 @@ it('updates generation availability for typed notes, existing summaries, and Tra
   expect(find(tree, NoteMenu)?.props.generation).toMatchObject({ label: 'Regenerate summary' })
   meeting.trashedAt = 1; meetingChanged(); await render(); await render()
   expect(find(tree, NoteMenu)?.props.generation).toBeUndefined()
+})
+
+it('keeps both editors on the page across tabs and drops stale page history when an agent replaces a side', async () => {
+  notes = { ...notes, mine: 'Saved notes', enhanced: 'Saved summary', status: 'done' }
+  await render(); await render()
+  const mine = find(tree, 'note-mine')!
+  const { history } = mine.props.pageUndo as import('../src/renderer/src/components/Editor').EditorPageUndo
+  expect(find(tree, 'Enhanced')).toBeDefined()
+  const run = vi.fn(() => true)
+  history.register('mine', { read: () => 'Local typing', focus: vi.fn(), run })
+  history.change('mine', 'Saved notes', 'Local typing', 1)
+  ;(mine.props.onChange as (md: string) => void)('Local typing'); await render()
+  notesChanged({ ...notes, mine: 'Agent text', replaced: { side: 'mine', from: 'Saved notes' } }); await render()
+  expect(find(tree, 'note-mine')!.props.markdown).toBe('Local typing')
+  expect(history.run('undo')).toBe(false)
+  expect(run).not.toHaveBeenCalled()
+  ;(find(tree, 'note-summary-tab')!.props.onClick as (e: { detail: number }) => void)({ detail: 0 }); await render()
+  expect(find(tree, 'note-mine')!.props.pageUndo).toMatchObject({ history, field: 'mine' })
+  expect(find(tree, 'Enhanced')!.props.pageUndo).toMatchObject({ history, field: 'enhanced' })
 })
 
 it('keeps a live transcript arrival over an older empty read, and refreshes after hidden lines change', async () => {

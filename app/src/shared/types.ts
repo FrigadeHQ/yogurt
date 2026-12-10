@@ -446,6 +446,11 @@ export type YogurtApi = {
     setOpen(open: boolean | null): void
     onToggle(cb: () => void): () => void
   }
+  pageUndo: {
+    setActive(active: boolean): void
+    onCommand(cb: (direction: 'undo' | 'redo') => void): () => void
+    native(direction: 'undo' | 'redo'): void
+  }
   nav: {
     takeAsk(): Promise<boolean>
     onAsk(cb: () => void): () => void
@@ -534,6 +539,8 @@ export type NoteView = {
   rewrittenFrom?: string
   /** My notes were just changed from the iPhone: what they replaced, so an open editor with no edits since takes them */
   mineFrom?: string
+  /** Another app replaced this side; an open editor accepts it only if it still shows the replaced text. */
+  replaced?: { side: NoteSide; from: string }
   /** latest acknowledged edit revision on each side; failed text is retained in main and overlaid above */
   saves?: Partial<Record<NoteSide, NoteSaveResult>>
 }

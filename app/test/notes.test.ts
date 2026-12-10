@@ -781,9 +781,10 @@ describe('notes replaced from another app (MCP)', () => {
     const s = setup()
     expect(s.notes.setMine(s.m.id, 'typed here', 4).status).toBe('saved')
     expect(s.notes.replace(s.m.id, 'mine', 'from Claude')).toBe('saved')
+    expect(s.sent.at(-1)).toMatchObject({ replaced: { side: 'mine', from: 'typed here' }, saves: { mine: { revision: 4 } } })
     expect(s.notes.replace(s.m.id, 'enhanced', '## From Claude')).toBe('saved')
     expect(s.store.notes(s.m.id)).toEqual({ mine: 'from Claude', enhanced: '## From Claude', edited: true })
-    expect(s.sent.at(-1)).toMatchObject({ mine: 'from Claude', enhanced: '## From Claude' })
+    expect(s.sent.at(-1)).toMatchObject({ mine: 'from Claude', enhanced: '## From Claude', replaced: { side: 'enhanced', from: '' } })
     // the editor's next revision still saves
     expect(s.notes.setMine(s.m.id, 'typed again', 5).status).toBe('saved')
     expect(s.store.notes(s.m.id).mine).toBe('typed again')

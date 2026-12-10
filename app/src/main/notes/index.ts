@@ -342,8 +342,9 @@ export function hookNotes(p: {
       if (md.length > NOTES_MAX) return 'too-long'
       const status = live.get(id)?.status
       if (edits.get(id)?.[side]?.text !== undefined || (side === 'enhanced' && (status === 'waiting' || status === 'writing'))) return 'busy'
+      const from = currentNotes(id)[side] ?? ''
       try { p.store.setNotes(id, side === 'mine' ? { mine: md } : { enhanced: md, edited: true }) } catch (e) { console.error('notes from another app were not saved', id, side, e); return 'failed' }
-      p.send(view(id))
+      p.send({ ...view(id), replaced: { side, from } })
       return 'saved'
     },
     setMine: (id: string, md: string, revision?: number) => saveEdit(id, 'mine', md, revision),
