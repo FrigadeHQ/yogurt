@@ -410,6 +410,15 @@ const api: YogurtApi = {
       return () => { ipcRenderer.removeListener('sidebar:toggle', on) }
     },
   },
+  pageUndo: {
+    setActive: active => { ipcRenderer.send('page-undo:active', active) },
+    onCommand: cb => {
+      const on = (_event: unknown, direction: 'undo' | 'redo') => cb(direction)
+      ipcRenderer.on('page-undo:command', on)
+      return () => { ipcRenderer.removeListener('page-undo:command', on) }
+    },
+    native: direction => { ipcRenderer.send('page-undo:native', direction) },
+  },
   nav: {
     takeAsk: () => ipcRenderer.invoke('nav:take-ask'),
     onAsk: (cb) => { const fn = () => cb(); ipcRenderer.on('nav:ask', fn); return () => { ipcRenderer.off('nav:ask', fn) } },
@@ -425,4 +434,6 @@ const api: YogurtApi = {
 ipcRenderer.on('window:fullscreen', (_event, fullscreen: boolean) => {
   document.documentElement.toggleAttribute('data-fullscreen', fullscreen === true)
 })
+// A renderer reload drops its page history even when React cannot run effect cleanup.
+ipcRenderer.send('page-undo:active', false)
 contextBridge.exposeInMainWorld('yogurt', api)

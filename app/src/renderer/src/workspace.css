@@ -801,10 +801,10 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .note-reading-frame[hidden] { display:none; }
 .note-reading-clip { min-height:100%;border-radius:10px; }
 /* Stretch empty states through the Summary wrappers to match Transcript's centering. */
-.note-reading-clip:has(.note-empty.empty-state) { display:grid; }
+.note-reading-clip:has(.note-notes-body>.contents:not([hidden]) .note-empty.empty-state) { display:grid; }
 .main-window .note-reading-clip>.note-notes-pane { min-height:100%; }
 .note-reading-frame .note-notes-body { max-width:none;padding-block:22px 90px;padding-inline:12px; }
-.note-reading-frame .note-notes-body:has(>.empty-state) { display:flex;height:100%;padding-block:0; }
+.note-reading-frame .note-notes-body:has(>.contents:not([hidden])>.empty-state) { display:flex;height:100%;padding-block:0; }
 .note-latest { position:absolute;bottom:18px;left:50%;transform:translateX(-50%);z-index:3; }
 
 .native-library { --meeting-selection-tint:6%; }

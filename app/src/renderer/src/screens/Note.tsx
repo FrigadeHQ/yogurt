@@ -21,7 +21,8 @@ import { osWords } from '../keys'
 import { Modal, ModalClose } from '../components/Modal'
 import { NotesModelWait } from '../components/NotesModelWait'
 import { SummaryWaiting } from '../components/SummaryWaiting'
-import { Editor } from '../components/Editor'
+import { Editor, type EditorPageUndo } from '../components/Editor'
+import { connectPageUndo, PageUndo } from '../pageUndo'
 import { mergeNoteView } from '../noteMerge'
 import { Transcript } from '../components/Transcript'
 import { Ask } from '../components/Chat'
@@ -67,6 +68,8 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   folderSuggestion?: FolderSuggestion
   onResumeRequested?: () => void
 }) {
+  const pageUndo = useMemo(() => new PageUndo(), [id])
+  useEffect(() => connectPageUndo(pageUndo), [pageUndo])
   const [meetingReadFailed, setMeetingReadFailed] = useState(false)
   const [notesReadFailed, setNotesReadFailed] = useState(false)
   const retryMeeting = useRef<() => void>(() => {})
@@ -212,6 +215,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
     setTabPointer(false); setNotes(undefined); current.current = undefined; setView(readingViews.get(id)?.view ?? 'mine'); picked.current = readingViews.has(id); typing.current = false; setEditedHere(false); setRewriteOpen(false); setRenaming(false); setDeleting(false); setResumeConfirm(false); setResumeFailed(false)
     const show = (v: NoteView) => {
       const first = !current.current
+      if (v.replaced) pageUndo.invalidate(v.replaced.side)
       // what they typed here is newer than any copy from the app; notes written again for new people replace it unless edited (noteMerge.ts)
       const { view, keptEdits, resaveMine } = mergeNoteView(current.current, v)
       if (keptEdits) window.yogurt.notes.keptEdits(id)
@@ -342,6 +346,10 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const shown = hasEnhanced ? view : 'mine'
 
   const pick = (v: 'mine' | 'enhanced') => { picked.current = true; setView(v); mineSave.flush(); enhancedSave.flush() }
+  const revealEditor = (side: 'mine' | 'enhanced') => {
+    tabRequest.current++; tabScroll.current?.(); panelTransition.current?.skipTransition()
+    flushSync(() => { requestFinish(false); picked.current = true; setPrimary('notes'); setView(side); setTabPointer(false) })
+  }
   const pickPrimary = (next: 'transcript' | 'notes', pointer = false) => {
     setTabPointer(pointer)
     if (next === primaryState) return
@@ -467,7 +475,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
         <div ref={readingArea} className="note-reading-area">
         <div ref={readingScroll} className="note-page-scroll" data-testid="note-page-scroll">
         <header className="note-header note-page-width">
-          <Title id={id} title={m.title} editing={renaming} onEdit={setRenaming} />
+          <Title meeting={m} editing={renaming} onEdit={setRenaming} pageUndo={pageUndo} />
         </header>
         <div className="note-details note-page-width">
           <dl className="note-properties" data-testid="note-metadata">
@@ -511,11 +519,14 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
         {readFailed && <InlineError testId="note-read-error" retry={retryRead} />}
           <div ref={panels} className="note-panels">
           <NoteReadingPane active={primary === 'notes'} summary={shown === 'enhanced'} generating={shown === 'enhanced' && ['waiting', 'rewriting', 'handoff', 'reset', 'streaming'].includes(summaryState)} resetting={shown === 'enhanced' && summaryState === 'reset'} writing={shown === 'enhanced' && summaryState === 'streaming'} scroll={readingScroll} floating={floating}>
-                {shown === 'mine' ? <Editor
-                  focus={primary === 'notes' && at?.ms === null ? at : undefined} testId="note-mine" label={t('My notes')} className="min-h-[40vh]" markdown={notes.mine} placeholder={t('Add notes to guide the summary')}
+                {/* Keep each editor's native history when switching reading tabs. */}
+                <div className="contents" hidden={shown !== 'mine'}><Editor
+                  pageUndo={{ history: pageUndo, field: 'mine', reveal: () => revealEditor('mine') }}
+                  focus={primary === 'notes' && shown === 'mine' && at?.ms === null ? at : undefined} testId="note-mine" label={t('My notes')} className="min-h-[40vh]" markdown={notes.mine} placeholder={t('Add notes to guide the summary')}
                   onChange={(md) => { typing.current = true; const next = { ...current.current!, mine: md }; current.current = next; setNotes(next); mineSave.change(md) }}
                   onBlur={() => { typing.current = false; mineSave.flush() }}
-                /> : manualSummary && notes.status === 'idle' ? <ManualSummary disabled={!generation || !!generation.reason} onGenerate={requestRewrite} /> : <Enhanced key={id} presentation={summaryState} focus={primary === 'notes' && at?.ms === null ? at : undefined} notes={notes} disabled={starting} onChange={(md) => { setEditedHere(true); const next = { ...current.current!, enhanced: md }; current.current = next; setNotes(next); enhancedSave.change(md) }} onBlur={enhancedSave.flush} onRetry={requestRewrite} />}
+                /></div>
+                <div className="contents" hidden={shown !== 'enhanced'}>{manualSummary && notes.status === 'idle' ? <ManualSummary disabled={!generation || !!generation.reason} onGenerate={requestRewrite} /> : <Enhanced key={id} pageUndo={{ history: pageUndo, field: 'enhanced', reveal: () => revealEditor('enhanced') }} presentation={summaryState} focus={primary === 'notes' && shown === 'enhanced' && at?.ms === null ? at : undefined} notes={notes} disabled={starting} onChange={(md) => { setEditedHere(true); const next = { ...current.current!, enhanced: md }; current.current = next; setNotes(next); enhancedSave.change(md) }} onBlur={enhancedSave.flush} onRetry={requestRewrite} />}</div>
           </NoteReadingPane>
           {(primary === 'transcript' || transcriptVisited) && <section hidden={primary !== 'transcript'} id="note-transcript-panel" role="tabpanel" aria-labelledby="note-transcript-tab" className="note-content note-transcript-pane">
             <Transcript notice={noteTranscriptNotice(m, { recording, hasAudio, hasTranscript, run: () => void runTranscript(), upload: () => void openAudioUpload() })} id={id} processing={transcribing || finishingTranscript} replacing={!!m.transcriptionAgain} recording={recording} active={primary === 'transcript'} inline scroll={readingScroll} floating={floating} toolbar={transcriptToolbar} focus={at?.ms != null ? { ...at, ms: at.ms } : undefined} />
@@ -573,27 +584,60 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
 }
 
 /** The note's title: click it to rename; Return or clicking away saves, Escape keeps the old one */
-function Title({ id, title, editing, onEdit }: { id: string; title: string; editing: boolean; onEdit: (on: boolean) => void }) {
+export function Title({ meeting, editing, onEdit, pageUndo }: { meeting: Pick<MeetingView, 'id' | 'title'>; editing: boolean; onEdit: (on: boolean) => void; pageUndo: PageUndo }) {
+  const { id, title } = meeting
   const [draft, setDraft] = useState(title)
+  const input = useRef<HTMLInputElement>(null), last = useRef(title), saved = useRef(title), group = useRef(0)
+  const acknowledged = useRef(title), writes = useRef(new Set<string>()), request = useRef(0)
   const cancelled = useRef(false)
-  useEffect(() => { if (editing) { setDraft(title); cancelled.current = false } }, [editing, title])
+  useLayoutEffect(() => {
+    acknowledged.current = title
+    // An older rename acknowledgement must not replace a newer undo or unsaved typing.
+    if (title === saved.current) { writes.current.clear(); return }
+    if (writes.current.delete(title)) return
+    writes.current.clear(); pageUndo.invalidate('title'); saved.current = title; last.current = title; setDraft(title)
+  }, [meeting, pageUndo])
+  useLayoutEffect(() => { if (editing) { cancelled.current = false; input.current?.focus(); input.current?.select() } }, [editing])
+  const save = (value: string) => {
+    const title = value.replace(/\s+/g, ' ').trim().slice(0, 200)
+    if (!title || title === saved.current) return
+    saved.current = title
+    writes.current.add(saved.current)
+    const revision = ++request.current
+    void window.yogurt.meetings.rename(id, value).catch(() => {
+      if (request.current !== revision) return
+      writes.current.clear(); saved.current = acknowledged.current
+      toasts.add({ title: t("Yogurt couldn't make that change. Try again.") })
+    })
+  }
+  useEffect(() => pageUndo.register('title', {
+    read: () => input.current?.value ?? '',
+    focus: () => flushSync(() => onEdit(true)),
+    run: direction => {
+      const changed = document.execCommand(direction)
+      if (changed && input.current) { save(input.current.value); input.current.select(); input.current.scrollIntoView({ block: 'nearest' }) }
+      return changed
+    },
+  }), [id, pageUndo, onEdit])
   const cls = 'note-title-type w-full font-sans'
-  if (!editing) {
-    return (
-      <h1 data-testid="note-title" className={cls}>
-        <button onClick={() => onEdit(true)} title={t('Rename')} className="note-title-btn -mx-1 rounded-lg px-1 text-start">{title}</button>
-      </h1>
-    )
-  }
   const done = () => {
-    onEdit(false)
-    if (!cancelled.current && draft.trim() && draft.trim() !== title) void window.yogurt.meetings.rename(id, draft)
+    onEdit(false); group.current++
+    if (!cancelled.current && draft.trim()) save(draft)
+    else { pageUndo.invalidate('title'); last.current = saved.current; setDraft(saved.current) }
   }
+  // Hiding the input preserves its native undo history after the title is saved.
   return (
-    <input data-testid="note-title-input" aria-label={t('Title')} autoFocus value={draft} maxLength={200}
-      onFocus={(e) => e.currentTarget.select()} onChange={(e) => setDraft(e.target.value)} onBlur={done}
+    <><h1 hidden={editing} data-testid="note-title" className={cls}>
+      <button onClick={() => onEdit(true)} title={t('Rename')} className="note-title-btn -mx-1 rounded-lg px-1 text-start">{title}</button>
+    </h1>
+    <input ref={input} hidden={!editing} data-testid="note-title-input" aria-label={t('Title')} value={draft} maxLength={200}
+      onFocus={(e) => e.currentTarget.select()} onChange={(e) => {
+        const value = e.target.value, type = (e.nativeEvent as InputEvent).inputType
+        pageUndo.change('title', last.current, value, group.current, type === 'historyUndo' ? 'undo' : type === 'historyRedo' ? 'redo' : undefined)
+        last.current = value; setDraft(value)
+      }} onBlur={done}
       onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); else if (e.key === 'Escape') { cancelled.current = true; e.currentTarget.blur() } }}
-      className={`${cls} -mx-1 rounded-lg bg-transparent px-1 outline-none ring-1 ring-line focus-visible:ring-accent`} />
+      className={`${cls} -mx-1 rounded-lg bg-transparent px-1 outline-none ring-1 ring-line focus-visible:ring-accent`} /></>
   )
 }
 
@@ -610,7 +654,7 @@ export function ManualSummary({ disabled, onGenerate }: { disabled: boolean; onG
   </div>
 }
 
-function Enhanced({ notes, presentation, disabled, onChange, onBlur, onRetry, focus }: { presentation: ReturnType<typeof useSummaryPresentation>; focus?: { match?: string; seq: number }; notes: NoteView; disabled?: boolean; onChange: (md: string) => void; onBlur: () => void; onRetry: () => void }) {
+function Enhanced({ notes, presentation, disabled, onChange, onBlur, onRetry, focus, pageUndo }: { pageUndo: EditorPageUndo; presentation: ReturnType<typeof useSummaryPresentation>; focus?: { match?: string; seq: number }; notes: NoteView; disabled?: boolean; onChange: (md: string) => void; onBlur: () => void; onRetry: () => void }) {
   const { status } = notes
   const handoff = presentation === 'handoff' || presentation === 'reset'
   const writing = presentation === 'waiting' || presentation === 'streaming' || handoff
@@ -662,7 +706,7 @@ function Enhanced({ notes, presentation, disabled, onChange, onBlur, onRetry, fo
       {rewriting && <SummaryWaiting outline={false} part={status === 'writing' ? notes.part : undefined} />}
       <div ref={surface} className="summary-rewrite" data-rewriting={rewriting} data-handoff={handoff} data-resetting={presentation === 'reset'} style={handoff ? { minHeight: height.current } : undefined}>
         <div className="summary-result">
-          <Editor focus={focus} testId="note-enhanced-editor" label={t('Summary')} className="enhanced" markdown={handoff ? notes.enhanced ?? '' : writing ? draft : notes.enhanced ?? ''} streaming={writing && !handoff} editable={!writing && !rewriting && !disabled} onChange={onChange} onBlur={onBlur} />
+          <Editor pageUndo={pageUndo} focus={focus} testId="note-enhanced-editor" label={t('Summary')} className="enhanced" markdown={handoff ? notes.enhanced ?? '' : writing ? draft : notes.enhanced ?? ''} streaming={writing && !handoff} editable={!writing && !rewriting && !disabled} onChange={onChange} onBlur={onBlur} />
         </div>
       </div>
       {/* the caret dot and the Summarizing pill show progress; a visible label here would ride the end of the text up and down */}

@@ -29,7 +29,7 @@ it('Windows and Linux: no title or menu bar; the system draws its window buttons
 })
 
 it('reflects native fullscreen state on the document without exposing window controls to the page', async () => {
-  const ipc = new EventEmitter(), toggleAttribute = vi.fn(), expose = vi.fn()
+  const ipc = Object.assign(new EventEmitter(), { send: vi.fn() }), toggleAttribute = vi.fn(), expose = vi.fn()
   vi.doMock('electron', () => ({ ipcRenderer: ipc, contextBridge: { exposeInMainWorld: expose } }))
   vi.stubGlobal('document', { documentElement: { toggleAttribute } })
   try {

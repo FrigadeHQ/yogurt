@@ -1,4 +1,4 @@
-import { app, ipcMain, Menu, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu, type BaseWindow, type MenuItemConstructorOptions } from 'electron'
 import { onLanguage, t } from '../shared/i18n'
 import { quitByUser } from './quitByUser'
 
@@ -7,8 +7,14 @@ import { quitByUser } from './quitByUser'
  * (Electron's are English only). The roles keep what each item does and its shortcut. Quit is the person's own,
  * so an AI app won't start Yogurt again until they open it (#147).
  */
-export function appMenuTemplate(name = app.name, sidebar?: { open: boolean | null; toggle(): void }, reopen?: () => void, os = 'darwin', hide?: () => void): MenuItemConstructorOptions[] {
-  if (os !== 'darwin') return pcMenuTemplate(sidebar)
+type PageUndo = (direction: 'undo' | 'redo', window: BaseWindow | undefined) => void
+const undoItems = (os: string, pageUndo?: PageUndo): MenuItemConstructorOptions[] => (['undo', 'redo'] as const).map(role => ({
+  label: role === 'undo' ? t('Undo') : t('Redo'),
+  ...(pageUndo ? { id: `page-${role}`, accelerator: role === 'undo' ? 'CommandOrControl+Z' : os === 'darwin' ? 'Shift+Command+Z' : 'Ctrl+Y', click: (_item, window) => pageUndo(role, window) } : { role }),
+}))
+
+export function appMenuTemplate(name = app.name, sidebar?: { open: boolean | null; toggle(): void }, reopen?: () => void, os = 'darwin', hide?: () => void, pageUndo?: PageUndo): MenuItemConstructorOptions[] {
+  if (os !== 'darwin') return pcMenuTemplate(sidebar, os, pageUndo)
   return [
     { label: name, submenu: [
       { role: 'about', label: t('About {app}', { app: name }) },
@@ -27,8 +33,7 @@ export function appMenuTemplate(name = app.name, sidebar?: { open: boolean | nul
       { role: 'close', label: t('Close Window') },
     ] },
     { label: t('Edit'), submenu: [
-      { role: 'undo', label: t('Undo') },
-      { role: 'redo', label: t('Redo') },
+      ...undoItems(os, pageUndo),
       { type: 'separator' },
       { role: 'cut', label: t('Cut') },
       { role: 'copy', label: t('Copy') },
@@ -63,15 +68,14 @@ export function appMenuTemplate(name = app.name, sidebar?: { open: boolean | nul
  * Windows and Linux: no app menu and no Mac-only items. The windows hide the menu bar; the menu stays
  * for its shortcuts (zoom, reload, the sidebar), with Ctrl.
  */
-function pcMenuTemplate(sidebar?: { open: boolean | null; toggle(): void }): MenuItemConstructorOptions[] {
+function pcMenuTemplate(sidebar: { open: boolean | null; toggle(): void } | undefined, os: string, pageUndo?: PageUndo): MenuItemConstructorOptions[] {
   return [
     { label: t('File'), submenu: [
       { role: 'close', label: t('Close Window'), accelerator: 'Ctrl+W' },
       { id: 'quit', label: t('Quit {app}', { app: 'Yogurt' }), accelerator: 'Ctrl+Q', click: () => quitByUser() },
     ] },
     { label: t('Edit'), submenu: [
-      { role: 'undo', label: t('Undo') },
-      { role: 'redo', label: t('Redo') },
+      ...undoItems(os, pageUndo),
       { type: 'separator' },
       { role: 'cut', label: t('Cut') },
       { role: 'copy', label: t('Copy') },
@@ -112,11 +116,27 @@ export function hideYogurt<W extends Hideable>(d: { pill(): boolean; windows(): 
 
 export function installAppMenu(mainWindow: () => BrowserWindow | undefined, reopen?: () => void, os = 'darwin', hide?: () => void) {
   let open: boolean | null = null
+  let pageUndoActive = false
+  const pageUndo: PageUndo = (direction, window) => {
+    if (!window || window.isDestroyed()) return
+    const main = mainWindow()
+    if (window === main && pageUndoActive) main.webContents.send('page-undo:command', direction)
+    else BrowserWindow.fromId(window.id)?.webContents[direction]()
+  }
   const toggle = () => {
     const window = mainWindow()
     if (open !== null && window && !window.isDestroyed()) window.webContents.send('sidebar:toggle')
   }
-  const set = () => Menu.setApplicationMenu(Menu.buildFromTemplate(appMenuTemplate(app.name, { open, toggle }, reopen && !mainWindow()?.isVisible() ? reopen : undefined, os, hide)))
+  const set = () => Menu.setApplicationMenu(Menu.buildFromTemplate(appMenuTemplate(app.name, { open, toggle }, reopen && !mainWindow()?.isVisible() ? reopen : undefined, os, hide, pageUndoActive ? pageUndo : undefined)))
+  ipcMain.on('page-undo:active', (event, value: unknown) => {
+    if (event.sender !== mainWindow()?.webContents || typeof value !== 'boolean' || value === pageUndoActive) return
+    pageUndoActive = value; set()
+  })
+  ipcMain.on('page-undo:native', (event, direction: unknown) => {
+    const window = mainWindow()
+    if (event.sender !== window?.webContents || !window?.isFocused() || (direction !== 'undo' && direction !== 'redo')) return
+    window.webContents[direction]()
+  })
   ipcMain.on('sidebar:state', (event, value: unknown) => {
     if (event.sender !== mainWindow()?.webContents || (value !== null && typeof value !== 'boolean') || value === open) return
     open = value

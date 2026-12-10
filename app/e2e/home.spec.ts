@@ -584,7 +584,7 @@ test('search gives focus back to where it was, keeps keys inside, and only ⌘K 
     await fake(app, 'manyMeetings', 5)
     await page.reload()
     await page.getByTestId('past-note').first().click()
-    const editor = page.getByTestId('note-enhanced-editor').or(page.getByTestId('note-mine'))
+    const editor = page.getByTestId('note-enhanced-editor').or(page.getByTestId('note-mine')).filter({ visible: true })
     await editor.click()
     await page.keyboard.press('Meta+k')
     const search = page.getByTestId('search')
