@@ -401,7 +401,13 @@ async function comingUp(): Promise<CalEvent[]> {
 async function eventsOn(at: number, purpose?: 'link-event', unavailable?: string[]): Promise<CalEvent[]> {
   const from = new Date(at); from.setHours(0, 0, 0, 0)
   const to = new Date(from); to.setDate(to.getDate() + 1)
-  return (await readCalendar(from.getTime(), to.getTime(), purpose ?? (event => eventIds(event).some(id => !!storeRef?.meetingForEvent(id))), unavailable)).sort((a, b) => a.start - b.start)
+  const events = (await readCalendar(from.getTime(), to.getTime(), purpose ?? (event => eventIds(event).some(id => !!storeRef?.meetingForEvent(id))), unavailable)).sort((a, b) => a.start - b.start)
+  // A note's event moved to another day: a read around it takes the note there (readCalendar), and its next read finds it.
+  // ponytail: a week either side; one moved further is found once another read reaches it (the agenda, the menu bar)
+  if (purpose === 'link-event' && storeRef?.linkedEventsBetween(from.getTime(), to.getTime()).some(id => !events.some(e => matchesEvent(e, id)))) {
+    await readCalendar(from.getTime() - 7 * 86_400_000, to.getTime() + 7 * 86_400_000, 'link-event', undefined, { fullRange: true })
+  }
+  return events
 }
 
 /** the Mac's full name: who "You" is unless Settings says otherwise (fake mode: a fixed one) */

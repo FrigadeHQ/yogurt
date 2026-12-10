@@ -12,13 +12,14 @@ import { useNoteCalendar, type NoteCalendar } from '../useNoteCalendar'
 import { useNotePopover } from '../useNotePopover'
 import { useLoadingState } from '../useLoadingState'
 import { nearestEvents, shiftCalendarDay } from '../../../shared/calendarPicker'
+import { matchesEvent } from '../../../shared/calendarIdentity'
 
 export function NoteDate({ m }: { m: Meeting }) {
   const [open, setOpen] = useState<false | 'pointer' | 'keyboard'>(false)
   const presence = usePopoverPresence(open)
   const chip = useRef<HTMLButtonElement>(null)
   const { details, refresh } = useNoteCalendar(m)
-  const event = details?.result.events.find(e => e.id === m.eventId || (m.eventId && e.aliases?.includes(m.eventId)))
+  const event = details?.result.events.find(e => matchesEvent(e, m.eventId))
   const eventTitle = m.eventId ? event?.title || m.eventTitle || (m.titleSource === 'calendar' && m.title) || t('Meeting') : undefined
   const color = event?.calendar?.id ? details?.colors[event.calendar.id] : undefined
   const date = noteDateLabel(m.startedAt)

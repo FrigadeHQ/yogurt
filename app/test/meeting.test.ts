@@ -3,6 +3,7 @@ import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
 import { Capture, activeCapture, hookCapture, recordingFinished, type CaptureProc } from '../src/main/capture'
 import { openStore, type Store } from '../src/main/store'
+import { matchesEvent, parseEvents } from '../src/main/calendar'
 import { activeMeeting, bindMeetingApp, changeAttendee, getMeeting, initMeetings, onMeetingChange, onMeetingStart, onMeetingStop, onMeetingStopSaved, createFolderNote, prepareMeeting, startPreparedMeeting, resumeMeeting, pauseMeetingClock, renameMeeting, retryStopSave, setAttendees, refreshEventSnapshots, linkEvent, unlinkEvent, startMeeting, stopMeeting, withStopState } from '../src/main/meeting'
 
 let store: Store
@@ -466,4 +467,79 @@ it('links an uploaded note to the event time and people while keeping its title 
   linkEvent(imported.id, invite)
   expect(store.meeting(imported.id)).toMatchObject({ source: 'audio-file', startedAt, durationMs, endedAt: startedAt + durationMs, eventId: invite.id, eventStartedAt: invite.start, eventEndedAt: invite.end, title: imported.title, titleSource: 'user', eventTitle: invite.title, attendees: invite.attendees })
   expect(store.notes(imported.id)).toMatchObject({ mine: 'Keep my notes.', enhanced: 'Keep this summary.' })
+})
+
+// Google moved a one-off meeting from 12:30 to 1:00; the Mac helper's id names its start, so the id changed with it
+describe('a calendar event that moved', () => {
+  const at = (h: number, m = 0) => +new Date(2026, 11, 10, h, m)
+  const iso = (ms: number) => new Date(ms).toISOString().replace('.000', '')
+  const oneOff = (start: number, title = 'Weekly sync') => ({ id: `E7:${iso(start)}`, items: ['E7'], title, start, end: start + 30 * 60_000, attendees: [], url: 'https://zoom.us/j/1' })
+  const before = oneOff(at(12, 30)), after = oneOff(at(13), 'Weekly sync (moved)')
+
+  it('event moved, start from the menu bar: it records into the note prepared before the move, with no second note', () => {
+    const prepared = prepareMeeting(before)
+    store.setNotes(prepared.id, { mine: 'My prep' })
+    // the menu bar shows the event where it is now and starts it, as begin() does
+    const started = startMeeting({ title: after.title, event: after, app: null })
+    expect(started).toMatchObject({ id: prepared.id, state: 'recording', eventId: after.id, eventStartedAt: after.start })
+    expect(store.meetings({ limit: 10 })).toHaveLength(1)
+    expect(store.notes(prepared.id).mine).toBe('My prep')
+  })
+
+  it('a calendar read takes the linked note to the event: its id, time and title, as if linked after the move', () => {
+    const note = startMeeting({ title: 'My title', event: before, app: null })
+    stopMeeting(note.id)
+    // another event whose id only starts the same is not this one
+    const other = prepareMeeting({ ...oneOff(at(15), 'Later'), id: `E7x:${iso(at(15))}`, items: ['E7x'] })
+    refreshEventSnapshots([after])
+    expect(store.meeting(note.id)).toMatchObject({ title: 'My title', eventId: after.id, eventStartedAt: after.start, eventEndedAt: after.end, eventTitle: 'Weekly sync (moved)' })
+    expect(store.meeting(other.id)).toMatchObject({ eventId: other.eventId, eventStartedAt: at(15) })
+    // the prepared card and auto-start find the same note again
+    expect(prepareMeeting(after).id).toBe(note.id)
+  })
+
+  it('a prepared note is tidied after the event\'s new end', () => {
+    const prepared = prepareMeeting(before)
+    const later = oneOff(at(13) + 2 * 86_400_000)
+    refreshEventSnapshots([later])
+    expect(store.db.prepare('SELECT prepared_event_end FROM meetings WHERE id = ?').get(prepared.id)).toEqual({ prepared_event_end: later.end })
+  })
+
+  it('a deleted event leaves its note as it was', () => {
+    const note = startMeeting({ title: 'My title', event: before, app: null })
+    stopMeeting(note.id)
+    refreshEventSnapshots([oneOff(at(13), 'Something else')].map(e => ({ ...e, id: `F1:${iso(at(13))}`, items: ['F1'] })))
+    expect(store.meeting(note.id)).toMatchObject({ eventId: before.id, eventStartedAt: before.start, eventTitle: 'Weekly sync' })
+  })
+
+  it('a series later set to not repeat leaves the notes of its past occurrences as they were', () => {
+    // EventKit keeps the series' identifier on the one event that is left, which now reads as a one-off
+    const occurrence = (day: number) => ({ ...oneOff(at(12, 30) + day * 86_400_000, 'Standup'), items: undefined })
+    const mon = prepareMeeting(occurrence(-2)), tue = startMeeting({ title: 'Tuesday', event: occurrence(-1), app: null })
+    stopMeeting(tue.id)
+    const left = oneOff(at(13), 'Standup')
+    refreshEventSnapshots([left])
+    expect(store.meeting(mon.id)).toMatchObject({ eventId: mon.eventId, eventStartedAt: at(12, 30) - 2 * 86_400_000 })
+    expect(store.meeting(tue.id)).toMatchObject({ eventId: tue.eventId, eventStartedAt: at(12, 30) - 86_400_000 })
+    expect(startMeeting({ title: left.title, event: left, app: null }).id).not.toBe(mon.id)
+    expect(store.meetings({ limit: 10 })).toHaveLength(3)
+  })
+
+  it('a moved occurrence keeps its note, and the other occurrences of the series never take it', () => {
+    // as the Mac helper gives them: an occurrence's id is its place in the series, and a moved one also its old id
+    const row = (slot: string, start = slot, aliases?: string[]) => ({ id: `S1:${slot}`, ...(aliases ? { aliases } : {}), title: 'Standup', start, end: new Date(Date.parse(start) + 15 * 60_000).toISOString(), attendees: [] })
+    const [tue, wed, nextWed] = parseEvents([row('2026-12-08T20:30:00Z'), row('2026-12-09T20:30:00Z'), row('2026-12-16T20:30:00Z')])
+    const [movedWed] = parseEvents([row('2026-12-09T20:30:00Z', '2026-12-10T21:00:00Z', ['S1:2026-12-10T21:00:00Z'])])
+    const prepared = prepareMeeting(wed)
+    store.setNotes(prepared.id, { mine: 'Wednesday prep' })
+    refreshEventSnapshots([tue, nextWed, movedWed])
+    expect(store.meeting(prepared.id)).toMatchObject({ eventId: wed.id, eventStartedAt: movedWed.start, eventEndedAt: movedWed.end })
+    expect([tue, nextWed].some(e => matchesEvent(e, prepared.eventId))).toBe(false)
+    // a note linked by an earlier Yogurt after the move, by the moved occurrence's start
+    expect(matchesEvent(movedWed, 'S1:2026-12-10T21:00:00Z')).toBe(true)
+    const next = startMeeting({ title: nextWed.title, event: nextWed, app: null })
+    expect(next.id).not.toBe(prepared.id)
+    expect(store.meeting(prepared.id)).toMatchObject({ state: 'prepared', eventId: wed.id })
+    expect(store.notes(prepared.id).mine).toBe('Wednesday prep')
+  })
 })

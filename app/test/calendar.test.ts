@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { loadSettings, updateSettings } from '../src/main/settings'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { calendars, calendarStatus, meetingLink, parseEvents, refreshCalendarStatus, requestCalendarAccess, setCalendarLinkSource, setCalendarSelection, setCalendarSupported, setHelper, upcoming } from '../src/main/calendar'
+import { calendars, calendarStatus, matchesEvent, meetingLink, parseEvents, refreshCalendarStatus, requestCalendarAccess, setCalendarLinkSource, setCalendarSelection, setCalendarSupported, setHelper, upcoming } from '../src/main/calendar'
 
 const fixture = JSON.parse(readFileSync(join(__dirname, 'fixtures/helper-events.json'), 'utf8'))
 
@@ -33,6 +33,13 @@ describe('parseEvents', () => {
     const row = (calendar: string) => ({ id: 'E9:2026-11-02T18:00:00Z', title: 'Standup', start: '2026-11-02T18:00:00Z', end: '2026-11-02T18:30:00Z', calendar })
     const ev = parseEvents([row('Dana'), row('Mine'), { ...row('Mine'), id: 'E10:2026-11-02T18:00:00Z' }])
     expect(ev.map((e) => e.id)).toEqual(['E9:2026-11-02T18:00:00Z', 'E10:2026-11-02T18:00:00Z'])
+  })
+  // A one-off event's id names its start, so it changes when the event moves; its item does not
+  it('knows a one-off event by its item on every calendar it is on, wherever it moved', () => {
+    const row = { id: 'A:2026-12-10T21:00:00Z', item: 'A', externalId: 'g1', title: 'Weekly sync', start: '2026-12-10T21:00:00Z', end: '2026-12-10T21:30:00Z', calendarId: 'work' }
+    const [event] = parseEvents([row, { ...row, id: 'B:2026-12-10T21:00:00Z', item: 'B', calendarId: 'personal' }])
+    expect(['A:2026-12-10T20:30:00Z', 'B:2026-12-10T20:30:00Z', 'B:2026-12-09T20:30:00Z', 'A|2026-12-10T20:30:00.000Z'].every(id => matchesEvent(event, id))).toBe(true)
+    expect(['AB:2026-12-10T20:30:00Z', 'A:2026-12-10', 'A:x', 'A', null].some(id => matchesEvent(event, id))).toBe(false)
   })
   it('skips rows it cannot read', () => {
     expect(parseEvents([{ title: 'x' }, null, 'no'])).toEqual([])

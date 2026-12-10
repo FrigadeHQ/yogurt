@@ -221,6 +221,20 @@ it('records the event named in the menu and ignores a stale click after it disap
   expect(d.event).toHaveBeenCalledTimes(1)
 })
 
+// The menu showed the event before it moved; Record starts it where it is now
+it('records an event that moved after the menu showed it', async () => {
+  const d = actions(), at = Date.now(), iso = (ms: number) => new Date(ms).toISOString().replace('.000', '')
+  const before = { id: `E7:${iso(at)}`, items: ['E7'], title: 'Weekly sync', start: at, end: at + 1_800_000, url: null, attendees: [{ name: 'Guest', email: null }] }
+  d.events.mockResolvedValue([before])
+  const tray = createTray({ show: true, ...d })
+  await tray.refreshCalendar()
+  const record = (state.trays[0].setContextMenu.mock.lastCall[0] as { label?: string; click(): void }[]).find(item => item.label === 'Record')!
+  const moved = { ...before, id: `E7:${iso(at + 1_800_000)}`, start: at + 1_800_000, end: at + 3_600_000 }
+  d.events.mockResolvedValue([moved])
+  record.click()
+  await vi.waitFor(() => expect(d.event).toHaveBeenCalledWith(moved, false))
+})
+
 it('dispatches each later meeting submenu to its own event, including tomorrow, and revalidates before recording', async () => {
   const at = new Date(2026, 11, 8, 12).getTime()
   vi.setSystemTime(at)

@@ -8,6 +8,7 @@ import type { AgendaEvent, CalendarStatus, MeetingCard } from '../../../shared/t
 import { rememberedScroll, useScrollMemory } from '../useScrollMemory'
 import { language, t } from '../../../shared/i18n'
 import { agendaNoteAction } from '../../../shared/agendaNote'
+import { matchesEvent } from '../../../shared/calendarIdentity'
 import { pickNext } from '../../../shared/comingUp'
 import { daysAgo, timeOf, useDay } from '../dates'
 import { eventPhase, shiftDay, stepAgendaDay, weekDates } from '../agenda'
@@ -173,7 +174,7 @@ export function Event({ event, me, now, near, initial, selected, onInspect, reco
   loading?: boolean; event: AgendaEvent; me: string; now: number; near: boolean; initial: boolean; selected: boolean; onInspect: (button: HTMLButtonElement, pointer: boolean) => void
 }) {
   const phase = eventPhase(event, now)
-  const mine = recording?.eventId === event.id
+  const mine = !!recording && matchesEvent(event, recording.eventId)
   const row = useRef<HTMLElement>(null)
   const height = useRef<number | undefined>(undefined)
   const animation = useRef<Animation | undefined>(undefined)
@@ -208,7 +209,7 @@ function EventDetails({ motionProps, event, recording, onOpen, onStart, now, onC
   const panel = useRef<HTMLDialogElement>(null)
   const scroll = useRef<HTMLDivElement>(null)
   const [expanded, setExpanded] = useState(false)
-  const noteId = recording?.eventId === event.id ? recording.id : event.note?.id
+  const noteId = recording && matchesEvent(event, recording.eventId) ? recording.id : event.note?.id
   const action = agendaNoteAction(event, recording, now)
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
