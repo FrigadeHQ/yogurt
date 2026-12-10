@@ -151,7 +151,6 @@
   "Recording deleted": "Recording deleted",
   "When off, new meetings' audio is deleted once the summary is saved.": "When off, new meetings' audio is deleted once the summary is saved.",
   "Settings": "Settings",
-  "Record {title}": "Record {title}",
   "New recording": "New recording",
   "Hide events without a call link": "Hide events without a call link",
   "Keep your agenda and reminders focused on calls.": "Keep your agenda and reminders focused on calls.",
@@ -498,5 +497,6 @@
   "Mute microphone": "Mute microphone",
   "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.",
   "This shortcut is already in use. Pick a different one.": "This shortcut is already in use. Pick a different one.",
-  "Global shortcuts are not available on Linux.": "Global shortcuts are not available on Linux."
+  "Global shortcuts are not available on Linux.": "Global shortcuts are not available on Linux.",
+  "Upcoming in {time}": "Upcoming in {time}"
 }

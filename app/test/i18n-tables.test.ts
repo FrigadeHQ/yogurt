@@ -110,9 +110,10 @@ it('translates agenda marker labels in every locale', () => {
 })
 
 it('translates the contextual recording action and menu timing in every locale', () => {
+  expect(keys).not.toContain('Record {title}')
   for (const { id } of LOCALES) {
     const table = load(id)
-    for (const key of ['New recording', 'Record {title}', 'Take notes · {title}', 'Resume notes · {title}', 'Now', 'in {count} min']) {
+    for (const key of ['New recording', 'Record', 'Take notes · {title}', 'Resume notes · {title}', 'Now', 'in {count} min', 'Upcoming in {time}']) {
       expect(keys).toContain(key)
       expect(table[key]).toBeDefined()
       expect(forms(table[key]).every(value => value.trim().length > 0)).toBe(true)

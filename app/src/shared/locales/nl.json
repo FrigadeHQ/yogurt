@@ -613,7 +613,6 @@
   "Keep audio recordings after meetings": "Audio-opnamen na vergaderingen bewaren",
   "Recording deleted": "Opname verwijderd",
   "When off, new meetings' audio is deleted once the summary is saved.": "Indien uit, wordt audio van nieuwe vergaderingen gewist zodra de samenvatting is opgeslagen.",
-  "Record {title}": "{title} opnemen",
   "New recording": "Nieuwe opname",
   "Hide events without a call link": "Afspraken zonder gesprekslink verbergen",
   "Keep your agenda and reminders focused on calls.": "Richt je agenda en herinneringen op gesprekken.",
@@ -1052,5 +1051,6 @@
   "A keyboard shortcut that works in any app.": "Een toetscombinatie die in elke app werkt.",
   "in {time}": "over {time}",
   "Hide Yogurt when sharing your screen": "Yogurt verbergen bij het delen van je scherm",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Zolang dit aanstaat, ontbreekt Yogurt ook op screenshots en schermopnames."
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Zolang dit aanstaat, ontbreekt Yogurt ook op screenshots en schermopnames.",
+  "Upcoming in {time}": "Binnen {time}"
 }

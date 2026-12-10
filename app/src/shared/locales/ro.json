@@ -629,7 +629,6 @@
   "Keep audio recordings after meetings": "Păstrează înregistrările audio după întâlniri",
   "Recording deleted": "Înregistrare ștearsă",
   "When off, new meetings' audio is deleted once the summary is saved.": "Când e oprit, sunetul întâlnirilor noi se șterge după salvarea rezumatului.",
-  "Record {title}": "Înregistrați „{title}”",
   "New recording": "Înregistrare nouă",
   "Hide events without a call link": "Ascunde evenimentele fără link de apel",
   "Keep your agenda and reminders focused on calls.": "Concentrează agenda și mementourile pe apeluri.",
@@ -1071,5 +1070,6 @@
   "A keyboard shortcut that works in any app.": "O scurtătură de tastatură care funcționează în orice aplicație.",
   "in {time}": "peste {time}",
   "Hide Yogurt when sharing your screen": "Ascunde Yogurt când partajezi ecranul",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Cât timp opțiunea este activă, Yogurt lipsește și din capturile și înregistrările de ecran."
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Cât timp opțiunea este activă, Yogurt lipsește și din capturile și înregistrările de ecran.",
+  "Upcoming in {time}": "Urmează în {time}"
 }

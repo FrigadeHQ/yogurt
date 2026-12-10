@@ -193,7 +193,7 @@ it('refreshes calendar targets without letting an older read overwrite a newer o
   const old = tray.refreshCalendar()
   d.events.mockResolvedValue([event]); await tray.refreshCalendar()
   finish([]); await old
-  expect(tray.items()[0]).toBe('Now · Next call')
+  expect(tray.items().slice(0, 2)).toEqual(['Now', expect.stringContaining(' · Next call')])
   tray.click('next')
   expect(d.event).not.toHaveBeenCalled()
   tray.click('join')
@@ -209,7 +209,7 @@ it('records the event named in the menu and ignores a stale click after it disap
   const tray = createTray({ show: true, ...d })
   await tray.refreshCalendar()
   const menu = state.trays[0].setContextMenu.mock.lastCall[0] as { label?: string; click(): void }[]
-  const record = menu.find(item => item.label === 'Record Review')!
+  const record = menu.find(item => item.label === 'Record')!
   record.click()
   await vi.waitFor(() => expect(d.event).toHaveBeenCalledWith(event, false))
   expect(d.newNote).not.toHaveBeenCalled()
@@ -219,6 +219,44 @@ it('records the event named in the menu and ignores a stale click after it disap
   record.click()
   await Promise.resolve()
   expect(d.event).toHaveBeenCalledTimes(1)
+})
+
+it('dispatches each later meeting submenu to its own event, including tomorrow, and revalidates before recording', async () => {
+  const at = new Date(2026, 11, 8, 12).getTime()
+  vi.setSystemTime(at)
+  const d = actions()
+  const first = { id: 'first', title: 'First', start: at + 60_000, end: at + 120_000, url: 'https://example.com/first', attendees: [] }
+  const later = { ...first, id: 'later', title: 'Later', start: at + 86_400_000, end: at + 86_400_000 + 60_000, url: 'https://example.com/later' }
+  const unlinked = { ...later, id: 'unlinked', title: 'Workshop', start: later.start + 60_000, end: later.end + 60_000, url: null, attendees: [{ name: 'Guest', email: null }] }
+  d.events.mockResolvedValue([unlinked, later, first])
+  const tray = createTray({ show: true, ...d })
+  await tray.refreshCalendar()
+  const menu = state.trays[0].setContextMenu.mock.lastCall[0] as { label: string; submenu?: { label: string; click(): void }[] }[]
+  const laterActions = menu.find(i => i.label.endsWith(' · Later'))!.submenu!
+  expect(laterActions.map(i => i.label)).toEqual(['Join and record', 'Record'])
+  laterActions[0].click()
+  await vi.waitFor(() => expect(d.event).toHaveBeenLastCalledWith(later, true))
+  laterActions[1].click()
+  await vi.waitFor(() => expect(d.event).toHaveBeenLastCalledWith(later, false))
+  const record = menu.find(i => i.label.endsWith(' · Workshop'))!.submenu!
+  expect(record.map(i => i.label)).toEqual(['Record'])
+  record[0].click()
+  await vi.waitFor(() => expect(d.event).toHaveBeenLastCalledWith(unlinked, false))
+  expect(d.event).toHaveBeenCalledTimes(3)
+  expect(d.newNote).not.toHaveBeenCalled()
+
+  d.events.mockResolvedValue([{ ...later, declined: true }])
+  laterActions[0].click(); await Promise.resolve()
+  expect(d.event).toHaveBeenCalledTimes(3)
+  d.events.mockResolvedValue([later])
+  laterActions[1].click()
+  state.meeting = { id: 'active', title: 'Notes' }
+  await Promise.resolve()
+  expect(d.event).toHaveBeenCalledTimes(3)
+  state.meeting = null
+  tray.setShowNextMeeting(false)
+  laterActions[1].click(); await Promise.resolve()
+  expect(d.event).toHaveBeenCalledTimes(3)
 })
 
 it('Windows and Linux: a colour icon that turns to the recording one, the time in the tooltip, and a click opens Yogurt', () => {
@@ -281,14 +319,14 @@ it('ticks on the wall minute, keeps the same native title between changes, and c
   await tray.refreshCalendar()
   const writes = state.trays[0].setTitle
   const title = () => writes.mock.lastCall[0]
-  expect(title()).toBe('Weekly sync · Nov 10 12:01 AM')
-  tray.click('next'); tray.click('join')
+  expect(title()).toBe('Weekly sync · in 2 m')
+  tray.click('next')
   expect(d.event).not.toHaveBeenCalled()
   writes.mockClear()
   await vi.advanceTimersByTimeAsync(29_999)
   expect(writes).not.toHaveBeenCalled()
   await vi.advanceTimersByTimeAsync(1)
-  expect(title()).toBe('Weekly sync · in 1m')
+  expect(title()).toBe('Weekly sync · in 1 m')
   await tray.refreshCalendar()
   expect(writes).toHaveBeenCalledTimes(1)
   await vi.advanceTimersByTimeAsync(60_000)
@@ -313,7 +351,7 @@ it.each(['darwin', 'linux', 'win32'])('%s applies the switch immediately and ret
   const idle = text()
   expect(idle).not.toContain('Weekly sync')
   tray.setShowNextMeeting(true)
-  expect(text()).toBe('Weekly sync · in 30m')
+  expect(text()).toBe('Weekly sync · in 30 m')
   tray.setShowNextMeeting(false)
   expect(text()).toBe(idle)
   expect(tray.items().join(' ')).not.toContain('Weekly sync')
@@ -339,47 +377,54 @@ it.each(['darwin', 'linux', 'win32'])('%s applies the switch immediately and ret
   state.meeting = null; state.change()
   expect(text()).toBe(idle)
   tray.setShowNextMeeting(true)
-  expect(text()).toBe('Weekly sync · in 30m')
+  expect(text()).toBe('Weekly sync · in 30 m')
   d.events.mockResolvedValue([]); await tray.refreshCalendar()
   expect(text()).toBe(idle)
 })
 
-it('switches at an off-minute start and goes straight to the next dated meeting at the end', async () => {
+it('refreshes an off-minute meeting with the menu on the wall minute, never each second', async () => {
   const at = new Date(2026, 10, 9, 9).getTime()
   vi.setSystemTime(at)
   const d = actions()
-  const review = { id: 'event', title: 'Review', start: at + 20_000, end: at + 50_000, attendees: [], url: 'https://example.com' }
+  const review = { id: 'event', title: 'Review', start: at + 20_000, end: at + 80_000, attendees: [], url: 'https://example.com' }
   const tomorrow = new Date(2026, 10, 10, 11).getTime()
   d.events.mockResolvedValue([review, { ...review, id: 'event2', title: 'Sync', start: tomorrow, end: tomorrow + 60_000 }])
   const tray = createTray({ show: true, ...d })
   await tray.refreshCalendar()
-  const text = () => state.trays[0].setTitle.mock.lastCall[0]
-  expect(text()).toBe('Review · in 1m')
-  d.events.mockClear()
-  await vi.advanceTimersByTimeAsync(20_000)
-  expect(text()).toBe('Now · Review')
-  await vi.advanceTimersByTimeAsync(30_000)
-  expect(text()).toBe('Sync · Nov 10 11:00 AM')
+  const icon = state.trays[0], text = () => icon.setTitle.mock.lastCall[0]
+  expect(text()).toBe('Review · in 1 m')
+  icon.setTitle.mockClear(); icon.setContextMenu.mockClear(); d.events.mockClear()
+  await vi.advanceTimersByTimeAsync(59_999)
+  expect(icon.setTitle).not.toHaveBeenCalled()
+  expect(icon.setContextMenu).not.toHaveBeenCalled()
   expect(d.events).not.toHaveBeenCalled()
+  await vi.advanceTimersByTimeAsync(1)
+  expect(text()).toBe('Now · Review')
+  expect(tray.items()[0]).toBe('Now')
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(text()).toBe('Sync · Nov 10 11:00 AM')
+  expect(tray.items()[0]).toBe('Upcoming in 25 h 58 m')
 })
 
-it('uses the clock until precisely one hour before an off-minute start', async () => {
-  const at = new Date(2026, 10, 9, 9).getTime(), start = at + 3_615_000
+it('changes from a date to a countdown at 24 hours on the shared minute tick', async () => {
+  const at = new Date(2026, 10, 9, 9).getTime(), start = at + 86_400_000 + 15_000
   vi.setSystemTime(at)
   const d = actions()
   d.events.mockResolvedValue([{ id: 'review', title: 'Review', start, end: start + 60_000, attendees: [], url: 'https://example.com' }])
   const tray = createTray({ show: true, ...d })
   await tray.refreshCalendar()
   const text = () => state.trays[0].setTitle.mock.lastCall[0]
-  expect(text()).toBe('Review · 10:00 AM')
-  await vi.advanceTimersByTimeAsync(15_000)
-  expect(text()).toBe('Review · in 1h')
+  expect(text()).toBe('Review · Nov 10 9:00 AM')
+  await vi.advanceTimersByTimeAsync(59_999)
+  expect(text()).toBe('Review · Nov 10 9:00 AM')
+  await vi.advanceTimersByTimeAsync(1)
+  expect(text()).toBe('Review · in 24 h')
   await vi.advanceTimersByTimeAsync(60_000)
-  expect(text()).toBe('Review · in 59m')
+  expect(text()).toBe('Review · in 23 h 59 m')
 })
 
 it('uses the system region for a dated event and honors the Mac clock override', async () => {
-  const at = new Date(2026, 10, 19, 17).getTime(), start = new Date(2026, 10, 20, 14, 30).getTime()
+  const at = new Date(2026, 10, 19, 10).getTime(), start = new Date(2026, 10, 20, 14, 30).getTime()
   vi.setSystemTime(at)
   const d = actions()
   d.events.mockResolvedValue([{ id: 'call', title: 'Sync', start, end: start + 60_000, attendees: [], url: 'https://example.com' }])
@@ -437,24 +482,24 @@ it.each(['darwin', 'win32', 'linux'])('%s hides names in the title or tooltip wh
   await tray.refreshCalendar()
   const icon = state.trays[0]
   const text = () => icon[os === 'darwin' ? 'setTitle' : 'setToolTip'].mock.lastCall[0]
-  expect(text()).toBe('in 30m')
+  expect(text()).toBe('in 30 m')
   expect(tray.items().some(label => label.includes('Budget review'))).toBe(true)
   state.meeting = { id: 'm1', title: 'Private planning' }; tray.refresh()
   expect(tray.items()).toContain('Recording · Private planning')
-  expect(tray.items()).toContain('Budget review · in 30m')
+  expect(tray.items()).toEqual(expect.arrayContaining(['Upcoming in 30 m', expect.stringContaining(' · Budget review')]))
   expect(text()).toBe(os === 'darwin' ? '12:03' : os === 'win32' ? '● 12:03' : 'Yogurt is recording')
   state.paused = true; state.recording({ t: 'paused' })
   expect(tray.items()).toContain('Paused · Private planning')
-  expect(tray.items()).toContain('Budget review · in 30m')
+  expect(tray.items()).toEqual(expect.arrayContaining(['Upcoming in 30 m', expect.stringContaining(' · Budget review')]))
   expect(text()).toBe('Paused')
   hidden = false; tray.refresh()
-  expect(tray.items()).toContain('Budget review · in 30m')
+  expect(tray.items()).toEqual(expect.arrayContaining(['Upcoming in 30 m', expect.stringContaining(' · Budget review')]))
   expect(text()).toBe('Paused')
   state.meeting = null
   tray.refresh()
-  expect(text()).toBe('Budget review · in 30m')
+  expect(text()).toBe('Budget review · in 30 m')
   hidden = true; tray.refresh()
-  expect(text()).toBe('in 30m')
+  expect(text()).toBe('in 30 m')
   expect(tray.items().some(label => label.includes('Budget review'))).toBe(true)
 })
 
@@ -472,8 +517,8 @@ it.each(['darwin', 'linux', 'win32'])('%s: while recording, the menu still says 
   await tray.refreshCalendar()
   const icon = state.trays[0]
   const menu = () => (icon.setContextMenu.mock.lastCall[0] as { type?: string; label?: string; enabled?: boolean }[]).map(i => i.type === 'separator' ? '—' : i.label)
-  const next = () => (icon.setContextMenu.mock.lastCall[0] as { label?: string; enabled?: boolean; click?: () => void }[])[3]
-  expect(menu()).toEqual(['Recording · Standup', 'Pause recording', 'Stop recording', 'Launch planning · in 25m', '—', 'Microphone', '—', 'Ask Yogurt', 'Open Yogurt', 'Recent', 'Settings…', '—', 'Quit Yogurt'])
+  const next = () => (icon.setContextMenu.mock.lastCall[0] as { label?: string; enabled?: boolean; click?: () => void }[])[5]
+  expect(menu()).toEqual(['Recording · Standup', 'Pause recording', 'Stop recording', '—', 'Upcoming in 25 m', '10:30 AM · Launch planning', '—', 'Ask Yogurt', 'Recent', 'Microphone', '—', 'Open Yogurt', 'Settings…', '—', 'Quit Yogurt'])
   expect(next().enabled).toBe(false)
   next().click?.()
   expect(d.event).not.toHaveBeenCalled(); expect(d.newNote).not.toHaveBeenCalled()
@@ -482,20 +527,22 @@ it.each(['darwin', 'linux', 'win32'])('%s: while recording, the menu still says 
   await vi.advanceTimersByTimeAsync(49_000)
   expect(icon.setContextMenu).not.toHaveBeenCalled()
   await vi.advanceTimersByTimeAsync(1_000)
-  expect(next().label).toBe('Launch planning · in 24m')
+  expect(menu()[4]).toBe('Upcoming in 24 m')
+  expect(next().label).toBe('10:30 AM · Launch planning')
   // paused: still there
   state.paused = true; state.recording({ t: 'paused' })
-  expect(menu().slice(0, 4)).toEqual(['Paused · Standup', 'Resume recording', 'Stop recording', 'Launch planning · in 24m'])
+  expect(menu().slice(0, 6)).toEqual(['Paused · Standup', 'Resume recording', 'Stop recording', '—', 'Upcoming in 24 m', '10:30 AM · Launch planning'])
   // later today, tomorrow, nothing
   d.events.mockResolvedValue([standup, { ...planning, start: at(13, 30), end: at(14, 0) }]); await tray.refreshCalendar()
-  expect(next().label).toBe('Launch planning · 1:30 PM')
+  expect(next().label).toBe('1:30 PM · Launch planning')
   d.events.mockResolvedValue([standup, { ...planning, start: at(33, 30), end: at(34, 0) }]); await tray.refreshCalendar()
-  expect(next().label).toBe('Launch planning · Dec 9 9:30 AM')
+  expect(next().label).toBe('9:30 AM · Launch planning')
+  expect(menu()[4]).toBe('Upcoming in 23 h 24 m')
   d.events.mockResolvedValue([standup, offsite]); await tray.refreshCalendar()
   expect(menu().slice(2, 4)).toEqual(['Stop recording', '—'])
   // the setting off: no next meeting while recording either
   d.events.mockResolvedValue([standup, planning]); await tray.refreshCalendar()
-  expect(tray.items()).toContain('Launch planning · in 24m')
+  expect(tray.items()).toContain('Upcoming in 24 m')
   tray.setShowNextMeeting(false)
   expect(tray.items().join(' ')).not.toContain('Launch planning')
 })

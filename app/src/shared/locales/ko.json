@@ -574,7 +574,6 @@
   "Keep audio recordings after meetings": "회의 후 녹음 보관",
   "Recording deleted": "녹음이 삭제되었습니다",
   "When off, new meetings' audio is deleted once the summary is saved.": "끄면 새 회의의 오디오가 요약 저장 후 삭제됩니다.",
-  "Record {title}": "‘{title}’ 녹음",
   "New recording": "새 녹음",
   "Hide events without a call link": "통화 링크가 없는 일정 숨기기",
   "Keep your agenda and reminders focused on calls.": "일정과 알림을 통화 중심으로 정리하세요.",
@@ -995,5 +994,6 @@
   "A keyboard shortcut that works in any app.": "어떤 앱에서든 작동하는 키보드 단축키입니다.",
   "in {time}": "{time} 후",
   "Hide Yogurt when sharing your screen": "화면 공유 중 Yogurt 숨기기",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "켜져 있는 동안에는 스크린샷과 화면 녹화에도 Yogurt가 나오지 않습니다."
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "켜져 있는 동안에는 스크린샷과 화면 녹화에도 Yogurt가 나오지 않습니다.",
+  "Upcoming in {time}": "{time} 후 시작"
 }

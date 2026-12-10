@@ -604,7 +604,6 @@
   "Keep audio recordings after meetings": "Hangfelvételek megőrzése a megbeszélések után",
   "Recording deleted": "Felvétel törölve",
   "When off, new meetings' audio is deleted once the summary is saved.": "Kikapcsolva az új megbeszélések hangja az összefoglaló mentése után törlődik.",
-  "Record {title}": "{title} rögzítése",
   "New recording": "Új felvétel",
   "Hide events without a call link": "Híváshivatkozás nélküli események elrejtése",
   "Keep your agenda and reminders focused on calls.": "A napirendben és az emlékeztetőkben a hívásokra összpontosítson.",
@@ -1028,5 +1027,6 @@
   "A keyboard shortcut that works in any app.": "Billentyűparancs, amely bármelyik appban működik.",
   "in {time}": "{time} múlva",
   "Hide Yogurt when sharing your screen": "Yogurt elrejtése képernyőmegosztáskor",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Amíg ez be van kapcsolva, a Yogurt a képernyőképeken és képernyőfelvételeken sem látszik."
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Amíg ez be van kapcsolva, a Yogurt a képernyőképeken és képernyőfelvételeken sem látszik.",
+  "Upcoming in {time}": "Következő {time} múlva"
 }

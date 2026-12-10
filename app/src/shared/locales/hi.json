@@ -604,7 +604,6 @@
   "Keep audio recordings after meetings": "मीटिंग के बाद ऑडियो रिकॉर्डिंग रखें",
   "Recording deleted": "रिकॉर्डिंग मिटा दी गई",
   "When off, new meetings' audio is deleted once the summary is saved.": "बंद होने पर नई मीटिंग का ऑडियो सारांश सेव होने के बाद मिटेगा।",
-  "Record {title}": "{title} रिकॉर्ड करें",
   "New recording": "नई रिकॉर्डिंग",
   "Hide events without a call link": "कॉल लिंक के बिना इवेंट छिपाएँ",
   "Keep your agenda and reminders focused on calls.": "अपने एजेंडा और रिमाइंडर को कॉल पर केंद्रित रखें।",
@@ -1037,5 +1036,6 @@
   "A keyboard shortcut that works in any app.": "एक कीबोर्ड शॉर्टकट, जो हर ऐप में काम करता है।",
   "in {time}": "{time} में",
   "Hide Yogurt when sharing your screen": "स्क्रीन शेयर करते समय Yogurt छिपाएँ",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "यह चालू रहने पर स्क्रीनशॉट और स्क्रीन रिकॉर्डिंग में भी Yogurt नहीं दिखता।"
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "यह चालू रहने पर स्क्रीनशॉट और स्क्रीन रिकॉर्डिंग में भी Yogurt नहीं दिखता।",
+  "Upcoming in {time}": "अगली मीटिंग {time} में"
 }

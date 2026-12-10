@@ -626,7 +626,6 @@
   "Keep audio recordings after meetings": "Manter gravações de áudio após as reuniões",
   "Recording deleted": "Gravação excluída",
   "When off, new meetings' audio is deleted once the summary is saved.": "Se desativado, o áudio de novas reuniões é excluído após salvar o resumo.",
-  "Record {title}": "Gravar {title}",
   "New recording": "Nova gravação",
   "Hide events without a call link": "Ocultar eventos sem link de chamada",
   "Keep your agenda and reminders focused on calls.": "Mantenha sua agenda e seus lembretes focados em chamadas.",
@@ -1070,5 +1069,6 @@
   "A keyboard shortcut that works in any app.": "Um atalho de teclado que funciona em qualquer app.",
   "in {time}": "em {time}",
   "Hide Yogurt when sharing your screen": "Ocultar o Yogurt ao compartilhar a tela",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Enquanto isto estiver ativado, o Yogurt também fica de fora de capturas e gravações de tela."
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Enquanto isto estiver ativado, o Yogurt também fica de fora de capturas e gravações de tela.",
+  "Upcoming in {time}": "Próxima em {time}"
 }

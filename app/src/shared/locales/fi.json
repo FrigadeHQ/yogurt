@@ -616,7 +616,6 @@
   "Keep audio recordings after meetings": "Säilytä äänitallenteet kokousten jälkeen",
   "Recording deleted": "Tallenne poistettu",
   "When off, new meetings' audio is deleted once the summary is saved.": "Pois päältä uusien kokousten ääni poistetaan yhteenvedon tallennuttua.",
-  "Record {title}": "Tallenna {title}",
   "New recording": "Uusi tallennus",
   "Hide events without a call link": "Piilota tapahtumat ilman puhelulinkkiä",
   "Keep your agenda and reminders focused on calls.": "Keskity puheluihin päiväohjelmassa ja muistutuksissa.",
@@ -1058,5 +1057,6 @@
   "A keyboard shortcut that works in any app.": "Pikanäppäin, joka toimii missä tahansa apissa.",
   "in {time}": "{time} kuluttua",
   "Hide Yogurt when sharing your screen": "Piilota Yogurt, kun jaat näyttösi",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Kun tämä on käytössä, Yogurt ei näy myöskään kuvakaappauksissa eikä näyttötallenteissa."
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Kun tämä on käytössä, Yogurt ei näy myöskään kuvakaappauksissa eikä näyttötallenteissa.",
+  "Upcoming in {time}": "Seuraava {time} kuluttua"
 }

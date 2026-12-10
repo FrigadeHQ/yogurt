@@ -613,7 +613,6 @@
   "Keep audio recordings after meetings": "Itago ang mga audio recording pagkatapos ng pulong",
   "Recording deleted": "Nabura ang recording",
   "When off, new meetings' audio is deleted once the summary is saved.": "Kapag naka-off, buburahin ang audio ng bagong pulong pag na-save ang buod.",
-  "Record {title}": "I-record ang {title}",
   "New recording": "Bagong recording",
   "Hide events without a call link": "Itago ang mga event na walang link sa tawag",
   "Keep your agenda and reminders focused on calls.": "Ituon ang iyong agenda at mga paalala sa mga tawag.",
@@ -1043,5 +1042,6 @@
   "A keyboard shortcut that works in any app.": "Isang keyboard shortcut na gumagana sa kahit anong app.",
   "in {time}": "makalipas ang {time}",
   "Hide Yogurt when sharing your screen": "Itago ang Yogurt kapag nagbabahagi ng screen",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Habang naka-on ito, wala rin ang Yogurt sa mga screenshot at screen recording."
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Habang naka-on ito, wala rin ang Yogurt sa mga screenshot at screen recording.",
+  "Upcoming in {time}": "Susunod sa loob ng {time}"
 }

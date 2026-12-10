@@ -5,7 +5,7 @@ import { matchesEvent } from '../shared/calendarIdentity'
 import type { CalEvent } from './calendar'
 import type { MicsView } from '../shared/types'
 
-export type TrayItem = { id: 'status' | 'warning' | 'open' | 'new' | 'stop' | 'pause' | 'ask' | 'next' | 'record' | 'join' | 'recent' | 'settings' | 'quit' | 'sep' | 'microphone' | `mic:${string}` | `note:${string}`; label: string; enabled: boolean; eventId?: string; accelerator?: string; submenu?: TrayItem[]; sublabel?: string; checked?: boolean }
+export type TrayItem = { id: 'status' | 'warning' | 'open' | 'new' | 'stop' | 'pause' | 'ask' | 'upcoming' | 'day' | 'next' | 'record' | 'join' | 'recent' | 'settings' | 'quit' | 'sep' | 'microphone' | `mic:${string}` | `note:${string}`; label: string; enabled: boolean; eventId?: string; accelerator?: string; submenu?: TrayItem[]; sublabel?: string; checked?: boolean }
 type Recent = { id: string; title: string; startedAt: number }
 
 /** Include the full seventh local date so next week's meeting can be seen all day. */
@@ -17,10 +17,14 @@ export function trayWindowEnd(now: number): number {
 }
 
 export function nextTrayEvent(events: CalEvent[], now = Date.now(), recording?: { eventId: string | null } | null): CalEvent | undefined {
+  return trayEvents(events, now, recording)[0]
+}
+
+function trayEvents(events: CalEvent[], now: number, recording?: { eventId?: string | null } | null): CalEvent[] {
   const end = trayWindowEnd(now)
   return events.filter(e => !e.declined && e.end > now && e.start < end && (e.attendees.length > 0 || !!e.url?.trim())
-    && (!recording || (e.start > now && !matchesEvent(e, recording.eventId))))
-    .sort((a, b) => a.start - b.start)[0]
+    && (!recording || (e.start > now && !matchesEvent(e, recording.eventId ?? null))))
+    .sort((a, b) => a.start - b.start)
 }
 
 const MINUTE = 60_000
@@ -58,16 +62,21 @@ export function trayTitle(active: { elapsedMs: number; paused: boolean } | null,
   return startsIn(title, next.start, now, clock, named)
 }
 
+function countdown(start: number, now: number): string {
+  const minutes = Math.ceil((start - now) / MINUTE), hours = Math.floor(minutes / 60)
+  const unit = (value: number, name: string) => new Intl.NumberFormat(language(), { style: 'unit', unit: name, unitDisplay: 'narrow' })
+    .formatToParts(value).map(part => part.type === 'unit' ? ` ${part.value}` : part.value).join('').replace(/\s+/g, ' ').trim()
+  return [hours ? unit(hours, 'hour') : '', minutes % 60 ? unit(minutes % 60, 'minute') : ''].filter(Boolean).join(' ')
+}
+
 function startsIn(title: string, start: number, now: number, clock: typeof formatTrayTime, named = true): string {
-  const dated = daysAgo(start, now) !== 0
-  const minutes = Math.ceil((start - now) / MINUTE)
-  if (dated || minutes > 60) return named ? `${title} · ${clock(start, dated)}` : clock(start, dated)
-  const time = new Intl.NumberFormat(language(), { style: 'unit', unit: minutes === 60 ? 'hour' : 'minute', unitDisplay: 'narrow' }).format(minutes === 60 ? 1 : minutes)
+  if (start - now > 24 * 60 * MINUTE) return named ? `${title} · ${clock(start, true)}` : clock(start, true)
+  const time = countdown(start, now)
   return named ? t('{title} · in {time}', { title, time }) : t('in {time}', { time })
 }
 
 /** Keep native and hidden-test menus identical; only the native icon is optional. */
-export function trayItems(active: { id?: string; title: string; paused?: boolean; fallingBehind?: boolean } | null, next?: CalEvent, recent: Recent[] = [], now = Date.now(), os = 'darwin', clock = formatTrayTime, mics?: MicsView): TrayItem[] {
+export function trayItems(active: { id?: string; eventId?: string | null; title: string; paused?: boolean; fallingBehind?: boolean } | null, events: CalEvent[] = [], recent: Recent[] = [], now = Date.now(), os = 'darwin', clock = formatTrayTime, mics?: MicsView): TrayItem[] {
   const sep: TrayItem = { id: 'sep', label: '', enabled: true }
   const open: TrayItem = { id: 'open', label: t('Open Yogurt'), enabled: true }
   const ask: TrayItem = { id: 'ask', label: t('Ask Yogurt'), enabled: true }
@@ -80,28 +89,38 @@ export function trayItems(active: { id?: string; title: string; paused?: boolean
   ] }
   const history: TrayItem = { id: 'recent', label: t('Recent'), enabled: recent.length > 0, submenu: [...recent].sort((a, b) => b.startedAt - a.startedAt).slice(0, 5)
     .map(m => ({ id: `note:${m.id}`, label: `${m.title || t('Untitled meeting')} · ${dayLabel(m.startedAt)}`, enabled: true })) }
-  if (!active) {
-    const meeting: TrayItem[] = []
-    if (next) {
-      const title = next.title.trim() || t('Meeting')
-      const laterDay = next.start > now && daysAgo(next.start, now) !== 0
-      const label = next.start <= now ? t('Now · {title}', { title }) : `${title} · ${clock(next.start, laterDay)}`
-      meeting.push({ id: 'next', label, enabled: false }, sep)
-      if (!laterDay) meeting.push(next.url?.trim()
-        ? { id: 'join', label: t('Join and record'), enabled: true, eventId: next.id }
-        : { id: 'record', label: t('Record {title}', { title }), enabled: true, eventId: next.id })
+  const meeting: TrayItem[] = []
+  const [next, ...later] = trayEvents(events, now, active)
+  const actions = (event: CalEvent): TrayItem[] => [
+    ...(event.url?.trim() ? [{ id: 'join' as const, label: t('Join and record'), enabled: true, eventId: event.id }] : []),
+    { id: 'record', label: t('Record'), enabled: true, eventId: event.id },
+  ]
+  const label = (event: CalEvent) => `${clock(event.start, false)} · ${event.title.replace(/[\s\p{Cc}]+/gu, ' ').trim() || t('Meeting')}`
+  if (next) {
+    meeting.push({ id: 'upcoming', label: next.start <= now ? t('Now') : t('Upcoming in {time}', { time: countdown(next.start, now) }), enabled: false },
+      { id: 'next', label: label(next), enabled: false })
+    if (!active) meeting.push(...actions(next))
+    let previousDay: number | undefined
+    for (const event of later.filter(event => event.start - now <= 3 * 24 * 60 * MINUTE).slice(0, 7)) {
+      const day = daysAgo(event.start, now)
+      if (day !== previousDay) {
+        meeting.push({ id: 'day', label: day === 0 ? t('Today') : day === -1 ? t('Tomorrow')
+          : new Date(event.start).toLocaleDateString(language(), { weekday: 'short', month: 'short', day: 'numeric' }), enabled: false })
+        previousDay = day
+      }
+      meeting.push({ id: 'next', label: label(event), enabled: !active, ...(!active ? { submenu: actions(event) } : {}) })
     }
-    return [...meeting, { id: 'new', label: t('New recording'), enabled: true }, sep, microphone, sep, ask, history, sep, open, settings, sep, quit]
+    meeting.push(sep)
   }
-  return [
+  const recording: TrayItem[] = active ? [
     { id: 'status', label: active.paused ? t('Paused · {title}', { title: active.title }) : t('Recording · {title}', { title: active.title }), enabled: false },
     ...(active.fallingBehind ? [{ id: 'warning' as const, label: t('Yogurt is falling behind. Some lines may be missing.'), enabled: false }] : []),
     { id: 'pause', label: active.paused ? t('Resume recording') : t('Pause recording'), enabled: true },
     { id: 'stop', label: t('Stop recording'), enabled: true },
-    // A second recording can't start, so the upcoming meeting is read-only.
-    ...(next ? [{ id: 'next' as const, label: startsIn(next.title.trim() || t('Meeting'), next.start, now, clock), enabled: false }] : []),
-    sep, microphone, sep, ask, open, history, settings, sep, quit,
-  ]
+    sep,
+  ] : []
+  return [...recording, ...meeting, ...(!active ? [{ id: 'new' as const, label: t('New recording'), enabled: true }] : []),
+    ask, history, microphone, sep, open, settings, sep, quit]
 }
 
 /** macOS shows the timer beside its template icon, except while Yogurt's pill or notch is on screen showing the recording
