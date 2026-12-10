@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { SharePreview } from '../src/renderer/src/components/SharePreview'
 import { ShareDialog } from '../src/renderer/src/components/ShareDialog'
 import { Tooltip } from '@base-ui/react/tooltip'
+import { Menu } from '@base-ui/react/menu'
 import type { ShareView } from '../src/shared/sharing'
 
 vi.mock('react', async original => ({
@@ -94,4 +95,23 @@ it('keeps the short URL on focus and copying, with two-second feedback only on t
     }
     expect(c.share.copyLink.mock.calls).toEqual([['note'], ['note']])
   } finally { c.cleanup() }
+})
+
+it('chooses Transcript from a checked menu before creating and on live links, preserving deleted-note limits', async () => {
+  const group = (tree: ReactNode) => elements(tree).filter(el => el.type === Menu.RadioGroup)[1]
+  for (const live of [false, true]) {
+    const c = await dialog(view(live))
+    try {
+      expect(find(c.draw(), 'share-transcript').type).toBe(Menu.Trigger)
+      expect(group(c.draw()).props.value).toBe('false')
+      expect(group(c.draw()).props.children.map((el: ReactElement<any>) => el.props.label)).toEqual(['Included', 'Not included'])
+      group(c.draw()).props.onValueChange('true')
+      await settle()
+      if (live) expect(c.share.update).toHaveBeenCalledExactlyOnceWith('note', { transcript: true })
+      else { expect(group(c.draw()).props.value).toBe('true'); expect(c.share.update).not.toHaveBeenCalled() }
+    } finally { c.cleanup() }
+  }
+  const c = await dialog({ ...view(true), available: false })
+  try { expect(group(c.draw()).props.children.map((el: ReactElement<any>) => el.props.disabled)).toEqual([true, false]) }
+  finally { c.cleanup() }
 })
