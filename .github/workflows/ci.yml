@@ -52,14 +52,6 @@ jobs:
         env:
           YOGURT_BACKGROUND: '0'
         run: pnpm -C app e2e --shard=${{ matrix.shard }}/4
-      - name: Keep agenda motion review
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: agenda-motion-${{ matrix.shard }}
-          path: app/test-results/**/agenda-motion/*.webm
-          if-no-files-found: ignore
-          retention-days: 7
       - name: Keep UI review captures
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

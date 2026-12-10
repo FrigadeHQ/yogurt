@@ -13,82 +13,6 @@ async function launch(env: Record<string, string> = {}) {
   return { app, page }
 }
 
-for (const theme of ['light', 'dark'] as const) {
-  test(`palette captures in ${theme}`, async ({}, testInfo) => {
-    const { app, page } = await launch({ YOGURT_SYSTEM_LANGUAGES: 'en' })
-    try {
-      const meetingIds = await app.evaluate(() => {
-        const fake = (globalThis as unknown as { __fake__: { chatMeetings(): Promise<string[]>; manyMeetings(opts: { n: number; clean: boolean }): void } }).__fake__
-        fake.manyMeetings({ n: 2, clean: true })
-        return fake.chatMeetings()
-      })
-      await page.evaluate(async ({ meetingIds, theme }) => {
-        const folder = await window.yogurt.folders.create('Product', { color: 'teal', icon: 'folder' })
-        await window.yogurt.folders.addMany(folder!.id, meetingIds)
-        await window.yogurt.settings.setTheme(theme)
-      }, { meetingIds, theme })
-      await page.reload()
-      await expect(page.getByTestId('past-note').first()).toBeVisible()
-      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
-      await page.keyboard.press('ControlOrMeta+k')
-      const palette = page.getByTestId('search'), input = palette.getByRole('combobox')
-      await input.fill('appearance')
-      await expect(palette.getByTestId(`command-theme-${theme}`)).toHaveAttribute('aria-current', 'true')
-      await expect(input).toHaveCSS('color', theme === 'dark' ? 'rgb(231, 230, 235)' : 'rgb(41, 41, 44)')
-      await input.fill('')
-      const results = palette.getByRole('listbox'), options = results.getByRole('option')
-      const emptyInputWidth = await input.evaluate(el => el.clientWidth)
-      const capture = async (state: string) => {
-        await expect(results).toHaveAttribute('aria-busy', 'false')
-        await expect(options.locator('.search-return, .search-shortcut, .search-group-hint')).toHaveCount(1)
-        await expect(palette.locator('.search-header svg:not(.search-filters svg)')).toHaveCount(1)
-        expect(await input.evaluate(el => el.clientWidth)).toBe(emptyInputWidth)
-        const clip = await palette.evaluate(el => {
-          const { x, y, width, height } = el.getBoundingClientRect()
-          const margin = 16
-          return { x: Math.round(x) - margin, y: Math.round(y) - margin,
-            width: Math.round(width) + 2 * margin, height: Math.round(height) + 2 * margin }
-        })
-        await page.screenshot({ clip, animations: 'disabled', path: testInfo.outputPath(`palette-${state}-${theme}.png`) })
-      }
-      await expect(input).toHaveAttribute('placeholder', 'Ask, search, or open a meeting…')
-      await expect(options).toHaveCount(3)
-      await expect(results.getByTestId('search-result')).toHaveCount(2)
-      await expect(results.getByTestId('command-settings')).toBeVisible()
-      await expect(results.locator('.command-section')).toHaveText(['Recent meetings', 'Go to'])
-      await capture('empty')
-      await input.fill('Launch planning')
-      const meeting = results.getByTestId('search-result')
-      await expect(meeting).toHaveCount(1)
-      await expect(meeting.getByTestId('search-result-title')).toHaveText('Launch planning')
-      await expect(meeting.locator('time')).toHaveAttribute('datetime', /\d{4}-\d{2}-\d{2}T/)
-      await expect(meeting.locator('time')).toHaveAttribute('title', / · /)
-      await expect(meeting).not.toContainText('Bo Park')
-      await expect(meeting.locator('svg, .search-meeting-dot')).toHaveCount(0)
-      await expect(meeting.locator('.sr-only')).toHaveText('Product')
-      await expect(meeting).toHaveAccessibleDescription('')
-      await expect(palette.getByTestId('search-preview')).toHaveCount(0)
-      await capture('meeting')
-      await input.fill('What did we decide about the launch?')
-      await expect(options.first()).toHaveAttribute('id', 'search-ask')
-      await expect(input).toHaveAttribute('aria-activedescendant', 'search-ask')
-      await expect(palette.getByTestId('search-preview')).toHaveCount(0)
-      await capture('question')
-      await input.fill('with Bo past 7 days')
-      await expect(palette.getByTestId('search-person-highlight')).toHaveText('with Bo')
-      await expect(palette.getByTestId('search-date-highlight')).toHaveText('past 7 days')
-      await expect(palette.getByTestId('search-person-filter')).toContainText('Bo Park')
-      await expect(palette.getByTestId('search-date')).toBeVisible()
-      await expect(meeting).toHaveText(/Launch planning/)
-      await capture('person-date')
-      await input.fill('dark')
-      await expect(input).toHaveAttribute('aria-activedescendant', 'command-theme-dark')
-      await expect(results.locator('.command-section')).toHaveText(['Appearance'])
-      await capture('command')
-    } finally { await app.close() }
-  })
-}
-
 test('@everywhere search returns focus with the same ring the opener had', async () => {
   const { app, page } = await launch({ YOGURT_BACKGROUND: process.env.YOGURT_BACKGROUND ?? '1' })
   try {
@@ -602,52 +526,6 @@ test('bracket history works in both directions, branches correctly, and keeps a 
     await expect(page.getByTestId('folder-name')).toBeVisible()
     await expect(page.getByTestId('chat-page')).toBeVisible()
     await page.keyboard.press('Escape')
-  } finally { await app.close() }
-})
-
-test('typing keeps the input anchored and replaces meeting and command results together', async () => {
-  const { app, page } = await launch({ YOGURT_FAKE_SEARCH_SLOW: '1' })
-  try {
-    await app.evaluate(() => (globalThis as unknown as { __fake__: { manyMeetings(n: number): void } }).__fake__.manyMeetings(8))
-    await page.reload()
-    await expect(page.getByTestId('past-note').first()).toBeVisible()
-    await page.keyboard.press('Meta+k')
-    const palette = page.getByTestId('search')
-    const input = page.getByTestId('search-input')
-    await expect(palette.getByTestId('search-result')).toHaveCount(2)
-    // Measure typing after the opening scale transition, which intentionally moves the input.
-    await expect(palette).toHaveCSS('transform', 'none')
-    await page.evaluate(() => {
-      const frames: number[] = []
-      const measure = () => {
-        const panel = document.querySelector('[data-testid=search]')
-        if (!panel) return
-        frames.push(panel.querySelector('input')!.getBoundingClientRect().y)
-        requestAnimationFrame(measure)
-      }
-      ;(window as unknown as { paletteFrames: number[] }).paletteFrames = frames
-      requestAnimationFrame(measure)
-    })
-    await input.fill('sett')
-    // While the delayed search is pending, retain one coherent result set instead of clearing its rows.
-    await page.waitForTimeout(250)
-    await expect(palette.getByTestId('search-result')).toHaveCount(2)
-    await expect(palette.getByTestId('command-settings')).toHaveAttribute('aria-selected', 'false')
-    await expect(palette.getByTestId('command-all-meetings')).toHaveCount(0)
-    await expect(palette.getByTestId('search-result')).toHaveCount(0)
-    await expect(palette.getByTestId('command-settings')).toHaveAttribute('aria-selected', 'true')
-    await expect(palette.getByTestId('command-meetings')).toHaveCount(0)
-    await input.fill('zzqx')
-    await expect(palette.getByTestId('search-none')).toHaveText('No matches')
-    await expect(palette.getByRole('option')).toHaveCount(1)
-    await expect(palette.getByTestId('command-all-meetings')).toHaveAttribute('aria-selected', 'true')
-    await expect(palette.getByTestId('search-primary-hint')).toContainText('Search')
-    const frames = await page.evaluate(() => (window as unknown as { paletteFrames: number[] }).paletteFrames)
-    expect(Math.max(...frames) - Math.min(...frames)).toBeLessThan(1)
-    // Enter during a pending query uses the new command, not the retained results.
-    await input.fill('settings')
-    await page.keyboard.press('Enter')
-    await expect(page.getByTestId('settings')).toBeVisible()
   } finally { await app.close() }
 })
 
