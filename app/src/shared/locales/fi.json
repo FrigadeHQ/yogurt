@@ -1129,5 +1129,7 @@
   "Learn more": "Lue lisää",
   "Stopped {date}": "Lopetettu {date}",
   "Create link…": "Luo linkki…",
-  "Link settings…": "Linkin asetukset…"
+  "Link settings…": "Linkin asetukset…",
+  "Waiting for the summary…": "Odotetaan yhteenvetoa…",
+  "Yogurt couldn't finish the summary.": "Yogurt ei voinut viimeistellä yhteenvetoa."
 }

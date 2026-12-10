@@ -1099,5 +1099,7 @@
   "Learn more": "আরও জানুন",
   "Stopped {date}": "{date}-এ বন্ধ হয়েছে",
   "Create link…": "লিংক তৈরি করুন…",
-  "Link settings…": "লিংকের সেটিংস…"
+  "Link settings…": "লিংকের সেটিংস…",
+  "Waiting for the summary…": "সারাংশের জন্য অপেক্ষা করা হচ্ছে…",
+  "Yogurt couldn't finish the summary.": "Yogurt সারাংশটি শেষ করতে পারেনি।"
 }

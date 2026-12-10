@@ -1126,5 +1126,7 @@
   "Learn more": "Μάθετε περισσότερα",
   "Stopped {date}": "Διακόπηκε {date}",
   "Create link…": "Δημιουργία συνδέσμου…",
-  "Link settings…": "Ρυθμίσεις συνδέσμου…"
+  "Link settings…": "Ρυθμίσεις συνδέσμου…",
+  "Waiting for the summary…": "Αναμονή για τη σύνοψη…",
+  "Yogurt couldn't finish the summary.": "Το Yogurt δεν μπόρεσε να ολοκληρώσει τη σύνοψη."
 }

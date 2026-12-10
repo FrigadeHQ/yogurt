@@ -6,6 +6,7 @@ import { ShareDialog, shareDate } from '../src/renderer/src/components/ShareDial
 import { Tooltip } from '@base-ui/react/tooltip'
 import { Menu } from '@base-ui/react/menu'
 import type { ShareView } from '../src/shared/sharing'
+import type { NoteView } from '../src/shared/types'
 
 vi.mock('react', async original => ({
   ...await original<typeof import('react')>(), useState: vi.fn(), useRef: vi.fn(), useEffect: vi.fn(), useCallback: (fn: unknown) => fn,
@@ -39,13 +40,20 @@ const view = (live = false): ShareView => ({ meetingId: 'note', title: 'Planning
   ...(live ? { url: 'https://yogurt.so/s/fictional#key', share: { id: 'fictional', meetingId: 'note', title: 'Planning', startedAt: 0, createdAt: 0, expiresAt: 2_000_000_000_000, status: 'live', transcript: false, meetingDeleted: false } } : {}),
 })
 async function dialog(value = view(true)) {
+  let note: NoteView = { meetingId: 'note', mine: '', enhanced: 'Next steps', edited: false, status: 'done', draft: '', peopleChanged: false }
+  const listeners = new Set<(note: NoteView) => void>()
+  const notes = { get: vi.fn(async () => note), onChange: vi.fn((cb: (note: NoteView) => void) => { listeners.add(cb); return () => { listeners.delete(cb) } }) }
   const share = { get: vi.fn(async () => value), copyLink: vi.fn(async () => ({ ...value, copied: true })), create: vi.fn(async () => view(true)), update: vi.fn(async () => value), onChange: () => () => {}, onProgress: () => () => {} }
-  vi.stubGlobal('window', { yogurt: { share, platform: 'darwin' } })
+  vi.stubGlobal('window', { yogurt: { share, notes, platform: 'darwin' } })
   const draw = renderer(() => ShareDialog({ id: 'note', onClose() {} }))
   draw()
   const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
   await settle()
-  return { draw, share, cleanup: () => cleanup?.() }
+  return { draw, share, notes, listeners, note: (status: NoteView['status'], meetingId = 'note') => {
+    const next = { ...note, status, meetingId }
+    if (meetingId === 'note') note = next
+    for (const cb of listeners) cb(next)
+  }, cleanup: () => cleanup?.() }
 }
 
 it('inherits the app paper and purple mark in both themes, with matching video posters and reduced-motion art', () => {
@@ -130,4 +138,64 @@ it('shows each expiry from now, refreshing when opened later while retaining the
     group().props.onValueChange('7'); await settle()
     expect(c.share.update).toHaveBeenCalledExactlyOnceWith('note', { days: 7 })
   } finally { c.cleanup() }
+})
+
+it('waits for the summary for create and live updates, handles races and failure, and cancels every close without sharing', async () => {
+  for (const operation of ['create', 'transcript', 'expiry']) {
+    for (const end of ['done', 'failed', 'stopped', 'close', 'exit', 'unmount']) {
+      const c = await dialog(view(operation !== 'create'))
+      try {
+        c.note('writing')
+        const tree = c.draw()
+        expect(find(tree, 'share-action').props.disabled).toBe(false)
+        if (operation === 'create') find(tree, 'share-action').props.onClick()
+        else elements(tree).filter(el => el.type === Menu.RadioGroup)[operation === 'transcript' ? 1 : 0].props.onValueChange(operation === 'transcript' ? 'true' : '7')
+        await settle()
+        const waiting = c.draw()
+        expect((waiting as ReactElement<any>).props.busy).toBe(false) // Escape and the backdrop can close while waiting.
+        expect(elements(waiting).some(el => el.props.role === 'status' && el.props.children === 'Waiting for the summary…')).toBe(true)
+        expect(elements(waiting).some(el => el.props.role === 'alert')).toBe(false)
+        expect(c.share.create).not.toHaveBeenCalled(); expect(c.share.update).not.toHaveBeenCalled()
+        c.note('done', 'unrelated'); await settle()
+        expect(c.share.create).not.toHaveBeenCalled(); expect(c.share.update).not.toHaveBeenCalled()
+        if (end === 'close') (waiting as ReactElement<any>).props.onCancel()
+        if (end === 'unmount') c.cleanup()
+        if (end === 'exit') elements(waiting).find(el => el.props.className === 'share-body')!.props.ref.current = { closest: () => ({}) }
+        c.note(end === 'failed' || end === 'stopped' ? end : 'done')
+        await settle()
+        if (end === 'done') {
+          if (operation === 'create') expect(c.share.create).toHaveBeenCalledExactlyOnceWith('note', { days: 30, transcript: false })
+          else expect(c.share.update).toHaveBeenCalledExactlyOnceWith('note', operation === 'transcript' ? { transcript: true } : { days: 7 })
+        } else {
+          expect(c.share.create).not.toHaveBeenCalled(); expect(c.share.update).not.toHaveBeenCalled()
+          if (end === 'failed' || end === 'stopped') {
+            expect(elements(c.draw()).find(el => el.props.role === 'alert')?.props.children[0]).toBe("Yogurt couldn't finish the summary.")
+            expect(find(c.draw(), 'share-retry')).toBeUndefined()
+          }
+        }
+        expect(c.listeners.size).toBe(0)
+      } finally { c.cleanup() }
+    }
+  }
+  const c = await dialog(view(false))
+  try {
+    // Generation can restart after the renderer checks but before main handles create.
+    c.share.create.mockImplementationOnce(async () => { c.note('writing'); return { ...view(false), problem: 'busy' } })
+    find(c.draw(), 'share-action').props.onClick(); await settle()
+    expect(c.share.create).toHaveBeenCalledTimes(1)
+    expect(elements(c.draw()).some(el => el.props.role === 'alert')).toBe(false)
+    c.note('done'); await settle()
+    expect(c.share.create).toHaveBeenCalledTimes(2)
+    expect(c.listeners.size).toBe(0)
+  } finally { c.cleanup() }
+  const race = await dialog(view(false))
+  try {
+    let reply!: (note: NoteView) => void
+    race.notes.get.mockImplementationOnce(() => new Promise(resolve => { reply = resolve }))
+    find(race.draw(), 'share-action').props.onClick(); await settle()
+    race.note('done'); await settle()
+    reply({ meetingId: 'note', status: 'writing' } as NoteView); await settle()
+    expect(race.share.create).toHaveBeenCalledOnce()
+    expect(race.listeners.size).toBe(0)
+  } finally { race.cleanup() }
 })

@@ -1161,5 +1161,7 @@
   "Learn more": "Подробнее",
   "Stopped {date}": "Закрыто {date}",
   "Create link…": "Создать ссылку…",
-  "Link settings…": "Настройки ссылки…"
+  "Link settings…": "Настройки ссылки…",
+  "Waiting for the summary…": "Ожидание сводки…",
+  "Yogurt couldn't finish the summary.": "Yogurt не удалось завершить сводку."
 }

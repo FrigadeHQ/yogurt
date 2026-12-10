@@ -1099,5 +1099,7 @@
   "Learn more": "További információ",
   "Stopped {date}": "Leállítva: {date}",
   "Create link…": "Link létrehozása…",
-  "Link settings…": "Hivatkozás beállításai…"
+  "Link settings…": "Hivatkozás beállításai…",
+  "Waiting for the summary…": "Várakozás az összefoglalóra…",
+  "Yogurt couldn't finish the summary.": "A Yogurt nem tudta befejezni az összefoglalót."
 }

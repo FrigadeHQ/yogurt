@@ -1108,5 +1108,7 @@
   "Learn more": "और जानें",
   "Stopped {date}": "{date} को बंद किया गया",
   "Create link…": "लिंक बनाएँ…",
-  "Link settings…": "लिंक सेटिंग…"
+  "Link settings…": "लिंक सेटिंग…",
+  "Waiting for the summary…": "सारांश की प्रतीक्षा में…",
+  "Yogurt couldn't finish the summary.": "Yogurt सारांश पूरा नहीं कर सका।"
 }
