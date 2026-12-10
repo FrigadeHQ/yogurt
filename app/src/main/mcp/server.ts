@@ -34,6 +34,8 @@ export type McpApp = {
   rename(id: string, title: string): boolean
   setAttendees(id: string, people: Person[]): boolean
   linkEvent(id: string, eventId: string, day?: number): Promise<boolean>
+  /** the note for a calendar event before it happens, made or the one there is; null when the event isn't on the calendar */
+  prepare(eventId: string, day?: number): Promise<string | null>
   unlinkEvent(id: string): boolean
   trash(id: string): 'trashed' | 'recording' | 'missing' | 'failed' | 'save-pending'
   restore(id: string): boolean

@@ -643,6 +643,31 @@
       }
     },
     {
+      "name": "prepare_meeting",
+      "description": "Makes the note for a meeting on the calendar before it happens (event_id from upcoming_meetings or calendar_day), or gives the one there is. Write an agenda or prep into it with set_my_notes; the person finds it there when the meeting starts.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "description": "The event's day, like 2026-11-03 (today or tomorrow when left out)"
+          }
+        },
+        "required": [
+          "event_id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "set_my_notes",
       "description": "Writes the person's own notes for a meeting (Markdown). mode \"replace\" (default) replaces them, \"append\" adds after them.",
       "inputSchema": {
