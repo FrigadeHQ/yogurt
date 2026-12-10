@@ -1012,7 +1012,6 @@
   "No links match “{query}”.": "Không có liên kết nào khớp với “{query}”.",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "Chỉ bạn và những người có liên kết mới có thể đọc ghi chú này. Ghi chú được mã hóa trên {computer} trước khi tải lên, và bản được chia sẻ sẽ bị xóa khi liên kết hết hạn hoặc bạn dừng chia sẻ.",
   "Stop sharing": "Dừng chia sẻ",
-  "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "Bất kỳ ai có liên kết đều có thể đọc bản được chia sẻ. Khóa nằm trong liên kết. Dừng chia sẻ và tạo liên kết mới để dùng khóa mới; không thể thu hồi bản sao mà người khác đã lưu.",
   "this Mac": "máy Mac này",
   "Retry": "Thử lại",
   "Open links can still be read. Stop sharing to remove access.": "Vẫn có thể đọc các liên kết đang mở. Dừng chia sẻ để xóa quyền truy cập.",

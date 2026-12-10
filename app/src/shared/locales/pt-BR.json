@@ -1087,7 +1087,6 @@
   "No links match “{query}”.": "Nenhum link corresponde a “{query}”.",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "Só você e as pessoas com o link podem ler esta nota. Ela foi criptografada em {computer} antes do envio, e a cópia compartilhada é excluída quando o link expira ou você para de compartilhar.",
   "Stop sharing": "Parar de compartilhar",
-  "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "Qualquer pessoa com o link pode ler a cópia compartilhada. A chave permanece no link. Pare de compartilhar e crie um novo link para usar uma nova chave; cópias já salvas por outras pessoas não podem ser recuperadas.",
   "this Mac": "este Mac",
   "Retry": "Tentar novamente",
   "Open links can still be read. Stop sharing to remove access.": "Links abertos ainda podem ser lidos. Pare de compartilhar para remover o acesso.",

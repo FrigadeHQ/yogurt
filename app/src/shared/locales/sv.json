@@ -1069,7 +1069,6 @@
   "No links match “{query}”.": "Inga länkar matchar ”{query}”.",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "Bara du och personer med länken kan läsa den här anteckningen. Den krypterades på {computer} innan den laddades upp. Den delade kopian raderas när länken upphör eller du slutar dela.",
   "Stop sharing": "Sluta dela",
-  "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "Alla med länken kan läsa den delade kopian. Nyckeln stannar i länken. Sluta dela och skapa en ny länk för att använda en ny nyckel; kopior som andra redan har sparat kan inte tas tillbaka.",
   "this Mac": "den här Macen",
   "Retry": "Försök igen",
   "Open links can still be read. Stop sharing to remove access.": "Öppna länkar går fortfarande att läsa. Sluta dela för att ta bort åtkomsten.",

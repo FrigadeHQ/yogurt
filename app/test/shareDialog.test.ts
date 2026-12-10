@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactElement, type ReactNode } from '
 import { afterEach, expect, it, vi } from 'vitest'
 import { SharePreview } from '../src/renderer/src/components/SharePreview'
 import { ShareDialog, shareDate } from '../src/renderer/src/components/ShareDialog'
+import { motion } from '../src/renderer/src/motion'
 import { Tooltip } from '@base-ui/react/tooltip'
 import { Menu } from '@base-ui/react/menu'
 import type { ShareView } from '../src/shared/sharing'
@@ -74,6 +75,69 @@ it('inherits the app paper and purple mark in both themes, with matching video p
       ])
     }
   }
+})
+
+it.each([80, 400, 2000])('returns every preview line together within the micro token after a %s ms upload', uploadMs => {
+  for (const reduced of [false, true]) {
+    let now = 100, working = true, next = 0
+    const frames = new Map<number, FrameRequestCallback>()
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: reduced }) })
+    vi.stubGlobal('performance', { now: () => now })
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => { frames.set(++next, cb); return next })
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id))
+    const tick = (at: number) => { now = at; const pending = [...frames.values()]; frames.clear(); pending.forEach(cb => cb(now)) }
+    const rows = Array.from({ length: 4 }, () => ({
+      values: {} as Record<string, string>, children: [{ textContent: '' }, { textContent: '' }, { textContent: '' }],
+      get style() { return { setProperty: (key: string, value: string) => { this.values[key] = value } } },
+    }))
+    const draw = renderer(() => SharePreview({ title: 'Planning', startedAt: 0, summary: '## Next steps\nA summary to share', transcript: false, working }))
+    const tree = draw()
+    elements(tree).find(el => el.props.className === 'share-note')!.props.ref.current = { querySelectorAll: () => rows }
+    const stop = vi.mocked(useEffect).mock.calls[1][0]()
+    tick(100 + uploadMs)
+    const covered = rows.map(row => row.values['--b'])
+    stop?.()
+    working = false; draw()
+    const cleanup = vi.mocked(useEffect).mock.calls[1][0]()
+    tick(100 + uploadMs + 1000 / 120)
+    expect(rows.map(row => row.values['--b'])).toEqual(covered)
+    expect(rows.every(row => Number(row.values['--a']) > 0)).toBe(true)
+    expect(new Set(rows.map(row => row.values['--a'])).size).toBe(1)
+    if (reduced) expect(rows.every(row => row.values['--on'] === '0')).toBe(true)
+    tick(100 + uploadMs + motion.micro)
+    expect(rows.every(row => row.values['--a'] === '38' && row.values['--on'] === '0')).toBe(true)
+    expect(frames.size).toBe(0)
+    cleanup?.()
+  }
+})
+
+it('makes the live controls available as soon as Create link succeeds, without waiting for preview motion', async () => {
+  const c = await dialog(view(false))
+  try {
+    let finish!: (value: ShareView) => void
+    c.share.create.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    find(c.draw(), 'share-action').props.onClick(); await settle()
+    expect(elements(c.draw()).find(el => el.type === SharePreview)?.props.working).toBe(true)
+    finish(view(true)); await settle()
+    const live = c.draw()
+    expect(elements(live).find(el => el.type === SharePreview)?.props.working).toBe(false)
+    expect(find(live, 'share-url').props.disabled).toBeUndefined()
+    expect(find(live, 'share-stop').props.disabled).toBe(false)
+    expect(find(live, 'share-action').props.disabled).toBe(false)
+    expect(find(live, 'share-action').props['aria-disabled']).toBeUndefined()
+    expect(elements(live).find(el => el.type === Menu.Trigger)?.props.disabled).toBe(false)
+    find(live, 'share-url').props.onClick(); await settle()
+    expect(c.share.copyLink).toHaveBeenCalledExactlyOnceWith('note')
+  } finally { c.cleanup() }
+})
+
+it.each([false, true])('uses the browser link for Learn more (live: %s)', async live => {
+  const c = await dialog(view(live))
+  try {
+    const link = elements(c.draw()).find(el => el.props.children === 'Learn more')!
+    expect(link.type).toBe('a')
+    expect(link.props).toMatchObject({ href: 'https://yogurt.so/sharing', target: '_blank', rel: 'noopener noreferrer' })
+  } finally { c.cleanup() }
 })
 
 it('keeps the short URL on focus and copying, with two-second feedback only on the control used', async () => {

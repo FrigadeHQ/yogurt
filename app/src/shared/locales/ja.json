@@ -1012,7 +1012,6 @@
   "No links match “{query}”.": "「{query}」に一致するリンクはありません。",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "このノートを読めるのは、あなたとリンクを知っている人だけです。アップロード前に{computer}で暗号化されました。リンクの有効期限が切れるか共有を停止すると、共有コピーは削除されます。",
   "Stop sharing": "共有を停止",
-  "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "リンクを知っている人は誰でも共有コピーを読めます。キーはリンク内に保持されます。新しいキーを使うには共有を停止し、新しいリンクを作成してください。他の人が保存したコピーは取り消せません。",
   "this Mac": "このMac",
   "Retry": "再試行",
   "Open links can still be read. Stop sharing to remove access.": "有効なリンクは引き続き読めます。アクセスを取り消すには共有を停止してください。",

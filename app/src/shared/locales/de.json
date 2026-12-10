@@ -1069,7 +1069,6 @@
   "No links match “{query}”.": "Keine Links passen zu „{query}“.",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "Nur du und Personen mit dem Link können diese Notiz lesen. Sie wurde vor dem Hochladen auf {computer} verschlüsselt. Die geteilte Kopie wird gelöscht, wenn der Link abläuft oder du die Freigabe beendest.",
   "Stop sharing": "Freigabe beenden",
-  "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "Alle mit dem Link können die geteilte Kopie lesen. Der Schlüssel bleibt im Link. Beende die Freigabe und erstelle einen neuen Link für einen neuen Schlüssel. Bereits gespeicherte Kopien lassen sich nicht zurückholen.",
   "this Mac": "diesem Mac",
   "Retry": "Erneut versuchen",
   "Open links can still be read. Stop sharing to remove access.": "Offene Links können weiterhin gelesen werden. Beende die Freigabe, um den Zugriff zu entfernen.",

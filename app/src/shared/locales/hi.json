@@ -1054,7 +1054,6 @@
   "No links match “{query}”.": "“{query}” से मेल खाने वाला कोई लिंक नहीं है।",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "केवल आप और लिंक वाले लोग यह नोट पढ़ सकते हैं। अपलोड करने से पहले इसे {computer} पर एन्क्रिप्ट किया गया था। लिंक की अवधि समाप्त होने या साझा करना बंद करने पर साझा कॉपी हटा दी जाती है।",
   "Stop sharing": "साझा करना बंद करें",
-  "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "जिसके पास लिंक है, वह साझा कॉपी पढ़ सकता है। कुंजी लिंक में ही रहती है। नई कुंजी इस्तेमाल करने के लिए साझा करना बंद करें और नया लिंक बनाएँ; किसी की पहले से सहेजी गई कॉपी वापस नहीं ली जा सकती।",
   "this Mac": "इस Mac",
   "Retry": "फिर से कोशिश करें",
   "Open links can still be read. Stop sharing to remove access.": "खुले लिंक अब भी पढ़े जा सकते हैं। पहुँच हटाने के लिए साझा करना बंद करें।",
