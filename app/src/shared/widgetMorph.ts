@@ -118,6 +118,10 @@ export function widgetContains(rect: WidgetSurface, x: number, y: number): boole
   return dx * dx + dy * dy <= radius * radius
 }
 
+/**
+ * The pill's Settings button is for a permission that is off: it opens the pane where that is turned on. A mic that
+ * hears nothing has its permission on already (#169), so its hint has no pane to open and says what to check instead.
+ */
 export const widgetSettings = (note: WidgetView['note']) => note?.code === 'no-mic' ? 'mic' : note?.code === 'no-system-audio' ? 'systemAudio' : null
 
 /** Hover deadlines stop during a press and wait for quiet after a drag. */

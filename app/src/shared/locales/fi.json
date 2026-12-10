@@ -465,6 +465,7 @@
   "Workspace": "Työtila",
   "Yesterday": "Eilen",
   "Yogurt can't hear the call audio. Allow it in System Settings.": "Yogurt ei kuule puhelun ääntä. Salli se Järjestelmäasetuksissa.",
+  "Yogurt hears nothing from your microphone. Check which mic is selected.": "Yogurt ei kuule mikrofonistasi mitään. Tarkista, mikä mikrofoni on valittuna.",
   "Yogurt can't hear your mic. Allow it in System Settings.": "Yogurt ei kuule mikrofoniasi. Salli se Järjestelmäasetuksissa.",
   "Yogurt can't hear your microphone or the call. Turn on microphone and call audio in System Settings.": "Yogurt ei kuule mikrofoniasi eikä puhelua. Laita mikrofoni ja puhelun ääni päälle Järjestelmäasetuksissa.",
   "Yogurt couldn't add this note to the folder. Try again.": "Yogurt ei voinut lisätä tätä muistiinpanoa kansioon. Yritä uudelleen.",

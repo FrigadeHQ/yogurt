@@ -149,6 +149,32 @@ describe('transcription hints', () => {
   })
 })
 
+describe('a mic that hears nothing', () => {
+  it('says so once the detector finds it, clears when signal returns, and can say it again', () => {
+    const w = new WidgetModel()
+    w.start(m)
+    w.micSignal(true)
+    expect(w.view(2000)?.note).toMatchObject({ tone: 'hint', code: 'no-signal', text: 'Yogurt hears nothing from your microphone. Check which mic is selected.' })
+    w.micSignal(false)
+    expect(w.view(3000)?.note).toBeNull()
+    w.micSignal(true)
+    expect(w.view(4000)?.note?.code).toBe('no-signal')
+  })
+  it('stays quiet while muted, and a missing mic says more', () => {
+    const w = new WidgetModel()
+    w.start(m); w.micSignal(true)
+    w.micState = 'off'
+    expect(w.view(2000)?.note).toBeNull()
+    w.micState = 'on'; w.warn('no-mic')
+    expect(w.view(3000)?.note?.code).toBe('no-mic')
+  })
+  it('a new recording starts without it', () => {
+    const w = new WidgetModel()
+    w.start(m); w.micSignal(true); w.start(m)
+    expect(w.view(2000)?.note).toBeNull()
+  })
+})
+
 describe('renaming the meeting while it records', () => {
   it('the widget shows the new title', () => {
     const w = new WidgetModel()

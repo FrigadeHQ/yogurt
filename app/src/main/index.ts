@@ -696,6 +696,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
       main: () => ({ presented, visible: !!win?.isVisible(), route, settingsOpened, systemSettings, mediaCalls, relaunched, updateRestarts }),
       go: (r) => goTo(r),
       warn: (code) => tell({ t: 'warn', code: code as WarnCode }),
+      micSilent: (silent) => tell({ t: 'mic-signal', silent }),
       // a long finished meeting: n lines half a second apart, voices taking turns, with quiet low-rate audio to play
       bigMeeting: (n) => {
         const store = storeRef!
