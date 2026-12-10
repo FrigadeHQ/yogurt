@@ -284,8 +284,11 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
             {/* Linux has no way to keep a window out of a capture */}
             {(window.yogurt.platform === 'darwin' || window.yogurt.platform === 'win32') && <div className="settings-row">
               <div className="settings-row-copy">
-                <label htmlFor="hide-when-sharing" className="settings-label">{t('Hide Yogurt when sharing your screen')}</label>
-                <p id="hide-when-sharing-description" className="settings-description">{t('Screenshots and screen recordings also leave Yogurt out while this is on.')}</p>
+                <label htmlFor="hide-when-sharing" className="settings-label">{t('Hide Yogurt from screen shares during calls')}</label>
+                <p id="hide-when-sharing-description" className="settings-description">{osWords({
+                  mac: t('Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.'),
+                  other: t('Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.'),
+                })}</p>
               </div>
               <SettingsToggle id="hide-when-sharing" data-testid="hide-when-sharing-toggle" role="switch" aria-checked={!!prefs?.hideWhenSharing} aria-describedby="hide-when-sharing-description"
                 disabled={!prefs} className="settings-toggle" onClick={() => {

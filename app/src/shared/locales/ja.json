@@ -993,7 +993,8 @@
   "Start or stop recording": "録音を開始/停止",
   "A keyboard shortcut that works in any app.": "どのアプリでも使えるキーボードショートカットです。",
   "in {time}": "{time}後",
-  "Hide Yogurt when sharing your screen": "画面共有中は Yogurt を隠す",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "オンの間は、スクリーンショットや画面収録にも Yogurt は写りません。",
+  "Hide Yogurt from screen shares during calls": "通話中は画面共有で Yogurt を隠す",
+  "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "通話アプリがマイクを使っている間、または Yogurt が録音している間に働きます。その間はメニューバーのアイコンも隠れます。通話以外のときは、スクリーンショットや画面収録に Yogurt が写ります。",
+  "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "通話アプリがマイクを使っている間、または Yogurt が録音している間に働きます。その間は通知領域のアイコンも隠れます。通話以外のときは、スクリーンショットや画面収録に Yogurt が写ります。",
   "Upcoming in {time}": "{time}後に開始"
 }

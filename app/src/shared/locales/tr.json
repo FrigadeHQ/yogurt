@@ -1026,7 +1026,8 @@
   "Start or stop recording": "Kaydı başlat veya durdur",
   "A keyboard shortcut that works in any app.": "Her uygulamada çalışan bir klavye kestirmesi.",
   "in {time}": "{time} sonra",
-  "Hide Yogurt when sharing your screen": "Ekran paylaşırken Yogurt’u gizle",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Bu açıkken Yogurt ekran görüntülerinde ve ekran kayıtlarında da görünmez.",
+  "Hide Yogurt from screen shares during calls": "Aramalarda ekran paylaşımında Yogurt’u gizle",
+  "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Bir arama uygulaması mikrofonunuzu kullanırken veya Yogurt kayıt yaparken çalışır. Bu sırada menü çubuğundaki simge de gizlenir. Aramalar dışında ekran görüntüleri ve ekran kayıtları Yogurt’u göstermeye devam eder.",
+  "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Bir arama uygulaması mikrofonunuzu kullanırken veya Yogurt kayıt yaparken çalışır. Bu sırada bildirim alanındaki simge de gizlenir. Aramalar dışında ekran görüntüleri ve ekran kayıtları Yogurt’u göstermeye devam eder.",
   "Upcoming in {time}": "{time} sonra başlayacak"
 }

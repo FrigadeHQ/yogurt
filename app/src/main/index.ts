@@ -1,4 +1,4 @@
-import { hideWhenSharing, hiddenWhenSharing, newWindow } from './windows'
+import { createShareGuard, hiddenWhenSharing, newWindow } from './windows'
 import { watchDisplayNotch } from './displayNotch'
 import type { DisplayNotch } from '../shared/widgetMorph'
 import { createPreCall, preCallIneligible } from './preCall'
@@ -38,7 +38,7 @@ import { isFake, modelsFolder, userDataDir } from './paths'
 import { ensureDesktopEntry } from './linuxDesktopEntry'
 import { logToFile } from './log'
 import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, visibilityOf, summaryLanguageSetting } from './settings'
-import { CALL_GONE_MS, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
+import { CALL_GONE_MS, callOnMic, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
 import { systemLocale } from './locale'
 import { onLanguage, setLanguage, t } from '../shared/i18n'
 import bundledCatalog from '../../../catalog/catalog.json'
@@ -166,6 +166,10 @@ let presentMain = (_foreground = false) => {}
 let launched = Promise.resolve()
 let updateMainMenu = () => {}
 let menuBar: ReturnType<typeof createTray> | undefined
+/** Hide when sharing: on during calls and recordings only, with the menu bar icon out of the way meanwhile (windows.ts) */
+const shareGuard = createShareGuard({ now: () => (isFake() ? fakeNow() : Date.now()), graceMs: CALL_GONE_MS, changed: on => menuBar?.stepAside(on) })
+/** the setting was turned on or off: the mic is watched for it even with call detection off (set once detection starts) */
+let shareMicChanged = () => {}
 /** test runs: no window on screen, never takes focus from what the person is doing */
 const BACKGROUND = process.env.YOGURT_BACKGROUND === '1'
 /** how this Yogurt started (#147): an AI app's start waits quietly, with no call watching, until the person opens it */
@@ -459,7 +463,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   let signals = makeSignals()
   app.on('will-quit', () => micWatch?.stop())
   refreshCalendarConsumers = () => signals.invalidateCalendar()
-  let lastReading: { micApps: MicApp[]; runningApps?: string[] } | undefined
+  let lastReading: { micApps: MicApp[]; runningApps?: string[] } | undefined, readings = 0
   // yogurt-system (Windows, Linux) reads no single process yet; the Mac helper does
   if (process.platform === 'darwin') micPidsNow = (app) => (lastReading ? micPids(lastReading.micApps, lastReading.runningApps, app) : [])
   const now = isFake() ? fakeNow : Date.now
@@ -468,7 +472,8 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     read: async at => {
       const current = signals
       const reading = await current.read(at)
-      if (signals === current) { lastReading = reading; await preCall.tick(reading) }
+      // a call seen protects Yogurt before the card or anything else shows
+      if (signals === current) { readings++; lastReading = reading; shareGuard.call(callOnMic(reading)); await preCall.tick(reading) }
       return reading
     }, now, active: activeMeeting, bindApp: bindMeetingApp,
     offer: (p) => { if (!preCall.armed()) prompts.offer(p) }, askStop: (m) => prompts.askStop(m), hide: () => prompts.hide(),
@@ -553,12 +558,16 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   onMeetingStop(() => keepAwake.stopped())
   app.on('will-quit', () => preCall.clear())
   const preferences = loadSettings(join(userDataDir(), 'settings.json'))
+  let detecting = false
+  // the mic watch stays while call detection or hide when sharing needs it
+  const releaseMic = () => { if (!detecting && !shareGuard.wanted()) { micWatch?.stop(); micWatch = undefined } }
+  shareMicChanged = releaseMic
   detectionChanged = on => {
+    detecting = on
     preCall.cancel()
     watcher.setDetectionEnabled(on)
     if (on) return
-    micWatch?.stop()
-    micWatch = undefined
+    releaseMic()
     signals = makeSignals()
     lastReading = undefined
   }
@@ -670,7 +679,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     mics,
     show: !BACKGROUND, visible: visibility.showInMenuBar, showNextMeeting: preferences.showNextMeeting,
     recordingIndicatorVisible: () => recordingIndicator !== 'off',
-    recordingIndicatorShown: widget.onScreen, namesHidden: hiddenWhenSharing,
+    recordingIndicatorShown: widget.onScreen, namesHidden: shareGuard.wanted,
     open: () => { presented++; showMain() },
     newNote: () => { if (!activeMeeting()) begin({ title: '', event: null, app: null }) },
     stop: (id) => { stopMeeting(id, 'menu') },
@@ -694,6 +703,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   })
   refreshCalendarConsumers = () => { signals.invalidateCalendar(); void tray.refreshCalendar() }
   menuBar = tray
+  tray.stepAside(hiddenWhenSharing())
   recordingIndicatorChanged = (value) => {
     recordingIndicator = value
     widget.visibilityChanged()
@@ -701,7 +711,13 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   }
   // cheap, and only while Yogurt runs; more often while recording, so the end of a quiet call is noticed promptly
   let timer: NodeJS.Timeout | undefined
-  const watchLoop = () => { timer = setTimeout(() => { void quietStart!.detect(() => watcher.tick()).catch((e) => console.error('detect failed', e)).finally(watchLoop) }, watchEveryMs(!!activeMeeting())) }
+  const watchRound = async () => {
+    const before = readings
+    await quietStart!.detect(() => watcher.tick())
+    // hide when sharing reads the mic itself when call detection is off (or Yogurt started quietly)
+    if (readings === before && shareGuard.wanted()) shareGuard.call(callOnMic(await signals.read(now(), { micOnly: true })))
+  }
+  const watchLoop = () => { timer = setTimeout(() => { void watchRound().catch((e) => console.error('detect failed', e)).finally(watchLoop) }, watchEveryMs(!!activeMeeting())) }
   watchLoop()
   app.on('will-quit', () => clearTimeout(timer))
   if (isFake()) {
@@ -770,7 +786,10 @@ app.whenReady().then(() => {
   setDockVisible(visible.showInDock)
   // the theme picked in Settings; the system's when none
   nativeTheme.themeSource = settings.theme ?? 'system'
-  hideWhenSharing(settings.hideWhenSharing === true)
+  shareGuard.setting(settings.hideWhenSharing === true)
+  // a recording protects Yogurt at once, before its pill or notch shows
+  const recordingNow = () => shareGuard.recording(!!activeMeeting())
+  onMeetingStart(recordingNow); onMeetingStop(recordingNow)
   setLanguage(localeOf(settings, systemLocale()))
   updateMainMenu = installAppMenu(() => win, showMain, process.platform, () => hideYogurt({
     pill: () => pillInBackground(), windows: () => BrowserWindow.getAllWindows(), isPill: (w) => isPillWindow(w), appHide: () => app.hide(),
@@ -815,7 +834,7 @@ app.whenReady().then(() => {
     setLogin: (on) => { if (!isFake()) setLoginItem(on) },
     setTrayVisible: (on) => menuBar?.setVisible(on),
     setShowNextMeeting: (on) => menuBar?.setShowNextMeeting(on),
-    hideWhenSharingChanged: on => { hideWhenSharing(on); menuBar?.refresh() },
+    hideWhenSharingChanged: on => { shareGuard.setting(on); shareMicChanged(); menuBar?.refresh() },
     setDockVisible: (on) => setDockVisible(on, win),
     loginOn: (saved) => (isFake() ? !!saved : loginItemOn(saved)),
     macName,

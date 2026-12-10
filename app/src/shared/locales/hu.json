@@ -1026,7 +1026,8 @@
   "Start or stop recording": "Felvétel indítása vagy leállítása",
   "A keyboard shortcut that works in any app.": "Billentyűparancs, amely bármelyik appban működik.",
   "in {time}": "{time} múlva",
-  "Hide Yogurt when sharing your screen": "Yogurt elrejtése képernyőmegosztáskor",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Amíg ez be van kapcsolva, a Yogurt a képernyőképeken és képernyőfelvételeken sem látszik.",
+  "Hide Yogurt from screen shares during calls": "Yogurt elrejtése a képernyőmegosztásból hívások közben",
+  "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Akkor működik, amikor egy híváskezelő app használja a mikrofonodat, vagy a Yogurt felvételt készít. Ilyenkor a menüsoron lévő ikon is elrejtőzik. Hívásokon kívül a Yogurt továbbra is látszik a képernyőképeken és képernyőfelvételeken.",
+  "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Akkor működik, amikor egy híváskezelő app használja a mikrofonodat, vagy a Yogurt felvételt készít. Ilyenkor az értesítési területen lévő ikon is elrejtőzik. Hívásokon kívül a Yogurt továbbra is látszik a képernyőképeken és képernyőfelvételeken.",
   "Upcoming in {time}": "Következő {time} múlva"
 }

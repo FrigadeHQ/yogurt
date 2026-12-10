@@ -431,9 +431,10 @@ it.each(['darwin', 'win32', 'linux'])('offers hiding Yogurt from screen sharing 
   if (platform === 'linux') { expect(find()).toBeUndefined(); return }
   const toggle = host(() => SettingsToggle(find()!.props as any))
   expect(toggle().props['aria-checked']).toBe(false)
-  expect(elements(settings()).find(e => e.props.htmlFor === find()!.props.id)?.props.children).toBe('Hide Yogurt when sharing your screen')
+  expect(elements(settings()).find(e => e.props.htmlFor === find()!.props.id)?.props.children).toBe('Hide Yogurt from screen shares during calls')
+  // it says what counts as a call, that screenshots outside calls show Yogurt, and that the icon steps aside, in this computer's words
   expect(elements(settings()).find(e => e.props.id === toggle().props['aria-describedby'])?.props.children)
-    .toBe('Screenshots and screen recordings also leave Yogurt out while this is on.')
+    .toBe(`Works while a call app is using your mic or Yogurt is recording. The ${platform === 'darwin' ? 'menu bar' : 'notification area'} icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.`)
   await toggle().props.onClick()
   expect(write).toHaveBeenCalledExactlyOnceWith(true)
   expect(toggle().props['aria-checked']).toBe(true)

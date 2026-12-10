@@ -1050,7 +1050,8 @@
   "Start or stop recording": "Start eller stop optagelse",
   "A keyboard shortcut that works in any app.": "En tastaturgenvej, der virker i alle apps.",
   "in {time}": "om {time}",
-  "Hide Yogurt when sharing your screen": "Skjul Yogurt, når du deler din skærm",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Skærmbilleder og skærmoptagelser udelader også Yogurt, mens dette er slået til.",
+  "Hide Yogurt from screen shares during calls": "Skjul Yogurt i skærmdeling under opkald",
+  "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Virker, mens en opkaldsapp bruger din mikrofon, eller Yogurt optager. Ikonet på menulinjen skjules så også. Skærmbilleder og skærmoptagelser uden for opkald viser stadig Yogurt.",
+  "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Virker, mens en opkaldsapp bruger din mikrofon, eller Yogurt optager. Ikonet i meddelelsesområdet skjules så også. Skærmbilleder og skærmoptagelser uden for opkald viser stadig Yogurt.",
   "Upcoming in {time}": "Kommende om {time}"
 }

@@ -110,6 +110,29 @@ it('creates by default, destroys immediately, and recreates with the current rec
   expect(state.trays[1].setContextMenu).toHaveBeenCalled()
 })
 
+it('steps aside during a call once, comes back with the current state, and never comes back when turned off in Settings', () => {
+  const tray = createTray({ show: true, ...actions() })
+  expect(tray.shown()).toBe(true)
+  tray.stepAside(true); tray.stepAside(true)
+  expect(state.trays[0].destroy).toHaveBeenCalledTimes(1)
+  // closing the window then minimises it off a Mac, so Yogurt stays in reach
+  expect(tray.shown()).toBe(false)
+  // turned on in Settings meanwhile: still out of the way until the call ends
+  tray.setVisible(true)
+  state.meeting = { id: 'm1', title: 'Standup' }; state.change()
+  expect(state.trays).toHaveLength(1)
+  expect(tray.items()).toContain('Stop recording')
+  tray.stepAside(false); tray.stepAside(false)
+  expect(state.trays).toHaveLength(2)
+  expect(state.trays[1].setTitle).toHaveBeenLastCalledWith('12:03', { fontType: 'monospacedDigit' })
+  expect(state.trays[1].setContextMenu).toHaveBeenCalled()
+  expect(tray.shown()).toBe(true)
+  // off in Settings during the next call: not put back after it
+  tray.stepAside(true); tray.setVisible(false); tray.stepAside(false)
+  expect(state.trays).toHaveLength(2)
+  expect(tray.shown()).toBe(false)
+})
+
 it('Quit Yogurt is the person quitting, so an AI app won\'t start Yogurt again (#147)', () => {
   const tray = createTray({ show: true, ...actions() })
   tray.click('quit')

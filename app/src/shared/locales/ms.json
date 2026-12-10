@@ -993,7 +993,8 @@
   "Start or stop recording": "Mula atau hentikan rakaman",
   "A keyboard shortcut that works in any app.": "Pintasan papan kekunci yang berfungsi dalam mana-mana app.",
   "in {time}": "dalam {time}",
-  "Hide Yogurt when sharing your screen": "Sembunyikan Yogurt semasa berkongsi skrin",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Semasa ini dihidupkan, Yogurt juga tidak muncul dalam tangkapan skrin dan rakaman skrin.",
+  "Hide Yogurt from screen shares during calls": "Sembunyikan Yogurt daripada perkongsian skrin semasa panggilan",
+  "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Berfungsi semasa app panggilan menggunakan mikrofon anda atau Yogurt sedang merakam. Ikon dalam bar menu juga disembunyikan ketika itu. Di luar panggilan, Yogurt masih kelihatan dalam tangkapan skrin dan rakaman skrin.",
+  "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Berfungsi semasa app panggilan menggunakan mikrofon anda atau Yogurt sedang merakam. Ikon dalam kawasan pemberitahuan juga disembunyikan ketika itu. Di luar panggilan, Yogurt masih kelihatan dalam tangkapan skrin dan rakaman skrin.",
   "Upcoming in {time}": "Seterusnya dalam {time}"
 }

@@ -54,6 +54,8 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
 }) {
   const os = d.os ?? 'darwin'
   let visible = d.visible !== false, hosted = true, iconName = ''
+  /** hide when sharing, during a call: the icon is out of the menu bar until it ends */
+  let away = false
   let showNextMeeting = d.showNextMeeting !== false
   let lastTitle: string | undefined, lastTooltip: string | undefined
   let clock: NodeJS.Timeout | undefined
@@ -131,7 +133,7 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
   const refreshMenu = () => { refresh(); if (tray) void refreshMics() }
   const setVisible = (on: boolean) => {
     visible = on
-    if (!on || !d.show) {
+    if (!on || !d.show || away) {
       tray?.destroy()
       tray = undefined
       lastTitle = lastTooltip = undefined
@@ -193,8 +195,10 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
     /** the pill or notch came on or went off screen: the title and icon only, so an open menu isn't rebuilt */
     indicatorChanged: updateLook,
     click: (id: TrayItem['id']) => act(id, items.find(i => i.id === id)?.eventId),
-    /** whether the person can see the icon (on in Settings, and a tray to show it in): closing hides the window only then */
-    shown: () => visible && hosted,
+    /** hide when sharing, during a call: out of the menu bar, then back if it's on in Settings. Only a change moves it */
+    stepAside: (on: boolean) => { if (away !== on) { away = on; setVisible(visible) } },
+    /** whether the person can see the icon (on in Settings, not stepped aside, and a tray to show it in): closing hides the window only then */
+    shown: () => visible && hosted && !away,
     /** for tests: each item's shortcut */
     accelerators: () => Object.fromEntries(items.filter((i) => i.accelerator).map((i) => [i.label, i.accelerator])),
   }

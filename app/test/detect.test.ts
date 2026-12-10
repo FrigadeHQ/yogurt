@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { callAppId, micPids, tabTitleApp, CALL_GONE_MS, callGone, watchEveryMs, windowGone, decide, ended, isOwnMicApp, useCallApps, type Signals } from '../src/main/detect'
+import { callAppId, callOnMic, micPids, tabTitleApp, CALL_GONE_MS, callGone, watchEveryMs, windowGone, decide, ended, isOwnMicApp, useCallApps, type Signals } from '../src/main/detect'
 import type { CalEvent } from '../src/main/calendar'
 
 const NOW = Date.parse('2026-10-29T15:00:00Z')
@@ -225,5 +225,16 @@ describe('micPids: the processes of a call app on the mic (#98)', () => {
     ]
     expect(micPids(mic, ['us.zoom.xos'], 'Zoom')).toEqual([501, 777])
     expect(micPids(mic, [], 'Teams')).toEqual([])
+  })
+})
+
+describe('callOnMic: a call for hide when sharing', () => {
+  it('is any call app on the mic, a browser too, with no calendar or tab name; a helper only while its app runs', () => {
+    expect(callOnMic({ micApps: [zoom] })).toBe(true)
+    expect(callOnMic({ micApps: [chrome] })).toBe(true)
+    expect(callOnMic({ micApps: [{ bundleId: 'com.apple.WebKit.WebContent', name: 'WebContent' }], runningApps: [] })).toBe(false)
+    expect(callOnMic({ micApps: [{ bundleId: 'com.apple.WebKit.WebContent', name: 'WebContent' }], runningApps: ['com.apple.Safari'] })).toBe(true)
+    expect(callOnMic({ micApps: [{ bundleId: 'com.apple.VoiceMemos', name: 'Voice Memos' }] })).toBe(false)
+    expect(callOnMic({ micApps: [] })).toBe(false)
   })
 })
