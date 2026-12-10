@@ -1,3 +1,4 @@
+import { Menu } from '@base-ui/react/menu'
 import { Check, ICON_STROKE_WIDTH } from '../src/renderer/src/components/Icons'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { App } from '../src/renderer/src/App'
@@ -1799,12 +1800,15 @@ it.each([false, true].flatMap(panel => [false, true].flatMap(inline => [
   },
 )
 
+const shareRoot = (tree: ReactNode) => [find(tree, 'share-group').props.children].flat().find(child => child?.type === Menu.Root)!.props
+
 it.each([true, false])('opens sharing only after the latest note saves: %s', async saved => {
   const { ShareMenu } = await import('../src/renderer/src/components/ShareMenu')
   const beforeUse = vi.fn(async () => saved)
   const render = renderer(() => ShareMenu({ hasNotes: true, hasTranscript: true, trashed: false, id: 'note', shown: 'mine', status: 'idle', hasEnhanced: true, beforeUse }))
-  find(render(), 'share-button').props.onClick({ detail: 0 })
+  shareRoot(render()).onOpenChange(true)
   find(render(), 'share-create-link').props.onClick()
+  shareRoot(render()).onOpenChangeComplete(false)
   await Promise.resolve(); await Promise.resolve()
   expect(beforeUse).toHaveBeenCalledOnce()
   if (saved) expect(find(render(), 'ShareDialog').props.id).toBe('note')
@@ -1814,7 +1818,8 @@ it.each([true, false])('opens sharing only after the latest note saves: %s', asy
 it('keeps one Share menu button in the existing group', async () => {
   const { ShareMenu } = await import('../src/renderer/src/components/ShareMenu')
   const group = find(renderer(() => ShareMenu({ hasNotes: true, hasTranscript: true, trashed: false, id: 'note', shown: 'mine', status: 'idle', hasEnhanced: true, beforeUse: async () => true }))(), 'share-group')
-  expect([group.props.children].flat().flatMap(child => child?.props?.['data-testid'] ?? [])).toEqual(['share-button'])
+  const menu = [group.props.children].flat().find(child => child?.type === Menu.Root)!
+  expect([menu.props.children].flat().flatMap(child => child?.props?.['data-testid'] ?? [])).toEqual(['share-button'])
 })
 
 it('shows the first summary line in the link preview without its list marker', async () => {
@@ -1854,20 +1859,16 @@ it('retries the pending share operation through main after reopening a failed li
   if (typeof cleanup === 'function') cleanup()
 })
 
-it.each([true, false])('focuses the first available Share action when a summary exists: %s', async hasEnhanced => {
+it.each([true, false])('hands available Share actions to Base UI focus management (summary=%s)', async hasEnhanced => {
   const { ShareMenu } = await import('../src/renderer/src/components/ShareMenu')
-  vi.stubGlobal('document', new EventTarget())
   const render = renderer(() => ShareMenu({ hasNotes: true, hasTranscript: true, trashed: false, id: 'note', shown: 'mine', status: 'idle', hasEnhanced, beforeUse: async () => true }))
-  find(render(), 'share-button').props.onClick({ detail: 0 })
+  shareRoot(render()).onOpenChange(true)
   const menu = find(render(), 'share-menu')
-  const items = menu.props.children.filter((item: ReactElement<any>) => item.props.role === 'menuitem')
+  expect(menu.type).toBe(Menu.Popup)
+  expect(menu.props.finalFocus).toBeUndefined()
+  const items = menu.props.children.filter((item: ReactElement<any>) => item.type === Menu.Item)
   expect(items.map((item: ReactElement<any>) => item.props['data-testid'])).toEqual(['share-create-link', 'share-copy-summary', 'share-copy-notes', 'share-copy-transcript', 'share-export'])
-  const focused = vi.fn()
-  for (const item of items) item.props.ref({ disabled: item.props.disabled, focus: () => focused(item.props['data-testid']) })
-  const cleanup = vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.includes('keyboard'))![0]()
-  menu.props.ref({}) // The portal mounts after its owner's effects.
-  expect(focused).toHaveBeenCalledExactlyOnceWith(hasEnhanced ? 'share-copy-summary' : 'share-copy-notes')
-  if (typeof cleanup === 'function') cleanup()
+  expect(items.find((item: ReactElement<any>) => !item.props.disabled).props['data-testid']).toBe(hasEnhanced ? 'share-copy-summary' : 'share-copy-notes')
 })
 
 it('retains an export error and reopens the file save action on retry', async () => {
@@ -1877,7 +1878,7 @@ it('retains an export error and reopens the file save action on retry', async ()
   const save = vi.fn().mockResolvedValueOnce('failed').mockResolvedValueOnce('saved')
   vi.stubGlobal('window', { yogurt: { share: { save } } })
   const render = renderer(() => ShareMenu({ hasNotes: true, hasTranscript: true, trashed: false, id: 'note', shown: 'mine', status: 'idle', hasEnhanced: false, beforeUse: async () => true }))
-  find(render(), 'share-button').props.onClick({ detail: 0 })
+  shareRoot(render()).onOpenChange(true)
   find(render(), 'share-export').props.onClick()
   await vi.advanceTimersByTimeAsync(2100)
   expect(() => find(render(), 'share-export-retry')).toThrow('Missing')

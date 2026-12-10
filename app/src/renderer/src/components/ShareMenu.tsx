@@ -1,10 +1,11 @@
-import { usePopoverPresence } from '../motion'
+import { DirectionProvider } from '@base-ui/react/direction-provider'
+import { Menu } from '@base-ui/react/menu'
 import { retryToast, toasts } from './TrashToast'
-import { Copy, Check, CircleAlert, FileDown, Lock, Link as LinkIcon, Settings } from './Icons'
+import { Copy, Check, CircleAlert, FileDown, Lock, ShareTray, SidebarSettings as Settings } from './Icons'
 import { ShareDialog } from './ShareDialog'
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { t } from '../../../shared/i18n'
-import { command, onMac } from '../keys'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { dirOf, language, t } from '../../../shared/i18n'
+import { command, keys, onMac } from '../keys'
 import { flushOpenNotes } from '../noteAutosave'
 import { shareTarget } from '../../../shared/exportNotes'
 import type { NoteStatus } from '../../../shared/types'
@@ -17,16 +18,14 @@ type Feedback = { text: string; kind: 'copied' | 'saved' | 'notice' | 'error' }
 /** Link, copy and export share one entry. Saving before use protects the latest edits. */
 export function ShareMenu({ id, shown, status, hasEnhanced, hasNotes, hasTranscript, trashed, beforeUse }: { id: string; shown: 'mine' | 'enhanced'; status: NoteStatus; hasEnhanced: boolean; hasNotes: boolean; hasTranscript: boolean; trashed: boolean; beforeUse: () => Promise<boolean> }) {
   const [sharing, setSharing] = useState(false)
-  const [open, setOpen] = useState<false | 'pointer' | 'keyboard'>(false)
-  const presence = usePopoverPresence(open)
+  const [open, setOpen] = useState(false)
   const [said, setSaid] = useState<Feedback>()
-  const root = useRef<HTMLDivElement>(null)
-  const menu = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
-  const items = useRef<Array<HTMLButtonElement | null>>([])
+  const destination = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const target = shareTarget(shown, status, hasEnhanced)
   const [linkState, setLinkState] = useState<{ id: string; share?: SharedLink; failed?: boolean }>()
+  const [entering, setEntering] = useState(false)
   const currentLink = linkState?.id === id ? linkState : undefined
   const now = useBoundaryTime(currentLink?.share?.expiresAt)
   const linked = currentLink?.share?.status === 'live' && currentLink.share.expiresAt > now
@@ -43,7 +42,7 @@ export function ShareMenu({ id, shown, status, hasEnhanced, hasNotes, hasTranscr
     void load()
     const off = window.yogurt.share.onChange(load)
     return () => { active = false; off() }
-  }, [id, !!open])
+  }, [id, open])
 
   const say = useCallback((text: string, kind: Feedback['kind'] = 'notice') => {
     setSaid({ text, kind })
@@ -51,7 +50,7 @@ export function ShareMenu({ id, shown, status, hasEnhanced, hasNotes, hasTranscr
     timer.current = setTimeout(() => setSaid(undefined), 2000)
   }, [])
   // a message belongs to the note it was said in
-  useEffect(() => { setSaid(undefined); setOpen(false); setSharing(false); return () => clearTimeout(timer.current) }, [id])
+  useEffect(() => { destination.current = false; setSaid(undefined); setOpen(false); setSharing(false); return () => clearTimeout(timer.current) }, [id])
 
   const { side, writing, fellBack } = target
   const summaryWriting = shareTarget('enhanced', status, hasEnhanced).writing
@@ -91,8 +90,16 @@ export function ShareMenu({ id, shown, status, hasEnhanced, hasNotes, hasTranscr
     } catch { failed(t("Couldn't save the file")) }
     finally { exporting.current = false }
   }
-  const run = (fn: () => void) => { setOpen(false); button.current?.focus(); fn() }
-  const openDialog = () => {
+  const openDialog = () => { destination.current = true; setOpen(false) }
+  const finishTransition = (isOpen: boolean) => {
+    if (isOpen) { setEntering(false); return }
+    if (!destination.current) return
+    destination.current = false
+    // Let the menu finish restoring focus before the dialog takes it.
+    button.current?.focus({ preventScroll: true })
+    showDialog()
+  }
+  const showDialog = () => {
     void beforeUse().then(saved => { if (saved) setSharing(true); else say(t("Couldn't save your latest changes. Try again before sharing."), 'error') }).catch(() => say(t("Couldn't save your latest changes. Try again before sharing."), 'error'))
   }
   const copyLink = async () => {
@@ -111,34 +118,10 @@ export function ShareMenu({ id, shown, status, hasEnhanced, hasNotes, hasTranscr
     return () => window.removeEventListener('keydown', key)
   }, [copy])
 
-  useEffect(() => {
-    if (!open) return
-    const away = (e: MouseEvent) => { if (!root.current?.contains(e.target as Node) && !menu.current?.contains(e.target as Node)) setOpen(false) }
-    document.addEventListener('mousedown', away)
-    return () => document.removeEventListener('mousedown', away)
-  }, [open])
-  const mountMenu = useCallback((el: HTMLDivElement | null) => {
-    menu.current = el
-    if (el && open) items.current.find(item => item && !item.disabled)?.focus({ preventScroll: true })
-  }, [open, linked, !!currentLink])
-
-  const onMenuKey = (e: KeyboardEvent) => {
-    const list = items.current.filter((item) => item && !item.disabled) as HTMLButtonElement[]
-    const at = list.indexOf(document.activeElement as HTMLButtonElement)
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); button.current?.focus() }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); list[(at + 1) % list.length]?.focus() }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); list[(at - 1 + list.length) % list.length]?.focus() }
-    else if (e.key === 'Home') { e.preventDefault(); list[0]?.focus() }
-    else if (e.key === 'End') { e.preventDefault(); list.at(-1)?.focus() }
-    // Tab leaves from the button, so focus goes on to what follows it
-    else if (e.key === 'Tab') { setOpen(false); button.current?.focus() }
-  }
-
-  const row = 'workspace-menu-row'
   const copied = said?.kind === 'copied'
   const label = (text: string, reason?: string) => <span className="flex flex-col"><span>{text}</span>{reason && <small aria-hidden="true" className="text-[11px] leading-4">{reason}</small>}</span>
   return (
-    <div ref={root} data-testid="share-group" className="share-group relative flex items-center gap-0.5">
+    <DirectionProvider direction={dirOf(language())}><div data-testid="share-group" className="share-group relative flex items-center gap-0.5">
       {/* Feedback does not resize the titlebar controls or compete with the centered wordmark. */}
       <PopupLayer anchor={button}>
       <span data-testid="share-said" data-tone={said?.kind} role="status" aria-live="polite" aria-atomic="true"
@@ -150,42 +133,47 @@ export function ShareMenu({ id, shown, status, hasEnhanced, hasNotes, hasTranscr
         </>}
       </span>
       </PopupLayer>
-      <button ref={button} data-testid="share-button" data-state={copied ? 'copied' : 'idle'} aria-haspopup="menu" aria-expanded={!!open} title={t('Share')}
-        onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setOpen('keyboard') } }}
-        onClick={(e) => setOpen((o) => o ? false : e.detail > 0 ? 'pointer' : 'keyboard')} className="ghost-btn">
-        {/* the status under the button confirms a copy; the button itself stays put */}
+      <Menu.Root modal={false} open={open} highlightItemOnHover={!entering} onOpenChangeComplete={finishTransition} onOpenChange={next => {
+        setOpen(next); setEntering(next)
+        if (next) destination.current = false
+      }}>
+      <Menu.Trigger ref={button} data-testid="share-button" data-state={copied ? 'copied' : 'idle'} aria-haspopup="menu" aria-expanded={open} title={t('Share')} className="ghost-btn">
         <Lock size={14} aria-hidden="true" /><span>{t('Share')}</span>
-      </button>
-      {presence.value && (
-        <PopupLayer anchor={button}>
-        <div ref={mountMenu} data-testid="share-menu" {...presence.props} role="menu" aria-label={t('Share')} onKeyDown={onMenuKey}
-          className="menu-entry workspace-menu">
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner side="bottom" align="end" sideOffset={8} collisionPadding={12} positionMethod="fixed" className="z-[80] no-drag">
+        <Menu.Popup data-testid="share-menu" aria-label={t('Share')} data-motion="instant" className="menu-entry workspace-menu share-menu"
+          data-suppress-hover={entering || undefined} onPointerMove={event => {
+            if (entering && (event.movementX || event.movementY)) setEntering(false)
+          }} finalFocus={destination.current ? false : undefined}>
           {linked ? <>
-            <button ref={(el) => { items.current[0] = el }} role="menuitem" data-testid="share-copy-link" disabled={!!copyLinkReason} aria-description={copyLinkReason}
-              onClick={() => run(() => void copyLink())} className={row}><LinkIcon size={15} aria-hidden="true" />{label(t('Copy link'), copyLinkReason)}</button>
-            <button ref={(el) => { items.current[1] = el }} role="menuitem" data-testid="share-link-settings" onClick={() => run(openDialog)} className={row}>
-              <Settings size={15} aria-hidden="true" />{t('Link settings…')}</button>
-          </> : <button ref={(el) => { items.current[0] = el }} role="menuitem" data-testid="share-create-link" disabled={!!createReason} aria-description={createReason}
-            onClick={() => run(openDialog)} className={row}><LinkIcon size={15} aria-hidden="true" />{label(currentLink?.failed ? t('Link settings…') : t('Create link…'), createReason)}</button>}
-          <div role="separator" className="workspace-menu-divider" />
-          <button ref={(el) => { items.current[2] = el }} role="menuitem" data-testid="share-copy-summary" disabled={!!summaryReason} aria-description={summaryReason}
-            onClick={() => run(() => void copy('notes', 'enhanced'))} className={row}>
-            <Copy size={15} aria-hidden="true" className="flex-none text-muted" />{label(t('Copy summary'), summaryReason)}
-          </button>
-          <button ref={(el) => { items.current[3] = el }} role="menuitem" data-testid="share-copy-notes" disabled={!hasNotes} aria-description={!hasNotes ? t('Nothing to copy yet') : undefined} onClick={() => run(() => void copy('notes', 'mine'))} className={row}>
-            <Copy size={15} aria-hidden="true" className="flex-none text-muted" />{label(t('Copy my notes'), !hasNotes ? t('Nothing to copy yet') : undefined)}
-          </button>
-          <button ref={(el) => { items.current[4] = el }} role="menuitem" data-testid="share-copy-transcript" disabled={!hasTranscript} aria-description={!hasTranscript ? t('Nothing to copy yet') : undefined} onClick={() => run(() => void copy('transcript'))} className={row}>
-            <Copy size={15} aria-hidden="true" className="flex-none text-muted" />{label(t('Copy transcript'), !hasTranscript ? t('Nothing to copy yet') : undefined)}
-          </button>
-          <div role="separator" className="workspace-menu-divider" />
-          <button ref={(el) => { items.current[5] = el }} role="menuitem" data-testid="share-export" disabled={writing} aria-description={writing ? t('Writing the summary') : undefined} onClick={() => run(() => void save())} className={row}>
-            <FileDown size={15} aria-hidden="true" className="text-muted" />{label(t('Save Markdown…'), writing ? t('Writing the summary') : undefined)}
-          </button>
-        </div>
-        </PopupLayer>
-      )}
+            <Menu.Item data-testid="share-copy-link" label={t('Copy link')} disabled={!!copyLinkReason} aria-description={copyLinkReason}
+              onClick={() => void copyLink()}><Copy size={15} aria-hidden="true" />{label(t('Copy link'), copyLinkReason)}</Menu.Item>
+            <Menu.Item data-testid="share-link-settings" label={t('Link settings…')} onClick={openDialog}>
+              <Settings size={15} aria-hidden="true" /><span>{t('Link settings…')}</span>
+            </Menu.Item>
+          </> : <Menu.Item data-testid="share-create-link" label={currentLink?.failed ? t('Link settings…') : t('Create link…')} disabled={!!createReason} aria-description={createReason}
+            onClick={openDialog}><ShareTray size={15} aria-hidden="true" />{label(currentLink?.failed ? t('Link settings…') : t('Create link…'), createReason)}</Menu.Item>}
+          <Menu.Separator className="workspace-menu-divider" />
+          <Menu.Item data-testid="share-copy-summary" label={t('Copy summary')} disabled={!!summaryReason} aria-description={summaryReason}
+            onClick={() => void copy('notes', 'enhanced')}>
+            <Copy size={15} aria-hidden="true" />{label(t('Copy summary'), summaryReason)}{side === 'enhanced' && <kbd>{keys('⌘⇧C')}</kbd>}
+          </Menu.Item>
+          <Menu.Item data-testid="share-copy-notes" label={t('Copy my notes')} disabled={!hasNotes} aria-description={!hasNotes ? t('Nothing to copy yet') : undefined} onClick={() => void copy('notes', 'mine')}>
+            <Copy size={15} aria-hidden="true" />{label(t('Copy my notes'), !hasNotes ? t('Nothing to copy yet') : undefined)}{side === 'mine' && <kbd>{keys('⌘⇧C')}</kbd>}
+          </Menu.Item>
+          <Menu.Item data-testid="share-copy-transcript" label={t('Copy transcript')} disabled={!hasTranscript} aria-description={!hasTranscript ? t('Nothing to copy yet') : undefined} onClick={() => void copy('transcript')}>
+            <Copy size={15} aria-hidden="true" />{label(t('Copy transcript'), !hasTranscript ? t('Nothing to copy yet') : undefined)}
+          </Menu.Item>
+          <Menu.Separator className="workspace-menu-divider" />
+          <Menu.Item data-testid="share-export" label={t('Save Markdown…')} disabled={writing} aria-description={writing ? t('Writing the summary') : undefined} onClick={() => void save()}>
+            <FileDown size={15} aria-hidden="true" />{label(t('Save Markdown…'), writing ? t('Writing the summary') : undefined)}
+          </Menu.Item>
+        </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+      </Menu.Root>
       {sharing && <ShareDialog id={id} onClose={() => { setSharing(false); button.current?.focus() }} />}
-    </div>
+    </div></DirectionProvider>
   )
 }
