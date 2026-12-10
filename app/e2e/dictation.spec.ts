@@ -19,6 +19,8 @@ test('dictation is off until turned on, keeps the shortcut picked, and lists wha
     await openFromCorner(page, 'settings-open', 'dictation')
     const toggle = page.getByTestId('dictation-toggle')
     await expect(toggle).toHaveAttribute('aria-checked', 'false')
+    // the spoken language is here too, the same setting meetings use
+    await expect(page.getByTestId('dictation-settings').getByTestId('settings-spoken')).toHaveText('English only')
     const mac = process.platform === 'darwin'
     await expect(page.getByTestId('dictation-shortcut')).toHaveText(mac ? '⌘⇧ Space' : 'Ctrl+Shift+Space')
     await expect(page.getByTestId('dictation-shortcut')).toBeDisabled()

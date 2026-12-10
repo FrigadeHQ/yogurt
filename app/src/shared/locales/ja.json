@@ -975,6 +975,7 @@
   "Define your own…": "独自のショートカットを設定…",
   "Hold to talk, or tap to start and stop.": "押したまま話すか、押して開始・停止します。",
   "The same list is used for meeting transcripts.": "このリストは会議の文字起こしにも使われます。",
+  "The same language is used for meeting transcripts.": "この言語は会議の文字起こしにも使われます。",
   "Paste automatically": "自動で貼り付け",
   "Put your words in the field you're typing in.": "入力中のフィールドに話した内容を挿入します。",
   "Allow Accessibility to paste into other apps.": "他のアプリに貼り付けるには、アクセシビリティを許可してください。",
