@@ -1297,24 +1297,37 @@ if args.count >= 2, args[1] == "speech-locales" || args[1] == "speech-install" {
   exit(0)
   #endif
 }
-// Dictation: a muted tap on every process but Yogurt's, never read. Muting only stops their sound reaching the speakers
-// (CATapMuted), so a meeting's own tap still records the other side. System Audio Recording must already be allowed:
-// this never asks. The tap is this process's, so it ends with it, crash included, and the sound comes back.
+// Dictation: a muted tap on every process but Yogurt's. Muting only stops their sound reaching the speakers
+// (CATapMuted), so a meeting's own tap still records the other side. A tap does nothing, its mute included, until a
+// running device holds it: so, like the recorder, a private device around it, clocked by the speakers, runs and throws
+// the sound away. System Audio Recording must already be allowed: this never asks. stdout: one "muting" line once the
+// device runs; every failure is one stderr line. The tap and device are this process's, so they end with it, crash
+// included, and the sound comes back.
 if args.count >= 2, args[1] == "mute-others" {
   guard audioCapturePermission() == 0 else { log("mute-others: System Audio Recording is not allowed"); exit(0) }
-  var tap = AudioObjectID(kAudioObjectUnknown)
-  let end: () -> Void = { if tap != kAudioObjectUnknown { AudioHardwareDestroyProcessTap(tap) }; exit(0) }
+  var tap = AudioObjectID(kAudioObjectUnknown), agg = AudioObjectID(kAudioObjectUnknown)
+  var proc: AudioDeviceIOProcID?
+  /// set on the work queue once the device has run
+  var running = false
+  let end: (Int32) -> Never = { code in
+    if let proc { AudioDeviceStop(agg, proc); AudioDeviceDestroyIOProcID(agg, proc) }
+    if agg != kAudioObjectUnknown { AudioHardwareDestroyAggregateDevice(agg) }
+    if tap != kAudioObjectUnknown { AudioHardwareDestroyProcessTap(tap) }
+    exit(code)
+  }
   signal(SIGTERM, SIG_IGN)
   let term = DispatchSource.makeSignalSource(signal: SIGTERM, queue: work)
-  term.setEventHandler(handler: end)
+  term.setEventHandler { end(0) }
   term.resume()
-  Thread.detachNewThread { while readLine() != nil {}; work.async(execute: end) }
+  Thread.detachNewThread { while readLine() != nil {}; work.async { end(0) } }
   work.sync {
     var excluded = yogurtProcesses()
     let desc = CATapDescription(stereoGlobalTapButExcludeProcesses: excluded)
+    desc.uuid = UUID()
     desc.isPrivate = true
     desc.muteBehavior = .muted
-    guard AudioHardwareCreateProcessTap(desc, &tap) == noErr else { log("mute-others: tap failed"); exit(1) }
+    var err = AudioHardwareCreateProcessTap(desc, &tap)
+    guard err == noErr else { tap = AudioObjectID(kAudioObjectUnknown); log("mute-others: tap failed: \(err)"); end(1) }
     // Yogurt's start cue plays from a helper started at the same press: left out as soon as Core Audio lists it
     var list = address(kAudioHardwarePropertyProcessObjectList)
     AudioObjectAddPropertyListenerBlock(system, &list, work) { _, _ in
@@ -1326,6 +1339,27 @@ if args.count >= 2, args[1] == "mute-others" {
       let err = withUnsafePointer(to: &d) { AudioObjectSetPropertyData(tap, &a, 0, nil, UInt32(MemoryLayout<CATapDescription>.size), $0) }
       if err != noErr { log("mute-others: couldn't leave Yogurt's new sound out: \(err)") }
     }
+    // the same device as the recorder's (a tap alone never runs). ponytail: built on the output at the press; a new
+    // default output mid-dictation isn't followed, the dictation ends first
+    guard let outUID = defaultOutputUID() else { log("mute-others: no output device"); end(1) }
+    let dict: [String: Any] = [
+      kAudioAggregateDeviceNameKey: "Yogurt", kAudioAggregateDeviceUIDKey: UUID().uuidString,
+      kAudioAggregateDeviceMainSubDeviceKey: outUID, kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: outUID]],
+      kAudioAggregateDeviceIsPrivateKey: true, kAudioAggregateDeviceIsStackedKey: false, kAudioAggregateDeviceTapAutoStartKey: false,
+      kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: desc.uuid.uuidString, kAudioSubTapDriftCompensationKey: true]],
+    ]
+    err = AudioHardwareCreateAggregateDevice(dict as CFDictionary, &agg)
+    guard err == noErr else { agg = AudioObjectID(kAudioObjectUnknown); log("mute-others: aggregate device failed: \(err)"); end(1) }
+    var ran = false // the audio thread's own
+    err = AudioDeviceCreateIOProcIDWithBlock(&proc, agg, nil) { _, _, _, _, _ in
+      if ran { return }
+      ran = true
+      work.async { running = true; _ = writeAll("muting\n".data(using: .utf8)!) }
+    }
+    guard err == noErr else { proc = nil; log("mute-others: io proc failed: \(err)"); end(1) }
+    err = AudioDeviceStart(agg, proc)
+    guard err == noErr else { log("mute-others: start failed: \(err)"); end(1) }
+    work.asyncAfter(deadline: .now() + 2) { if !running { log("mute-others: the device never ran, other apps are not muted") } }
   }
   withExtendedLifetime(term) { dispatchMain() }
 }
