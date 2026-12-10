@@ -133,7 +133,7 @@ Toplantı verileri bilgisayarınızda kalır. Yogurt, modelleri indirmek ve gün
 
 <br>
 
-> En az 8 GB. Yogurt kurulum sırasında bilgisayarınızı denetler ve rahatça çalıştırabileceği en iyi yazıya dökme ve not alma modellerini seçer. Belleğiniz 16 GB veya üzeriyse Yogurt genellikle daha iyi notlar yazan, daha büyük bir modeli çalıştırabilir.
+> En az 8 GB. Yogurt kurulum sırasında bilgisayarınızı denetler ve rahatça çalıştırabileceği en iyi yazıya dökme ve not alma modellerini seçer. Belleğiniz 16 GB veya üzeriyse Yogurt genellikle daha iyi notlar yazan, daha büyük bir modeli çalıştırabilir. Ekran kartına gerek yok: ekran kartı olmadan Yogurt işlemcide çalışır.
 
 </details>
 
@@ -208,6 +208,14 @@ Toplantı verileri bilgisayarınızda kalır. Yogurt, modelleri indirmek ve gün
 <br>
 
 > Yogurt mikrofonunuzu ve sistem sesini kaydettiği için her uygulamadaki görüşmeleri kaydedebilirsiniz. Yogurt, Zoom, Teams ve Meet görüşmelerini algılar. Mac’te görüşme uygulaması kimin konuştuğunu gösteriyorsa Yogurt, Erişilebilirlik izniyle konuşmacıların adlarını da okuyabilir.
+
+</details>
+
+<details><summary><strong>Yogurt konuşmacı ayrıştırma ve konuşmacı tanıma (speaker diarization ve speaker recognition) yapıyor mu?</strong></summary>
+
+<br>
+
+> Evet. Toplantıdan sonra Yogurt kişileri seslerinden ayırt eder (konuşmacı ayrıştırma) ve onları Konuşmacı 1, Konuşmacı 2 diye etiketler. Bu, görüşmelerde ve herkesin tek bir dizüstü bilgisayar mikrofonunu paylaştığı yüz yüze toplantılarda çalışır. Görüşmelerde önce Zoom, Teams ve Meet’ten gelen adlar kullanılır, gerisini sesler tamamlar. Hepsi bilgisayarında yaklaşık 100 MB’lık küçük bir modelle çalışır ve sesler toplantıdan sonra saklanmaz. **Konuşmacıları ayırt et** seçeneğini **Ayarlar**’dan açıp kapatabilirsin.
 
 </details>
 

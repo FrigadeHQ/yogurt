@@ -132,7 +132,7 @@ I dati delle riunioni restano sul tuo computer e Yogurt si collega a Internet pe
 
 <br>
 
-> Almeno 8 GB. Durante la configurazione, Yogurt verifica le caratteristiche del computer e sceglie i modelli migliori che riesce a eseguire bene per la trascrizione e gli appunti. Con almeno 16 GB, Yogurt riesce in genere a usare un modello più grande che scrive appunti migliori.
+> Almeno 8 GB. Durante la configurazione, Yogurt verifica le caratteristiche del computer e sceglie i modelli migliori che riesce a eseguire bene per la trascrizione e gli appunti. Con almeno 16 GB, Yogurt riesce in genere a usare un modello più grande che scrive appunti migliori. Non serve una scheda grafica: senza, Yogurt usa il processore.
 
 </details>
 
@@ -207,6 +207,14 @@ I dati delle riunioni restano sul tuo computer e Yogurt si collega a Internet pe
 <br>
 
 > Puoi registrare le chiamate in qualsiasi app perché Yogurt acquisisce l’audio del microfono e quello di sistema. Yogurt rileva le chiamate su Zoom, Teams e Meet. Su Mac, se concedi il permesso di Accessibilità, Yogurt può anche leggere i nomi di chi parla quando l’app li mostra.
+
+</details>
+
+<details><summary><strong>Yogurt fa la diarizzazione e il riconoscimento dei parlanti (speaker diarization e speaker recognition)?</strong></summary>
+
+<br>
+
+> Sì. Dopo una riunione, Yogurt distingue le persone dalla voce (diarizzazione dei parlanti) e le etichetta come Parlante 1, Parlante 2 e così via. Funziona nelle chiamate e nelle riunioni in presenza in cui tutti condividono il microfono di un portatile. Nelle chiamate vengono prima i nomi da Zoom, Teams e Meet, e le voci completano il resto. Tutto gira sul tuo computer con un piccolo modello di circa 100 MB, e le voci non vengono conservate dopo la riunione. Attiva o disattiva **Distingui chi parla** nelle **Impostazioni**.
 
 </details>
 
