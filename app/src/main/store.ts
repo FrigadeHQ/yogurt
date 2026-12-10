@@ -494,6 +494,14 @@ export class Store {
       if (new Set(moved.map(r => String(r.event_id))).size !== 1) continue
       for (const r of moved) this.db.prepare('UPDATE meetings SET event_id = ? WHERE id = ?').run(event.id, String(r.id))
     }
+    // A moved occurrence EventKit gave its own identifier: notes linked to it before end with its series and original date.
+    // ponytail: a LIKE scan of the notes, so only for an occurrence that moved; an index on the id's end if that ever drags
+    if (event.externalId && event.occurrence && Date.parse(event.occurrence) !== event.start) {
+      const like = `%:${`${event.externalId}:${event.occurrence}`.replace(/[\\%_]/g, '\\$&')}`
+      for (const r of this.db.prepare("SELECT id, event_id FROM meetings WHERE event_id LIKE ? ESCAPE '\\'").all(like) as Row[]) {
+        if (!ids.includes(String(r.event_id)) && matchesEvent(event, String(r.event_id))) this.db.prepare('UPDATE meetings SET event_id = ? WHERE id = ?').run(event.id, String(r.id))
+      }
+    }
     const values = [event.start, event.end, event.title, event.calendar?.name ?? null, event.calendar?.source ?? null, normalizedEmail(event.ownEmail)]
     const columns = ['event_started_at', 'event_ended_at', 'event_title', 'event_calendar_name', 'event_calendar_source', 'own_email']
     // a prepared note is tidied a day after its event: after the event's new end

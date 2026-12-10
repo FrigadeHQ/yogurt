@@ -779,6 +779,8 @@ case "events":
     if !repeats, let item = e.eventIdentifier { o["item"] = item }
     // the id a moved occurrence was read with before (its start), so notes linked to that still find it
     if slot != e.startDate { o["aliases"] = [own + ":" + iso.string(from: e.startDate)] }
+    // EventKit can give a moved occurrence an identifier of its own: its series (externalId) and original date still name it
+    if repeats { o["occurrence"] = iso.string(from: slot) }
     if let external = e.calendarItemExternalIdentifier, !external.isEmpty { o["externalId"] = external }
     if let l = e.location, !l.isEmpty { o["location"] = l }
     if let n = e.notes, !n.isEmpty { o["notes"] = String(n.prefix(2000)) }

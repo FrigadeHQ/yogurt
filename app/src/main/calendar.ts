@@ -10,7 +10,7 @@ import { normalizedEmail } from '../shared/people'
 import { eventIds } from '../shared/calendarIdentity'
 
 /** One meeting on the calendar, times in ms */
-export type CalEvent = { id: string; title: string; start: number; end: number; attendees: Person[]; url: string | null; calendar?: CalendarSource; aliases?: string[]; items?: string[]; ownEmail?: string | null; declined?: boolean; solo?: boolean }
+export type CalEvent = { id: string; title: string; start: number; end: number; attendees: Person[]; url: string | null; calendar?: CalendarSource; aliases?: string[]; items?: string[]; externalId?: string; occurrence?: string; ownEmail?: string | null; declined?: boolean; solo?: boolean }
 export type CalendarSource = { id: string; name: string; source: string; color?: string }
 export { eventIds, matchesEvent } from '../shared/calendarIdentity'
 /** error: the Mac helper failed, so Yogurt can't tell (not the same as access turned off). unsupported: no calendar on this computer (Windows, Linux) */
@@ -163,13 +163,13 @@ export function parseEvents(raw: unknown, hidden: string[] = []): CalEvent[] {
       return name || email ? [{ name: name ?? email!, email }] : []
     }).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }) || (a.email ?? '').localeCompare(b.email ?? ''))
     // Server IDs identify copies across calendars; recurring occurrences must keep their own times.
-    const identity = str(r.externalId), calendarId = str(r.calendarId), item = str(r.item)
+    const identity = str(r.externalId), calendarId = str(r.calendarId), item = str(r.item), occurrence = str(r.occurrence)
     const key = identity ? JSON.stringify([identity, start, end]) : id
     const copies = groups.get(key) ?? []
     // a moved occurrence's id before it moved, and what a one-off event is wherever it moves (the helper's main.swift)
     const aliases = Array.isArray(r.aliases) ? r.aliases.flatMap((a) => str(a) ?? []) : []
     copies.push({
-      id, ...(aliases.length ? { aliases } : {}), ...(item ? { items: [item] } : {}), ...(ownEmail ? { ownEmail } : {}), ...(r.declined === true ? { declined: true } : {}), ...(r.solo === true ? { solo: true } : {}), title: str(r.title) ?? '', start, end, attendees,
+      id, ...(aliases.length ? { aliases } : {}), ...(item ? { items: [item] } : {}), ...(identity ? { externalId: identity } : {}), ...(occurrence ? { occurrence } : {}), ...(ownEmail ? { ownEmail } : {}), ...(r.declined === true ? { declined: true } : {}), ...(r.solo === true ? { solo: true } : {}), title: str(r.title) ?? '', start, end, attendees,
       url: meetingLink(str(r.url)) ?? meetingLink(str(r.conference)) ?? meetingLink(str(r.location)) ?? meetingLink(str(r.notes)),
       ...(calendarId ? { calendar: { id: calendarId, name: str(r.calendar) ?? '', source: str(r.calendarSource) ?? '' } } : {}),
     })
@@ -183,6 +183,16 @@ export function parseEvents(raw: unknown, hidden: string[] = []): CalEvent[] {
     const items = [...new Set(copies.flatMap((e) => e.items ?? []))]
     return [{ ...event, ...(aliases.length ? { aliases } : {}), ...(items.length ? { items } : {}), ...(visible.some(copy => copy.declined) ? { declined: true } : {}) }]
   })
+}
+
+/**
+ * main.log's line for a note whose linked event a read can't find: what the calendar has for that series (externalId
+ * in the note's id), or else for that day. Identifiers and times only: no titles, notes or people.
+ */
+export function linkMissLine(linkedId: string, around: CalEvent[], day: CalEvent[]): string {
+  const series = around.filter((e) => e.externalId && linkedId.includes(`:${e.externalId}:`))
+  const rows = (series.length ? series : day).map((e) => ({ id: e.id, items: e.items, aliases: e.aliases, externalId: e.externalId, occurrence: e.occurrence, start: new Date(e.start).toISOString() }))
+  return `CALENDAR linked event not found linked=${linkedId} ${series.length ? 'series' : 'day'}=${JSON.stringify(rows)}`
 }
 
 export type CalendarDiagnostics = {
