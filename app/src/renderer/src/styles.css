@@ -219,7 +219,7 @@ html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--
 .mic-feedback { margin:6px auto;font-size:13px;text-align:center; }
 .mic-pending-status { position:absolute;z-index:2;margin:0;font-size:12px;line-height:18px;pointer-events:none; }
 .widget-preview > .mic-pending-status { top:-36px;left:44px;right:125px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
-.note-footer > .mic-pending-status { bottom:100%;inset-inline:0;width:fit-content;max-width:100%;margin:auto;padding:2px 8px;border-radius:4px;background:var(--bg); }
+.note-footer > .mic-pending-status { anchor-name:--mic-pending;bottom:max(100%,var(--playback-inset,0px));inset-inline:0;width:fit-content;max-width:100%;margin:auto;padding:2px 8px;border-radius:4px;background:var(--bg); }
 .widget-time { width:0;overflow:hidden;margin-left:0;white-space:nowrap;font-size:10px;font-weight:500;font-variant-numeric:tabular-nums;text-box:trim-both cap alphabetic;line-height:15px;opacity:0; }
 .widget-pill[data-open=true] .widget-time { width:var(--time-width);margin-left:12px;opacity:.8; }
 .widget-morph[data-mic-only] .widget-time { max-width:var(--time-width);anchor-name:--widget-clock; }
@@ -628,7 +628,7 @@ html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--
 .inline-error>.workspace-button { margin-inline-start:auto; }
 .player-read-error a.text-action,.settings-description .text-action { min-height:24px;text-decoration:underline;text-underline-offset:3px; }
 .inline-error.player-read-error { flex-wrap:wrap;gap:8px;padding:4px 10px;border:0;background:transparent;font-size:12px;line-height:18px; }
-.transcript-player-dock:has(.player-read-error) { inset-inline:max(16px, calc((100% - 520px)/2)); }
+.transcript-player-dock:has(.player-read-error) { --player-width:520px; }
 .player-read-error .inline-error-actions>.workspace-icon { margin-inline-start:0; }
 .inline-error-in-dialog { margin:0 19px 16px;padding:0;border:0;border-radius:0;background:transparent;font-size:12px;line-height:18px; }
 .modal-actions { display:flex;flex-direction:column;gap:7px;padding:0 20px 20px; }
@@ -763,7 +763,8 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-footer { position:relative;flex:none;z-index:8;anchor-name:--note-footer;pointer-events:none; }
 .note-footer:has(> :not(.note-floating-ask,.sr-only,.mic-pending-status,.transcript-player-dock,.note-latest,[data-testid=transcript-latest],[data-testid=transcript-follow],[hidden])) { padding-bottom:72px; }
 .note-footer> :not(.note-floating-ask,.sr-only) { pointer-events:auto;background:var(--bg); }
-.note-footer>.transcript-player-dock { bottom:64px;background:transparent; }
+.note-footer>.transcript-player-dock { background:transparent; }
+.note-footer>[data-testid=transcript-latest] { bottom:max(12px,anchor(--mic-pending top,0px) + 8px); }
 .note-floating-ask { anchor-name:--note-ask;position:fixed;inset-inline-end:24px;bottom:18px;z-index:60;pointer-events:auto; }
 .note-floating-ask:has(>.chat-trigger[aria-expanded=true]) { pointer-events:none; }
 .note-floating-ask>.chat-trigger { height:40px;padding-inline:12px; }
@@ -914,12 +915,11 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .transcript-inline [data-testid="transcript"] { padding-inline:var(--transcript-inset);padding-top:22px; }
 .note-page-scroll .transcript-inline [data-testid="transcript"] { overflow:visible; }
 [data-testid="transcript-panel"] [data-testid="transcript"] { padding-bottom:max(16px,var(--playback-inset));scroll-padding-bottom:var(--playback-inset); }
-.transcript-player-dock { position:absolute;inset-inline:max(16px, calc((100% - 412px)/2));bottom:12px;z-index:1;clip-path:inset(-16px -16px -12px); }
-.note-transcript-pane .transcript-player-dock { bottom:64px; }
+.transcript-player-dock { --player-width:412px;--player-bottom:18px;position:absolute;inline-size:min(var(--player-width),calc(100% - 32px));inset-inline-start:var(--player-start,max(16px,calc((100% - var(--player-width))/2)));bottom:var(--player-bottom);z-index:1;clip-path:inset(-16px -16px calc(-1 * (var(--player-bottom) + 16px))); }
 .note-transcript-pane .transcript-inline [data-testid=transcript] { padding-bottom:max(118px,var(--playback-inset)); }
 .transcript-player-dock:not([data-hidden=true]) > .transcript-player { anchor-name:--transcript-player; }
 .transcript-player { padding:5px 8px;border:1px solid var(--line);border-radius:22px;background:var(--float);box-shadow:0 2px 8px #0000000D;opacity:1;transform:translateY(0);transition:opacity var(--dur-micro) var(--ease-out),transform var(--dur-player-return) var(--ease-player-return); }
-.transcript-player-dock[data-hidden=true] .transcript-player { opacity:0;transform:translateY(calc(100% + 12px));pointer-events:none;transition:transform var(--dur-player-duck) var(--ease-player-duck),opacity calc(var(--dur-player-duck)/4) linear calc(var(--dur-player-duck)*.75); }
+.transcript-player-dock[data-hidden=true] .transcript-player { opacity:0;transform:translateY(var(--player-drop,calc(100% + var(--player-bottom) + 16px)));pointer-events:none;transition:transform var(--dur-player-duck) var(--ease-player-duck),opacity calc(var(--dur-player-duck)/4) linear calc(var(--dur-player-duck)*.75); }
 @media (prefers-reduced-motion: reduce) {
   .transcript-player,.transcript-player-dock[data-hidden=true] .transcript-player { transform:none;transition:opacity var(--dur-micro) var(--ease-out); }
 }
