@@ -988,7 +988,6 @@
   "Join your meeting and record": "Anslut till ditt möte och spela in",
   "in {count}m": "om {count} min",
   "{count}m ago": "för {count} min sen",
-  "Another app uses this shortcut. Pick a different one.": "En annan app använder det här kortkommandot. Välj ett annat.",
   "Change shortcut {keys}": "Ändra kortkommando {keys}",
   "Clear all": "Rensa allt",
   "Couldn't hear that. Try again.": "Det hördes inte. Försök igen.",
@@ -1044,5 +1043,9 @@
   "Starts with call": "Startar med samtalet",
   "Don't start automatically": "Starta inte automatiskt",
   "Calendar changed. Start manually.": "Händelsen ändrades. Starta manuellt.",
-  "Couldn't start automatically.": "Automatisk start misslyckades."
+  "Couldn't start automatically.": "Automatisk start misslyckades.",
+  "Mute microphone": "Stäng av mikrofonen",
+  "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Fungerar under inspelning, från alla appar. Välj tangenter som din samtalsapp inte använder för att stänga av mikrofonen; Yogurt tar emot dem i stället.",
+  "This shortcut is already in use. Pick a different one.": "Det här kortkommandot används redan. Välj ett annat.",
+  "Global shortcuts are not available on Linux.": "Globala kortkommandon är inte tillgängliga på Linux."
 }

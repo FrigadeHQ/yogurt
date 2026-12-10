@@ -988,7 +988,6 @@
   "Join your meeting and record": "Bli med i møtet og ta det opp",
   "in {count}m": "om {count} min",
   "{count}m ago": "for {count} min siden",
-  "Another app uses this shortcut. Pick a different one.": "En annen app bruker denne snarveien. Velg en annen.",
   "Change shortcut {keys}": "Endre snarvei {keys}",
   "Clear all": "Tøm alt",
   "Couldn't hear that. Try again.": "Det ble ikke hørt. Prøv igjen.",
@@ -1044,5 +1043,9 @@
   "Starts with call": "Starter med samtalen",
   "Don't start automatically": "Ikke start automatisk",
   "Calendar changed. Start manually.": "Avtalen er endret. Start manuelt.",
-  "Couldn't start automatically.": "Automatisk start mislyktes."
+  "Couldn't start automatically.": "Automatisk start mislyktes.",
+  "Mute microphone": "Demp mikrofonen",
+  "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Virker under opptak, fra alle apper. Velg taster som samtaleappen ikke bruker til å dempe mikrofonen; Yogurt mottar dem i stedet.",
+  "This shortcut is already in use. Pick a different one.": "Denne snarveien er allerede i bruk. Velg en annen.",
+  "Global shortcuts are not available on Linux.": "Globale snarveier er ikke tilgjengelige på Linux."
 }

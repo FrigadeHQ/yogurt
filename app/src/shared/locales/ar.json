@@ -1043,7 +1043,6 @@
   "Join your meeting and record": "انضم إلى اجتماعك وسجّله",
   "in {count}m": "خلال {count} د",
   "{count}m ago": "قبل {count} دقائق",
-  "Another app uses this shortcut. Pick a different one.": "هذا الاختصار يستخدمه تطبيق آخر. اختر اختصارًا مختلفًا.",
   "Change shortcut {keys}": "تغيير الاختصار {keys}",
   "Clear all": "مسح الكل",
   "Couldn't hear that. Try again.": "لم نسمع ذلك جيدًا. حاول مرة أخرى.",
@@ -1099,5 +1098,9 @@
   "Starts with call": "يبدأ مع المكالمة",
   "Don't start automatically": "عدم البدء تلقائيًا",
   "Calendar changed. Start manually.": "تغيّر الموعد. ابدأ يدويًا.",
-  "Couldn't start automatically.": "تعذّر البدء التلقائي."
+  "Couldn't start automatically.": "تعذّر البدء التلقائي.",
+  "Mute microphone": "كتم الميكروفون",
+  "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "يعمل أثناء التسجيل، من أي تطبيق. اختر مفاتيح لا يستخدمها تطبيق المكالمات لكتم الصوت؛ إذ يستقبلها Yogurt بدلاً منه.",
+  "This shortcut is already in use. Pick a different one.": "هذا الاختصار مستخدم بالفعل. اختر اختصارًا مختلفًا.",
+  "Global shortcuts are not available on Linux.": "الاختصارات العامة غير متاحة على Linux."
 }

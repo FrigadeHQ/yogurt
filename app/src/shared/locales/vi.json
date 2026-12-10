@@ -931,7 +931,6 @@
   "Join your meeting and record": "Tham gia cuộc họp và ghi âm",
   "in {count}m": "sau {count} phút",
   "{count}m ago": "{count} phút trước",
-  "Another app uses this shortcut. Pick a different one.": "Một ứng dụng khác đang dùng phím tắt này. Hãy chọn phím tắt khác.",
   "Change shortcut {keys}": "Đổi phím tắt {keys}",
   "Clear all": "Xóa tất cả",
   "Couldn't hear that. Try again.": "Không nghe rõ. Thử lại nhé.",
@@ -987,5 +986,9 @@
   "Starts with call": "Bắt đầu cùng cuộc gọi",
   "Don't start automatically": "Không tự động bắt đầu",
   "Calendar changed. Start manually.": "Sự kiện đã đổi. Bắt đầu thủ công.",
-  "Couldn't start automatically.": "Tự động bắt đầu thất bại."
+  "Couldn't start automatically.": "Tự động bắt đầu thất bại.",
+  "Mute microphone": "Tắt tiếng micrô",
+  "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Hoạt động khi ghi âm, từ mọi ứng dụng. Chọn các phím mà ứng dụng gọi điện không dùng để tắt tiếng; Yogurt sẽ nhận các phím đó thay cho ứng dụng.",
+  "This shortcut is already in use. Pick a different one.": "Phím tắt này đang được sử dụng. Hãy chọn phím tắt khác.",
+  "Global shortcuts are not available on Linux.": "Phím tắt toàn cục không khả dụng trên Linux."
 }

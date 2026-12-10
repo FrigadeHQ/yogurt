@@ -38,6 +38,13 @@ export const DICTATION_SHORTCUTS: Readonly<Record<string, readonly string[]>> = 
 /** Dictation runs on Mac and Windows; Linux is not supported */
 export const dictationAvailable = (platform: string): boolean => platform === 'darwin' || platform === 'win32'
 
+// Stored shortcuts may use native modifier names while the picker uses CommandOrControl.
+export function sameShortcut(a: string, b: string, mac: boolean): boolean {
+  const aliases: Record<string, string> = { commandorcontrol: mac ? 'command' : 'control', cmdorctrl: mac ? 'command' : 'control', cmd: 'command', ctrl: 'control', option: 'alt', meta: 'super', win: 'super', enter: 'return' }
+  const keys = (value: string) => value.toLowerCase().split('+').map(key => aliases[key] ?? key).sort().join('+')
+  return !!a && !!b && keys(a) === keys(b)
+}
+
 /**
  * A key press in the shortcut field as an Electron accelerator: at least one modifier and one other key; none while
  * only modifiers are down. mac: Command is the Mac's ⌘ (CommandOrControl stays portable across both).

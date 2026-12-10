@@ -82,6 +82,7 @@ import { macFullName } from './user'
 import { setJargon, setOwnerName } from './vocab'
 import { cleanJargon } from '../shared/jargon'
 import { hookDictation } from './dictation'
+import { hookMicShortcut } from './micShortcut'
 import { createKeepAwake } from './keepAwake'
 import { setGenericTitles } from './titles'
 import { hideYogurt, installAppMenu } from './appMenu'
@@ -853,6 +854,8 @@ app.whenReady().then(() => {
     words: () => cleanJargon(loadSettings(settingsFile).jargon),
     read: (samples, signal, words) => readDictation(samples, { signal, words }), warm: warmDictation })
   app.on('will-quit', () => dictation.stop())
+  const micShortcut = hookMicShortcut(settingsFile)
+  app.on('will-quit', () => micShortcut.stop())
   // names from the call: the call app is read while a meeting records, and each line of the other side gets the name talking then
   const callNames = hookCallNames({
     store, watch: !caps.callNames ? () => ({ stop() {} }) : isFake() ? fakeCallWatch : helperWatch(helperPath), myNames: () => [me(), macName()],

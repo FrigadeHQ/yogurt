@@ -1007,7 +1007,6 @@
   "Join your meeting and record": "Participă la întâlnire și înregistreaz-o",
   "in {count}m": "în {count} min",
   "{count}m ago": "acum {count} min.",
-  "Another app uses this shortcut. Pick a different one.": "Altă aplicație folosește această scurtătură. Alege alta.",
   "Change shortcut {keys}": "Schimbă scurtătura {keys}",
   "Clear all": "Șterge tot",
   "Couldn't hear that. Try again.": "Nu s-a auzit nimic. Încearcă din nou.",
@@ -1063,5 +1062,9 @@
   "Starts with call": "Începe odată cu apelul",
   "Don't start automatically": "Nu porni automat",
   "Calendar changed. Start manually.": "Evenimentul s-a schimbat. Pornește manual.",
-  "Couldn't start automatically.": "Pornirea automată a eșuat."
+  "Couldn't start automatically.": "Pornirea automată a eșuat.",
+  "Mute microphone": "Dezactivează microfonul",
+  "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Funcționează în timpul înregistrării, din orice aplicație. Alege taste pe care aplicația de apeluri nu le folosește pentru a dezactiva microfonul; Yogurt le primește în locul ei.",
+  "This shortcut is already in use. Pick a different one.": "Această scurtătură este deja folosită. Alege alta.",
+  "Global shortcuts are not available on Linux.": "Scurtăturile globale nu sunt disponibile pe Linux."
 }

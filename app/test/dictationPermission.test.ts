@@ -142,6 +142,19 @@ function soundFixture(warm?: () => Promise<void> | undefined) {
   return { service, deps, call, press, audio, read }
 }
 
+it('refuses the saved microphone shortcut even when no recording has claimed it', async () => {
+  const { service, deps, call } = soundFixture()
+  const saved = JSON.parse(readFileSync(deps.settingsFile, 'utf8'))
+  writeFileSync(deps.settingsFile, JSON.stringify({ ...saved, micShortcut: 'F9' }))
+  try {
+    expect(await call('set', {}, { shortcut: 'F9' })).toMatchObject({ shortcut: 'F8', taken: true })
+    expect(JSON.parse(readFileSync(deps.settingsFile, 'utf8')).dictation.shortcut).toBe('F8')
+    expect([...ipc.keys.keys()]).toEqual(['F8'])
+    expect(await call('set', {}, { shortcut: 'F10' })).toMatchObject({ shortcut: 'F10', taken: false })
+    expect([...ipc.keys.keys()]).toEqual(['F10'])
+  } finally { service.stop() }
+})
+
 it('lets clicks pass through the overlay except when it offers a recovery action', async () => {
   const { service, press, call } = soundFixture()
   // floats like the recording pill: over full-screen apps, out of Mission Control

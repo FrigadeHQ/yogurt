@@ -931,7 +931,6 @@
   "Join your meeting and record": "加入会议并录音",
   "in {count}m": "{count}分钟后",
   "{count}m ago": "{count}分钟前",
-  "Another app uses this shortcut. Pick a different one.": "另一个应用正在使用这个快捷键。请换一个。",
   "Change shortcut {keys}": "更改快捷键 {keys}",
   "Clear all": "全部清除",
   "Couldn't hear that. Try again.": "没听清楚，再试一次。",
@@ -987,5 +986,9 @@
   "Starts with call": "随通话开始",
   "Don't start automatically": "不要自动开始",
   "Calendar changed. Start manually.": "日程已更改，请手动开始。",
-  "Couldn't start automatically.": "自动开始失败。"
+  "Couldn't start automatically.": "自动开始失败。",
+  "Mute microphone": "静音麦克风",
+  "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "录音时可在任何应用中使用。请选择通话应用未用于静音的按键，因为 Yogurt 会接收这些按键，通话应用则不会。",
+  "This shortcut is already in use. Pick a different one.": "这个快捷键已被占用。请换一个。",
+  "Global shortcuts are not available on Linux.": "Linux 不支持全局快捷键。"
 }

@@ -183,6 +183,12 @@ export type YogurtApi = {
   }
   /** every meeting in one file and back (Settings): import adds the ones that are not here, never changes one that is */
   /** AI apps on this Mac reading meetings through MCP (Settings) */
+  micShortcut: {
+    settings(): Promise<MicShortcutSettings>
+    set(patch: { shortcut: string }): Promise<MicShortcutSettings>
+    pick(start: boolean): void
+    onSettings(fn: () => void): () => void
+  }
   /** Settings → Dictation and its pill (shared/dictation.ts) */
   dictation: {
     settings(): Promise<import('./dictation').DictationSettings>
@@ -551,6 +557,7 @@ export type MicDevice = { id: string; name: string; isDefault: boolean }
 /** The mic picker: the mics, the chosen one (null: Auto), the name in use, and the default's name for Auto */
 export type MicsView = { devices: MicDevice[]; choice: string | null; using: string | null; defaultName: string | null }
 
+export type MicShortcutSettings = { shortcut: string; taken: boolean; available: boolean }
 /** What the recording widget shows: recording (time, hints) or the card after stopping */
 export type MicState = 'on' | 'muting' | 'off' | 'unmuting' | 'still-off' | 'unconfirmed' | 'restoring-off'
 export const micIsOff = (state?: MicState) => state === 'off' || state === 'still-off' || state === 'unmuting' || state === 'restoring-off'

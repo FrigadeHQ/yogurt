@@ -931,7 +931,6 @@
   "Join your meeting and record": "加入會議並錄音",
   "in {count}m": "{count}分鐘後",
   "{count}m ago": "{count}分鐘前",
-  "Another app uses this shortcut. Pick a different one.": "另一個 App 正在使用這個快速鍵。請換一個。",
   "Change shortcut {keys}": "更改快速鍵 {keys}",
   "Clear all": "全部清除",
   "Couldn't hear that. Try again.": "沒聽清楚，再試一次。",
@@ -987,5 +986,9 @@
   "Starts with call": "隨通話開始",
   "Don't start automatically": "不要自動開始",
   "Calendar changed. Start manually.": "行程已變更，請手動開始。",
-  "Couldn't start automatically.": "自動開始失敗。"
+  "Couldn't start automatically.": "自動開始失敗。",
+  "Mute microphone": "將麥克風靜音",
+  "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "錄音時可在任何 App 中使用。請選擇通話 App 未用於靜音的按鍵，因為 Yogurt 會接收這些按鍵，通話 App 則不會。",
+  "This shortcut is already in use. Pick a different one.": "這個快速鍵已被使用。請換一個。",
+  "Global shortcuts are not available on Linux.": "Linux 不支援全域快速鍵。"
 }

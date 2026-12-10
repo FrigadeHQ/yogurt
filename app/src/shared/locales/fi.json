@@ -994,7 +994,6 @@
   "Join your meeting and record": "Liity kokoukseesi ja tallenna se",
   "in {count}m": "{count} min kuluttua",
   "{count}m ago": "{count} min sitten",
-  "Another app uses this shortcut. Pick a different one.": "Toinen appi käyttää tätä pikanäppäintä. Valitse toinen.",
   "Change shortcut {keys}": "Vaihda pikanäppäin {keys}",
   "Clear all": "Tyhjennä kaikki",
   "Couldn't hear that. Try again.": "Puhetta ei kuulunut. Yritä uudelleen.",
@@ -1050,5 +1049,9 @@
   "Starts with call": "Alkaa puhelun alkaessa",
   "Don't start automatically": "Älä aloita automaattisesti",
   "Calendar changed. Start manually.": "Tapahtuma muuttui. Aloita itse.",
-  "Couldn't start automatically.": "Automaattinen aloitus epäonnistui."
+  "Couldn't start automatically.": "Automaattinen aloitus epäonnistui.",
+  "Mute microphone": "Mykistä mikrofoni",
+  "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Toimii tallennuksen aikana mistä tahansa apista. Valitse näppäimet, joita puhelusovelluksesi ei käytä mykistämiseen; Yogurt vastaanottaa ne sen sijaan.",
+  "This shortcut is already in use. Pick a different one.": "Tämä pikanäppäin on jo käytössä. Valitse toinen.",
+  "Global shortcuts are not available on Linux.": "Yleiset pikanäppäimet eivät ole käytettävissä Linuxissa."
 }

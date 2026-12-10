@@ -988,7 +988,6 @@
   "Join your meeting and record": "Neem deel aan je vergadering en neem op",
   "in {count}m": "over {count} min",
   "{count}m ago": "{count} min. geleden",
-  "Another app uses this shortcut. Pick a different one.": "Een andere app gebruikt deze toetscombinatie. Kies een andere.",
   "Change shortcut {keys}": "Toetscombinatie wijzigen {keys}",
   "Clear all": "Alles wissen",
   "Couldn't hear that. Try again.": "Dat was niet te horen. Probeer het opnieuw.",
@@ -1044,5 +1043,9 @@
   "Starts with call": "Begint met het gesprek",
   "Don't start automatically": "Niet automatisch starten",
   "Calendar changed. Start manually.": "Afspraak gewijzigd. Start handmatig.",
-  "Couldn't start automatically.": "Automatisch starten mislukt."
+  "Couldn't start automatically.": "Automatisch starten mislukt.",
+  "Mute microphone": "Microfoon dempen",
+  "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Werkt tijdens het opnemen, vanuit elke app. Kies toetsen die je bel-app niet gebruikt om te dempen; Yogurt ontvangt ze in plaats daarvan.",
+  "This shortcut is already in use. Pick a different one.": "Deze toetscombinatie is al in gebruik. Kies een andere.",
+  "Global shortcuts are not available on Linux.": "Globale toetscombinaties zijn niet beschikbaar op Linux."
 }

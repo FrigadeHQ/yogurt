@@ -931,7 +931,6 @@
   "Join your meeting and record": "회의에 참여하고 녹음하세요",
   "in {count}m": "{count}분 후",
   "{count}m ago": "{count}분 전",
-  "Another app uses this shortcut. Pick a different one.": "다른 앱이 이 단축키를 사용하고 있어요. 다른 단축키를 선택하세요.",
   "Change shortcut {keys}": "단축키 변경 {keys}",
   "Clear all": "모두 지우기",
   "Couldn't hear that. Try again.": "잘 들리지 않았어요. 다시 시도하세요.",
@@ -987,5 +986,9 @@
   "Starts with call": "통화와 함께 시작",
   "Don't start automatically": "자동으로 시작하지 않기",
   "Calendar changed. Start manually.": "일정이 변경되었습니다. 직접 시작하세요.",
-  "Couldn't start automatically.": "자동 시작 실패."
+  "Couldn't start automatically.": "자동 시작 실패.",
+  "Mute microphone": "마이크 음소거",
+  "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "녹음 중에는 어느 앱에서나 사용할 수 있어요. Yogurt가 키 입력을 받으므로 통화 앱에서 음소거에 사용하지 않는 키를 선택하세요.",
+  "This shortcut is already in use. Pick a different one.": "이미 사용 중인 단축키예요. 다른 단축키를 선택하세요.",
+  "Global shortcuts are not available on Linux.": "Linux에서는 전역 단축키를 사용할 수 없어요."
 }

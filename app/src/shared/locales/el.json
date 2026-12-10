@@ -991,7 +991,6 @@
   "Join your meeting and record": "Μπείτε στη συνάντηση και καταγράψτε την",
   "in {count}m": "σε {count} λ.",
   "{count}m ago": "πριν από {count} λεπ.",
-  "Another app uses this shortcut. Pick a different one.": "Αυτή τη συντόμευση τη χρησιμοποιεί άλλη εφαρμογή. Επιλέξτε μια διαφορετική.",
   "Change shortcut {keys}": "Αλλαγή συντόμευσης {keys}",
   "Clear all": "Εκκαθάριση όλων",
   "Couldn't hear that. Try again.": "Δεν ακούστηκε καλά. Δοκιμάστε ξανά.",
@@ -1047,5 +1046,9 @@
   "Starts with call": "Ξεκινά με την κλήση",
   "Don't start automatically": "Να μην ξεκινήσει αυτόματα",
   "Calendar changed. Start manually.": "Το συμβάν άλλαξε. Ξεκινήστε χειροκίνητα.",
-  "Couldn't start automatically.": "Αποτυχία αυτόματης έναρξης."
+  "Couldn't start automatically.": "Αποτυχία αυτόματης έναρξης.",
+  "Mute microphone": "Σίγαση μικροφώνου",
+  "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Λειτουργεί κατά την εγγραφή, από οποιαδήποτε εφαρμογή. Επιλέξτε πλήκτρα που η εφαρμογή κλήσεων δεν χρησιμοποιεί για σίγαση· θα τα λαμβάνει το Yogurt.",
+  "This shortcut is already in use. Pick a different one.": "Αυτή η συντόμευση χρησιμοποιείται ήδη. Επιλέξτε μια διαφορετική.",
+  "Global shortcuts are not available on Linux.": "Οι καθολικές συντομεύσεις δεν είναι διαθέσιμες στο Linux."
 }

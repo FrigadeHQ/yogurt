@@ -1026,7 +1026,6 @@
   "Join your meeting and record": "Приєднайтеся до зустрічі й запишіть її",
   "in {count}m": "через {count} хв",
   "{count}m ago": "{count} хв тому",
-  "Another app uses this shortcut. Pick a different one.": "Це скорочення використовує інша програма. Виберіть інше.",
   "Change shortcut {keys}": "Змінити скорочення {keys}",
   "Clear all": "Очистити все",
   "Couldn't hear that. Try again.": "Нічого не чути. Спробуйте знову.",
@@ -1082,5 +1081,9 @@
   "Starts with call": "Почнеться з викликом",
   "Don't start automatically": "Не починати автоматично",
   "Calendar changed. Start manually.": "Подія змінилася. Почніть вручну.",
-  "Couldn't start automatically.": "Не вдалося почати автоматично."
+  "Couldn't start automatically.": "Не вдалося почати автоматично.",
+  "Mute microphone": "Вимкнути мікрофон",
+  "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Працює під час запису з будь-якої програми. Виберіть клавіші, які програма для дзвінків не використовує для вимкнення мікрофона: їх отримуватиме Yogurt.",
+  "This shortcut is already in use. Pick a different one.": "Це скорочення вже використовується. Виберіть інше.",
+  "Global shortcuts are not available on Linux.": "Глобальні скорочення недоступні в Linux."
 }

@@ -1029,7 +1029,6 @@
   "Join your meeting and record": "Připojte se ke schůzce a nahrajte ji",
   "in {count}m": "za {count} min",
   "{count}m ago": "před {count} min",
-  "Another app uses this shortcut. Pick a different one.": "Tuto zkratku používá jiná aplikace. Vyberte jinou.",
   "Change shortcut {keys}": "Změnit zkratku {keys}",
   "Clear all": "Vymazat vše",
   "Couldn't hear that. Try again.": "Nebylo nic slyšet. Zkuste to znovu.",
@@ -1085,5 +1084,9 @@
   "Starts with call": "Začne s hovorem",
   "Don't start automatically": "Nespouštět automaticky",
   "Calendar changed. Start manually.": "Událost se změnila. Spusťte ručně.",
-  "Couldn't start automatically.": "Automatické spuštění selhalo."
+  "Couldn't start automatically.": "Automatické spuštění selhalo.",
+  "Mute microphone": "Ztlumit mikrofon",
+  "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Funguje při nahrávání z jakékoli aplikace. Vyberte klávesy, které vaše aplikace pro hovory nepoužívá ke ztlumení; zachytí je totiž Yogurt.",
+  "This shortcut is already in use. Pick a different one.": "Tato zkratka se již používá. Vyberte jinou.",
+  "Global shortcuts are not available on Linux.": "Globální zkratky nejsou v Linuxu k dispozici."
 }
