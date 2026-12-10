@@ -666,7 +666,6 @@
   "Keep audio recordings after meetings": "الاحتفاظ بالتسجيلات الصوتية بعد الاجتماعات",
   "Recording deleted": "تم حذف التسجيل",
   "When off, new meetings' audio is deleted once the summary is saved.": "عند إيقافه، يُحذف صوت الاجتماعات الجديدة بعد حفظ الملخص.",
-  "Record {title}": "تسجيل {title}",
   "New recording": "تسجيل جديد",
   "Hide events without a call link": "إخفاء الأحداث التي ليس لها رابط مكالمة",
   "Keep your agenda and reminders focused on calls.": "ركّز جدولك وتذكيراتك على المكالمات.",
@@ -1107,5 +1106,6 @@
   "A keyboard shortcut that works in any app.": "اختصار لوحة مفاتيح يعمل في أي تطبيق.",
   "in {time}": "بعد {time}",
   "Hide Yogurt when sharing your screen": "إخفاء Yogurt عند مشاركة الشاشة",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "لا تُظهر لقطات الشاشة وتسجيلات الشاشة Yogurt أيضًا ما دام هذا الخيار مفعّلًا."
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "لا تُظهر لقطات الشاشة وتسجيلات الشاشة Yogurt أيضًا ما دام هذا الخيار مفعّلًا.",
+  "Upcoming in {time}": "القادم بعد {time}"
 }

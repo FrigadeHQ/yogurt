@@ -613,7 +613,6 @@
   "Keep audio recordings after meetings": "Behold lydoptagelser efter møder",
   "Recording deleted": "Optagelse slettet",
   "When off, new meetings' audio is deleted once the summary is saved.": "Når slået fra, slettes nye møders lyd, når resuméet er gemt.",
-  "Record {title}": "Optag {title}",
   "New recording": "Ny optagelse",
   "Hide events without a call link": "Skjul begivenheder uden opkaldslink",
   "Keep your agenda and reminders focused on calls.": "Hold fokus på opkald i din dagsorden og dine påmindelser.",
@@ -1052,5 +1051,6 @@
   "A keyboard shortcut that works in any app.": "En tastaturgenvej, der virker i alle apps.",
   "in {time}": "om {time}",
   "Hide Yogurt when sharing your screen": "Skjul Yogurt, når du deler din skærm",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Skærmbilleder og skærmoptagelser udelader også Yogurt, mens dette er slået til."
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Skærmbilleder og skærmoptagelser udelader også Yogurt, mens dette er slået til.",
+  "Upcoming in {time}": "Kommende om {time}"
 }

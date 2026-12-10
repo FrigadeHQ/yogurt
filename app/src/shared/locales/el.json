@@ -616,7 +616,6 @@
   "Keep audio recordings after meetings": "Διατήρηση ηχογραφήσεων μετά τις συναντήσεις",
   "Recording deleted": "Η ηχογράφηση διαγράφηκε",
   "When off, new meetings' audio is deleted once the summary is saved.": "Αν κλείσει, ο ήχος νέων συναντήσεων διαγράφεται μόλις σωθεί η σύνοψη.",
-  "Record {title}": "Ηχογράφηση «{title}»",
   "New recording": "Νέα ηχογράφηση",
   "Hide events without a call link": "Απόκρυψη συμβάντων χωρίς σύνδεσμο κλήσης",
   "Keep your agenda and reminders focused on calls.": "Εστιάστε το πρόγραμμά σας και τις υπενθυμίσεις στις κλήσεις.",
@@ -1055,5 +1054,6 @@
   "A keyboard shortcut that works in any app.": "Μια συντόμευση πληκτρολογίου που λειτουργεί σε κάθε εφαρμογή.",
   "in {time}": "σε {time}",
   "Hide Yogurt when sharing your screen": "Απόκρυψη του Yogurt κατά την κοινή χρήση οθόνης",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Όσο είναι ενεργό, το Yogurt λείπει και από στιγμιότυπα και εγγραφές οθόνης."
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Όσο είναι ενεργό, το Yogurt λείπει και από στιγμιότυπα και εγγραφές οθόνης.",
+  "Upcoming in {time}": "Προσεχώς σε {time}"
 }

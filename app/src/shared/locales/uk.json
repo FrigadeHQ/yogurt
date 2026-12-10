@@ -639,7 +639,6 @@
   "Keep audio recordings after meetings": "Зберігати аудіозаписи після зустрічей",
   "Recording deleted": "Запис видалено",
   "When off, new meetings' audio is deleted once the summary is saved.": "Якщо вимкнено, аудіо нових зустрічей видаляється після збереження підсумку.",
-  "Record {title}": "Записати «{title}»",
   "New recording": "Новий запис",
   "Hide events without a call link": "Приховувати події без посилання на дзвінок",
   "Keep your agenda and reminders focused on calls.": "Зосередьте розклад і нагадування на дзвінках.",
@@ -1090,5 +1089,6 @@
   "A keyboard shortcut that works in any app.": "Клавіатурне скорочення, що працює в будь-якій програмі.",
   "in {time}": "через {time}",
   "Hide Yogurt when sharing your screen": "Приховувати Yogurt під час демонстрації екрана",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Поки це ввімкнено, Yogurt не потрапляє й на знімки та записи екрана."
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Поки це ввімкнено, Yogurt не потрапляє й на знімки та записи екрана.",
+  "Upcoming in {time}": "Незабаром через {time}"
 }

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { activeMeeting, onMeetingChange } from './meeting'
 import { execFile } from 'node:child_process'
 import { formatTrayTime, hasTrayHost, nextTrayEvent, trayItems, trayLook, type TrayItem } from './trayMenu'
-import { daysAgo, localeTag } from '../shared/dates'
+import { localeTag } from '../shared/dates'
 import { onLanguage } from '../shared/i18n'
 import { onRecordingEvent, recordingPaused } from './capture'
 import { matchesEvent, type CalEvent } from './calendar'
@@ -57,7 +57,6 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
   let showNextMeeting = d.showNextMeeting !== false
   let lastTitle: string | undefined, lastTooltip: string | undefined
   let clock: NodeJS.Timeout | undefined
-  let boundary: NodeJS.Timeout | undefined
   let tray: Tray | undefined
   let items: TrayItem[] = []
   let events: CalEvent[] = []
@@ -68,7 +67,7 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
     const candidates = (await d.events()).filter(e => matchesEvent(e, eventId))
     const at = now(), event = nextTrayEvent(candidates, at)
     if (!event || !showNextMeeting || activeMeeting() || (join && !event.url?.trim())) return
-    if (event.start <= at || daysAgo(event.start, at) === 0) return d.event(event, join)
+    return d.event(event, join)
   }
   const act = (id: TrayItem['id'], eventId?: string) => {
     const m = activeMeeting()
@@ -97,18 +96,9 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
     return icon
   }
   const updateLook = () => {
-    clearTimeout(boundary)
     if (!tray) return
     const m = activeMeeting(), at = now()
     const next = !m && showNextMeeting ? nextTrayEvent(events, at) : undefined
-    if (next) {
-      // Count down on the meeting's minute boundary, even for off-minute starts.
-      const untilStart = next.start - at
-      let untilChange = next.end - at
-      if (untilStart > 3_600_000) untilChange = untilStart - 3_600_000
-      else if (untilStart > 0) untilChange = untilStart % 60_000 || 60_000
-      if (untilChange < 60_000 - at % 60_000) boundary = setTimeout(updateLook, untilChange).unref()
-    }
     const l = look(m, next, at)
     const name = themedIcon(l.icon)
     if (name !== iconName) { tray.setImage(image(name)); iconName = name }
@@ -126,7 +116,7 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
     const at = now()
     if (m?.id !== fallingBehindId) fallingBehindId = undefined
     const fallingBehind = !!m && fallingBehindId === m.id && d.recordingIndicatorVisible?.() === false
-    items = trayItems(m ? { id: m.id, title: m.title, paused, fallingBehind } : null, showNextMeeting ? nextTrayEvent(events, at, m) : undefined, d.recent(), at, os, systemTrayTime, mics)
+    items = trayItems(m ? { id: m.id, eventId: m.eventId, title: m.title, paused, fallingBehind } : null, showNextMeeting ? events : [], d.recent(), at, os, systemTrayTime, mics)
     if (!tray) return
     tray.setContextMenu(Menu.buildFromTemplate(template(items)))
     updateLook()
@@ -142,7 +132,6 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
   const setVisible = (on: boolean) => {
     visible = on
     if (!on || !d.show) {
-      clearTimeout(boundary)
       tray?.destroy()
       tray = undefined
       lastTitle = lastTooltip = undefined
@@ -185,7 +174,7 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
   powerMonitor.on('resume', tick)
   if (os !== 'darwin') nativeTheme.on('updated', updateLook)
   app.on('will-quit', () => {
-    clearInterval(clock); clearTimeout(calendar); clearTimeout(boundary); powerMonitor.off('resume', tick)
+    clearInterval(clock); clearTimeout(calendar); powerMonitor.off('resume', tick)
     offMics(); micRevision++
     if (os !== 'darwin') nativeTheme.off('updated', updateLook)
   })

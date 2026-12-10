@@ -574,7 +574,6 @@
   "Keep audio recordings after meetings": "Simpan rekaman audio setelah rapat",
   "Recording deleted": "Rekaman dihapus",
   "When off, new meetings' audio is deleted once the summary is saved.": "Jika dimatikan, audio rapat baru dihapus setelah ringkasan tersimpan.",
-  "Record {title}": "Rekam {title}",
   "New recording": "Rekaman baru",
   "Hide events without a call link": "Sembunyikan acara tanpa tautan panggilan",
   "Keep your agenda and reminders focused on calls.": "Fokuskan agenda dan pengingat Anda pada panggilan.",
@@ -995,5 +994,6 @@
   "A keyboard shortcut that works in any app.": "Pintasan papan ketik yang berfungsi di app apa pun.",
   "in {time}": "{time} lagi",
   "Hide Yogurt when sharing your screen": "Sembunyikan Yogurt saat berbagi layar",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Selama ini aktif, Yogurt juga tidak muncul di tangkapan layar dan rekaman layar."
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Selama ini aktif, Yogurt juga tidak muncul di tangkapan layar dan rekaman layar.",
+  "Upcoming in {time}": "Berikutnya dalam {time}"
 }
