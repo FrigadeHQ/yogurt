@@ -1062,7 +1062,8 @@
   "Start or stop recording": "התחלה או עצירה של הקלטה",
   "A keyboard shortcut that works in any app.": "קיצור מקלדת שעובד בכל אפליקציה.",
   "in {time}": "בעוד {time}",
-  "Hide Yogurt when sharing your screen": "הסתרת Yogurt בשיתוף מסך",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "כל עוד האפשרות פעילה, Yogurt לא יופיע גם בצילומי מסך ובהקלטות מסך.",
+  "Hide Yogurt from screen shares during calls": "הסתרת Yogurt משיתוף מסך במהלך שיחות",
+  "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "פועל כל עוד אפליקציית שיחות משתמשת במיקרופון או כל עוד Yogurt מקליט. גם הסמל בשורת התפריטים מוסתר אז. מחוץ לשיחות, Yogurt עדיין מופיע בצילומי מסך ובהקלטות מסך.",
+  "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "פועל כל עוד אפליקציית שיחות משתמשת במיקרופון או כל עוד Yogurt מקליט. גם הסמל באזור ההודעות מוסתר אז. מחוץ לשיחות, Yogurt עדיין מופיע בצילומי מסך ובהקלטות מסך.",
   "Upcoming in {time}": "הבא בעוד {time}"
 }

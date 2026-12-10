@@ -1096,7 +1096,8 @@
   "Start or stop recording": "Zacznij lub zatrzymaj nagrywanie",
   "A keyboard shortcut that works in any app.": "Skrót klawiszowy, który działa w każdej aplikacji.",
   "in {time}": "za {time}",
-  "Hide Yogurt when sharing your screen": "Ukrywaj Yogurt podczas udostępniania ekranu",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Gdy ta opcja jest włączona, Yogurt nie pojawia się też na zrzutach i nagraniach ekranu.",
+  "Hide Yogurt from screen shares during calls": "Ukrywaj Yogurt w udostępnianiu ekranu podczas rozmów",
+  "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Działa, gdy aplikacja do rozmów używa Twojego mikrofonu lub Yogurt nagrywa. Ikona na pasku menu jest wtedy także ukryta. Poza rozmowami Yogurt nadal widać na zrzutach i nagraniach ekranu.",
+  "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Działa, gdy aplikacja do rozmów używa Twojego mikrofonu lub Yogurt nagrywa. Ikona w obszarze powiadomień jest wtedy także ukryta. Poza rozmowami Yogurt nadal widać na zrzutach i nagraniach ekranu.",
   "Upcoming in {time}": "Nadchodzące za {time}"
 }

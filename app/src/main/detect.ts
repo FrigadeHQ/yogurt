@@ -95,6 +95,10 @@ const micApp = (bundleId: string, runningApps: readonly string[] = []) => {
 /** Helpers count only while their owning app is running. Direct app mic holders prove their own presence. */
 export const callAppName = (bundleId: string, runningApps?: readonly string[]): string | null => micApp(bundleId, runningApps)?.name ?? null
 
+/** A call app (a browser too) holds the mic: hide when sharing takes that as a call, with no calendar or card involved */
+export const callOnMic = (r: { micApps: readonly MicApp[]; runningApps?: readonly string[] }): boolean =>
+  r.micApps.some((m) => callAppName(m.bundleId, r.runningApps) !== null)
+
 /** The processes of a call app on the mic now, its helpers too: with two Zoom meetings open, the one being recorded (#98) */
 export const micPids = (micApps: readonly MicApp[], runningApps: readonly string[] | undefined, app: string): number[] =>
   micApps.flatMap((m) => (m.pid !== undefined && callAppName(m.bundleId, runningApps) === app ? [m.pid] : []))

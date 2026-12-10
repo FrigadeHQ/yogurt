@@ -218,7 +218,7 @@ describe('idle meeting title', () => {
     }
   })
 
-  // Settings → General "Hide Yogurt when sharing your screen": the menu bar can't be hidden, so it shows no meeting name
+  // Settings → General "Hide Yogurt from screen shares during calls": the icon steps aside during calls only, so it shows no meeting name
   it.each([
     [360, 'in 6 h'], [30, 'in 30 m'], [0, 'Now'], [24 * 60, 'in 24 h'],
     [24 * 60 + 1 / 60, 'Nov 10 1:00 PM'], [-30, ''],

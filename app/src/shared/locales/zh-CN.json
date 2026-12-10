@@ -993,7 +993,8 @@
   "Start or stop recording": "开始或停止录音",
   "A keyboard shortcut that works in any app.": "在任何应用里都能用的键盘快捷键。",
   "in {time}": "{time}后",
-  "Hide Yogurt when sharing your screen": "共享屏幕时隐藏 Yogurt",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "开启后，截屏和录屏中也不会出现 Yogurt。",
+  "Hide Yogurt from screen shares during calls": "通话时在屏幕共享中隐藏 Yogurt",
+  "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "在通话应用使用你的麦克风或 Yogurt 正在录音时生效。此时菜单栏图标也会隐藏。通话以外，截屏和录屏中仍会显示 Yogurt。",
+  "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "在通话应用使用你的麦克风或 Yogurt 正在录音时生效。此时通知区域图标也会隐藏。通话以外，截屏和录屏中仍会显示 Yogurt。",
   "Upcoming in {time}": "{time}后开始"
 }

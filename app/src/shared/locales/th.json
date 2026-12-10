@@ -993,7 +993,8 @@
   "Start or stop recording": "เริ่มหรือหยุดบันทึก",
   "A keyboard shortcut that works in any app.": "ปุ่มลัดแป้นพิมพ์ที่ใช้ได้ในทุกแอป",
   "in {time}": "ในอีก {time}",
-  "Hide Yogurt when sharing your screen": "ซ่อน Yogurt ขณะแชร์หน้าจอ",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "ขณะเปิดอยู่ ภาพหน้าจอและการบันทึกหน้าจอจะไม่มี Yogurt ด้วย",
+  "Hide Yogurt from screen shares during calls": "ซ่อน Yogurt จากการแชร์หน้าจอระหว่างการโทร",
+  "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "ทำงานขณะที่แอปโทรใช้ไมโครโฟนของคุณ หรือขณะที่ Yogurt กำลังบันทึก ไอคอนในแถบเมนูจะซ่อนด้วยในช่วงนั้น นอกการโทร ภาพหน้าจอและการบันทึกหน้าจอยังคงแสดง Yogurt",
+  "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "ทำงานขณะที่แอปโทรใช้ไมโครโฟนของคุณ หรือขณะที่ Yogurt กำลังบันทึก ไอคอนในพื้นที่แจ้งเตือนจะซ่อนด้วยในช่วงนั้น นอกการโทร ภาพหน้าจอและการบันทึกหน้าจอยังคงแสดง Yogurt",
   "Upcoming in {time}": "กำลังจะเริ่มในอีก {time}"
 }

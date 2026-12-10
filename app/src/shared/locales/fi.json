@@ -1056,7 +1056,8 @@
   "Start or stop recording": "Aloita tai pysäytä tallennus",
   "A keyboard shortcut that works in any app.": "Pikanäppäin, joka toimii missä tahansa apissa.",
   "in {time}": "{time} kuluttua",
-  "Hide Yogurt when sharing your screen": "Piilota Yogurt, kun jaat näyttösi",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Kun tämä on käytössä, Yogurt ei näy myöskään kuvakaappauksissa eikä näyttötallenteissa.",
+  "Hide Yogurt from screen shares during calls": "Piilota Yogurt näytönjaoista puhelujen aikana",
+  "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Toimii, kun puhelusovellus käyttää mikrofoniasi tai Yogurt tallentaa. Valikkorivin kuvake piilotetaan silloin myös. Puhelujen ulkopuolella Yogurt näkyy edelleen kuvakaappauksissa ja näyttötallenteissa.",
+  "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Toimii, kun puhelusovellus käyttää mikrofoniasi tai Yogurt tallentaa. Ilmaisinalueen kuvake piilotetaan silloin myös. Puhelujen ulkopuolella Yogurt näkyy edelleen kuvakaappauksissa ja näyttötallenteissa.",
   "Upcoming in {time}": "Seuraava {time} kuluttua"
 }

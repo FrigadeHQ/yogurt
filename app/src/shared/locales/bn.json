@@ -1026,7 +1026,8 @@
   "Start or stop recording": "রেকর্ডিং শুরু বা বন্ধ করুন",
   "A keyboard shortcut that works in any app.": "একটি কীবোর্ড শর্টকাট, যা যেকোনো অ্যাপে কাজ করে।",
   "in {time}": "{time} পরে",
-  "Hide Yogurt when sharing your screen": "স্ক্রিন শেয়ার করার সময় Yogurt লুকান",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "এটি চালু থাকলে স্ক্রিনশট আর স্ক্রিন রেকর্ডিংয়েও Yogurt দেখা যাবে না।",
+  "Hide Yogurt from screen shares during calls": "কলের সময় স্ক্রিন শেয়ারে Yogurt লুকান",
+  "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "কোনো কলের অ্যাপ আপনার মাইক ব্যবহার করলে বা Yogurt রেকর্ড করলে এটি কাজ করে। তখন মেনু বারের আইকনও লুকানো থাকে। কলের বাইরে স্ক্রিনশট আর স্ক্রিন রেকর্ডিংয়ে Yogurt দেখা যায়।",
+  "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "কোনো কলের অ্যাপ আপনার মাইক ব্যবহার করলে বা Yogurt রেকর্ড করলে এটি কাজ করে। তখন বিজ্ঞপ্তি এলাকার আইকনও লুকানো থাকে। কলের বাইরে স্ক্রিনশট আর স্ক্রিন রেকর্ডিংয়ে Yogurt দেখা যায়।",
   "Upcoming in {time}": "{time} পরে আসন্ন মিটিং"
 }

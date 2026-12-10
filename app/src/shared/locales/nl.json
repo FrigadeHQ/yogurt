@@ -1050,7 +1050,8 @@
   "Start or stop recording": "Opname starten of stoppen",
   "A keyboard shortcut that works in any app.": "Een toetscombinatie die in elke app werkt.",
   "in {time}": "over {time}",
-  "Hide Yogurt when sharing your screen": "Yogurt verbergen bij het delen van je scherm",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Zolang dit aanstaat, ontbreekt Yogurt ook op screenshots en schermopnames.",
+  "Hide Yogurt from screen shares during calls": "Yogurt verbergen bij schermdelen tijdens gesprekken",
+  "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Werkt zolang een bel-app je microfoon gebruikt of Yogurt opneemt. Het symbool in de menubalk wordt dan ook verborgen. Screenshots en schermopnames buiten gesprekken tonen Yogurt gewoon.",
+  "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Werkt zolang een bel-app je microfoon gebruikt of Yogurt opneemt. Het pictogram in het systeemvak wordt dan ook verborgen. Screenshots en schermopnames buiten gesprekken tonen Yogurt gewoon.",
   "Upcoming in {time}": "Binnen {time}"
 }

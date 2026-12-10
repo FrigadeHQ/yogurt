@@ -1069,7 +1069,8 @@
   "Start or stop recording": "Pornește sau oprește înregistrarea",
   "A keyboard shortcut that works in any app.": "O scurtătură de tastatură care funcționează în orice aplicație.",
   "in {time}": "peste {time}",
-  "Hide Yogurt when sharing your screen": "Ascunde Yogurt când partajezi ecranul",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Cât timp opțiunea este activă, Yogurt lipsește și din capturile și înregistrările de ecran.",
+  "Hide Yogurt from screen shares during calls": "Ascunde Yogurt din partajarea ecranului în timpul apelurilor",
+  "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Funcționează cât timp o aplicație de apeluri folosește microfonul sau Yogurt înregistrează. Pictograma din bara de meniu este ascunsă atunci și ea. În afara apelurilor, Yogurt apare în continuare în capturile și înregistrările de ecran.",
+  "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Funcționează cât timp o aplicație de apeluri folosește microfonul sau Yogurt înregistrează. Pictograma din zona de notificare este ascunsă atunci și ea. În afara apelurilor, Yogurt apare în continuare în capturile și înregistrările de ecran.",
   "Upcoming in {time}": "Urmează în {time}"
 }

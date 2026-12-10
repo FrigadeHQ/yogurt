@@ -1091,7 +1091,8 @@
   "Start or stop recording": "Spustit nebo zastavit nahrávání",
   "A keyboard shortcut that works in any app.": "Klávesová zkratka, která funguje v jakékoli aplikaci.",
   "in {time}": "za {time}",
-  "Hide Yogurt when sharing your screen": "Skrýt Yogurt při sdílení obrazovky",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Dokud je tato volba zapnutá, Yogurt chybí i na snímcích a záznamech obrazovky.",
+  "Hide Yogurt from screen shares during calls": "Skrýt Yogurt při sdílení obrazovky během hovorů",
+  "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Funguje, dokud aplikace pro hovory používá váš mikrofon nebo Yogurt nahrává. Ikona v řádku nabídek se tehdy také skryje. Na snímcích a záznamech obrazovky mimo hovory je Yogurt vidět.",
+  "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Funguje, dokud aplikace pro hovory používá váš mikrofon nebo Yogurt nahrává. Ikona v oznamovací oblasti se tehdy také skryje. Na snímcích a záznamech obrazovky mimo hovory je Yogurt vidět.",
   "Upcoming in {time}": "Nadcházející za {time}"
 }

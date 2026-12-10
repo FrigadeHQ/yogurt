@@ -1088,7 +1088,8 @@
   "Start or stop recording": "Начать или остановить запись",
   "A keyboard shortcut that works in any app.": "Сочетание клавиш, которое работает в любом приложении.",
   "in {time}": "через {time}",
-  "Hide Yogurt when sharing your screen": "Скрывать Yogurt при демонстрации экрана",
-  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Пока это включено, Yogurt не попадает и на снимки и записи экрана.",
+  "Hide Yogurt from screen shares during calls": "Скрывать Yogurt при демонстрации экрана во время звонков",
+  "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Работает, пока приложение для звонков использует ваш микрофон или Yogurt ведёт запись. Значок в строке меню тогда тоже скрывается. Вне звонков Yogurt по-прежнему виден на снимках и записях экрана.",
+  "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Работает, пока приложение для звонков использует ваш микрофон или Yogurt ведёт запись. Значок в области уведомлений тогда тоже скрывается. Вне звонков Yogurt по-прежнему виден на снимках и записях экрана.",
   "Upcoming in {time}": "Предстоит через {time}"
 }
