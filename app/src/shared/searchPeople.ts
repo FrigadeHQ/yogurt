@@ -1,5 +1,6 @@
 import type { CalEvent, Person } from './types'
 import { personEmail } from './people'
+import { matchesEvent } from './calendarIdentity'
 import { parseSearchQuery, searchWords, type SearchOptions } from './searchQuery'
 
 const nameKey = (name: string) => name.trim().toLocaleLowerCase().replace(/\s+/g, ' ')
@@ -77,7 +78,7 @@ export function matchSearchPeople<P extends Person>(query: string, people: P[], 
 
 /** This event's invitees lead, then recently met people, then other invitees that day. */
 export function attendeeSuggestions(query: string, known: Person[], attendees: Person[], me: string, events: CalEvent[] = [], eventId?: string | null): Person[] {
-  const event = events.find(e => e.id === eventId || e.aliases?.includes(eventId!))
+  const event = events.find(e => matchesEvent(e, eventId ?? null))
   const people = [...(event?.attendees ?? []), ...known, ...events.filter(e => e !== event).flatMap(e => e.attendees)]
   const namedEmails = new Set(people.filter(p => p.email?.trim()).map(p => nameKey(p.name)))
   const excluded = [...attendees, { name: me, email: null }, ...people.filter(p => nameKey(p.name) === nameKey(me))]

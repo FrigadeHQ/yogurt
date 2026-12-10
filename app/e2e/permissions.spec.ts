@@ -445,7 +445,8 @@ test('menu bar: the meeting heading is informational, Join records its prepared 
     expect(await page.evaluate(() => window.yogurt.nav.current())).toBe(route)
     await fake(app, 'trayClick', 'stop')
     await fake(app, 'calendarEvents', [{ ...event, id: 'review', title: 'Design review' }])
-    await expect.poll(() => fake(app, 'tray')).toContain('Record')
+    // the menu has read the new meeting: a Record on the menu from before the change would be for the meeting that's gone
+    await expect.poll(() => fake(app, 'tray')).toEqual(expect.arrayContaining([expect.stringMatching(/ · Design review$/), 'Record']))
     await fake(app, 'trayClick', 'record')
     await expect(page.getByTestId('note-title')).toHaveText('Design review')
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
