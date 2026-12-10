@@ -16,8 +16,7 @@ const ipc = vi.hoisted(() => ({
     return { on: (e: string, f: () => void) => { of(e).add(f) }, off: (e: string, f: () => void) => { of(e).delete(f) },
       emit: (e: string) => { for (const f of of(e)) f() }, listenerCount: (e: string) => of(e).size }
   })(), owner: vi.fn(), hide: vi.fn(),
-  // the pill's page draws its first frame once the window is shown, and says so
-  show: vi.fn(() => queueMicrotask(() => ipc.handlers.get('dictation:painted')?.({ sender: contents }))), bounds: vi.fn(), ignoreMouse: vi.fn(), sound: vi.fn<(cue: 'start' | 'done', signal: AbortSignal, started?: (at: number) => void) => Promise<void>>(),
+  show: vi.fn(), bounds: vi.fn(), ignoreMouse: vi.fn(), sound: vi.fn<(cue: 'start' | 'done', signal: AbortSignal, started?: (at: number) => void) => Promise<void>>(),
 }))
 vi.mock('electron', () => ({
   ipcMain: { handle: (k: string, f: () => void) => ipc.handlers.set(k, f), on: (k: string, f: () => void) => ipc.handlers.set(k, f) },
@@ -250,50 +249,39 @@ it('says it is listening only once the start sound is over, with the microphone 
   quiet.service.stop()
 })
 
-// the start sound played while the pill showed nothing: the beep came before the pill (12-09)
-it('puts the pill on screen first and plays the start sound once it is painted, with the microphone open from the press', async () => {
-  const { service, call, press, audio, read } = soundFixture()
-  ipc.show.mockImplementationOnce(() => {}) // its first frame hasn't come yet
+it('requests the start sound on the press without waiting for the renderer, and keeps speech from the press', async () => {
+  const { service, press, audio, read } = soundFixture()
   ipc.paste.mockResolvedValue('pasted')
-  press(); await vi.advanceTimersByTimeAsync(0)
+  press()
+  expect(ipc.sound.mock.calls.map(([cue]) => cue)).toEqual(['start'])
   expect(ipc.send).toHaveBeenCalledWith('dictation:view', { state: 'starting' })
   expect(ipc.send).not.toHaveBeenCalledWith('dictation:view', { state: 'listening' })
   expect(ipc.show).toHaveBeenCalledOnce()
   expect(ipc.send).toHaveBeenCalledWith('dictation:listen', undefined)
-  expect(ipc.sound).not.toHaveBeenCalled()
-  audio(0.5) // talking before the sound is kept
-  call('painted', {}) // another window's frame doesn't count
+  audio(0.5)
   await vi.advanceTimersByTimeAsync(0)
-  expect(ipc.sound).not.toHaveBeenCalled()
-  call('painted', contents); await vi.advanceTimersByTimeAsync(0)
-  expect(ipc.sound.mock.calls.map(([cue]) => cue)).toEqual(['start'])
   expect(ipc.show.mock.invocationCallOrder[0]).toBeLessThan(ipc.sound.mock.invocationCallOrder[0])
   expect(ipc.send).toHaveBeenCalledWith('dictation:view', { state: 'listening' })
   press(); await vi.advanceTimersByTimeAsync(0)
   expect(read.mock.calls[0][0].every((sample: number) => sample === 0.5)).toBe(true)
-
-  // a page that never paints (still loading) holds the sound back only briefly
-  ipc.show.mockImplementationOnce(() => {})
-  press(); await vi.advanceTimersByTimeAsync(149)
-  expect(ipc.sound.mock.calls.map(([cue]) => cue)).toEqual(['start', 'done'])
-  await vi.advanceTimersByTimeAsync(1)
+  press()
   expect(ipc.sound.mock.calls.map(([cue]) => cue)).toEqual(['start', 'done', 'start'])
   service.stop()
 })
 
 // a cold speech model: resting bars for the start sound, then the spinner, then the bars again (12-09)
-it('shows the spinner from the first frame while the speech model loads, and plays the start sound once that is painted', async () => {
+it('requests the start sound before warming the model, and shows loading until the model is ready', async () => {
   const views = () => ipc.send.mock.calls.filter(([channel]) => channel === 'dictation:view').map(([, view]) => view.state)
   let loaded!: () => void
-  const { service, call, press } = soundFixture(() => new Promise<void>(resolve => { loaded = resolve }))
+  const warm = vi.fn(() => new Promise<void>(resolve => { loaded = resolve }))
+  const { service, call, press } = soundFixture(warm)
   let over!: () => void
   ipc.sound.mockImplementationOnce(() => new Promise(resolve => { over = resolve }))
-  ipc.show.mockImplementationOnce(() => {}) // its first frame hasn't come yet
-  press(); await vi.advanceTimersByTimeAsync(0)
-  expect(views()).toEqual(['loading'])
-  expect(ipc.sound).not.toHaveBeenCalled()
-  call('painted', contents); await vi.advanceTimersByTimeAsync(0)
+  press()
   expect(ipc.sound).toHaveBeenCalledOnce()
+  expect(ipc.sound).toHaveBeenCalledBefore(warm)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(views()).toEqual(['loading'])
   call('ready', contents) // a page loading meanwhile shows the spinner too
   over(); await vi.advanceTimersByTimeAsync(0)
   expect(views()).toEqual(['loading', 'loading', 'loading'])
@@ -336,7 +324,7 @@ it('stops the microphone and cancels the cue on a quick stop without reopening c
   finish(); await vi.advanceTimersByTimeAsync(0)
   expect(ipc.send.mock.calls.filter(([channel]) => channel === 'dictation:listen')).toHaveLength(1)
   expect(ipc.send).toHaveBeenCalledWith('dictation:stop-listening', undefined)
-  expect(ipc.sound).toHaveBeenCalledTimes(1)
+  expect(ipc.sound.mock.calls.map(([cue]) => cue)).toEqual(['start', 'done'])
   expect(read).not.toHaveBeenCalled()
   service.stop()
 })
@@ -433,9 +421,7 @@ it('Fn opens the next dictation at once while the last one is still being read',
   service.stop()
 })
 
-// Fn+Delete, Fn+arrows, Globe+E: the Mac helper says 'cancel' when the second key goes down (fn-watch), and that ends the
-// start sound there, or before it begins (12-09)
-it('an Fn combo stops the start sound at its second key, and plays none if that comes before the pill is up', async () => {
+it('an Fn combo stops the start sound at its second key and aborts any queued cue', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'dictation-fn-combo-'))
   const settingsFile = join(dir, 'settings.json')
   writeFileSync(settingsFile, JSON.stringify({ dictation: { on: true, shortcut: 'Fn' } }))
@@ -453,10 +439,9 @@ it('an Fn combo stops the start sound at its second key, and plays none if that 
   expect(ipc.hide).toHaveBeenCalledOnce()
   expect(ipc.send).toHaveBeenCalledWith('dictation:stop-listening', undefined)
 
-  // the second key before the pill's first frame: the helper is never asked to play
+  // A second press while the interrupted helper is closing must still be cancellable.
   const asked: boolean[] = []
   ipc.sound.mockImplementation(async (_cue, signal) => { asked.push(!signal.aborted) })
-  ipc.show.mockImplementationOnce(() => {})
   fn('down'); fn('cancel'); await vi.advanceTimersByTimeAsync(1000)
   expect(asked).not.toContain(true)
   service.stop()

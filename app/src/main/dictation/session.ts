@@ -92,6 +92,7 @@ export function createDictation(d: {
   const finish = async (r: Run) => {
     d.stopListening()
     r.finishing = true
+    d.doneSound()
     const ms = Math.round(r.length / 16)
     if (r.length < TOO_SHORT) { end(r); d.hide(); return }
     d.send({ state: 'finishing' })
@@ -121,14 +122,13 @@ export function createDictation(d: {
       d.send({ state: 'pasting' })
     }).catch(() => 'failed' as const)
     const deliveredIn = Date.now() - deliverFrom
-    // The words are in: the pill and the done sound go at once, and the rest (Recent, the log, model work, the helper
+    // The words are in: the pill goes at once, and the rest (Recent, the log, model work, the helper
     // putting the old clipboard back) follows unseen. A replaced take leaves the pill, the microphone and the sounds
     // to the one listening now.
     if (run === r) {
       if (typed === 'failed') { end(r); note('clipboard') }
       else {
         d.hide()
-        if (typed === 'pasted' || typed === 'copied') d.doneSound()
         end(r)
       }
     }
@@ -165,13 +165,13 @@ export function createDictation(d: {
       clearTimeout(noteTimer)
       const r: Run = { chunks: [], length: 0, floor: [], speech: silentSpeech, abort: new AbortController(), escapeAt: 0, finishing: false }
       run = r
-      d.active?.(true)
       d.show()
+      d.listen(r.abort.signal)
+      d.active?.(true)
       // the speech model loads while the person talks (it took 14 s cold, 12-08); the pill shows it's loading meanwhile
       const warming = d.warm?.()
       d.send({ state: warming ? 'loading' : 'listening' })
       warming?.then(() => { if (run === r && !r.finishing) d.send({ state: 'listening' }) }, () => { /* the read says what went wrong */ })
-      d.listen(r.abort.signal)
       return r.abort.signal
     },
     /** the shortcut's keys came up: after a hold, that's the end of the dictation */

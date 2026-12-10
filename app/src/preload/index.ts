@@ -282,7 +282,6 @@ const api: YogurtApi = {
     micError: (blocked) => ipcRenderer.send('dictation:mic-error', blocked),
     size: (problem, w, h) => ipcRenderer.send('dictation:size', problem, w, h),
     onView: (fn) => { const f = (_e: unknown, v: DictationView) => fn(v); ipcRenderer.on('dictation:view', f); return () => { ipcRenderer.off('dictation:view', f) } },
-    painted: () => ipcRenderer.send('dictation:painted'),
     onLevel: (cb) => onLevel('dictation:level', cb),
     onListen: (fn) => { const on = () => fn(true), off = () => fn(false); ipcRenderer.on('dictation:listen', on); ipcRenderer.on('dictation:stop-listening', off); ipcRenderer.send('dictation:ready'); return () => { ipcRenderer.off('dictation:listen', on); ipcRenderer.off('dictation:stop-listening', off) } },
     onHistory: (fn) => { const f = () => fn(); ipcRenderer.on('dictation:history-changed', f); return () => { ipcRenderer.off('dictation:history-changed', f) } },
