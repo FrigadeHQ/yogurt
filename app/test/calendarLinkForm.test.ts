@@ -3,12 +3,15 @@ import {afterEach,expect,it,vi} from 'vitest'
 import {CalendarLinkForm} from '../src/renderer/src/components/CalendarLinkForm'
 import {Checkbox} from '../src/renderer/src/components/Checkbox'
 import {CalendarSettings} from '../src/renderer/src/components/CalendarSettings'
+import {Agenda} from '../src/renderer/src/components/Agenda'
+import {toasts} from '../src/renderer/src/components/TrashToast'
 import {capabilities} from '../src/shared/platform'
 import {calendarAddress} from '../src/shared/calendarLink'
 import {LOCALES,setLanguage,t} from '../src/shared/i18n'
 
 vi.mock('react',async original=>({...await original<typeof import('react')>(),useState:vi.fn(),useEffect:vi.fn(),useLayoutEffect:vi.fn(),useRef:vi.fn(),useId:()=> 'calendar-address',useCallback:vi.fn()}))
-afterEach(()=>{vi.clearAllMocks();vi.unstubAllGlobals();setLanguage('en')})
+vi.mock('../src/renderer/src/components/TrashToast',()=>({toasts:{add:vi.fn(),close:vi.fn()}}))
+afterEach(()=>{vi.clearAllMocks();vi.clearAllTimers();vi.useRealTimers();vi.unstubAllGlobals();setLanguage('en')})
 const walk=(node:ReactNode):ReactElement<any>[]=>Array.isArray(node)?node.flatMap(walk):node&&typeof node==='object'&&'props' in node?[node as ReactElement<any>,...walk((node as ReactElement<any>).props.children)]:[]
 function harness(render:()=>ReactNode) {
  const states:unknown[]=[],refs:{current:unknown}[]=[],effects:{deps?:readonly unknown[];cleanup?:()=>void}[]=[]
@@ -28,8 +31,71 @@ function harness(render:()=>ReactNode) {
   vi.mocked(useEffect).mock.calls.forEach(([effect,deps],i)=>{const old=effects[i];if(!old||!deps||deps.some((v,j)=>!Object.is(v,old.deps?.[j]))){old?.cleanup?.();effects[i]={deps,cleanup:effect()||undefined}}})
  }
  run()
- return {run,focus,get:(id:string)=>walk(tree).find(e=>e.props['data-testid']===id)!,type:(type:unknown)=>walk(tree).find(e=>e.type===type)!,all:()=>walk(tree)}
+ return {run,focus,stop:()=>effects.forEach(effect=>effect.cleanup?.()),get:(id:string)=>walk(tree).find(e=>e.props['data-testid']===id)!,type:(type:unknown)=>walk(tree).find(e=>e.type===type)!,all:()=>walk(tree)}
 }
+
+const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve() }
+function agenda() {
+ vi.useFakeTimers({now:new Date(2026,11,10,10)})
+ const changes=new Set<()=>void>(),day=vi.fn().mockResolvedValue({status:'granted',events:[]}),resync=vi.fn<()=>Promise<void>>()
+ vi.stubGlobal('window',{addEventListener:vi.fn(),removeEventListener:vi.fn(),yogurt:{
+  settings:{get:async()=>({myName:'Me'})},meetings:{onChange:()=>()=>{}},
+  calendar:{day,resync,onChange:(fn:()=>void)=>{changes.add(fn);return()=>changes.delete(fn)}},
+ }})
+ const h=harness(()=>Agenda({revision:0,onStart:async()=>{},onOpen(){}}))
+ return {...h,day,resync,change:()=>[...changes].forEach(fn=>fn()),button:()=>h.all().find(e=>e.props['aria-label']==='Resync calendar')!}
+}
+it('resync keeps the Agenda busy through the source refresh and shared re-read',async()=>{
+ const h=agenda();await flush();h.run()
+ let synced!:()=>void,read!:(value:unknown)=>void
+ h.resync.mockImplementation(()=>new Promise(resolve=>{synced=()=>{h.change();resolve()}}))
+ h.day.mockImplementationOnce(()=>new Promise(resolve=>{read=resolve}))
+ h.button().props.onClick();h.run()
+ expect(h.resync).toHaveBeenCalledOnce()
+ expect(h.button().props.disabled).toBe(true)
+ expect(h.button().props['aria-busy']).toBe(true)
+ h.button().props.onClick();expect(h.resync).toHaveBeenCalledOnce()
+ synced();await flush();h.run()
+ expect(h.day).toHaveBeenCalledTimes(2)
+ expect(h.button().props.disabled).toBe(true)
+ read({status:'granted',events:[]});await flush();h.run()
+ expect(h.button().props.disabled).toBe(false)
+ h.stop()
+})
+it('still reads the Agenda and reports a failed sync without leaving its button busy',async()=>{
+ const h=agenda();await flush()
+ h.resync.mockRejectedValue(new Error('Unavailable'))
+ h.button().props.onClick();await flush();h.run()
+ expect(h.day).toHaveBeenCalledTimes(2)
+ expect(toasts.add).toHaveBeenCalledWith(expect.objectContaining({title:"Can't read Calendar"}))
+ expect(h.button().props.disabled).toBe(false)
+ h.stop()
+})
+it('ignores a superseded failed read while a calendar change is loading',async()=>{
+ const h=agenda();await flush()
+ let stale!:(value:unknown)=>void,current!:(value:unknown)=>void
+ h.day.mockImplementationOnce(()=>new Promise(resolve=>{stale=resolve}))
+  .mockImplementationOnce(()=>new Promise(resolve=>{current=resolve}))
+ h.change();h.change()
+ stale({status:'denied',events:[]});await flush()
+ current({status:'granted',events:[]});await flush();h.run()
+ expect(h.day).toHaveBeenCalledTimes(3)
+ h.stop()
+})
+it('reads the Agenda every five minutes, while changes and focus can refresh it immediately',async()=>{
+ const h=agenda();await flush()
+ expect(h.day).toHaveBeenCalledOnce()
+ await vi.advanceTimersByTimeAsync(299_999)
+ expect(h.day).toHaveBeenCalledOnce()
+ await vi.advanceTimersByTimeAsync(1)
+ expect(h.day).toHaveBeenCalledTimes(2)
+ h.change();await flush()
+ expect(h.day).toHaveBeenCalledTimes(3)
+ for(const [name,fn] of vi.mocked(window.addEventListener).mock.calls)if(name==='focus')(fn as ()=>void)()
+ await flush();expect(h.day).toHaveBeenCalledTimes(4)
+ h.stop();await vi.advanceTimersByTimeAsync(300_000)
+ expect(h.day).toHaveBeenCalledTimes(4)
+})
 it.each(['', 'not a calendar', 'ftp://example.com/calendar.ics', 'javascript:alert(1)'])('does not submit an invalid calendar address %j',async url=>{
  const addLink=vi.fn();vi.stubGlobal('window',{yogurt:{calendar:{addLink}}})
  const h=harness(()=>CalendarLinkForm({only:'other',onConnected:vi.fn()}))

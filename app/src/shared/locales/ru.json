@@ -1097,5 +1097,6 @@
   "Upcoming in {time}": "Предстоит через {time}",
   "Mute other audio while dictating": "Выключать другой звук во время диктовки",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Другие приложения молчат, пока вы не закончите, поэтому звонок не отвлекает вас и не попадает в ваши слова.",
-  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt нужен доступ к звуку звонка, чтобы выключать звук других приложений. Ничего не записывается."
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt нужен доступ к звуку звонка, чтобы выключать звук других приложений. Ничего не записывается.",
+  "Resync calendar": "Синхронизировать календарь повторно"
 }

@@ -355,6 +355,8 @@ export type YogurtApi = {
     comingUp(): Promise<{ status: CalendarStatus; events: CalEvent[] }>
     /** not asked yet: asks; turned off: opens the Mac's settings */
     connect(): Promise<CalendarStatus>
+    /** ask the calendar source to refresh, then notify all calendar readers */
+    resync(): Promise<void>
     /** the events on the day of this time, earliest first (none without Calendar access) */
     day(at: number, purpose?: 'link-event'): Promise<{ status: CalendarStatus; events: AgendaEvent[]; unavailable?: string[] }>
     /** Windows and Linux: the calendar links connected (never their addresses) */

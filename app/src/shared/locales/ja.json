@@ -1002,5 +1002,6 @@
   "Upcoming in {time}": "{time}後に開始",
   "Mute other audio while dictating": "音声入力中はほかの音をミュート",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "入力を終えるまでほかのアプリは無音になるので、通話に気を取られたり、通話の音が話した内容に入り込んだりしません。",
-  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "ほかのアプリをミュートするには、Yogurt に通話の音声へのアクセスが必要です。何も録音されません。"
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "ほかのアプリをミュートするには、Yogurt に通話の音声へのアクセスが必要です。何も録音されません。",
+  "Resync calendar": "カレンダーを再同期"
 }

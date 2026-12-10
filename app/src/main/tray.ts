@@ -167,16 +167,18 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
   const tick = () => {
     clearTimeout(calendar)
     calendar = setTimeout(tick, 60_000 - now() % 60_000).unref()
-    updateLook()
+    refresh()
     if (tray) void refreshMics()
-    void refreshCalendar()
   }
+  const poll = setInterval(() => void refreshCalendar(), 5 * 60_000).unref()
+  const resume = () => { void refreshCalendar(); tick() }
+  void refreshCalendar()
   tick()
   setVisible(visible)
-  powerMonitor.on('resume', tick)
+  powerMonitor.on('resume', resume)
   if (os !== 'darwin') nativeTheme.on('updated', updateLook)
   app.on('will-quit', () => {
-    clearInterval(clock); clearTimeout(calendar); powerMonitor.off('resume', tick)
+    clearInterval(clock); clearInterval(poll); clearTimeout(calendar); powerMonitor.off('resume', resume)
     offMics(); micRevision++
     if (os !== 'darwin') nativeTheme.off('updated', updateLook)
   })

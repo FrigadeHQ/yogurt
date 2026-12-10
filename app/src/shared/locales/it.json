@@ -1080,5 +1080,6 @@
   "Upcoming in {time}": "In arrivo tra {time}",
   "Mute other audio while dictating": "Silenzia l’altro audio durante la dettatura",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Le altre app restano in silenzio finché non ti fermi, così una chiamata non ti distrae e non finisce nelle tue parole.",
-  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt ha bisogno dell’accesso all’audio della chiamata per silenziare le altre app. Non viene registrato nulla."
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt ha bisogno dell’accesso all’audio della chiamata per silenziare le altre app. Non viene registrato nulla.",
+  "Resync calendar": "Risincronizza calendario"
 }

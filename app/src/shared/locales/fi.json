@@ -1065,5 +1065,6 @@
   "Upcoming in {time}": "Seuraava {time} kuluttua",
   "Mute other audio while dictating": "Mykistä muu ääni sanelun ajaksi",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Muut apit pysyvät hiljaa, kunnes lopetat, joten puhelu ei häiritse sinua eikä päädy sanoihisi.",
-  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt tarvitsee puhelun äänen käyttöoikeuden mykistääkseen muut apit. Mitään ei tallenneta."
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt tarvitsee puhelun äänen käyttöoikeuden mykistääkseen muut apit. Mitään ei tallenneta.",
+  "Resync calendar": "Synkronoi kalenteri uudelleen"
 }

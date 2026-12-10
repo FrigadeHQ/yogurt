@@ -8,6 +8,7 @@ import type { Settings } from './settings'
 import { noteOwnEmail } from './vocab'
 import { normalizedEmail } from '../shared/people'
 import { eventIds } from '../shared/calendarIdentity'
+import type { HelperWatchProc } from './micWatch'
 
 /** One meeting on the calendar, times in ms */
 export type CalEvent = { id: string; title: string; start: number; end: number; attendees: Person[]; url: string | null; calendar?: CalendarSource; aliases?: string[]; items?: string[]; externalId?: string; occurrence?: string; ownEmail?: string | null; declined?: boolean; solo?: boolean }
@@ -92,7 +93,7 @@ export const setCalendarSupported = (on: boolean) => { supported = on; if (!on) 
  * Windows and Linux: the calendar comes from calendar links (calendarLink/), which answer what the Mac helper answers
  * here (status, calendars, events in its shape), so the rest of Yogurt never knows the difference. null: the helper.
  */
-export type CalendarLinkSource = { status(): 'granted' | 'notDetermined'; calendars(): Promise<CalendarSource[]>; events(fromMs: number, toMs: number, unavailable?: string[], hidden?: string[]): Promise<unknown[]> }
+export type CalendarLinkSource = { invalidate(): void; status(): 'granted' | 'notDetermined'; calendars(): Promise<CalendarSource[]>; events(fromMs: number, toMs: number, unavailable?: string[], hidden?: string[]): Promise<unknown[]> }
 let links: CalendarLinkSource | null = null
 /** a Mac: links are added next to the Mac's own calendars (Settings), never instead of them */
 let alongside = false
@@ -106,6 +107,45 @@ export const setCalendarLinkSource = (s: CalendarLinkSource | null, o: { alongsi
 export const systemCalendarStatus = (): CalendarStatus => (links && !alongside ? 'unsupported' : macStatus)
 /** with links alongside, a connected link is a calendar even while the Mac's own one isn't allowed */
 const overall = (mac: CalendarStatus): CalendarStatus => (links && mac !== 'granted' && links.status() === 'granted' ? 'granted' : mac)
+
+/** One native listener for the app's lifetime; link-only calendars refresh on request or the background poll. */
+export function createCalendarSync(d: { start?: () => HelperWatchProc; changed(): void }) {
+  let proc: HelperWatchProc | undefined, restart: NodeJS.Timeout | undefined
+  let stopped = false, retryMs = 1000, nudgedAt = -Infinity
+  let syncing: Promise<void> | undefined
+  const changed = () => { forget(); d.changed() }
+  const run = () => {
+    if (stopped || proc || !d.start) return
+    const startedAt = Date.now(), p = d.start()
+    proc = p
+    p.onLine(line => { if (proc === p && line === 'changed') changed() })
+    p.onExit(() => {
+      if (proc !== p) return
+      proc = undefined
+      if (stopped) return
+      if (Date.now() - startedAt >= 60_000) retryMs = 1000
+      restart = setTimeout(run, retryMs).unref()
+      retryMs = Math.min(retryMs * 2, 60_000)
+    })
+  }
+  run()
+  return {
+    resync(): Promise<void> {
+      return syncing ??= (async () => {
+        try {
+          if (supported && (!links || alongside) && Date.now() - nudgedAt >= 30_000) {
+            nudgedAt = Date.now()
+            await helper(['calendar-sync'])
+          }
+        } finally {
+          links?.invalidate()
+          changed()
+        }
+      })().finally(() => { syncing = undefined })
+    },
+    stop() { stopped = true; clearTimeout(restart); proc?.stop(); proc = undefined },
+  }
+}
 
 export async function refreshCalendarStatus(o: { fresh?: boolean } = {}): Promise<CalendarStatus> {
   if (links && !alongside) return status = links.status()

@@ -500,5 +500,6 @@
   "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.",
   "This shortcut is already in use. Pick a different one.": "This shortcut is already in use. Pick a different one.",
   "Global shortcuts are not available on Linux.": "Global shortcuts are not available on Linux.",
-  "Upcoming in {time}": "Upcoming in {time}"
+  "Upcoming in {time}": "Upcoming in {time}",
+  "Resync calendar": "Resync calendar"
 }

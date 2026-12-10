@@ -1002,5 +1002,6 @@
   "Upcoming in {time}": "{time}後開始",
   "Mute other audio while dictating": "聽寫時將其他音訊靜音",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "在你停止之前，其他 App 都會保持靜音，通話不會打擾你，也不會混進你說的話裡。",
-  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt 需要通話音訊權限才能將其他 App 靜音。不會錄製任何內容。"
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt 需要通話音訊權限才能將其他 App 靜音。不會錄製任何內容。",
+  "Resync calendar": "重新同步行事曆"
 }

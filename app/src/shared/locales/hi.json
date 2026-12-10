@@ -1044,5 +1044,6 @@
   "Upcoming in {time}": "अगली मीटिंग {time} में",
   "Mute other audio while dictating": "डिक्टेशन के दौरान दूसरा ऑडियो म्यूट करें",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "जब तक आप रुकते नहीं, दूसरे ऐप्स शांत रहते हैं, ताकि कॉल आपका ध्यान न भटकाए और आपकी बात में न आए।",
-  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "दूसरे ऐप्स म्यूट करने के लिए Yogurt को कॉल ऑडियो की ऐक्सेस चाहिए। कुछ भी रिकॉर्ड नहीं होता।"
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "दूसरे ऐप्स म्यूट करने के लिए Yogurt को कॉल ऑडियो की ऐक्सेस चाहिए। कुछ भी रिकॉर्ड नहीं होता।",
+  "Resync calendar": "कैलेंडर फिर से सिंक करें"
 }

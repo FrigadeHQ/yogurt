@@ -234,6 +234,7 @@ const api: YogurtApi = {
     onChange: (cb) => { ipcRenderer.on('calendar:changed', cb); return () => { ipcRenderer.off('calendar:changed', cb) } },
     comingUp: () => ipcRenderer.invoke('calendar:coming-up'),
     connect: () => ipcRenderer.invoke('calendar:connect'),
+    resync: () => ipcRenderer.invoke('calendar:resync'),
     day: (at, purpose) => ipcRenderer.invoke('calendar:day', at, purpose),
     links: () => ipcRenderer.invoke('calendar:links'),
     addLink: (url) => ipcRenderer.invoke('calendar:add-link', url),

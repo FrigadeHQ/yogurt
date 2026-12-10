@@ -3,9 +3,89 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { loadSettings, updateSettings } from '../src/main/settings'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { calendars, calendarStatus, linkMissLine, matchesEvent, meetingLink, parseEvents, refreshCalendarStatus, requestCalendarAccess, setCalendarLinkSource, setCalendarSelection, setCalendarSupported, setHelper, upcoming } from '../src/main/calendar'
+import { calendars, calendarStatus, createCalendarSync, linkMissLine, matchesEvent, meetingLink, parseEvents, refreshCalendarStatus, requestCalendarAccess, setCalendarLinkSource, setCalendarSelection, setCalendarSupported, setHelper, upcoming } from '../src/main/calendar'
 
 const fixture = JSON.parse(readFileSync(join(__dirname, 'fixtures/helper-events.json'), 'utf8'))
+
+describe('calendar changes and resync', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: 1_000_000 })
+    setCalendarSupported(true); setCalendarLinkSource(null); setCalendarSelection(() => ({}))
+  })
+  afterEach(() => { vi.useRealTimers(); setCalendarLinkSource(null); setCalendarSupported(true) })
+  const source = () => {
+    let title = 'Before'
+    const helper = vi.fn(async (args: string[]) => args[0] === 'events'
+      ? [{ id: 'event', title, start: '2026-12-10T18:00:00Z', end: '2026-12-10T19:00:00Z' }] : { status: 'granted' })
+    setHelper(helper)
+    return { helper, change: () => { title = 'After' } }
+  }
+  it('a watcher line clears cached answers before consumers re-read, and restarts only one watcher', async () => {
+    const s = source(), reads: Promise<unknown>[] = []
+    const processes: { line: (line: string) => void; exit: () => void; stop: ReturnType<typeof vi.fn> }[] = []
+    const start = () => {
+      const p = { line: (_line: string) => {}, exit: () => {}, stop: vi.fn() }
+      processes.push(p)
+      return { onLine: (fn: typeof p.line) => { p.line = fn }, onExit: (fn: typeof p.exit) => { p.exit = fn }, send() {}, stop: p.stop }
+    }
+    const sync = createCalendarSync({ start, changed: () => { reads.push(upcoming(0, 1e12)) } })
+    expect((await upcoming(0, 1e12))[0].title).toBe('Before')
+    s.change()
+    processes[0].line('garbage')
+    expect(reads).toHaveLength(0)
+    processes[0].line('changed')
+    expect((await reads[0] as { title: string }[])[0].title).toBe('After')
+    expect(s.helper.mock.calls.map(([args]) => args[0])).toEqual(['calendar-status', 'events', 'calendar-status', 'events'])
+    processes[0].exit(); processes[0].exit()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(processes).toHaveLength(2)
+    processes[0].line('changed')
+    expect(reads).toHaveLength(1)
+    sync.stop()
+    expect(processes[1].stop).toHaveBeenCalledOnce()
+    processes[1].exit(); processes[1].line('changed')
+    await vi.advanceTimersByTimeAsync(300_000)
+    expect(processes).toHaveLength(2)
+    expect(reads).toHaveLength(1)
+  })
+  it('resync nudges macOS then re-reads, with one nudge per thirty seconds across concurrent requests', async () => {
+    const s = source(), reads: Promise<unknown>[] = []
+    const sync = createCalendarSync({ changed: () => { reads.push(upcoming(0, 1e12)) } })
+    await upcoming(0, 1e12); s.change()
+    await Promise.all([sync.resync(), sync.resync()])
+    expect((await reads[0] as { title: string }[])[0].title).toBe('After')
+    expect(s.helper.mock.calls.map(([args]) => args[0])).toEqual(['calendar-status', 'events', 'calendar-sync', 'calendar-status', 'events'])
+    await vi.advanceTimersByTimeAsync(29_999); await sync.resync()
+    expect(s.helper.mock.calls.filter(([args]) => args[0] === 'calendar-sync')).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(1); await sync.resync()
+    expect(s.helper.mock.calls.filter(([args]) => args[0] === 'calendar-sync')).toHaveLength(2)
+    await Promise.all(reads)
+    sync.stop()
+  })
+  it('still re-reads after a failed nudge and rate-limits retries', async () => {
+    const changed = vi.fn(), helper = vi.fn(async () => { throw new Error('Unavailable') })
+    setHelper(helper)
+    const sync = createCalendarSync({ changed })
+    await expect(sync.resync()).rejects.toThrow('Unavailable')
+    await sync.resync()
+    expect(changed).toHaveBeenCalledTimes(2)
+    expect(helper).toHaveBeenCalledExactlyOnceWith(['calendar-sync'])
+    sync.stop()
+  })
+  it('invalidates and refetches link calendars without a native helper', async () => {
+    const s = source(), invalidate = vi.fn(), events = vi.fn(async () => [])
+    setCalendarSupported(true)
+    setCalendarLinkSource({ status: () => 'granted', calendars: async () => [], events, invalidate })
+    const reads: Promise<unknown>[] = []
+    const sync = createCalendarSync({ changed: () => { reads.push(upcoming(0, 1e12)) } })
+    await sync.resync(); await Promise.all(reads)
+    expect(invalidate).toHaveBeenCalledOnce()
+    expect(events).toHaveBeenCalledOnce()
+    expect(invalidate.mock.invocationCallOrder[0]).toBeLessThan(events.mock.invocationCallOrder[0])
+    expect(s.helper).not.toHaveBeenCalled()
+    sync.stop()
+  })
+})
 
 describe('parseEvents', () => {
   it('orders attendees consistently across helper reads, including duplicate names', () => {
@@ -252,6 +332,7 @@ describe('Windows and Linux: the calendar comes from calendar links, not the sys
     setCalendarSupported(false)
     let linked = false
     setCalendarLinkSource({
+      invalidate() {},
       status: () => (linked ? 'granted' : 'notDetermined'),
       calendars: async () => [{ id: 'l1', name: 'Work', source: 'calendar.google.com' }, { id: 'l2', name: 'Home', source: 'example.com' }],
       events: async () => [
@@ -275,7 +356,7 @@ describe('a Mac: calendar links sit alongside the built-in calendar (Settings â†
   afterEach(() => { setCalendarLinkSource(null); setCalendarSupported(true); setCalendarSelection(() => ({})) })
   const linkEvent = { id: 'x|1', externalId: 'x', title: 'Book club', start: '2026-11-17T20:00:00.000Z', end: '2026-11-17T21:00:00.000Z', attendees: [], url: null, location: null, notes: null, calendarId: 'l1', calendar: 'Club', calendarSource: 'Calendar link', me: null }
   const macRow = { id: 'm1', title: 'Standup', start: '2026-11-17T17:00:00.000Z', end: '2026-11-17T17:15:00.000Z', attendees: [], calendarId: 'work', calendar: 'Work' }
-  const links = (linked: boolean) => ({ status: () => (linked ? 'granted' as const : 'notDetermined' as const), calendars: async () => (linked ? [{ id: 'l1', name: 'Club', source: 'example.com' }] : []), events: async () => (linked ? [linkEvent] : []) })
+  const links = (linked: boolean) => ({ invalidate() {}, status: () => (linked ? 'granted' as const : 'notDetermined' as const), calendars: async () => (linked ? [{ id: 'l1', name: 'Club', source: 'example.com' }] : []), events: async () => (linked ? [linkEvent] : []) })
   const day = [Date.parse('2026-11-17T00:00:00Z'), Date.parse('2026-11-18T00:00:00Z')] as const
 
   it.each(['calendar-status', 'events'])('keeps a healthy linked calendar when the Mac %s read fails', async failure => {

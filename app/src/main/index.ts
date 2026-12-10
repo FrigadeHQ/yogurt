@@ -62,11 +62,11 @@ import { killStale, parakeetServerPath, vadModelPath, whisperServerPath } from '
 import { asrKillSwitch, needsWhisper } from './asr/parakeet'
 import { createRereads } from './asr/reread'
 import { openStore, type Store } from './store'
-import { calendars, eventIds, linkMissLine, matchesEvent, setCalendarSelection, setCalendarOwnEmail, calendarStatus, createHelperRunner, helperPath, killAllHelpers, refreshCalendarStatus, requestCalendarAccess, runHelper, setCalendarLinkSource, systemCalendarStatus, setCalendarSupported, setHelper, upcoming, type CalEvent } from './calendar'
+import { calendars, eventIds, linkMissLine, matchesEvent, setCalendarSelection, setCalendarOwnEmail, calendarStatus, createCalendarSync, createHelperRunner, helperPath, killAllHelpers, refreshCalendarStatus, requestCalendarAccess, runHelper, setCalendarLinkSource, systemCalendarStatus, setCalendarSupported, setHelper, upcoming, type CalEvent } from './calendar'
 import { createCalendarLinks } from './calendarLink'
 import { getCalendar } from './calendarLink/get'
 import { createSignals } from './detectSignals'
-import { createMicWatch, spawnMicWatch } from './micWatch'
+import { createMicWatch, spawnHelperWatch } from './micWatch'
 import { Watcher } from './watch'
 import { createPrompts } from './prompts'
 import { activeMeeting, bindMeetingApp, changeAttendee, getMeeting, initMeetings, onMeetingBound, onMeetingChange, onMeetingStart, onMeetingStop, onMeetingStopSaved, createFolderNote, publishMeetingChange, refreshEventSnapshots, linkEvent, unlinkEvent, prepareMeeting, startPreparedMeeting, resumeMeeting, pauseMeetingClock, renameMeeting, retryStopSave, setAttendees, startMeeting, stopMeeting, stopSavePending, withStopState } from './meeting'
@@ -457,7 +457,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     },
   }),
     micApps: process.platform === 'darwin' && !isFake() ? () => {
-      micWatch ??= createMicWatch({ start: spawnMicWatch(helperPath), poll: () => runHelper(['mic-apps']), recording: () => !!activeMeeting() })
+      micWatch ??= createMicWatch({ start: spawnHelperWatch(helperPath, 'mic-watch'), poll: () => runHelper(['mic-apps']), recording: () => !!activeMeeting() })
       return micWatch.read()
     } : undefined,
   })
@@ -1636,6 +1636,12 @@ app.whenReady().then(() => {
       calendars: list.map((c) => ({ ...c, enabled: !hidden.includes(c.id), ...(linkIds.has(c.id) ? { link: true } : {}) })) }
   }
   ipcMain.handle('calendar:list', calendarList)
+  const calendarSync = createCalendarSync({
+    start: process.platform === 'darwin' && !isFake() ? spawnHelperWatch(helperPath, 'calendar-watch') : undefined,
+    changed: () => { refreshCalendarConsumers(); win?.webContents.send('calendar:changed') },
+  })
+  ipcMain.handle('calendar:resync', () => calendarSync.resync())
+  app.on('will-quit', () => calendarSync.stop())
   ipcMain.handle('calendar:set-enabled', async (_e, id: unknown, enabled: unknown) => {
     if (typeof id !== 'string' || id.length > 1024 || typeof enabled !== 'boolean') return false
     if (!(await calendars()).some((c) => c.id === id)) return false

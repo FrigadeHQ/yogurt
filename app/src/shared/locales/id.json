@@ -1002,5 +1002,6 @@
   "Upcoming in {time}": "Berikutnya dalam {time}",
   "Mute other audio while dictating": "Bisukan audio lain saat dikte",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Aplikasi lain tetap senyap sampai Anda berhenti, jadi panggilan tidak mengganggu Anda atau masuk ke ucapan Anda.",
-  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt memerlukan akses audio panggilan untuk membisukan aplikasi lain. Tidak ada yang direkam."
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt memerlukan akses audio panggilan untuk membisukan aplikasi lain. Tidak ada yang direkam.",
+  "Resync calendar": "Sinkronkan ulang kalender"
 }

@@ -1,8 +1,8 @@
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 
-/** one running yogurt-mac mic-watch: its lines, its end, and how to end it */
-export type MicWatchProc = { onLine(f: (line: string) => void): void; onExit(f: () => void): void; send(line: string): void; stop(): void }
+/** one running line-based helper: its lines, its end, and how to end it */
+export type HelperWatchProc = { onLine(f: (line: string) => void): void; onExit(f: () => void): void; send(line: string): void; stop(): void }
 
 /** waits before starting the watcher again, longer each time it ends soon after starting */
 export const BACKOFF_MS = [1_000, 2_000, 4_000, 8_000, 16_000]
@@ -21,8 +21,8 @@ const FIRST_LINE_MS = 2_000
  * displays never woke again (#143). A watcher that keeps ending is started again with growing waits, then given up on
  * for a slow poll.
  */
-export function createMicWatch(d: { start: () => MicWatchProc; poll: () => Promise<unknown>; recording: () => boolean }) {
-  let proc: MicWatchProc | undefined
+export function createMicWatch(d: { start: () => HelperWatchProc; poll: () => Promise<unknown>; recording: () => boolean }) {
+  let proc: HelperWatchProc | undefined
   /** the watcher's latest line; undefined while none is running or it has not spoken yet */
   let value: unknown[] | undefined
   let failures = 0, stopped = false, polling = false
@@ -102,14 +102,13 @@ export function createMicWatch(d: { start: () => MicWatchProc; poll: () => Promi
   }
 }
 
-/** yogurt-mac mic-watch: one JSON line (what mic-apps prints) at start and on each change, until its stdin closes;
- * "recording" or "idle" sent to it sets how often it reads again by itself */
-export const spawnMicWatch = (binary: () => string) => (): MicWatchProc => {
-  const child = spawn(binary(), ['mic-watch'], { stdio: ['pipe', 'pipe', 'ignore'] })
+/** A long-lived helper with line output; closing stdin ends it, including when Yogurt crashes. */
+export const spawnHelperWatch = (binary: () => string, command: 'mic-watch' | 'calendar-watch') => (): HelperWatchProc => {
+  const child = spawn(binary(), [command], { stdio: ['pipe', 'pipe', 'ignore'] })
   const exits: (() => void)[] = []
   let ended = false
   const end = () => { if (ended) return; ended = true; for (const f of exits) f() }
-  child.on('error', (e) => { console.warn('mic watch: could not run', e.message); end() })
+  child.on('error', (e) => { console.warn(`${command}: could not run`, e.message); end() })
   child.on('exit', end)
   // closing stdin of one already gone
   child.stdin.on('error', () => {})

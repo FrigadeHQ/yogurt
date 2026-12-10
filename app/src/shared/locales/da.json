@@ -1059,5 +1059,6 @@
   "Upcoming in {time}": "Kommende om {time}",
   "Mute other audio while dictating": "Slå anden lyd fra under diktering",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Andre apps er tavse, indtil du stopper, så et opkald ikke forstyrrer dig eller kommer med i dine ord.",
-  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt skal have adgang til opkaldslyd for at slå lyden fra i andre apps. Intet bliver optaget."
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt skal have adgang til opkaldslyd for at slå lyden fra i andre apps. Intet bliver optaget.",
+  "Resync calendar": "Synkroniser kalender igen"
 }

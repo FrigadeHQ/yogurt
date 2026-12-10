@@ -1114,5 +1114,6 @@
   "Upcoming in {time}": "القادم بعد {time}",
   "Mute other audio while dictating": "كتم الأصوات الأخرى أثناء الإملاء",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "تبقى التطبيقات الأخرى صامتة حتى تتوقف، فلا تشتّتك المكالمة ولا تدخل في كلماتك.",
-  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "يحتاج Yogurt إلى الوصول إلى صوت المكالمة لكتم التطبيقات الأخرى. لا يُسجَّل أي شيء."
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "يحتاج Yogurt إلى الوصول إلى صوت المكالمة لكتم التطبيقات الأخرى. لا يُسجَّل أي شيء.",
+  "Resync calendar": "إعادة مزامنة التقويم"
 }

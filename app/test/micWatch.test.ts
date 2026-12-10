@@ -2,7 +2,7 @@ import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { BACKOFF_MS, MAX_FAILURES, SLOW_POLL_MS, createMicWatch, spawnMicWatch, type MicWatchProc } from '../src/main/micWatch'
+import { BACKOFF_MS, MAX_FAILURES, SLOW_POLL_MS, createMicWatch, spawnHelperWatch, type HelperWatchProc } from '../src/main/micWatch'
 import { createSignals } from '../src/main/detectSignals'
 
 const zoom = { bundleId: 'us.zoom.xos', name: 'zoom.us', pid: 2 }
@@ -10,7 +10,7 @@ const zoom = { bundleId: 'us.zoom.xos', name: 'zoom.us', pid: 2 }
 /** stand-in helper processes: each start is one, lines and exits sent by hand */
 function procs() {
   const all: { line(l: string): void; exit(): void; stopped: boolean; sent: string[] }[] = []
-  const start = (): MicWatchProc => {
+  const start = (): HelperWatchProc => {
     let onLine: (l: string) => void = () => {}, onExit: () => void = () => {}
     const p = { line: (l: string) => onLine(l), exit: () => onExit(), stopped: false, sent: [] as string[] }
     all.push(p)
@@ -156,22 +156,23 @@ describe('createSignals with a mic watcher', () => {
   })
 })
 
-describe.skipIf(process.platform === 'win32')('spawnMicWatch', () => {
-  it('hands on each line, and ends the helper when stopped (stdin closed)', async () => {
+describe.skipIf(process.platform === 'win32')('spawnHelperWatch', () => {
+  it.each(['mic-watch', 'calendar-watch'] as const)('%s hands on each line, and ends the helper when stopped (stdin closed)', async command => {
     const dir = mkdtempSync(join(tmpdir(), 'micwatch-'))
     const bin = join(dir, 'helper')
-    writeFileSync(bin, '#!/bin/sh\n[ "$1" = mic-watch ] || exit 2\necho \'[{"bundleId":"us.zoom.xos","name":"zoom.us","pid":2}]\'\ncat >/dev/null\n')
+    const output = command === 'calendar-watch' ? 'changed' : JSON.stringify([zoom])
+    writeFileSync(bin, `#!/bin/sh\n[ "$1" = ${command} ] || exit 2\necho '${output}'\ncat >/dev/null\n`)
     chmodSync(bin, 0o755)
-    const p = spawnMicWatch(() => bin)()
+    const p = spawnHelperWatch(() => bin, command)()
     p.send('recording')
     const line = await new Promise<string>((r) => p.onLine(r))
-    expect(JSON.parse(line)).toEqual([zoom])
+    expect(line).toBe(output)
     const ended = new Promise<void>((r) => p.onExit(r))
     p.stop()
     await ended
   })
   it('a helper that cannot start ends once', async () => {
-    const p = spawnMicWatch(() => '/nonexistent/yogurt-mac')()
+    const p = spawnHelperWatch(() => '/nonexistent/yogurt-mac', 'mic-watch')()
     let ends = 0
     await new Promise<void>((r) => p.onExit(() => { ends++; r() }))
     await new Promise((r) => setTimeout(r, 50))

@@ -1035,5 +1035,6 @@
   "Upcoming in {time}": "{time} পরে আসন্ন মিটিং",
   "Mute other audio while dictating": "ডিকটেশনের সময় অন্য অডিও মিউট করুন",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "আপনি না থামা পর্যন্ত অন্য অ্যাপগুলো চুপ থাকে, তাই কল আপনাকে বিভ্রান্ত করতে বা আপনার কথায় ঢুকে পড়তে পারে না।",
-  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "অন্য অ্যাপ মিউট করতে Yogurt-এর কলের অডিওর অ্যাক্সেস দরকার। কিছুই রেকর্ড করা হয় না।"
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "অন্য অ্যাপ মিউট করতে Yogurt-এর কলের অডিওর অ্যাক্সেস দরকার। কিছুই রেকর্ড করা হয় না।",
+  "Resync calendar": "ক্যালেন্ডার আবার সিঙ্ক করুন"
 }

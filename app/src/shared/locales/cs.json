@@ -1100,5 +1100,6 @@
   "Upcoming in {time}": "Nadcházející za {time}",
   "Mute other audio while dictating": "Ztlumit ostatní zvuk při diktování",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Ostatní aplikace zůstanou potichu, dokud nepřestanete, takže vás hovor nerozptýlí ani se nedostane do vašich slov.",
-  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt potřebuje přístup ke zvuku hovoru, aby mohl ztlumit ostatní aplikace. Nic se nenahrává."
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt potřebuje přístup ke zvuku hovoru, aby mohl ztlumit ostatní aplikace. Nic se nenahrává.",
+  "Resync calendar": "Znovu synchronizovat kalendář"
 }

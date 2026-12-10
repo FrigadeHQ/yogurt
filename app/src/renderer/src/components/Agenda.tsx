@@ -3,7 +3,8 @@ import { InlineError } from './InlineError'
 import { ScrollFade } from './ScrollFade'
 import { LoadingContent } from './LoadingContent'
 import { LevelBars } from './LevelBars'
-import { CalendarDays, ChevronLeft, ChevronRight, Clock, ExternalLink, FileText, Mic, UsersRound, X } from './Icons'
+import { CalendarDays, ChevronLeft, ChevronRight, Clock, ExternalLink, FileText, LoaderCircle, Mic, RotateCw, UsersRound, X } from './Icons'
+import { toasts } from './TrashToast'
 import type { AgendaEvent, CalendarStatus, MeetingCard } from '../../../shared/types'
 import { rememberedScroll, useScrollMemory } from '../useScrollMemory'
 import { language, t } from '../../../shared/i18n'
@@ -47,6 +48,7 @@ export function Agenda({ revision, recording, onStart, onOpen, jumpTo }: Actions
   const initialized = useRef<string | undefined>(undefined)
   const lastJump = useRef(jump)
   const [now, setNow] = useState(Date.now)
+  const [syncing, setSyncing] = useState(false)
   const seq = useRef(0)
   const generation = useRef(0)
   const days = useRef(new Map<number, Day>())
@@ -61,9 +63,9 @@ export function Agenda({ revision, recording, onStart, onOpen, jumpTo }: Actions
         .then((day): Day => ({ at: selected, ...day }))
         .catch((): Day => ({ at: selected, status: 'error', events: [] }))
         .then((day) => {
+          if (startedIn !== generation.current) return undefined
           // Revoked access must not expose cached events when another date is selected.
           if (day.status !== 'granted') { generation.current++; days.current.clear() }
-          else if (startedIn !== generation.current) return undefined
           days.current.set(selected, day)
           return day
         })
@@ -85,13 +87,23 @@ export function Agenda({ revision, recording, onStart, onOpen, jumpTo }: Actions
     }
     // Keep a same-day refresh in place; never present an old day's actionable events under a new date.
     void load()
-    const timer = setInterval(() => void load(), 60_000)
+    const timer = setInterval(() => void load(), 5 * 60_000)
+    const clock = setInterval(() => setNow(Date.now()), 60_000)
     const focus = () => void load()
     const off = window.yogurt.meetings.onChange(() => void load())
     const offCalendars = window.yogurt.calendar.onChange(() => { generation.current++; days.current.clear(); pending.current.clear(); setLoaded(undefined); void load() })
     window.addEventListener('focus', focus)
-    return () => { seq.current++; off(); offCalendars(); clearInterval(timer); window.removeEventListener('focus', focus) }
+    return () => { seq.current++; off(); offCalendars(); clearInterval(timer); clearInterval(clock); window.removeEventListener('focus', focus) }
   }, [load, today, revision])
+  const reload = useRef(load)
+  reload.current = load
+  const resync = async () => {
+    if (syncing) return
+    setSyncing(true)
+    try { await window.yogurt.calendar.resync() }
+    catch { toasts.add({ id: 'calendar-sync', title: t("Can't read {calendar}", { calendar: t('Calendar') }) }) }
+    finally { await reload.current(); setSyncing(false) }
+  }
   const connect = () => void window.yogurt.calendar.connect().then(load, () => setLoaded({ at: selected, status: 'error', events: [] }))
   const chosen = new Date(selected)
   const relativeDay = daysAgo(selected)
@@ -128,8 +140,11 @@ export function Agenda({ revision, recording, onStart, onOpen, jumpTo }: Actions
   }
   return <aside ref={narrowScroll} className="native-agenda" aria-label={t('Agenda')}>
     <div className="agenda-header">
-      <h2>{t('Agenda')}</h2>
+      <h2 className="me-auto">{t('Agenda')}</h2>
       <button className="workspace-button" onClick={() => { const at = shiftDay(Date.now(), 0); setSelected(at); setWeekAnchor(at); setInspected(undefined); setJump(n => n + 1) }}>{t('Today')}</button>
+      <button type="button" className="ghost-btn workspace-icon" aria-label={t('Resync calendar')} title={t('Resync calendar')} aria-busy={syncing} disabled={syncing} onClick={() => void resync()}>
+        {syncing ? <LoaderCircle size={15} aria-hidden="true" className="animate-spin motion-reduce:animate-none" /> : <RotateCw size={15} aria-hidden="true" />}
+      </button>
     </div>
     <div className="agenda-navigation">
       <span className="agenda-month">{new Date(weekAnchor).toLocaleDateString(language(), { month: 'long', year: 'numeric' })}</span>

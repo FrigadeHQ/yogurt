@@ -1035,5 +1035,6 @@
   "Upcoming in {time}": "Következő {time} múlva",
   "Mute other audio while dictating": "Más hangok némítása diktálás közben",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "A többi app néma marad, amíg be nem fejezi, így egy hívás nem zavarja meg, és nem kerül bele a szavaiba.",
-  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "A Yogurtnak hozzáférés kell a hívás hangjához, hogy elnémíthassa a többi appot. Semmit sem rögzít."
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "A Yogurtnak hozzáférés kell a hívás hangjához, hogy elnémíthassa a többi appot. Semmit sem rögzít.",
+  "Resync calendar": "Naptár újraszinkronizálása"
 }

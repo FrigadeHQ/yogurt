@@ -1050,5 +1050,6 @@
   "Upcoming in {time}": "Susunod sa loob ng {time}",
   "Mute other audio while dictating": "I-mute ang ibang audio habang nagdidikta",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Tahimik ang ibang app hanggang huminto ka, kaya hindi ka maaabala ng tawag at hindi ito mapapasama sa mga sinabi mo.",
-  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Kailangan ng Yogurt ng access sa audio ng tawag para i-mute ang ibang app. Walang nire-record."
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Kailangan ng Yogurt ng access sa audio ng tawag para i-mute ang ibang app. Walang nire-record.",
+  "Resync calendar": "I-sync muli ang kalendaryo"
 }

@@ -1002,5 +1002,6 @@
   "Upcoming in {time}": "{time} 후 시작",
   "Mute other audio while dictating": "받아쓰기 중 다른 오디오 음소거",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "멈출 때까지 다른 앱은 소리가 나지 않으므로 통화 소리에 방해받거나 말한 내용에 섞이지 않습니다.",
-  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "다른 앱을 음소거하려면 Yogurt에 통화 오디오 접근 권한이 필요합니다. 아무것도 녹음되지 않습니다."
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "다른 앱을 음소거하려면 Yogurt에 통화 오디오 접근 권한이 필요합니다. 아무것도 녹음되지 않습니다.",
+  "Resync calendar": "캘린더 다시 동기화"
 }

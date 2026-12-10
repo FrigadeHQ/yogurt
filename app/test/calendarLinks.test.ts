@@ -5,6 +5,7 @@ import ICAL from 'ical.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createCalendarLinks } from '../src/main/calendarLink'
 import { CalendarTooBig } from '../src/main/calendarLink/get'
+import { createCalendarSync, setCalendarLinkSource, setCalendarSupported, setHelper, upcoming } from '../src/main/calendar'
 
 const ics = (name: string) => `BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:${name}\nBEGIN:VEVENT\nUID:a@example.com\nSUMMARY:Standup\nDTSTART:20261117T170000Z\nDTEND:20261117T171500Z\nEND:VEVENT\nEND:VCALENDAR\n`
 const dirs: string[] = []
@@ -26,6 +27,27 @@ function rig(answer: (url: string) => Promise<string> | string) {
 const day = [Date.parse('2026-11-17T00:00:00Z'), Date.parse('2026-11-18T00:00:00Z')] as const
 
 describe('calendar links (Windows and Linux): a private calendar address, kept on this computer', () => {
+  it('Resync fetches the changed feed immediately and retains its offline copy if the next fetch fails', async () => {
+    let text = ics('Work'), offline = false
+    const r = rig(() => { if (offline) throw new Error('offline'); return text })
+    await r.links.add('https://example.com/cal.ics')
+    const helper = vi.fn(async () => null)
+    setHelper(helper); setCalendarSupported(true); setCalendarLinkSource(r.links)
+    const sync = createCalendarSync({ changed() {} })
+    try {
+      expect((await upcoming(...day))[0].title).toBe('Standup')
+      text = text.replace('SUMMARY:Standup', 'SUMMARY:Planning')
+      await sync.resync()
+      expect((await upcoming(...day))[0].title).toBe('Planning')
+      expect(r.fetched).toHaveLength(2)
+      offline = true
+      await sync.resync()
+      const unavailable: string[] = []
+      expect((await upcoming(...day, undefined, unavailable))[0].title).toBe('Planning')
+      expect(unavailable).toEqual(['Work'])
+      expect(helper).not.toHaveBeenCalled()
+    } finally { sync.stop(); setCalendarLinkSource(null); setCalendarSupported(true) }
+  })
   it('connects a Google address: checks it is a calendar, names it, and stores the address sealed', async () => {
     const r = rig(() => ics('alex@example.com'))
     const got = await r.links.add('  https://calendar.google.com/calendar/ical/alex%40example.com/private-abc123/basic.ics ')

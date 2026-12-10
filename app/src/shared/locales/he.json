@@ -1071,5 +1071,6 @@
   "Upcoming in {time}": "הבא בעוד {time}",
   "Mute other audio while dictating": "השתקת שמע אחר בזמן הכתבה",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "אפליקציות אחרות נשארות שקטות עד שמפסיקים, כך ששיחה לא תסיח את דעתך ולא תיכנס למילים שלך.",
-  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt צריך גישה לשמע השיחה כדי להשתיק אפליקציות אחרות. שום דבר לא מוקלט."
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt צריך גישה לשמע השיחה כדי להשתיק אפליקציות אחרות. שום דבר לא מוקלט.",
+  "Resync calendar": "סנכרון מחדש של היומן"
 }

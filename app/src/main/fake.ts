@@ -92,7 +92,8 @@ export const fakeHelper: Helper = async (args) => {
   // error: the helper itself fails, for every calendar question
   if (calendar === 'error' && (args[0].startsWith('calendar') || args[0] === 'events')) throw new Error('The Mac helper failed')
   switch (args[0]) {
-    case 'calendar-status': return { status: calendar }
+    case 'calendar-status':
+    case 'calendar-sync': return { status: calendar }
     case 'calendar-auth': if (calendar === 'notDetermined') calendar = answer; return { status: calendar }
     case 'calendars': {
       const list = eventsOverride?.flatMap((e) => e && typeof e === 'object' && typeof (e as Record<string, unknown>).calendarId === 'string' ? [e as Record<string, unknown>] : [])

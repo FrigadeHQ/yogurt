@@ -1078,5 +1078,6 @@
   "Upcoming in {time}": "Urmează în {time}",
   "Mute other audio while dictating": "Oprește alte sunete în timpul dictării",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Celelalte aplicații rămân silențioase până te oprești, așa că un apel nu te distrage și nu ajunge în cuvintele tale.",
-  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt are nevoie de acces la sunetul apelului pentru a opri sunetul altor aplicații. Nu se înregistrează nimic."
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt are nevoie de acces la sunetul apelului pentru a opri sunetul altor aplicații. Nu se înregistrează nimic.",
+  "Resync calendar": "Resincronizează calendarul"
 }
