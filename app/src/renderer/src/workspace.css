@@ -851,17 +851,18 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .corner-badge,.corner-row-dot { display:block;flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent); }
 .corner-badge { position:absolute;inset-block-start:2px;inset-inline-end:1px;box-shadow:0 0 0 2px var(--bg); }
 .corner-position { z-index:80; }
-.menu-entry.corner-menu { transform-origin:bottom left;
-  transition:transform 180ms var(--ease-out),opacity 120ms var(--ease-out); }
+.menu-entry.corner-menu { transform-origin:bottom left; }
+.menu-entry.share-menu { --menu-offset:-36px; }
+.menu-entry.share-menu[data-side=top] { --menu-offset:36px; }
+.menu-entry:is(.corner-menu,.share-menu) { transition:transform 180ms var(--ease-out),opacity 120ms var(--ease-out); }
 [dir=rtl] .corner-menu { transform-origin:bottom right; }
-.menu-entry.corner-menu:is([data-starting-style],[data-ending-style]) { transform:translateY(36px);opacity:0; }
-.menu-entry.corner-menu[data-ending-style] { transition-duration:150ms,120ms;pointer-events:none; }
-.corner-menu kbd,.corner-row-dot { margin-inline-start:auto; }
-.corner-menu kbd { font:inherit;color:var(--muted);white-space:nowrap; }
+.menu-entry:is(.corner-menu,.share-menu):is([data-starting-style],[data-ending-style]) { transform:translateY(var(--menu-offset,36px));opacity:0; }
+.menu-entry:is(.corner-menu,.share-menu)[data-ending-style] { transition-duration:150ms,120ms;pointer-events:none; }
+.corner-row-dot { margin-inline-start:auto; }
 .corner-detail { display:block;color:var(--muted);font-size:11px;line-height:16px; }
 .corner-menu p.corner-detail { padding:4px 9px; }
 @media (prefers-reduced-motion:reduce) {
-  .menu-entry.corner-menu,.menu-entry.corner-menu:is([data-starting-style],[data-ending-style]) { transform:none;transition:opacity 120ms var(--ease-out); }
+  .menu-entry:is(.corner-menu,.share-menu),.menu-entry:is(.corner-menu,.share-menu):is([data-starting-style],[data-ending-style]) { transform:none;transition:opacity 120ms var(--ease-out); }
 }
 @media (forced-colors:active) {
   .corner-brand { color:ButtonText; }

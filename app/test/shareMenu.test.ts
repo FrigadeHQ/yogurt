@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { isValidElement, type ReactElement, type ReactNode } from 'react'
+import { Menu } from '@base-ui/react/menu'
 import { ShareMenu } from '../src/renderer/src/components/ShareMenu'
 import { LOCALES, setLanguage } from '../src/shared/i18n'
 import type { SharedLink } from '../src/shared/sharing'
@@ -19,7 +20,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
     hooks.effects[i] = { run, deps, cleanup: prev?.cleanup, pending: !prev || !deps || deps.some((dep, n) => dep !== prev.deps?.[n]) }
   },
 }))
-vi.mock('../src/renderer/src/motion', () => ({ usePopoverPresence: (value: unknown) => ({ value, props: {} }) }))
 vi.mock('../src/renderer/src/components/TrashToast', () => ({ toasts: { add: vi.fn(), close: vi.fn() }, retryToast: vi.fn() }))
 
 const live: SharedLink = { id: 'link', meetingId: 'note', title: 'Planning', startedAt: 1, createdAt: 2, expiresAt: 2000, transcript: false, status: 'live', meetingDeleted: false }
@@ -38,8 +38,10 @@ const settle = async () => { for (let i = 0; i < 4; i++) await Promise.resolve()
 type Element = ReactElement<Record<string, any>>
 const elements = (node: ReactNode): Element[] => Array.isArray(node) ? node.flatMap(elements) : isValidElement<Record<string, any>>(node) ? [node, ...elements(node.props.children)] : []
 const find = (id: string) => elements(tree).find(el => el.props['data-testid'] === id)!
-const rows = () => elements(find('share-menu')).filter(el => el.props.role === 'menuitem')
-const open = async () => { draw(); await settle(); if (!find('share-button').props['aria-expanded']) find('share-button').props.onClick({ detail: 0 }); draw(); await settle() }
+const root = () => elements(tree).find(el => el.type === Menu.Root)!.props
+const rows = () => elements(find('share-menu')).filter(el => el.type === Menu.Item)
+const open = async () => { draw(); await settle(); if (!root().open) root().onOpenChange(true); draw(); await settle() }
+const choose = async (id: string) => { find(id).props.onClick(); root().onOpenChange(false); draw(); root().onOpenChangeComplete(false); await settle() }
 beforeEach(() => {
   vi.useFakeTimers(); vi.setSystemTime(1000); vi.clearAllMocks()
   hooks.values = []; hooks.refs = []; hooks.effects = []
@@ -67,7 +69,7 @@ it.each([false, true])('puts link, copy and export in one Share menu (live link=
 it.each([false, true])('opens the existing dialog only after saving succeeds (%s)', async saved => {
   beforeUse.mockResolvedValue(saved)
   await open()
-  find('share-create-link').props.onClick(); await settle()
+  await choose('share-create-link')
   expect(beforeUse).toHaveBeenCalledOnce()
   expect(elements(tree).some(el => typeof el.type === 'function' && el.type.name === 'ShareDialog')).toBe(saved)
   if (!saved) expect(find('share-said').props['data-tone']).toBe('error')
@@ -75,19 +77,19 @@ it.each([false, true])('opens the existing dialog only after saving succeeds (%s
 
 it('copies the existing link with Copied feedback and opens settings through the same save guard', async () => {
   list.mockResolvedValue([live]); await open()
-  find('share-copy-link').props.onClick(); await settle()
+  await choose('share-copy-link')
   expect(copyLink).toHaveBeenCalledExactlyOnceWith('note')
   expect(beforeUse).not.toHaveBeenCalled()
   expect(find('share-said').props['data-tone']).toBe('copied')
   expect(find('share-success')).toBeDefined()
-  await open(); find('share-link-settings').props.onClick(); await settle()
+  await open(); await choose('share-link-settings')
   expect(beforeUse).toHaveBeenCalledOnce()
   expect(elements(tree).some(el => typeof el.type === 'function' && el.type.name === 'ShareDialog')).toBe(true)
 })
 
 it('reports a failed copy without claiming the link was copied', async () => {
   list.mockResolvedValue([live]); copyLink.mockRejectedValueOnce(new Error('clipboard'))
-  await open(); find('share-copy-link').props.onClick(); await settle()
+  await open(); await choose('share-copy-link')
   expect(find('share-said').props['data-tone']).toBe('error')
   expect(find('share-success')).toBeUndefined()
 })
@@ -112,7 +114,7 @@ it('ignores a previous note response and allows the existing dialog to handle a 
   reply([live]); await settle(); await open()
   expect(find('share-copy-link')).toBeUndefined()
   expect(find('share-create-link').props.disabled).toBe(false)
-  find('share-create-link').props.onClick(); await settle()
+  await choose('share-create-link')
   const dialog = elements(tree).find(el => typeof el.type === 'function' && el.type.name === 'ShareDialog')!
   expect(dialog.props.id).toBe('second')
 })
@@ -129,7 +131,7 @@ it.each(['waiting', 'writing'] as const)('keeps Create link available while summ
   expect(copy).not.toHaveBeenCalled(); expect(save).not.toHaveBeenCalled()
   props = { ...props, shown: 'mine' }; draw()
   expect(find('share-export').props.disabled).toBe(false)
-  find('share-create-link').props.onClick(); await settle()
+  await choose('share-create-link')
   expect(beforeUse).toHaveBeenCalledOnce()
   expect(elements(tree).some(el => typeof el.type === 'function' && el.type.name === 'ShareDialog')).toBe(true)
 })
@@ -145,12 +147,12 @@ it('disables empty copy choices and leaves existing link settings usable for an 
 })
 
 it('preserves copy targets, the save guard, transcript copying and the copy shortcut', async () => {
-  await open(); find('share-copy-summary').props.onClick(); await settle()
+  await open(); await choose('share-copy-summary')
   expect(copy).toHaveBeenLastCalledWith('note', 'notes', 'enhanced')
-  await open(); find('share-copy-notes').props.onClick(); await settle()
+  await open(); await choose('share-copy-notes')
   expect(copy).toHaveBeenLastCalledWith('note', 'notes', 'mine')
   beforeUse.mockClear()
-  await open(); find('share-copy-transcript').props.onClick(); await settle()
+  await open(); await choose('share-copy-transcript')
   expect(copy).toHaveBeenLastCalledWith('note', 'transcript', 'enhanced')
   expect(beforeUse).not.toHaveBeenCalled()
   const key = vi.mocked(window.addEventListener).mock.calls.filter(([name]) => name === 'keydown').at(-1)![1] as (e: unknown) => void
@@ -159,23 +161,47 @@ it('preserves copy targets, the save guard, transcript copying and the copy shor
   expect(beforeUse).toHaveBeenCalledOnce()
 })
 
-it('skips disabled rows with the arrows and returns focus to Share on Escape', async () => {
-  props = { ...props, status: 'writing' }; await open()
-  let focused = ''
-  for (const row of rows()) {
-    const element = { disabled: row.props.disabled, focus: () => { focused = row.props['data-testid']; Object.assign(document, { activeElement: element }) } }
-    row.props.ref(element)
-  }
-  find('share-button').props.ref.current = { focus: () => { focused = 'share-button' } }
-  const menu = find('share-menu')
-  menu.props.ref({}); expect(focused).toBe('share-create-link')
-  const key = (key: string) => menu.props.onKeyDown({ key, preventDefault() {}, stopPropagation() {} })
-  key('ArrowDown'); expect(focused).toBe('share-copy-notes')
-  key('ArrowDown'); expect(focused).toBe('share-copy-transcript')
-  key('ArrowDown'); expect(focused).toBe('share-create-link')
-  key('ArrowUp'); expect(focused).toBe('share-copy-transcript')
-  key('Escape'); expect(focused).toBe('share-button')
-  draw(); expect(find('share-menu')).toBeUndefined()
+it('uses Base UI focus and delays the dialog until the menu releases focus', async () => {
+  await open()
+  const focus = vi.fn()
+  find('share-button').props.ref.current = { focus }
+  expect(find('share-button').type).toBe(Menu.Trigger)
+  expect(find('share-menu').type).toBe(Menu.Popup)
+  expect(root().modal).toBe(false)
+  find('share-create-link').props.onClick(); draw()
+  expect(root().open).toBe(false)
+  expect(find('share-menu').props.finalFocus).toBe(false)
+  root().onOpenChangeComplete(true)
+  expect(beforeUse).not.toHaveBeenCalled()
+  root().onOpenChangeComplete(false); root().onOpenChangeComplete(false); await settle()
+  expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true })
+  expect(beforeUse).toHaveBeenCalledOnce()
+  expect(elements(tree).some(el => typeof el.type === 'function' && el.type.name === 'ShareDialog')).toBe(true)
+})
+
+it.each([false, true])('suppresses hover until the shared entry motion settles or the pointer moves (%s)', async moved => {
+  await open()
+  expect(root().highlightItemOnHover).toBe(false)
+  expect(find('share-menu').props['data-suppress-hover']).toBe(true)
+  find('share-menu').props.onPointerMove({ movementX: 0, movementY: 0 }); draw()
+  expect(root().highlightItemOnHover).toBe(false)
+  if (moved) find('share-menu').props.onPointerMove({ movementX: 1, movementY: 0 })
+  else root().onOpenChangeComplete(true)
+  draw()
+  expect(root().highlightItemOnHover).toBe(true)
+  expect(find('share-menu').props['data-suppress-hover']).toBeUndefined()
+})
+
+it.each(['darwin', 'win32', 'linux'])('shows only the existing copy shortcut on its actual target on %s', async os => {
+  Object.assign(window.yogurt, { os }); await open()
+  const hinted = () => rows().filter(row => elements(row).some(el => el.type === 'kbd')).map(row => row.props['data-testid'])
+  expect(hinted()).toEqual(['share-copy-summary'])
+  const hint = () => elements(tree).find(el => el.type === 'kbd')!.props.children
+  expect(hint()).toBe(os === 'darwin' ? '⌘⇧C' : 'Ctrl+Shift+C')
+  props = { ...props, shown: 'mine' }; draw()
+  expect(hinted()).toEqual(['share-copy-notes'])
+  props = { ...props, shown: 'enhanced', status: 'failed', hasEnhanced: false }; draw()
+  expect(hinted()).toEqual(['share-copy-notes'])
 })
 
 it('translates both new link actions in every locale', async () => {
@@ -185,7 +211,7 @@ it('translates both new link actions in every locale', async () => {
     expect(text).not.toContain('undefined')
     if (locale.id !== 'en') expect(text).not.toContain('Create link…')
     list.mockResolvedValue([live]); changed(); await settle()
-    if (locale.id !== 'en') expect(find('share-link-settings').props.children.at(-1)).not.toBe('Link settings…')
+    if (locale.id !== 'en') expect(find('share-link-settings').props.label).not.toBe('Link settings…')
     list.mockResolvedValue([]); changed(); await settle()
   }
 })

@@ -1,3 +1,4 @@
+import { Menu } from '@base-ui/react/menu'
 import { readFileSync } from 'node:fs'
 import { afterEach, expect, it, vi } from 'vitest'
 import { isValidElement, useRef, useState, type ReactElement, type ReactNode } from 'react'
@@ -70,13 +71,13 @@ it.each([
   ['spoken languages', () => draw(() => SpokenPicker({ state: ['en', vi.fn()] }), ['keyboard', true, 0, false]), ['spoken-menu']],
   ['More', () => draw(() => NoteMenu(note), ['keyboard', false]), ['note-menu']],
   ['regenerate', () => draw(() => NoteMenu({ ...note, rewriteOpen: true }), [false, false]), ['note-regenerate']],
-  ['Share and feedback', () => draw(() => ShareMenu({ hasNotes: true, hasTranscript: true, trashed: false, id: 'note', shown: 'mine', status: 'done', hasEnhanced: true, beforeUse: async () => true }), [false, 'keyboard', { text: 'Copied', kind: 'copied' }]), ['share-menu', 'share-said']],
+  ['Share and feedback', () => draw(() => ShareMenu({ hasNotes: true, hasTranscript: true, trashed: false, id: 'note', shown: 'mine', status: 'done', hasEnhanced: true, beforeUse: async () => true }), [false, true, { text: 'Copied', kind: 'copied' }]), ['share-menu', 'share-said']],
 ] as const)('%s cannot render its popup inside workspace-content', (_name, render, ids) => {
   const tree = render()
   for (const id of ids) {
     const ancestors = path(tree, id)!
     expect(ancestors, id).toBeDefined()
-    expect(ancestors.some(node => node.type === PopupLayer), id).toBe(true)
+    expect(ancestors.some(node => node.type === (id === 'share-menu' ? Menu.Portal : PopupLayer)), id).toBe(true)
     expect(ancestors.at(-1)!.props.className).not.toMatch(/\babsolute\b/)
     if (['mic-menu', 'spoken-menu', 'note-menu', 'share-menu'].includes(id)) expect(ancestors.at(-1)!.props.className).toContain('workspace-menu')
   }
