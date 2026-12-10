@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs'
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SharePreview } from '../src/renderer/src/components/SharePreview'
+import { ShareDialog } from '../src/renderer/src/components/ShareDialog'
+import { Tooltip } from '@base-ui/react/tooltip'
+import type { ShareView } from '../src/shared/sharing'
 
 vi.mock('react', async original => ({
   ...await original<typeof import('react')>(), useState: vi.fn(), useRef: vi.fn(), useEffect: vi.fn(), useCallback: (fn: unknown) => fn,
@@ -29,6 +32,20 @@ function elements(node: ReactNode): ReactElement<any>[] {
   const el = node as ReactElement<any>
   return [el, ...elements(el.props.children)]
 }
+const find = (tree: ReactNode, testId: string) => elements(tree).find(el => el.props['data-testid'] === testId)!
+const settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve() }
+const view = (live = false): ShareView => ({ meetingId: 'note', title: 'Planning', summary: 'Next steps', startedAt: 0, available: true,
+  ...(live ? { url: 'https://yogurt.so/s/fictional#key', share: { id: 'fictional', meetingId: 'note', title: 'Planning', startedAt: 0, createdAt: 0, expiresAt: 2_000_000_000_000, status: 'live', transcript: false, meetingDeleted: false } } : {}),
+})
+async function dialog(value = view(true)) {
+  const share = { get: vi.fn(async () => value), copyLink: vi.fn(async () => ({ ...value, copied: true })), create: vi.fn(async () => view(true)), update: vi.fn(async () => value), onChange: () => () => {}, onProgress: () => () => {} }
+  vi.stubGlobal('window', { yogurt: { share, platform: 'darwin' } })
+  const draw = renderer(() => ShareDialog({ id: 'note', onClose() {} }))
+  draw()
+  const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
+  await settle()
+  return { draw, share, cleanup: () => cleanup?.() }
+}
 
 it('inherits the app paper and purple mark in both themes, with matching video posters and reduced-motion art', () => {
   const css = readFileSync(new URL('../src/renderer/src/sharing.css', import.meta.url), 'utf8')
@@ -48,4 +65,33 @@ it('inherits the app paper and purple mark in both themes, with matching video p
       ])
     }
   }
+})
+
+it('keeps the short URL on focus and copying, with two-second feedback only on the control used', async () => {
+  vi.useFakeTimers()
+  const c = await dialog()
+  const words = (node: ReactNode): string => Array.isArray(node) ? node.map(words).join('') : typeof node === 'string' ? node : node && typeof node === 'object' && 'props' in node ? words((node as ReactElement<any>).props.children) : ''
+  try {
+    for (const source of ['link', 'button']) {
+      const tree = c.draw(), link = find(tree, 'share-url')
+      expect(link.type).toBe(Tooltip.Trigger) // Native button supplies focus, Enter and Space.
+      expect(link.props.render).toBeUndefined()
+      expect(link.props.onFocus).toBeUndefined()
+      expect(words(link)).toBe('yogurt.so/s/fictio…')
+      find(tree, source === 'link' ? 'share-url' : 'share-action').props.onClick()
+      await settle()
+      const copied = c.draw()
+      expect(words(find(copied, 'share-url'))).toBe('yogurt.so/s/fictio…')
+      expect(elements(copied).find(el => el.type === Tooltip.Popup)?.props.children).toBe(source === 'link' ? 'Copied' : 'Click to copy')
+      expect(words(find(copied, 'share-action'))).toBe(source === 'button' ? 'Copied' : 'Copy link')
+      expect(elements(copied).some(el => el.props.role === 'status' && el.props.children === 'Copied')).toBe(true)
+      const stopTimer = vi.mocked(useEffect).mock.calls[1][0]()
+      await vi.advanceTimersByTimeAsync(2000)
+      const idle = c.draw()
+      expect(elements(idle).find(el => el.type === Tooltip.Popup)?.props.children).toBe('Click to copy')
+      expect(words(find(idle, 'share-action'))).toBe('Copy link')
+      stopTimer?.()
+    }
+    expect(c.share.copyLink.mock.calls).toEqual([['note'], ['note']])
+  } finally { c.cleanup() }
 })

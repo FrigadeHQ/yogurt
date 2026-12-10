@@ -78,16 +78,10 @@
   align-items:center;gap:8px;padding:20px var(--inset);border:0;background:transparent;box-shadow:none; }
 .share-actions .share-primary { grid-area:primary;justify-self:end; }
 .share-actions .share-stop { grid-area:stop;justify-self:start; }
-.share-address { flex:0 1 auto;max-inline-size:180px;display:grid;grid-template-columns:13px minmax(0,1fr); }
-.share-address>svg { grid-area:1/1; }
-.share-address input,.share-url-preview { grid-area:1/2; }
+.share-address { flex:0 1 auto;max-inline-size:180px;display:grid;grid-template-columns:13px minmax(0,1fr);padding:0;border:0;border-radius:3px;background:transparent;color:inherit;cursor:pointer; }
 .share-url-preview { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none; }
-.share-address:has(input:focus) .share-url-preview { visibility:hidden; }
-.share-address input:not(:focus) { color:transparent; }
-.share-address input { display:block;min-width:100%;width:0;height:24px;padding:0;border:0;border-radius:3px;background:transparent;color:inherit;
-  font:inherit;text-align:right;text-overflow:ellipsis;white-space:nowrap; }
-/* The URL stays left-to-right while its value column mirrors with the row. */
-.share-address:dir(rtl) :is(input,.share-url-preview) { text-align:left; }
+/* The short URL stays left-to-right while its value column mirrors with the row. */
+.share-address:dir(rtl) .share-url-preview { text-align:left; }
 .share-actions>.workspace-button { width:auto; }
 .share-stop { min-inline-size:var(--primary-width);background:var(--control);border-color:transparent;transition:opacity var(--dur-base) var(--ease-out); }
 .share-stop[aria-expanded=true] { background:var(--control-hover); }
@@ -97,7 +91,7 @@
 .share-confirm-arrow { width:6px;height:6px;background:var(--float);transform:rotate(45deg); }
 .share-confirm-arrow[data-side=top] { bottom:-4px;border-bottom:1px solid var(--line);border-right:1px solid var(--line); }
 .share-confirm-arrow[data-side=bottom] { top:-4px;border-top:1px solid var(--line);border-left:1px solid var(--line); }
-[data-testid=share-modal] :is(.share-address input,.share-stop):focus-visible { outline-offset:1px; }
+[data-testid=share-modal] :is(.share-address,.share-stop):focus-visible { outline-offset:1px; }
 .share-actions .share-primary { min-inline-size:var(--primary-width);transition:transform calc(150ms*var(--k,1)) var(--ease-out); }
 [data-testid=share-modal] .share-primary[aria-disabled=true] { pointer-events:none; }
 [data-testid=share-modal] .share-primary:is(:active,[data-pressed=true]):not(:disabled) { transform:scale(.96); }

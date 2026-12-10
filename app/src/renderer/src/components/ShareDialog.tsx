@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
 import { Menu } from '@base-ui/react/menu'
 import { Popover } from '@base-ui/react/popover'
+import { Tooltip } from '@base-ui/react/tooltip'
 import { Modal, ModalClose } from './Modal'
 import { Checkbox } from './Checkbox'
 import { Check, ChevronDown, Link as LinkIcon, Lock, X } from './Icons'
@@ -28,8 +29,8 @@ export function ShareDialog({ id, onClose }: { id: string; onClose(): void }) {
   const [days, setDays] = useState<ShareDays>(30), [transcript, setTranscript] = useState(false)
   const [busy, setBusy] = useState(false), [creating, setCreating] = useState(false)
   const [phase, setPhase] = useState<'encrypting' | 'uploading'>('encrypting')
-  const [stopping, setStopping] = useState(false), [copied, setCopied] = useState(false)
-  const cancelStop = useRef<HTMLButtonElement>(null), url = useRef<HTMLInputElement>(null)
+  const [stopping, setStopping] = useState(false), [copied, setCopied] = useState<'link' | 'button' | false>(false)
+  const cancelStop = useRef<HTMLButtonElement>(null), url = useRef<HTMLButtonElement>(null)
   const busyRef = useRef(false), alive = useRef(true), sequence = useRef(0)
   const load = async () => {
     const version = ++sequence.current
@@ -44,14 +45,14 @@ export function ShareDialog({ id, onClose }: { id: string; onClose(): void }) {
     return () => { alive.current = false; sequence.current++; off(); progress(); clearInterval(timer) }
   }, [id])
   useEffect(() => { if (!copied) return; const timer = setTimeout(() => setCopied(false), 2000); return () => clearTimeout(timer) }, [copied])
-  const run = async (action: () => Promise<ShareView>, make = false) => {
+  const run = async (action: () => Promise<ShareView>, make = false, copyFrom: 'link' | 'button' = 'button') => {
     if (busyRef.current) return
     sequence.current++
     busyRef.current = true; setBusy(true); setCreating(make); setCopied(false); setPhase('encrypting')
     try {
       if (make && !await flushOpenNotes()) { setFailed(true); return }
       const value = await action()
-      if (alive.current) { setView(value); setFailed(false); setCopied(!!value.copied); if (value.problem === 'clipboard') { url.current?.focus(); url.current?.select() } }
+      if (alive.current) { setView(value); setFailed(false); setCopied(value.copied ? copyFrom : false); if (value.problem === 'clipboard') { url.current?.focus() } }
     } catch { if (alive.current) setFailed(true) }
     finally { busyRef.current = false; if (alive.current) { setBusy(false); setCreating(false) } }
   }
@@ -89,10 +90,14 @@ export function ShareDialog({ id, onClose }: { id: string; onClose(): void }) {
         {!view ? !failed && <p role="status">{t('Loading…')}</p> : creating ? <div className="share-working" role="status">
           {phase === 'encrypting' ? t('Encrypting on {computer}…', { computer }) : t('Uploading the encrypted copy…')}<div className="share-bar share-indeterminate"><i /></div>
         </div> : <div className="share-settings">
-          {linked && <div className="share-setting-row"><span id="share-link-label">{t('Link')}</span><div className="share-value share-address">
-            <Lock size={13} aria-hidden="true" /><input ref={url} data-testid="share-url" readOnly dir="ltr" aria-labelledby="share-link-label" value={view.url ?? ''} onFocus={e => e.currentTarget.select()} />
-            <span className="share-url-preview" dir="ltr" aria-hidden="true">{view.url ? `yogurt.so/s/${shared.id.slice(0, 6)}…` : t('Unavailable')}</span>
-          </div></div>}
+          {linked && <div className="share-setting-row"><span id="share-link-label">{t('Link')}</span><Tooltip.Root>
+            <Tooltip.Trigger ref={url} data-testid="share-url" aria-label={t('Copy link')} aria-description={t('Click to copy')} className="share-value share-address" delay={180} closeOnClick={false} onClick={() => void run(() => window.yogurt.share.copyLink(id), false, 'link')}>
+              <Lock size={13} aria-hidden="true" /><span className="share-url-preview" dir="ltr" aria-hidden="true">{view.url ? `yogurt.so/s/${shared.id.slice(0, 6)}…` : t('Unavailable')}</span>
+            </Tooltip.Trigger><Tooltip.Portal><Tooltip.Positioner side="top" sideOffset={6} className="ask-menu-positioner">
+              <Tooltip.Popup role="tooltip" render={(props, { open }) => <div {...props} aria-hidden={!open} inert={!open} />}
+                className="rounded-md border border-line bg-float px-2 py-1 text-xs whitespace-nowrap text-ink shadow-[var(--shadow)]">{copied === 'link' ? t('Copied') : t('Click to copy')}</Tooltip.Popup>
+            </Tooltip.Positioner></Tooltip.Portal>
+          </Tooltip.Root></div>}
           {(!ended || view.available) && <>
             <div className="share-setting-row"><span className="share-setting-label">{t('Expires')}</span>{expiryControl}</div>
             {linked ? <div className="share-setting-row"><span className="share-setting-label">{t('Transcript')}</span>
@@ -123,7 +128,7 @@ export function ShareDialog({ id, onClose }: { id: string; onClose(): void }) {
       </Popover.Root>}
       <button data-testid="share-action" data-dialog-focus={linked ? '' : undefined} aria-disabled={busy || undefined} disabled={!view || (linked ? !view.url : !view.available)} className="workspace-button primary share-primary"
         onClick={() => void run(() => linked ? window.yogurt.share.copyLink(id) : window.yogurt.share.create(id, { days, transcript }), !linked)}>
-        {busy ? creating ? t('Encrypting…') : t('Saving…') : linked ? <>{copied ? <Check size={14} aria-hidden="true" /> : <LinkIcon size={14} aria-hidden="true" />}{copied ? t('Copied') : t('Copy link')}</> : ended ? t('Share again') : t('Create link')}
+        {busy ? creating ? t('Encrypting…') : t('Saving…') : linked ? <>{copied === 'button' ? <Check size={14} aria-hidden="true" /> : <LinkIcon size={14} aria-hidden="true" />}{copied === 'button' ? t('Copied') : t('Copy link')}</> : ended ? t('Share again') : t('Create link')}
       </button>
     </footer>
     <span className="sr-only" role="status">{copied ? t('Copied') : linked ? t('Encrypted link ready') : ''}</span>
