@@ -1088,5 +1088,7 @@
   "Mute microphone": "Ztlumit mikrofon",
   "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Funguje při nahrávání z jakékoli aplikace. Vyberte klávesy, které vaše aplikace pro hovory nepoužívá ke ztlumení; zachytí je totiž Yogurt.",
   "This shortcut is already in use. Pick a different one.": "Tato zkratka se již používá. Vyberte jinou.",
-  "Global shortcuts are not available on Linux.": "Globální zkratky nejsou v Linuxu k dispozici."
+  "Global shortcuts are not available on Linux.": "Globální zkratky nejsou v Linuxu k dispozici.",
+  "Start or stop recording": "Spustit nebo zastavit nahrávání",
+  "A keyboard shortcut that works in any app.": "Klávesová zkratka, která funguje v jakékoli aplikaci."
 }

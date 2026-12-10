@@ -1053,5 +1053,7 @@
   "Mute microphone": "Mykistä mikrofoni",
   "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Toimii tallennuksen aikana mistä tahansa apista. Valitse näppäimet, joita puhelusovelluksesi ei käytä mykistämiseen; Yogurt vastaanottaa ne sen sijaan.",
   "This shortcut is already in use. Pick a different one.": "Tämä pikanäppäin on jo käytössä. Valitse toinen.",
-  "Global shortcuts are not available on Linux.": "Yleiset pikanäppäimet eivät ole käytettävissä Linuxissa."
+  "Global shortcuts are not available on Linux.": "Yleiset pikanäppäimet eivät ole käytettävissä Linuxissa.",
+  "Start or stop recording": "Aloita tai pysäytä tallennus",
+  "A keyboard shortcut that works in any app.": "Pikanäppäin, joka toimii missä tahansa apissa."
 }

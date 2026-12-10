@@ -990,5 +990,7 @@
   "Mute microphone": "마이크 음소거",
   "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "녹음 중에는 어느 앱에서나 사용할 수 있어요. Yogurt가 키 입력을 받으므로 통화 앱에서 음소거에 사용하지 않는 키를 선택하세요.",
   "This shortcut is already in use. Pick a different one.": "이미 사용 중인 단축키예요. 다른 단축키를 선택하세요.",
-  "Global shortcuts are not available on Linux.": "Linux에서는 전역 단축키를 사용할 수 없어요."
+  "Global shortcuts are not available on Linux.": "Linux에서는 전역 단축키를 사용할 수 없어요.",
+  "Start or stop recording": "녹음 시작 또는 중지",
+  "A keyboard shortcut that works in any app.": "어떤 앱에서든 작동하는 키보드 단축키입니다."
 }

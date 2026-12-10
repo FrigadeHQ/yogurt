@@ -9,7 +9,10 @@ export function hookMicShortcut(settingsFile: string) {
   const available = dictationAvailable(process.platform)
   let registered: string | undefined, picker: BrowserWindow | undefined, taken = false
   const shortcut = () => loadSettings(settingsFile).micShortcut ?? ''
-  const conflict = (keys: string) => sameShortcut(keys, loadSettings(settingsFile).dictation?.shortcut ?? DEFAULT_SHORTCUT, process.platform === 'darwin')
+  const conflict = (keys: string) => {
+    const s = loadSettings(settingsFile)
+    return [s.dictation?.shortcut ?? DEFAULT_SHORTCUT, s.recordingShortcut ?? ''].some(other => sameShortcut(keys, other, process.platform === 'darwin'))
+  }
   const settings = (): MicShortcutSettings => ({ shortcut: shortcut(), taken, available })
   const changed = () => {
     for (const win of BrowserWindow.getAllWindows()) if (!win.isDestroyed()) win.webContents.send('mic-shortcut:settings-changed')

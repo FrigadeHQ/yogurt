@@ -1065,5 +1065,7 @@
   "Mute microphone": "Silenciar microfone",
   "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Funciona durante a gravação, em qualquer app. Escolha teclas que seu app de chamadas não use para silenciar; o Yogurt as recebe no lugar dele.",
   "This shortcut is already in use. Pick a different one.": "Este atalho já está em uso. Escolha outro.",
-  "Global shortcuts are not available on Linux.": "Atalhos globais não estão disponíveis no Linux."
+  "Global shortcuts are not available on Linux.": "Atalhos globais não estão disponíveis no Linux.",
+  "Start or stop recording": "Começar ou parar a gravação",
+  "A keyboard shortcut that works in any app.": "Um atalho de teclado que funciona em qualquer app."
 }

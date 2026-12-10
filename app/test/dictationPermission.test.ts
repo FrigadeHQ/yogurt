@@ -142,12 +142,12 @@ function soundFixture(warm?: () => Promise<void> | undefined) {
   return { service, deps, call, press, audio, read }
 }
 
-it('refuses the saved microphone shortcut even when no recording has claimed it', async () => {
+it.each(['micShortcut', 'recordingShortcut'])('refuses the saved %s even when no recording has claimed it', async field => {
   const { service, deps, call } = soundFixture()
   const saved = JSON.parse(readFileSync(deps.settingsFile, 'utf8'))
-  writeFileSync(deps.settingsFile, JSON.stringify({ ...saved, micShortcut: 'F9' }))
+  writeFileSync(deps.settingsFile, JSON.stringify({ ...saved, [field]: 'CommandOrControl+Shift+R' }))
   try {
-    expect(await call('set', {}, { shortcut: 'F9' })).toMatchObject({ shortcut: 'F8', taken: true })
+    expect(await call('set', {}, { shortcut: 'Shift+Command+R' })).toMatchObject({ shortcut: 'F8', taken: true })
     expect(JSON.parse(readFileSync(deps.settingsFile, 'utf8')).dictation.shortcut).toBe('F8')
     expect([...ipc.keys.keys()]).toEqual(['F8'])
     expect(await call('set', {}, { shortcut: 'F10' })).toMatchObject({ shortcut: 'F10', taken: false })

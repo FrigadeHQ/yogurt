@@ -990,5 +990,7 @@
   "Mute microphone": "ปิดเสียงไมโครโฟน",
   "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "ใช้ได้ขณะบันทึกจากทุกแอป เลือกปุ่มที่แอปโทรไม่ได้ใช้ปิดเสียง เพราะ Yogurt จะรับการกดปุ่มแทน",
   "This shortcut is already in use. Pick a different one.": "ปุ่มลัดนี้มีการใช้งานอยู่แล้ว เลือกปุ่มลัดอื่น",
-  "Global shortcuts are not available on Linux.": "Linux ไม่รองรับปุ่มลัดที่ใช้ได้จากทุกแอป"
+  "Global shortcuts are not available on Linux.": "Linux ไม่รองรับปุ่มลัดที่ใช้ได้จากทุกแอป",
+  "Start or stop recording": "เริ่มหรือหยุดบันทึก",
+  "A keyboard shortcut that works in any app.": "ปุ่มลัดแป้นพิมพ์ที่ใช้ได้ในทุกแอป"
 }

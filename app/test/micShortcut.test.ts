@@ -96,6 +96,15 @@ it.each(['darwin', 'win32'])('refuses dictation keys even while idle or dictatio
   begin(); expect([...rig.keys.keys()]).toEqual(['F9'])
 })
 
+it.each(['darwin', 'win32'])('refuses recording keys while idle on %s', os => {
+  platform(os); updateSettings(file, { micShortcut: 'F9', recordingShortcut: 'CommandOrControl+Shift+R' })
+  service = hookMicShortcut(file)
+  const shortcut = os === 'darwin' ? 'Shift+Command+R' : 'Shift+Control+R'
+  expect(call('set', { shortcut })).toEqual({ shortcut: 'F9', taken: true, available: true })
+  expect(loadSettings(file).micShortcut).toBe('F9')
+  begin(); expect([...rig.keys.keys()]).toEqual(['F9'])
+})
+
 it('reports a taken key on record start and retries on the next recording', () => {
   rig.keys.set('F9', () => {})
   updateSettings(file, { micShortcut: 'F9' }); service = hookMicShortcut(file); begin()
