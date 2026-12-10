@@ -206,7 +206,7 @@ export function mdToDoc(md: string, o: Opts = {}): PMNode {
   return { type: 'doc', content: content.length ? content : [{ type: 'paragraph' }] }
 }
 
-const hasText = (n: PMNode): boolean => !!n.text?.trim() || !!n.content?.some(hasText)
+export const hasText = (n: PMNode): boolean => !!n.text?.trim() || !!n.content?.some(hasText)
 /** while streaming, a block at the end with no text yet (a bullet whose bold has only just opened) waits for its text, so the dot doesn't drop to it and back */
 function withoutEmptyEnd(nodes: PMNode[]) {
   while (nodes.length && !hasText(nodes.at(-1)!)) nodes.pop()
