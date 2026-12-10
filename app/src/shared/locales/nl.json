@@ -1053,5 +1053,8 @@
   "Hide Yogurt from screen shares during calls": "Yogurt verbergen bij schermdelen tijdens gesprekken",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Werkt zolang een bel-app je microfoon gebruikt of Yogurt opneemt. Het symbool in de menubalk wordt dan ook verborgen. Screenshots en schermopnames buiten gesprekken tonen Yogurt gewoon.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Werkt zolang een bel-app je microfoon gebruikt of Yogurt opneemt. Het pictogram in het systeemvak wordt dan ook verborgen. Screenshots en schermopnames buiten gesprekken tonen Yogurt gewoon.",
-  "Upcoming in {time}": "Binnen {time}"
+  "Upcoming in {time}": "Binnen {time}",
+  "Mute other audio while dictating": "Ander geluid dempen tijdens dicteren",
+  "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Andere apps blijven stil tot je stopt, zodat een gesprek je niet afleidt en niet in je woorden terechtkomt.",
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt heeft toegang tot gespreksaudio nodig om andere apps te dempen. Er wordt niets opgenomen."
 }

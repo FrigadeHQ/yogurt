@@ -16,6 +16,8 @@ export type DictationSettings = {
   playSounds: boolean
   pasteAutomatically: boolean
   restoreClipboard: boolean
+  /** Mac: other apps are muted while the mic listens (needs call audio access) */
+  muteOthers: boolean
   /** An Electron accelerator, standalone Mac Fn, or the empty string for an explicitly cleared binding. */
   shortcut: string
   /** the shortcut could not be claimed: another app has it */

@@ -1071,5 +1071,8 @@
   "Hide Yogurt from screen shares during calls": "Ocultar o Yogurt no compartilhamento de tela durante chamadas",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Funciona enquanto um app de chamadas usa seu microfone ou o Yogurt está gravando. O ícone na barra de menus também fica oculto nesse momento. Fora das chamadas, capturas e gravações de tela continuam mostrando o Yogurt.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Funciona enquanto um app de chamadas usa seu microfone ou o Yogurt está gravando. O ícone na área de notificação também fica oculto nesse momento. Fora das chamadas, capturas e gravações de tela continuam mostrando o Yogurt.",
-  "Upcoming in {time}": "Próxima em {time}"
+  "Upcoming in {time}": "Próxima em {time}",
+  "Mute other audio while dictating": "Silenciar outros áudios ao ditar",
+  "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Os outros apps ficam em silêncio até você parar, para que uma chamada não te distraia nem entre nas suas palavras.",
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "O Yogurt precisa de acesso ao áudio da chamada para silenciar outros apps. Nada é gravado."
 }

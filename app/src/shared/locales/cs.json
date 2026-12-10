@@ -1094,5 +1094,8 @@
   "Hide Yogurt from screen shares during calls": "Skrýt Yogurt při sdílení obrazovky během hovorů",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Funguje, dokud aplikace pro hovory používá váš mikrofon nebo Yogurt nahrává. Ikona v řádku nabídek se tehdy také skryje. Na snímcích a záznamech obrazovky mimo hovory je Yogurt vidět.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Funguje, dokud aplikace pro hovory používá váš mikrofon nebo Yogurt nahrává. Ikona v oznamovací oblasti se tehdy také skryje. Na snímcích a záznamech obrazovky mimo hovory je Yogurt vidět.",
-  "Upcoming in {time}": "Nadcházející za {time}"
+  "Upcoming in {time}": "Nadcházející za {time}",
+  "Mute other audio while dictating": "Ztlumit ostatní zvuk při diktování",
+  "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Ostatní aplikace zůstanou potichu, dokud nepřestanete, takže vás hovor nerozptýlí ani se nedostane do vašich slov.",
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt potřebuje přístup ke zvuku hovoru, aby mohl ztlumit ostatní aplikace. Nic se nenahrává."
 }

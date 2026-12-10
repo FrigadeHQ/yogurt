@@ -3,6 +3,7 @@
 // macOS 14.2+; the audio-capture permission needs 14.4). Yogurt never joins the call.
 //   yogurt-audio record --dir DIR [--part N --start-ms X] [--mic-muted] [--mic UID]
 //   yogurt-audio join --dir DIR
+//   yogurt-audio mute-others   (dictation) every other app silent until stdin closes or SIGTERM; Yogurt's own sounds still play
 // A restart after a crash is part N (N >= 1) and carries on at meeting time X: it writes DIR/me.N.m4a and DIR/them.N.m4a,
 // whose file time starts at X, and its pcm ms continue from X. Existing parts are never deleted.
 // join stitches me.m4a, me.1.m4a, ... (and them) into one me.m4a and one them.m4a on meeting time (silence in the gaps),
@@ -1296,8 +1297,40 @@ if args.count >= 2, args[1] == "speech-locales" || args[1] == "speech-install" {
   exit(0)
   #endif
 }
+// Dictation: a muted tap on every process but Yogurt's, never read. Muting only stops their sound reaching the speakers
+// (CATapMuted), so a meeting's own tap still records the other side. System Audio Recording must already be allowed:
+// this never asks. The tap is this process's, so it ends with it, crash included, and the sound comes back.
+if args.count >= 2, args[1] == "mute-others" {
+  guard audioCapturePermission() == 0 else { log("mute-others: System Audio Recording is not allowed"); exit(0) }
+  var tap = AudioObjectID(kAudioObjectUnknown)
+  let end: () -> Void = { if tap != kAudioObjectUnknown { AudioHardwareDestroyProcessTap(tap) }; exit(0) }
+  signal(SIGTERM, SIG_IGN)
+  let term = DispatchSource.makeSignalSource(signal: SIGTERM, queue: work)
+  term.setEventHandler(handler: end)
+  term.resume()
+  Thread.detachNewThread { while readLine() != nil {}; work.async(execute: end) }
+  work.sync {
+    var excluded = yogurtProcesses()
+    let desc = CATapDescription(stereoGlobalTapButExcludeProcesses: excluded)
+    desc.isPrivate = true
+    desc.muteBehavior = .muted
+    guard AudioHardwareCreateProcessTap(desc, &tap) == noErr else { log("mute-others: tap failed"); exit(1) }
+    // Yogurt's start cue plays from a helper started at the same press: left out as soon as Core Audio lists it
+    var list = address(kAudioHardwarePropertyProcessObjectList)
+    AudioObjectAddPropertyListenerBlock(system, &list, work) { _, _ in
+      let now = yogurtProcesses()
+      guard Set(now) != Set(excluded) else { return }
+      excluded = now
+      desc.processes = now
+      var a = address(kAudioTapPropertyDescription), d = desc
+      let err = withUnsafePointer(to: &d) { AudioObjectSetPropertyData(tap, &a, 0, nil, UInt32(MemoryLayout<CATapDescription>.size), $0) }
+      if err != noErr { log("mute-others: couldn't leave Yogurt's new sound out: \(err)") }
+    }
+  }
+  withExtendedLifetime(term) { dispatchMain() }
+}
 guard args.count >= 4, (args[1] == "record" || args[1] == "join" || args[1] == "inspect" || args[1] == "compact"), let dirArg = argValue("--dir") else {
-  fail("usage: yogurt-audio record --dir DIR [--part N --start-ms X] [--speech LOCALE] | join --dir DIR | inspect --dir DIR | compact --dir DIR --out STAGING | speech-locales | speech-install LOCALE")
+  fail("usage: yogurt-audio record --dir DIR [--part N --start-ms X] [--speech LOCALE] | join --dir DIR | inspect --dir DIR | compact --dir DIR --out STAGING | speech-locales | speech-install LOCALE | mute-others")
 }
 let dir = URL(fileURLWithPath: dirArg)
 if args[1] == "inspect" { inspectAudio(dir); exit(0) }

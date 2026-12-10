@@ -12,6 +12,7 @@ import { fnSystemAction, watchFn, type FnEvent } from './fn'
 import { createDictation } from './session'
 import { hasDictationSpeech } from './speech'
 import { playDictationSound } from './sound'
+import { muteOtherAudio } from './mute'
 
 // A 41 × 30 capsule with four transparent pixels on each side.
 const W = 49, H = 38
@@ -44,12 +45,14 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
   let micRequest: AbortSignal | undefined
   let cue: AbortController | undefined
   let quiet: Promise<void> | undefined
+  /** other apps are muted while the mic listens: this brings their sound back */
+  let unmute: (() => void) | undefined
 
   const conf = () => {
     const s = loadSettings(d.settingsFile)
     return { on: available && s.dictation?.on === true, shortcut: s.dictation?.shortcut ?? DEFAULT_SHORTCUT,
       playSounds: s.dictation?.playSounds !== false, pasteAutomatically: s.dictation?.pasteAutomatically !== false,
-      restoreClipboard: s.dictation?.restoreClipboard === true }
+      restoreClipboard: s.dictation?.restoreClipboard === true, muteOthers: process.platform === 'darwin' && s.dictation?.muteOthers === true }
   }
   const settings = async (): Promise<DictationSettings> => ({ ...conf(), taken, available, fnStatus,
     canPaste: process.platform !== 'darwin' || await d.canPaste(),
@@ -141,6 +144,9 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
           cueing = false
           if (latest) send('dictation:view', latest)
         })
+        // alongside the mic and the start sound, never ahead of them
+        unmute?.()
+        unmute = conf().muteOthers && !isFake() ? muteOtherAudio() : undefined
       }
       if (!globalShortcut.isRegistered('Escape')) globalShortcut.register('Escape', () => session.escape())
       const status = process.platform === 'darwin' ? systemPreferences.getMediaAccessStatus('microphone') : 'granted'
@@ -152,6 +158,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
     stopListening() {
       micRequest = undefined
       cue?.abort()
+      unmute?.(); unmute = undefined
       listening = false
       send('dictation:stop-listening'); globalShortcut.unregister('Escape')
     },
@@ -254,7 +261,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
   })
   ipcMain.handle('dictation:settings', () => settings())
   ipcMain.handle('dictation:set', (_e, patch: unknown) => {
-    const p = (patch ?? {}) as { on?: unknown; shortcut?: unknown; playSounds?: unknown; pasteAutomatically?: unknown; restoreClipboard?: unknown }
+    const p = (patch ?? {}) as { on?: unknown; shortcut?: unknown; playSounds?: unknown; pasteAutomatically?: unknown; restoreClipboard?: unknown; muteOthers?: unknown }
     if (typeof p.shortcut === 'string' && shortcutConflict(p.shortcut)) {
       taken = true
       return settings()
@@ -268,9 +275,11 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
       ...(typeof p.playSounds === 'boolean' ? { playSounds: p.playSounds } : {}),
       ...(typeof p.pasteAutomatically === 'boolean' ? { pasteAutomatically: p.pasteAutomatically } : {}),
       ...(typeof p.restoreClipboard === 'boolean' ? { restoreClipboard: p.restoreClipboard } : {}),
+      ...(typeof p.muteOthers === 'boolean' ? { muteOthers: p.muteOthers } : {}),
       ...(typeof p.shortcut === 'string' && p.shortcut.length < 60 ? { shortcut: p.shortcut } : {}),
     } })
     if (p.playSounds === false || p.on === false) cue?.abort()
+    if (p.muteOthers === false) { unmute?.(); unmute = undefined }
     apply()
     return settings()
   })

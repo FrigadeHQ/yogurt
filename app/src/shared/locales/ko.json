@@ -996,5 +996,8 @@
   "Hide Yogurt from screen shares during calls": "통화 중 화면 공유에서 Yogurt 숨기기",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "통화 앱이 마이크를 사용하거나 Yogurt가 녹음하는 동안 작동해요. 이때 메뉴 막대 아이콘도 숨겨져요. 통화 중이 아닐 때는 스크린샷과 화면 녹화에 Yogurt가 그대로 나와요.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "통화 앱이 마이크를 사용하거나 Yogurt가 녹음하는 동안 작동해요. 이때 알림 영역 아이콘도 숨겨져요. 통화 중이 아닐 때는 스크린샷과 화면 녹화에 Yogurt가 그대로 나와요.",
-  "Upcoming in {time}": "{time} 후 시작"
+  "Upcoming in {time}": "{time} 후 시작",
+  "Mute other audio while dictating": "받아쓰기 중 다른 오디오 음소거",
+  "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "멈출 때까지 다른 앱은 소리가 나지 않으므로 통화 소리에 방해받거나 말한 내용에 섞이지 않습니다.",
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "다른 앱을 음소거하려면 Yogurt에 통화 오디오 접근 권한이 필요합니다. 아무것도 녹음되지 않습니다."
 }

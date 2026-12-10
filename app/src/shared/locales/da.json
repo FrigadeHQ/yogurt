@@ -1053,5 +1053,8 @@
   "Hide Yogurt from screen shares during calls": "Skjul Yogurt i skærmdeling under opkald",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Virker, mens en opkaldsapp bruger din mikrofon, eller Yogurt optager. Ikonet på menulinjen skjules så også. Skærmbilleder og skærmoptagelser uden for opkald viser stadig Yogurt.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Virker, mens en opkaldsapp bruger din mikrofon, eller Yogurt optager. Ikonet i meddelelsesområdet skjules så også. Skærmbilleder og skærmoptagelser uden for opkald viser stadig Yogurt.",
-  "Upcoming in {time}": "Kommende om {time}"
+  "Upcoming in {time}": "Kommende om {time}",
+  "Mute other audio while dictating": "Slå anden lyd fra under diktering",
+  "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Andre apps er tavse, indtil du stopper, så et opkald ikke forstyrrer dig eller kommer med i dine ord.",
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt skal have adgang til opkaldslyd for at slå lyden fra i andre apps. Intet bliver optaget."
 }
