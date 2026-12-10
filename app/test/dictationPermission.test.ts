@@ -144,7 +144,7 @@ function soundFixture(warm?: () => Promise<void> | undefined) {
   return { service, deps, call, press, audio, read }
 }
 
-it.each(['micShortcut', 'recordingShortcut'])('refuses the saved %s even when no recording has claimed it', async field => {
+it.each(['micShortcut', 'recordingShortcut', 'openShortcut'])('refuses the saved %s even when no recording has claimed it', async field => {
   const { service, deps, call } = soundFixture()
   const saved = JSON.parse(readFileSync(deps.settingsFile, 'utf8'))
   writeFileSync(deps.settingsFile, JSON.stringify({ ...saved, [field]: 'CommandOrControl+Shift+R' }))

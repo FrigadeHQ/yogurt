@@ -11,7 +11,7 @@ export function hookMicShortcut(settingsFile: string) {
   const shortcut = () => loadSettings(settingsFile).micShortcut ?? ''
   const conflict = (keys: string) => {
     const s = loadSettings(settingsFile)
-    return [s.dictation?.shortcut ?? DEFAULT_SHORTCUT, s.recordingShortcut ?? ''].some(other => sameShortcut(keys, other, process.platform === 'darwin'))
+    return [s.dictation?.shortcut ?? DEFAULT_SHORTCUT, s.recordingShortcut ?? '', s.openShortcut ?? ''].some(other => sameShortcut(keys, other, process.platform === 'darwin'))
   }
   const settings = (): MicShortcutSettings => ({ shortcut: shortcut(), taken, available })
   const changed = () => {

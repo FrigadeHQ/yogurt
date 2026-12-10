@@ -1,6 +1,7 @@
 import { DictationSettings } from '../components/DictationSettings'
 import { MicShortcutSetting } from '../components/MicShortcutSetting'
 import { RecordingShortcutSetting } from '../components/RecordingShortcutSetting'
+import { OpenShortcutSetting } from '../components/OpenShortcutSetting'
 import { MeetingReminderSetting } from '../components/MeetingReminderSetting'
 import { ModelsSettings } from '../components/ModelsSettings'
 import type { SettingsSection } from '../../../shared/routes'
@@ -240,7 +241,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
               <div className="settings-row-copy">
                 <label htmlFor="settings-visibility" className="settings-label">{t('Show Yogurt in')}</label>
                 {prefs?.appVisibility === 'none' && <p id="settings-visibility-description" data-testid="settings-visibility-description" className="settings-description">
-                  {t('To bring Yogurt back, open it from Spotlight or Applications. To quit, press ⌘Q in its window.')}</p>}
+                  {t('To bring Yogurt back, open it from Spotlight or Applications, or use the Open Yogurt shortcut in Recording & notes. To quit, press ⌘Q in its window.')}</p>}
               </div>
               <span className="settings-select-wrap">
                 <select id="settings-visibility" data-testid="settings-visibility" value={prefs?.appVisibility ?? 'both'} disabled={!prefs}
@@ -365,6 +366,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
               </SettingsToggle>
             </div>
             <RecordingShortcutSetting />
+            <OpenShortcutSetting />
             <div className="settings-row">
               <div className="settings-row-copy">
                 <label htmlFor="settings-name" className="settings-label">{t('Your name')}</label>
