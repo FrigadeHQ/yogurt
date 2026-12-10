@@ -472,7 +472,8 @@ html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--
   .summary-ink-layer { display: none; }
 }
 .chat-answer > * + * { margin-top: 0.45em; }
-@media (prefers-reduced-motion: reduce) { .chat-in, .fw { animation:motion-fade var(--dur-micro) var(--ease-out); } .stream-caret::after, .stream-caret *::after, .streaming .note-prose::after, .streaming .note-prose *::after { animation: none; } }
+/* Nested list caret selectors must not outrank the reduced-motion override. */
+@media (prefers-reduced-motion: reduce) { .chat-in, .fw { animation:motion-fade var(--dur-micro) var(--ease-out); } .stream-caret::after, .stream-caret *::after, .streaming .note-prose::after, .streaming .note-prose *::after { animation: none !important; } }
 
 .line-in { animation: motion-fade var(--dur-base) var(--ease-out) backwards; }
 /* the transcript as a conversation: compact bubbles of one fill, the mic's side at the end, the other side's at the start */

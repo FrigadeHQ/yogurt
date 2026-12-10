@@ -3,6 +3,7 @@ import { InlineError, ReadError } from '../components/InlineError'
 import { noteTranscriptNotice, TranscriptionControl } from '../components/Transcription'
 import { transcriptionBusy, type TranscriptionState } from '../../../shared/transcription'
 import { citationTargetIndex } from '../../../shared/citations'
+import { hasText, mdToDoc } from '../../../shared/markdown'
 import { NoteReadingPane } from '../components/NoteReadingPane'
 import type { LibrarySource } from '../../../shared/types'
 import { createPortal, flushSync } from 'react-dom'
@@ -654,7 +655,7 @@ export function ManualSummary({ disabled, onGenerate }: { disabled: boolean; onG
   </div>
 }
 
-function Enhanced({ notes, presentation, disabled, onChange, onBlur, onRetry, focus, pageUndo }: { pageUndo: EditorPageUndo; presentation: ReturnType<typeof useSummaryPresentation>; focus?: { match?: string; seq: number }; notes: NoteView; disabled?: boolean; onChange: (md: string) => void; onBlur: () => void; onRetry: () => void }) {
+export function Enhanced({ notes, presentation, disabled, onChange, onBlur, onRetry, focus, pageUndo }: { pageUndo: EditorPageUndo; presentation: ReturnType<typeof useSummaryPresentation>; focus?: { match?: string; seq: number }; notes: NoteView; disabled?: boolean; onChange: (md: string) => void; onBlur: () => void; onRetry: () => void }) {
   const { status } = notes
   const handoff = presentation === 'handoff' || presentation === 'reset'
   const writing = presentation === 'waiting' || presentation === 'streaming' || handoff
@@ -669,6 +670,10 @@ function Enhanced({ notes, presentation, disabled, onChange, onBlur, onRetry, fo
   useLayoutEffect(() => { if (!handoff) height.current = surface.current?.offsetHeight ?? 0 }, [handoff, rewriting, notes.enhanced])
   // Warm the normal unroll and ink during the fade, so the first words are ready at the handoff.
   const draft = useSmoothText(writing ? notes.draft : '', writing, { minCommitMs: 32 })
+  const started = useRef(false)
+  // The retained smoother can still be empty or a bare Markdown marker when the first chunk arrives.
+  if (presentation !== 'streaming') started.current = false
+  else if (!started.current) started.current = hasText(mdToDoc(draft, { streaming: true, tables: true }))
   if (presentation === 'transcribing') return <SummaryWaiting transcribing />
   if (presentation === 'failed') {
     return (
@@ -688,7 +693,7 @@ function Enhanced({ notes, presentation, disabled, onChange, onBlur, onRetry, fo
     </div>
   </div>
   if (presentation === 'empty') return <p data-testid="note-enhanced-empty" className="text-[15px] text-muted">{t('There is no transcript or typed note to summarize.')}</p>
-  if (presentation === 'waiting') {
+  if (presentation === 'waiting' || presentation === 'streaming' && !started.current) {
     return (
       <NotesModelWait downloading={(percent) => (
         <p data-testid="note-enhanced-model-download" role="status" className="text-[15px] text-muted">{t("Your summary is waiting for Yogurt's AI to download.")} {percent && <span className="whitespace-nowrap">{percent}</span>}</p>
