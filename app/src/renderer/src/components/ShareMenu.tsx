@@ -103,9 +103,9 @@ export function ShareMenu({ id, shown, status, hasEnhanced, beforeUse }: { id: s
 
   const row = 'workspace-menu-row'
   const copied = said?.kind === 'copied'
-  // Share and its arrow are a pair, spaced like Back and Forward
+  // Share and its arrow are one group, spaced like Back and Forward, so the top bar can move them together
   return (
-    <div ref={root} className="relative flex items-center gap-0.5">
+    <div ref={root} data-testid="share-group" className="share-group relative flex items-center gap-0.5">
       {/* Feedback does not resize the titlebar controls or compete with the centered wordmark. */}
       <PopupLayer anchor={button}>
       <span data-testid="share-said" data-tone={said?.kind} role="status" aria-live="polite" aria-atomic="true"
