@@ -90,15 +90,12 @@ test('one title-bar recorder and window-corner Ask stay usable at minimum size, 
     // The effective viewport of a 720×520 window zoomed to 1.6× still exposes every primary action.
     await page.setViewportSize({ width: 450, height: 325 })
     for (const id of ['note-mic', 'note-pause', 'note-stop', 'rec-mic-chip', 'note-transcript-toggle', 'note-notes-tab']) {
-      // Below 480px tall, the page scrolls its title and tabs so the transcript has room.
-      if (id === 'note-transcript-toggle' || id === 'note-notes-tab') await page.getByTestId(id).scrollIntoViewIfNeeded()
       await expect(page.getByTestId(id)).toBeInViewport()
       const box = (await page.getByTestId(id).boundingBox())!
       expect(box.x).toBeGreaterThanOrEqual(0)
       expect(box.x + box.width).toBeLessThanOrEqual(450)
     }
     expect((await page.getByTestId('transcript-panel').boundingBox())!.height).toBeGreaterThan(100)
-    await page.getByTestId('transcript-find-open').scrollIntoViewIfNeeded()
     await expect(page.getByTestId('transcript-find-open')).toBeInViewport()
     const recordingWidth = (await recorder.boundingBox())!.width
     await page.getByTestId('note-pause').click()

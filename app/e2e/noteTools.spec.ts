@@ -99,8 +99,13 @@ test('meeting tools expose all copy choices, an anchored search, and a multiline
       await expect(page.getByTestId('spoken-menu')).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(page.getByTestId('spoken-menu')).toHaveCount(0)
-      // Properties scroll away beneath the pinned title and tabs; bring them back before testing their hit targets.
-      await page.getByTestId('note-page-scroll').evaluate(el => { el.scrollTop = 0 })
+      // The title, properties and tabs stay in place while the content scrolls under them.
+      const header = page.locator('.note-header, .note-details, .note-tabs-header')
+      const boxes = await header.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()))
+      // This fixture has one line; a short viewport makes it overflow.
+      await scroll.evaluate(el => { el.style.maxHeight = '60px'; el.scrollTop = el.scrollHeight })
+      expect(await scroll.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+      expect(await header.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()))).toEqual(boxes)
       await expect(page.getByTestId('note-date')).toBeInViewport()
       const blocked = await page.locator('.note-properties button').evaluateAll(buttons => buttons.flatMap(button => {
         const r = button.getBoundingClientRect()
@@ -125,6 +130,7 @@ test('meeting tools expose all copy choices, an anchored search, and a multiline
       await expect(share).toBeFocused()
       await expect(trigger).toHaveAttribute('aria-expanded', 'true')
       await expect(search).toHaveValue('not present')
+      await scroll.evaluate(el => el.style.removeProperty('max-height'))
     }
     await page.setViewportSize({ width: 1100, height: 760 })
     await page.getByTestId('chat-open').click()

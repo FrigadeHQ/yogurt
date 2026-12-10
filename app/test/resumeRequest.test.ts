@@ -93,6 +93,24 @@ beforeEach(() => {
 })
 afterEach(() => { unmount(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
+it('keeps the title, properties and tabs outside the shared content scroller and the player outside both', async () => {
+  notes = { ...notes, mine: 'My notes', enhanced: 'Summary', status: 'done' }
+  await render(); await render()
+  ;(find(tree, 'note-transcript-toggle')!.props.onClick as (event: { detail: number }) => void)({ detail: 0 })
+  await render()
+  const area = find(tree, 'note-reading-area')!, scroll = find(area, 'note-page-scroll')!
+  const children = area.props.children as ReactNode[]
+  for (const id of ['note-header note-page-width', 'note-details note-page-width', 'note-tabs-header note-page-width']) {
+    expect(children).toContain(find(area, id))
+    expect(find(scroll, id)).toBeUndefined()
+  }
+  expect(find(scroll, 'note-panels')).toBeDefined()
+  expect(find(scroll, 'NoteReadingPane')!.props.scroll).toBe(scroll.props.ref)
+  expect(find(scroll, 'Transcript')!.props.scroll).toBe(scroll.props.ref)
+  expect(find(area, 'note-footer')).toBeUndefined()
+  expect(find(tree, 'note-footer')).toBeDefined()
+})
+
 it('confirms only an explicit successful automatic-recording cancellation with the existing toast', async () => {
   meeting.state = 'prepared'; notes.status = 'idle'
   const toast = vi.spyOn(toasts, 'add').mockReturnValue('cancelled')
