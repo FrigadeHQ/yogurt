@@ -1059,5 +1059,7 @@
   "Mute microphone": "השתקת המיקרופון",
   "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "פועל בזמן ההקלטה, מכל אפליקציה. בחרו מקשים שאפליקציית השיחות לא משתמשת בהם להשתקה; Yogurt יקבל אותם במקומה.",
   "This shortcut is already in use. Pick a different one.": "הקיצור הזה כבר בשימוש. בחרו קיצור אחר.",
-  "Global shortcuts are not available on Linux.": "קיצורים גלובליים אינם זמינים ב-Linux."
+  "Global shortcuts are not available on Linux.": "קיצורים גלובליים אינם זמינים ב-Linux.",
+  "Start or stop recording": "התחלה או עצירה של הקלטה",
+  "A keyboard shortcut that works in any app.": "קיצור מקלדת שעובד בכל אפליקציה."
 }

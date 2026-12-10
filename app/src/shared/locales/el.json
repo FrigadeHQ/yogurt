@@ -1050,5 +1050,7 @@
   "Mute microphone": "Σίγαση μικροφώνου",
   "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Λειτουργεί κατά την εγγραφή, από οποιαδήποτε εφαρμογή. Επιλέξτε πλήκτρα που η εφαρμογή κλήσεων δεν χρησιμοποιεί για σίγαση· θα τα λαμβάνει το Yogurt.",
   "This shortcut is already in use. Pick a different one.": "Αυτή η συντόμευση χρησιμοποιείται ήδη. Επιλέξτε μια διαφορετική.",
-  "Global shortcuts are not available on Linux.": "Οι καθολικές συντομεύσεις δεν είναι διαθέσιμες στο Linux."
+  "Global shortcuts are not available on Linux.": "Οι καθολικές συντομεύσεις δεν είναι διαθέσιμες στο Linux.",
+  "Start or stop recording": "Έναρξη ή διακοπή ηχογράφησης",
+  "A keyboard shortcut that works in any app.": "Μια συντόμευση πληκτρολογίου που λειτουργεί σε κάθε εφαρμογή."
 }

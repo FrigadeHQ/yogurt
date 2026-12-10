@@ -83,6 +83,7 @@ import { setJargon, setOwnerName } from './vocab'
 import { cleanJargon } from '../shared/jargon'
 import { hookDictation } from './dictation'
 import { hookMicShortcut } from './micShortcut'
+import { hookRecordingShortcut } from './recordingShortcut'
 import { createKeepAwake } from './keepAwake'
 import { setGenericTitles } from './titles'
 import { hideYogurt, installAppMenu } from './appMenu'
@@ -1303,6 +1304,9 @@ app.whenReady().then(() => {
     setTranscriptionTiming: v => preferences.setTranscriptionTiming(v),
     setSummaryTiming: v => preferences.setSummaryTiming(v),
   }
+  const recordingShortcut = hookRecordingShortcut({ settingsFile, recording: meetingActions.recording,
+    start: () => meetingActions.startRecording({}), stop: id => stopMeeting(id, 'shortcut') })
+  app.on('will-quit', () => recordingShortcut.stop())
   const importer = meetingImporter({ store, me, app: meetingActions }, () => undefined, () => {})
   const granolaRows = () => store.db.prepare("SELECT source_id, attendees FROM meetings WHERE source = 'import' AND source_id GLOB 'granola:*'").all() as { source_id: string; attendees: string }[]
   hookGranola({

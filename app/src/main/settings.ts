@@ -76,6 +76,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   /** the mic to record with (its Core Audio UID); Auto, the Mac's own input, when left out or not plugged in */
   mic?: string
   micShortcut?: string
+  /** An optional global start/stop binding; absent means off. */
+  recordingShortcut?: string
   /** Calendars excluded from Yogurt's agenda and meeting detection. Others stay visible. */
   hiddenCalendarIds?: string[]
   /** Hide events without a call link; off unless enabled. */

@@ -1102,5 +1102,7 @@
   "Mute microphone": "كتم الميكروفون",
   "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "يعمل أثناء التسجيل، من أي تطبيق. اختر مفاتيح لا يستخدمها تطبيق المكالمات لكتم الصوت؛ إذ يستقبلها Yogurt بدلاً منه.",
   "This shortcut is already in use. Pick a different one.": "هذا الاختصار مستخدم بالفعل. اختر اختصارًا مختلفًا.",
-  "Global shortcuts are not available on Linux.": "الاختصارات العامة غير متاحة على Linux."
+  "Global shortcuts are not available on Linux.": "الاختصارات العامة غير متاحة على Linux.",
+  "Start or stop recording": "بدء التسجيل أو إيقافه",
+  "A keyboard shortcut that works in any app.": "اختصار لوحة مفاتيح يعمل في أي تطبيق."
 }

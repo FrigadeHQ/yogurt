@@ -1,5 +1,6 @@
 import { DictationSettings } from '../components/DictationSettings'
 import { MicShortcutSetting } from '../components/MicShortcutSetting'
+import { RecordingShortcutSetting } from '../components/RecordingShortcutSetting'
 import { MeetingReminderSetting } from '../components/MeetingReminderSetting'
 import { ModelsSettings } from '../components/ModelsSettings'
 import type { SettingsSection } from '../../../shared/routes'
@@ -338,6 +339,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
                 <span className="settings-toggle-knob" />
               </SettingsToggle>
             </div>
+            <RecordingShortcutSetting />
             <div className="settings-row">
               <div className="settings-row-copy">
                 <label htmlFor="settings-name" className="settings-label">{t('Your name')}</label>

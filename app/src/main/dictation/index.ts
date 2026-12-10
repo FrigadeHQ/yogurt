@@ -204,10 +204,15 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
     }
   }
 
+  const shortcutConflict = (keys: string) => {
+    const s = loadSettings(d.settingsFile)
+    return [s.micShortcut ?? '', s.recordingShortcut ?? ''].some(other => sameShortcut(keys, other, process.platform === 'darwin'))
+  }
+
   /** Suspend the current binding while the field learns its replacement. */
   const apply = (retryFn = false) => {
     const c = conf()
-    const conflict = sameShortcut(c.shortcut, loadSettings(d.settingsFile).micShortcut ?? '', process.platform === 'darwin')
+    const conflict = shortcutConflict(c.shortcut)
     if (registered && (picker || !c.on || registered !== c.shortcut || conflict)) { globalShortcut.unregister(registered); registered = null }
     taken = conflict
     // Fn while the field picks (the page can't see it); Fn or a right-side modifier as the shortcut itself
@@ -259,7 +264,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
   ipcMain.handle('dictation:settings', () => settings())
   ipcMain.handle('dictation:set', (_e, patch: unknown) => {
     const p = (patch ?? {}) as { on?: unknown; shortcut?: unknown; playSounds?: unknown; pasteAutomatically?: unknown; restoreClipboard?: unknown }
-    if (typeof p.shortcut === 'string' && sameShortcut(p.shortcut, loadSettings(d.settingsFile).micShortcut ?? '', process.platform === 'darwin')) {
+    if (typeof p.shortcut === 'string' && shortcutConflict(p.shortcut)) {
       taken = true
       return settings()
     }

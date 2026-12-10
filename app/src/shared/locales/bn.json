@@ -1023,5 +1023,7 @@
   "Mute microphone": "মাইক্রোফোন মিউট করুন",
   "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "রেকর্ডিংয়ের সময় যেকোনো অ্যাপ থেকে কাজ করে। কলের অ্যাপ মিউট করতে ব্যবহার করে না এমন কী বেছে নিন; Yogurt সেই কী চাপ গ্রহণ করবে।",
   "This shortcut is already in use. Pick a different one.": "এই শর্টকাট ইতিমধ্যেই ব্যবহৃত হচ্ছে। অন্য একটি বেছে নিন।",
-  "Global shortcuts are not available on Linux.": "Linux-এ গ্লোবাল শর্টকাট পাওয়া যায় না।"
+  "Global shortcuts are not available on Linux.": "Linux-এ গ্লোবাল শর্টকাট পাওয়া যায় না।",
+  "Start or stop recording": "রেকর্ডিং শুরু বা বন্ধ করুন",
+  "A keyboard shortcut that works in any app.": "একটি কীবোর্ড শর্টকাট, যা যেকোনো অ্যাপে কাজ করে।"
 }

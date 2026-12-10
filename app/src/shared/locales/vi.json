@@ -990,5 +990,7 @@
   "Mute microphone": "Tắt tiếng micrô",
   "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Hoạt động khi ghi âm, từ mọi ứng dụng. Chọn các phím mà ứng dụng gọi điện không dùng để tắt tiếng; Yogurt sẽ nhận các phím đó thay cho ứng dụng.",
   "This shortcut is already in use. Pick a different one.": "Phím tắt này đang được sử dụng. Hãy chọn phím tắt khác.",
-  "Global shortcuts are not available on Linux.": "Phím tắt toàn cục không khả dụng trên Linux."
+  "Global shortcuts are not available on Linux.": "Phím tắt toàn cục không khả dụng trên Linux.",
+  "Start or stop recording": "Bắt đầu hoặc dừng ghi",
+  "A keyboard shortcut that works in any app.": "Phím tắt hoạt động trong mọi ứng dụng."
 }

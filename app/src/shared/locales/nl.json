@@ -1047,5 +1047,7 @@
   "Mute microphone": "Microfoon dempen",
   "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Werkt tijdens het opnemen, vanuit elke app. Kies toetsen die je bel-app niet gebruikt om te dempen; Yogurt ontvangt ze in plaats daarvan.",
   "This shortcut is already in use. Pick a different one.": "Deze toetscombinatie is al in gebruik. Kies een andere.",
-  "Global shortcuts are not available on Linux.": "Globale toetscombinaties zijn niet beschikbaar op Linux."
+  "Global shortcuts are not available on Linux.": "Globale toetscombinaties zijn niet beschikbaar op Linux.",
+  "Start or stop recording": "Opname starten of stoppen",
+  "A keyboard shortcut that works in any app.": "Een toetscombinatie die in elke app werkt."
 }

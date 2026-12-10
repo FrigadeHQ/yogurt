@@ -1023,5 +1023,7 @@
   "Mute microphone": "Mikrofon némítása",
   "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Felvétel közben bármelyik appból működik. Válassz olyan billentyűket, amelyeket a híváskezelő app nem használ némításra; helyette a Yogurt kapja meg őket.",
   "This shortcut is already in use. Pick a different one.": "Ez a billentyűparancs már használatban van. Válassz másikat.",
-  "Global shortcuts are not available on Linux.": "Linuxon nem érhetők el globális billentyűparancsok."
+  "Global shortcuts are not available on Linux.": "Linuxon nem érhetők el globális billentyűparancsok.",
+  "Start or stop recording": "Felvétel indítása vagy leállítása",
+  "A keyboard shortcut that works in any app.": "Billentyűparancs, amely bármelyik appban működik."
 }

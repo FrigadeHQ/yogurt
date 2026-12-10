@@ -990,5 +990,7 @@
   "Mute microphone": "Senyapkan mikrofon",
   "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Berfungsi semasa merakam, dari mana-mana app. Pilih kekunci yang tidak digunakan oleh app panggilan untuk menyenyapkan mikrofon; Yogurt akan menerimanya.",
   "This shortcut is already in use. Pick a different one.": "Pintasan ini sudah digunakan. Pilih yang lain.",
-  "Global shortcuts are not available on Linux.": "Pintasan global tidak tersedia pada Linux."
+  "Global shortcuts are not available on Linux.": "Pintasan global tidak tersedia pada Linux.",
+  "Start or stop recording": "Mula atau hentikan rakaman",
+  "A keyboard shortcut that works in any app.": "Pintasan papan kekunci yang berfungsi dalam mana-mana app."
 }

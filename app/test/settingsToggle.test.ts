@@ -3,6 +3,7 @@ import { isValidElement, type ReactElement, type ReactNode } from 'react'
 import { Settings } from '../src/renderer/src/screens/Settings'
 import { SettingsToggle } from '../src/renderer/src/components/SettingsToggle'
 import { ShortcutSetting } from '../src/renderer/src/components/ShortcutSetting'
+import { RecordingShortcutSetting } from '../src/renderer/src/components/RecordingShortcutSetting'
 import { MicShortcutSetting } from '../src/renderer/src/components/MicShortcutSetting'
 import { DictationSettings } from '../src/renderer/src/components/DictationSettings'
 import { Jargon } from '../src/renderer/src/components/Jargon'
@@ -168,17 +169,17 @@ it('leaves Linux unavailable without a shortcut menu', () => {
   expect(ui.find('dictation-shortcut')).toBeUndefined()
 })
 
-it.each(['darwin', 'win32'])('starts the microphone picker empty, saves custom keys, and clears them on %s', platform => {
+it.each(['darwin', 'win32'].flatMap(platform => (['mic', 'recording'] as const).map(kind => [platform, kind] as const)))('starts the %s %s picker empty, saves custom keys, and clears them', (platform, kind) => {
   vi.stubGlobal('window', { yogurt: { platform } })
   let shortcut = ''
   const onChange = vi.fn((keys: string) => { shortcut = keys })
-  const render = host(() => ShortcutSetting({ kind: 'mic', s: { shortcut, taken: false }, onChange }))
+  const render = host(() => ShortcutSetting({ kind, s: { shortcut, taken: false }, onChange }))
   const nodes = () => elements(render())
-  const button = () => nodes().find(e => e.props['data-testid'] === 'mic-shortcut')!
+  const button = () => nodes().find(e => e.props['data-testid'] === `${kind}-shortcut`)!
   const open = () => button().props.onClick({ currentTarget: { focus: vi.fn() }, detail: 0 })
   expect(button().props.disabled).toBe(false)
   expect(button().props.children[0]).toBe('No shortcut set.')
-  expect(nodes().some(e => e.props.children === 'Mute microphone')).toBe(true)
+  expect(nodes().some(e => e.props.children === (kind === 'mic' ? 'Mute microphone' : 'Start or stop recording'))).toBe(true)
   open()
   expect(nodes().filter(e => e.props.role === 'menuitemradio')).toEqual([])
   nodes().find(e => e.props.role === 'menuitem')!.props.onClick()
@@ -196,9 +197,9 @@ it.each(['darwin', 'win32'])('starts the microphone picker empty, saves custom k
   expect(button().props.children[0]).toBe('No shortcut set.')
 })
 
-it.each(['dictation', 'mic'] as const)('suspends both global shortcuts while the %s picker learns keys, then restores them', kind => {
-  const dictation = { pick: vi.fn(), onFnPicked: vi.fn(() => vi.fn()) }, micShortcut = { pick: vi.fn() }
-  vi.stubGlobal('window', { yogurt: { platform: 'win32', dictation, micShortcut }, addEventListener: vi.fn(), removeEventListener: vi.fn() })
+it.each(['dictation', 'mic', 'recording'] as const)('suspends all global shortcuts while the %s picker learns keys, then restores them', kind => {
+  const dictation = { pick: vi.fn(), onFnPicked: vi.fn(() => vi.fn()) }, micShortcut = { pick: vi.fn() }, recordingShortcut = { pick: vi.fn() }
+  vi.stubGlobal('window', { yogurt: { platform: 'win32', dictation, micShortcut, recordingShortcut }, addEventListener: vi.fn(), removeEventListener: vi.fn() })
   const render = host(() => ShortcutSetting({ kind, s: { on: true, shortcut: '', taken: false }, onChange: vi.fn() }))
   elements(render()).find(e => e.props['data-testid'] === `${kind}-shortcut`)!.props.onClick({ currentTarget: { focus: vi.fn() }, detail: 0 })
   elements(render()).find(e => e.props.role === 'menuitem')!.props.onClick()
@@ -207,9 +208,11 @@ it.each(['dictation', 'mic'] as const)('suspends both global shortcuts while the
   const cleanups = hooks.effects.map(fn => fn())
   expect(dictation.pick).toHaveBeenCalledExactlyOnceWith(true)
   expect(micShortcut.pick).toHaveBeenCalledExactlyOnceWith(true)
+  expect(recordingShortcut.pick).toHaveBeenCalledExactlyOnceWith(true)
   for (const cleanup of cleanups) cleanup?.()
   expect(dictation.pick).toHaveBeenLastCalledWith(false)
   expect(micShortcut.pick).toHaveBeenLastCalledWith(false)
+  expect(recordingShortcut.pick).toHaveBeenLastCalledWith(false)
 })
 
 it('explains the unavailable microphone shortcut without a picker on Linux', () => {
@@ -394,4 +397,28 @@ it('requests Accessibility only through the existing explicit Allow action, then
   expect(settings).toHaveBeenCalledOnce()
   expect(find('dictation-allow-paste')).toBeUndefined()
   expect(find('dictation-restore-clipboard')?.props.disabled).toBe(false)
+})
+
+
+it('omits the recording shortcut on Linux', () => {
+  expect(host(RecordingShortcutSetting, [{ shortcut: '', taken: false, available: false }])()).toBeNull()
+})
+
+it.each(['dictation', 'mic', 'recording'] as const)('uses the same taken-key message for %s', kind => {
+  vi.stubGlobal('window', { yogurt: { platform: 'win32' } })
+  const nodes = elements(host(() => ShortcutSetting({ kind, s: { on: true, shortcut: 'F9', taken: true }, onChange: vi.fn() }))())
+  expect(nodes.find(e => e.props['data-testid'] === `${kind}-shortcut-hint`)?.props.children).toBe('This shortcut is already in use. Pick a different one.')
+})
+
+it('refuses common and system keys in the recording picker without saving', () => {
+  vi.stubGlobal('window', { yogurt: { platform: 'darwin' } })
+  const onChange = vi.fn(), render = host(() => ShortcutSetting({ kind: 'recording', s: { shortcut: '', taken: false }, onChange }))
+  const nodes = () => elements(render()), button = () => nodes().find(e => e.props['data-testid'] === 'recording-shortcut')!
+  button().props.onClick({ currentTarget: { focus: vi.fn() }, detail: 0 })
+  nodes().find(e => e.props.role === 'menuitem')!.props.onClick()
+  for (const overrides of [{ key: 'c', code: 'KeyC', shiftKey: false }, { key: '4', code: 'Digit4', shiftKey: true }]) {
+    button().props.onKeyDownCapture({ metaKey: true, ctrlKey: false, altKey: false, getModifierState: () => false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides })
+    expect(onChange).not.toHaveBeenCalled()
+    expect(nodes().some(e => e.props.children === 'That key can’t be used. Try another shortcut.')).toBe(true)
+  }
 })

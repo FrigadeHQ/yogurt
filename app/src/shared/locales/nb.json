@@ -1047,5 +1047,7 @@
   "Mute microphone": "Demp mikrofonen",
   "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Virker under opptak, fra alle apper. Velg taster som samtaleappen ikke bruker til å dempe mikrofonen; Yogurt mottar dem i stedet.",
   "This shortcut is already in use. Pick a different one.": "Denne snarveien er allerede i bruk. Velg en annen.",
-  "Global shortcuts are not available on Linux.": "Globale snarveier er ikke tilgjengelige på Linux."
+  "Global shortcuts are not available on Linux.": "Globale snarveier er ikke tilgjengelige på Linux.",
+  "Start or stop recording": "Start eller stopp opptak",
+  "A keyboard shortcut that works in any app.": "En tastatursnarvei som virker i alle apper."
 }

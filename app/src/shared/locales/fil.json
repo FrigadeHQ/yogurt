@@ -1038,5 +1038,7 @@
   "Mute microphone": "I-mute ang mikropono",
   "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Gumagana habang nagre-record, mula sa anumang app. Pumili ng mga key na hindi ginagamit ng call app mo para mag-mute; Yogurt ang tatanggap sa mga ito.",
   "This shortcut is already in use. Pick a different one.": "Ginagamit na ang shortcut na ito. Pumili ng iba.",
-  "Global shortcuts are not available on Linux.": "Hindi available ang mga global shortcut sa Linux."
+  "Global shortcuts are not available on Linux.": "Hindi available ang mga global shortcut sa Linux.",
+  "Start or stop recording": "Simulan o ihinto ang recording",
+  "A keyboard shortcut that works in any app.": "Isang keyboard shortcut na gumagana sa kahit anong app."
 }

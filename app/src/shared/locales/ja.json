@@ -990,5 +990,7 @@
   "Mute microphone": "マイクをミュート",
   "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "録音中はどのアプリからでも使えます。Yogurt がキー入力を受け取るため、通話アプリでミュートに使っていないキーを選んでください。",
   "This shortcut is already in use. Pick a different one.": "このショートカットはすでに使われています。別のものを選んでください。",
-  "Global shortcuts are not available on Linux.": "Linux ではグローバルショートカットを利用できません。"
+  "Global shortcuts are not available on Linux.": "Linux ではグローバルショートカットを利用できません。",
+  "Start or stop recording": "録音を開始/停止",
+  "A keyboard shortcut that works in any app.": "どのアプリでも使えるキーボードショートカットです。"
 }

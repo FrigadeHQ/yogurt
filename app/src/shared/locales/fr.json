@@ -1065,5 +1065,7 @@
   "Mute microphone": "Couper le microphone",
   "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Fonctionne pendant l’enregistrement, depuis n’importe quelle app. Choisissez des touches que votre app d’appel n’utilise pas pour couper le micro ; Yogurt les reçoit à sa place.",
   "This shortcut is already in use. Pick a different one.": "Ce raccourci est déjà utilisé. Choisissez-en un autre.",
-  "Global shortcuts are not available on Linux.": "Les raccourcis globaux ne sont pas disponibles sous Linux."
+  "Global shortcuts are not available on Linux.": "Les raccourcis globaux ne sont pas disponibles sous Linux.",
+  "Start or stop recording": "Lancer ou arrêter l’enregistrement",
+  "A keyboard shortcut that works in any app.": "Un raccourci clavier qui fonctionne dans toutes les apps."
 }

@@ -990,5 +990,7 @@
   "Mute microphone": "静音麦克风",
   "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "录音时可在任何应用中使用。请选择通话应用未用于静音的按键，因为 Yogurt 会接收这些按键，通话应用则不会。",
   "This shortcut is already in use. Pick a different one.": "这个快捷键已被占用。请换一个。",
-  "Global shortcuts are not available on Linux.": "Linux 不支持全局快捷键。"
+  "Global shortcuts are not available on Linux.": "Linux 不支持全局快捷键。",
+  "Start or stop recording": "开始或停止录音",
+  "A keyboard shortcut that works in any app.": "在任何应用里都能用的键盘快捷键。"
 }
