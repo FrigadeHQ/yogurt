@@ -1,7 +1,7 @@
 import { DirectionProvider } from '@base-ui/react/direction-provider'
 import { Menu } from '@base-ui/react/menu'
 import { retryToast, toasts } from './TrashToast'
-import { Copy, Check, CircleAlert, FileDown, Lock, ShareTray, SidebarSettings as Settings } from './Icons'
+import { Copy, Check, CircleAlert, FileDown, Link, Lock } from './Icons'
 import { ShareDialog } from './ShareDialog'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { dirOf, language, t } from '../../../shared/i18n'
@@ -150,10 +150,10 @@ export function ShareMenu({ id, shown, status, hasEnhanced, hasNotes, hasTranscr
             <Menu.Item data-testid="share-copy-link" label={t('Copy link')} disabled={!!copyLinkReason} aria-description={copyLinkReason}
               onClick={() => void copyLink()}><Copy size={15} aria-hidden="true" />{label(t('Copy link'), copyLinkReason)}</Menu.Item>
             <Menu.Item data-testid="share-link-settings" label={t('Link settings…')} onClick={openDialog}>
-              <Settings size={15} aria-hidden="true" /><span>{t('Link settings…')}</span>
+              <Link size={15} aria-hidden="true" /><span>{t('Link settings…')}</span>
             </Menu.Item>
           </> : <Menu.Item data-testid="share-create-link" label={currentLink?.failed ? t('Link settings…') : t('Create link…')} disabled={!!createReason} aria-description={createReason}
-            onClick={openDialog}><ShareTray size={15} aria-hidden="true" />{label(currentLink?.failed ? t('Link settings…') : t('Create link…'), createReason)}</Menu.Item>}
+            onClick={openDialog}><Link size={15} aria-hidden="true" />{label(currentLink?.failed ? t('Link settings…') : t('Create link…'), createReason)}</Menu.Item>}
           <Menu.Separator className="workspace-menu-divider" />
           <Menu.Item data-testid="share-copy-summary" label={t('Copy summary')} disabled={!!summaryReason} aria-description={summaryReason}
             onClick={() => void copy('notes', 'enhanced')}>
