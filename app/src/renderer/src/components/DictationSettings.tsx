@@ -6,6 +6,8 @@ import { Check, Copy, Trash2 } from './Icons'
 import { Jargon } from './Jargon'
 import { SpokenSetting } from './SpokenSetting'
 import { SettingsToggle } from './SettingsToggle'
+import { TurnOn } from './TurnOn'
+import type { Access } from '../../../shared/types'
 
 const mac = () => window.yogurt.platform === 'darwin'
 
@@ -23,9 +25,14 @@ export function DictationSettings() {
   const [items, setItems] = useState<Dictation[]>([])
   const [copyError, setCopyError] = useState<string>()
   const [copied, setCopied] = useState<string>()
+  /** Mac: call audio access, which muting other apps needs */
+  const [callAudio, setCallAudio] = useState<Access>()
   const refresh = useCallback(() => { void window.yogurt.dictation.history().then(setItems) }, [])
   const changeShortcut = useCallback((shortcut: string) => { void window.yogurt.dictation.set({ shortcut }).then(setS) }, [])
-  const refreshSettings = useCallback(() => { void window.yogurt.dictation.settings().then(setS) }, [])
+  const refreshSettings = useCallback(() => {
+    void window.yogurt.dictation.settings().then(setS)
+    if (mac()) void window.yogurt.permissions.status().then(p => setCallAudio(p.systemAudio), () => {})
+  }, [])
   useEffect(() => {
     refreshSettings()
     refresh()
@@ -60,6 +67,23 @@ export function DictationSettings() {
           <span className="settings-toggle-knob" />
         </SettingsToggle>
       </div>
+      {mac() && <div className="settings-row">
+        <div className="settings-row-copy">
+          <p className="settings-label" id="dictation-mute-label">{t('Mute other audio while dictating')}</p>
+          <p className="settings-description" id="dictation-mute-description">{!callAudio || callAudio === 'granted'
+            ? t("Other apps stay silent until you stop, so a call can't distract you or get into your words.")
+            : t('Yogurt needs call audio access to mute other apps. Nothing is recorded.')}</p>
+          {/* Yogurt's words first; the Mac's prompt (or System Settings) only from this button, never from a dictation */}
+          {s.on && callAudio && callAudio !== 'granted' && <TurnOn kind="systemAudio" status={callAudio} label={t('Turn on call audio')}
+            className="text-action" testId="dictation-allow-mute" descriptionId="dictation-mute-description"
+            onOn={() => { setCallAudio('granted'); void window.yogurt.dictation.set({ muteOthers: true }).then(setS) }} />}
+        </div>
+        <SettingsToggle data-testid="dictation-mute" disabled={!s.on || callAudio !== 'granted'} role="switch" aria-checked={s.muteOthers && callAudio === 'granted'}
+          aria-labelledby="dictation-mute-label" aria-describedby="dictation-mute-description" className="settings-toggle"
+          onClick={() => window.yogurt.dictation.set({ muteOthers: !s.muteOthers }).then(setS)}>
+          <span className="settings-toggle-knob" />
+        </SettingsToggle>
+      </div>}
       <div className="settings-row">
         <div className="settings-row-copy">
           <p className="settings-label" id="dictation-paste-label">{t('Paste automatically')}</p>

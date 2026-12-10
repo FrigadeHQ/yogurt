@@ -3,7 +3,7 @@ import type { FnEvent } from '../src/main/dictation/fn'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi, type Mock } from 'vitest'
 import { hookDictation } from '../src/main/dictation'
 import { DEFAULT_SHORTCUT } from '../src/shared/dictation'
 
@@ -17,6 +17,7 @@ const ipc = vi.hoisted(() => ({
       emit: (e: string) => { for (const f of of(e)) f() }, listenerCount: (e: string) => of(e).size }
   })(), owner: vi.fn(), hide: vi.fn(),
   show: vi.fn(), bounds: vi.fn(), ignoreMouse: vi.fn(), sound: vi.fn<(cue: 'start' | 'done', signal: AbortSignal, started?: (at: number) => void) => Promise<void>>(),
+  mute: vi.fn<() => () => void>(),
 }))
 vi.mock('electron', () => ({
   ipcMain: { handle: (k: string, f: () => void) => ipc.handlers.set(k, f), on: (k: string, f: () => void) => ipc.handlers.set(k, f) },
@@ -33,6 +34,7 @@ vi.mock('electron', () => ({
 }))
 vi.mock('../src/main/dictation/speech', async original => ({ ...await original<object>(), hasDictationSpeech: async () => true }))
 vi.mock('../src/main/dictation/sound', () => ({ playDictationSound: ipc.sound }))
+vi.mock('../src/main/dictation/mute', () => ({ muteOtherAudio: ipc.mute }))
 vi.mock('../src/main/dictation/fn', () => ({ watchFn: ipc.watchFn, fnSystemAction: async () => true }))
 vi.mock('../src/main/float', () => ({ floatingType: vi.fn(), floatOverFullScreen: ipc.float }))
 vi.mock('../src/main/dictation/clipboard', () => ({ createDictationClipboard: () => ({ paste: ipc.paste, copy: ipc.copy }) }))
@@ -44,6 +46,7 @@ beforeEach(() => {
   const actual = process
   vi.stubGlobal('process', new Proxy(actual, { get: (obj, key) => key === 'platform' ? 'darwin' : Reflect.get(obj, key) }))
   ipc.sound.mockReset().mockResolvedValue(undefined)
+  ipc.mute.mockReset().mockImplementation(() => vi.fn())
 })
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); ipc.keys.clear(); ipc.handlers.clear(); vi.clearAllMocks() })
 
@@ -467,4 +470,86 @@ it.each(['darwin', 'win32'])('defaults and persists both paste preferences, and 
   const reopened = hookDictation(deps)
   expect(await call('settings', {})).toMatchObject({ pasteAutomatically: false, restoreClipboard: true })
   reopened.stop()
+})
+
+/** each time other apps were muted, in order: true once their sound came back */
+const mutes = () => ipc.mute.mock.results.map(r => (r.value as Mock).mock.calls.length > 0)
+function muteFixture(dictation: Record<string, unknown>) {
+  const dir = mkdtempSync(join(tmpdir(), 'dictation-mute-'))
+  const settingsFile = join(dir, 'settings.json')
+  writeFileSync(settingsFile, JSON.stringify({ dictation: { on: true, ...dictation } }))
+  const read = vi.fn(async (_samples: Float32Array) => 'fixture')
+  ipc.paste.mockResolvedValue('pasted')
+  const service = hookDictation({ profile: dir, settingsFile, words: () => [], read, canPaste: async () => true, allowPaste: async () => {} })
+  const call = (key: string, sender: object, ...args: unknown[]) => ipc.handlers.get('dictation:' + key)!({ sender }, ...args)
+  /** F8 pressed and let go at once: a tap */
+  const tap = async () => { ipc.keys.get('F8')!(); await vi.advanceTimersByTimeAsync(0) }
+  const speak = () => call('audio', contents, new Float32Array(16000).fill(0.05))
+  const escapeTwice = () => { ipc.keys.get('Escape')!(); ipc.keys.get('Escape')!() }
+  return { service, call, read, tap, speak, escapeTwice, press: () => ipc.keys.get('F8')!(), fn: () => ipc.watchFn.mock.calls.at(-1)![0] }
+}
+
+it('mutes other apps from the press until capture stops, however it stops', async () => {
+  const { service, call, read, tap, speak, escapeTwice, press } = muteFixture({ shortcut: 'F8', muteOthers: true })
+  press()
+  expect(mutes()).toEqual([false]) // at the press itself
+  await vi.advanceTimersByTimeAsync(0)
+  speak(); await tap() // tapped again
+  expect(mutes()).toEqual([true])
+  await tap(); escapeTwice()
+  expect(mutes()).toEqual([true, true])
+  await tap(); call('audio', contents, new Float32Array(10 * 60 * 16_000 + 1)) // the longest a take runs
+  expect(mutes()).toEqual([true, true, true])
+  await tap(); call('mic-error', contents, false)
+  expect(mutes()).toEqual([true, true, true, true])
+  await tap(); ipc.power.emit('suspend')
+  expect(mutes()).toEqual([true, true, true, true, true])
+
+  // the next take starts while this one is still being read: its own mute, from its own press
+  read.mockImplementationOnce(() => new Promise(() => {}))
+  await tap(); speak(); await tap()
+  expect(mutes().slice(5)).toEqual([true])
+  await tap()
+  expect(mutes().slice(5)).toEqual([true, false])
+  speak(); await tap()
+  expect(mutes().slice(5)).toEqual([true, true])
+
+  await tap(); await call('set', {}, { muteOthers: false }) // turned off mid-take
+  expect(mutes()).toHaveLength(8)
+  expect(mutes().every(Boolean)).toBe(true)
+  speak(); await tap()
+  await tap(); speak(); await tap() // a whole take with it off
+  expect(ipc.mute).toHaveBeenCalledTimes(8)
+  await call('set', {}, { muteOthers: true })
+  await tap(); service.stop() // Yogurt quits
+  expect(mutes()).toHaveLength(9)
+  expect(mutes().every(Boolean)).toBe(true)
+})
+
+it('unmutes when a held Fn is let go or an Fn chord cancels', async () => {
+  const { service, speak, fn } = muteFixture({ shortcut: 'Fn', muteOthers: true })
+  fn()('ready'); fn()('down')
+  expect(mutes()).toEqual([false])
+  speak()
+  await vi.advanceTimersByTimeAsync(450); fn()('up'); await vi.advanceTimersByTimeAsync(0)
+  expect(mutes()).toEqual([true])
+  fn()('down'); fn()('cancel')
+  expect(mutes()).toEqual([true, true])
+  service.stop()
+})
+
+it('never mutes other apps with the setting off, or off a Mac', async () => {
+  const off = muteFixture({ shortcut: 'F8' })
+  expect((await off.call('settings', {})).muteOthers).toBe(false)
+  await off.tap(); off.speak(); await off.tap()
+  await off.tap(); off.escapeTwice()
+  off.service.stop()
+  const actual = process
+  vi.stubGlobal('process', new Proxy(actual, { get: (obj, key) => key === 'platform' ? 'win32' : Reflect.get(obj, key) }))
+  const windows = muteFixture({ shortcut: 'F8', muteOthers: true })
+  expect((await windows.call('settings', {})).muteOthers).toBe(false)
+  await windows.tap(); windows.speak(); await windows.tap()
+  windows.service.stop()
+  expect(ipc.paste).toHaveBeenCalledTimes(2) // both dictations did run
+  expect(ipc.mute).not.toHaveBeenCalled()
 })

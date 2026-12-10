@@ -1029,5 +1029,8 @@
   "Hide Yogurt from screen shares during calls": "Yogurt elrejtése a képernyőmegosztásból hívások közben",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Akkor működik, amikor egy híváskezelő app használja a mikrofonodat, vagy a Yogurt felvételt készít. Ilyenkor a menüsoron lévő ikon is elrejtőzik. Hívásokon kívül a Yogurt továbbra is látszik a képernyőképeken és képernyőfelvételeken.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Akkor működik, amikor egy híváskezelő app használja a mikrofonodat, vagy a Yogurt felvételt készít. Ilyenkor az értesítési területen lévő ikon is elrejtőzik. Hívásokon kívül a Yogurt továbbra is látszik a képernyőképeken és képernyőfelvételeken.",
-  "Upcoming in {time}": "Következő {time} múlva"
+  "Upcoming in {time}": "Következő {time} múlva",
+  "Mute other audio while dictating": "Más hangok némítása diktálás közben",
+  "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "A többi app néma marad, amíg be nem fejezi, így egy hívás nem zavarja meg, és nem kerül bele a szavaiba.",
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "A Yogurtnak hozzáférés kell a hívás hangjához, hogy elnémíthassa a többi appot. Semmit sem rögzít."
 }

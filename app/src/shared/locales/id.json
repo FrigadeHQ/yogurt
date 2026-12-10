@@ -996,5 +996,8 @@
   "Hide Yogurt from screen shares during calls": "Sembunyikan Yogurt dari berbagi layar selama panggilan",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Berfungsi selama app panggilan memakai mikrofon Anda atau Yogurt sedang merekam. Ikon di bar menu juga disembunyikan saat itu. Di luar panggilan, Yogurt tetap muncul di tangkapan layar dan rekaman layar.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Berfungsi selama app panggilan memakai mikrofon Anda atau Yogurt sedang merekam. Ikon di area notifikasi juga disembunyikan saat itu. Di luar panggilan, Yogurt tetap muncul di tangkapan layar dan rekaman layar.",
-  "Upcoming in {time}": "Berikutnya dalam {time}"
+  "Upcoming in {time}": "Berikutnya dalam {time}",
+  "Mute other audio while dictating": "Bisukan audio lain saat dikte",
+  "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Aplikasi lain tetap senyap sampai Anda berhenti, jadi panggilan tidak mengganggu Anda atau masuk ke ucapan Anda.",
+  "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt memerlukan akses audio panggilan untuk membisukan aplikasi lain. Tidak ada yang direkam."
 }

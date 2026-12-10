@@ -7,6 +7,7 @@ import { RecordingShortcutSetting } from '../src/renderer/src/components/Recordi
 import { MicShortcutSetting } from '../src/renderer/src/components/MicShortcutSetting'
 import { DictationSettings } from '../src/renderer/src/components/DictationSettings'
 import { Jargon } from '../src/renderer/src/components/Jargon'
+import { TurnOn } from '../src/renderer/src/components/TurnOn'
 import { DEFAULT_SHORTCUT, DICTATION_SHORTCUTS, type Dictation } from '../src/shared/dictation'
 
 // Exercise the real component handlers with persistent hook state, without a browser.
@@ -438,4 +439,29 @@ it.each(['darwin', 'win32', 'linux'])('offers hiding Yogurt from screen sharing 
   await toggle().props.onClick()
   expect(write).toHaveBeenCalledExactlyOnceWith(true)
   expect(toggle().props['aria-checked']).toBe(true)
+})
+
+it('offers muting other apps on a Mac only, on only with call audio, which only its own button asks for', async () => {
+  const initial = { on: true, playSounds: true, available: true, shortcut: 'F8', canPaste: true, muteOthers: true }
+  const set = vi.fn(async (patch: object) => ({ ...initial, ...patch }))
+  vi.stubGlobal('window', { yogurt: { platform: 'win32', dictation: { set } } })
+  expect(elements(dictationSettingsHost([initial, []])()).some(e => e.props['data-testid'] === 'dictation-mute')).toBe(false)
+  vi.stubGlobal('window', { yogurt: { platform: 'darwin', dictation: { set } } })
+  const settings = dictationSettingsHost([initial, [], undefined, undefined, 'denied'])
+  const find = (id: string) => elements(settings()).find(e => e.props['data-testid'] === id || e.props.id === id)
+  // without call audio it stays off and says why; Yogurt's words come first, the Mac's prompt only from the button
+  expect(find('dictation-mute')!.props).toMatchObject({ disabled: true, 'aria-checked': false })
+  expect(find('dictation-mute-label')!.props.children).toBe('Mute other audio while dictating')
+  expect(find('dictation-mute-description')!.props.children).toBe('Yogurt needs call audio access to mute other apps. Nothing is recorded.')
+  const allow = elements(settings()).find(e => e.type === TurnOn)!
+  expect(allow.props).toMatchObject({ kind: 'systemAudio', status: 'denied', label: 'Turn on call audio' })
+  allow.props.onOn()
+  await vi.waitFor(() => expect(find('dictation-mute')!.props).toMatchObject({ disabled: false, 'aria-checked': true }))
+  expect(set).toHaveBeenCalledExactlyOnceWith({ muteOthers: true })
+  expect(elements(settings()).some(e => e.type === TurnOn)).toBe(false)
+  expect(find('dictation-mute-description')!.props.children).toBe("Other apps stay silent until you stop, so a call can't distract you or get into your words.")
+  const toggle = host(() => SettingsToggle(find('dictation-mute')!.props as any))
+  await toggle().props.onClick()
+  expect(set).toHaveBeenLastCalledWith({ muteOthers: false })
+  expect(toggle().props['aria-checked']).toBe(false)
 })
