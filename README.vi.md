@@ -133,7 +133,7 @@ Dữ liệu cuộc họp được giữ trên máy, còn Yogurt chỉ kết nố
 
 <br>
 
-> Ít nhất 8 GB. Trong lúc thiết lập, Yogurt kiểm tra máy tính và chọn các mô hình chép lời và ghi chú tốt nhất mà máy có thể chạy ổn định. Nếu máy có từ 16 GB RAM trở lên, Yogurt thường có thể chạy mô hình lớn hơn để tạo ghi chú có chất lượng cao hơn.
+> Ít nhất 8 GB. Trong lúc thiết lập, Yogurt kiểm tra máy tính và chọn các mô hình chép lời và ghi chú tốt nhất mà máy có thể chạy ổn định. Nếu máy có từ 16 GB RAM trở lên, Yogurt thường có thể chạy mô hình lớn hơn để tạo ghi chú có chất lượng cao hơn. Bạn không cần card đồ họa: nếu không có, Yogurt chạy bằng bộ xử lý.
 
 </details>
 
@@ -208,6 +208,14 @@ Dữ liệu cuộc họp được giữ trên máy, còn Yogurt chỉ kết nố
 <br>
 
 > Bạn có thể ghi âm cuộc gọi trong bất kỳ ứng dụng nào vì Yogurt thu cả âm thanh từ micrô lẫn âm thanh hệ thống. Yogurt có thể phát hiện cuộc gọi trên Zoom, Teams và Meet. Trên Mac, nếu bạn cấp quyền Trợ năng, Yogurt còn có thể đọc tên người nói khi ứng dụng gọi điện hiển thị ai đang nói.
+
+</details>
+
+<details><summary><strong>Yogurt có phân tách và nhận diện người nói (speaker diarization và speaker recognition) không?</strong></summary>
+
+<br>
+
+> Có. Sau cuộc họp, Yogurt phân biệt mọi người qua giọng nói (phân tách người nói) và gắn nhãn Người nói 1, Người nói 2, v.v. Tính năng này hoạt động trong cuộc gọi và trong cuộc họp trực tiếp khi mọi người dùng chung micro của một chiếc laptop. Trong cuộc gọi, tên từ Zoom, Teams và Meet được ưu tiên, giọng nói bổ sung phần còn lại. Mọi thứ chạy trên máy tính của bạn với một mô hình nhỏ khoảng 100 MB, và giọng nói không được lưu lại sau cuộc họp. Bật hoặc tắt **Phân biệt người nói** trong **Cài đặt**.
 
 </details>
 

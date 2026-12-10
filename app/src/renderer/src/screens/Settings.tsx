@@ -218,6 +218,22 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
                 <span className="settings-toggle-knob" />
               </SettingsToggle>
             </div>
+            <div className="settings-row" data-testid="settings-speakers-apart">
+              <div className="settings-row-copy">
+                <label htmlFor="speakers-apart" className="settings-label">{t('Tell speakers apart')}</label>
+                <p id="speakers-apart-description" className="settings-description">{t('After a meeting, Yogurt tells people apart by their voices and labels them Speaker 1, Speaker 2 and so on. It all happens on this computer. Turning this on downloads a small model, about 100 MB.')}</p>
+                {prefs?.tellSpeakersApart && <VoiceModelStatus />}
+              </div>
+              <SettingsToggle id="speakers-apart" data-testid="settings-speakers-apart-toggle" role="switch" aria-checked={!!prefs?.tellSpeakersApart} aria-describedby="speakers-apart-description"
+                disabled={!prefs} className="settings-toggle" onClick={() => {
+                  if (!prefs) return
+                  const on = !prefs.tellSpeakersApart
+                  return general.save(async () => {
+                    await window.yogurt.settings.setSpeakersApart(on)
+                    setPrefs(p => p && { ...p, tellSpeakersApart: on })
+                  }, 'speakers-apart-retry')
+                }}><span className="settings-toggle-knob" /></SettingsToggle>
+            </div>
             {onMac() ? <div className="settings-row">
               <label htmlFor="settings-visibility" className="settings-label settings-row-copy truncate">{t('Show Yogurt in')}</label>
               <span className="settings-select-wrap">
@@ -421,7 +437,6 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
                   <div className="settings-row-copy">
                     <label htmlFor={`beta-${key}`} className="settings-label">{t(title)}</label>
                     <p id={`beta-${key}-description`} className="settings-description">{t(description)}</p>
-                    {key === 'tellSpeakersApart' && on && <VoiceModelStatus />}
                   </div>
                   <SettingsToggle id={`beta-${key}`} data-testid={`settings-beta-${key}-toggle`} role="switch" aria-checked={on} aria-describedby={`beta-${key}-description`}
                     disabled={!prefs} className="settings-toggle" onClick={() => {

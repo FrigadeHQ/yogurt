@@ -1,5 +1,8 @@
-export const settingsSections = ['general', 'notifications', 'recording', 'dictation', 'connections', 'storage', 'beta'] as const
-export type SettingsSection = typeof settingsSections[number]
+import { BETA_FEATURES } from './beta'
+const allSections = ['general', 'notifications', 'recording', 'dictation', 'connections', 'storage', 'beta'] as const
+export type SettingsSection = typeof allSections[number]
+/** Beta shows only while it has something to try (shared/beta.ts) */
+export const settingsSections: readonly SettingsSection[] = allSections.filter((id) => id !== 'beta' || BETA_FEATURES.length > 0)
 export const settingsRoute = (section: SettingsSection) => section === 'general' ? '/settings' : '/settings/' + section
 export const isSettingsRoute = (route: string) => route === '/settings' || route.startsWith('/settings/')
 

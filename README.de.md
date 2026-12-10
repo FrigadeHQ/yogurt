@@ -133,7 +133,7 @@ Deine Meetingdaten bleiben auf deinem Rechner, und Yogurt geht nur online, um Mo
 
 <br>
 
-> Mindestens 8 GB. Bei der Einrichtung prüft Yogurt deinen Rechner und wählt für Transkription und Notizen die besten Modelle aus, die darauf flüssig laufen. Mit mindestens 16 GB kann Yogurt in der Regel ein größeres Modell verwenden, das bessere Notizen schreibt.
+> Mindestens 8 GB. Bei der Einrichtung prüft Yogurt deinen Rechner und wählt für Transkription und Notizen die besten Modelle aus, die darauf flüssig laufen. Mit mindestens 16 GB kann Yogurt in der Regel ein größeres Modell verwenden, das bessere Notizen schreibt. Eine Grafikkarte brauchst du nicht: Ohne eine läuft Yogurt auf dem Prozessor.
 
 </details>
 
@@ -208,6 +208,14 @@ Deine Meetingdaten bleiben auf deinem Rechner, und Yogurt geht nur online, um Mo
 <br>
 
 > Du kannst Anrufe in jeder App aufnehmen, weil Yogurt dein Mikrofon und den Systemton erfasst. Anrufe in Zoom, Teams und Meet erkennt Yogurt automatisch. Auf dem Mac kann Yogurt mit der Berechtigung für Bedienungshilfen auch die Namen der Sprechenden auslesen, wenn die jeweilige App anzeigt, wer gerade spricht.
+
+</details>
+
+<details><summary><strong>Kann Yogurt Sprecher unterscheiden und erkennen (Speaker Diarization und Speaker Recognition)?</strong></summary>
+
+<br>
+
+> Ja. Nach einem Meeting unterscheidet Yogurt Personen an ihrer Stimme (Speaker Diarization) und benennt sie als Sprecher 1, Sprecher 2 und so weiter. Das klappt bei Anrufen und bei Meetings vor Ort, in denen alle ein Laptop-Mikrofon teilen. Bei Anrufen gelten zuerst die Namen aus Zoom, Teams und Meet, die Stimmen ergänzen den Rest. Alles läuft auf deinem Computer mit einem kleinen Modell von etwa 100 MB, und Stimmen werden nach dem Meeting nicht aufbewahrt. **Sprechende unterscheiden** schaltest du in den **Einstellungen** ein oder aus.
 
 </details>
 

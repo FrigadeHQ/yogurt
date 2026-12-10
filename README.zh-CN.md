@@ -133,7 +133,7 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 
 <br>
 
-> 至少 8 GB。初始设置时，Yogurt 会检查电脑配置，选出本机能流畅运行且效果最好的转写模型和笔记模型。如果内存达到 16 GB 或更多，Yogurt 通常能运行更大的笔记模型，生成质量更好的笔记。
+> 至少 8 GB。初始设置时，Yogurt 会检查电脑配置，选出本机能流畅运行且效果最好的转写模型和笔记模型。如果内存达到 16 GB 或更多，Yogurt 通常能运行更大的笔记模型，生成质量更好的笔记。不需要显卡：没有显卡时，Yogurt 会用处理器运行。
 
 </details>
 
@@ -208,6 +208,14 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 <br>
 
 > Yogurt 会录制麦克风和系统音频，因此可以录制任何应用中的通话。Yogurt 能自动检测 Zoom、Teams 和 Meet 通话。在 Mac 上，如果通话应用显示当前发言人，授予辅助功能权限后，Yogurt 还可以读取发言人的姓名。
+
+</details>
+
+<details><summary><strong>Yogurt 支持说话人分离和说话人识别（speaker diarization / speaker recognition）吗？</strong></summary>
+
+<br>
+
+> 支持。会议结束后，Yogurt 会根据声音区分不同的人（说话人分离），并标记为发言人 1、发言人 2 等。通话和所有人共用一台笔记本电脑麦克风的线下会议都适用。通话中优先使用 Zoom、Teams 和 Meet 提供的名字，其余由声音补全。全部在你的电脑上运行，只需一个约 100 MB 的小模型，会议结束后不会保存任何声音。可以在**设置**中打开或关闭**区分发言人**。
 
 </details>
 

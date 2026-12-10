@@ -151,11 +151,15 @@ export function createWidget(d: { open(meetingId: string): void; stop(meetingId:
     place(next ?? undefined)
   }
 
-  const visibilityChanged = () => {
+  /** what's on: the pill (or notch) would show while Yogurt is in the background */
+  const inBackground = () => {
     const view = model.view(Date.now())
+    return !!view && (d.recordingIndicator?.() ?? 'pill') !== 'off' && (!!layout?.notch || (view.kind === 'recording' && !view.paused))
+  }
+  const visibilityChanged = () => {
     const choice = d.recordingIndicator?.() ?? 'pill'
     selectSurface(choice)
-    shown = !!view && !!win && choice !== 'off' && !d.foreground() && (!!layout?.notch || (view.kind === 'recording' && !view.paused))
+    shown = !!win && !d.foreground() && inBackground()
     if (!shown) { clearTimeout(pointerTimer); pressed = false; win?.webContents.send('widget:reset') }
     hitTest(); poll(); report()
     if (!win || win.isDestroyed()) return
@@ -344,6 +348,9 @@ export function createWidget(d: { open(meetingId: string): void; stop(meetingId:
   return {
     visibilityChanged,
     onScreen,
+    inBackground,
+    /** the pill's own window */
+    isWindow: (w: BrowserWindow) => w === win,
     owns,
     elapsed: () => model.view(Date.now())?.elapsedMs ?? 0,
     /** the recording is about to stop because its call ended: the finished card says so */

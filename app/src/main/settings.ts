@@ -1,6 +1,5 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { betaOn } from '../shared/beta'
 import { isLocale } from '../shared/i18n'
 import { spokenOf, type Spoken } from '../shared/spoken'
 import { isRecordingIndicator, type RecordingIndicator, type TranscriptionTiming, type SummaryTiming } from '../shared/types'
@@ -104,7 +103,7 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
 
 /** A missing welcome flag is not a fresh install; a profile with either settings or notes is already in use. */
 export function beginReminderOnboarding(file: string): void {
-  if (!existsSync(file) && !existsSync(join(dirname(file), 'yogurt.db'))) updateSettings(file, { reminderOnboarding: 'pending' })
+  if (!existsSync(file) && !existsSync(join(dirname(file), 'yogurt.db'))) updateSettings(file, { reminderOnboarding: 'pending', tellSpeakersApart: true })
 }
 
 /** "English only" unless Multi-language or another language was picked */
@@ -124,8 +123,9 @@ export const meetingRemindersSetting = (s: Settings): MeetingReminders =>
 export const detectsMeetings = (s: Settings): boolean => meetingRemindersSetting(s) !== 'off'
 export const includesRecordingCredit = (s: Settings): boolean => s.includeRecordingCredit !== false
 export const hidesFromScreenShare = (s: Settings): boolean => s.hideFromScreenShare === true
-/** "Tell speakers apart", in Settings → Beta: off unless the person turned it on */
-export const tellsSpeakersApart = (s: Settings): boolean => betaOn(s, 'tellSpeakersApart')
+/** "Tell speakers apart", in Settings → General: on when stored on. A new profile starts with it on
+ * (beginReminderOnboarding); a profile from before it left Beta keeps what it had, off unless turned on. */
+export const tellsSpeakersApart = (s: Settings): boolean => s.tellSpeakersApart === true
 export const recordingReminderOn = (s: Settings): boolean => s.recordingReminder !== false
 /** Old recordings stay, even if their summaries are saved or rewritten after opting out. */
 export const keepsRecording = (s: Settings, endedAt: number | null): boolean =>

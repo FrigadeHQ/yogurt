@@ -133,7 +133,7 @@ Les données de vos réunions restent sur votre ordinateur. Yogurt se connecte �
 
 <br>
 
-> Au moins 8 Go. Lors de la configuration, Yogurt vérifie les capacités de votre ordinateur et choisit les meilleurs modèles de transcription et de prise de notes qu’il peut faire fonctionner efficacement. Avec 16 Go ou plus, Yogurt peut généralement utiliser un modèle plus grand qui rédige de meilleures notes.
+> Au moins 8 Go. Lors de la configuration, Yogurt vérifie les capacités de votre ordinateur et choisit les meilleurs modèles de transcription et de prise de notes qu’il peut faire fonctionner efficacement. Avec 16 Go ou plus, Yogurt peut généralement utiliser un modèle plus grand qui rédige de meilleures notes. Pas besoin de carte graphique : sans elle, Yogurt fonctionne sur le processeur.
 
 </details>
 
@@ -208,6 +208,14 @@ Les données de vos réunions restent sur votre ordinateur. Yogurt se connecte �
 <br>
 
 > Vous pouvez enregistrer un appel dans n’importe quelle application, car Yogurt capte le son de votre micro et celui du système. Yogurt détecte les appels dans Zoom, Teams et Meet. Sur Mac, si vous accordez l’autorisation d’accessibilité, Yogurt peut aussi lire le nom de la personne qui parle lorsque l’application d’appel l’affiche.
+
+</details>
+
+<details><summary><strong>Yogurt fait-il la diarisation et la reconnaissance des locuteurs (speaker diarization et speaker recognition) ?</strong></summary>
+
+<br>
+
+> Oui. Après une réunion, Yogurt distingue les personnes à leur voix (diarisation des locuteurs) et les nomme Intervenant 1, Intervenant 2, etc. Cela fonctionne pendant les appels et lors des réunions en présentiel où tout le monde partage le micro d’un ordinateur portable. Pendant les appels, les noms venant de Zoom, Teams et Meet passent en premier, et les voix complètent le reste. Tout tourne sur votre ordinateur avec un petit modèle d’environ 100 Mo, et les voix ne sont pas conservées après la réunion. Activez ou désactivez **Distinguer les intervenants** dans les **Réglages**.
 
 </details>
 
