@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SharePreview } from '../src/renderer/src/components/SharePreview'
-import { ShareDialog } from '../src/renderer/src/components/ShareDialog'
+import { ShareDialog, shareDate } from '../src/renderer/src/components/ShareDialog'
 import { Tooltip } from '@base-ui/react/tooltip'
 import { Menu } from '@base-ui/react/menu'
 import type { ShareView } from '../src/shared/sharing'
@@ -114,4 +114,20 @@ it('chooses Transcript from a checked menu before creating and on live links, pr
   const c = await dialog({ ...view(true), available: false })
   try { expect(group(c.draw()).props.children.map((el: ReactElement<any>) => el.props.disabled)).toEqual([true, false]) }
   finally { c.cleanup() }
+})
+
+it('shows each expiry from now, refreshing when opened later while retaining the live end date', async () => {
+  vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-09T20:00:00Z'))
+  const value = view(true), c = await dialog(value)
+  const group = () => elements(c.draw()).find(el => el.type === Menu.RadioGroup)!
+  try {
+    for (const elapsed of [0, 2 * 86_400_000]) {
+      vi.setSystemTime(Date.now() + elapsed)
+      elements(c.draw()).find(el => el.type === Menu.Root)!.props.onOpenChange(true)
+      expect(group().props.children.map((el: ReactElement<any>) => el.props.label)).toEqual([1, 7, 30].map(day => `In ${day} ${day === 1 ? 'day' : 'days'} · ${shareDate(Date.now() + day * 86_400_000)}`))
+      expect(elements(c.draw()).find(el => el.type === Menu.Trigger)?.props.children.props.children[0].props.children).toBe(shareDate(value.share!.expiresAt, true))
+    }
+    group().props.onValueChange('7'); await settle()
+    expect(c.share.update).toHaveBeenCalledExactlyOnceWith('note', { days: 7 })
+  } finally { c.cleanup() }
 })
