@@ -1025,5 +1025,8 @@
   "This shortcut is already in use. Pick a different one.": "Ez a billentyűparancs már használatban van. Válassz másikat.",
   "Global shortcuts are not available on Linux.": "Linuxon nem érhetők el globális billentyűparancsok.",
   "Start or stop recording": "Felvétel indítása vagy leállítása",
-  "A keyboard shortcut that works in any app.": "Billentyűparancs, amely bármelyik appban működik."
+  "A keyboard shortcut that works in any app.": "Billentyűparancs, amely bármelyik appban működik.",
+  "in {time}": "{time} múlva",
+  "Hide Yogurt when sharing your screen": "Yogurt elrejtése képernyőmegosztáskor",
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Amíg ez be van kapcsolva, a Yogurt a képernyőképeken és képernyőfelvételeken sem látszik."
 }

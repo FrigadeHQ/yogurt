@@ -41,6 +41,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   showInMenuBar?: boolean
   /** Show a meeting title beside the icon or in its tooltip. Defaults on. */
   showNextMeeting?: boolean
+  /** Request capture protection for every window; off unless enabled. */
+  hideWhenSharing?: boolean
   recordingIndicator?: RecordingIndicator
   /** The switch saved by earlier versions. */
   showRecordingPill?: boolean

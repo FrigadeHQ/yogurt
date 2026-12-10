@@ -1049,5 +1049,8 @@
   "This shortcut is already in use. Pick a different one.": "Det här kortkommandot används redan. Välj ett annat.",
   "Global shortcuts are not available on Linux.": "Globala kortkommandon är inte tillgängliga på Linux.",
   "Start or stop recording": "Starta eller stoppa inspelning",
-  "A keyboard shortcut that works in any app.": "Ett kortkommando som fungerar i alla appar."
+  "A keyboard shortcut that works in any app.": "Ett kortkommando som fungerar i alla appar.",
+  "in {time}": "om {time}",
+  "Hide Yogurt when sharing your screen": "Dölj Yogurt när du delar skärmen",
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Medan detta är på syns Yogurt inte heller på skärmbilder och skärminspelningar."
 }

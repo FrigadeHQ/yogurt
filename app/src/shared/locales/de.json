@@ -1049,5 +1049,8 @@
   "This shortcut is already in use. Pick a different one.": "Dieser Kurzbefehl wird bereits verwendet. Wähle einen anderen.",
   "Global shortcuts are not available on Linux.": "Globale Kurzbefehle sind unter Linux nicht verfügbar.",
   "Start or stop recording": "Aufnahme starten oder stoppen",
-  "A keyboard shortcut that works in any app.": "Ein Tastaturkurzbefehl, der in jeder App funktioniert."
+  "A keyboard shortcut that works in any app.": "Ein Tastaturkurzbefehl, der in jeder App funktioniert.",
+  "in {time}": "in {time}",
+  "Hide Yogurt when sharing your screen": "Yogurt beim Teilen des Bildschirms ausblenden",
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Solange dies aktiviert ist, fehlt Yogurt auch auf Bildschirmfotos und Bildschirmaufnahmen."
 }

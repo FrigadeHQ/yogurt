@@ -1040,5 +1040,8 @@
   "This shortcut is already in use. Pick a different one.": "Ginagamit na ang shortcut na ito. Pumili ng iba.",
   "Global shortcuts are not available on Linux.": "Hindi available ang mga global shortcut sa Linux.",
   "Start or stop recording": "Simulan o ihinto ang recording",
-  "A keyboard shortcut that works in any app.": "Isang keyboard shortcut na gumagana sa kahit anong app."
+  "A keyboard shortcut that works in any app.": "Isang keyboard shortcut na gumagana sa kahit anong app.",
+  "in {time}": "makalipas ang {time}",
+  "Hide Yogurt when sharing your screen": "Itago ang Yogurt kapag nagbabahagi ng screen",
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Habang naka-on ito, wala rin ang Yogurt sa mga screenshot at screen recording."
 }

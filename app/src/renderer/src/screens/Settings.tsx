@@ -281,6 +281,22 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
                 <ChevronDown size={14} aria-hidden="true" />
               </span>
             </div>
+            {/* Linux has no way to keep a window out of a capture */}
+            {(window.yogurt.platform === 'darwin' || window.yogurt.platform === 'win32') && <div className="settings-row">
+              <div className="settings-row-copy">
+                <label htmlFor="hide-when-sharing" className="settings-label">{t('Hide Yogurt when sharing your screen')}</label>
+                <p id="hide-when-sharing-description" className="settings-description">{t('Screenshots and screen recordings also leave Yogurt out while this is on.')}</p>
+              </div>
+              <SettingsToggle id="hide-when-sharing" data-testid="hide-when-sharing-toggle" role="switch" aria-checked={!!prefs?.hideWhenSharing} aria-describedby="hide-when-sharing-description"
+                disabled={!prefs} className="settings-toggle" onClick={() => {
+                  if (!prefs) return
+                  const on = !prefs.hideWhenSharing
+                  return general.save(async () => {
+                    await window.yogurt.settings.setHideWhenSharing(on)
+                    setPrefs(p => p && { ...p, hideWhenSharing: on })
+                  }, 'hide-when-sharing-retry')
+                }}><span className="settings-toggle-knob" /></SettingsToggle>
+            </div>}
           </LoadingContent></div>
           <button data-testid="settings-shortcuts" className="settings-row settings-group" onClick={shortcuts}>
             <span className="settings-label settings-row-copy">{t('Keyboard shortcuts')}</span>

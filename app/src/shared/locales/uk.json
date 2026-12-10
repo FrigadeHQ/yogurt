@@ -1087,5 +1087,8 @@
   "This shortcut is already in use. Pick a different one.": "Це скорочення вже використовується. Виберіть інше.",
   "Global shortcuts are not available on Linux.": "Глобальні скорочення недоступні в Linux.",
   "Start or stop recording": "Почати або зупинити запис",
-  "A keyboard shortcut that works in any app.": "Клавіатурне скорочення, що працює в будь-якій програмі."
+  "A keyboard shortcut that works in any app.": "Клавіатурне скорочення, що працює в будь-якій програмі.",
+  "in {time}": "через {time}",
+  "Hide Yogurt when sharing your screen": "Приховувати Yogurt під час демонстрації екрана",
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Поки це ввімкнено, Yogurt не потрапляє й на знімки та записи екрана."
 }

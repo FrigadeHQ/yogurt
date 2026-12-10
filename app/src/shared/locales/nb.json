@@ -1049,5 +1049,8 @@
   "This shortcut is already in use. Pick a different one.": "Denne snarveien er allerede i bruk. Velg en annen.",
   "Global shortcuts are not available on Linux.": "Globale snarveier er ikke tilgjengelige på Linux.",
   "Start or stop recording": "Start eller stopp opptak",
-  "A keyboard shortcut that works in any app.": "En tastatursnarvei som virker i alle apper."
+  "A keyboard shortcut that works in any app.": "En tastatursnarvei som virker i alle apper.",
+  "in {time}": "om {time}",
+  "Hide Yogurt when sharing your screen": "Skjul Yogurt når du deler skjermen",
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Mens dette er på, er Yogurt heller ikke med på skjermbilder og skjermopptak."
 }

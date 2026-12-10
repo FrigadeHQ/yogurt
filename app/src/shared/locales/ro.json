@@ -1068,5 +1068,8 @@
   "This shortcut is already in use. Pick a different one.": "Această scurtătură este deja folosită. Alege alta.",
   "Global shortcuts are not available on Linux.": "Scurtăturile globale nu sunt disponibile pe Linux.",
   "Start or stop recording": "Pornește sau oprește înregistrarea",
-  "A keyboard shortcut that works in any app.": "O scurtătură de tastatură care funcționează în orice aplicație."
+  "A keyboard shortcut that works in any app.": "O scurtătură de tastatură care funcționează în orice aplicație.",
+  "in {time}": "peste {time}",
+  "Hide Yogurt when sharing your screen": "Ascunde Yogurt când partajezi ecranul",
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Cât timp opțiunea este activă, Yogurt lipsește și din capturile și înregistrările de ecran."
 }

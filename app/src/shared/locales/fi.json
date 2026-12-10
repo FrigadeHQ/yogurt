@@ -1055,5 +1055,8 @@
   "This shortcut is already in use. Pick a different one.": "Tämä pikanäppäin on jo käytössä. Valitse toinen.",
   "Global shortcuts are not available on Linux.": "Yleiset pikanäppäimet eivät ole käytettävissä Linuxissa.",
   "Start or stop recording": "Aloita tai pysäytä tallennus",
-  "A keyboard shortcut that works in any app.": "Pikanäppäin, joka toimii missä tahansa apissa."
+  "A keyboard shortcut that works in any app.": "Pikanäppäin, joka toimii missä tahansa apissa.",
+  "in {time}": "{time} kuluttua",
+  "Hide Yogurt when sharing your screen": "Piilota Yogurt, kun jaat näyttösi",
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Kun tämä on käytössä, Yogurt ei näy myöskään kuvakaappauksissa eikä näyttötallenteissa."
 }

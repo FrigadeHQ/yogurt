@@ -1025,5 +1025,8 @@
   "This shortcut is already in use. Pick a different one.": "Bu kestirme zaten kullanılıyor. Farklı bir tane seçin.",
   "Global shortcuts are not available on Linux.": "Linux’ta genel kestirmeler kullanılamaz.",
   "Start or stop recording": "Kaydı başlat veya durdur",
-  "A keyboard shortcut that works in any app.": "Her uygulamada çalışan bir klavye kestirmesi."
+  "A keyboard shortcut that works in any app.": "Her uygulamada çalışan bir klavye kestirmesi.",
+  "in {time}": "{time} sonra",
+  "Hide Yogurt when sharing your screen": "Ekran paylaşırken Yogurt’u gizle",
+  "Screenshots and screen recordings also leave Yogurt out while this is on.": "Bu açıkken Yogurt ekran görüntülerinde ve ekran kayıtlarında da görünmez."
 }
