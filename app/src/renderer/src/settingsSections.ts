@@ -1,16 +1,18 @@
 import { settingsSections } from '../../shared/routes'
 import { t } from '../../shared/i18n'
+import { BETA_FEATURES } from '../../shared/beta'
 import { AudioLines, Bell, Download, FlaskConical, Link, Mic, SlidersHorizontal } from './components/Icons'
 
+// synonyms: headings and labels already on each page, so search finds a section by what's in it ('Granola' is never translated)
 export const sections = {
-  general: { label: () => t('General'), icon: SlidersHorizontal },
-  notifications: { label: () => t('Notifications'), icon: Bell },
-  recording: { label: () => t('Recording & notes'), icon: AudioLines },
-  dictation: { label: () => t('Dictation'), icon: Mic },
-  connections: { label: () => t('Connections'), icon: Link },
-  storage: { label: () => t('Storage & backup'), icon: Download },
+  general: { label: () => t('General'), icon: SlidersHorizontal, synonyms: () => [t('App language'), t('Updates'), t('Tell speakers apart')] },
+  notifications: { label: () => t('Notifications'), icon: Bell, synonyms: () => [t('Meeting reminders')] },
+  recording: { label: () => t('Recording & notes'), icon: AudioLines, synonyms: () => [t('Microphone'), t('Language'), t('Custom words')] },
+  dictation: { label: () => t('Dictation'), icon: Mic, synonyms: () => [t('Shortcut'), t('Type with your voice'), t('Custom words')] },
+  connections: { label: () => t('Connections'), icon: Link, synonyms: () => [t('Calendars'), t('AI apps')] },
+  storage: { label: () => t('Storage & backup'), icon: Download, synonyms: () => [t('Import'), 'Granola', t('Models')] },
   // things still being worked on, each a switch (shared/beta.ts)
-  beta: { label: () => t('Beta'), icon: FlaskConical },
+  beta: { label: () => t('Beta'), icon: FlaskConical, synonyms: () => BETA_FEATURES.map(f => t(f.title)) },
 }
 
 export function sectionFor(focus?: string) {

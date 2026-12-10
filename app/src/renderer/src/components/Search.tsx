@@ -145,10 +145,12 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
   const filtered = !!shown.date || shown.people.length > 0
   const navigate = (route: string) => { onNavigate(route) }
   const settingsAction = async (run: () => Promise<void>) => { await run(); onSettingsChange() }
-  const sectionCommands = inSettings ? settingsSections.map(id => ({
+  // Inside Settings, sections are places to go; elsewhere, settings found by name or by what's in them.
+  const sectionCommands = settingsSections.map(id => ({
     id: 'settings-' + id, label: sections[id].label(),
-    group: t('Go to'), run: () => navigate(settingsRoute(id)),
-  })) : []
+    ...inSettings ? { group: t('Go to') } : { group: t('Settings'), synonyms: sections[id].synonyms() },
+    run: () => navigate(settingsRoute(id)),
+  }))
   const allCommands: {
     id: string; label: string; group: string; run(): void | Promise<void>
     query?: string; synonyms?: string[]; shortcut?: string; folder?: Folder
@@ -157,7 +159,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
     { id: 'chat', synonyms: ['chat'], label: t('Ask'), group: t('Go to'), run: () => navigate('/chat'), shortcut: keys('⌘2') },
     { id: 'trash', label: t('Trash'), group: t('Go to'), run: () => navigate('/trash'), shortcut: keys('⌘3') },
     { id: 'settings', synonyms: ['preferences', 'prefs'], label: t('Settings'), group: t('Go to'), run: () => navigate('/settings'), shortcut: keys('⌘,') },
-    ...sectionCommands,
+    ...inSettings ? sectionCommands : [],
     { id: 'shortcuts', label: t('Keyboard shortcuts'), group: t('Go to'), run: onShortcuts, shortcut: keys('⌘/') },
     ...(onToggleSidebar ? [{ id: 'sidebar', label: sidebarCollapsed ? t('Show Sidebar') : t('Hide Sidebar'), group: t('Go to'), synonyms: [t('View')], run: onToggleSidebar, shortcut: keys('⌃⌘S') }] : []),
     ...[...folders ?? []].sort(byMeetings).map((f) => ({ id: `folder-${f.id}`, label: f.name, group: t('Folders'), synonyms: [t('Folders')], folder: f, run: () => navigate(`/folder/${f.id}`) })),
@@ -168,11 +170,12 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
       { id: 'login', label: prefs.openAtLogin ? t('Turn off open at login') : t('Open Yogurt at login'), group: t('Settings'), run: () => settingsAction(() => window.yogurt.settings.setOpenAtLogin(!prefs.openAtLogin)) },
       { id: 'auto-stop', label: prefs.stopWhenCallEnds ? t('Keep recording when the call ends') : t('Stop recording when the call ends'), group: t('Settings'), run: () => settingsAction(() => window.yogurt.settings.setStopWhenCallEnds(!prefs.stopWhenCallEnds)) },
     ] : []),
+    ...inSettings ? [] : sectionCommands,
   ].filter(c => (!c.id.startsWith('theme-') || !!prefs) && (c.id !== 'auto-stop' || prefs?.detectMeetingsAutomatically !== false))
   const rank = (search: typeof request, list: SearchResult[]) => {
     const date = searchDateCommand(search.jumpAt, search.q)
     const commands: typeof allCommands = date ? [{ ...date, run: () => onNavigate('', date.at) }, ...allCommands] : allCommands
-    const defaults: typeof allCommands = sectionCommands
+    const defaults: typeof allCommands = inSettings ? sectionCommands : []
     const matches = searchPalette(commands, list, search.q, search.q, search.suggestions, !!search.date || !!search.people.length, defaults)
     if (!search.q.trim() && !inSettings) {
       matches.rows.push(...commands.filter(c => c.id === 'settings').map(command => ({ kind: 'command' as const, command })))
