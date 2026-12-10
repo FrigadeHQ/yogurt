@@ -931,7 +931,6 @@
   "Join your meeting and record": "Bergabung ke rapat dan rekam",
   "in {count}m": "{count} mnt lagi",
   "{count}m ago": "{count} mnt lalu",
-  "Another app uses this shortcut. Pick a different one.": "App lain memakai pintasan ini. Pilih yang lain.",
   "Change shortcut {keys}": "Ubah pintasan {keys}",
   "Clear all": "Hapus semua",
   "Couldn't hear that. Try again.": "Suara tidak terdengar. Coba lagi.",
@@ -987,5 +986,9 @@
   "Starts with call": "Mulai bersama panggilan",
   "Don't start automatically": "Jangan mulai otomatis",
   "Calendar changed. Start manually.": "Acara berubah. Mulai manual.",
-  "Couldn't start automatically.": "Gagal mulai otomatis."
+  "Couldn't start automatically.": "Gagal mulai otomatis.",
+  "Mute microphone": "Bisukan mikrofon",
+  "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Berfungsi saat merekam, dari app mana pun. Pilih tombol yang tidak dipakai app panggilan untuk membisukan mikrofon; Yogurt akan menerima penekanan tombol tersebut.",
+  "This shortcut is already in use. Pick a different one.": "Pintasan ini sudah digunakan. Pilih yang lain.",
+  "Global shortcuts are not available on Linux.": "Pintasan global tidak tersedia di Linux."
 }

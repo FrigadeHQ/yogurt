@@ -1006,7 +1006,6 @@
   "Join your meeting and record": "Entre na reunião e grave",
   "in {count}m": "em {count} min",
   "{count}m ago": "há {count} min.",
-  "Another app uses this shortcut. Pick a different one.": "Outro app usa este atalho. Escolha outro.",
   "Change shortcut {keys}": "Alterar atalho {keys}",
   "Clear all": "Limpar tudo",
   "Couldn't hear that. Try again.": "Não deu para ouvir. Tente de novo.",
@@ -1062,5 +1061,9 @@
   "Starts with call": "Começa com a chamada",
   "Don't start automatically": "Não iniciar automaticamente",
   "Calendar changed. Start manually.": "O evento mudou. Inicie manualmente.",
-  "Couldn't start automatically.": "Falha no início automático."
+  "Couldn't start automatically.": "Falha no início automático.",
+  "Mute microphone": "Silenciar microfone",
+  "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Funciona durante a gravação, em qualquer app. Escolha teclas que seu app de chamadas não use para silenciar; o Yogurt as recebe no lugar dele.",
+  "This shortcut is already in use. Pick a different one.": "Este atalho já está em uso. Escolha outro.",
+  "Global shortcuts are not available on Linux.": "Atalhos globais não estão disponíveis no Linux."
 }

@@ -931,7 +931,6 @@
   "Join your meeting and record": "เข้าร่วมการประชุมและบันทึก",
   "in {count}m": "ในอีก {count} นาที",
   "{count}m ago": "{count} นาทีที่แล้ว",
-  "Another app uses this shortcut. Pick a different one.": "แอปอื่นใช้ปุ่มลัดนี้อยู่ เลือกปุ่มลัดอื่น",
   "Change shortcut {keys}": "เปลี่ยนปุ่มลัด {keys}",
   "Clear all": "ล้างทั้งหมด",
   "Couldn't hear that. Try again.": "ไม่ได้ยินเสียง ลองอีกครั้ง",
@@ -987,5 +986,9 @@
   "Starts with call": "เริ่มพร้อมการโทร",
   "Don't start automatically": "ไม่เริ่มอัตโนมัติ",
   "Calendar changed. Start manually.": "กิจกรรมเปลี่ยนแล้ว เริ่มด้วยตนเอง",
-  "Couldn't start automatically.": "เริ่มอัตโนมัติไม่สำเร็จ"
+  "Couldn't start automatically.": "เริ่มอัตโนมัติไม่สำเร็จ",
+  "Mute microphone": "ปิดเสียงไมโครโฟน",
+  "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "ใช้ได้ขณะบันทึกจากทุกแอป เลือกปุ่มที่แอปโทรไม่ได้ใช้ปิดเสียง เพราะ Yogurt จะรับการกดปุ่มแทน",
+  "This shortcut is already in use. Pick a different one.": "ปุ่มลัดนี้มีการใช้งานอยู่แล้ว เลือกปุ่มลัดอื่น",
+  "Global shortcuts are not available on Linux.": "Linux ไม่รองรับปุ่มลัดที่ใช้ได้จากทุกแอป"
 }

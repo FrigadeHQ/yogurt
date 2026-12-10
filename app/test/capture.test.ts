@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Capture, captureArgs, foldersToJoin, hookCapture, recordingBusy, recordingFinished, recordingPaused, recordingSettled, rejoinInterrupted, onRecordingEvent, setMicMuted, setRecordingPaused, settleRecording, encodeFrame, FrameParser, type CaptureOpts, type CaptureProc, type Frame } from '../src/main/capture'
+import { Capture, captureArgs, foldersToJoin, hookCapture, recordingBusy, recordingFinished, recordingMicState, recordingPaused, recordingSettled, rejoinInterrupted, onRecordingEvent, setMicMuted, setRecordingPaused, settleRecording, encodeFrame, FrameParser, type CaptureOpts, type CaptureProc, type Frame } from '../src/main/capture'
 import { fakeAudioDuration, fakeCaptureProc, joinFakeParts, readWav, wavOf } from '../src/main/fakeCapture'
 import { feedRecording, wavDecode } from '../src/main/asr/backfill'
 import { fakeMicList, setFakeMics } from '../src/main/fake'
@@ -399,17 +399,21 @@ describe('restart after a crash', () => {
     })
     try {
       r.begin('meeting')
+      expect(recordingMicState('meeting')).toBe('on')
+      expect(recordingMicState('other')).toBeUndefined()
       for (const [request, muted] of [[1, true], [2, false]] as const) {
-        setMicMuted('meeting', muted, 'widget')
+        setMicMuted('meeting', muted, 'shortcut')
+        expect(recordingMicState('meeting')).toBe(muted ? 'muting' : 'unmuting')
         const reply = encodeFrame({ t: 'mic-muted', id: request, muted, ms: 100 * request })
         r.procs[0].out.write(reply)
         r.procs[0].out.write(reply)
         setMicMuted('meeting', muted)
+        expect(recordingMicState('meeting')).toBe(muted ? 'off' : 'on')
       }
       expect(states).toEqual(['muting', 'off', 'unmuting', 'on'])
       expect(r.procs[0].commands).toEqual(['mute 1', 'unmute 2'])
       for (const [index, action] of ['mute', 'unmute'].entries()) {
-        expect(info).toHaveBeenCalledWith(expect.stringContaining(`MIC ${action} requested meeting=meeting request=${index + 1} source=widget`))
+        expect(info).toHaveBeenCalledWith(expect.stringContaining(`MIC ${action} requested meeting=meeting request=${index + 1} source=shortcut`))
         expect(info).toHaveBeenCalledWith(expect.stringMatching(new RegExp(`MIC ${action} confirmed meeting=meeting request=${index + 1} durationMs=[0-9]+`)))
       }
       setMicMuted('meeting', true)

@@ -964,7 +964,6 @@
   "Join your meeting and record": "Toplantınıza katılın ve kaydedin",
   "in {count}m": "{count} dk sonra",
   "{count}m ago": "{count} dk. önce",
-  "Another app uses this shortcut. Pick a different one.": "Bu kestirmeyi başka bir uygulama kullanıyor. Farklı bir tane seçin.",
   "Change shortcut {keys}": "Kestirmeyi değiştir {keys}",
   "Clear all": "Tümünü temizle",
   "Couldn't hear that. Try again.": "Duyulamadı. Tekrar deneyin.",
@@ -1020,5 +1019,9 @@
   "Starts with call": "Aramayla başlar",
   "Don't start automatically": "Otomatik başlatma",
   "Calendar changed. Start manually.": "Etkinlik değişti. Elle başlatın.",
-  "Couldn't start automatically.": "Otomatik başlatma başarısız."
+  "Couldn't start automatically.": "Otomatik başlatma başarısız.",
+  "Mute microphone": "Mikrofonu sustur",
+  "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Kayıt sırasında her uygulamadan çalışır. Arama uygulamanızın susturmak için kullanmadığı tuşları seçin; tuşları onun yerine Yogurt alır.",
+  "This shortcut is already in use. Pick a different one.": "Bu kestirme zaten kullanılıyor. Farklı bir tane seçin.",
+  "Global shortcuts are not available on Linux.": "Linux’ta genel kestirmeler kullanılamaz."
 }

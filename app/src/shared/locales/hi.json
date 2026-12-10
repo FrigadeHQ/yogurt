@@ -973,7 +973,6 @@
   "Join your meeting and record": "मीटिंग से जुड़ें और रिकॉर्ड करें",
   "in {count}m": "{count} मिनट में",
   "{count}m ago": "{count} मि॰ पहले",
-  "Another app uses this shortcut. Pick a different one.": "यह शॉर्टकट कोई और ऐप इस्तेमाल करता है। कोई दूसरा चुनें।",
   "Change shortcut {keys}": "शॉर्टकट बदलें {keys}",
   "Clear all": "सब साफ़ करें",
   "Couldn't hear that. Try again.": "ठीक से सुनाई नहीं दिया। फिर से कोशिश करें।",
@@ -1029,5 +1028,9 @@
   "Starts with call": "कॉल के साथ शुरू होगा",
   "Don't start automatically": "अपने आप शुरू न करें",
   "Calendar changed. Start manually.": "इवेंट बदल गया। खुद शुरू करें।",
-  "Couldn't start automatically.": "अपने आप शुरू नहीं हो सका।"
+  "Couldn't start automatically.": "अपने आप शुरू नहीं हो सका।",
+  "Mute microphone": "माइक्रोफ़ोन म्यूट करें",
+  "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "रिकॉर्डिंग के दौरान किसी भी ऐप से काम करता है। ऐसी कुंजियाँ चुनें जिनका आपका कॉल ऐप म्यूट करने के लिए उपयोग नहीं करता; उन्हें Yogurt प्राप्त करेगा।",
+  "This shortcut is already in use. Pick a different one.": "यह शॉर्टकट पहले से इस्तेमाल हो रहा है। कोई दूसरा चुनें।",
+  "Global shortcuts are not available on Linux.": "Linux पर ग्लोबल शॉर्टकट उपलब्ध नहीं हैं।"
 }

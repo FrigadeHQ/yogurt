@@ -1,4 +1,5 @@
 import { DictationSettings } from '../components/DictationSettings'
+import { MicShortcutSetting } from '../components/MicShortcutSetting'
 import { MeetingReminderSetting } from '../components/MeetingReminderSetting'
 import { ModelsSettings } from '../components/ModelsSettings'
 import type { SettingsSection } from '../../../shared/routes'
@@ -293,6 +294,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
               <span className="settings-label settings-row-copy">{t('Microphone')}</span>
               <MicMenu recording={false} placement="below" />
             </div>
+            <MicShortcutSetting />
             <div className="settings-row">
               <div className="settings-row-copy">
                 <label htmlFor="settings-transcription-timing" className="settings-label" data-settings-keywords={t('Battery, live transcript')}>{t('Transcribe')}</label>

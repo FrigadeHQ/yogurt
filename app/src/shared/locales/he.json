@@ -1000,7 +1000,6 @@
   "Join your meeting and record": "הצטרפו לפגישה והקליטו אותה",
   "in {count}m": "בעוד {count} דק׳",
   "{count}m ago": "לפני {count} דק׳",
-  "Another app uses this shortcut. Pick a different one.": "אפליקציה אחרת משתמשת בקיצור הזה. בחרו קיצור אחר.",
   "Change shortcut {keys}": "שינוי קיצור {keys}",
   "Clear all": "ניקוי הכול",
   "Couldn't hear that. Try again.": "לא שמענו. נסו שוב.",
@@ -1056,5 +1055,9 @@
   "Starts with call": "מתחיל עם השיחה",
   "Don't start automatically": "לא להתחיל אוטומטית",
   "Calendar changed. Start manually.": "האירוע השתנה. יש להתחיל ידנית.",
-  "Couldn't start automatically.": "ההתחלה האוטומטית נכשלה."
+  "Couldn't start automatically.": "ההתחלה האוטומטית נכשלה.",
+  "Mute microphone": "השתקת המיקרופון",
+  "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "פועל בזמן ההקלטה, מכל אפליקציה. בחרו מקשים שאפליקציית השיחות לא משתמשת בהם להשתקה; Yogurt יקבל אותם במקומה.",
+  "This shortcut is already in use. Pick a different one.": "הקיצור הזה כבר בשימוש. בחרו קיצור אחר.",
+  "Global shortcuts are not available on Linux.": "קיצורים גלובליים אינם זמינים ב-Linux."
 }

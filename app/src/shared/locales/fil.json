@@ -979,7 +979,6 @@
   "Join your meeting and record": "Sumali sa pulong at mag-record",
   "in {count}m": "sa loob ng {count} min",
   "{count}m ago": "{count} min. ang nakalipas",
-  "Another app uses this shortcut. Pick a different one.": "May ibang app na gumagamit ng shortcut na ito. Pumili ng iba.",
   "Change shortcut {keys}": "Palitan ang shortcut {keys}",
   "Clear all": "I-clear lahat",
   "Couldn't hear that. Try again.": "Hindi iyon narinig. Subukan ulit.",
@@ -1035,5 +1034,9 @@
   "Starts with call": "Magsisimula kasabay ng tawag",
   "Don't start automatically": "Huwag awtomatikong simulan",
   "Calendar changed. Start manually.": "Nagbago ang iskedyul. Manu-manong simulan.",
-  "Couldn't start automatically.": "Nabigo ang awtomatikong pagsisimula."
+  "Couldn't start automatically.": "Nabigo ang awtomatikong pagsisimula.",
+  "Mute microphone": "I-mute ang mikropono",
+  "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Gumagana habang nagre-record, mula sa anumang app. Pumili ng mga key na hindi ginagamit ng call app mo para mag-mute; Yogurt ang tatanggap sa mga ito.",
+  "This shortcut is already in use. Pick a different one.": "Ginagamit na ang shortcut na ito. Pumili ng iba.",
+  "Global shortcuts are not available on Linux.": "Hindi available ang mga global shortcut sa Linux."
 }

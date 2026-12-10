@@ -1009,7 +1009,6 @@
   "Join your meeting and record": "Partecipa alla riunione e registrala",
   "in {count}m": "tra {count} min",
   "{count}m ago": "{count} min fa",
-  "Another app uses this shortcut. Pick a different one.": "Un’altra app usa questa abbreviazione. Scegline un’altra.",
   "Change shortcut {keys}": "Cambia abbreviazione {keys}",
   "Clear all": "Cancella tutto",
   "Couldn't hear that. Try again.": "Non si è sentito bene. Riprova.",
@@ -1065,5 +1064,9 @@
   "Starts with call": "Inizia con la chiamata",
   "Don't start automatically": "Non avviare automaticamente",
   "Calendar changed. Start manually.": "Evento modificato. Avvia manualmente.",
-  "Couldn't start automatically.": "Avvio automatico non riuscito."
+  "Couldn't start automatically.": "Avvio automatico non riuscito.",
+  "Mute microphone": "Disattiva microfono",
+  "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Funziona durante la registrazione, da qualsiasi app. Scegli tasti che la tua app di chiamata non usa per disattivare il microfono: li riceverà Yogurt al suo posto.",
+  "This shortcut is already in use. Pick a different one.": "Questa abbreviazione è già in uso. Scegline un’altra.",
+  "Global shortcuts are not available on Linux.": "Le abbreviazioni globali non sono disponibili su Linux."
 }

@@ -269,7 +269,7 @@ export const onCaptureStart = (fn: (c: Capture, meetingId: string) => void) => {
  * The meeting being recorded: its folder, how many restarts it has had (each restart is a part), and its "files are
  * final" promise, made when it starts so a hook that runs before ours on Stop still waits for the recorder
  */
-type MicSource = 'note' | 'widget' | 'restore'
+type MicSource = 'note' | 'widget' | 'shortcut' | 'restore'
 let session: { id: string; dir: string; parts: number; paused: boolean; startedAt: number; micState: MicState; requestMic(muted: boolean, source: MicSource): boolean; pendingMic?: { id: number; muted: boolean; started: number; timer: NodeJS.Timeout }; restart?: () => void; join: (dir: string) => Promise<void>; settled: Promise<void>; settle: () => void } | null = null
 function endMicRequest(s: NonNullable<typeof session>, outcome: 'confirmed' | 'failed', detail: string) {
   const pending = s.pendingMic
@@ -278,12 +278,13 @@ function endMicRequest(s: NonNullable<typeof session>, outcome: 'confirmed' | 'f
   delete s.pendingMic
   console.info(`MIC ${pending.muted ? 'mute' : 'unmute'} ${outcome} meeting=${s.id} request=${pending.id} durationMs=${Math.round(performance.now() - pending.started)} ${detail}`)
 }
-export function setMicMuted(id: string, muted: boolean, source: 'note' | 'widget' = 'note'): boolean {
+export function setMicMuted(id: string, muted: boolean, source: Exclude<MicSource, 'restore'> = 'note'): boolean {
   if (session?.id === id && !session.paused) return session.requestMic(muted, source)
   console.info(`MIC ${muted ? 'mute' : 'unmute'} ignored meeting=${id} source=${source} reason=${session?.id === id ? 'paused' : 'inactive'} durationMs=0`)
   return false
 }
 export const recordingPaused = (id: string): boolean => session?.id === id && session.paused
+export const recordingMicState = (id: string): MicState | undefined => session?.id === id ? session.micState : undefined
 /** Pause the current helper without ending its files, transcript session or meeting. */
 export function setRecordingPaused(id: string, paused: boolean): boolean {
   if (!session || session.id !== id || !active) return false
