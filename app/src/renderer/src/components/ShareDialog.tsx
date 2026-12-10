@@ -4,7 +4,6 @@ import { Menu } from '@base-ui/react/menu'
 import { Popover } from '@base-ui/react/popover'
 import { Tooltip } from '@base-ui/react/tooltip'
 import { Modal, ModalClose } from './Modal'
-import { Checkbox } from './Checkbox'
 import { Check, ChevronDown, Link as LinkIcon, Lock, X } from './Icons'
 import { SharePreview } from './SharePreview'
 import { osWords } from '../keys'
@@ -100,11 +99,22 @@ export function ShareDialog({ id, onClose }: { id: string; onClose(): void }) {
           </Tooltip.Root></div>}
           {(!ended || view.available) && <>
             <div className="share-setting-row"><span className="share-setting-label">{t('Expires')}</span>{expiryControl}</div>
-            {linked ? <div className="share-setting-row"><span className="share-setting-label">{t('Transcript')}</span>
-              <button className="share-row-control" data-testid="share-transcript" aria-label={t('Include transcript')} aria-pressed={shared.transcript} disabled={busy || !view.available && !shared.transcript} onClick={() => void run(() => window.yogurt.share.update(id, { transcript: !shared.transcript }))}>
-                {shared.transcript ? t('Included') : t('Not included')}
-              </button></div> : <label className="share-setting-row share-setting-check"><span className="share-setting-label">{t('Include transcript')}</span>
-                <Checkbox aria-label={t('Include transcript')} data-testid="share-transcript" checked={transcript} disabled={busy} onChange={e => setTranscript(e.target.checked)} /></label>}
+            <div className="share-setting-row"><span className="share-setting-label">{t('Transcript')}</span>
+              <Menu.Root modal={false}>
+                <Menu.Trigger className="share-row-control" data-testid="share-transcript" aria-label={t('Include transcript')} disabled={busy}>
+                  <span className="share-value"><span>{(linked ? shared.transcript : transcript) ? t('Included') : t('Not included')}</span><ChevronDown size={13} aria-hidden="true" /></span>
+                </Menu.Trigger>
+                <Menu.Portal><Menu.Positioner align="end" sideOffset={6} className="ask-menu-positioner"><Menu.Popup aria-label={t('Include transcript')} className="menu-entry workspace-menu">
+                  <Menu.RadioGroup value={String(linked ? shared.transcript : transcript)} onValueChange={value => {
+                    const included = value === 'true'
+                    if (linked) void run(() => window.yogurt.share.update(id, { transcript: included }))
+                    else setTranscript(included)
+                  }}>{[true, false].map(included => <Menu.RadioItem key={String(included)} value={String(included)} label={included ? t('Included') : t('Not included')} disabled={included && !view.available && !shared?.transcript} closeOnClick className="flex items-center justify-between gap-2">
+                    {included ? t('Included') : t('Not included')}<Menu.RadioItemIndicator keepMounted className="invisible data-checked:visible"><Check size={13} aria-hidden="true" /></Menu.RadioItemIndicator>
+                  </Menu.RadioItem>)}</Menu.RadioGroup>
+                </Menu.Popup></Menu.Positioner></Menu.Portal>
+              </Menu.Root>
+            </div>
           </>}
           {linked && !view.available && <p className="share-unavailable">{t('Meeting deleted. This link is still shared until you stop sharing or it expires.')}</p>}
         </div>}
