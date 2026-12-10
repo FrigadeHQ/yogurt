@@ -18,6 +18,7 @@ import { readClean } from '../../../shared/cleanRead'
 import { copyAsShown } from '../transcriptCopy'
 import { Player, type PlayerHandle } from './Player'
 import { attachPlayerVisibility } from '../playerVisibility'
+import { playerPosition } from '../playerPosition'
 import { rememberedScroll, useScrollMemory } from '../useScrollMemory'
 import { followGlide, scrollBehavior } from '../motion'
 import { followTarget, inView } from '../../../shared/follow'
@@ -230,12 +231,25 @@ export function Transcript({ id, notice, processing=false, replacing=false, reco
   useLayoutEffect(() => {
     const dock = playbackDock.current
     if (!dock) { setPlaybackInset(0); return }
-    // Include the raised dock above floating Ask, playback errors and larger text.
-    const measure = () => setPlaybackInset(dock.getBoundingClientRect().height + parseFloat(getComputedStyle(dock).bottom) + 16)
+    const ask = document.querySelector<HTMLElement>('.note-floating-ask')
+    const measure = () => {
+      if (floating && ask) {
+        const position = playerPosition(floating.getBoundingClientRect(), dock.getBoundingClientRect(), ask.getBoundingClientRect(), getComputedStyle(dock).direction === 'rtl')
+        dock.style.setProperty('--player-start', `${position.start}px`)
+        dock.style.setProperty('--player-bottom', `${position.bottom}px`)
+        dock.style.setProperty('--player-drop', `${position.drop}px`)
+      }
+      const inset = dock.getBoundingClientRect().height + parseFloat(getComputedStyle(dock).bottom) + 16
+      setPlaybackInset(inset)
+      floating?.style.setProperty('--playback-inset', `${inset}px`)
+    }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(dock)
-    return () => observer.disconnect()
+    if (floating) observer.observe(floating)
+    if (ask) observer.observe(ask)
+    window.addEventListener('resize', measure)
+    return () => { observer.disconnect(); window.removeEventListener('resize', measure); floating?.style.removeProperty('--playback-inset') }
   }, [playable, active, floating])
 
   // the line being played: found by a binary search on each tick, drawn only when it changes

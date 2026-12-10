@@ -41,6 +41,8 @@ it('reserves the player offset and its changing height for following and searchi
  let height = 42, bottom = 64, resized = () => {}
  const element = {getBoundingClientRect:()=>({height})}
  dock.props.ref.current = element
+ vi.stubGlobal('document',{querySelector:()=>null})
+ vi.stubGlobal('window',{addEventListener(){},removeEventListener(){}})
  vi.stubGlobal('getComputedStyle',()=>({bottom:`${bottom}px`}))
  const disconnect = vi.fn()
  vi.stubGlobal('ResizeObserver',class {constructor(callback:()=>void){resized=callback} observe(){} disconnect=disconnect})

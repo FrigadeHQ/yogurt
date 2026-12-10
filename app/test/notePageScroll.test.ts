@@ -14,7 +14,7 @@ it('uses one page viewport and leaves the floating player outside it', () => {
   expect(css).toMatch(/\.note-page-scroll \{[^}]*overflow-y:auto;[^}]*scrollbar-gutter:stable both-edges;/)
   expect(css).toContain('.note-page-scroll .transcript-inline [data-testid="transcript"] { overflow:visible; }')
   expect(css).toContain('.main-window .note-notes-pane { overflow:visible; }')
-  expect(css).toContain('.note-footer>.transcript-player-dock { bottom:64px;background:transparent; }')
+  expect(css).toContain('.note-footer>.transcript-player-dock { background:transparent; }')
 })
 
 it('keeps long folder suggestions within their existing limit inside the labeled property row', () => {

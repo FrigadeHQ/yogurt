@@ -90,9 +90,12 @@ export function Ask({ id, recording, anchor, onSource }: { id: string; recording
       return
     }
     const dialog = panel.current
+    const footer = anchor.parentElement?.querySelector<HTMLElement>('.note-footer')
     const position = () => {
       const bounds = anchor.getBoundingClientRect()
-      const bottom = Math.max(16, innerHeight - bounds.bottom + 12)
+      const playerInset = parseFloat(footer?.style.getPropertyValue('--playback-inset') || '0')
+      const bottom = Math.max(16, innerHeight - bounds.bottom + 12,
+        playerInset ? innerHeight - footer!.getBoundingClientRect().bottom + playerInset : 0)
       dialog.style.setProperty('--chat-bottom', `${bottom}px`)
       // Reminders and download notices must not push Ask over the recording controls.
       dialog.style.setProperty('--chat-height', `${narrow ? 440 : Math.max(0, innerHeight - bottom - bounds.top - 12)}px`)
@@ -105,8 +108,11 @@ export function Ask({ id, recording, anchor, onSource }: { id: string; recording
     animateOpen.current = false
     const observer = new ResizeObserver(position)
     observer.observe(anchor)
+    // The player can appear or change rows while chat is open.
+    const playerObserver = new MutationObserver(position)
+    if (footer) playerObserver.observe(footer, { attributes: true, attributeFilter: ['style'] })
     window.addEventListener('resize', position)
-    return () => { observer.disconnect(); window.removeEventListener('resize', position); setToastDialog(null); dialog.close() }
+    return () => { observer.disconnect(); playerObserver.disconnect(); window.removeEventListener('resize', position); setToastDialog(null); dialog.close() }
   }, [open, narrow, anchor])
   const close = (animate = true) => {
     if (closing.current) return
