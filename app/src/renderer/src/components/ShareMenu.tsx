@@ -103,8 +103,9 @@ export function ShareMenu({ id, shown, status, hasEnhanced, beforeUse }: { id: s
 
   const row = 'workspace-menu-row'
   const copied = said?.kind === 'copied'
+  // Share and its arrow are a pair, spaced like Back and Forward
   return (
-    <div ref={root} className="relative flex items-center gap-1.5">
+    <div ref={root} className="relative flex items-center gap-0.5">
       {/* Feedback does not resize the titlebar controls or compete with the centered wordmark. */}
       <PopupLayer anchor={button}>
       <span data-testid="share-said" data-tone={said?.kind} role="status" aria-live="polite" aria-atomic="true"
@@ -121,7 +122,7 @@ export function ShareMenu({ id, shown, status, hasEnhanced, beforeUse }: { id: s
       }}><Lock size={14} aria-hidden="true" /><span>{t('Share')}</span></button>
       <button ref={button} data-testid="share-export-menu" data-state={copied ? 'copied' : 'idle'} aria-haspopup="menu" aria-expanded={!!open} title={t('Copy or export')} aria-label={t('Copy or export')}
         onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setOpen('keyboard') } }}
-        onClick={(e) => setOpen((o) => o ? false : e.detail > 0 ? 'pointer' : 'keyboard')} className="ghost-btn">
+        onClick={(e) => setOpen((o) => o ? false : e.detail > 0 ? 'pointer' : 'keyboard')} className="ghost-btn workspace-icon">
         {/* the status under the button confirms a copy; the button itself stays put */}
         <ChevronDown size={14} aria-hidden="true" />
       </button>

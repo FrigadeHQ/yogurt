@@ -78,7 +78,7 @@ test('Share opens the link dialog; the adjacent menu copies the notes as text an
 
     const copyMenu = page.getByRole('button', { name: 'Copy or export', exact: true })
     await expect(copyMenu).toHaveAttribute('aria-haspopup', 'menu')
-    await expect(copyMenu).toHaveCSS('height', '30px')
+    await expect(copyMenu).toHaveCSS('height', '28px')
     await copyMenu.locator('svg').click()
     const menu = page.getByRole('menu', { name: 'Share', exact: true })
     await expect(menu.getByRole('separator')).toHaveCount(1)

@@ -14,7 +14,7 @@ it.each(['hover', 'active'])('keeps legacy neutral %s styles out of every purple
 })
 
 it('shares the corner menu surface and rows across recorder and title-bar menus', () => {
-  for (const file of ['CornerMenu', 'StartRecording', 'MicMenu', 'SpokenMenu', 'NoteMenu', 'ShareMenu']) {
+  for (const file of ['CornerMenu', 'StartRecording', 'MicMenu', 'SpokenMenu', 'NoteMenu', 'ShareMenu', 'ShareDialog']) {
     expect(read(`components/${file}.tsx`), file).toContain('menu-entry workspace-menu')
   }
   expect(css).toMatch(/\.menu-entry:is\(\[role="menu"\],\.workspace-menu\) \{[^}]*border-radius:9px;padding:5px;[^}]*box-shadow:var\(--shadow\)/)
@@ -22,6 +22,8 @@ it('shares the corner menu surface and rows across recorder and title-bar menus'
   expect(css).toContain('.workspace-menu svg { width:15px;height:15px;flex:none;color:var(--muted); }')
   expect(css).toContain('.workspace-menu-divider { height:1px;margin:4px 0;background:var(--line); }')
   expect(read('components/SpokenMenu.tsx')).not.toContain('ask-picker ask-selector')
+  // the arrow beside Share is the top bar's icon button, like More
+  expect(read('components/ShareMenu.tsx')).toMatch(/data-testid="share-export-menu"[^<]*className="ghost-btn workspace-icon"/)
 })
 
 it('gives every property chip one height and inset, including an empty row and a compound suggestion', () => {

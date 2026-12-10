@@ -63,7 +63,7 @@ export function ShareDialog({ id, onClose }: { id: string; onClose(): void }) {
     <Menu.Trigger aria-label={t('Link expires')} disabled={busy} data-dialog-focus={linked ? undefined : ''} className="share-row-control">
       <span className="share-value"><span>{linked ? shareDate(shared.expiresAt, true) : choices[days]}</span><ChevronDown size={13} aria-hidden="true" /></span>
     </Menu.Trigger>
-    <Menu.Portal><Menu.Positioner align="end" sideOffset={6} className="ask-menu-positioner"><Menu.Popup aria-label={t('Link expires')} className="menu-entry ask-actions-menu player-audio-menu">
+    <Menu.Portal><Menu.Positioner align="end" sideOffset={6} className="ask-menu-positioner"><Menu.Popup aria-label={t('Link expires')} className="menu-entry workspace-menu">
       <Menu.RadioGroup value={linked ? undefined : String(days)} onValueChange={value => {
         const picked = Number(value) as ShareDays
         if (linked) void run(() => window.yogurt.share.update(id, { days: picked }))
@@ -80,7 +80,7 @@ export function ShareDialog({ id, onClose }: { id: string; onClose(): void }) {
         {linked ? t('Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.', { computer })
           : ended ? expired ? t('This link has expired. Create a new link to share this note again.') : t('This note is no longer shared. Anyone with the old link has lost access.')
           : t('Your note stays on {computer} until you create a link. It’s encrypted here before it’s uploaded, so only you and people with the link can read it. The shared copy is deleted when the link expires or you stop sharing.', { computer })}{' '}
-        <Popover.Root><Popover.Trigger className="text-action">{t('Learn more')}</Popover.Trigger><Popover.Portal><Popover.Positioner sideOffset={6} className="ask-menu-positioner"><Popover.Popup className="menu-entry share-help">
+        <Popover.Root><Popover.Trigger className="text-action">{t('Learn more')}</Popover.Trigger><Popover.Portal><Popover.Positioner sideOffset={6} className="ask-menu-positioner"><Popover.Popup className="menu-entry notes-download-menu share-help">
           {t('Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.')}
         </Popover.Popup></Popover.Positioner></Popover.Portal></Popover.Root>
       </Dialog.Description>
