@@ -68,12 +68,12 @@ it('starts a recording when idle and stops it while recording or paused, one tog
   expect(ipc.keys.size).toBe(0)
 })
 
-it.each(['darwin', 'win32'])('refuses dictation and mic keys, including aliases, on %s', os => {
+it.each(['darwin', 'win32'])('refuses dictation, mic and Open Yogurt keys, including aliases, on %s', os => {
   platform = os
   const { call, d, saved } = fixture()
   call('set', 'F9')
-  updateSettings(d.settingsFile, { micShortcut: 'CommandOrControl+Shift+M', dictation: { on: false } })
-  for (const key of ['Space', 'M']) {
+  updateSettings(d.settingsFile, { micShortcut: 'CommandOrControl+Shift+M', openShortcut: 'CommandOrControl+Shift+Y', dictation: { on: false } })
+  for (const key of ['Space', 'M', 'Y']) {
     const shortcut = (os === 'darwin' ? 'Shift+Command+' : 'Shift+Control+') + key
     expect(call('set', shortcut)).toEqual({ available: true, shortcut: 'F9', taken: true })
     expect(saved().recordingShortcut).toBe('F9')

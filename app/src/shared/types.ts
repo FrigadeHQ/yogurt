@@ -189,6 +189,13 @@ export type YogurtApi = {
     pick(start: boolean): void
     onSettings(fn: () => void): () => void
   }
+  /** Settings: a global shortcut that brings the main window forward */
+  openShortcut: {
+    settings(): Promise<import('./dictation').RecordingShortcutSettings>
+    set(shortcut: string): Promise<import('./dictation').RecordingShortcutSettings>
+    pick(start: boolean): void
+    onSettings(fn: () => void): () => void
+  }
   micShortcut: {
     settings(): Promise<MicShortcutSettings>
     set(patch: { shortcut: string }): Promise<MicShortcutSettings>

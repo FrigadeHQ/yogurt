@@ -259,6 +259,12 @@ const api: YogurtApi = {
     pick: start => ipcRenderer.send('recording-shortcut:pick', start),
     onSettings: fn => { const changed = () => fn(); ipcRenderer.on('recording-shortcut:settings-changed', changed); return () => { ipcRenderer.off('recording-shortcut:settings-changed', changed) } },
   },
+  openShortcut: {
+    settings: () => ipcRenderer.invoke('open-shortcut:settings'),
+    set: shortcut => ipcRenderer.invoke('open-shortcut:set', shortcut),
+    pick: start => ipcRenderer.send('open-shortcut:pick', start),
+    onSettings: fn => { const changed = () => fn(); ipcRenderer.on('open-shortcut:settings-changed', changed); return () => { ipcRenderer.off('open-shortcut:settings-changed', changed) } },
+  },
   micShortcut: {
     settings: () => ipcRenderer.invoke('mic-shortcut:settings'),
     set: patch => ipcRenderer.invoke('mic-shortcut:set', patch),

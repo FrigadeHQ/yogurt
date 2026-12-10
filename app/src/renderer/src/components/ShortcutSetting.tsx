@@ -8,7 +8,7 @@ const mac = () => window.yogurt.platform === 'darwin'
 type ShortcutState = Pick<DictationSettings, 'shortcut' | 'taken'> & Partial<Pick<DictationSettings, 'on' | 'canPaste' | 'fnStatus'>>
 
 export function ShortcutSetting({ kind, s, onChange, onRefresh }: {
-  kind: 'dictation' | 'mic' | 'recording'; s: ShortcutState; onChange(shortcut: string): void; onRefresh?(): void
+  kind: 'dictation' | 'mic' | 'recording' | 'open'; s: ShortcutState; onChange(shortcut: string): void; onRefresh?(): void
 }) {
   const dictation = kind === 'dictation', enabled = !dictation || !!s.on
   const prefix = kind
@@ -51,8 +51,9 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh }: {
     api.pick(true)
     window.yogurt.micShortcut.pick(true)
     window.yogurt.recordingShortcut.pick(true)
+    window.yogurt.openShortcut.pick(true)
     window.addEventListener('blur', cancel)
-    return () => { api.pick(false); window.yogurt.micShortcut.pick(false); window.yogurt.recordingShortcut.pick(false); off(); window.removeEventListener('blur', cancel) }
+    return () => { api.pick(false); window.yogurt.micShortcut.pick(false); window.yogurt.recordingShortcut.pick(false); window.yogurt.openShortcut.pick(false); off(); window.removeEventListener('blur', cancel) }
   }, [recording, cancel, choose, dictation])
   const showFn = dictation && mac() && (shortcutFocused || recording || s?.shortcut === 'Fn')
   useEffect(() => {
@@ -73,7 +74,7 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh }: {
     if (e.repeat) return
     if (e.key !== 'Fn' && e.getModifierState('Fn')) { setInvalid(true); return }
     const accel = acceleratorOf(e, mac())
-    if (accel && kind === 'recording' && systemShortcut(accel, mac())) setInvalid(true)
+    if (accel && (kind === 'recording' || kind === 'open') && systemShortcut(accel, mac())) setInvalid(true)
     else if (accel) choose(accel)
     else if (!['Control', 'Alt', 'Shift', 'Meta'].includes(e.key) && !(dictation && mac() && e.key === 'Fn')) setInvalid(true)
   }
@@ -103,9 +104,9 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh }: {
       <div className="settings-row" onFocus={() => setShortcutFocused(true)}
         onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setShortcutFocused(false) }}>
         <div className="settings-row-copy">
-          <p className="settings-label" data-settings-keywords={t('Keyboard shortcuts')}>{dictation ? t('Shortcut') : kind === 'recording' ? t('Start or stop recording') : t('Mute microphone')}</p>
+          <p className="settings-label" data-settings-keywords={t('Keyboard shortcuts')}>{dictation ? t('Shortcut') : kind === 'recording' ? t('Start or stop recording') : kind === 'open' ? t('Open Yogurt') : t('Mute microphone')}</p>
           <p className="settings-description" data-testid={`${prefix}-shortcut-hint`}>
-            {s.taken && !recording ? t('This shortcut is already in use. Pick a different one.') : dictation ? t('Hold to talk, or tap to start and stop.') : kind === 'recording' ? t('A keyboard shortcut that works in any app.') : t('Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.')}
+            {s.taken && !recording ? t('This shortcut is already in use. Pick a different one.') : dictation ? t('Hold to talk, or tap to start and stop.') : kind === 'recording' ? t('A keyboard shortcut that works in any app.') : kind === 'open' ? t('Opens Yogurt’s window from any app.') : t('Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.')}
           </p>
           <div id={`${prefix}-key-feedback`} aria-live="polite">
             {invalid && <p className="settings-description">{t('That key can’t be used. Try another shortcut.')}</p>}

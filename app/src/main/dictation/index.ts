@@ -204,7 +204,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
 
   const shortcutConflict = (keys: string) => {
     const s = loadSettings(d.settingsFile)
-    return [s.micShortcut ?? '', s.recordingShortcut ?? ''].some(other => sameShortcut(keys, other, process.platform === 'darwin'))
+    return [s.micShortcut ?? '', s.recordingShortcut ?? '', s.openShortcut ?? ''].some(other => sameShortcut(keys, other, process.platform === 'darwin'))
   }
 
   /** Suspend the current binding while the field learns its replacement. */

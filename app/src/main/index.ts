@@ -85,6 +85,7 @@ import { cleanJargon } from '../shared/jargon'
 import { hookDictation } from './dictation'
 import { hookMicShortcut } from './micShortcut'
 import { hookRecordingShortcut } from './recordingShortcut'
+import { hookOpenShortcut } from './openShortcut'
 import { createKeepAwake } from './keepAwake'
 import { setGenericTitles } from './titles'
 import { hideYogurt, installAppMenu } from './appMenu'
@@ -890,6 +891,8 @@ app.whenReady().then(() => {
   app.on('will-quit', () => dictation.stop())
   const micShortcut = hookMicShortcut(settingsFile)
   app.on('will-quit', () => micShortcut.stop())
+  const openShortcut = hookOpenShortcut({ settingsFile, open: showMain })
+  app.on('will-quit', () => openShortcut.stop())
   // names from the call: the call app is read while a meeting records, and each line of the other side gets the name talking then
   const callNames = hookCallNames({
     store, watch: !caps.callNames ? () => ({ stop() {} }) : isFake() ? fakeCallWatch : helperWatch(helperPath), myNames: () => [me(), macName()],

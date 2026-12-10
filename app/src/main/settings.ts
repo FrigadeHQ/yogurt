@@ -80,6 +80,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   micShortcut?: string
   /** An optional global start/stop binding; absent means off. */
   recordingShortcut?: string
+  /** An optional global binding that brings the main window forward; absent means off. */
+  openShortcut?: string
   /** Calendars excluded from Yogurt's agenda and meeting detection. Others stay visible. */
   hiddenCalendarIds?: string[]
   /** Hide events without a call link; off unless enabled. */

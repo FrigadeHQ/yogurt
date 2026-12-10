@@ -170,7 +170,7 @@ it('leaves Linux unavailable without a shortcut menu', () => {
   expect(ui.find('dictation-shortcut')).toBeUndefined()
 })
 
-it.each(['darwin', 'win32'].flatMap(platform => (['mic', 'recording'] as const).map(kind => [platform, kind] as const)))('starts the %s %s picker empty, saves custom keys, and clears them', (platform, kind) => {
+it.each(['darwin', 'win32'].flatMap(platform => (['mic', 'recording', 'open'] as const).map(kind => [platform, kind] as const)))('starts the %s %s picker empty, saves custom keys, and clears them', (platform, kind) => {
   vi.stubGlobal('window', { yogurt: { platform } })
   let shortcut = ''
   const onChange = vi.fn((keys: string) => { shortcut = keys })
@@ -180,7 +180,7 @@ it.each(['darwin', 'win32'].flatMap(platform => (['mic', 'recording'] as const).
   const open = () => button().props.onClick({ currentTarget: { focus: vi.fn() }, detail: 0 })
   expect(button().props.disabled).toBe(false)
   expect(button().props.children[0]).toBe('No shortcut set.')
-  expect(nodes().some(e => e.props.children === (kind === 'mic' ? 'Mute microphone' : 'Start or stop recording'))).toBe(true)
+  expect(nodes().some(e => e.props.children === { mic: 'Mute microphone', recording: 'Start or stop recording', open: 'Open Yogurt' }[kind])).toBe(true)
   open()
   expect(nodes().filter(e => e.props.role === 'menuitemradio')).toEqual([])
   nodes().find(e => e.props.role === 'menuitem')!.props.onClick()
@@ -198,9 +198,9 @@ it.each(['darwin', 'win32'].flatMap(platform => (['mic', 'recording'] as const).
   expect(button().props.children[0]).toBe('No shortcut set.')
 })
 
-it.each(['dictation', 'mic', 'recording'] as const)('suspends all global shortcuts while the %s picker learns keys, then restores them', kind => {
-  const dictation = { pick: vi.fn(), onFnPicked: vi.fn(() => vi.fn()) }, micShortcut = { pick: vi.fn() }, recordingShortcut = { pick: vi.fn() }
-  vi.stubGlobal('window', { yogurt: { platform: 'win32', dictation, micShortcut, recordingShortcut }, addEventListener: vi.fn(), removeEventListener: vi.fn() })
+it.each(['dictation', 'mic', 'recording', 'open'] as const)('suspends all global shortcuts while the %s picker learns keys, then restores them', kind => {
+  const dictation = { pick: vi.fn(), onFnPicked: vi.fn(() => vi.fn()) }, micShortcut = { pick: vi.fn() }, recordingShortcut = { pick: vi.fn() }, openShortcut = { pick: vi.fn() }
+  vi.stubGlobal('window', { yogurt: { platform: 'win32', dictation, micShortcut, recordingShortcut, openShortcut }, addEventListener: vi.fn(), removeEventListener: vi.fn() })
   const render = host(() => ShortcutSetting({ kind, s: { on: true, shortcut: '', taken: false }, onChange: vi.fn() }))
   elements(render()).find(e => e.props['data-testid'] === `${kind}-shortcut`)!.props.onClick({ currentTarget: { focus: vi.fn() }, detail: 0 })
   elements(render()).find(e => e.props.role === 'menuitem')!.props.onClick()
@@ -210,10 +210,12 @@ it.each(['dictation', 'mic', 'recording'] as const)('suspends all global shortcu
   expect(dictation.pick).toHaveBeenCalledExactlyOnceWith(true)
   expect(micShortcut.pick).toHaveBeenCalledExactlyOnceWith(true)
   expect(recordingShortcut.pick).toHaveBeenCalledExactlyOnceWith(true)
+  expect(openShortcut.pick).toHaveBeenCalledExactlyOnceWith(true)
   for (const cleanup of cleanups) cleanup?.()
   expect(dictation.pick).toHaveBeenLastCalledWith(false)
   expect(micShortcut.pick).toHaveBeenLastCalledWith(false)
   expect(recordingShortcut.pick).toHaveBeenLastCalledWith(false)
+  expect(openShortcut.pick).toHaveBeenLastCalledWith(false)
 })
 
 it('explains the unavailable microphone shortcut without a picker on Linux', () => {
@@ -483,5 +485,5 @@ it('offers Neither on a Mac and says how to get back to Yogurt and quit only whe
   expect(write).toHaveBeenCalledExactlyOnceWith('none')
   expect(select().props.value).toBe('none')
   expect(select().props['aria-describedby']).toBe(description()!.props.id)
-  expect(description()!.props.children).toBe('To bring Yogurt back, open it from Spotlight or Applications. To quit, press ⌘Q in its window.')
+  expect(description()!.props.children).toBe('To bring Yogurt back, open it from Spotlight or Applications, or use the Open Yogurt shortcut in Recording & notes. To quit, press ⌘Q in its window.')
 })
