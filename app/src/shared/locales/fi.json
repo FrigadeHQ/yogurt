@@ -712,6 +712,8 @@
   "Menu bar and Dock": "Valikkorivi ja Dock",
   "Menu bar only": "Vain valikkorivi",
   "Dock only": "Vain Dock",
+  "Neither": "Ei missään",
+  "To bring Yogurt back, open it from Spotlight or Applications. To quit, press ⌘Q in its window.": "Saat Yogurtin takaisin avaamalla sen Spotlightista tai Ohjelmat-kansiosta. Lopeta painamalla ⌘Q sen ikkunassa.",
   "Summary language": "Yhteenvedon kieli",
   "Same as the meeting": "Sama kuin kokouksessa",
   "Used for new summaries and when you write them again.": "Käytetään uusissa ja uudelleen kirjoitetuissa yhteenvedoissa.",

@@ -106,7 +106,7 @@ test('settings: granted permissions offer Manage, with open at login and theme c
     await expect.poll(() => settingsOf(dir).openAtLogin).toBe(true)
     const visibility = page.getByRole('combobox', { name: 'Show Yogurt in', exact: true })
     await expect(visibility).toHaveValue('both')
-    await expect(visibility.locator('option')).toHaveText(['Menu bar and Dock', 'Menu bar only', 'Dock only'])
+    await expect(visibility.locator('option')).toHaveText(['Menu bar and Dock', 'Menu bar only', 'Dock only', 'Neither'])
     await visibility.selectOption('dock')
     await expect(visibility).toHaveValue('dock')
     await expect.poll(() => settingsOf(dir).showInMenuBar).toBe(false)

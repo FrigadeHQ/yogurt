@@ -237,13 +237,19 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
                 }}><span className="settings-toggle-knob" /></SettingsToggle>
             </div>
             {onMac() ? <div className="settings-row">
-              <label htmlFor="settings-visibility" className="settings-label settings-row-copy truncate">{t('Show Yogurt in')}</label>
+              <div className="settings-row-copy">
+                <label htmlFor="settings-visibility" className="settings-label">{t('Show Yogurt in')}</label>
+                {prefs?.appVisibility === 'none' && <p id="settings-visibility-description" data-testid="settings-visibility-description" className="settings-description">
+                  {t('To bring Yogurt back, open it from Spotlight or Applications. To quit, press ⌘Q in its window.')}</p>}
+              </div>
               <span className="settings-select-wrap">
                 <select id="settings-visibility" data-testid="settings-visibility" value={prefs?.appVisibility ?? 'both'} disabled={!prefs}
+                  aria-describedby={prefs?.appVisibility === 'none' ? 'settings-visibility-description' : undefined}
                   onChange={(e) => void visibility(e.target.value as AppVisibility)} className="settings-select">
                   <option value="both">{t('Menu bar and Dock')}</option>
                   <option value="menu-bar">{t('Menu bar only')}</option>
                   <option value="dock">{t('Dock only')}</option>
+                  <option value="none">{t('Neither')}</option>
                 </select>
                 <ChevronDown size={14} aria-hidden="true" />
               </span>

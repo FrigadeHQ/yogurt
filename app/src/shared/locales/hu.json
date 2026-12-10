@@ -694,6 +694,8 @@
   "Menu bar and Dock": "Menüsáv és Dock",
   "Menu bar only": "Csak a menüsáv",
   "Dock only": "Csak a Dock",
+  "Neither": "Sehol",
+  "To bring Yogurt back, open it from Spotlight or Applications. To quit, press ⌘Q in its window.": "A Yogurt visszahozásához nyissa meg a Spotlightból vagy az Alkalmazások közül. A kilépéshez nyomja meg a ⌘Q billentyűket az ablakában.",
   "Summary language": "Összefoglaló nyelve",
   "Same as the meeting": "A megbeszélés nyelve",
   "Used for new summaries and when you write them again.": "Új és újraírt összefoglalókhoz használjuk.",
