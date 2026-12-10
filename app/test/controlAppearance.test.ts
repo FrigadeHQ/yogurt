@@ -22,8 +22,9 @@ it('shares the corner menu surface and rows across recorder and title-bar menus'
   expect(css).toContain('.workspace-menu svg { width:15px;height:15px;flex:none;color:var(--muted); }')
   expect(css).toContain('.workspace-menu-divider { height:1px;margin:4px 0;background:var(--line); }')
   expect(read('components/SpokenMenu.tsx')).not.toContain('ask-picker ask-selector')
-  // the arrow beside Share is the top bar's icon button, like More
-  expect(read('components/ShareMenu.tsx')).toMatch(/data-testid="share-export-menu"[^<]*className="ghost-btn workspace-icon"/)
+  // Share is the only trigger; More remains its own menu.
+  expect(read('components/ShareMenu.tsx')).not.toContain('data-testid="share-export-menu"')
+  expect(read('components/ShareMenu.tsx')).toMatch(/data-testid="share-button"[^<]*aria-haspopup="menu"/)
 })
 
 it('gives every property chip one height and inset, including an empty row and a compound suggestion', () => {

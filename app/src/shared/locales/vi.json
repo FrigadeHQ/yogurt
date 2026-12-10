@@ -1010,7 +1010,6 @@
   "Include transcript": "Bao gồm bản chép lời",
   "No links match “{query}”.": "Không có liên kết nào khớp với “{query}”.",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "Chỉ bạn và những người có liên kết mới có thể đọc ghi chú này. Ghi chú được mã hóa trên {computer} trước khi tải lên, và bản được chia sẻ sẽ bị xóa khi liên kết hết hạn hoặc bạn dừng chia sẻ.",
-  "Copy or export": "Sao chép hoặc xuất",
   "Stop sharing": "Dừng chia sẻ",
   "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "Bất kỳ ai có liên kết đều có thể đọc bản được chia sẻ. Khóa nằm trong liên kết. Dừng chia sẻ và tạo liên kết mới để dùng khóa mới; không thể thu hồi bản sao mà người khác đã lưu.",
   "this Mac": "máy Mac này",
@@ -1064,5 +1063,7 @@
   "Couldn't save your latest changes. Try again before sharing.": "Không thể lưu những thay đổi mới nhất. Hãy thử lại trước khi chia sẻ.",
   "Link expired": "Liên kết đã hết hạn",
   "Learn more": "Tìm hiểu thêm",
-  "Stopped {date}": "Đã dừng {date}"
+  "Stopped {date}": "Đã dừng {date}",
+  "Create link…": "Tạo liên kết…",
+  "Link settings…": "Cài đặt liên kết…"
 }

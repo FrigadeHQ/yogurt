@@ -514,7 +514,6 @@
   "Couldn't finish. Your note is still saved here.": "Couldn't finish. Your note is still saved here.",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.",
   "Create link": "Create link",
-  "Copy or export": "Copy or export",
   "This note is too large to share. Shorten it or leave out the transcript, then try again.": "This note is too large to share. Shorten it or leave out the transcript, then try again.",
   "Stop sharing": "Stop sharing",
   "Uploading the encrypted copy…": "Uploading the encrypted copy…",
@@ -562,5 +561,7 @@
   "Included": "Included",
   "Learn more": "Learn more",
   "No past links yet.": "No past links yet.",
-  "Stopped {date}": "Stopped {date}"
+  "Stopped {date}": "Stopped {date}",
+  "Link settings…": "Link settings…",
+  "Create link…": "Create link…"
 }

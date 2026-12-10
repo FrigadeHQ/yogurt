@@ -1043,7 +1043,6 @@
   "Include transcript": "Átirat mellékelése",
   "No links match “{query}”.": "Nincs a(z) „{query}” keresésnek megfelelő link.",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "Csak te és a link birtokosai olvashatják ezt a jegyzetet. Feltöltés előtt ezen lett titkosítva: {computer}. A megosztott másolat törlődik, amikor a link lejár vagy leállítod a megosztást.",
-  "Copy or export": "Másolás vagy exportálás",
   "Stop sharing": "Megosztás leállítása",
   "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "A link birtokában bárki elolvashatja a megosztott másolatot. A kulcs a linkben marad. Új kulcshoz állítsd le a megosztást, és hozz létre új linket; a mások által már mentett másolatokat nem lehet visszavonni.",
   "this Mac": "ez a Mac",
@@ -1097,5 +1096,7 @@
   "Couldn't save your latest changes. Try again before sharing.": "Nem sikerült menteni a legutóbbi módosításokat. Megosztás előtt próbáld újra.",
   "Link expired": "A link lejárt",
   "Learn more": "További információ",
-  "Stopped {date}": "Leállítva: {date}"
+  "Stopped {date}": "Leállítva: {date}",
+  "Create link…": "Link létrehozása…",
+  "Link settings…": "Hivatkozás beállításai…"
 }

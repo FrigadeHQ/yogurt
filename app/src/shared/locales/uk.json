@@ -1105,7 +1105,6 @@
   "Include transcript": "Додати розшифровку",
   "No links match “{query}”.": "Немає посилань за запитом «{query}».",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "Лише ви та люди з посиланням можете прочитати цю нотатку. Її зашифровано на пристрої {computer} перед завантаженням. Спільна копія видаляється, коли спливає термін посилання або ви припиняєте спільний доступ.",
-  "Copy or export": "Копіювати або експортувати",
   "Stop sharing": "Припинити спільний доступ",
   "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "Кожен, хто має посилання, може прочитати спільну копію. Ключ залишається в посиланні. Щоб використати новий ключ, припиніть спільний доступ і створіть нове посилання. Уже збережені іншими копії відкликати неможливо.",
   "this Mac": "цей Mac",
@@ -1159,5 +1158,7 @@
   "Couldn't save your latest changes. Try again before sharing.": "Не вдалося зберегти останні зміни. Повторіть спробу перед поширенням.",
   "Link expired": "Термін посилання сплив",
   "Learn more": "Докладніше",
-  "Stopped {date}": "Припинено {date}"
+  "Stopped {date}": "Припинено {date}",
+  "Create link…": "Створити посилання…",
+  "Link settings…": "Налаштування посилання…"
 }

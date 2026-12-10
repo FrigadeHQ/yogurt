@@ -1067,7 +1067,6 @@
   "Include transcript": "Transkript einschließen",
   "No links match “{query}”.": "Keine Links passen zu „{query}“.",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "Nur du und Personen mit dem Link können diese Notiz lesen. Sie wurde vor dem Hochladen auf {computer} verschlüsselt. Die geteilte Kopie wird gelöscht, wenn der Link abläuft oder du die Freigabe beendest.",
-  "Copy or export": "Kopieren oder exportieren",
   "Stop sharing": "Freigabe beenden",
   "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "Alle mit dem Link können die geteilte Kopie lesen. Der Schlüssel bleibt im Link. Beende die Freigabe und erstelle einen neuen Link für einen neuen Schlüssel. Bereits gespeicherte Kopien lassen sich nicht zurückholen.",
   "this Mac": "diesem Mac",
@@ -1121,5 +1120,7 @@
   "Couldn't save your latest changes. Try again before sharing.": "Deine letzten Änderungen konnten nicht gespeichert werden. Versuche es vor dem Teilen erneut.",
   "Link expired": "Link abgelaufen",
   "Learn more": "Mehr erfahren",
-  "Stopped {date}": "Beendet am {date}"
+  "Stopped {date}": "Beendet am {date}",
+  "Create link…": "Link erstellen…",
+  "Link settings…": "Link-Einstellungen…"
 }

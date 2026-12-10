@@ -1105,7 +1105,6 @@
   "Include transcript": "Включить расшифровку",
   "No links match “{query}”.": "Нет ссылок по запросу «{query}».",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "Только вы и люди со ссылкой можете прочитать эту заметку. Она была зашифрована на устройстве {computer} перед загрузкой. Общая копия удаляется, когда истекает срок ссылки или вы прекращаете общий доступ.",
-  "Copy or export": "Копировать или экспортировать",
   "Stop sharing": "Прекратить общий доступ",
   "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "Любой, у кого есть ссылка, может прочитать общую копию. Ключ остаётся в ссылке. Чтобы использовать новый ключ, прекратите общий доступ и создайте новую ссылку. Уже сохранённые другими копии отозвать нельзя.",
   "this Mac": "этот Mac",
@@ -1159,5 +1158,7 @@
   "Couldn't save your latest changes. Try again before sharing.": "Не удалось сохранить последние изменения. Повторите попытку перед публикацией.",
   "Link expired": "Срок ссылки истёк",
   "Learn more": "Подробнее",
-  "Stopped {date}": "Закрыто {date}"
+  "Stopped {date}": "Закрыто {date}",
+  "Create link…": "Создать ссылку…",
+  "Link settings…": "Настройки ссылки…"
 }

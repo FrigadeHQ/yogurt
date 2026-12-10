@@ -1010,7 +1010,6 @@
   "Include transcript": "รวมข้อความถอดเสียง",
   "No links match “{query}”.": "ไม่มีลิงก์ที่ตรงกับ “{query}”",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "มีเพียงคุณและผู้ที่มีลิงก์เท่านั้นที่อ่านโน้ตนี้ได้ โน้ตถูกเข้ารหัสบน{computer}ก่อนอัปโหลด และสำเนาที่แชร์จะถูกลบเมื่อลิงก์หมดอายุหรือคุณหยุดแชร์",
-  "Copy or export": "คัดลอกหรือส่งออก",
   "Stop sharing": "หยุดแชร์",
   "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "ทุกคนที่มีลิงก์สามารถอ่านสำเนาที่แชร์ได้ คีย์จะอยู่ในลิงก์ หากต้องการใช้คีย์ใหม่ ให้หยุดแชร์และสร้างลิงก์ใหม่ โดยไม่สามารถเรียกคืนสำเนาที่ผู้อื่นบันทึกไว้แล้วได้",
   "this Mac": "Mac เครื่องนี้",
@@ -1064,5 +1063,7 @@
   "Couldn't save your latest changes. Try again before sharing.": "บันทึกการเปลี่ยนแปลงล่าสุดไม่ได้ ลองอีกครั้งก่อนแชร์",
   "Link expired": "ลิงก์หมดอายุแล้ว",
   "Learn more": "เรียนรู้เพิ่มเติม",
-  "Stopped {date}": "หยุดเมื่อ {date}"
+  "Stopped {date}": "หยุดเมื่อ {date}",
+  "Create link…": "สร้างลิงก์…",
+  "Link settings…": "การตั้งค่าลิงก์…"
 }

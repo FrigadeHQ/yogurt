@@ -1058,7 +1058,6 @@
   "Include transcript": "Isama ang transcript",
   "No links match “{query}”.": "Walang link na tumutugma sa “{query}”.",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "Ikaw lang at ang mga may link ang makakabasa ng talang ito. Na-encrypt ito sa {computer} bago i-upload, at buburahin ang ibinahaging kopya kapag nag-expire ang link o inihinto mo ang pagbabahagi.",
-  "Copy or export": "Kopyahin o i-export",
   "Stop sharing": "Ihinto ang pagbabahagi",
   "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "Mababasa ng sinumang may link ang ibinahaging kopya. Nananatili ang key sa link. Ihinto ang pagbabahagi at gumawa ng bagong link para gumamit ng bagong key; hindi na mababawi ang mga kopyang na-save na ng iba.",
   "this Mac": "Mac na ito",
@@ -1112,5 +1111,7 @@
   "Couldn't save your latest changes. Try again before sharing.": "Hindi na-save ang mga pinakabagong pagbabago mo. Subukang muli bago magbahagi.",
   "Link expired": "Nag-expire na ang link",
   "Learn more": "Alamin pa",
-  "Stopped {date}": "Itinigil noong {date}"
+  "Stopped {date}": "Itinigil noong {date}",
+  "Create link…": "Gumawa ng link…",
+  "Link settings…": "Mga setting ng link…"
 }
