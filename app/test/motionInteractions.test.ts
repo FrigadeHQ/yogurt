@@ -805,7 +805,7 @@ it('jumps a mounted agenda to the day and week, closes details, and keeps arrows
   vi.setSystemTime(new Date(2026, 10, 14, 12))
   const day = vi.fn(async (at: number) => ({ status: 'granted', events: [{ id: 'example', title: 'Example event', start: at, end: at + 60_000, attendees: [], url: null }] }))
   vi.stubGlobal('window', { addEventListener() {}, removeEventListener() {}, yogurt: {
-    calendar: { day, onChange: () => () => {} }, meetings: { onChange: () => () => {} },
+    calendar: { day, onChange: () => () => {}, onEventsChange: () => () => {} }, meetings: { onChange: () => () => {} },
   } })
   let jumpTo: { at: number } | undefined
   const render = renderer(() => Agenda({ revision: 0, onStart: async () => {}, onOpen() {}, jumpTo })) as () => ReturnType<typeof Agenda>

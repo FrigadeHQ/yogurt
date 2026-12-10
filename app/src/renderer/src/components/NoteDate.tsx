@@ -103,8 +103,9 @@ function DateCard({ m, details, event, eventTitle, color, refreshLinked, chip, m
     if (!calendar || linked) return
     const refresh = () => setRevision(n => n + 1)
     const off = window.yogurt.calendar.onChange(refresh)
+    const offEvents = window.yogurt.calendar.onEventsChange(refresh)
     window.addEventListener('focus', refresh)
-    return () => { off(); window.removeEventListener('focus', refresh) }
+    return () => { off(); offEvents(); window.removeEventListener('focus', refresh) }
   }, [calendar, linked])
   const refresh = () => linked ? refreshLinked() : setRevision(n => n + 1)
   const connect = () => void window.yogurt.calendar.connect().then(refresh, () => linked ? refreshLinked() : setResult({ status: 'error', events: [] }))

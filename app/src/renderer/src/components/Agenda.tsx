@@ -61,9 +61,9 @@ export function Agenda({ revision, recording, onStart, onOpen, jumpTo }: Actions
         .then((day): Day => ({ at: selected, ...day }))
         .catch((): Day => ({ at: selected, status: 'error', events: [] }))
         .then((day) => {
+          if (startedIn !== generation.current) return undefined
           // Revoked access must not expose cached events when another date is selected.
           if (day.status !== 'granted') { generation.current++; days.current.clear() }
-          else if (startedIn !== generation.current) return undefined
           days.current.set(selected, day)
           return day
         })
@@ -85,12 +85,14 @@ export function Agenda({ revision, recording, onStart, onOpen, jumpTo }: Actions
     }
     // Keep a same-day refresh in place; never present an old day's actionable events under a new date.
     void load()
-    const timer = setInterval(() => void load(), 60_000)
+    const timer = setInterval(() => void load(), 5 * 60_000)
+    const clock = setInterval(() => setNow(Date.now()), 60_000)
     const focus = () => void load()
     const off = window.yogurt.meetings.onChange(() => void load())
     const offCalendars = window.yogurt.calendar.onChange(() => { generation.current++; days.current.clear(); pending.current.clear(); setLoaded(undefined); void load() })
+    const offEvents = window.yogurt.calendar.onEventsChange(() => void load())
     window.addEventListener('focus', focus)
-    return () => { seq.current++; off(); offCalendars(); clearInterval(timer); window.removeEventListener('focus', focus) }
+    return () => { seq.current++; off(); offCalendars(); offEvents(); clearInterval(timer); clearInterval(clock); window.removeEventListener('focus', focus) }
   }, [load, today, revision])
   const connect = () => void window.yogurt.calendar.connect().then(load, () => setLoaded({ at: selected, status: 'error', events: [] }))
   const chosen = new Date(selected)

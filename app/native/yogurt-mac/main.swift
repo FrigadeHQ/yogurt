@@ -8,6 +8,7 @@
 //   yogurt-mac computer-name         → {"name":string}: the name in System Settings, or empty if unavailable
 //   yogurt-mac calendar-status       → {"status":"granted"|"denied"|"notDetermined"}
 //   yogurt-mac calendar-auth         → asks once (the system's own prompt), then the status
+//   yogurt-mac calendar-watch        → "changed" at start and after each burst of EventKit changes, until stdin closes
 //   yogurt-mac events FROM TO        → meetings between two ISO dates (all-day and cancelled ones left out)
 //   yogurt-mac mic-apps              → [{"bundleId","name","pid","app"?}] of processes using audio input right now;
 //                                       app: the app the process sits inside, when that is another one
@@ -68,6 +69,24 @@ func status() -> String {
 }
 
 func needAccess() { if status() != "granted" { fail("Yogurt doesn't have access to Calendar yet. Allow it in System Settings → Privacy & Security → Calendars.") } }
+
+func watchCalendar() {
+  DispatchQueue.global().async {
+    while !FileHandle.standardInput.availableData.isEmpty {}
+    exit(0)
+  }
+  let emit = { FileHandle.standardOutput.write(Data("changed\n".utf8)) }
+  var pending: DispatchWorkItem?
+  _ = NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { _ in
+    pending?.cancel()
+    let next = DispatchWorkItem(block: emit)
+    pending = next
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: next)
+  }
+  // A restarted listener also catches changes made while it was down.
+  emit()
+  dispatchMain()
+}
 
 // MARK: Core Audio
 
@@ -739,6 +758,8 @@ case "computer-name":
   out(["name": name ?? ""])
 case "calendar-status":
   out(["status": status()])
+case "calendar-watch":
+  watchCalendar()
 case "calendar-auth":
   let done = DispatchSemaphore(value: 0)
   if #available(macOS 14.0, *) { store.requestFullAccessToEvents { _, _ in done.signal() } }
@@ -758,8 +779,6 @@ case "events":
   needAccess()
   guard args.count >= 3 else { fail("events FROM TO") }
   let from = date(args[1]), to = date(args[2])
-  // EventKit may start a remote sync if it considers one necessary; the following read is not a sync barrier.
-  store.refreshSourcesIfNecessary()
   let found = store.events(matching: store.predicateForEvents(withStart: from, end: to, calendars: nil))
     .filter { !$0.isAllDay && $0.status != .canceled }
     .sorted { $0.startDate < $1.startDate }
@@ -869,5 +888,5 @@ case "call-watch":
 case "mic-devices":
   out(["devices": inputDevices()])
 default:
-  fail("usage: yogurt-mac display-notch | computer-name | calendar-status | calendar-auth | calendars | events FROM TO | mic-apps | mic-watch | running-apps ID... | browser-title ID | permissions | media-auth | mic-auth | audio-auth | media-pause | media-resume ID... | mic-devices | ax-auth | dictation-deliver paste|copy|copy-only [restore] | dictation-sound start|done | fn-watch | held KEYS | call-watch MS [--pid N]... ID...")
+  fail("usage: yogurt-mac display-notch | computer-name | calendar-status | calendar-auth | calendar-watch | calendars | events FROM TO | mic-apps | mic-watch | running-apps ID... | browser-title ID | permissions | media-auth | mic-auth | audio-auth | media-pause | media-resume ID... | mic-devices | ax-auth | dictation-deliver paste|copy|copy-only [restore] | dictation-sound start|done | fn-watch | held KEYS | call-watch MS [--pid N]... ID...")
 }
