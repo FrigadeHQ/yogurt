@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { NoteDate } from '../src/renderer/src/components/NoteDate'
 import type { Meeting } from '../src/shared/types'
+import { eventTimeRange } from '../src/shared/dates'
 
 // Exercise this component's hooks and effects without mounting a browser or its child components.
 const h = vi.hoisted(() => ({ values: [] as any[], index: 0, dirty: false, pending: [] as any[], effects: new Map<number, any>(), details: undefined as any }))
@@ -186,6 +187,25 @@ it('removes the action row when a slow event has no call link, keeping the calen
   const tree = render(linked)
   expect(find(tree, node => node.props?.className === 'note-date-actions')).toBeUndefined()
   expect(find(tree, node => node.props?.className === 'note-date-calendar note-date-reveal')).toBeDefined()
+  expect(find(tree, node => node.type === 'a')).toBeUndefined()
+})
+
+// The event moved from 12:24 to 12:54 after the note was linked; deleted, it is unavailable as before
+it('finds the linked event after it moved, with its current time and Join meeting; a deleted one is unavailable', () => {
+  const iso = (ms: number) => new Date(ms).toISOString().replace('.000', '')
+  const start = at + 1_800_000, moved = { ...event, id: `E7:${iso(start)}`, items: ['E7'], start, end: start + 1_800_000, url: 'https://zoom.us/j/1' }
+  const was = { ...linked, eventId: `E7:${iso(at)}` }
+  const render = setup(vi.fn())
+  vi.setSystemTime(start - 60_000)
+  const unavailable = (tree: any) => find(tree, node => node.props?.children === 'Calendar event unavailable')
+  h.details = { result: { status: 'granted', events: [moved] }, colors: {} }
+  let tree = render(was)
+  expect(find(tree, node => node.type === 'a')?.props.href).toBe('https://zoom.us/j/1')
+  expect(find(tree, node => node.props?.className === 'note-date-time')?.props.children).toBe(eventTimeRange(start, moved.end))
+  expect(unavailable(tree)).toBeUndefined()
+  h.details = { result: { status: 'granted', events: [] }, colors: {} }
+  tree = render(was)
+  expect(unavailable(tree)).toBeDefined()
   expect(find(tree, node => node.type === 'a')).toBeUndefined()
 })
 

@@ -62,7 +62,7 @@ import { killStale, parakeetServerPath, vadModelPath, whisperServerPath } from '
 import { asrKillSwitch, needsWhisper } from './asr/parakeet'
 import { createRereads } from './asr/reread'
 import { openStore, type Store } from './store'
-import { calendars, eventIds, matchesEvent, setCalendarSelection, setCalendarOwnEmail, calendarStatus, createHelperRunner, helperPath, killAllHelpers, refreshCalendarStatus, requestCalendarAccess, runHelper, setCalendarLinkSource, systemCalendarStatus, setCalendarSupported, setHelper, upcoming, type CalEvent } from './calendar'
+import { calendars, eventIds, linkMissLine, matchesEvent, setCalendarSelection, setCalendarOwnEmail, calendarStatus, createHelperRunner, helperPath, killAllHelpers, refreshCalendarStatus, requestCalendarAccess, runHelper, setCalendarLinkSource, systemCalendarStatus, setCalendarSupported, setHelper, upcoming, type CalEvent } from './calendar'
 import { createCalendarLinks } from './calendarLink'
 import { getCalendar } from './calendarLink/get'
 import { createSignals } from './detectSignals'
@@ -401,8 +401,18 @@ async function comingUp(): Promise<CalEvent[]> {
 async function eventsOn(at: number, purpose?: 'link-event', unavailable?: string[]): Promise<CalEvent[]> {
   const from = new Date(at); from.setHours(0, 0, 0, 0)
   const to = new Date(from); to.setDate(to.getDate() + 1)
-  return (await readCalendar(from.getTime(), to.getTime(), purpose ?? (event => eventIds(event).some(id => !!storeRef?.meetingForEvent(id))), unavailable)).sort((a, b) => a.start - b.start)
+  const events = (await readCalendar(from.getTime(), to.getTime(), purpose ?? (event => eventIds(event).some(id => !!storeRef?.meetingForEvent(id))), unavailable)).sort((a, b) => a.start - b.start)
+  // A note's event moved to another day: a read around it takes the note there (readCalendar), and its next read finds it.
+  // ponytail: a week either side; one moved further is found once another read reaches it (the agenda, the menu bar)
+  const missing = (read: CalEvent[]) => storeRef?.linkedEventsBetween(from.getTime(), to.getTime()).filter(id => !read.some(e => matchesEvent(e, id))) ?? []
+  if (purpose === 'link-event' && missing(events).length) {
+    const around = await readCalendar(from.getTime() - 7 * 86_400_000, to.getTime() + 7 * 86_400_000, 'link-event', undefined, { fullRange: true })
+    // still not found (deleted, or a calendar that names it some other way): once per run, what the calendar has instead
+    for (const id of missing(around).filter(id => !reportedMisses.has(id))) { reportedMisses.add(id); console.info(linkMissLine(id, around, events)) }
+  }
+  return events
 }
+const reportedMisses = new Set<string>()
 
 /** the Mac's full name: who "You" is unless Settings says otherwise (fake mode: a fixed one) */
 /** fake mode's call (callNames/fake.ts), loaded only in fake mode */

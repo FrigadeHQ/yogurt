@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { loadSettings, updateSettings } from '../src/main/settings'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { calendars, calendarStatus, meetingLink, parseEvents, refreshCalendarStatus, requestCalendarAccess, setCalendarLinkSource, setCalendarSelection, setCalendarSupported, setHelper, upcoming } from '../src/main/calendar'
+import { calendars, calendarStatus, linkMissLine, matchesEvent, meetingLink, parseEvents, refreshCalendarStatus, requestCalendarAccess, setCalendarLinkSource, setCalendarSelection, setCalendarSupported, setHelper, upcoming } from '../src/main/calendar'
 
 const fixture = JSON.parse(readFileSync(join(__dirname, 'fixtures/helper-events.json'), 'utf8'))
 
@@ -33,6 +33,25 @@ describe('parseEvents', () => {
     const row = (calendar: string) => ({ id: 'E9:2026-11-02T18:00:00Z', title: 'Standup', start: '2026-11-02T18:00:00Z', end: '2026-11-02T18:30:00Z', calendar })
     const ev = parseEvents([row('Dana'), row('Mine'), { ...row('Mine'), id: 'E10:2026-11-02T18:00:00Z' }])
     expect(ev.map((e) => e.id)).toEqual(['E9:2026-11-02T18:00:00Z', 'E10:2026-11-02T18:00:00Z'])
+  })
+  // A one-off event's id names its start, so it changes when the event moves; its item does not
+  it('knows a one-off event by its item on every calendar it is on, wherever it moved', () => {
+    const row = { id: 'A:2026-12-10T21:00:00Z', item: 'A', externalId: 'g1', title: 'Weekly sync', start: '2026-12-10T21:00:00Z', end: '2026-12-10T21:30:00Z', calendarId: 'work' }
+    const [event] = parseEvents([row, { ...row, id: 'B:2026-12-10T21:00:00Z', item: 'B', calendarId: 'personal' }])
+    expect(['A:2026-12-10T20:30:00Z', 'B:2026-12-10T20:30:00Z', 'B:2026-12-09T20:30:00Z', 'A|2026-12-10T20:30:00.000Z'].every(id => matchesEvent(event, id))).toBe(true)
+    expect(['AB:2026-12-10T20:30:00Z', 'A:2026-12-10', 'A:x', 'A', null].some(id => matchesEvent(event, id))).toBe(false)
+  })
+  it('says what the calendar has when a note\'s event is not found: identifiers and times, never titles', () => {
+    const row = (id: string, start: string, externalId?: string) => ({ id, ...(externalId ? { externalId, occurrence: start } : {}), title: 'Private title', start, end: start, notes: 'Private notes', attendees: [{ name: 'Private person', email: 'p@example.com' }] })
+    const around = parseEvents([row('CAL1:u1/RID=1:2026-12-11T20:30:00Z', '2026-12-11T21:15:00Z', 'u1'), row('CAL1:u2:2026-12-11T18:00:00Z', '2026-12-11T18:00:00Z', 'u2')])
+    const series = linkMissLine('CAL1:u1:2026-12-11T20:30:00Z', around, around)
+    expect(series).toContain('series=')
+    expect(series).toContain('"externalId":"u1"')
+    expect(series).not.toContain('u2')
+    const day = linkMissLine('CAL1:gone:2026-12-11T20:30:00Z', around, around)
+    expect(day).toContain('day=')
+    expect(day).toContain('u2')
+    expect(series + day).not.toMatch(/Private|example\.com/)
   })
   it('skips rows it cannot read', () => {
     expect(parseEvents([{ title: 'x' }, null, 'no'])).toEqual([])

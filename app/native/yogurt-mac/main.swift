@@ -766,11 +766,21 @@ case "events":
   // A week of hidden calendars can fill the usual 200 rows before the next visible meeting.
   let events = args.dropFirst(3).contains("--full-range") ? found[...] : found.prefix(200)
   out(events.map { e in
+    // A moved event keeps its note (calendar.ts parseEvents): an occurrence keeps the id of its place in the series
+    // (occurrenceDate stays put when it is moved), and a one-off event says which event it is wherever it starts.
+    let own = e.eventIdentifier ?? e.title ?? "event"
+    let repeats = e.hasRecurrenceRules || e.isDetached
+    let slot: Date = repeats ? (e.occurrenceDate ?? e.startDate) : e.startDate
     var o: [String: Any] = [
-      "id": (e.eventIdentifier ?? e.title ?? "event") + ":" + iso.string(from: e.startDate),
+      "id": own + ":" + iso.string(from: slot),
       "title": e.title ?? "", "start": iso.string(from: e.startDate), "end": iso.string(from: e.endDate), "calendar": e.calendar.title,
       "calendarId": e.calendar.calendarIdentifier, "calendarSource": e.calendar.source.title,
     ]
+    if !repeats, let item = e.eventIdentifier { o["item"] = item }
+    // the id a moved occurrence was read with before (its start), so notes linked to that still find it
+    if slot != e.startDate { o["aliases"] = [own + ":" + iso.string(from: e.startDate)] }
+    // EventKit can give a moved occurrence an identifier of its own: its series (externalId) and original date still name it
+    if repeats { o["occurrence"] = iso.string(from: slot) }
     if let external = e.calendarItemExternalIdentifier, !external.isEmpty { o["externalId"] = external }
     if let l = e.location, !l.isEmpty { o["location"] = l }
     if let n = e.notes, !n.isEmpty { o["notes"] = String(n.prefix(2000)) }
