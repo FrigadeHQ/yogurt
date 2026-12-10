@@ -7,7 +7,7 @@ import { quitByUser } from './quitByUser'
  * (Electron's are English only). The roles keep what each item does and its shortcut. Quit is the person's own,
  * so an AI app won't start Yogurt again until they open it (#147).
  */
-export function appMenuTemplate(name = app.name, sidebar?: { open: boolean | null; toggle(): void }, reopen?: () => void, os = 'darwin'): MenuItemConstructorOptions[] {
+export function appMenuTemplate(name = app.name, sidebar?: { open: boolean | null; toggle(): void }, reopen?: () => void, os = 'darwin', hide?: () => void): MenuItemConstructorOptions[] {
   if (os !== 'darwin') return pcMenuTemplate(sidebar)
   return [
     { label: name, submenu: [
@@ -15,7 +15,7 @@ export function appMenuTemplate(name = app.name, sidebar?: { open: boolean | nul
       { type: 'separator' },
       { role: 'services', label: t('Services') },
       { type: 'separator' },
-      { role: 'hide', label: t('Hide {app}', { app: name }) },
+      hide ? { id: 'hide', label: t('Hide {app}', { app: name }), accelerator: 'Command+H', click: hide } : { id: 'hide', role: 'hide', label: t('Hide {app}', { app: name }) },
       { role: 'hideOthers', label: t('Hide Others') },
       { role: 'unhide', label: t('Show All') },
       { type: 'separator' },
@@ -100,13 +100,23 @@ function pcMenuTemplate(sidebar?: { open: boolean | null; toggle(): void }): Men
 }
 
 /** Sets the menu, and sets it again when the interface language changes */
-export function installAppMenu(mainWindow: () => BrowserWindow | undefined, reopen?: () => void, os = 'darwin') {
+type Hideable = Pick<BrowserWindow, 'isDestroyed' | 'isVisible' | 'hide'>
+/**
+ * Command+H. While the recording pill would float over other apps, only Yogurt's windows hide so the pill shows:
+ * hiding the whole app hid the pill too, and showing it again un-hid the app, window and all (#315).
+ */
+export function hideYogurt<W extends Hideable>(d: { pill(): boolean; windows(): W[]; isPill(w: W): boolean; appHide(): void }) {
+  if (!d.pill()) return d.appHide()
+  for (const w of d.windows()) if (!w.isDestroyed() && w.isVisible() && !d.isPill(w)) w.hide()
+}
+
+export function installAppMenu(mainWindow: () => BrowserWindow | undefined, reopen?: () => void, os = 'darwin', hide?: () => void) {
   let open: boolean | null = null
   const toggle = () => {
     const window = mainWindow()
     if (open !== null && window && !window.isDestroyed()) window.webContents.send('sidebar:toggle')
   }
-  const set = () => Menu.setApplicationMenu(Menu.buildFromTemplate(appMenuTemplate(app.name, { open, toggle }, reopen && !mainWindow()?.isVisible() ? reopen : undefined, os)))
+  const set = () => Menu.setApplicationMenu(Menu.buildFromTemplate(appMenuTemplate(app.name, { open, toggle }, reopen && !mainWindow()?.isVisible() ? reopen : undefined, os, hide)))
   ipcMain.on('sidebar:state', (event, value: unknown) => {
     if (event.sender !== mainWindow()?.webContents || (value !== null && typeof value !== 'boolean') || value === open) return
     open = value

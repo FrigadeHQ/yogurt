@@ -84,7 +84,7 @@ import { cleanJargon } from '../shared/jargon'
 import { hookDictation } from './dictation'
 import { createKeepAwake } from './keepAwake'
 import { setGenericTitles } from './titles'
-import { installAppMenu } from './appMenu'
+import { hideYogurt, installAppMenu } from './appMenu'
 import { backendOrder, engineShim, SHIM, UtilityEngine } from './engine'
 import { createNotesModel } from './notes/model'
 import { FakeEngine } from './notes/fake'
@@ -187,6 +187,9 @@ function openExternally(url: string) {
 }
 
 let updateWidgetVisibility = () => {}
+/** the recording pill: whether it would show in the background, and its window (set once it exists) */
+let pillInBackground = () => false
+let isPillWindow = (_w: BrowserWindow) => false
 let detectionChanged = (_on: boolean) => {}
 let recordingIndicatorChanged = (_value: RecordingIndicator) => {}
 let displayNotch: DisplayNotch | null = null
@@ -573,6 +576,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     }
   })().catch((e) => console.warn("couldn't check what recording needs", e)))
   updateWidgetVisibility = widget.visibilityChanged
+  pillInBackground = widget.inBackground; isPillWindow = widget.isWindow
   sendWidgetTranscript = widget.transcript
   /** The one way notes start: the card's Take notes, and home's Start notes and New note. Opens the note. */
   function begin(p: { title: string; event: CalEvent | null; app: string | null; folderId?: string }) {
@@ -754,7 +758,9 @@ app.whenReady().then(() => {
   // the theme picked in Settings; the system's when none
   nativeTheme.themeSource = settings.theme ?? 'system'
   setLanguage(localeOf(settings, systemLocale()))
-  updateMainMenu = installAppMenu(() => win, showMain, process.platform)
+  updateMainMenu = installAppMenu(() => win, showMain, process.platform, () => hideYogurt({
+    pill: () => pillInBackground(), windows: () => BrowserWindow.getAllWindows(), isPill: (w) => isPillWindow(w), appHide: () => app.hide(),
+  }))
   // the interface language's generic titles, so one Yogurt gave in that language is known as generic
   const generic = () => setGenericTitles({ meeting: t('Meeting'), appCall: t('{app} call', { app: '\u0000' }) })
   generic()

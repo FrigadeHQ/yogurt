@@ -16,7 +16,7 @@ vi.mock('electron', () => ({
 const quitByUser = vi.hoisted(() => vi.fn())
 vi.mock('../src/main/quitByUser', () => ({ quitByUser }))
 vi.mock('../src/shared/i18n', () => ({ t: (text: string) => text, onLanguage: vi.fn() }))
-import { appMenuTemplate, installAppMenu } from '../src/main/appMenu'
+import { appMenuTemplate, hideYogurt, installAppMenu } from '../src/main/appMenu'
 
 const sidebarItem = (template = state.templates.at(-1)!) => template
   .flatMap(item => Array.isArray(item.submenu) ? item.submenu : [])
@@ -102,5 +102,29 @@ describe('Windows and Linux', () => {
   it('hides the menu bar itself, keeping its shortcuts', () => {
     installAppMenu(() => undefined, undefined, 'win32')
     expect(state.templates.at(-1)!.map(item => item.label)).toEqual(['File', 'Edit', 'View', 'Window'])
+  })
+})
+
+describe('Hide Yogurt (Command+H) while the recording pill would float over other apps (#315)', () => {
+  const hideItem = (template: MenuItemConstructorOptions[]) => template.flatMap(item => Array.isArray(item.submenu) ? item.submenu : []).find(item => item.id === 'hide')!
+  const window = (visible: boolean) => ({ isDestroyed: () => false, isVisible: () => visible, hide: vi.fn() })
+  it('hides only the windows, so the pill can show; hiding the whole app brought the window straight back', () => {
+    const appHide = vi.fn(), main = window(true), card = window(true), pill = window(false), gone = window(false)
+    hideYogurt({ pill: () => true, windows: () => [main, card, pill, gone], isPill: w => w === pill, appHide })
+    expect(main.hide).toHaveBeenCalled(); expect(card.hide).toHaveBeenCalled()
+    expect(pill.hide).not.toHaveBeenCalled(); expect(gone.hide).not.toHaveBeenCalled()
+    expect(appHide).not.toHaveBeenCalled()
+  })
+  it('hides the whole app as usual when no pill would show', () => {
+    const appHide = vi.fn(), main = window(true)
+    hideYogurt({ pill: () => false, windows: () => [main], isPill: () => false, appHide })
+    expect(appHide).toHaveBeenCalled(); expect(main.hide).not.toHaveBeenCalled()
+  })
+  it('is the Hide item, on Command+H, when given', () => {
+    const hide = vi.fn()
+    const item = hideItem(appMenuTemplate('Yogurt', undefined, undefined, 'darwin', hide))
+    expect(item).toMatchObject({ label: 'Hide {app}', accelerator: 'Command+H' })
+    expect(item.role).toBeUndefined()
+    ;(item.click as () => void)(); expect(hide).toHaveBeenCalled()
   })
 })
