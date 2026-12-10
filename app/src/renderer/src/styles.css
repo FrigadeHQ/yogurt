@@ -565,7 +565,7 @@ html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--
 .search-filter>button { display:grid;place-items:center;width:22px;height:22px;border-radius:4px;color:var(--muted); }
 .search-filter>button:hover { color:var(--ink);background:var(--control-hover); }
 .search-filter>button:focus-visible { outline:2px solid var(--focus);outline-offset:2px; }
-.command-section { padding:20px 10px 6px;font-size:12px;line-height:18px;font-weight:500;color:var(--muted); }
+.command-section { padding:20px 10px 6px;font-size:12px;line-height:18px;font-weight:400;color:var(--muted); }
 .search-results>ul:first-child>.command-section:first-child,.search-results>ul:first-child>li:first-child>.command-section { padding-top:12px; }
 .search-results>ul:first-child:empty+ul>.command-section:first-child,.search-results>ul:first-child:empty+ul>li:first-child>.command-section { padding-top:12px; }
 .menu-entry.search-panel .workspace-menu-row { position:relative;min-height:36px;padding:4px 10px;border-radius:6px;font-size:14px;line-height:18px;cursor:default; }
@@ -573,8 +573,9 @@ html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--
 .search-panel .command-row>.folder-glyph,.search-all .command-row>svg { position:absolute;inset-inline-start:10px; }
 .command-label,.search-meeting-title,.search-snippet,.search-metadata { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
 .command-label { min-width:0;flex:1; }
+.search-panel :is(.command-label:not(.search-group-label),.search-group-label>.truncate,.search-meeting-title,.search-ask>.shrink-0) { font-weight:500; }
 .menu-entry.search-panel .search-meeting { display:grid;grid-template-columns:minmax(0,1fr) fit-content(34%) 16px;gap:10px; }
-.search-meeting-title { display:block;font-size:inherit;line-height:18px;font-weight:400; }
+.search-meeting-title { display:block;font-size:inherit;line-height:18px; }
 .search-snippet { display:block;font-size:11px;line-height:16px;color:var(--muted); }
 .search-metadata { flex:none;max-width:100%;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums; }
 .command-row .search-metadata { max-width:35%; }
