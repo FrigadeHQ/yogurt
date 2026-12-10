@@ -1275,6 +1275,14 @@ app.whenReady().then(() => {
     rename: (id, title) => !!renameMeeting(id, title),
     setAttendees: (id, people) => setPeople(id, people),
     linkEvent: (id, eventId, day) => linkMeetingEvent(id, eventId, day).catch(() => false),
+    // the day asked for, else today and tomorrow (what upcoming_meetings shows)
+    prepare: async (eventId, day) => {
+      for (const at of day !== undefined ? [day] : [Date.now(), Date.now() + 86_400_000]) {
+        const event = (await eventsOn(at).catch(() => [])).find((e) => matchesEvent(e, eventId))
+        if (event) return prepareMeeting(event).id
+      }
+      return null
+    },
     unlinkEvent: (id) => !!unlinkEvent(id),
     trash: (id) => trashMeeting(id),
     restore: (id) => restoreMeeting(id),
