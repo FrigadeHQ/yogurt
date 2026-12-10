@@ -1079,7 +1079,6 @@
   "Include transcript": "כלילת תמליל",
   "No links match “{query}”.": "אין קישורים שתואמים ל־„{query}”.",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "רק לך ולאנשים שיש להם את הקישור יש אפשרות לקרוא את ההערה. היא הוצפנה ב־{computer} לפני ההעלאה, והעותק המשותף נמחק כשתוקף הקישור פג או כשהשיתוף מופסק.",
-  "Copy or export": "העתקה או ייצוא",
   "Stop sharing": "הפסקת שיתוף",
   "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "כל מי שיש לו את הקישור יכול לקרוא את העותק המשותף. המפתח נשאר בקישור. כדי להשתמש במפתח חדש, יש להפסיק את השיתוף וליצור קישור חדש; אי אפשר לבטל עותקים שאחרים כבר שמרו.",
   "this Mac": "Mac הזה",
@@ -1133,5 +1132,7 @@
   "Couldn't save your latest changes. Try again before sharing.": "לא ניתן לשמור את השינויים האחרונים. יש לנסות שוב לפני השיתוף.",
   "Link expired": "תוקף הקישור פג",
   "Learn more": "מידע נוסף",
-  "Stopped {date}": "הופסק ב־{date}"
+  "Stopped {date}": "הופסק ב־{date}",
+  "Create link…": "יצירת קישור…",
+  "Link settings…": "הגדרות קישור…"
 }

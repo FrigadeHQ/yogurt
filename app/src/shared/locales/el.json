@@ -1070,7 +1070,6 @@
   "Include transcript": "Συμπερίληψη απομαγνητοφώνησης",
   "No links match “{query}”.": "Κανένας σύνδεσμος δεν ταιριάζει με το «{query}».",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "Μόνο εσείς και όσοι έχουν τον σύνδεσμο μπορείτε να διαβάσετε αυτή τη σημείωση. Κρυπτογραφήθηκε στη συσκευή {computer} πριν μεταφορτωθεί. Το κοινόχρηστο αντίγραφο διαγράφεται όταν λήξει ο σύνδεσμος ή διακόψετε την κοινή χρήση.",
-  "Copy or export": "Αντιγραφή ή εξαγωγή",
   "Stop sharing": "Διακοπή κοινής χρήσης",
   "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "Όποιος έχει τον σύνδεσμο μπορεί να διαβάσει το κοινόχρηστο αντίγραφο. Το κλειδί παραμένει στον σύνδεσμο. Διακόψτε την κοινή χρήση και δημιουργήστε νέο σύνδεσμο για νέο κλειδί. Αντίγραφα που έχουν ήδη αποθηκευτεί δεν μπορούν να ανακληθούν.",
   "this Mac": "αυτό το Mac",
@@ -1124,5 +1123,7 @@
   "Couldn't save your latest changes. Try again before sharing.": "Δεν αποθηκεύτηκαν οι τελευταίες αλλαγές σας. Δοκιμάστε ξανά πριν από την κοινή χρήση.",
   "Link expired": "Ο σύνδεσμος έληξε",
   "Learn more": "Μάθετε περισσότερα",
-  "Stopped {date}": "Διακόπηκε {date}"
+  "Stopped {date}": "Διακόπηκε {date}",
+  "Create link…": "Δημιουργία συνδέσμου…",
+  "Link settings…": "Ρυθμίσεις συνδέσμου…"
 }

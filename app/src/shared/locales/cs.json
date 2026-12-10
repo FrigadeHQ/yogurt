@@ -1108,7 +1108,6 @@
   "Include transcript": "Zahrnout přepis",
   "No links match “{query}”.": "Žádný odkaz neodpovídá „{query}“.",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "Tuto poznámku můžete číst jen vy a lidé s odkazem. Před nahráním byla zašifrována na zařízení {computer}. Sdílená kopie se smaže, jakmile odkaz vyprší nebo ukončíte sdílení.",
-  "Copy or export": "Kopírovat nebo exportovat",
   "Stop sharing": "Ukončit sdílení",
   "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "Každý s odkazem si může přečíst sdílenou kopii. Klíč zůstává v odkazu. Pro nový klíč ukončete sdílení a vytvořte nový odkaz; již uložené kopie nelze vzít zpět.",
   "this Mac": "tento Mac",
@@ -1162,5 +1161,7 @@
   "Couldn't save your latest changes. Try again before sharing.": "Poslední změny se nepodařilo uložit. Před sdílením to zkuste znovu.",
   "Link expired": "Platnost odkazu skončila",
   "Learn more": "Další informace",
-  "Stopped {date}": "Ukončeno {date}"
+  "Stopped {date}": "Ukončeno {date}",
+  "Create link…": "Vytvořit odkaz…",
+  "Link settings…": "Nastavení odkazu…"
 }

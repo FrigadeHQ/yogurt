@@ -1043,7 +1043,6 @@
   "Include transcript": "Dökümü dahil et",
   "No links match “{query}”.": "“{query}” ile eşleşen bağlantı yok.",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "Bu notu yalnızca siz ve bağlantıya sahip kişiler okuyabilir. Yüklenmeden önce {computer} üzerinde şifrelenmiştir. Bağlantının süresi dolduğunda veya paylaşımı durdurduğunuzda paylaşılan kopya silinir.",
-  "Copy or export": "Kopyala veya dışa aktar",
   "Stop sharing": "Paylaşımı durdur",
   "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "Bağlantıya sahip herkes paylaşılan kopyayı okuyabilir. Anahtar bağlantıda kalır. Yeni bir anahtar kullanmak için paylaşımı durdurup yeni bir bağlantı oluşturun; başkalarının kaydettiği kopyalar geri alınamaz.",
   "this Mac": "bu Mac",
@@ -1097,5 +1096,7 @@
   "Couldn't save your latest changes. Try again before sharing.": "Son değişiklikleriniz kaydedilemedi. Paylaşmadan önce yeniden deneyin.",
   "Link expired": "Bağlantının süresi doldu",
   "Learn more": "Daha fazla bilgi",
-  "Stopped {date}": "Durduruldu: {date}"
+  "Stopped {date}": "Durduruldu: {date}",
+  "Create link…": "Bağlantı oluştur…",
+  "Link settings…": "Bağlantı ayarları…"
 }

@@ -1073,7 +1073,6 @@
   "Include transcript": "Sisällytä litterointi",
   "No links match “{query}”.": "Hakua ”{query}” vastaavia linkkejä ei ole.",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "Vain sinä ja linkin saaneet voivat lukea tämän muistiinpanon. Se salattiin laitteella {computer} ennen lähettämistä. Jaettu kopio poistetaan, kun linkki vanhenee tai lopetat jakamisen.",
-  "Copy or export": "Kopioi tai vie",
   "Stop sharing": "Lopeta jakaminen",
   "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "Jokainen linkin saanut voi lukea jaetun kopion. Avain pysyy linkissä. Lopeta jakaminen ja luo uusi linkki, jotta saat uuden avaimen. Muiden jo tallentamia kopioita ei voi perua.",
   "this Mac": "tämä Mac",
@@ -1127,5 +1126,7 @@
   "Couldn't save your latest changes. Try again before sharing.": "Viimeisimpien muutosten tallentaminen epäonnistui. Yritä uudelleen ennen jakamista.",
   "Link expired": "Linkki vanhentui",
   "Learn more": "Lue lisää",
-  "Stopped {date}": "Lopetettu {date}"
+  "Stopped {date}": "Lopetettu {date}",
+  "Create link…": "Luo linkki…",
+  "Link settings…": "Linkin asetukset…"
 }

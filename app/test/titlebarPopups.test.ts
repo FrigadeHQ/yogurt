@@ -70,7 +70,7 @@ it.each([
   ['spoken languages', () => draw(() => SpokenPicker({ state: ['en', vi.fn()] }), ['keyboard', true, 0, false]), ['spoken-menu']],
   ['More', () => draw(() => NoteMenu(note), ['keyboard', false]), ['note-menu']],
   ['regenerate', () => draw(() => NoteMenu({ ...note, rewriteOpen: true }), [false, false]), ['note-regenerate']],
-  ['Share and feedback', () => draw(() => ShareMenu({ id: 'note', shown: 'mine', status: 'done', hasEnhanced: true, beforeUse: async () => true }), ['keyboard', { text: 'Copied', kind: 'copied' }]), ['share-menu', 'share-said']],
+  ['Share and feedback', () => draw(() => ShareMenu({ hasNotes: true, hasTranscript: true, trashed: false, id: 'note', shown: 'mine', status: 'done', hasEnhanced: true, beforeUse: async () => true }), [false, 'keyboard', { text: 'Copied', kind: 'copied' }]), ['share-menu', 'share-said']],
 ] as const)('%s cannot render its popup inside workspace-content', (_name, render, ids) => {
   const tree = render()
   for (const id of ids) {

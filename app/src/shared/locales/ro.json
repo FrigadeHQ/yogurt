@@ -1086,7 +1086,6 @@
   "Include transcript": "Include transcrierea",
   "No links match “{query}”.": "Niciun link nu corespunde cu „{query}”.",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "Doar tu și persoanele care au linkul puteți citi această notă. A fost criptată pe {computer} înainte de încărcare, iar copia partajată este ștearsă când linkul expiră sau oprești partajarea.",
-  "Copy or export": "Copiază sau exportă",
   "Stop sharing": "Oprește partajarea",
   "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "Oricine are linkul poate citi copia partajată. Cheia rămâne în link. Oprește partajarea și creează un link nou pentru a folosi o cheie nouă; copiile deja salvate de alții nu pot fi retrase.",
   "this Mac": "acest Mac",
@@ -1140,5 +1139,7 @@
   "Couldn't save your latest changes. Try again before sharing.": "Ultimele modificări nu au putut fi salvate. Reîncearcă înainte de partajare.",
   "Link expired": "Link expirat",
   "Learn more": "Află mai multe",
-  "Stopped {date}": "Oprit la {date}"
+  "Stopped {date}": "Oprit la {date}",
+  "Create link…": "Creează link…",
+  "Link settings…": "Setările linkului…"
 }

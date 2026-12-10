@@ -1010,7 +1010,6 @@
   "Include transcript": "包含转录",
   "No links match “{query}”.": "没有匹配“{query}”的链接。",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "只有你和拥有链接的人才能阅读这条笔记。上传前，笔记已在{computer}上加密。链接过期或你停止共享时，共享副本会被删除。",
-  "Copy or export": "复制或导出",
   "Stop sharing": "停止共享",
   "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "任何拥有链接的人都能阅读共享副本。密钥保留在链接中。如需使用新密钥，请停止共享并创建新链接；他人已经保存的副本无法收回。",
   "this Mac": "这台Mac",
@@ -1064,5 +1063,7 @@
   "Couldn't save your latest changes. Try again before sharing.": "无法保存最新更改。请在共享前重试。",
   "Link expired": "链接已过期",
   "Learn more": "了解更多",
-  "Stopped {date}": "已于{date}停止"
+  "Stopped {date}": "已于{date}停止",
+  "Create link…": "创建链接…",
+  "Link settings…": "链接设置…"
 }

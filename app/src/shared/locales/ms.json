@@ -1010,7 +1010,6 @@
   "Include transcript": "Sertakan transkrip",
   "No links match “{query}”.": "Tiada pautan sepadan dengan “{query}”.",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "Hanya anda dan orang yang mempunyai pautan boleh membaca nota ini. Nota disulitkan pada {computer} sebelum dimuat naik. Salinan yang dikongsi dipadamkan apabila pautan luput atau anda menghentikan perkongsian.",
-  "Copy or export": "Salin atau eksport",
   "Stop sharing": "Hentikan perkongsian",
   "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "Sesiapa yang mempunyai pautan boleh membaca salinan yang dikongsi. Kunci kekal dalam pautan. Hentikan perkongsian dan cipta pautan baharu untuk menggunakan kunci baharu; salinan yang telah disimpan orang lain tidak boleh ditarik balik.",
   "this Mac": "Mac ini",
@@ -1064,5 +1063,7 @@
   "Couldn't save your latest changes. Try again before sharing.": "Tidak dapat menyimpan perubahan terkini anda. Cuba lagi sebelum berkongsi.",
   "Link expired": "Pautan telah luput",
   "Learn more": "Ketahui lebih lanjut",
-  "Stopped {date}": "Dihentikan {date}"
+  "Stopped {date}": "Dihentikan {date}",
+  "Create link…": "Cipta pautan…",
+  "Link settings…": "Tetapan pautan…"
 }
