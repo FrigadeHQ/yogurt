@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-const state = vi.hoisted(() => ({ meeting: null as null | { id: string; title: string }, paused: false, change: () => {}, recording: (_e: { t: string; code?: string }) => {}, language: () => {}, quit: () => {}, trays: [] as any[] }))
+const state = vi.hoisted(() => ({ meeting: null as null | { id: string; title: string; eventId?: string | null }, paused: false, change: () => {}, recording: (_e: { t: string; code?: string }) => {}, language: () => {}, quit: () => {}, trays: [] as any[] }))
 vi.mock('electron', () => ({
   app: { quit: vi.fn(), on: vi.fn((event: string, fn: () => void) => { if (event === 'will-quit') state.quit = fn }), getSystemLocale: vi.fn(() => 'en-US') },
   systemPreferences: { getUserDefault: vi.fn(() => false) },
@@ -429,18 +429,73 @@ it('keeps the recording warning available when the pill is hidden, through pause
   expect(menu()[1]).toMatchObject({ label: warning, enabled: false })
 })
 
-it('names no meeting in the menu bar title while Yogurt hides from screen sharing, and follows the switch on refresh', async () => {
+it.each(['darwin', 'win32', 'linux'])('%s hides names in the title or tooltip while keeping them in the idle, recording and paused menus', async os => {
   const d = actions(), at = Date.now()
   d.events.mockResolvedValue([{ id: 'review', title: 'Budget review', start: at + 30 * 60_000, end: at + 3_600_000, url: null, attendees: [{ name: 'Guest', email: null }] }])
   let hidden = true
-  const tray = createTray({ show: true, ...d, namesHidden: () => hidden })
+  const tray = createTray({ show: true, os, ...d, namesHidden: () => hidden })
   await tray.refreshCalendar()
   const icon = state.trays[0]
-  expect(icon.setTitle).toHaveBeenLastCalledWith('in 30m', { fontType: 'monospacedDigit' })
+  const text = () => icon[os === 'darwin' ? 'setTitle' : 'setToolTip'].mock.lastCall[0]
+  expect(text()).toBe('in 30m')
   expect(tray.items().some(label => label.includes('Budget review'))).toBe(true)
   state.meeting = { id: 'm1', title: 'Private planning' }; tray.refresh()
   expect(tray.items()).toContain('Recording · Private planning')
-  state.meeting = null
+  expect(tray.items()).toContain('Budget review · in 30m')
+  expect(text()).toBe(os === 'darwin' ? '12:03' : os === 'win32' ? '● 12:03' : 'Yogurt is recording')
+  state.paused = true; state.recording({ t: 'paused' })
+  expect(tray.items()).toContain('Paused · Private planning')
+  expect(tray.items()).toContain('Budget review · in 30m')
+  expect(text()).toBe('Paused')
   hidden = false; tray.refresh()
-  expect(icon.setTitle).toHaveBeenLastCalledWith('Budget review · in 30m', { fontType: 'monospacedDigit' })
+  expect(tray.items()).toContain('Budget review · in 30m')
+  expect(text()).toBe('Paused')
+  state.meeting = null
+  tray.refresh()
+  expect(text()).toBe('Budget review · in 30m')
+  hidden = true; tray.refresh()
+  expect(text()).toBe('in 30m')
+  expect(tray.items().some(label => label.includes('Budget review'))).toBe(true)
+})
+
+it.each(['darwin', 'linux', 'win32'])('%s: while recording, the menu still says what is next, read-only, current on the minute and never rebuilt each second', async os => {
+  const at = (h: number, m: number, s = 0) => new Date(2026, 11, 8, h, m, s).getTime()
+  vi.setSystemTime(at(10, 5, 10))
+  const d = actions()
+  const people = [{ name: 'Ana', email: null }]
+  const standup = { id: 'standup', title: 'Standup', start: at(10, 0), end: at(10, 15), attendees: people, url: 'https://example.com/standup' }
+  const offsite = { id: 'offsite', title: 'Offsite', start: at(9, 0), end: at(17, 0), attendees: people, url: null }
+  const planning = { id: 'planning', title: 'Launch planning', start: at(10, 30), end: at(11, 0), attendees: people, url: 'https://example.com/planning' }
+  d.events.mockResolvedValue([standup, offsite, planning])
+  const tray = createTray({ show: true, os, ...d })
+  state.meeting = { id: 'm1', title: 'Standup', eventId: 'standup' }; state.change()
+  await tray.refreshCalendar()
+  const icon = state.trays[0]
+  const menu = () => (icon.setContextMenu.mock.lastCall[0] as { type?: string; label?: string; enabled?: boolean }[]).map(i => i.type === 'separator' ? '—' : i.label)
+  const next = () => (icon.setContextMenu.mock.lastCall[0] as { label?: string; enabled?: boolean; click?: () => void }[])[3]
+  expect(menu()).toEqual(['Recording · Standup', 'Pause recording', 'Stop recording', 'Launch planning · in 25m', '—', 'Microphone', '—', 'Ask Yogurt', 'Open Yogurt', 'Recent', 'Settings…', '—', 'Quit Yogurt'])
+  expect(next().enabled).toBe(false)
+  next().click?.()
+  expect(d.event).not.toHaveBeenCalled(); expect(d.newNote).not.toHaveBeenCalled()
+  // the running clock rewrites no menu; the minute's calendar check does, as for the rest of the menu
+  icon.setContextMenu.mockClear()
+  await vi.advanceTimersByTimeAsync(49_000)
+  expect(icon.setContextMenu).not.toHaveBeenCalled()
+  await vi.advanceTimersByTimeAsync(1_000)
+  expect(next().label).toBe('Launch planning · in 24m')
+  // paused: still there
+  state.paused = true; state.recording({ t: 'paused' })
+  expect(menu().slice(0, 4)).toEqual(['Paused · Standup', 'Resume recording', 'Stop recording', 'Launch planning · in 24m'])
+  // later today, tomorrow, nothing
+  d.events.mockResolvedValue([standup, { ...planning, start: at(13, 30), end: at(14, 0) }]); await tray.refreshCalendar()
+  expect(next().label).toBe('Launch planning · 1:30 PM')
+  d.events.mockResolvedValue([standup, { ...planning, start: at(33, 30), end: at(34, 0) }]); await tray.refreshCalendar()
+  expect(next().label).toBe('Launch planning · Dec 9 9:30 AM')
+  d.events.mockResolvedValue([standup, offsite]); await tray.refreshCalendar()
+  expect(menu().slice(2, 4)).toEqual(['Stop recording', '—'])
+  // the setting off: no next meeting while recording either
+  d.events.mockResolvedValue([standup, planning]); await tray.refreshCalendar()
+  expect(tray.items()).toContain('Launch planning · in 24m')
+  tray.setShowNextMeeting(false)
+  expect(tray.items().join(' ')).not.toContain('Launch planning')
 })

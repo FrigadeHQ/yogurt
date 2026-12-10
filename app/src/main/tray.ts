@@ -126,7 +126,7 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
     const at = now()
     if (m?.id !== fallingBehindId) fallingBehindId = undefined
     const fallingBehind = !!m && fallingBehindId === m.id && d.recordingIndicatorVisible?.() === false
-    items = trayItems(m ? { id: m.id, title: m.title, paused, fallingBehind } : null, showNextMeeting ? nextTrayEvent(events, at) : undefined, d.recent(), at, os, systemTrayTime, mics)
+    items = trayItems(m ? { id: m.id, title: m.title, paused, fallingBehind } : null, showNextMeeting ? nextTrayEvent(events, at, m) : undefined, d.recent(), at, os, systemTrayTime, mics)
     if (!tray) return
     tray.setContextMenu(Menu.buildFromTemplate(template(items)))
     updateLook()
