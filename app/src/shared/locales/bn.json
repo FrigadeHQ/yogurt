@@ -1045,7 +1045,6 @@
   "No links match “{query}”.": "“{query}”-এর সঙ্গে মেলে এমন কোনো লিংক নেই।",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "শুধু আপনি এবং লিংক আছে এমন ব্যক্তিরা এই নোট পড়তে পারেন। আপলোডের আগে এটি {computer}-এ এনক্রিপ্ট করা হয়েছে। লিংকের মেয়াদ শেষ হলে বা শেয়ার করা বন্ধ করলে শেয়ার করা কপি মুছে ফেলা হয়।",
   "Stop sharing": "শেয়ার করা বন্ধ করুন",
-  "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "লিংক আছে এমন যে কেউ শেয়ার করা কপিটি পড়তে পারেন। কী লিংকেই থাকে। নতুন কী ব্যবহার করতে শেয়ার করা বন্ধ করে নতুন লিংক তৈরি করুন; কেউ আগে যে কপি সেভ করেছেন তা ফিরিয়ে নেওয়া যাবে না।",
   "this Mac": "এই Mac",
   "Retry": "আবার চেষ্টা করুন",
   "Open links can still be read. Stop sharing to remove access.": "খোলা লিংক এখনও পড়া যায়। অ্যাক্সেস সরাতে শেয়ার করা বন্ধ করুন।",

@@ -1012,7 +1012,6 @@
   "No links match “{query}”.": "Tidak ada tautan yang cocok dengan “{query}”.",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "Hanya Anda dan orang yang memiliki tautan yang dapat membaca catatan ini. Catatan dienkripsi di {computer} sebelum diunggah. Salinan yang dibagikan dihapus saat tautan kedaluwarsa atau Anda berhenti berbagi.",
   "Stop sharing": "Hentikan berbagi",
-  "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "Siapa pun yang memiliki tautan dapat membaca salinan yang dibagikan. Kunci tetap berada di tautan. Hentikan berbagi dan buat tautan baru untuk memakai kunci baru; salinan yang sudah disimpan orang lain tidak dapat ditarik kembali.",
   "this Mac": "Mac ini",
   "Retry": "Coba lagi",
   "Open links can still be read. Stop sharing to remove access.": "Tautan terbuka masih dapat dibaca. Hentikan berbagi untuk menghapus akses.",

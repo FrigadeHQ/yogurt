@@ -139,7 +139,6 @@
 .links-group.ended .native-meeting-row:hover { background:transparent; }
 
 .share-sky-dark { display:none; }
-.share-help { width:min(320px,calc(100vw - 32px));padding:12px;font-size:13px;line-height:20px; }
 .share-working { display:grid;align-content:center;gap:10px;min-height:96px; }
 .share-indeterminate i { width:30%;clip-path:none;animation:share-progress 1200ms var(--ease-out) infinite alternate; }
 @keyframes share-progress { to { transform:translateX(230%); } }

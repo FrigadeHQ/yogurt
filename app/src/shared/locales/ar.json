@@ -1124,7 +1124,6 @@
   "No links match “{query}”.": "لا توجد روابط تطابق «{query}».",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "يمكنك أنت والأشخاص الذين لديهم الرابط فقط قراءة هذه الملاحظة. شُفّرت على {computer} قبل رفعها، وتُحذف النسخة المشتركة عند انتهاء صلاحية الرابط أو إيقاف المشاركة.",
   "Stop sharing": "إيقاف المشاركة",
-  "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "يمكن لأي شخص لديه الرابط قراءة النسخة المشتركة. يبقى المفتاح في الرابط. أوقف المشاركة وأنشئ رابطًا جديدًا لاستخدام مفتاح جديد؛ لا يمكن استرجاع النسخ التي حفظها الآخرون.",
   "this Mac": "جهاز Mac هذا",
   "Retry": "إعادة المحاولة",
   "Open links can still be read. Stop sharing to remove access.": "لا يزال بالإمكان قراءة الروابط المفتوحة. أوقف المشاركة لمنع الوصول.",

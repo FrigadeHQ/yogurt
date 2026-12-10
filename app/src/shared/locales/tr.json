@@ -1045,7 +1045,6 @@
   "No links match “{query}”.": "“{query}” ile eşleşen bağlantı yok.",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "Bu notu yalnızca siz ve bağlantıya sahip kişiler okuyabilir. Yüklenmeden önce {computer} üzerinde şifrelenmiştir. Bağlantının süresi dolduğunda veya paylaşımı durdurduğunuzda paylaşılan kopya silinir.",
   "Stop sharing": "Paylaşımı durdur",
-  "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "Bağlantıya sahip herkes paylaşılan kopyayı okuyabilir. Anahtar bağlantıda kalır. Yeni bir anahtar kullanmak için paylaşımı durdurup yeni bir bağlantı oluşturun; başkalarının kaydettiği kopyalar geri alınamaz.",
   "this Mac": "bu Mac",
   "Retry": "Yeniden dene",
   "Open links can still be read. Stop sharing to remove access.": "Açık bağlantılar hâlâ okunabilir. Erişimi kaldırmak için paylaşımı durdurun.",

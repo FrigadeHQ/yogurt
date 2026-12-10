@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { useReducedMotion } from '../motion'
+import { motion, useReducedMotion } from '../motion'
 import { Logo } from './Logo'
 import { language } from '../../../shared/i18n'
 import lightPoster from '../assets/sharing/light.webp'
@@ -28,19 +28,19 @@ export function SharePreview({ title, startedAt, summary, transcript, working }:
     if (working) begun.current = performance.now()
     if (!begun.current) return
     let frame = 0
-    const from = begun.current, returned = working ? undefined : Math.max(1000, performance.now() - from)
+    const from = begun.current, returned = working ? undefined : performance.now() - from
     const draw = () => {
       const elapsed = performance.now() - from
       note.current?.querySelectorAll<HTMLElement>('.share-cipher').forEach((el, row) => {
         const delay = DELAY[row], span = 700 - DELAY[content.current.length - 1]
-        const b = reduced ? END : smooth((elapsed - 150 - delay) / span) * END
-        const a = returned === undefined ? 0 : reduced ? END : smooth((elapsed - returned - delay) / 350) * END
+        const b = reduced ? END : smooth(((returned ?? elapsed) - 150 - delay) / span) * END
+        const a = returned === undefined ? 0 : reduced ? END : smooth((elapsed - returned) / motion.micro) * END
         el.style.setProperty('--a', String(a)); el.style.setProperty('--b', String(b)); el.style.setProperty('--on', a < END ? '1' : '0')
         content.current[row]?.forEach((text, line) => {
           el.children[line].textContent = [...text].map((char, i) => char === ' ' ? ' ' : glyphs[(Math.imul((i + 1) ^ Math.imul(row * 97 + line + (b - i < 4 || a > 0 && i - a < 4 ? Math.floor(elapsed / 40) : 0) + 1, 0x9E3779B1), 0x85EBCA6B) >>> 9) % glyphs.length]).join('')
         })
       })
-      if (returned === undefined || elapsed < returned + 600) frame = requestAnimationFrame(draw)
+      if (returned === undefined || elapsed < returned + motion.micro) frame = requestAnimationFrame(draw)
       else begun.current = 0
     }
     frame = requestAnimationFrame(draw)

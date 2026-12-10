@@ -1069,7 +1069,6 @@
   "No links match “{query}”.": "Geen links gevonden voor “{query}”.",
   "Only you and people with the link can read this note. It was encrypted on {computer} before it was uploaded, and the shared copy is deleted when the link expires or you stop sharing.": "Alleen jij en mensen met de link kunnen deze notitie lezen. De notitie is vóór het uploaden versleuteld op {computer}. De gedeelde kopie wordt verwijderd wanneer de link verloopt of je stopt met delen.",
   "Stop sharing": "Stoppen met delen",
-  "Anyone with the link can read the shared copy. The key stays in the link. Stop sharing and create a new link to use a new key; copies someone already saved cannot be taken back.": "Iedereen met de link kan de gedeelde kopie lezen. De sleutel blijft in de link. Stop met delen en maak een nieuwe link voor een nieuwe sleutel; kopieën die iemand al heeft opgeslagen, kun je niet terughalen.",
   "this Mac": "deze Mac",
   "Retry": "Opnieuw proberen",
   "Open links can still be read. Stop sharing to remove access.": "Open links blijven leesbaar. Stop met delen om toegang te verwijderen.",
