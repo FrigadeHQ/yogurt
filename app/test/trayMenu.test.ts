@@ -37,19 +37,51 @@ it('offers a named recording without a call link, before and during the meeting'
   setLanguage('ja')
   expect(trayItems(null, { ...event, url: null })[2].label).toBe('「Launch planning」を録音')
 })
-it('recording has pause and Stop; paused has Resume; neither shows next meeting or Start', () => {
+it('recording has pause and Stop; paused has Resume; the next meeting follows Stop, read-only, never with Join, Record or Start', () => {
+  const inMinutes = (m: number) => ({ ...event, start: now + m * 60_000, end: now + (m + 30) * 60_000 })
   for (const paused of [false, true]) {
-    const items = trayItems({ title: 'Standup', paused }, event)
-    expect(items.map(i => i.id)).toEqual(['status', 'pause', 'stop', 'sep', 'microphone', 'sep', 'ask', 'open', 'recent', 'settings', 'sep', 'quit'])
+    const items = trayItems({ title: 'Standup', paused }, inMinutes(25))
+    expect(items.map(i => i.id)).toEqual(['status', 'pause', 'stop', 'next', 'sep', 'microphone', 'sep', 'ask', 'open', 'recent', 'settings', 'sep', 'quit'])
     expect(items[0]).toMatchObject({ enabled: false, label: `${paused ? 'Paused' : 'Recording'} · Standup` })
     expect(items[1].label).toBe(paused ? 'Resume recording' : 'Pause recording')
     expect(items[2].label).toBe('Stop recording')
+    expect(items[3]).toEqual({ id: 'next', label: 'Launch planning · in 25m', enabled: false })
+    // nothing next: the menu as before
+    expect(trayItems({ title: 'Standup', paused }).map(i => i.id)).toEqual(['status', 'pause', 'stop', 'sep', 'microphone', 'sep', 'ask', 'open', 'recent', 'settings', 'sep', 'quit'])
   }
+  // the menu bar title's words: relative within the hour, then the clock, with the date on another day
+  const label = (e?: typeof event) => trayItems({ title: 'Standup' }, e).find(i => i.id === 'next')?.label
+  expect(label(inMinutes(1))).toBe('Launch planning · in 1m')
+  expect(label(inMinutes(60))).toBe('Launch planning · in 1h')
+  expect(label(inMinutes(180))).toBe('Launch planning · 4:00 PM')
+  const tomorrow = new Date(2026, 10, 10, 9, 30).getTime()
+  expect(label({ ...event, start: tomorrow, end: tomorrow + 1_800_000 })).toBe('Launch planning · Nov 10 9:30 AM')
+  expect(label({ ...inMinutes(25), title: '  ' })).toBe('Meeting · in 25m')
+  setLanguage('fr')
+  expect(label(inMinutes(25))).toBe(t('{title} · in {time}', { title: 'Launch planning', time: new Intl.NumberFormat('fr', { style: 'unit', unit: 'minute', unitDisplay: 'narrow' }).format(25) }))
+})
+it('while recording, next is the first meeting to start after now: never the recording’s own event, nor one already under way', () => {
+  const real = { attendees: [{ name: 'Ana', email: null }], url: null }
+  // the recording started two minutes early for its own event
+  const own = { ...event, ...real, id: 'standup', title: 'Standup', start: now + 120_000, end: now + 900_000 }
+  const underway = { ...event, ...real, id: 'offsite', title: 'Offsite', start: now - 3_600_000, end: now + 3_600_000 }
+  const planning = { ...event, id: 'planning', start: now + 1_500_000, end: now + 3_300_000 }
+  const events = [own, underway, planning]
+  expect(nextTrayEvent(events, now)?.id).toBe('offsite') // not recording: an ongoing meeting first, as before
+  expect(nextTrayEvent(events, now, { eventId: 'standup' })?.id).toBe('planning')
+  // the same meeting copied onto a second calendar is still the recording's own
+  expect(nextTrayEvent([{ ...own, id: 'copy', aliases: ['standup'] }, planning], now, { eventId: 'standup' })?.id).toBe('planning')
+  // a recording with no calendar event: only meetings under way are left out
+  expect(nextTrayEvent(events, now, { eventId: null })?.id).toBe('standup')
+  expect(nextTrayEvent([underway], now, { eventId: null })).toBeUndefined()
+  // the idle filters still apply: declined, no attendees and no call link, past the seven days
+  const far = now + 9 * 86_400_000
+  expect(nextTrayEvent([{ ...planning, declined: true }, { ...planning, attendees: [], url: null }, { ...planning, start: far, end: far + 1 }], now, { eventId: null })).toBeUndefined()
 })
 it.each([null, { title: 'Notes', paused: false }, { title: 'Notes', paused: true }])('puts microphone choices after the recording group for %j', active => {
   const items = trayItems(active, event, [], now, 'darwin', undefined, mics)
   const at = items.findIndex(i => i.id === 'microphone')
-  expect(items.slice(at - 2, at + 3).map(i => i.id)).toEqual([active ? 'stop' : 'new', 'sep', 'microphone', 'sep', 'ask'])
+  expect(items.slice(at - 2, at + 3).map(i => i.id)).toEqual([active ? 'next' : 'new', 'sep', 'microphone', 'sep', 'ask'])
   expect(items[at]).toMatchObject({ label: 'Microphone', enabled: true, submenu: [
     { id: 'mic:', label: 'Auto', sublabel: 'Built-in microphone', checked: true, enabled: true },
     { id: 'mic:built-in', label: 'Built-in microphone', checked: false, enabled: true },
