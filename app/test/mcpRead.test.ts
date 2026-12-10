@@ -77,3 +77,43 @@ describe('reading more through MCP', () => {
     expect((await json(mcp, 'get_meeting', { id: older.id })).suggested_folder).toBeNull()
   })
 })
+
+describe('live_transcript: what is being said in the meeting recording now', () => {
+  const live = (timing: 'live' | 'after-call' = 'live') => {
+    let cur: NonNullable<ReturnType<ReturnType<typeof setup>['store']['meeting']>> | null = null
+    const settings = () => ({ myName: 'Sam Rivera', locale: 'en', spoken: 'en' as const, summaryLanguage: '', jargon: [], stopWhenCallEnds: true, keepRecordings: false, liveTranscript: timing === 'live', transcriptionTiming: timing, summaryTiming: 'after-call' as const })
+    const rig = setup({ app: { recording: () => cur, settings } })
+    const m = rig.store.createMeeting({ title: 'Pricing sync', startedAt: Date.parse('2026-11-21T15:00:00Z'), endedAt: null, eventId: null, app: 'Zoom', attendees: [], state: 'recording' })
+    rig.store.addSegments([
+      { meetingId: m.id, track: 'me', startMs: 1_000, endMs: 3_000, text: 'Shall we start with pricing?', speaker: 'me' },
+      { meetingId: m.id, track: 'them', startMs: 4_000, endMs: 9_000, text: 'Yes, the new tiers.', speaker: 'Dana Smith' },
+    ])
+    cur = rig.store.meeting(m.id) ?? null
+    return { ...rig, m }
+  }
+  it('finds the meeting being recorded with no id, and gives its lines so far', async () => {
+    const { mcp, m } = live()
+    const got = await json(mcp, 'live_transcript')
+    expect(got).toMatchObject({ meeting_id: m.id, title: 'Pricing sync', start: '2026-11-21T15:00:00.000Z', transcribing_live: true, next_since_ms: 9_000 })
+    expect(got.lines).toEqual([
+      { start_ms: 1_000, end_ms: 3_000, speaker: 'Sam Rivera', is_me: true, text: 'Shall we start with pricing?' },
+      { start_ms: 4_000, end_ms: 9_000, speaker: 'Dana Smith', is_me: false, text: 'Yes, the new tiers.' },
+    ])
+  })
+  it('since_ms gives only the lines said after it, so an agent can follow along', async () => {
+    const { mcp } = live()
+    expect((await json(mcp, 'live_transcript', { since_ms: 3_000 })).lines.map((l: { text: string }) => l.text)).toEqual(['Yes, the new tiers.'])
+    const none = await json(mcp, 'live_transcript', { since_ms: 9_000 })
+    expect(none).toMatchObject({ lines: [], next_since_ms: 9_000 })
+    expect(await call(mcp, 'live_transcript', { since_ms: 'soon' })).toMatchObject({ isError: true })
+  })
+  it('says so when nothing is recording, and when the transcript only comes after the meeting', async () => {
+    const { mcp } = setup()
+    expect(await call(mcp, 'live_transcript')).toMatchObject({ isError: false, text: expect.stringContaining('Nothing is recording') })
+    expect(await json(live('after-call').mcp, 'live_transcript')).toMatchObject({ transcribing_live: false, note: expect.stringContaining('after') })
+  })
+  it('only reads: it is offered with changes off', async () => {
+    const { mcp } = live()
+    expect(await call(mcp, 'live_transcript')).toMatchObject({ isError: false })
+  })
+})
