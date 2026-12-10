@@ -2343,7 +2343,7 @@ it('keeps the same toast host after newly portaled Ask anchors and inside open A
   }
   const body = parent()
   vi.stubGlobal('document', { body, createElement: () => host })
-  renderer(() => TrashToast({ go() {} }))()
+  renderer(() => TrashToast({ go() {}, route: '' }))()
   const dispose = vi.mocked(useLayoutEffect).mock.calls.find(([, deps]) => deps?.[0] === host)![0]() as () => void
   try {
     expect(body.lastElementChild).toBe(host)

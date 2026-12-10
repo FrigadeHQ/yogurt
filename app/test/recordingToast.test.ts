@@ -1,5 +1,21 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { recordingDeletedToast, toasts } from '../src/renderer/src/components/TrashToast'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ReactElement } from 'react'
+import { Toast } from '@animate-ui/react/primitives/base-ui/toast'
+import { recordingDeletedToast, toasts, TrashToast } from '../src/renderer/src/components/TrashToast'
+import { setLanguage } from '../src/shared/i18n'
+import type { PreCallState } from '../src/shared/preCall'
+
+const hooks = vi.hoisted(() => ({ refs: [] as { current: unknown }[], ref: 0, effects: [] as (() => void | (() => void))[] }))
+vi.mock('react', async original => ({ ...await original<typeof import('react')>(),
+  useState: (initial: unknown) => [typeof initial === 'function' ? initial() : initial, vi.fn()],
+  useRef: (initial: unknown) => hooks.refs[hooks.ref++] ?? (hooks.refs[hooks.ref - 1] = { current: initial }),
+  useEffect: (effect: () => void | (() => void)) => hooks.effects.push(effect),
+  useLayoutEffect: vi.fn(),
+}))
+vi.mock('@animate-ui/react/primitives/base-ui/toast', async original => {
+  const actual = await original<typeof import('@animate-ui/react/primitives/base-ui/toast')>()
+  return { ...actual, Toast: { ...actual.Toast, useToastManager: vi.fn() } }
+})
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 function setup(keepRecordings: boolean) {
@@ -35,5 +51,127 @@ describe('recording deletion confirmation', () => {
     await recordingDeletedToast()
     expect(s.add.mock.calls[0][0]).toMatchObject({ title: 'Recording deleted', timeout: 8000 })
     expect(s.add.mock.calls[0][0].actionProps).toBeUndefined()
+  })
+})
+
+describe('automatic-start failure toasts', () => {
+  const state: PreCallState = { meetingId: 'background-note', start: 180_000, phase: 'failed', earlyStart: true }
+  let current: PreCallState | null, changed: (state: PreCallState | null) => void
+  let cleanups: (() => void)[]
+  const read = vi.fn(), off = vi.fn(), go = vi.fn()
+  const mount = async () => {
+    hooks.ref = 0; hooks.effects = []
+    TrashToast({ go, route: '' })
+    cleanups = hooks.effects.map(effect => effect()).filter((cleanup): cleanup is () => void => !!cleanup)
+    await Promise.resolve(); await Promise.resolve()
+  }
+  const unmount = () => { cleanups.forEach(cleanup => cleanup()); cleanups = [] }
+  const emit = (next: PreCallState | null) => { current = next; changed(next) }
+  beforeEach(() => {
+    hooks.refs = []; cleanups = []; current = null
+    vi.clearAllMocks()
+    read.mockImplementation(async () => current)
+    vi.stubGlobal('document', { createElement: () => ({}), addEventListener: vi.fn(), removeEventListener: vi.fn(), visibilityState: 'visible' })
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: true }), yogurt: {
+      preCall: { state: read, onChange: (listener: typeof changed) => { changed = listener; return off } },
+      setup: { state: async () => ({ phase: 'ready', fraction: 1 }), onState: () => vi.fn() },
+      meetings: { takeRecordingReminder: async () => null, onChange: () => vi.fn() },
+      nav: { go },
+    } })
+    vi.spyOn(toasts, 'add').mockReturnValue('failure-toast')
+    vi.spyOn(toasts, 'close').mockImplementation(() => {})
+  })
+  afterEach(() => { unmount(); setLanguage('en') })
+
+  it.each([
+    ['en', 'changed', 'Calendar changed. Start manually.'],
+    ['en', 'failed', "Couldn't start automatically."],
+    ['de', 'changed', 'Termin geändert. Manuell starten.'],
+    ['de', 'failed', 'Autostart fehlgeschlagen.'],
+  ] as const)('shows a persistent %s %s toast even without the note mounted', async (locale, phase, title) => {
+    setLanguage(locale)
+    await mount()
+    emit({ ...state, phase })
+    expect(toasts.add).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title, timeout: 0 }))
+    expect(toasts.close).not.toHaveBeenCalled()
+    expect(go).not.toHaveBeenCalled()
+    vi.mocked(toasts.add).mock.calls[0][0].actionProps?.onClick?.({} as never)
+    expect(go).toHaveBeenCalledExactlyOnceWith('/note/background-note')
+    expect(toasts.close).not.toHaveBeenCalled()
+  })
+
+  it('reads an existing failure once and does not replay it after dismissal or resubscription', async () => {
+    current = state
+    await mount()
+    expect(toasts.add).toHaveBeenCalledOnce()
+    toasts.close('failure-toast')
+    emit({ ...state })
+    unmount(); await mount()
+    emit({ ...state, earlyStart: false })
+    expect(toasts.add).toHaveBeenCalledOnce()
+  })
+
+  it.each(['changed', 'failed'] as const)('only shows Open note while away from the %s note', async phase => {
+    await mount(); emit({ ...state, phase })
+    const toast = { ...vi.mocked(toasts.add).mock.calls[0][0], id: 'failure-toast' }
+    vi.mocked(Toast.useToastManager).mockReturnValue({ toasts: [toast] } as ReturnType<typeof Toast.useToastManager>)
+    const hasAction = (route: string) => {
+      hooks.ref = 0; hooks.effects = []
+      const host = TrashToast({ go, route })
+      const list = host.props.children.props.children.props.children
+      const [shown] = list.type(list.props)
+      expect(shown.props.toast).toBe(toast)
+      return shown.props.children.props.children.some((child: ReactElement | false) => child && child.type === Toast.Action)
+    }
+    expect(hasAction('/note/background-note')).toBe(false)
+    expect(hasAction('/note/other-note')).toBe(true)
+    expect(hasAction('/note/background-note')).toBe(false)
+    expect(hasAction('')).toBe(true)
+    expect(toasts.add).toHaveBeenCalledOnce()
+    expect(toasts.close).not.toHaveBeenCalled()
+  })
+
+  it.each(['countdown', 'waiting', null] as const)('closes the failure on recovery to %s and allows a later failure', async phase => {
+    await mount(); emit(state)
+    emit(phase ? { ...state, phase } : null)
+    expect(toasts.close).toHaveBeenCalledExactlyOnceWith('failure-toast')
+    emit(state)
+    expect(toasts.add).toHaveBeenCalledTimes(2)
+  })
+
+  it('leaves a failure visible if automatic recording is disarmed again', async () => {
+    await mount(); emit(state)
+    emit({ ...state, phase: 'cancelled' })
+    expect(toasts.close).not.toHaveBeenCalled()
+    expect(toasts.add).toHaveBeenCalledOnce()
+  })
+
+  it.each(['countdown', 'waiting', 'cancelled'] as const)('does not announce %s from the global listener', async phase => {
+    current = { ...state, phase }
+    await mount(); emit(current)
+    expect(toasts.add).not.toHaveBeenCalled()
+  })
+
+  it('ignores a stale initial failure after a recovery event', async () => {
+    let resolve!: (state: PreCallState | null) => void
+    read.mockReturnValueOnce(new Promise(done => { resolve = done }))
+    await mount(); emit(null)
+    resolve(state); await Promise.resolve()
+    expect(toasts.add).not.toHaveBeenCalled()
+  })
+
+  it('ignores a late snapshot after the host unmounts', async () => {
+    let resolve!: (state: PreCallState | null) => void
+    read.mockReturnValueOnce(new Promise(done => { resolve = done }))
+    await mount(); unmount()
+    resolve(state); await Promise.resolve()
+    expect(off).toHaveBeenCalledOnce()
+    expect(toasts.add).not.toHaveBeenCalled()
+  })
+
+  it('continues listening if the initial state request fails', async () => {
+    read.mockRejectedValueOnce(new Error('unavailable'))
+    await mount(); emit(state)
+    expect(toasts.add).toHaveBeenCalledOnce()
   })
 })
