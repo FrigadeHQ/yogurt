@@ -995,5 +995,8 @@
   "in {time}": "{time}後",
   "Hide Yogurt when sharing your screen": "画面共有中は Yogurt を隠す",
   "Screenshots and screen recordings also leave Yogurt out while this is on.": "オンの間は、スクリーンショットや画面収録にも Yogurt は写りません。",
-  "Upcoming in {time}": "{time}後に開始"
+  "Upcoming in {time}": "{time}後に開始",
+  "Record calls automatically": "通話を自動で録音",
+  "Starts notes when Yogurt detects a call, instead of asking.": "Yogurt が通話を検出すると、確認せずにメモを開始します。",
+  "Ask before taking notes on calls": "通話のメモを取る前に確認する"
 }

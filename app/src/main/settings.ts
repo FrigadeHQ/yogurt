@@ -59,6 +59,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   aiAppChanges?: boolean
   /** a recording stops by itself when its call ends; on unless turned off (false: ask first) */
   stopWhenCallEnds?: boolean
+  /** a detected call starts its notes instead of asking "Take notes?"; off unless turned on */
+  recordCallsAutomatically?: boolean
   detectMeetingsAutomatically?: boolean
   meetingReminders?: MeetingReminders
   /** a quiet reminder to ask everyone before recording; on unless turned off */
@@ -120,6 +122,8 @@ export const summaryLanguageSetting = (s: Settings): string => isLocale(s.summar
 
 /** "Stop recording when the call ends": on by default */
 export const stopsWhenCallEnds = (s: Settings): boolean => s.stopWhenCallEnds !== false
+/** "Record calls automatically": off by default, everyone who had Yogurt before included */
+export const recordsCallsAutomatically = (s: Settings): boolean => s.recordCallsAutomatically === true
 export const meetingRemindersSetting = (s: Settings): MeetingReminders =>
   s.meetingReminders === 'off' || s.meetingReminders === 'on-call' || s.meetingReminders === 'before-calendar'
     ? s.meetingReminders : s.detectMeetingsAutomatically === false ? 'off' : 'on-call'

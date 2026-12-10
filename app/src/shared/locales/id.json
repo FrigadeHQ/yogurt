@@ -995,5 +995,8 @@
   "in {time}": "{time} lagi",
   "Hide Yogurt when sharing your screen": "Sembunyikan Yogurt saat berbagi layar",
   "Screenshots and screen recordings also leave Yogurt out while this is on.": "Selama ini aktif, Yogurt juga tidak muncul di tangkapan layar dan rekaman layar.",
-  "Upcoming in {time}": "Berikutnya dalam {time}"
+  "Upcoming in {time}": "Berikutnya dalam {time}",
+  "Record calls automatically": "Rekam panggilan secara otomatis",
+  "Starts notes when Yogurt detects a call, instead of asking.": "Mulai mencatat saat Yogurt mendeteksi panggilan, tanpa bertanya.",
+  "Ask before taking notes on calls": "Tanya sebelum mencatat panggilan"
 }

@@ -1052,5 +1052,8 @@
   "in {time}": "over {time}",
   "Hide Yogurt when sharing your screen": "Yogurt verbergen bij het delen van je scherm",
   "Screenshots and screen recordings also leave Yogurt out while this is on.": "Zolang dit aanstaat, ontbreekt Yogurt ook op screenshots en schermopnames.",
-  "Upcoming in {time}": "Binnen {time}"
+  "Upcoming in {time}": "Binnen {time}",
+  "Record calls automatically": "Gesprekken automatisch opnemen",
+  "Starts notes when Yogurt detects a call, instead of asking.": "Begint met notities zodra Yogurt een gesprek herkent, in plaats van het te vragen.",
+  "Ask before taking notes on calls": "Vragen voordat er notities van gesprekken worden gemaakt"
 }

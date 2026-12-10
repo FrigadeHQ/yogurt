@@ -995,5 +995,8 @@
   "in {time}": "sau {time}",
   "Hide Yogurt when sharing your screen": "Ẩn Yogurt khi chia sẻ màn hình",
   "Screenshots and screen recordings also leave Yogurt out while this is on.": "Khi bật, Yogurt cũng không xuất hiện trong ảnh chụp và bản ghi màn hình.",
-  "Upcoming in {time}": "Sắp diễn ra sau {time}"
+  "Upcoming in {time}": "Sắp diễn ra sau {time}",
+  "Record calls automatically": "Tự động ghi âm cuộc gọi",
+  "Starts notes when Yogurt detects a call, instead of asking.": "Bắt đầu ghi chú khi Yogurt phát hiện cuộc gọi, thay vì hỏi.",
+  "Ask before taking notes on calls": "Hỏi trước khi ghi chú cuộc gọi"
 }

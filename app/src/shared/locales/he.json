@@ -1064,5 +1064,8 @@
   "in {time}": "בעוד {time}",
   "Hide Yogurt when sharing your screen": "הסתרת Yogurt בשיתוף מסך",
   "Screenshots and screen recordings also leave Yogurt out while this is on.": "כל עוד האפשרות פעילה, Yogurt לא יופיע גם בצילומי מסך ובהקלטות מסך.",
-  "Upcoming in {time}": "הבא בעוד {time}"
+  "Upcoming in {time}": "הבא בעוד {time}",
+  "Record calls automatically": "הקלטת שיחות באופן אוטומטי",
+  "Starts notes when Yogurt detects a call, instead of asking.": "מתחיל לרשום הערות כש-Yogurt מזהה שיחה, במקום לשאול.",
+  "Ask before taking notes on calls": "לשאול לפני רישום הערות בשיחות"
 }

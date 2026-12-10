@@ -1090,5 +1090,8 @@
   "in {time}": "через {time}",
   "Hide Yogurt when sharing your screen": "Скрывать Yogurt при демонстрации экрана",
   "Screenshots and screen recordings also leave Yogurt out while this is on.": "Пока это включено, Yogurt не попадает и на снимки и записи экрана.",
-  "Upcoming in {time}": "Предстоит через {time}"
+  "Upcoming in {time}": "Предстоит через {time}",
+  "Record calls automatically": "Записывать звонки автоматически",
+  "Starts notes when Yogurt detects a call, instead of asking.": "Начинает заметки, когда Yogurt замечает звонок, не спрашивая.",
+  "Ask before taking notes on calls": "Спрашивать перед заметками о звонках"
 }

@@ -1028,5 +1028,8 @@
   "in {time}": "{time} múlva",
   "Hide Yogurt when sharing your screen": "Yogurt elrejtése képernyőmegosztáskor",
   "Screenshots and screen recordings also leave Yogurt out while this is on.": "Amíg ez be van kapcsolva, a Yogurt a képernyőképeken és képernyőfelvételeken sem látszik.",
-  "Upcoming in {time}": "Következő {time} múlva"
+  "Upcoming in {time}": "Következő {time} múlva",
+  "Record calls automatically": "Hívások automatikus rögzítése",
+  "Starts notes when Yogurt detects a call, instead of asking.": "Jegyzetelni kezd, amikor a Yogurt hívást észlel, ahelyett hogy rákérdezne.",
+  "Ask before taking notes on calls": "Kérdezzen, mielőtt jegyzetel a hívásokról"
 }

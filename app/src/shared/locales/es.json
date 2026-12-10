@@ -1067,5 +1067,8 @@
   "in {time}": "en {time}",
   "Hide Yogurt when sharing your screen": "Ocultar Yogurt al compartir la pantalla",
   "Screenshots and screen recordings also leave Yogurt out while this is on.": "Mientras esté activado, Yogurt tampoco aparece en capturas ni grabaciones de pantalla.",
-  "Upcoming in {time}": "Próxima en {time}"
+  "Upcoming in {time}": "Próxima en {time}",
+  "Record calls automatically": "Grabar llamadas automáticamente",
+  "Starts notes when Yogurt detects a call, instead of asking.": "Empieza a tomar notas cuando Yogurt detecta una llamada, en lugar de preguntar.",
+  "Ask before taking notes on calls": "Preguntar antes de tomar notas en llamadas"
 }

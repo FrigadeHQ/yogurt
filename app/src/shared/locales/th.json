@@ -995,5 +995,8 @@
   "in {time}": "ในอีก {time}",
   "Hide Yogurt when sharing your screen": "ซ่อน Yogurt ขณะแชร์หน้าจอ",
   "Screenshots and screen recordings also leave Yogurt out while this is on.": "ขณะเปิดอยู่ ภาพหน้าจอและการบันทึกหน้าจอจะไม่มี Yogurt ด้วย",
-  "Upcoming in {time}": "กำลังจะเริ่มในอีก {time}"
+  "Upcoming in {time}": "กำลังจะเริ่มในอีก {time}",
+  "Record calls automatically": "บันทึกสายโดยอัตโนมัติ",
+  "Starts notes when Yogurt detects a call, instead of asking.": "เริ่มจดโน้ตเมื่อ Yogurt ตรวจพบการโทร โดยไม่ต้องถาม",
+  "Ask before taking notes on calls": "ถามก่อนจดโน้ตการโทร"
 }
