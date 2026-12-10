@@ -465,3 +465,23 @@ it('offers muting other apps on a Mac only, on only with call audio, which only 
   expect(set).toHaveBeenLastCalledWith({ muteOthers: false })
   expect(toggle().props['aria-checked']).toBe(false)
 })
+
+it('offers Neither on a Mac and says how to get back to Yogurt and quit only when it is chosen', async () => {
+  const write = vi.fn(async () => {}), get = vi.fn(async () => ({ showInMenuBar: false, recordingIndicator: 'pill', appVisibility: 'none' }))
+  vi.stubGlobal('window', { yogurt: { os: 'darwin', platform: 'darwin', capabilities: {}, settings: { setAppVisibility: write, get } } })
+  const cells: unknown[] = [{}, 'notDetermined', { showInMenuBar: true, recordingIndicator: 'pill', appVisibility: 'both' }]
+  const settings = host(() => Settings({}), cells)
+  const select = () => elements(settings()).find(e => e.props['data-testid'] === 'settings-visibility')!
+  const description = () => elements(settings()).find(e => e.props['data-testid'] === 'settings-visibility-description')
+  expect(elements(select().props.children).map(o => [o.props.value, o.props.children])).toEqual([
+    ['both', 'Menu bar and Dock'], ['menu-bar', 'Menu bar only'], ['dock', 'Dock only'], ['none', 'Neither']])
+  expect(description()).toBeUndefined()
+  expect(select().props['aria-describedby']).toBeUndefined()
+  select().props.onChange({ target: { value: 'none' } })
+  await vi.waitFor(() => expect(get).toHaveBeenCalled())
+  await new Promise(resolve => setTimeout(resolve))
+  expect(write).toHaveBeenCalledExactlyOnceWith('none')
+  expect(select().props.value).toBe('none')
+  expect(select().props['aria-describedby']).toBe(description()!.props.id)
+  expect(description()!.props.children).toBe('To bring Yogurt back, open it from Spotlight or Applications. To quit, press ⌘Q in its window.')
+})

@@ -37,7 +37,7 @@ import { pathToFileURL } from 'node:url'
 import { isFake, modelsFolder, userDataDir } from './paths'
 import { ensureDesktopEntry } from './linuxDesktopEntry'
 import { logToFile } from './log'
-import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, visibilityOf, summaryLanguageSetting } from './settings'
+import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, visibilityOf, indicatorWith, summaryLanguageSetting } from './settings'
 import { CALL_GONE_MS, callOnMic, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
 import { systemLocale } from './locale'
 import { onLanguage, setLanguage, t } from '../shared/i18n'
@@ -167,7 +167,7 @@ let launched = Promise.resolve()
 let updateMainMenu = () => {}
 let menuBar: ReturnType<typeof createTray> | undefined
 /** Hide when sharing: on during calls and recordings only, with the menu bar icon out of the way meanwhile (windows.ts) */
-const shareGuard = createShareGuard({ now: () => (isFake() ? fakeNow() : Date.now()), graceMs: CALL_GONE_MS, changed: on => menuBar?.stepAside(on) })
+const shareGuard = createShareGuard({ now: () => (isFake() ? fakeNow() : Date.now()), graceMs: CALL_GONE_MS, changed: on => { menuBar?.stepAside(on); updateWidgetVisibility() } })
 /** the setting was turned on or off: the mic is watched for it even with call detection off (set once detection starts) */
 let shareMicChanged = () => {}
 /** test runs: no window on screen, never takes focus from what the person is doing */
@@ -576,7 +576,8 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   const visibility = visibilityOf(preferences, platform)
   let recordingIndicator = visibility.recordingIndicator
   const widget = createWidget({
-    recordingIndicator: () => recordingIndicator,
+    // with the menu bar icon stepped aside for a call, a recording still shows (the pill is kept out of the share too)
+    recordingIndicator: () => indicatorWith(recordingIndicator, menuBar?.shown() ?? true, platform),
     notch: () => displayNotch,
     os: platform, windowOs: process.platform,
     open: (id) => goTo(`/note/${id}`),
@@ -1713,7 +1714,8 @@ app.whenReady().then(() => {
     // fake mode: a test pretends a version downloaded
     fake: isFake() && process.env.YOGURT_FAKE_UPDATE ? { version: process.env.YOGURT_FAKE_UPDATE, restarted: () => { updateRestarts++ } } : undefined })
     .catch((err) => console.warn("couldn't start looking for new versions", err))
-  // the Dock icon: the main window, even while the widget is up
+  // the Dock icon, or opening Yogurt again (Spotlight, Applications, Finder) with no Dock or menu bar icon: the main window,
+  // even while the widget is up or after its window was closed
   app.on('activate', showMain)
 })
 

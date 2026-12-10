@@ -135,22 +135,24 @@ export const keepsRecording = (s: Settings, endedAt: number | null): boolean =>
 
 export const autoUpdateOn = (s: Settings): boolean => s.autoUpdate !== false
 
-/** The Dock icon and the menu bar icon, as the person sees them: at least one stays visible, so the app always has an entry point. */
+/** The Dock icon and the menu bar icon, as the person sees them. A Mac may hide both: opening Yogurt again (Spotlight,
+ * Applications) brings its window back. */
 export type Visibility = { showInMenuBar: boolean; showInDock: boolean; recordingIndicator: RecordingIndicator }
-/** Restore the Dock if both entry points are hidden. A Mac needs its menu bar indicator to turn the background control off. */
+/** A recording always shows somewhere on a Mac: with the menu bar icon away (hidden in Settings, or stepped aside during a
+ * call), an indicator turned off shows as the pill. */
+export const indicatorWith = (choice: RecordingIndicator, menuBarIcon: boolean, os: string): RecordingIndicator =>
+  choice === 'off' && os === 'darwin' && !menuBarIcon ? 'pill' : choice
 export function visibilityOf(s: Settings, os: string = process.platform): Visibility {
   const showInMenuBar = s.showInMenuBar !== false
   const choice = isRecordingIndicator(s.recordingIndicator) ? s.recordingIndicator : s.showRecordingPill === false ? 'off' : 'pill'
-  const unavailable = (choice === 'off' && os === 'darwin' && !showInMenuBar) || (choice === 'notch' && os !== 'darwin')
-  return { showInMenuBar, showInDock: !showInMenuBar || s.showInDock !== false, recordingIndicator: unavailable ? 'pill' : choice }
+  return { showInMenuBar, showInDock: s.showInDock !== false, recordingIndicator: indicatorWith(choice === 'notch' && os !== 'darwin' ? 'pill' : choice, showInMenuBar, os) }
 }
 
-/** Upgrade the old switch and repair conflicting icon settings in one atomic write. */
+/** Upgrade the old switch and repair a conflicting indicator in one atomic write. */
 export function migrateVisibility(file: string, s: Settings, os: string): Visibility {
   const visible = visibilityOf(s, os)
-  if (s.showRecordingPill !== undefined || (s.recordingIndicator && s.recordingIndicator !== visible.recordingIndicator) || (visible.showInDock && s.showInDock === false)) {
-    updateSettings(file, { showRecordingPill: undefined, recordingIndicator: visible.recordingIndicator === 'pill' ? undefined : visible.recordingIndicator,
-      ...(visible.showInDock && { showInDock: undefined }) })
+  if (s.showRecordingPill !== undefined || (s.recordingIndicator && s.recordingIndicator !== visible.recordingIndicator)) {
+    updateSettings(file, { showRecordingPill: undefined, recordingIndicator: visible.recordingIndicator === 'pill' ? undefined : visible.recordingIndicator })
   }
   return visible
 }

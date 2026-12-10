@@ -6,7 +6,7 @@ import { join } from 'node:path'
 const handlers = vi.hoisted(() => new Map<string, (...args: any[]) => any>())
 vi.mock('electron', () => ({ app: { getPreferredSystemLanguages: () => ['en-US'] }, ipcMain: { handle: (name: string, fn: (...args: any[]) => any) => handlers.set(name, fn) }, BrowserWindow: {}, nativeTheme: {} }))
 import { hookPreferences } from '../src/main/preferences'
-import { loadSettings, migrateVisibility, updateSettings, visibilityOf } from '../src/main/settings'
+import { indicatorWith, loadSettings, migrateVisibility, updateSettings, visibilityOf } from '../src/main/settings'
 
 const dirs: string[] = []
 afterEach(() => { dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true })); handlers.clear(); vi.restoreAllMocks() })
@@ -32,6 +32,9 @@ it('defaults to both and persists each choice as the existing two booleans', () 
   set('dock')
   expect(loadSettings(file)).toEqual({ showInMenuBar: false, openAtLogin: true })
   expect(get().appVisibility).toBe('dock')
+  set('none')
+  expect(loadSettings(file)).toEqual({ showInMenuBar: false, showInDock: false, openAtLogin: true })
+  expect(get().appVisibility).toBe('none')
   set('both')
   expect(loadSettings(file)).toEqual({ openAtLogin: true })
   expect(get().appVisibility).toBe('both')
@@ -49,21 +52,22 @@ it('rejects invalid choices without persisting or touching either icon', () => {
   expect(tray).not.toHaveBeenCalled()
 })
 
-it('shows the kept icon before hiding the other in all nine choice transitions', () => {
+it('shows the kept icon before hiding the other in all sixteen choice transitions', () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-dock-transitions-')); dirs.push(dir)
   const file = join(dir, 'settings.json')
-  for (const initial of [[true, true], [true, false], [false, true]]) {
+  for (const initial of [[true, true], [true, false], [false, true], [false, false]]) {
     for (const [choice, expected, calls] of [
       ['both', [true, true], ['tray:true', 'dock:true']],
       ['menu-bar', [true, false], ['tray:true', 'dock:false']],
       ['dock', [false, true], ['dock:true', 'tray:false']],
+      ['none', [false, false], ['tray:false', 'dock:false']],
     ] as const) {
       let [menuBar, dock] = initial
       const order: string[] = []
       updateSettings(file, { showInMenuBar: menuBar, showInDock: dock, openAtLogin: true })
       const changed = (kind: string, on: boolean) => {
         order.push(`${kind}:${on}`)
-        expect(menuBar || dock).toBe(true)
+        if (choice !== 'none') expect(menuBar || dock).toBe(true)
         if (!on) expect(handlers.get('settings:get')!().appVisibility).toBe(choice)
       }
       hook(file, (on) => { dock = on; changed('dock', on) }, (on) => { menuBar = on; changed('tray', on) })
@@ -104,20 +108,48 @@ it('keeps platform-specific IPCs separate, so the tray setter cannot bypass the 
   expect(tray).not.toHaveBeenCalled()
 })
 
-it('reads legacy booleans without a migration and retains the both-off startup heal', () => {
+it('reads the saved booleans as they are: both off is Neither, kept through a restart', () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-dock-legacy-')); dirs.push(dir)
   const file = join(dir, 'settings.json')
   hook(file, vi.fn(), vi.fn())
   for (const [menuBar, dock, choice] of [
     [undefined, undefined, 'both'], [true, true, 'both'],
-    [undefined, false, 'menu-bar'], [false, undefined, 'dock'], [false, false, 'dock'],
+    [undefined, false, 'menu-bar'], [false, undefined, 'dock'], [false, false, 'none'],
   ] as const) {
     updateSettings(file, { showInMenuBar: menuBar, showInDock: dock })
     expect(handlers.get('settings:get')!().appVisibility).toBe(choice)
     expect(loadSettings(file).showInMenuBar).toBe(menuBar)
     expect(loadSettings(file).showInDock).toBe(dock)
   }
-  expect(visibilityOf({ showInMenuBar: false, showInDock: false })).toEqual({ showInMenuBar: false, showInDock: true, recordingIndicator: 'pill' })
+  const neither = updateSettings(file, { showInMenuBar: false, showInDock: false })
+  expect(migrateVisibility(file, neither, 'darwin')).toEqual({ showInMenuBar: false, showInDock: false, recordingIndicator: 'pill' })
+  expect(loadSettings(file)).toEqual({ showInMenuBar: false, showInDock: false })
+})
+
+it('Neither keeps a recording visible: an Off indicator comes back as the pill, the notch stays', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'yogurt-dock-neither-')); dirs.push(dir)
+  const file = join(dir, 'settings.json')
+  const changes: string[] = []
+  const deps = hook(file, on => changes.push(`dock:${on}`), on => changes.push(`tray:${on}`))
+  const prefs = hookPreferences({ ...deps, notchAvailable: () => true, recordingIndicatorChanged: value => changes.push(value) })
+  handlers.get('settings:recording-indicator')!(null, 'off')
+  changes.length = 0
+  handlers.get('settings:visibility')!(null, 'none')
+  expect(changes).toEqual(['pill', 'tray:false', 'dock:false'])
+  expect(prefs.read()).toMatchObject({ appVisibility: 'none', showInMenuBar: false, recordingIndicator: 'pill' })
+  handlers.get('settings:recording-indicator')!(null, 'off')
+  expect(prefs.read().recordingIndicator).toBe('pill')
+  handlers.get('settings:recording-indicator')!(null, 'notch')
+  expect(prefs.read().recordingIndicator).toBe('notch')
+})
+
+it('shows the pill while the menu bar icon steps aside for a call, on a Mac only', () => {
+  expect(indicatorWith('off', true, 'darwin')).toBe('off')
+  expect(indicatorWith('off', false, 'darwin')).toBe('pill')
+  expect(indicatorWith('notch', false, 'darwin')).toBe('notch')
+  expect(indicatorWith('pill', false, 'darwin')).toBe('pill')
+  // Windows and Linux keep the window in the taskbar instead
+  for (const os of ['win32', 'linux']) expect(indicatorWith('off', false, os)).toBe('off')
 })
 
 it.each(['darwin', 'win32', 'linux'].flatMap(os => [true, false].map(old => [os, old] as const)))('migrates the old recording switch on %s (%s) once and retains unrelated preferences', (os, old) => {

@@ -664,6 +664,8 @@
   "Menu bar and Dock": "メニューバーとDock",
   "Menu bar only": "メニューバーのみ",
   "Dock only": "Dockのみ",
+  "Neither": "どちらにも表示しない",
+  "To bring Yogurt back, open it from Spotlight or Applications. To quit, press ⌘Q in its window.": "Yogurtに戻るには、Spotlightまたは「アプリケーション」から開きます。終了するには、Yogurtのウインドウで⌘Qを押します。",
   "Summary language": "要約の言語",
   "Same as the meeting": "会議と同じ",
   "Used for new summaries and when you write them again.": "新しい要約と書き直す要約に使用します。",

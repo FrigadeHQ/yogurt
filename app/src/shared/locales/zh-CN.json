@@ -664,6 +664,8 @@
   "Menu bar and Dock": "菜单栏和 Dock",
   "Menu bar only": "仅菜单栏",
   "Dock only": "仅 Dock",
+  "Neither": "都不显示",
+  "To bring Yogurt back, open it from Spotlight or Applications. To quit, press ⌘Q in its window.": "要找回 Yogurt，请从 Spotlight 或“应用程序”中打开它。要退出，请在它的窗口中按 ⌘Q。",
   "Summary language": "摘要语言",
   "Same as the meeting": "与会议相同",
   "Used for new summaries and when you write them again.": "用于新摘要和重新生成的摘要。",
