@@ -1810,6 +1810,12 @@ it.each([true, false])('opens sharing only after the latest note saves: %s', asy
   else expect(() => find(render(), 'ShareDialog')).toThrow('Missing')
 })
 
+it('keeps Share and its arrow in one group, Share first', async () => {
+  const { ShareMenu } = await import('../src/renderer/src/components/ShareMenu')
+  const group = find(renderer(() => ShareMenu({ id: 'note', shown: 'mine', status: 'idle', hasEnhanced: true, beforeUse: async () => true }))(), 'share-group')
+  expect([group.props.children].flat().flatMap(child => child?.props?.['data-testid'] ?? [])).toEqual(['share-button', 'share-export-menu'])
+})
+
 it('shows the first summary line in the link preview without its list marker', async () => {
   const { SharePreview } = await import('../src/renderer/src/components/SharePreview')
   for (const [line, words] of [['- Keep the hero simple.', 'Keep the hero simple.'], ['  * [x] Ship it', 'Ship it'], ['2. Pricing in the nav', 'Pricing in the nav'], ['-1 is not a list', '-1 is not a list']]) {
