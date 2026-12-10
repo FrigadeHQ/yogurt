@@ -696,7 +696,7 @@ it.each([
   expect(onNavigate).toHaveBeenCalledExactlyOnceWith(route)
 })
 
-it.each(['', 'notifications', 'settings'])('keeps Settings section destinations out of workspace search for %j', async q => {
+it.each(['', 'settings'])('keeps Settings sections out of workspace search for %j', async q => {
   vi.useFakeTimers()
   vi.stubGlobal('document', { activeElement: null })
   vi.stubGlobal('window', { yogurt: { capabilities: {}, search: { query: async () => [] } } })
@@ -709,7 +709,49 @@ it.each(['', 'notifications', 'settings'])('keeps Settings section destinations 
   for (const section of ['general', 'notifications', 'recording', 'connections', 'storage', 'beta']) {
     expect(() => find(tree, 'command-settings-' + section)).toThrow()
   }
-  if (q !== 'notifications') expect(find(tree, 'command-settings')).toBeDefined()
+  expect(find(tree, 'command-settings')).toBeDefined()
+})
+
+it.each([false, true])('keeps the empty Beta section out of search (inside Settings: %s)', async inSettings => {
+  vi.useFakeTimers()
+  vi.stubGlobal('document', { activeElement: null })
+  vi.stubGlobal('window', { yogurt: { capabilities: {}, search: { query: async () => [] } } })
+  const draw = renderer(() => Search({ onSearchAll() {}, inSettings, onOpen() {}, onNavigate() {}, onSettingsChange() {}, onShortcuts() {}, onClose() {}, sidebarCollapsed: false }))
+  find(draw(), 'search-input').props.onChange({ target: { value: 'Beta' } })
+  draw()
+  vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 7)![0]()
+  await vi.runAllTimersAsync()
+  expect(() => find(draw(), 'command-settings-beta')).toThrow()
+})
+
+it.each([
+  { q: 'Tell speakers apart', inSettings: false, id: 'general', group: 'Settings' },
+  { q: 'dictation', inSettings: false, id: 'dictation', group: 'Settings' },
+  { q: 'Notifications', inSettings: false, id: 'notifications', group: 'Settings' },
+  { q: 'granola', inSettings: false, id: 'storage', group: 'Settings' },
+  { q: 'import', inSettings: false, id: 'storage', group: 'Settings' },
+  { q: 'calendar', inSettings: false, id: 'connections', group: 'Settings' },
+  { q: 'ai apps', inSettings: false, id: 'connections', group: 'Settings' },
+  { q: 'dictation', inSettings: true, id: 'dictation', group: 'Go to' },
+])('finds Settings › $id for "$q" above meetings, as a setting outside Settings (inside Settings $inSettings)', async ({ q, inSettings, id, group }) => {
+  vi.useFakeTimers()
+  vi.stubGlobal('document', { activeElement: null })
+  vi.stubGlobal('HTMLButtonElement', class {})
+  const meetings = [{ meetingId: 'm1', title: 'Dictation and calendar import review', startedAt: 1000, parts: [], attendees: [], preview: '' }]
+  vi.stubGlobal('window', { yogurt: { capabilities: {}, search: { query: async () => meetings } } })
+  const onOpen = vi.fn(), onNavigate = vi.fn()
+  const draw = renderer(() => Search({ onSearchAll() {}, inSettings, onOpen, onNavigate, onSettingsChange() {}, onShortcuts() {}, onClose() {}, sidebarCollapsed: false }))
+  find(draw(), 'search-input').props.onChange({ target: { value: q } })
+  draw()
+  vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 7)![0]()
+  await vi.runAllTimersAsync()
+  const tree = draw()
+  const markup = renderToStaticMarkup(find(tree, 'search-results'))
+  expect([...markup.matchAll(/\bid="([^"]+)"[^>]*\brole="option"/g)].map(match => match[1])).toEqual(['command-settings-' + id, 'search-m1', 'command-all-meetings'])
+  expect([...markup.matchAll(/class="command-section">([^<]+)</g)].map(match => match[1])).toEqual([group, 'Meetings'])
+  find(tree, 'search').props.onKeyDown({ key: 'Enter', nativeEvent: {}, preventDefault() {} })
+  expect(onNavigate).toHaveBeenCalledExactlyOnceWith(id === 'general' ? '/settings' : '/settings/' + id)
+  expect(onOpen).not.toHaveBeenCalled()
 })
 
 it.each([
