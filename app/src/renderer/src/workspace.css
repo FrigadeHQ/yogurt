@@ -411,7 +411,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .agenda-event[data-recording=true] .agenda-marker { color:var(--accent); }
 .agenda-levels { flex:none;transform:scale(.85); }
 .agenda-event h3 { flex:1;min-width:0;font-size:11px;line-height:17px;font-weight:400; }
-.agenda-title { display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start;border-radius:3px;color:var(--ink);cursor:pointer; }
+.agenda-title { display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start;border-radius:3px;color:var(--ink);font-weight:500;cursor:pointer; }
 .agenda-title::after { content:"";position:absolute;inset:0;border-radius:8px; }
 .agenda-event p { font-size:11px;line-height:17px;color:var(--muted);margin-top:0; }
 .agenda-people { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
