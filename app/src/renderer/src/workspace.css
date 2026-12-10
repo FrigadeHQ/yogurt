@@ -482,10 +482,21 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .app-toast button:focus-visible { outline:2px solid var(--focus);outline-offset:2px; }
 
 /* The cited passage remains selectable text and keeps the same line boxes in every state. */
-.citation-passage { display:inline;color:inherit;font:inherit;letter-spacing:inherit;text-align:inherit;white-space:normal;padding:1px 0;margin-inline:2px;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone;text-decoration-line:underline;text-decoration-style:dotted;text-decoration-color:color-mix(in srgb,var(--accent) 60%,transparent);text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-skip-ink:auto;transition:background-color var(--dur-micro) ease,text-decoration-color var(--dur-micro) ease; }
+.citation-passage { display:inline;color:inherit;font:inherit;letter-spacing:inherit;text-align:inherit;white-space:normal;padding:0;margin:0;background:none;text-decoration:none; }
 .citation-passage,.citation-passage * { user-select:text;-webkit-user-select:text;cursor:text; }
-.citation-passage:is(:hover,[data-focus-ring],[aria-expanded=true]) { background:var(--accent-soft);text-decoration-color:var(--accent); }
-.citation-passage:focus-visible { outline:2px solid var(--focus);outline-offset:1px; }
+.citation-words { border-radius:0;box-decoration-break:clone;-webkit-box-decoration-break:clone; }
+.citation-claim>.citation-words { border-start-start-radius:3px;border-end-start-radius:3px; }
+.citation-tail { white-space:nowrap; }
+.citation-tail>.citation-words { border-start-end-radius:3px;border-end-end-radius:3px; }
+.citation-chips { display:inline-block;position:relative;height:0;margin-inline-start:4px;vertical-align:baseline; }
+.citation-chip { position:absolute;top:calc(-.35em - 14px);display:block;width:24px;height:24px;padding:0;margin:0;border:0;border-radius:5px; }
+.citation-chip,.citation-chip * { cursor:pointer;user-select:none;-webkit-user-select:none; }
+.citation-chip-face { position:absolute;inset:4px 1px;display:grid;place-items:center;height:16px;min-width:16px;border-radius:5px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--muted);font:500 10px/16px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums; }
+.citation-claim:is(:hover,[aria-expanded=true]):not(:has(.citation-chip:is(:hover,:focus-visible,[data-focus-ring]))) .citation-chip-face,
+.citation-chip:is(:hover,:focus-visible,[data-focus-ring],[aria-expanded=true],[aria-pressed=true]) .citation-chip-face { background:var(--accent-soft);color:var(--accent); }
+.citation-claim:is(:hover,[aria-expanded=true]) .citation-words,
+.citation-claim:has(.citation-chip:is(:focus-visible,[data-focus-ring],[aria-expanded=true],[aria-pressed=true])) .citation-words { background:var(--accent-soft); }
+.citation-chip:is(:focus-visible,[data-focus-ring]) { outline:2px solid var(--focus);outline-offset:1px; }
 .citation-positioner { z-index:100; }
 .citation-positioner[data-anchor-hidden] { visibility:hidden;pointer-events:none; }
 /* Keep the fading surface reachable so pointer return can reverse its exit. */
@@ -515,13 +526,15 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .citation-source+.citation-source { border-top:1px solid var(--line);padding-top:12px;margin-top:12px; }
 .citation-moment { white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums; }
 .citation-heading { display:flex;align-items:baseline;justify-content:flex-start;gap:5px;min-width:0;color:var(--muted);font-size:12px;line-height:18px; }
-.citation-title { flex:0 1 auto;min-width:0;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;color:var(--ink);font-size:13px;line-height:18px;font-weight:600; }
+.citation-title { flex:0 1 auto;min-width:0;overflow-wrap:anywhere;margin:0;color:var(--ink);font-size:13px;line-height:18px;font-weight:600; }
+.citation-source-link { width:100%;min-height:24px;text-align:start;border:0;border-radius:4px;background:none;padding:0;cursor:pointer; }
+.citation-source-link>svg { flex:none;align-self:center;margin-inline-start:1px; }
+.citation-source-link:focus-visible { outline:2px solid var(--focus);outline-offset:3px; }
+@media(hover:hover) { .citation-source-link:hover .citation-title { text-decoration:underline;text-underline-offset:3px; }.citation-source-link:hover>svg { color:var(--ink); } }
 .citation-date { flex:none;font-size:12px;line-height:18px;white-space:nowrap; }
 .citation-quote { margin:10px 0 8px;color:var(--ink);font-size:14px;line-height:21px;font-weight:400;letter-spacing:0;overflow-wrap:anywhere; }
 .citation-context { color:var(--muted);font-weight:400; }
 .citation-match { color:var(--ink);font-weight:500; }
-.citation-footer { display:flex;align-items:center;justify-content:flex-end;margin:12px 0 0;font-size:12px;color:var(--muted); }
-.citation-footer .ghost-btn { font-size:12px; }
 .citation-card[data-morph=true] .citation-liquid { filter:var(--citation-filter); }
 .citation-card[data-morph=true] .citation-mass { animation:citation-pull 280ms linear both; }
 .citation-card[data-morph=true] .citation-content { animation:citation-in 130ms ease-out 90ms both,citation-crop 280ms linear backwards; }
