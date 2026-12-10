@@ -1047,5 +1047,7 @@
   "Starts with call": "Ξεκινά με την κλήση",
   "Don't start automatically": "Να μην ξεκινήσει αυτόματα",
   "Calendar changed. Start manually.": "Το συμβάν άλλαξε. Ξεκινήστε χειροκίνητα.",
-  "Couldn't start automatically.": "Αποτυχία αυτόματης έναρξης."
+  "Couldn't start automatically.": "Αποτυχία αυτόματης έναρξης.",
+  "Hide Yogurt when sharing your screen": "Απόκρυψη του Yogurt κατά την κοινή χρήση οθόνης",
+  "Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.": "Οι άλλοι δεν θα βλέπουν τα παράθυρα του Yogurt σε κοινή χρήση οθόνης ή εγγραφές. Εσύ θα τα βλέπεις κανονικά."
 }

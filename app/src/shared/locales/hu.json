@@ -1020,5 +1020,7 @@
   "Starts with call": "A hívással indul",
   "Don't start automatically": "Ne induljon automatikusan",
   "Calendar changed. Start manually.": "Az esemény módosult. Indítsd kézzel.",
-  "Couldn't start automatically.": "Az automatikus indítás sikertelen."
+  "Couldn't start automatically.": "Az automatikus indítás sikertelen.",
+  "Hide Yogurt when sharing your screen": "Yogurt elrejtése képernyőmegosztáskor",
+  "Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.": "Mások nem látják a Yogurt ablakait képernyőmegosztáskor és felvételeken. Te továbbra is látod őket."
 }

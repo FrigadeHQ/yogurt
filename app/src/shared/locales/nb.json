@@ -1044,5 +1044,7 @@
   "Starts with call": "Starter med samtalen",
   "Don't start automatically": "Ikke start automatisk",
   "Calendar changed. Start manually.": "Avtalen er endret. Start manuelt.",
-  "Couldn't start automatically.": "Automatisk start mislyktes."
+  "Couldn't start automatically.": "Automatisk start mislyktes.",
+  "Hide Yogurt when sharing your screen": "Skjul Yogurt når du deler skjermen",
+  "Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.": "Andre ser ikke Yogurts vinduer i skjermdeling eller opptak. Du ser dem fortsatt."
 }

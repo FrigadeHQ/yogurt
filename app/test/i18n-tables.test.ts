@@ -352,3 +352,13 @@ it('translates each active Ask wording in every locale', () => {
 it('removes the retired Ask waiting words from every locale', () => {
   for (const { id } of LOCALES) for (const key of ['Considering…', 'Working through it…']) expect(load(id)[key]).toBeUndefined()
 })
+
+it('translates the screen share setting in every locale (#292)', () => {
+  for (const key of ['Hide Yogurt when sharing your screen', 'Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.']) {
+    expect(keys).toContain(key)
+    for (const { id } of LOCALES) {
+      expect(load(id)[key]).toBeTypeOf('string')
+      if (id !== 'en') expect(load(id)[key]).not.toBe(key)
+    }
+  }
+})

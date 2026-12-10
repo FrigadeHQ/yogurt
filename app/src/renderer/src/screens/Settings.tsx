@@ -279,6 +279,20 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
                 <ChevronDown size={14} aria-hidden="true" />
               </span>
             </div>
+            {prefs?.canHideFromScreenShare && <div className="settings-row">
+              <div className="settings-row-copy">
+                <label htmlFor="hide-from-screen-share" className="settings-label">{t('Hide Yogurt when sharing your screen')}</label>
+                <p id="hide-from-screen-share-description" className="settings-description">{t('Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.')}</p>
+              </div>
+              <SettingsToggle id="hide-from-screen-share" data-testid="hide-from-screen-share" role="switch" aria-checked={prefs.hideFromScreenShare} aria-describedby="hide-from-screen-share-description"
+                disabled={general.busy('hide-from-screen-share-retry')} className="settings-toggle" onClick={() => {
+                  const on = !prefs.hideFromScreenShare
+                  return general.save(async () => {
+                    await window.yogurt.settings.setHideFromScreenShare(on)
+                    setPrefs(p => p && { ...p, hideFromScreenShare: on })
+                  }, 'hide-from-screen-share-retry')
+                }}><span className="settings-toggle-knob" /></SettingsToggle>
+            </div>}
           </LoadingContent></div>
           <button data-testid="settings-shortcuts" className="settings-row settings-group" onClick={shortcuts}>
             <span className="settings-label settings-row-copy">{t('Keyboard shortcuts')}</span>

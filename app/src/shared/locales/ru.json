@@ -1082,5 +1082,7 @@
   "Starts with call": "Начнётся со звонком",
   "Don't start automatically": "Не начинать автоматически",
   "Calendar changed. Start manually.": "Событие изменилось. Начните вручную.",
-  "Couldn't start automatically.": "Не удалось начать автоматически."
+  "Couldn't start automatically.": "Не удалось начать автоматически.",
+  "Hide Yogurt when sharing your screen": "Скрывать Yogurt при демонстрации экрана",
+  "Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.": "Другие не увидят окна Yogurt при демонстрации экрана и на записях. Вы по-прежнему их видите."
 }

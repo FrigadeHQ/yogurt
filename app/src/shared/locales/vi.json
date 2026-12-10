@@ -987,5 +987,7 @@
   "Starts with call": "Bắt đầu cùng cuộc gọi",
   "Don't start automatically": "Không tự động bắt đầu",
   "Calendar changed. Start manually.": "Sự kiện đã đổi. Bắt đầu thủ công.",
-  "Couldn't start automatically.": "Tự động bắt đầu thất bại."
+  "Couldn't start automatically.": "Tự động bắt đầu thất bại.",
+  "Hide Yogurt when sharing your screen": "Ẩn Yogurt khi chia sẻ màn hình",
+  "Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.": "Người khác sẽ không thấy cửa sổ Yogurt khi chia sẻ màn hình hoặc trong bản ghi. Bạn vẫn thấy chúng."
 }

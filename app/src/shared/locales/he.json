@@ -1056,5 +1056,7 @@
   "Starts with call": "מתחיל עם השיחה",
   "Don't start automatically": "לא להתחיל אוטומטית",
   "Calendar changed. Start manually.": "האירוע השתנה. יש להתחיל ידנית.",
-  "Couldn't start automatically.": "ההתחלה האוטומטית נכשלה."
+  "Couldn't start automatically.": "ההתחלה האוטומטית נכשלה.",
+  "Hide Yogurt when sharing your screen": "הסתרת Yogurt בזמן שיתוף מסך",
+  "Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.": "אחרים לא יראו את החלונות של Yogurt בשיתוף מסך או בהקלטות. החלונות עדיין יוצגו לך."
 }

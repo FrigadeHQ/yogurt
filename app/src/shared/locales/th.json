@@ -987,5 +987,7 @@
   "Starts with call": "เริ่มพร้อมการโทร",
   "Don't start automatically": "ไม่เริ่มอัตโนมัติ",
   "Calendar changed. Start manually.": "กิจกรรมเปลี่ยนแล้ว เริ่มด้วยตนเอง",
-  "Couldn't start automatically.": "เริ่มอัตโนมัติไม่สำเร็จ"
+  "Couldn't start automatically.": "เริ่มอัตโนมัติไม่สำเร็จ",
+  "Hide Yogurt when sharing your screen": "ซ่อน Yogurt ขณะแชร์หน้าจอ",
+  "Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.": "ผู้อื่นจะไม่เห็นหน้าต่างของ Yogurt ในการแชร์หน้าจอหรือการบันทึก คุณยังเห็นได้ตามปกติ"
 }

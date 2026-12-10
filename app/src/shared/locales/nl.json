@@ -1044,5 +1044,7 @@
   "Starts with call": "Begint met het gesprek",
   "Don't start automatically": "Niet automatisch starten",
   "Calendar changed. Start manually.": "Afspraak gewijzigd. Start handmatig.",
-  "Couldn't start automatically.": "Automatisch starten mislukt."
+  "Couldn't start automatically.": "Automatisch starten mislukt.",
+  "Hide Yogurt when sharing your screen": "Yogurt verbergen bij scherm delen",
+  "Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.": "Anderen zien de vensters van Yogurt niet bij scherm delen of in opnames. Jij ziet ze nog steeds."
 }

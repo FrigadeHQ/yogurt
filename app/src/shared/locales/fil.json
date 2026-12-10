@@ -1035,5 +1035,7 @@
   "Starts with call": "Magsisimula kasabay ng tawag",
   "Don't start automatically": "Huwag awtomatikong simulan",
   "Calendar changed. Start manually.": "Nagbago ang iskedyul. Manu-manong simulan.",
-  "Couldn't start automatically.": "Nabigo ang awtomatikong pagsisimula."
+  "Couldn't start automatically.": "Nabigo ang awtomatikong pagsisimula.",
+  "Hide Yogurt when sharing your screen": "Itago ang Yogurt kapag nagbabahagi ng screen",
+  "Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.": "Hindi makikita ng iba ang mga window ng Yogurt sa screen share o recording. Makikita mo pa rin ang mga ito."
 }

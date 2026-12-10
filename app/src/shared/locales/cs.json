@@ -1085,5 +1085,7 @@
   "Starts with call": "Začne s hovorem",
   "Don't start automatically": "Nespouštět automaticky",
   "Calendar changed. Start manually.": "Událost se změnila. Spusťte ručně.",
-  "Couldn't start automatically.": "Automatické spuštění selhalo."
+  "Couldn't start automatically.": "Automatické spuštění selhalo.",
+  "Hide Yogurt when sharing your screen": "Skrýt Yogurt při sdílení obrazovky",
+  "Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.": "Ostatní okna Yogurtu při sdílení obrazovky ani v nahrávkách neuvidí. Vy je uvidíte dál."
 }

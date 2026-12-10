@@ -1063,5 +1063,7 @@
   "Starts with call": "Începe odată cu apelul",
   "Don't start automatically": "Nu porni automat",
   "Calendar changed. Start manually.": "Evenimentul s-a schimbat. Pornește manual.",
-  "Couldn't start automatically.": "Pornirea automată a eșuat."
+  "Couldn't start automatically.": "Pornirea automată a eșuat.",
+  "Hide Yogurt when sharing your screen": "Ascunde Yogurt când partajezi ecranul",
+  "Others won’t see Yogurt’s windows in screen shares or recordings. You still see them.": "Ceilalți nu vor vedea ferestrele Yogurt în partajări de ecran sau înregistrări. Tu le vezi în continuare."
 }
