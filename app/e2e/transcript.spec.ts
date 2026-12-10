@@ -229,7 +229,7 @@ test('the transcript follows new lines, unless the person scrolled up to read', 
     await startMeeting(app, page)
     const list = page.getByTestId('note-page-scroll')
     await expect(list).toBeVisible()
-    // Keep 60px below the pinned header, so a few lines overflow the page.
+    // Keep 60px below the tab fade, so a few lines overflow the content viewport.
     await list.evaluate((el) => { el.style.flex = 'none'; el.style.height = `${parseFloat(getComputedStyle(el).scrollPaddingTop) + 60}px` })
     const lines = page.getByTestId('transcript-line')
     await expect(lines.filter({ hasText: 'The site goes live on Tuesday' })).toBeVisible({ timeout: 30_000 })

@@ -720,7 +720,7 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
   .note-recorder-controls .recording-wave { transition:color var(--dur-micro) ease; }
 }
 .note-elapsed { font-size:11px;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap; }
-.note-tabs-header { flex:none;padding-top:var(--note-tab-gap);container:note-tabs / inline-size; }
+.note-tabs-header { position:relative;z-index:2;flex:none;padding-top:var(--note-tab-gap);container:note-tabs / inline-size; }
 .note-primary-tabs { position:relative;display:flex;gap:24px;border-bottom:1px solid var(--line); }
 .note-primary-tabs [role=tab] { display:flex;align-items:center;gap:4px;height:40px;padding:0 0 2px;border-bottom:2px solid transparent;color:var(--muted);font-size:13px;font-weight:500; }
 .note-primary-tabs [role=tab][aria-selected=true] { color:var(--ink); }
@@ -730,18 +730,11 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-primary-tabs[data-summary-arriving=true] #note-summary-tab { animation:summary-tab-arrive var(--dur-micro) var(--ease-out) both; }
 @keyframes summary-tab-arrive { from { opacity:0; } }
 
-.note-reading-area { position:relative;display:flex;flex:1;min-height:0; }
-.note-page-scroll { flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow-y:auto;scrollbar-gutter:stable both-edges; }
+.note-reading-area { position:relative;display:flex;flex-direction:column;flex:1;min-height:0; }
+.note-page-scroll { flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow-y:auto;scrollbar-gutter:stable both-edges;scroll-padding-block-start:20px; }
 .note-details { flex:none; }
 .note-panels { display:flex;flex:1 0 auto;min-width:0;min-height:0;contain:layout; }
-/* Like the shared page: the content passes under a solid header and a 20px tab fade. */
-@media (min-height:30rem) {
-  .note-page-scroll { scroll-padding-block-start:calc(var(--note-heading-height) + var(--note-property-gap) + var(--note-tabs-height)); }
-  .note-header,.note-tabs-header { position:sticky;background:var(--bg);box-shadow:-1.25rem 0 var(--bg),1.25rem 0 var(--bg); }
-  .note-header { inset-block-start:0;z-index:6; }
-  .note-tabs-header { inset-block-start:calc(var(--note-heading-height) + var(--note-property-gap) - var(--note-tab-gap));z-index:2; }
-  .note-primary-tabs::after { content:'';position:absolute;inset:calc(100% + 1px) -1.25rem auto;block-size:20px;background:linear-gradient(var(--bg),transparent);pointer-events:none; }
-}
+.note-primary-tabs::after { content:'';position:absolute;inset:calc(100% + 1px) -1.25rem auto;block-size:20px;background:linear-gradient(var(--bg),transparent);pointer-events:none; }
 @media (forced-colors:active) { .note-primary-tabs::after { display:none; } }
 /* Reading panels must never superimpose outgoing and incoming text. */
 :is(.note-panels,.ask-page)::view-transition-group(root) { animation:none; }
@@ -895,7 +888,7 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-primary-tools [data-find-below=true] .transcript-find:dir(rtl) { clip-path:inset(-4px -600px -48px -4px); }
 .note-primary-tools [data-find-below=true] .transcript-find-clip { top:40px;width:min(376px,var(--note-tools-width,calc(100vw - 60px))); }
 /* The lowered search field must also clear the first line, which cannot scroll above the page start. */
-.note-page-scroll:has([data-find-below=true] .transcript-find[data-open=true]) .transcript-inline [data-testid=transcript] { padding-top:58px; }
+.note-reading-area:has([data-find-below=true] .transcript-find[data-open=true]) .transcript-inline [data-testid=transcript] { padding-top:58px; }
 @media(prefers-reduced-motion:reduce) { .transcript-find[data-open] :is(.transcript-find-trigger,.transcript-find-clip,.transcript-search-field,.transcript-find-results,.transcript-find-close) { transition:none; } }
 .transcript-actions { display:flex;align-items:center;gap:4px;margin-inline-start:auto; }
 

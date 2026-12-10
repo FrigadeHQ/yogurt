@@ -266,11 +266,6 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
     if (!tabs) return
     const position = () => {
       tabs.style.setProperty('--note-tools-width', `${tabs.clientWidth}px`)
-      const heading = readingScroll.current?.querySelector<HTMLElement>('.note-header')
-      if (heading) {
-        readingScroll.current!.style.setProperty('--note-heading-height', `${heading.offsetHeight}px`)
-        readingScroll.current!.style.setProperty('--note-tabs-height', `${tabs.offsetHeight}px`)
-      }
       const active = (primary === 'transcript' ? transcriptButton : view === 'enhanced' && summaryButton.current ? summaryButton : notesButton).current
       if (!active) return
       const tab = active.getBoundingClientRect(), row = tabs.getBoundingClientRect()
@@ -281,8 +276,6 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
     position()
     const resize = new ResizeObserver(position)
     resize.observe(tabs)
-    const heading = readingScroll.current?.querySelector('.note-header')
-    if (heading) resize.observe(heading)
     for (const button of [transcriptButton.current, notesButton.current, summaryButton.current]) if (button) resize.observe(button)
     return () => resize.disconnect()
   }, [primary, view, m?.state, notes?.status])
@@ -474,7 +467,6 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
         : <StartRecording newNote />}
       <div data-testid="note-state" data-state={m.state} data-paused={!!m.paused} className="note-layout relative flex min-w-0 flex-1 flex-col" data-tab-pointer={tabPointer}>
         <div ref={readingArea} className="note-reading-area">
-        <div ref={readingScroll} className="note-page-scroll" data-testid="note-page-scroll">
         <header className="note-header note-page-width">
           <Title meeting={m} editing={renaming} onEdit={setRenaming} pageUndo={pageUndo} />
         </header>
@@ -517,6 +509,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
             <span data-testid="note-tab-indicator" className="note-tab-indicator" aria-hidden="true" />
           </div>
         </div>
+        <div ref={readingScroll} className="note-page-scroll" data-testid="note-page-scroll">
         {readFailed && <InlineError testId="note-read-error" retry={retryRead} />}
           <div ref={panels} className="note-panels">
           <NoteReadingPane active={primary === 'notes'} summary={shown === 'enhanced'} generating={shown === 'enhanced' && ['waiting', 'rewriting', 'handoff', 'reset', 'streaming'].includes(summaryState)} resetting={shown === 'enhanced' && summaryState === 'reset'} writing={shown === 'enhanced' && summaryState === 'streaming'} scroll={readingScroll} floating={floating}>
