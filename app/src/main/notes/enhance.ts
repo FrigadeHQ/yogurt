@@ -302,7 +302,7 @@ const isLabel = (l: string) => {
  * Their notes steer the summary and are never pasted into it, but a small model still copies some: a bullet that kept
  * their own marker ("- 2. …", "- - …") keeps one, and a bullet that is only one of their labels ("- CLOSE") goes.
  */
-export function withoutCopies(md: string, mine: string): string {
+function withoutCopies(md: string, mine: string): string {
   const fold = (s: string) => bare(s).replace(/<\/?mine>|\*\*|__/g, '').replace(/[:\s]+$/, '').trim().toLowerCase()
   const labels = new Set(mine.split('\n').filter((l) => l.trim() && isLabel(l)).map(fold))
   return md.split('\n').flatMap((line) => {

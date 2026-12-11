@@ -4,7 +4,7 @@ import { t } from '../../../shared/i18n'
 import { Modal, ModalClose } from './Modal'
 import { keys, onMac } from '../keys'
 
-export const appShortcuts = () => [
+const appShortcuts = () => [
   [t('Meetings'), '⌘1'], [t('Ask'), '⌘2'], [t('Trash'), '⌘3'],
   [t('Search and commands'), '⌘K'], [t('Show or hide Ask Yogurt'), '⌘J'], [t('Settings'), '⌘,'],
   [t('Back'), '⌘['], [t('Forward'), '⌘]'], [t('Copy notes'), '⇧⌘C'], [t('Keyboard shortcuts'), '⌘/'],

@@ -25,7 +25,7 @@ const TITLE_CHARS = 56
 /** opening the same meeting's Ask again within this reads nothing more */
 const WARM_AGAIN_MS = 30_000
 
-export const titleOf = (q: string) => {
+const titleOf = (q: string) => {
   const one = q.replace(/\s+/g, ' ').trim()
   return one.length <= TITLE_CHARS ? one : one.slice(0, TITLE_CHARS).replace(/\s+\S*$/, '') + '…'
 }

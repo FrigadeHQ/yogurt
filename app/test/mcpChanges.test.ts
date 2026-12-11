@@ -1,9 +1,63 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { MCP_TOOLS } from '../src/main/mcp/server'
 import { setup, call, json, EVENT } from './mcpRig'
 
 const reading = new Set(MCP_TOOLS.filter((t) => (t.annotations as { readOnlyHint: boolean }).readOnlyHint).map((t) => t.name))
 const changing = MCP_TOOLS.map((t) => t.name).filter((n) => !reading.has(n))
+
+it('advertises canonical change arguments without changing required fields or annotations', async () => {
+  const { mcp } = setup({ changes: true })
+  const reply = await mcp.handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) as { result: { tools: typeof MCP_TOOLS } }
+  const tools = JSON.parse(JSON.stringify(reply.result.tools)) as Array<{
+    name: string; inputSchema: { properties: Record<string, unknown>; required?: string[] }; annotations: object
+  }>
+  const expected: Array<[string, string[] | undefined, boolean]> = [
+    ['rename_folder', ['folder', 'name'], false], ['delete_folder', ['folder'], true],
+    ['add_to_folder', ['folder', 'id'], false], ['remove_from_folder', ['folder', 'id'], false],
+    ['accept_folder_suggestion', ['id'], false], ['dismiss_folder_suggestion', ['id'], false],
+    ['rename_meeting', ['id', 'title'], false], ['set_attendees', ['id', 'attendees'], true],
+    ['link_calendar_event', ['id', 'event_id'], false], ['unlink_calendar_event', ['id'], false],
+    ['trash_meeting', ['id'], true], ['restore_meeting', ['id'], false],
+    ['set_my_notes', ['id', 'markdown'], true], ['set_summary', ['id', 'markdown'], true], ['rewrite_summary', ['id'], true],
+    ['pause_recording', undefined, false], ['resume_recording', undefined, false], ['stop_recording', undefined, true],
+  ]
+  for (const [name, required, destructiveHint] of expected) {
+    const tool = tools.find((t) => t.name === name)!
+    expect(tool.inputSchema.required, name).toEqual(required)
+    if (required === undefined) expect(tool.inputSchema, name).not.toHaveProperty('required')
+    expect(tool.annotations, name).toEqual({ readOnlyHint: false, destructiveHint, idempotentHint: false, openWorldHint: false })
+    if (name !== 'rename_folder' && name !== 'delete_folder') expect(tool.inputSchema.properties.id, name).toEqual({
+      type: 'string', description: name === 'restore_meeting' ? 'The meeting id, from list_trash' : 'The meeting id, from list_meetings or search',
+    })
+    if (['rename_folder', 'delete_folder', 'add_to_folder', 'remove_from_folder'].includes(name)) expect(tool.inputSchema.properties.folder, name).toEqual({
+      type: 'string', description: 'Only meetings in this folder: its id or name, from list_folders',
+    })
+  }
+})
+
+it('initializes complete schemas when changes is the first imported MCP entrypoint', async () => {
+  vi.resetModules()
+  try {
+    const { changeTools } = await import('../src/main/mcp/changes')
+    const { MCP_TOOLS: freshTools } = await import('../src/main/mcp/server')
+    const serialized = JSON.parse(JSON.stringify(changeTools))
+    expect(serialized).toHaveLength(26)
+    expect(JSON.parse(JSON.stringify(freshTools)).filter((t: { name: string }) => changeTools.some((c) => c.name === t.name))).toEqual(serialized)
+    expect(freshTools).toHaveLength(42)
+    for (const name of ['rename_folder', 'delete_folder', 'add_to_folder', 'remove_from_folder']) {
+      expect(serialized.find((t: { name: string }) => t.name === name).inputSchema.properties.folder, name).toEqual({
+        type: 'string', description: 'Only meetings in this folder: its id or name, from list_folders',
+      })
+    }
+    for (const tool of serialized) {
+      expect(tool.inputSchema.type).toBe('object')
+      expect(tool.inputSchema.properties).toBeDefined()
+      if ('id' in tool.inputSchema.properties) expect(tool.inputSchema.properties.id).toEqual({
+        type: 'string', description: tool.name === 'restore_meeting' ? 'The meeting id, from list_trash' : 'The meeting id, from list_meetings or search',
+      })
+    }
+  } finally { vi.resetModules() }
+})
 
 describe('changes from AI apps, while the person has not allowed them', () => {
   it.each(changing)('%s changes nothing and says where to allow changes', async (name) => {

@@ -570,7 +570,7 @@ const APP_WORDS = new Set([...ZOOM.flat().map(low), ...TALKING.map(low), 'zoom m
 const appWord = (x: string) => APP_WORDS.has(low(x)) || OTHER_STATUS.test(x) || TEAMS_STATUS.test(x) || TEAMS_ROLE.test(x) || TEAMS_SAYS.test(x)
 
 /** Text for the log: the app's own words kept, every other piece shown only by its length ("‹10›, Active speaker") */
-export function redact(text: string): string {
+function redact(text: string): string {
   return text.replace(/\s+/g, ' ').trim().split(/(\s*,\s*|\s+[-–—|]\s+)/).map((part, i) => (i % 2 || !part || appWord(part) ? part : `‹${part.length}›`)).join('').slice(0, 120)
 }
 

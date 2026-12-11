@@ -207,7 +207,7 @@ export type CaptureOpts = { part?: number; startMs?: number; speech?: string | n
 export const captureArgs = (dir: string, o?: CaptureOpts): string[] =>
   ['record', '--dir', dir, ...(o?.part ? ['--part', String(o.part), '--start-ms', String(Math.round(o.startMs ?? 0))] : []), ...(o?.speech ? ['--speech', o.speech] : []), ...(o?.mic ? ['--mic', o.mic] : []), ...(o?.micMuted ? ['--mic-muted'] : [])]
 
-export function startCapture(meetingDir: string, o?: CaptureOpts): Capture {
+function startCapture(meetingDir: string, o?: CaptureOpts): Capture {
   mkdirSync(meetingDir, { recursive: true })
   if (isFake()) return new Capture(fakeCaptureProc(meetingDir, o?.startMs ?? 0, { speech: !!o?.speech, part: o?.part, mic: o?.mic, micMuted: o?.micMuted }), { startMs: o?.startMs })
   // straight from Yogurt, never through a shell: Windows leaves the helper's parent's process tree (Yogurt) out of the call audio

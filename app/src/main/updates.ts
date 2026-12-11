@@ -24,7 +24,7 @@ export function updateCheckDue(o: { now: number; last: number | undefined; jitte
 }
 
 /** The feed file electron-updater reads on each platform: latest-mac.yml, latest.yml (Windows) or latest-linux.yml. */
-export function feedFile(platform: string): string {
+function feedFile(platform: string): string {
   return platform === 'darwin' ? 'latest-mac.yml' : platform === 'win32' ? 'latest.yml' : 'latest-linux.yml'
 }
 

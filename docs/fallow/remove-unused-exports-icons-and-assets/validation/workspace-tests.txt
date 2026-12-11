@@ -1,0 +1,23 @@
+
+> yogurt@ test /home/sprite/fallow/remove-unused-exports-icons-and-assets/repo
+> pnpm -r test
+
+Scope: 2 of 3 workspace projects
+packages/picker test$ vitest run
+packages/picker test:  RUN  v5.0.4 /home/sprite/fallow/remove-unused-exports-icons-and-assets/repo/packages/picker
+packages/picker test:  Test Files  4 passed (4)
+packages/picker test:       Tests  82 passed (82)
+packages/picker test:    Start at  05:03:49
+packages/picker test:    Duration  276ms (import 48%, tests 23%, transform 23%, worker 7%)
+packages/picker test: Done
+app test$ vitest run
+app test:  RUN  v5.0.4 /home/sprite/fallow/remove-unused-exports-icons-and-assets/repo/app
+app test: (node:6738) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+app test: (Use `node --trace-warnings ...` to show where the warning was created)
+app test:  Test Files  403 passed | 4 skipped (407)
+app test:       Tests  5478 passed | 30 skipped (5508)
+app test:    Start at  05:03:50
+app test:    Duration  84.70s (tests 67%, import 25%, transform 7%, setup 1%)
+app test:     Isolate  407 workers spawned · ~136ms startup each (spawn + environment, per file)
+app test:              at least ~7.79s faster with isolate: false — reuses workers across files instead of one per file
+app test: Done

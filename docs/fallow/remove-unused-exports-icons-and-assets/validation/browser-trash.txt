@@ -1,0 +1,37 @@
+
+Running 2 tests using 1 worker
+
+  ✓  1 e2e/trash.spec.ts:211:1 › the Trash: deleted meetings wait there, out of Meetings, folders and search; restore puts one back in its folder (58.5s)
+  ✘  2 e2e/trash.spec.ts:257:1 › Empty Trash asks first, then deletes every meeting in it for good, recordings too (16.9s)
+
+
+  1) e2e/trash.spec.ts:257:1 › Empty Trash asks first, then deletes every meeting in it for good, recordings too
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByTestId('trash-empty-confirm')
+    Expected substring: "2 meetings, with their notes, transcripts and recordings, are removed from this Mac for good."
+    Received string:    "Empty the Trash?2 meetings, with their notes, transcripts and recordings, are removed from this computer for good.Empty TrashCancel"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" getByTestId('trash-empty-confirm') with timeout 5000ms
+      - waiting for getByTestId('trash-empty-confirm')
+        14 × locator resolved to <div id="_r_s_" data-open="" tabindex="-1" aria-modal="true" role="alertdialog" data-base-ui-focusable="" aria-labelledby="base-ui-_r_11_" data-testid="trash-empty-confirm" aria-describedby="base-ui-_r_12_" class="app-modal no-drag dialog-motion">…</div>
+           - unexpected value "Empty the Trash?2 meetings, with their notes, transcripts and recordings, are removed from this computer for good.Empty TrashCancel"
+
+
+      265 |     await page.getByTestId('trash-empty').click()
+      266 |     const confirm = page.getByTestId('trash-empty-confirm')
+    > 267 |     await expect(confirm).toContainText('2 meetings, with their notes, transcripts and recordings, are removed from this Mac for good.')
+          |                           ^
+      268 |     await expect(page.getByTestId('trash-empty-cancel')).toBeFocused()
+      269 |     await page.keyboard.press('Escape')
+      270 |     await expect(confirm).toHaveCount(0)
+        at /home/sprite/fallow/remove-unused-exports-icons-and-assets/repo/app/e2e/trash.spec.ts:267:27
+
+    Error Context: test-results/trash-Empty-Trash-asks-fir-7e7c9--it-for-good-recordings-too/error-context.md
+
+  1 failed
+    e2e/trash.spec.ts:257:1 › Empty Trash asks first, then deletes every meeting in it for good, recordings too
+  1 passed (1.3m)
