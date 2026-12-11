@@ -1198,5 +1198,7 @@
   "Couldn't connect to Granola.": "Impossibile connettersi a Granola.",
   "Your network is blocking the download. Try another Wi-Fi, or turn off your VPN or proxy.": "La tua rete sta bloccando il download. Prova un'altra Wi-Fi o disattiva VPN o proxy.",
   "Download interrupted. Check your connection.": "Download interrotto. Controlla la connessione.",
-  "Setup didn't finish.": "La configurazione non è stata completata."
+  "Setup didn't finish.": "La configurazione non è stata completata.",
+  "Share a meeting with a link": "Condividi una riunione tramite link",
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Clicca Condividi nella riunione. Le note vengono crittografate prima di lasciare il tuo computer."
 }

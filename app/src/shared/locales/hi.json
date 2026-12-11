@@ -1160,5 +1160,7 @@
   "Couldn't connect to Granola.": "Granola से कनेक्ट नहीं हो सका।",
   "Your network is blocking the download. Try another Wi-Fi, or turn off your VPN or proxy.": "आपका नेटवर्क डाउनलोड रोक रहा है। कोई दूसरा Wi-Fi आज़माएं, या अपना VPN या प्रॉक्सी बंद करें।",
   "Download interrupted. Check your connection.": "डाउनलोड रुक गया। अपना कनेक्शन जांचें।",
-  "Setup didn't finish.": "सेटअप पूरा नहीं हुआ।"
+  "Setup didn't finish.": "सेटअप पूरा नहीं हुआ।",
+  "Share a meeting with a link": "लिंक से मीटिंग शेयर करें",
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "मीटिंग में शेयर करें पर क्लिक करें। नोट्स आपके कंप्यूटर से निकलने से पहले एन्क्रिप्ट होते हैं।"
 }

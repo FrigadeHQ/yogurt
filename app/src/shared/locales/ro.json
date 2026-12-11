@@ -1205,5 +1205,7 @@
   "Couldn't connect to Granola.": "Nu s-a putut conecta la Granola.",
   "Your network is blocking the download. Try another Wi-Fi, or turn off your VPN or proxy.": "Rețeaua dvs. blochează descărcarea. Încercați altă rețea Wi-Fi sau opriți VPN-ul ori proxy-ul.",
   "Download interrupted. Check your connection.": "Descărcarea s-a întrerupt. Verificați conexiunea.",
-  "Setup didn't finish.": "Configurarea nu s-a terminat."
+  "Setup didn't finish.": "Configurarea nu s-a terminat.",
+  "Share a meeting with a link": "Distribuie o întâlnire prin link",
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Apasă Distribuie într-o întâlnire. Notițele sunt criptate înainte să părăsească computerul tău."
 }

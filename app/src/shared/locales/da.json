@@ -1178,5 +1178,7 @@
   "Couldn't connect to Granola.": "Kunne ikke oprette forbindelse til Granola.",
   "Your network is blocking the download. Try another Wi-Fi, or turn off your VPN or proxy.": "Dit netværk blokerer overførslen. Prøv et andet Wi-Fi, eller slå din VPN eller proxy fra.",
   "Download interrupted. Check your connection.": "Overførslen blev afbrudt. Tjek din forbindelse.",
-  "Setup didn't finish.": "Opsætningen blev ikke færdig."
+  "Setup didn't finish.": "Opsætningen blev ikke færdig.",
+  "Share a meeting with a link": "Del et møde med et link",
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Klik på Del i et møde. Noter krypteres, før de forlader din computer."
 }

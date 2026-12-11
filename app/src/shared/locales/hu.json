@@ -1139,5 +1139,7 @@
   "Couldn't connect to Granola.": "Nem sikerült csatlakozni a Granolához.",
   "Your network is blocking the download. Try another Wi-Fi, or turn off your VPN or proxy.": "A hálózatod blokkolja a letöltést. Próbálj másik Wi-Fit, vagy kapcsold ki a VPN-t vagy a proxyt.",
   "Download interrupted. Check your connection.": "A letöltés megszakadt. Ellenőrizd a kapcsolatot.",
-  "Setup didn't finish.": "A beállítás nem fejeződött be."
+  "Setup didn't finish.": "A beállítás nem fejeződött be.",
+  "Share a meeting with a link": "Osszon meg egy megbeszélést hivatkozással",
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Kattintson a Megosztásra a megbeszélésben. A jegyzetek titkosítva hagyják el a számítógépét."
 }

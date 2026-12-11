@@ -1192,5 +1192,7 @@
   "Couldn't connect to Granola.": "לא ניתן היה להתחבר ל-Granola.",
   "Your network is blocking the download. Try another Wi-Fi, or turn off your VPN or proxy.": "הרשת שלך חוסמת את ההורדה. כדאי לנסות רשת Wi-Fi אחרת, או לכבות את ה-VPN או ה-proxy.",
   "Download interrupted. Check your connection.": "ההורדה נקטעה. כדאי לבדוק את החיבור.",
-  "Setup didn't finish.": "ההגדרה לא הסתיימה."
+  "Setup didn't finish.": "ההגדרה לא הסתיימה.",
+  "Share a meeting with a link": "שתפו פגישה באמצעות קישור",
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "לחצו על שיתוף בפגישה. ההערות מוצפנות לפני שהן יוצאות מהמחשב שלכם."
 }

@@ -648,5 +648,7 @@
   "Couldn't connect to Granola.": "Couldn't connect to Granola.",
   "Your network is blocking the download. Try another Wi-Fi, or turn off your VPN or proxy.": "Your network is blocking the download. Try another Wi-Fi, or turn off your VPN or proxy.",
   "Download interrupted. Check your connection.": "Download interrupted. Check your connection.",
-  "Setup didn't finish.": "Setup didn't finish."
+  "Setup didn't finish.": "Setup didn't finish.",
+  "Share a meeting with a link": "Share a meeting with a link",
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Click Share on a meeting. Notes are encrypted before they leave your computer."
 }

@@ -1187,5 +1187,7 @@
   "Couldn't connect to Granola.": "Yhteyttä Granolaan ei voitu muodostaa.",
   "Your network is blocking the download. Try another Wi-Fi, or turn off your VPN or proxy.": "Verkkosi estää latauksen. Kokeile toista Wi-Fi-verkkoa tai poista VPN tai välityspalvelin käytöstä.",
   "Download interrupted. Check your connection.": "Lataus keskeytyi. Tarkista yhteys.",
-  "Setup didn't finish.": "Käyttöönotto ei valmistunut."
+  "Setup didn't finish.": "Käyttöönotto ei valmistunut.",
+  "Share a meeting with a link": "Jaa kokous linkillä",
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Napsauta kokouksessa Jaa. Muistiinpanot salataan ennen kuin ne lähetetään tietokoneeltasi."
 }

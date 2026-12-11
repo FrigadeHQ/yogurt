@@ -1249,5 +1249,7 @@
   "Couldn't connect to Granola.": "تعذر الاتصال بـ Granola.",
   "Your network is blocking the download. Try another Wi-Fi, or turn off your VPN or proxy.": "شبكتك تمنع التنزيل. جرّب شبكة Wi-Fi أخرى، أو أوقف الـ VPN أو الوكيل.",
   "Download interrupted. Check your connection.": "انقطع التنزيل. تحقّق من اتصالك.",
-  "Setup didn't finish.": "لم يكتمل الإعداد."
+  "Setup didn't finish.": "لم يكتمل الإعداد.",
+  "Share a meeting with a link": "شارك اجتماعًا عبر رابط",
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "انقر على مشاركة في الاجتماع. تُشفّر الملاحظات قبل مغادرة جهاز الكمبيوتر الخاص بك."
 }

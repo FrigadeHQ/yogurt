@@ -1870,7 +1870,11 @@ it.each([['', ''], ['roadmap', 'No matches']])('says No matches on Shared links 
   const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
   await Promise.resolve(); await Promise.resolve()
   if (query) find(render(), 'Search shared links').props.onChange({ target: { value: query } })
-  expect(find(render(), 'links-results').props.children).toBe(said)
+  if (query) expect(find(render(), 'links-results').props.children).toBe(said)
+  else {
+    expect(() => find(render(), 'links-results')).toThrow('Missing')
+    expect(find(render(), 'LibraryEmpty').props.testId).toBe('shared-links-none')
+  }
   if (typeof cleanup === 'function') cleanup()
 })
 
@@ -2545,6 +2549,11 @@ it.each([0, 3, 9, 10, 85])('offers search based on the current tab count (%s), n
   const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
   try {
     await Promise.resolve()
+    if (!count) {
+      expect(find(draw(), 'LibraryEmpty').props.testId).toBe('shared-links-none')
+      for (const control of ['links-open-tab', 'links-ended-tab', 'Search shared links', 'trash-note']) expect(() => find(draw(), control)).toThrow('Missing')
+      return
+    }
     for (const scope of ['open', 'ended']) {
       find(draw(), `links-${scope}-tab`).props.onClick()
       expect(find(draw(), 'trash-note').props.children).toBe(scope === 'open' ? 'Open links can still be read. Stop sharing to remove access.' : 'Kept on this Mac, even after the meeting is deleted.')

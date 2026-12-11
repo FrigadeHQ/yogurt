@@ -1184,5 +1184,7 @@
   "Couldn't connect to Granola.": "Δεν ήταν δυνατή η σύνδεση στο Granola.",
   "Your network is blocking the download. Try another Wi-Fi, or turn off your VPN or proxy.": "Το δίκτυό σας μπλοκάρει τη λήψη. Δοκιμάστε άλλο Wi-Fi ή απενεργοποιήστε το VPN ή τον διακομιστή μεσολάβησης.",
   "Download interrupted. Check your connection.": "Η λήψη διακόπηκε. Ελέγξτε τη σύνδεσή σας.",
-  "Setup didn't finish.": "Η ρύθμιση δεν ολοκληρώθηκε."
+  "Setup didn't finish.": "Η ρύθμιση δεν ολοκληρώθηκε.",
+  "Share a meeting with a link": "Μοιραστείτε μια συνάντηση με σύνδεσμο",
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Πατήστε Κοινή χρήση σε μια συνάντηση. Οι σημειώσεις κρυπτογραφούνται πριν φύγουν από τον υπολογιστή σας."
 }

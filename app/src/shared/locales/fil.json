@@ -1163,5 +1163,7 @@
   "Couldn't connect to Granola.": "Hindi makakonekta sa Granola.",
   "Your network is blocking the download. Try another Wi-Fi, or turn off your VPN or proxy.": "Bina-block ng network mo ang download. Subukan ang ibang Wi-Fi, o i-off ang VPN o proxy mo.",
   "Download interrupted. Check your connection.": "Naputol ang download. I-check ang connection mo.",
-  "Setup didn't finish.": "Hindi natapos ang setup."
+  "Setup didn't finish.": "Hindi natapos ang setup.",
+  "Share a meeting with a link": "Ibahagi ang pulong gamit ang link",
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "I-click ang Ibahagi sa pulong. Ini-encrypt ang mga tala bago umalis sa computer mo."
 }

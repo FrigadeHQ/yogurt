@@ -17,8 +17,8 @@
 .share-about { margin:8px var(--inset) 0;color:var(--muted);text-wrap:pretty; }
 /* The one link in the paragraph: ink and an underline, as in Settings descriptions. Set inline with no
    padding and a tighter ring, so its focus ring stays clear of the line above. */
-.share-about .text-action { display:inline;padding-block:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px; }
-.share-about .text-action:focus-visible { outline-offset:1px; }
+.share-about .text-action,.library-empty .text-action { display:inline;padding-block:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px; }
+.share-about .text-action:focus-visible,.library-empty .text-action:focus-visible { outline-offset:1px; }
 
 /* Show the lamp render without the bottom fade inside the rounded inset. */
 .share-preview { position:relative;isolation:isolate;display:grid;place-items:center;min-height:176px;padding-block:16px;margin:16px var(--inset) 0;overflow:hidden;border-radius:12px;background:var(--card); }

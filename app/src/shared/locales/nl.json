@@ -1181,5 +1181,7 @@
   "Couldn't connect to Granola.": "Kan geen verbinding maken met Granola.",
   "Your network is blocking the download. Try another Wi-Fi, or turn off your VPN or proxy.": "Je netwerk blokkeert de download. Probeer een andere wifi of zet je VPN of proxy uit.",
   "Download interrupted. Check your connection.": "Download onderbroken. Controleer je verbinding.",
-  "Setup didn't finish.": "Installatie is niet afgerond."
+  "Setup didn't finish.": "Installatie is niet afgerond.",
+  "Share a meeting with a link": "Deel een vergadering met een link",
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Klik op Delen in een vergadering. Notities worden versleuteld voordat ze je computer verlaten."
 }

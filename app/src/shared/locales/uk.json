@@ -1227,5 +1227,7 @@
   "Couldn't connect to Granola.": "Не вдалося підключитися до Granola.",
   "Your network is blocking the download. Try another Wi-Fi, or turn off your VPN or proxy.": "Ваша мережа блокує завантаження. Спробуйте іншу Wi-Fi або вимкніть VPN чи проксі.",
   "Download interrupted. Check your connection.": "Завантаження перервано. Перевірте з’єднання.",
-  "Setup didn't finish.": "Налаштування не завершилося."
+  "Setup didn't finish.": "Налаштування не завершилося.",
+  "Share a meeting with a link": "Поділіться зустріччю через посилання",
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Натисніть «Поділитися» у зустрічі. Нотатки шифруються перед надсиланням із вашого комп’ютера."
 }

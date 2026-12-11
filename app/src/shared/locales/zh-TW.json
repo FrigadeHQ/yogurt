@@ -1109,5 +1109,7 @@
   "Couldn't connect to Granola.": "無法連線至 Granola。",
   "Your network is blocking the download. Try another Wi-Fi, or turn off your VPN or proxy.": "你的網路封鎖了下載。請換一個 Wi-Fi，或關閉 VPN 或代理伺服器。",
   "Download interrupted. Check your connection.": "下載中斷。請檢查網路連線。",
-  "Setup didn't finish.": "設定沒有完成。"
+  "Setup didn't finish.": "設定沒有完成。",
+  "Share a meeting with a link": "透過連結分享會議",
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "點擊會議中的「分享」。筆記會在離開你的電腦之前加密。"
 }

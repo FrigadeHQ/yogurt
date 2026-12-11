@@ -1109,5 +1109,7 @@
   "Couldn't connect to Granola.": "Tidak dapat terhubung ke Granola.",
   "Your network is blocking the download. Try another Wi-Fi, or turn off your VPN or proxy.": "Jaringan Anda memblokir unduhan. Coba Wi-Fi lain, atau matikan VPN atau proxy Anda.",
   "Download interrupted. Check your connection.": "Unduhan terputus. Periksa koneksi Anda.",
-  "Setup didn't finish.": "Penyiapan belum selesai."
+  "Setup didn't finish.": "Penyiapan belum selesai.",
+  "Share a meeting with a link": "Bagikan rapat melalui tautan",
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Klik Bagikan pada rapat. Catatan dienkripsi sebelum meninggalkan komputer Anda."
 }

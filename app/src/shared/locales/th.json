@@ -1109,5 +1109,7 @@
   "Couldn't connect to Granola.": "เชื่อมต่อกับ Granola ไม่ได้",
   "Your network is blocking the download. Try another Wi-Fi, or turn off your VPN or proxy.": "เครือข่ายของคุณบล็อกการดาวน์โหลด ลองใช้ Wi-Fi อื่น หรือปิด VPN หรือพร็อกซี",
   "Download interrupted. Check your connection.": "การดาวน์โหลดหยุดชะงัก ตรวจการเชื่อมต่อ",
-  "Setup didn't finish.": "ตั้งค่าไม่เสร็จ"
+  "Setup didn't finish.": "ตั้งค่าไม่เสร็จ",
+  "Share a meeting with a link": "แชร์การประชุมผ่านลิงก์",
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "คลิกแชร์ในการประชุม บันทึกจะถูกเข้ารหัสก่อนส่งออกจากคอมพิวเตอร์ของคุณ"
 }

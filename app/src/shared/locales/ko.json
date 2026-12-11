@@ -1109,5 +1109,7 @@
   "Couldn't connect to Granola.": "Granola에 연결할 수 없습니다.",
   "Your network is blocking the download. Try another Wi-Fi, or turn off your VPN or proxy.": "네트워크가 다운로드를 막고 있어요. 다른 Wi-Fi를 쓰거나 VPN이나 프록시를 꺼 주세요.",
   "Download interrupted. Check your connection.": "다운로드가 중단됐어요. 인터넷 연결을 확인해 주세요.",
-  "Setup didn't finish.": "설정을 마치지 못했어요."
+  "Setup didn't finish.": "설정을 마치지 못했어요.",
+  "Share a meeting with a link": "링크로 회의 공유하기",
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "회의에서 공유를 클릭하세요. 노트는 사용자의 컴퓨터에서 전송되기 전에 암호화됩니다."
 }

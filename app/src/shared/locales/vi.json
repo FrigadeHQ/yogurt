@@ -1109,5 +1109,7 @@
   "Couldn't connect to Granola.": "Không thể kết nối với Granola.",
   "Your network is blocking the download. Try another Wi-Fi, or turn off your VPN or proxy.": "Mạng của bạn đang chặn tải về. Hãy thử Wi-Fi khác, hoặc tắt VPN hay proxy.",
   "Download interrupted. Check your connection.": "Tải về bị gián đoạn. Hãy kiểm tra kết nối.",
-  "Setup didn't finish.": "Thiết lập chưa xong."
+  "Setup didn't finish.": "Thiết lập chưa xong.",
+  "Share a meeting with a link": "Chia sẻ cuộc họp",
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Nhấn Chia sẻ trong cuộc họp. Ghi chú được mã hóa trước khi rời máy tính của bạn."
 }

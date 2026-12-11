@@ -98,3 +98,51 @@ it('another meeting opened first drops the request', async () => {
   expect(dialog(menu('other')())).toBeUndefined()
   expect(dialog(menu('note')())).toBeUndefined()
 })
+
+it('explains sharing only after a successful empty list, without status tabs or the list subtitle', async () => {
+  links = []
+  const draw = mount(() => SharedLinks())
+  expect(elements(draw()).some(el => el.props.testId === 'shared-links-none')).toBe(false)
+  await settle()
+  const tree = elements(draw())
+  expect(tree.find(el => el.props.testId === 'shared-links-none')?.props.title).toBe('Share a meeting with a link')
+  const empty = tree.find(el => el.props.testId === 'shared-links-none')!
+  expect(empty.props.description.props.children[0]).toBe('Click Share on a meeting. Notes are encrypted before they leave your computer.')
+  expect(elements(empty.props.description).find(el => el.type === 'a')?.props).toEqual({
+    className: 'text-action', href: 'https://yogurt.so/sharing', target: '_blank', rel: 'noopener noreferrer', children: 'Learn more',
+  })
+  expect(empty.props.children).toBeUndefined()
+  expect(tree.some(el => el.props.role === 'tablist' || el.props.role === 'tabpanel' || el.props.className === 'trash-note')).toBe(false)
+})
+
+it('keeps the status tabs when all links have ended, including the empty Open tab', async () => {
+  links = [link('past', 'Kickoff', { status: 'ended', endedAt: 3 })]
+  const draw = await list()
+  expect(elements(draw()).some(el => el.props.testId === 'shared-links-none')).toBe(false)
+  expect(elements(draw()).find(el => el.props.className === 'links-empty')?.props.children).toBe('No open links. None of your shared links can be read.')
+  elements(draw()).find(el => el.props.id === 'links-ended-tab')!.props.onClick()
+  expect(row(draw(), 'Kickoff')).toBeDefined()
+})
+
+it('replaces the explanation with status tabs when the first link arrives', async () => {
+  links = []
+  let changed = () => {}
+  window.yogurt.share.onChange = fn => { changed = fn; return () => {} }
+  const draw = await list()
+  expect(elements(draw()).some(el => el.props.testId === 'shared-links-none')).toBe(true)
+  links = [link('note', 'Planning')]
+  changed(); await settle()
+  expect(elements(draw()).some(el => el.props.testId === 'shared-links-none')).toBe(false)
+  expect(elements(draw()).some(el => el.props.role === 'tablist')).toBe(true)
+  expect(row(draw(), 'Planning')).toBeDefined()
+})
+
+it('does not describe a failed read as never shared, and retry can recover to empty', async () => {
+  links = []
+  window.yogurt.share.list = vi.fn().mockRejectedValueOnce(new Error('unavailable')).mockResolvedValue([])
+  const draw = await list()
+  expect(elements(draw()).some(el => el.props.testId === 'shared-links-none')).toBe(false)
+  elements(draw()).find(el => el.props.testId === 'shared-links-error')!.props.retry()
+  await settle()
+  expect(elements(draw()).some(el => el.props.testId === 'shared-links-none')).toBe(true)
+})

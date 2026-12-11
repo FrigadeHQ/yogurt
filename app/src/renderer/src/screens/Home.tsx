@@ -57,7 +57,7 @@ export function Home({ open, openSearch, openFolder, agendaJump, searching, onCa
 }
 
 export function LibraryEmpty({ testId, icon, title, description, retry, children }: {
-  testId: string; icon: ReactNode; title: string; description: string; retry?: () => void; children?: ReactNode
+  testId: string; icon: ReactNode; title: string; description: ReactNode; retry?: () => void; children?: ReactNode
 }) {
   if (retry) return <ReadError testId="meetings-read-error" retry={retry} className="library-empty" />
   return <section data-testid={testId} className="library-empty empty-state">

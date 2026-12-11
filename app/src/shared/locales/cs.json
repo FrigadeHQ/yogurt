@@ -1232,5 +1232,7 @@
   "Couldn't connect to Granola.": "Nepodařilo se připojit ke Granole.",
   "Your network is blocking the download. Try another Wi-Fi, or turn off your VPN or proxy.": "Vaše síť stahování blokuje. Zkuste jinou Wi-Fi nebo vypněte VPN či proxy.",
   "Download interrupted. Check your connection.": "Stahování se přerušilo. Zkontrolujte připojení.",
-  "Setup didn't finish.": "Nastavení se nedokončilo."
+  "Setup didn't finish.": "Nastavení se nedokončilo.",
+  "Share a meeting with a link": "Sdílejte schůzku pomocí odkazu",
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Ve schůzce klikněte na Sdílet. Poznámky se zašifrují, než opustí váš počítač."
 }

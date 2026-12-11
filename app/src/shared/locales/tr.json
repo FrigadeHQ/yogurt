@@ -1139,5 +1139,7 @@
   "Couldn't connect to Granola.": "Granola’ya bağlanılamadı.",
   "Your network is blocking the download. Try another Wi-Fi, or turn off your VPN or proxy.": "Ağınız indirmeyi engelliyor. Başka bir Wi-Fi deneyin ya da VPN'inizi veya proxy'nizi kapatın.",
   "Download interrupted. Check your connection.": "İndirme kesildi. Bağlantınızı kontrol edin.",
-  "Setup didn't finish.": "Kurulum tamamlanmadı."
+  "Setup didn't finish.": "Kurulum tamamlanmadı.",
+  "Share a meeting with a link": "Toplantıyı bağlantıyla paylaşın",
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Toplantıda Paylaş’a tıklayın. Notlar bilgisayarınızdan çıkmadan önce şifrelenir."
 }
