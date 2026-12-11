@@ -815,14 +815,11 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 :root[data-chrome=overlay] .workspace:dir(rtl) .workspace-toolbar { right:max(0px,calc(var(--controls-end) - (100vw - 100cqw))); }
 :root[data-chrome=overlay] .workspace:dir(rtl) #workspace-agenda-actions { right:calc(17px + max(0px,calc(var(--controls-end) - (100vw - 100cqw)))); }
 
-/* Reserve the toolbar's chrome clearance in the page column, then follow its actual capped/scrolled edge. */
-.workspace-content:has(.native-library) { --library-toolbar-end:calc(56px + var(--controls-end,0px));anchor-scope:--library-column; }
+/* Keep the library's box clearance; the toolbar stays on the workspace edge. */
+.workspace-content:has(.native-library) { --library-toolbar-end:calc(56px + var(--controls-end,0px)); }
 .workspace-content:has(>.workspace-agenda[data-agenda-open=true]):has(.native-library) { --library-toolbar-end:var(--controls-end,0px); }
 .workspace:dir(rtl) .workspace-content:has(.native-library) { --library-toolbar-end:max(0px,calc(var(--window-bar-min) + 8px - var(--agenda-track,0px))); }
 .workspace-page>:is(.native-home,.native-folder,.meeting-search-screen)>.native-library { padding-inline-end:max(var(--library-inset),calc(var(--library-toolbar-end) + var(--column-box-inset))); }
-:is(.native-home,.native-folder)>.native-library>:first-child,.meeting-search-page { anchor-name:--library-column; }
-.workspace .workspace-content:has(.native-library)>.workspace-toolbar,
-.workspace:dir(rtl) .workspace-content:has(.native-library)>.workspace-toolbar { inset-inline-end:calc(anchor(--library-column end) - var(--column-box-inset));padding-inline-end:0;justify-content:flex-end; }
 
 /* Notes keep their reading insets inside the page's shared scroll viewport. */
 .note-reading-frame { position:relative;min-width:0;min-height:0;flex:1;margin:0 calc(max(0px,(100% - 860px)/2) + clamp(20px,calc(10cqw - 42px),48px) - 14px);padding:0 2px;border-radius:12px; }
