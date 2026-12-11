@@ -207,11 +207,11 @@ function Row({ person, index, mine, onEdit, onRemove }: { person: Person; index:
     <li data-testid="people-row" data-me={mine ? '' : undefined} className={`person-row flex ${person.email ? 'min-h-[52px]' : 'min-h-10'} items-center gap-2 rounded-md px-2.5 py-1.5`}>
       <span className="person-initials" aria-hidden="true">{initials(name)}</span>
       <div className="min-w-0 flex-1 text-[13px]" title={person.email ?? undefined}>
-        {onEdit ? <button disabled={removing} data-person-key={searchPersonKey(person)} data-index={index} data-testid="people-name" title={t('Edit attendee')} className="block max-w-full truncate text-start" onClick={onEdit}>{name}</button>
+        {onEdit ? <span data-testid="people-name" className="block w-fit max-w-full cursor-default truncate text-start">{name}</span>
           : <span className="block truncate">{name}{mine && <span className="text-muted"> {t('(me)')}</span>}</span>}
         {person.email && <span data-testid="people-email" className="block truncate text-xs leading-[17px] text-muted">{person.email}</span>}
       </div>
-      {onEdit && <button disabled={removing} data-testid="people-edit" aria-label={t('Edit attendee')} title={t('Edit attendee')} onClick={onEdit} className="ghost-btn workspace-icon person-action"><Pencil size={14} aria-hidden="true" /></button>}
+      {onEdit && <button disabled={removing} data-person-key={searchPersonKey(person)} data-index={index} data-testid="people-edit" aria-label={t('Edit attendee')} title={t('Edit attendee')} onClick={onEdit} className="ghost-btn workspace-icon person-action"><Pencil size={14} aria-hidden="true" /></button>}
       {onRemove && <button disabled={removing} data-testid="people-remove" aria-label={t('Remove from meeting')} title={t('Remove from meeting')}
         className="ghost-btn workspace-icon person-action" onClick={async () => {
           setRemoving(true)
