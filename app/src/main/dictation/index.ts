@@ -74,7 +74,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
       width: W, height: H, show: false, frame: false, transparent: true, roundedCorners: false, hasShadow: false, resizable: false, movable: false,
       minimizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true, focusable: false,
       // a Mac panel that never takes focus: the app the person is typing in keeps it, so paste lands there
-      type: floatingType(process.platform, 'panel', false),
+      type: floatingType(process.platform, 'panel', false, false),
       webPreferences: { preload: join(__dirname, '../preload/index.cjs'), sandbox: false, backgroundThrottling: false },
     })
     floatOverFullScreen(win)
