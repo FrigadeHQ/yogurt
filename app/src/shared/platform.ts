@@ -82,7 +82,7 @@ const SYMBOL_CODES: Record<string, string> = { '/': 'Slash', '[': 'BracketLeft',
  * what the key types, so ⌘K is the K key on Dvorak or AZERTY too (#330: matching e.code, a key's position, made every
  * shortcut land on the wrong key there). A key that types no Latin letter, digit or symbol of ours keeps its position:
  * Russian and Greek layouts, dead keys, Alt held on a Mac. So does a symbol's key on a layout with no key of its own for
- * that symbol (German has none for / or ]). layout: what this layout's keys type unshifted, once it is known. '' is
+ * that symbol (German has none for / or ]), and the number keys where they type symbols (AZERTY). layout: what this layout's keys type unshifted, once it is known. '' is
  * no shortcut key.
  */
 export function shortcutKey(e: { key: string; code: string }, layout?: ReadonlySet<string>): string {
@@ -92,6 +92,8 @@ export function shortcutKey(e: { key: string; code: string }, layout?: ReadonlyS
   if (/[a-z]/i.test(k)) return `Key${k.toUpperCase()}`
   if (/[0-9]/.test(k)) return `Digit${k}`
   if (SYMBOL_CODES[k]) return SYMBOL_CODES[k]
+  // the number row types symbols without Shift on AZERTY: those keys are still 1, 2, 3
+  if (/^Digit\d$/.test(e.code)) return e.code
   // another symbol: the position counts only where one of ours sits on QWERTY and this layout has no key for it
   const ours = Object.keys(SYMBOL_CODES).find((s) => SYMBOL_CODES[s] === e.code)
   return ours && !layout?.has(ours) ? e.code : ''

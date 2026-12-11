@@ -121,6 +121,15 @@ describe('which shortcut a key press means, whatever the keyboard layout', () =>
     expect(shortcutKey({ key: 'ü', code: 'BracketLeft' }, german)).toBe('BracketLeft')
     expect(shortcutKey({ key: 'z', code: 'KeyY' }, german)).toBe('KeyZ')
   })
+  it('AZERTY: the number keys type symbols without Shift, and still count as numbers', () => {
+    const azerty = new Set(['&', 'é', '"', "'", '(', 'a', 'z', 'e', 'r', 't', 'y', 'q', 's', 'd', 'f', 'm', 'w', 'x', 'c', ',', ';', ':', '='])
+    expect(shortcutKey({ key: '&', code: 'Digit1' }, azerty)).toBe('Digit1')
+    expect(shortcutKey({ key: 'é', code: 'Digit2' }, azerty)).toBe('Digit2')
+    expect(shortcutKey({ key: '"', code: 'Digit3' }, azerty)).toBe('Digit3')
+    // and its letters go by what they type: A is where QWERTY has Q
+    expect(shortcutKey({ key: 'a', code: 'KeyQ' }, azerty)).toBe('KeyA')
+    expect(shortcutKey({ key: ',', code: 'KeyM' }, azerty)).toBe('Comma')
+  })
   it('before the layout is known, a symbol key keeps its position unless it types a letter', () => {
     expect(shortcutKey({ key: '-', code: 'Slash' })).toBe('Slash')
     expect(shortcutKey({ key: 'z', code: 'Slash' })).toBe('KeyZ')
