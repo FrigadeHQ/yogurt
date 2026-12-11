@@ -996,6 +996,8 @@
   "Opens Yogurt’s window from any app.": "Membuka jendela Yogurt dari app apa pun.",
   "in {time}": "{time} lagi",
   "Hide Yogurt from screen shares during calls": "Sembunyikan Yogurt dari berbagi layar selama panggilan",
+  "Sync settings with iCloud": "Sinkronkan pengaturan dengan iCloud",
+  "Shares your appearance, languages, custom words and recording preferences with your other Macs through iCloud Drive. Meetings, notes and recordings stay on this Mac.": "Membagikan tampilan, bahasa, kata khusus, dan preferensi perekaman ke Mac Anda yang lain melalui iCloud Drive. Rapat, catatan, dan rekaman tetap di Mac ini.",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Berfungsi selama app panggilan memakai mikrofon Anda atau Yogurt sedang merekam. Ikon di bar menu juga disembunyikan saat itu. Di luar panggilan, Yogurt tetap muncul di tangkapan layar dan rekaman layar.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Berfungsi selama app panggilan memakai mikrofon Anda atau Yogurt sedang merekam. Ikon di area notifikasi juga disembunyikan saat itu. Di luar panggilan, Yogurt tetap muncul di tangkapan layar dan rekaman layar.",
   "Upcoming in {time}": "Berikutnya dalam {time}",

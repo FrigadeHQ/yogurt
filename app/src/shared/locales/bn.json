@@ -1029,6 +1029,8 @@
   "Opens Yogurt’s window from any app.": "যেকোনো অ্যাপ থেকে Yogurt-এর উইন্ডো খোলে।",
   "in {time}": "{time} পরে",
   "Hide Yogurt from screen shares during calls": "কলের সময় স্ক্রিন শেয়ারে Yogurt লুকান",
+  "Sync settings with iCloud": "iCloud-এর সাথে সেটিংস সিঙ্ক করুন",
+  "Shares your appearance, languages, custom words and recording preferences with your other Macs through iCloud Drive. Meetings, notes and recordings stay on this Mac.": "আপনার চেহারা, ভাষা, নিজস্ব শব্দ ও রেকর্ডিংয়ের পছন্দ iCloud Drive-এর মাধ্যমে আপনার অন্য Mac-গুলোর সাথে শেয়ার করে। মিটিং, নোট ও রেকর্ডিং এই Mac-এই থাকে।",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "কোনো কলের অ্যাপ আপনার মাইক ব্যবহার করলে বা Yogurt রেকর্ড করলে এটি কাজ করে। তখন মেনু বারের আইকনও লুকানো থাকে। কলের বাইরে স্ক্রিনশট আর স্ক্রিন রেকর্ডিংয়ে Yogurt দেখা যায়।",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "কোনো কলের অ্যাপ আপনার মাইক ব্যবহার করলে বা Yogurt রেকর্ড করলে এটি কাজ করে। তখন বিজ্ঞপ্তি এলাকার আইকনও লুকানো থাকে। কলের বাইরে স্ক্রিনশট আর স্ক্রিন রেকর্ডিংয়ে Yogurt দেখা যায়।",
   "Upcoming in {time}": "{time} পরে আসন্ন মিটিং",

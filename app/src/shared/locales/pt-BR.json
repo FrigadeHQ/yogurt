@@ -1071,6 +1071,8 @@
   "Opens Yogurt’s window from any app.": "Abre a janela do Yogurt em qualquer app.",
   "in {time}": "em {time}",
   "Hide Yogurt from screen shares during calls": "Ocultar o Yogurt no compartilhamento de tela durante chamadas",
+  "Sync settings with iCloud": "Sincronizar ajustes com o iCloud",
+  "Shares your appearance, languages, custom words and recording preferences with your other Macs through iCloud Drive. Meetings, notes and recordings stay on this Mac.": "Compartilha a aparência, os idiomas, as palavras pessoais e as preferências de gravação com seus outros Macs pelo iCloud Drive. Reuniões, notas e gravações ficam neste Mac.",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Funciona enquanto um app de chamadas usa seu microfone ou o Yogurt está gravando. O ícone na barra de menus também fica oculto nesse momento. Fora das chamadas, capturas e gravações de tela continuam mostrando o Yogurt.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Funciona enquanto um app de chamadas usa seu microfone ou o Yogurt está gravando. O ícone na área de notificação também fica oculto nesse momento. Fora das chamadas, capturas e gravações de tela continuam mostrando o Yogurt.",
   "Upcoming in {time}": "Próxima em {time}",

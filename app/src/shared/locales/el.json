@@ -1056,6 +1056,8 @@
   "Opens Yogurt’s window from any app.": "Ανοίγει το παράθυρο του Yogurt από οποιαδήποτε εφαρμογή.",
   "in {time}": "σε {time}",
   "Hide Yogurt from screen shares during calls": "Απόκρυψη του Yogurt από την κοινή χρήση οθόνης στις κλήσεις",
+  "Sync settings with iCloud": "Συγχρονισμός ρυθμίσεων με το iCloud",
+  "Shares your appearance, languages, custom words and recording preferences with your other Macs through iCloud Drive. Meetings, notes and recordings stay on this Mac.": "Μοιράζεται την εμφάνιση, τις γλώσσες, τις δικές σας λέξεις και τις προτιμήσεις εγγραφής με τα άλλα Mac σας μέσω του iCloud Drive. Οι συσκέψεις, οι σημειώσεις και οι εγγραφές μένουν σε αυτό το Mac.",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Λειτουργεί όσο μια εφαρμογή κλήσεων χρησιμοποιεί το μικρόφωνό σας ή το Yogurt κάνει εγγραφή. Τότε κρύβεται και το εικονίδιο στη γραμμή μενού. Τα στιγμιότυπα και οι εγγραφές οθόνης εκτός κλήσεων δείχνουν κανονικά το Yogurt.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Λειτουργεί όσο μια εφαρμογή κλήσεων χρησιμοποιεί το μικρόφωνό σας ή το Yogurt κάνει εγγραφή. Τότε κρύβεται και το εικονίδιο στην περιοχή ειδοποιήσεων. Τα στιγμιότυπα και οι εγγραφές οθόνης εκτός κλήσεων δείχνουν κανονικά το Yogurt.",
   "Upcoming in {time}": "Προσεχώς σε {time}",

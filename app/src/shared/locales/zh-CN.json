@@ -996,6 +996,8 @@
   "Opens Yogurt’s window from any app.": "在任何应用里都能打开 Yogurt 的窗口。",
   "in {time}": "{time}后",
   "Hide Yogurt from screen shares during calls": "通话时在屏幕共享中隐藏 Yogurt",
+  "Sync settings with iCloud": "通过 iCloud 同步设置",
+  "Shares your appearance, languages, custom words and recording preferences with your other Macs through iCloud Drive. Meetings, notes and recordings stay on this Mac.": "通过 iCloud 云盘，将外观、语言、自定义词语和录音偏好共享到你的其他 Mac。会议、笔记和录音留在这台 Mac 上。",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "在通话应用使用你的麦克风或 Yogurt 正在录音时生效。此时菜单栏图标也会隐藏。通话以外，截屏和录屏中仍会显示 Yogurt。",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "在通话应用使用你的麦克风或 Yogurt 正在录音时生效。此时通知区域图标也会隐藏。通话以外，截屏和录屏中仍会显示 Yogurt。",
   "Upcoming in {time}": "{time}后开始",

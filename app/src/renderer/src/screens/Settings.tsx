@@ -115,6 +115,8 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
     window.addEventListener('focus', reload)
     return () => window.removeEventListener('focus', reload)
   }, [reload])
+  // another Mac's settings came in through iCloud
+  useEffect(() => window.yogurt.settings.onSynced(() => { void window.yogurt.settings.get().then(setPrefs) }), [])
   useEffect(() => window.yogurt.settings.onNotchAvailable(available => {
     setPrefs(p => p && { ...p, notchAvailable: available })
   }), [])
@@ -307,6 +309,21 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
                     await window.yogurt.settings.setHideWhenSharing(on)
                     setPrefs(p => p && { ...p, hideWhenSharing: on })
                   }, 'hide-when-sharing-retry')
+                }}><span className="settings-toggle-knob" /></SettingsToggle>
+            </div>}
+            {/* Mac with iCloud Drive only (settingsSync.ts) */}
+            {prefs && prefs.iCloudSync !== null && <div className="settings-row" data-testid="settings-icloud-sync">
+              <div className="settings-row-copy">
+                <label htmlFor="icloud-sync" className="settings-label">{t('Sync settings with iCloud')}</label>
+                <p id="icloud-sync-description" className="settings-description">{t('Shares your appearance, languages, custom words and recording preferences with your other Macs through iCloud Drive. Meetings, notes and recordings stay on this Mac.')}</p>
+              </div>
+              <SettingsToggle id="icloud-sync" data-testid="icloud-sync-toggle" role="switch" aria-checked={prefs.iCloudSync} aria-describedby="icloud-sync-description"
+                className="settings-toggle" onClick={() => {
+                  const on = !prefs.iCloudSync
+                  return general.save(async () => {
+                    await window.yogurt.settings.setICloudSync(on)
+                    setPrefs(await window.yogurt.settings.get())
+                  }, 'icloud-sync-retry')
                 }}><span className="settings-toggle-knob" /></SettingsToggle>
             </div>}
           </LoadingContent></div>

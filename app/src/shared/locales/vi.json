@@ -996,6 +996,8 @@
   "Opens Yogurt’s window from any app.": "Mở cửa sổ Yogurt từ mọi ứng dụng.",
   "in {time}": "sau {time}",
   "Hide Yogurt from screen shares during calls": "Ẩn Yogurt khỏi chia sẻ màn hình trong cuộc gọi",
+  "Sync settings with iCloud": "Đồng bộ cài đặt qua iCloud",
+  "Shares your appearance, languages, custom words and recording preferences with your other Macs through iCloud Drive. Meetings, notes and recordings stay on this Mac.": "Chia sẻ giao diện, ngôn ngữ, từ riêng và tùy chọn ghi âm với các máy Mac khác của bạn qua iCloud Drive. Cuộc họp, ghi chú và bản ghi âm vẫn ở trên máy Mac này.",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Hoạt động khi một ứng dụng gọi điện đang dùng micrô của bạn hoặc Yogurt đang ghi âm. Khi đó biểu tượng trên thanh menu cũng được ẩn. Ngoài cuộc gọi, ảnh chụp và bản ghi màn hình vẫn hiện Yogurt.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Hoạt động khi một ứng dụng gọi điện đang dùng micrô của bạn hoặc Yogurt đang ghi âm. Khi đó biểu tượng trong vùng thông báo cũng được ẩn. Ngoài cuộc gọi, ảnh chụp và bản ghi màn hình vẫn hiện Yogurt.",
   "Upcoming in {time}": "Sắp diễn ra sau {time}",

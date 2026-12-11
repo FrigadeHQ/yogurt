@@ -1091,6 +1091,8 @@
   "Opens Yogurt’s window from any app.": "Відкриває вікно Yogurt з будь-якої програми.",
   "in {time}": "через {time}",
   "Hide Yogurt from screen shares during calls": "Приховувати Yogurt під час демонстрації екрана в дзвінках",
+  "Sync settings with iCloud": "Синхронізувати параметри через iCloud",
+  "Shares your appearance, languages, custom words and recording preferences with your other Macs through iCloud Drive. Meetings, notes and recordings stay on this Mac.": "Передає вигляд, мови, власні слова й параметри запису на ваші інші Mac через iCloud Drive. Зустрічі, нотатки й записи лишаються на цьому Mac.",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Працює, поки програма для дзвінків використовує ваш мікрофон або Yogurt записує. Тоді значок у смузі меню теж ховається. Поза дзвінками Yogurt і далі видно на знімках і записах екрана.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Працює, поки програма для дзвінків використовує ваш мікрофон або Yogurt записує. Тоді значок в області сповіщень теж ховається. Поза дзвінками Yogurt і далі видно на знімках і записах екрана.",
   "Upcoming in {time}": "Незабаром через {time}",
