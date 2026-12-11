@@ -153,5 +153,5 @@ export function TranscriptFind({ lines, list, active, pageScroll = false, playba
   </div>
     {onClose && <div className="transcript-actions"><button data-testid="transcript-close" onClick={onClose} aria-label={t('Hide transcript')} title={t('Hide transcript')} className="ghost-btn workspace-icon"><ChevronDown size={15} aria-hidden="true" /></button></div>}
   </div>
-  return active ? toolbar ? createPortal(control, toolbar) : control : null
+  return active ? toolbar ? createPortal(control, toolbar) : pageScroll ? null : control : null
 }

@@ -9,11 +9,11 @@ import type { LibrarySource } from '../../../shared/types'
 import { createPortal, flushSync } from 'react-dom'
 import { Loading } from '../components/Loading'
 import { LoadingContent } from '../components/LoadingContent'
-import { glide, motion, usePopoverPresence, useReducedMotion } from '../motion'
+import { motion, usePopoverPresence, useReducedMotion } from '../motion'
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useBoundaryTime } from '../dates'
 import { resumesNote } from '../../../shared/agendaNote'
-import { forgetScroll, useScrollMemory } from '../useScrollMemory'
+import { rememberScrollPositions, useScrollMemory } from '../useScrollMemory'
 import { RotateCcw, Trash2, X, FileText } from '../components/Icons'
 import { attendeeMembership } from '../../../shared/people'
 import type { MeetingView, NoteSaveResult, NoteSide, NoteView, SetupState } from '../../../shared/types'
@@ -152,10 +152,6 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const [transcriptVisited, setTranscriptVisited] = useState(primary === 'transcript')
   useEffect(() => { if (primary === 'transcript') setTranscriptVisited(true) }, [primary])
   const [tabPointer, setTabPointer] = useState(false)
-  const panels = useRef<HTMLDivElement & { startViewTransition?: (update: () => void) => ViewTransition }>(null)
-  const panelTransition = useRef<ViewTransition | null>(null)
-  const tabRequest = useRef(0), tabScroll = useRef<(() => void) | undefined>(undefined)
-  useEffect(() => () => { tabRequest.current++; tabScroll.current?.(); panelTransition.current?.skipTransition() }, [id])
   const primaryTabs = useRef<HTMLDivElement>(null)
   const transcriptButton = useRef<HTMLButtonElement>(null)
   const notesButton = useRef<HTMLButtonElement>(null)
@@ -346,7 +342,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
 
   const pick = (v: 'mine' | 'enhanced') => { picked.current = true; setView(v); mineSave.flush(); enhancedSave.flush() }
   const revealEditor = (side: 'mine' | 'enhanced') => {
-    tabRequest.current++; tabScroll.current?.(); panelTransition.current?.skipTransition()
+    rememberScrollPositions()
     flushSync(() => { requestFinish(false); picked.current = true; setPrimary('notes'); setView(side); setTabPointer(false) })
   }
   const pickPrimary = (next: 'transcript' | 'notes', pointer = false) => {
@@ -358,36 +354,9 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   }
   const pickTab = (next: 'transcript' | 'notes', side?: 'mine' | 'enhanced', pointer = false) => {
     requestFinish(false)
-    const request = ++tabRequest.current
-    tabScroll.current?.()
-    panelTransition.current?.skipTransition()
-    const switching = next !== primary || !!side && side !== shown
-    const deep = switching && panels.current && primaryTabs.current && panels.current.getBoundingClientRect().top < primaryTabs.current.getBoundingClientRect().bottom - 1
-    const show = () => {
-      if (request !== tabRequest.current) return
-      if (deep) forgetScroll(next === 'transcript' ? `transcript/${id}` : `note/${id}/${side ?? shown}`)
-      const update = () => {
-        if (request !== tabRequest.current) return
-        pickPrimary(next, pointer)
-        if (side) pick(side)
-      }
-      const root = panels.current
-      if (!switching || !root?.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        update()
-        return
-      }
-      // Snapshot just the reading panels; the live editor, header and Ask keep their own state.
-      panelTransition.current = root.startViewTransition(() => flushSync(update))
-      void panelTransition.current.ready.catch(() => {}) // A newer click or navigation skips this snapshot.
-    }
-    const scroll = readingScroll.current
-    if (!deep || !scroll) { show(); return }
-    // Scroll before replacing a long panel; a shorter one would clamp the viewport immediately.
-    const listeners = new AbortController()
-    const stop = glide(scroll, 0, () => { listeners.abort(); tabScroll.current = undefined; show() })
-    const cancel = () => { listeners.abort(); stop() }
-    tabScroll.current = cancel
-    for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) scroll.addEventListener(event, cancel, { passive: true, signal: listeners.signal })
+    rememberScrollPositions()
+    pickPrimary(next, pointer)
+    if (side) pick(side)
   }
 
   const primaryKey = (e: KeyboardEvent<HTMLButtonElement>) => {
@@ -529,7 +498,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
         </div>
         <div ref={readingScroll} className="note-page-scroll" data-testid="note-page-scroll">
         {readFailed && <InlineError testId="note-read-error" retry={retryRead} />}
-          <div ref={panels} className="note-panels">
+          <div className="note-panels">
           <NoteReadingPane active={primary === 'notes'} summary={shown === 'enhanced'} generating={shown === 'enhanced' && ['waiting', 'rewriting', 'handoff', 'reset', 'streaming'].includes(summaryState)} resetting={shown === 'enhanced' && summaryState === 'reset'} writing={shown === 'enhanced' && summaryState === 'streaming'} scroll={readingScroll} floating={floating}>
                 {/* Keep each editor's native history when switching reading tabs. */}
                 <div className="contents" hidden={shown !== 'mine'}><Editor
