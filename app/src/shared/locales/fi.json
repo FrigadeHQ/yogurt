@@ -581,12 +581,12 @@
     "other": "Siirrä {count} kokousta roskakoriin"
   },
   "{count} meetings moved to Trash": {
-    "one": "{count} kokous siirretty roskakoriin",
-    "other": "{count} kokousta siirretty roskakoriin"
+    "one": "{count} kokous siirretty roskakoriin",
+    "other": "{count} kokousta siirretty roskakoriin"
   },
   "{count} meetings moved to Trash.": {
-    "one": "{count} kokous siirretty roskakoriin.",
-    "other": "{count} kokousta siirretty roskakoriin."
+    "one": "{count} kokous siirretty roskakoriin.",
+    "other": "{count} kokousta siirretty roskakoriin."
   },
   "Recorded with {app}": "Tallennettu sovelluksella {app}",
   "Upgrading AI": "Päivitetään tekoälyä",
@@ -1141,10 +1141,10 @@
   },
   "Sharing stopped.": "Jakaminen lopetettu.",
   "The link is still live.": "Linkki toimii yhä.",
-  "Sharing stopped for {off}.": "Jakaminen lopetettu {off} kokouksen osalta.",
+  "Sharing stopped for {off}.": "Jakaminen lopetettu {off} kokouksen osalta.",
   "{live} links are still live.": {
-    "one": "{live} linkki toimii yhä.",
-    "other": "{live} linkkiä toimii yhä."
+    "one": "{live} linkki toimii yhä.",
+    "other": "{live} linkkiä toimii yhä."
   },
   "Transcribe again in {language}?": "Litteroidaanko uudelleen kielellä {language}?",
   "Transcribe again with Auto?": "Litteroidaanko uudelleen automaattisella kielentunnistuksella?",

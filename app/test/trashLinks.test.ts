@@ -147,7 +147,7 @@ it.each([1, 2])('asks once for a selection with %s shared meetings and counts th
   await answer(true)
   expect(await moving).toEqual(['a', 'b', 'c'])
   expect(trash.mock.calls.map(call => call[0])).toEqual(['a', 'b', 'c'])
-  expect(shownToast().title).toBe(`3 meetings moved to Trash. Sharing stopped for ${shared}.`)
+  expect(shownToast().title).toBe(`3\u00a0meetings moved to Trash. Sharing stopped for ${shared}.`)
 })
 
 it('says how many links are still live when some stops fail', async () => {
@@ -155,7 +155,7 @@ it('says how many links are still live when some stops fail', async () => {
   trash.mockImplementationOnce(async () => 'trashed')
   const moving = moveMeetingsToTrash(['a', 'b'])
   await settle(); await answer(true); await moving
-  expect(shownToast()).toMatchObject({ title: '2 meetings moved to Trash. 1 link is still live.', timeout: 0, actionProps: { children: 'Try again' } })
+  expect(shownToast()).toMatchObject({ title: '2\u00a0meetings moved to Trash. 1\u00a0link is still live.', timeout: 0, actionProps: { children: 'Try again' } })
 })
 
 it('a meeting that could not be trashed keeps its link and is not counted', async () => {
@@ -188,7 +188,7 @@ it.each([false, true])('appends a partial-move error as a sentence (shared: %s)'
   if (shared) { await settle(); await answer(true) }
   expect(await moving).toEqual(['a'])
   expect(shownToast()).toMatchObject({
-    title: `1 meeting moved to Trash.${shared ? ' Sharing stopped for 1.' : ''} Stop the recording first, then try again.`,
+    title: `1\u00a0meeting moved to Trash.${shared ? ' Sharing stopped for 1.' : ''} Stop the recording first, then try again.`,
     timeout: 0, actionProps: { children: 'Undo' },
   })
 })

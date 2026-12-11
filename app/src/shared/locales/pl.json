@@ -603,16 +603,16 @@
     "other": "Przenieś {count} spotkania do kosza"
   },
   "{count} meetings moved to Trash": {
-    "one": "Przeniesiono {count} spotkanie do kosza",
-    "few": "Przeniesiono {count} spotkania do kosza",
-    "many": "Przeniesiono {count} spotkań do kosza",
-    "other": "Przeniesiono {count} spotkania do kosza"
+    "one": "Przeniesiono {count} spotkanie do kosza",
+    "few": "Przeniesiono {count} spotkania do kosza",
+    "many": "Przeniesiono {count} spotkań do kosza",
+    "other": "Przeniesiono {count} spotkania do kosza"
   },
   "{count} meetings moved to Trash.": {
-    "one": "Przeniesiono {count} spotkanie do kosza.",
-    "few": "Przeniesiono {count} spotkania do kosza.",
-    "many": "Przeniesiono {count} spotkań do kosza.",
-    "other": "Przeniesiono {count} spotkania do kosza."
+    "one": "Przeniesiono {count} spotkanie do kosza.",
+    "few": "Przeniesiono {count} spotkania do kosza.",
+    "many": "Przeniesiono {count} spotkań do kosza.",
+    "other": "Przeniesiono {count} spotkania do kosza."
   },
   "Recorded with {app}": "Nagrano w {app}",
   "Upgrading AI": "Ulepszanie AI",
@@ -1191,10 +1191,10 @@
   "The link is still live.": "Link nadal działa.",
   "Sharing stopped for {off}.": "Udostępnianie zatrzymane dla {off}.",
   "{live} links are still live.": {
-    "one": "{live} link nadal działa.",
-    "few": "{live} linki nadal działają.",
-    "many": "{live} linków nadal działa.",
-    "other": "{live} linku nadal działa."
+    "one": "{live} link nadal działa.",
+    "few": "{live} linki nadal działają.",
+    "many": "{live} linków nadal działa.",
+    "other": "{live} linku nadal działa."
   },
   "Transcribe again in {language}?": "Transkrybować ponownie w języku: {language}?",
   "Transcribe again with Auto?": "Transkrybować ponownie z automatycznym wykrywaniem języka?",

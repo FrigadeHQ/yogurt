@@ -366,3 +366,14 @@ it('translates both spoken-language confirmation states in every locale', () => 
     }
   }
 })
+
+
+it('keeps numeric Trash toast counts attached to their nouns in every locale', () => {
+  for (const { id } of LOCALES) {
+    for (const key of ['{count} meetings moved to Trash', '{count} meetings moved to Trash.', '{live} links are still live.']) {
+      for (const text of forms(load(id)[key])) {
+        if (/\{(?:count|live)\}/.test(text)) expect(text, `${id}: ${text}`).toMatch(/\{(?:count|live)\}(?:\u00a0|\u2060|টি\u00a0)/)
+      }
+    }
+  }
+})

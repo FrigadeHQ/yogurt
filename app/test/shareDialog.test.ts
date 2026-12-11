@@ -298,7 +298,7 @@ it('updates the footer overflow cue when the body resizes and disconnects on unm
   const c = await dialog(view(false))
   let stop: (() => void) | void = undefined
   try {
-    const tree = c.draw(), child = {}, body = { clientHeight: 200, scrollHeight: 200, children: [child] }
+    const tree = c.draw(), child = {}, body = { clientHeight: 200, scrollHeight: 200, children: [child], closest: () => null }
     elements(tree).find(el => el.props.className === 'share-body')!.props.ref.current = body
     stop = vi.mocked(useEffect).mock.calls[2][0]()
     const overflow = () => elements(c.draw()).find(el => el.type === 'footer')!.props['data-overflow']
@@ -323,6 +323,8 @@ it('offers the Link explainer through a focusable hover tooltip and screen-reade
     expect(info.props.onClick).toBeUndefined()
     expect(info.props.disabled).toBeUndefined()
     const root = elements(tree).find(el => el.type === Tooltip.Root && find(el, 'share-link-info'))!
+    const positioner = elements(root).find(el => el.type === Tooltip.Positioner)!
+    expect(positioner.props).toMatchObject({ anchor: elements(tree).find(el => el.props.id === 'share-link-label')!.props.ref, align: 'start', collisionPadding: 20 })
     const popup = elements(root).find(el => el.type === Tooltip.Popup)!
     expect(popup.props).toMatchObject({ role: 'tooltip', children: sentence })
     expect(elements(tree).some(el => el.type === 'p' && words(el) === sentence)).toBe(false)

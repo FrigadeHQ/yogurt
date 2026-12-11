@@ -590,12 +590,12 @@
     "other": "Mover {count} reuniones a la papelera"
   },
   "{count} meetings moved to Trash": {
-    "one": "{count} reunión movida a la papelera",
-    "other": "{count} reuniones movidas a la papelera"
+    "one": "{count} reunión movida a la papelera",
+    "other": "{count} reuniones movidas a la papelera"
   },
   "{count} meetings moved to Trash.": {
-    "one": "{count} reunión movida a la papelera.",
-    "other": "{count} reuniones movidas a la papelera."
+    "one": "{count} reunión movida a la papelera.",
+    "other": "{count} reuniones movidas a la papelera."
   },
   "Recorded with {app}": "Grabado con {app}",
   "Upgrading AI": "Mejorando la IA",
@@ -1151,8 +1151,8 @@
   "The link is still live.": "El enlace sigue activo.",
   "Sharing stopped for {off}.": "Se dejó de compartir {off}.",
   "{live} links are still live.": {
-    "one": "{live} enlace sigue activo.",
-    "other": "{live} enlaces siguen activos."
+    "one": "{live} enlace sigue activo.",
+    "other": "{live} enlaces siguen activos."
   },
   "Transcribe again in {language}?": "¿Volver a transcribir en {language}?",
   "Transcribe again with Auto?": "¿Volver a transcribir con detección automática?",

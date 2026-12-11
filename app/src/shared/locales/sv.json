@@ -581,12 +581,12 @@
     "other": "Flytta {count} möten till papperskorgen"
   },
   "{count} meetings moved to Trash": {
-    "one": "{count} möte flyttat till papperskorgen",
-    "other": "{count} möten flyttade till papperskorgen"
+    "one": "{count} möte flyttat till papperskorgen",
+    "other": "{count} möten flyttade till papperskorgen"
   },
   "{count} meetings moved to Trash.": {
-    "one": "{count} möte flyttat till papperskorgen.",
-    "other": "{count} möten flyttade till papperskorgen."
+    "one": "{count} möte flyttat till papperskorgen.",
+    "other": "{count} möten flyttade till papperskorgen."
   },
   "Recorded with {app}": "Inspelat med {app}",
   "Upgrading AI": "Uppgraderar AI",
@@ -1137,8 +1137,8 @@
   "The link is still live.": "Länken fungerar fortfarande.",
   "Sharing stopped for {off}.": "Delningen stoppades för {off}.",
   "{live} links are still live.": {
-    "one": "{live} länk fungerar fortfarande.",
-    "other": "{live} länkar fungerar fortfarande."
+    "one": "{live} länk fungerar fortfarande.",
+    "other": "{live} länkar fungerar fortfarande."
   },
   "Transcribe again in {language}?": "Transkribera igen på {language}?",
   "Transcribe again with Auto?": "Transkribera igen med automatisk språkidentifiering?",

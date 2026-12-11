@@ -604,16 +604,16 @@
     "other": "Přesunout {count} schůzek do koše"
   },
   "{count} meetings moved to Trash": {
-    "one": "{count} schůzka přesunuta do koše",
-    "few": "{count} schůzky přesunuty do koše",
-    "many": "{count} schůzky přesunuto do koše",
-    "other": "{count} schůzek přesunuto do koše"
+    "one": "{count} schůzka přesunuta do koše",
+    "few": "{count} schůzky přesunuty do koše",
+    "many": "{count} schůzky přesunuto do koše",
+    "other": "{count} schůzek přesunuto do koše"
   },
   "{count} meetings moved to Trash.": {
-    "one": "{count} schůzka přesunuta do koše.",
-    "few": "{count} schůzky přesunuty do koše.",
-    "many": "{count} schůzky přesunuto do koše.",
-    "other": "{count} schůzek přesunuto do koše."
+    "one": "{count} schůzka přesunuta do koše.",
+    "few": "{count} schůzky přesunuty do koše.",
+    "many": "{count} schůzky přesunuto do koše.",
+    "other": "{count} schůzek přesunuto do koše."
   },
   "Recorded with {app}": "Nahráno v aplikaci {app}",
   "Upgrading AI": "Vylepšování AI",
@@ -1182,14 +1182,14 @@
   "Sharing stopped.": "Sdílení ukončeno.",
   "The link is still live.": "Odkaz stále funguje.",
   "Sharing stopped for {off}.": {
-    "one": "Sdílení ukončeno u {off} schůzky.",
-    "other": "Sdílení ukončeno u {off} schůzek."
+    "one": "Sdílení ukončeno u {off} schůzky.",
+    "other": "Sdílení ukončeno u {off} schůzek."
   },
   "{live} links are still live.": {
-    "one": "{live} odkaz stále funguje.",
-    "few": "{live} odkazy stále fungují.",
-    "many": "{live} odkazu stále funguje.",
-    "other": "{live} odkazů stále funguje."
+    "one": "{live} odkaz stále funguje.",
+    "few": "{live} odkazy stále fungují.",
+    "many": "{live} odkazu stále funguje.",
+    "other": "{live} odkazů stále funguje."
   },
   "Transcribe again in {language}?": "Přepsat znovu v jazyce {language}?",
   "Transcribe again with Auto?": "Přepsat znovu s automatickým rozpoznáním jazyka?",

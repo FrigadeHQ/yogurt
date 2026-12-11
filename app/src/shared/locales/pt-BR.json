@@ -590,12 +590,12 @@
     "other": "Mover {count} reuniões para a Lixeira"
   },
   "{count} meetings moved to Trash": {
-    "one": "{count} reunião movida para a Lixeira",
-    "other": "{count} reuniões movidas para a Lixeira"
+    "one": "{count} reunião movida para a Lixeira",
+    "other": "{count} reuniões movidas para a Lixeira"
   },
   "{count} meetings moved to Trash.": {
-    "one": "{count} reunião movida para a Lixeira.",
-    "other": "{count} reuniões movidas para a Lixeira."
+    "one": "{count} reunião movida para a Lixeira.",
+    "other": "{count} reuniões movidas para a Lixeira."
   },
   "Recorded with {app}": "Gravado com {app}",
   "Upgrading AI": "Melhorando a IA",
@@ -1154,8 +1154,8 @@
   "The link is still live.": "O link ainda está ativo.",
   "Sharing stopped for {off}.": "Compartilhamento interrompido para {off}.",
   "{live} links are still live.": {
-    "one": "{live} link ainda ativo.",
-    "other": "{live} links ainda ativos."
+    "one": "{live} link ainda ativo.",
+    "other": "{live} links ainda ativos."
   },
   "Transcribe again in {language}?": "Transcrever novamente em {language}?",
   "Transcribe again with Auto?": "Transcrever novamente com detecção automática?",

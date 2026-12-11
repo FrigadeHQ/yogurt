@@ -578,12 +578,12 @@
     "other": "{count} Meetings in den Papierkorb verschieben"
   },
   "{count} meetings moved to Trash": {
-    "one": "{count} Meeting in den Papierkorb verschoben",
-    "other": "{count} Meetings in den Papierkorb verschoben"
+    "one": "{count} Meeting in den Papierkorb verschoben",
+    "other": "{count} Meetings in den Papierkorb verschoben"
   },
   "{count} meetings moved to Trash.": {
-    "one": "{count} Meeting in den Papierkorb verschoben.",
-    "other": "{count} Meetings in den Papierkorb verschoben."
+    "one": "{count} Meeting in den Papierkorb verschoben.",
+    "other": "{count} Meetings in den Papierkorb verschoben."
   },
   "Recorded with {app}": "Aufgenommen mit {app}",
   "Upgrading AI": "KI wird verbessert",
@@ -1137,8 +1137,8 @@
   "The link is still live.": "Der Link ist noch aktiv.",
   "Sharing stopped for {off}.": "Teilen für {off} beendet.",
   "{live} links are still live.": {
-    "one": "{live} Link ist noch aktiv.",
-    "other": "{live} Links sind noch aktiv."
+    "one": "{live} Link ist noch aktiv.",
+    "other": "{live} Links sind noch aktiv."
   },
   "Transcribe again in {language}?": "Erneut auf {language} transkribieren?",
   "Transcribe again with Auto?": "Erneut mit automatischer Spracherkennung transkribieren?",

@@ -587,12 +587,12 @@
     "other": "העברת {count} פגישות לאשפה"
   },
   "{count} meetings moved to Trash": {
-    "one": "פגישה אחת הועברה לאשפה",
-    "other": "{count} פגישות הועברו לאשפה"
+    "one": "פגישה אחת הועברה לאשפה",
+    "other": "{count} פגישות הועברו לאשפה"
   },
   "{count} meetings moved to Trash.": {
-    "one": "פגישה אחת הועברה לאשפה.",
-    "other": "{count} פגישות הועברו לאשפה."
+    "one": "פגישה אחת הועברה לאשפה.",
+    "other": "{count} פגישות הועברו לאשפה."
   },
   "Recorded with {app}": "הוקלט עם {app}",
   "Upgrading AI": "משדרגים את הבינה המלאכותית",
@@ -1148,8 +1148,8 @@
   "The link is still live.": "הקישור עדיין פעיל.",
   "Sharing stopped for {off}.": "השיתוף הופסק עבור {off}.",
   "{live} links are still live.": {
-    "one": "קישור אחד עדיין פעיל.",
-    "other": "{live} קישורים עדיין פעילים."
+    "one": "קישור אחד עדיין פעיל.",
+    "other": "{live} קישורים עדיין פעילים."
   },
   "Transcribe again in {language}?": "לתמלל שוב בשפה {language}?",
   "Transcribe again with Auto?": "לתמלל שוב עם זיהוי שפה אוטומטי?",

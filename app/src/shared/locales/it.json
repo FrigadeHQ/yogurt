@@ -593,12 +593,12 @@
     "other": "Sposta {count} riunioni nel Cestino"
   },
   "{count} meetings moved to Trash": {
-    "one": "{count} riunione spostata nel Cestino",
-    "other": "{count} riunioni spostate nel Cestino"
+    "one": "{count} riunione spostata nel Cestino",
+    "other": "{count} riunioni spostate nel Cestino"
   },
   "{count} meetings moved to Trash.": {
-    "one": "{count} riunione spostata nel Cestino.",
-    "other": "{count} riunioni spostate nel Cestino."
+    "one": "{count} riunione spostata nel Cestino.",
+    "other": "{count} riunioni spostate nel Cestino."
   },
   "Recorded with {app}": "Registrato con {app}",
   "Upgrading AI": "Miglioramento dell’IA",
@@ -1154,8 +1154,8 @@
   "The link is still live.": "Il link è ancora attivo.",
   "Sharing stopped for {off}.": "Condivisione interrotta per {off}.",
   "{live} links are still live.": {
-    "one": "{live} link ancora attivo.",
-    "other": "{live} link ancora attivi."
+    "one": "{live} link ancora attivo.",
+    "other": "{live} link ancora attivi."
   },
   "Transcribe again in {language}?": "Trascrivere di nuovo in {language}?",
   "Transcribe again with Auto?": "Trascrivere di nuovo con il rilevamento automatico?",

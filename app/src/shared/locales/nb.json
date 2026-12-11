@@ -578,12 +578,12 @@
     "other": "Flytt {count} møter til papirkurven"
   },
   "{count} meetings moved to Trash": {
-    "one": "{count} møte flyttet til papirkurven",
-    "other": "{count} møter flyttet til papirkurven"
+    "one": "{count} møte flyttet til papirkurven",
+    "other": "{count} møter flyttet til papirkurven"
   },
   "{count} meetings moved to Trash.": {
-    "one": "{count} møte flyttet til papirkurven.",
-    "other": "{count} møter flyttet til papirkurven."
+    "one": "{count} møte flyttet til papirkurven.",
+    "other": "{count} møter flyttet til papirkurven."
   },
   "Recorded with {app}": "Tatt opp med {app}",
   "Upgrading AI": "Oppgraderer KI",
@@ -1137,8 +1137,8 @@
   "The link is still live.": "Lenken virker fortsatt.",
   "Sharing stopped for {off}.": "Deling stoppet for {off}.",
   "{live} links are still live.": {
-    "one": "{live} lenke virker fortsatt.",
-    "other": "{live} lenker virker fortsatt."
+    "one": "{live} lenke virker fortsatt.",
+    "other": "{live} lenker virker fortsatt."
   },
   "Transcribe again in {language}?": "Transkribere på nytt på {language}?",
   "Transcribe again with Auto?": "Transkribere på nytt med automatisk språkgjenkjenning?",

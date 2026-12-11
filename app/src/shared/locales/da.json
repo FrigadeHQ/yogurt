@@ -578,12 +578,12 @@
     "other": "Flyt {count} møder til papirkurv"
   },
   "{count} meetings moved to Trash": {
-    "one": "{count} møde flyttet til papirkurv",
-    "other": "{count} møder flyttet til papirkurv"
+    "one": "{count} møde flyttet til papirkurv",
+    "other": "{count} møder flyttet til papirkurv"
   },
   "{count} meetings moved to Trash.": {
-    "one": "{count} møde flyttet til papirkurv.",
-    "other": "{count} møder flyttet til papirkurv."
+    "one": "{count} møde flyttet til papirkurv.",
+    "other": "{count} møder flyttet til papirkurv."
   },
   "Recorded with {app}": "Optaget med {app}",
   "Upgrading AI": "Opgraderer AI",
@@ -1134,8 +1134,8 @@
   "The link is still live.": "Linket virker stadig.",
   "Sharing stopped for {off}.": "Deling stoppet for {off}.",
   "{live} links are still live.": {
-    "one": "{live} link virker stadig.",
-    "other": "{live} links virker stadig."
+    "one": "{live} link virker stadig.",
+    "other": "{live} links virker stadig."
   },
   "Transcribe again in {language}?": "Transskriber igen på {language}?",
   "Transcribe again with Auto?": "Transskriber igen med automatisk sprogvalg?",

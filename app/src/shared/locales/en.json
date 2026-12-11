@@ -117,12 +117,12 @@
     "other": "Move {count} meetings to Trash"
   },
   "{count} meetings moved to Trash": {
-    "one": "{count} meeting moved to Trash",
-    "other": "{count} meetings moved to Trash"
+    "one": "{count} meeting moved to Trash",
+    "other": "{count} meetings moved to Trash"
   },
   "{count} meetings moved to Trash.": {
-    "one": "{count} meeting moved to Trash.",
-    "other": "{count} meetings moved to Trash."
+    "one": "{count} meeting moved to Trash.",
+    "other": "{count} meetings moved to Trash."
   },
   "Upgrading AI": "Upgrading AI",
   "Upgrading AI · {percent}": "Upgrading AI · {percent}",
@@ -575,8 +575,8 @@
   },
   "Sharing stopped for {off}.": "Sharing stopped for {off}.",
   "{live} links are still live.": {
-    "one": "{live} link is still live.",
-    "other": "{live} links are still live."
+    "one": "{live} link is still live.",
+    "other": "{live} links are still live."
   },
   "Transcribe again in {language}?": "Transcribe again in {language}?",
   "Transcribe again with Auto?": "Transcribe again with Auto?",

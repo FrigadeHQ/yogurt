@@ -592,14 +592,14 @@
     "other": "Mutați {count} de întâlniri în Coș"
   },
   "{count} meetings moved to Trash": {
-    "one": "{count} întâlnire mutată în Coș",
-    "few": "{count} întâlniri mutate în Coș",
-    "other": "{count} de întâlniri mutate în Coș"
+    "one": "{count} întâlnire mutată în Coș",
+    "few": "{count} întâlniri mutate în Coș",
+    "other": "{count} de întâlniri mutate în Coș"
   },
   "{count} meetings moved to Trash.": {
-    "one": "{count} întâlnire mutată în Coș.",
-    "few": "{count} întâlniri mutate în Coș.",
-    "other": "{count} de întâlniri mutate în Coș."
+    "one": "{count} întâlnire mutată în Coș.",
+    "few": "{count} întâlniri mutate în Coș.",
+    "other": "{count} de întâlniri mutate în Coș."
   },
   "Recorded with {app}": "Înregistrat cu {app}",
   "Upgrading AI": "Îmbunătățire AI",
@@ -1160,9 +1160,9 @@
   "The link is still live.": "Linkul este încă activ.",
   "Sharing stopped for {off}.": "Partajarea a fost oprită pentru {off}.",
   "{live} links are still live.": {
-    "one": "{live} link încă funcționează.",
-    "few": "{live} linkuri încă funcționează.",
-    "other": "{live} de linkuri încă funcționează."
+    "one": "{live} link încă funcționează.",
+    "few": "{live} linkuri încă funcționează.",
+    "other": "{live} de linkuri încă funcționează."
   },
   "Transcribe again in {language}?": "Transcrie din nou în {language}?",
   "Transcribe again with Auto?": "Transcrie din nou cu detectarea automată a limbii?",

@@ -578,12 +578,12 @@
     "other": "{count} meetings naar prullenmand verplaatsen"
   },
   "{count} meetings moved to Trash": {
-    "one": "{count} meeting naar prullenmand verplaatst",
-    "other": "{count} meetings naar prullenmand verplaatst"
+    "one": "{count} meeting naar prullenmand verplaatst",
+    "other": "{count} meetings naar prullenmand verplaatst"
   },
   "{count} meetings moved to Trash.": {
-    "one": "{count} meeting naar prullenmand verplaatst.",
-    "other": "{count} meetings naar prullenmand verplaatst."
+    "one": "{count} meeting naar prullenmand verplaatst.",
+    "other": "{count} meetings naar prullenmand verplaatst."
   },
   "Recorded with {app}": "Opgenomen met {app}",
   "Upgrading AI": "AI upgraden",
@@ -1137,8 +1137,8 @@
   "The link is still live.": "De link werkt nog.",
   "Sharing stopped for {off}.": "Delen gestopt voor {off}.",
   "{live} links are still live.": {
-    "one": "{live} link werkt nog.",
-    "other": "{live} links werken nog."
+    "one": "{live} link werkt nog.",
+    "other": "{live} links werken nog."
   },
   "Transcribe again in {language}?": "Opnieuw transcriberen in het {language}?",
   "Transcribe again with Auto?": "Opnieuw transcriberen met automatische taalherkenning?",

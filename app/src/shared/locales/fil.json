@@ -578,12 +578,12 @@
     "other": "Ilipat ang {count} na meeting sa Basurahan"
   },
   "{count} meetings moved to Trash": {
-    "one": "Inilipat ang {count} meeting sa Basurahan",
-    "other": "Inilipat ang {count} na meeting sa Basurahan"
+    "one": "Inilipat ang {count} meeting sa Basurahan",
+    "other": "Inilipat ang {count} na meeting sa Basurahan"
   },
   "{count} meetings moved to Trash.": {
-    "one": "Inilipat ang {count} meeting sa Basurahan.",
-    "other": "Inilipat ang {count} na meeting sa Basurahan."
+    "one": "Inilipat ang {count} meeting sa Basurahan.",
+    "other": "Inilipat ang {count} na meeting sa Basurahan."
   },
   "Recorded with {app}": "Ni-record gamit ang {app}",
   "Upgrading AI": "Ina-upgrade ang AI",
@@ -1119,8 +1119,8 @@
   "The link is still live.": "Gumagana pa rin ang link.",
   "Sharing stopped for {off}.": "Itinigil ang pagbabahagi para sa {off}.",
   "{live} links are still live.": {
-    "one": "Gumagana pa rin ang {live} link.",
-    "other": "Gumagana pa rin ang {live} na link."
+    "one": "Gumagana pa rin ang {live} link.",
+    "other": "Gumagana pa rin ang {live} na link."
   },
   "Transcribe again in {language}?": "Muling i-transcribe sa {language}?",
   "Transcribe again with Auto?": "Muling i-transcribe gamit ang awtomatikong pagtukoy ng wika?",

@@ -571,10 +571,10 @@
   "Clear selection": "चयन हटाएँ",
   "Add {count} meetings to folder": "{count} मीटिंग फ़ोल्डर में जोड़ें",
   "Move {count} meetings to Trash": "{count} मीटिंग ट्रैश में ले जाएँ",
-  "{count} meetings moved to Trash": "{count} मीटिंग ट्रैश में ले जाई गईं",
+  "{count} meetings moved to Trash": "{count} मीटिंग ट्रैश में ले जाई गईं",
   "{count} meetings moved to Trash.": {
-    "one": "{count} मीटिंग ट्रैश में ले जाई गई।",
-    "other": "{count} मीटिंग ट्रैश में ले जाई गईं।"
+    "one": "{count} मीटिंग ट्रैश में ले जाई गई।",
+    "other": "{count} मीटिंग ट्रैश में ले जाई गईं।"
   },
   "Recorded with {app}": "{app} से रिकॉर्ड किया गया",
   "Upgrading AI": "AI अपग्रेड हो रहा है",
@@ -1116,8 +1116,8 @@
   "The link is still live.": "लिंक अब भी चालू है।",
   "Sharing stopped for {off}.": "{off} के लिए शेयर करना बंद हो गया।",
   "{live} links are still live.": {
-    "one": "{live} लिंक अब भी चालू है।",
-    "other": "{live} लिंक अब भी चालू हैं।"
+    "one": "{live} लिंक अब भी चालू है।",
+    "other": "{live} लिंक अब भी चालू हैं।"
   },
   "Transcribe again in {language}?": "{language} में फिर से ट्रांसक्राइब करें?",
   "Transcribe again with Auto?": "अपने-आप भाषा पहचानकर फिर से ट्रांसक्राइब करें?",

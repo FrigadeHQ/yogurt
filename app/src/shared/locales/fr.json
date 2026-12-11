@@ -590,12 +590,12 @@
     "other": "Déplacer {count} réunions vers la corbeille"
   },
   "{count} meetings moved to Trash": {
-    "one": "{count} réunion déplacée vers la corbeille",
-    "other": "{count} réunions déplacées vers la corbeille"
+    "one": "{count} réunion déplacée vers la corbeille",
+    "other": "{count} réunions déplacées vers la corbeille"
   },
   "{count} meetings moved to Trash.": {
-    "one": "{count} réunion déplacée vers la corbeille.",
-    "other": "{count} réunions déplacées vers la corbeille."
+    "one": "{count} réunion déplacée vers la corbeille.",
+    "other": "{count} réunions déplacées vers la corbeille."
   },
   "Recorded with {app}": "Enregistré avec {app}",
   "Upgrading AI": "Amélioration de l’IA",
@@ -1154,8 +1154,8 @@
   "The link is still live.": "Le lien est toujours actif.",
   "Sharing stopped for {off}.": "Partage arrêté pour {off}.",
   "{live} links are still live.": {
-    "one": "{live} lien toujours actif.",
-    "other": "{live} liens toujours actifs."
+    "one": "{live} lien toujours actif.",
+    "other": "{live} liens toujours actifs."
   },
   "Transcribe again in {language}?": "Retranscrire en {language} ?",
   "Transcribe again with Auto?": "Retranscrire avec la détection automatique ?",
