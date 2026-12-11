@@ -922,7 +922,7 @@
   "Tell speakers apart": "Διάκριση ομιλητών",
   "Beta": "Beta",
   "Try things we’re still working on. They may change or have rough edges.": "Δοκιμάστε πράγματα που ακόμη δουλεύουμε. Μπορεί να αλλάξουν ή να έχουν ατέλειες.",
-  "After a meeting, Yogurt tells people apart by their voices and labels them Speaker 1, Speaker 2 and so on. It all happens on this computer. Turning this on downloads a small model, about 100 MB.": "Μετά από μια σύσκεψη, το Yogurt ξεχωρίζει τους ανθρώπους από τη φωνή τους και τους ονομάζει Speaker 1, Speaker 2 και ούτω καθεξής. Όλα γίνονται σε αυτόν τον υπολογιστή. Όταν το ενεργοποιήσετε, κατεβαίνει ένα μικρό μοντέλο, περίπου 100 MB.",
+  "For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them.": "Για συσκέψεις με φυσική παρουσία που ηχογραφούνται με ένα μικρόφωνο. Μετά τη σύσκεψη, το Yogurt ξεχωρίζει τους ανθρώπους από τη φωνή τους και τους δίνει ετικέτες.",
   "The voice model is downloading ({percent}).": "Γίνεται λήψη του φωνητικού μοντέλου ({percent}).",
   "Waiting to download": "Αναμονή για λήψη",
   "Ready": "Έτοιμο",

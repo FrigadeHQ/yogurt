@@ -215,7 +215,7 @@ Les données de vos réunions restent sur votre ordinateur. Yogurt se connecte �
 
 <br>
 
-> Oui. Après une réunion, Yogurt distingue les personnes à leur voix (diarisation des locuteurs) et les nomme Intervenant 1, Intervenant 2, etc. Cela fonctionne pendant les appels et lors des réunions en présentiel où tout le monde partage le micro d’un ordinateur portable. Pendant les appels, les noms venant de Zoom, Teams et Meet passent en premier, et les voix complètent le reste. Tout tourne sur votre ordinateur avec un petit modèle d’environ 100 Mo, et les voix ne sont pas conservées après la réunion. Activez ou désactivez **Distinguer les intervenants** dans les **Réglages**.
+> Oui, pour les réunions en présentiel. Quand vous enregistrez une salle avec un seul micro, Yogurt distingue les personnes à leur voix après la réunion (diarisation des locuteurs) et les nomme Speaker 1, Speaker 2, etc. Pendant les appels, votre côté et l’autre côté sont déjà enregistrés séparément, et les noms viennent de Zoom, Teams et Meet ; si l’application d’appel n’indique pas qui parle, la ligne s’affiche comme « Les autres ». Tout tourne sur votre ordinateur avec un petit modèle d’environ 100 Mo, et les voix ne sont pas conservées après la réunion. Activez ou désactivez **Distinguer les intervenants** dans les **Réglages**.
 
 </details>
 

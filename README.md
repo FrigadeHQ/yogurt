@@ -213,7 +213,7 @@ Meeting data stays local; Yogurt goes online for model downloads and update chec
 
 <br>
 
-> Yes. After a meeting, Yogurt tells people apart by their voices (speaker diarization) and labels them Speaker 1, Speaker 2 and so on. It works on calls and in in-person meetings where everyone shares one laptop microphone. On calls, names from Zoom, Teams and Meet come first, and voices fill in the rest. It all runs on your computer with a small model, about 100 MB, and voices aren’t kept after the meeting. Turn **Tell speakers apart** on or off in **Settings**.
+> Yes, for in-person meetings. When you record a room on one microphone, Yogurt tells people apart by their voices after the meeting (speaker diarization) and labels them Speaker 1, Speaker 2 and so on. On calls, your side and the other side are already recorded separately, and names come from Zoom, Teams and Meet; when the call app doesn’t say who is talking, the line shows as Them. It all runs on your computer with a small model, about 100 MB, and voices aren’t kept after the meeting. Turn **Tell speakers apart** on or off in **Settings**.
 
 </details>
 

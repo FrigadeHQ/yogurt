@@ -52,7 +52,8 @@ export function voiceOfLines(lines: NamedLine[], turns: VoiceTurn[]): Map<number
 /** The names to give the lines that have none: [{ id, speaker }] */
 export function nameVoices(lines: NamedLine[], turns: VoiceTurn[], voices: number, o: { /** a line with no name yet (the mic's lines in a room: as recorded) */ open?: (speaker: string | null) => boolean
   /** a meeting told apart before: only lines with no name get one, the one most of their voice's named lines have. No new numbers, nothing renamed */ fill?: boolean
-  /** names for voices from the call app's other readings (who was unmuted, voices/unmuted.ts), used where lines name none */ known?: Map<number, string> } = {}): Array<{ id: number; speaker: string }> {
+  /** names for voices from the call app's other readings (who was unmuted, voices/unmuted.ts), used where lines name none */ known?: Map<number, string>
+  /** false on a call: a voice with no name stays as it is, never Speaker 1 */ numbers?: boolean } = {}): Array<{ id: number; speaker: string }> {
   const blank = o.open ?? unnamed
   const voiceOf = voiceOfLines(lines, turns)
   const open = lines.filter(l => blank(l.speaker) && voiceOf.get(l.id) != null)
@@ -81,6 +82,6 @@ export function nameVoices(lines: NamedLine[], turns: VoiceTurn[], voices: numbe
   // after the numbers that stand (a meeting recorded on); numbers being given again don't count
   let next = Math.max(0, ...lines.map(l => (blank(l.speaker) ? 0 : Number(LABEL.exec(l.speaker ?? '')?.[1] ?? 0)))) + 1
   // voices come numbered by how much they are heard (cluster.ts), so Speaker 1 is the one heard most
-  if (!o.fill) for (const v of left.sort((a, b) => a - b)) nameOf.set(v, `Speaker ${next++}`)
+  if (!o.fill && o.numbers !== false) for (const v of left.sort((a, b) => a - b)) nameOf.set(v, `Speaker ${next++}`)
   return open.flatMap(l => { const speaker = nameOf.get(voiceOf.get(l.id)!); return speaker ? [{ id: l.id, speaker }] : [] })
 }
