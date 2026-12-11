@@ -380,7 +380,6 @@ const api: YogurtApi = {
     setShowNextMeeting: (on) => ipcRenderer.invoke('settings:next-meeting', on),
     setICloudSync: (on, mode) => ipcRenderer.invoke('settings:icloud-sync', on, mode),
     iCloudHasShared: () => ipcRenderer.invoke('settings:icloud-has-shared'),
-    iCloudOffer: () => ipcRenderer.invoke('settings:icloud-offer'),
     answerICloudOffer: (yes) => ipcRenderer.invoke('settings:icloud-offer-answer', yes),
     onSynced: (cb) => { const f = () => cb(); ipcRenderer.on('settings:synced', f); return () => { ipcRenderer.off('settings:synced', f) } },
     setHideWhenSharing: (on) => ipcRenderer.invoke('settings:hide-when-sharing', on),

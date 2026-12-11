@@ -5,7 +5,7 @@ import { screensOf, type OnboardingScreen } from '../../../shared/onboarding'
 import type { GranolaMethod } from '../../../shared/granola'
 import { GranolaMethodPicker, quotaMessage, useGranolaImport } from '../components/GranolaImport'
 import { Wordmark } from '../components/Logo'
-import { GranolaArt, ReadyArt, ScreenArt, WelcomeArt } from '../components/OnboardingArt'
+import { GranolaArt, ICloudArt, ReadyArt, ScreenArt, WelcomeArt } from '../components/OnboardingArt'
 import { SettingsArt } from '../components/SettingsGuide'
 import { CalendarLinkForm } from '../components/CalendarLinkForm'
 import { SetupStatus, transcriptionPhase, transcriptionPercent } from '../components/SetupStatus'
@@ -20,22 +20,26 @@ import { t } from '../../../shared/i18n'
  */
 export function Onboarding({ state, plan, onDone }: { state: SetupState; plan: OnboardingPlan; onDone(): void }) {
   const screens = useMemo(() => screensOf(plan.steps), [plan])
-  const [stage, setStage] = useState<'intro' | 'steps' | 'granola' | 'progress'>(plan.intro ? 'intro' : screens.length ? 'steps' : plan.granola ? 'granola' : 'progress')
+  const [stage, setStage] = useState<'intro' | 'icloud' | 'steps' | 'granola' | 'progress'>(plan.intro ? 'intro' : plan.icloud ? 'icloud' : screens.length ? 'steps' : plan.granola ? 'granola' : 'progress')
   const [i, setI] = useState(0)
   const finish = () => { setStage('progress'); void window.yogurt.onboarding.done().finally(onDone) }
   const afterPermissions = () => plan.granola ? setStage('granola') : finish()
+  // iCloud comes first, so the rest of the first run already shows the language and look the person uses elsewhere
+  const afterICloud = () => { if (screens.length) setStage('steps'); else afterPermissions() }
   const introDone = () => {
     void window.yogurt.onboarding.introSeen()
-    if (screens.length) setStage('steps'); else afterPermissions()
+    if (plan.icloud) setStage('icloud'); else afterICloud()
   }
   const next = () => { if (i + 1 < screens.length) setI(i + 1); else afterPermissions() }
   const screen = screens[i]
   // the welcome counts as the first step, so the bar shows how much is left from the start
   const first = plan.intro ? 1 : 0
-  const progress = { n: stage === 'intro' ? 0 : first + (stage === 'granola' ? screens.length : i), total: first + screens.length + Number(!!plan.granola) }
+  const icloud = Number(!!plan.icloud)
+  const progress = { n: stage === 'intro' ? 0 : stage === 'icloud' ? first : first + icloud + (stage === 'granola' ? screens.length : i), total: first + icloud + screens.length + Number(!!plan.granola) }
   return (
     <div data-testid="onboarding" data-phase={state.phase} data-stage={stage} className="setup-screen">
       {stage === 'intro' ? <Welcome state={state} progress={progress} onDone={introDone} />
+        : stage === 'icloud' ? <ICloudStep state={state} progress={progress} onNext={afterICloud} />
         : stage === 'steps' && screen ? (screen.id === 'calendar' && window.yogurt.capabilities.calendarLink
           ? <CalendarLinkScreen key={screen.id} state={state} progress={progress} onNext={next} />
           : <PermissionScreen key={screen.id} screen={screen} state={state} progress={progress} onNext={next} />)
@@ -171,6 +175,28 @@ function GranolaStep({ state, progress, onNext }: { state: SetupState; progress:
       {done && (status?.notice || !result?.total || result.failures.length > 0) && <button className="text-action no-drag" disabled={busy} onClick={() => { select('csv'); choose() }}>{t("Choose CSV")}</button>}
     </div>}
   />
+}
+
+/** Another Mac shares its settings in iCloud Drive: use them here too? Nothing is taken until the person says yes. */
+function ICloudStep({ state, progress, onNext }: { state: SetupState; progress: Progress; onNext(): void }) {
+  const [busy, setBusy] = useState(false)
+  const primary = useRef<HTMLButtonElement>(null)
+  useFocus(primary, [])
+  const answer = (yes: boolean) => {
+    setBusy(true)
+    void window.yogurt.settings.answerICloudOffer(yes).catch(() => {}).finally(onNext)
+  }
+  return (
+    <Layout
+      testId="icloud-onboarding" step="icloud" motionKey="icloud" art={<ICloudArt />} artLabel={t('Sync settings with iCloud')} progress={progress} state={state}
+      title={t('Use your settings from iCloud?')}
+      text={t('Yogurt on another Mac shares its appearance, languages, custom words and recording preferences through iCloud Drive. Use them on this Mac too and keep them in sync? Meetings, notes and recordings stay on this Mac.')}
+      actions={<>
+        <button ref={primary} data-testid="icloud-offer-yes" disabled={busy} onClick={() => answer(true)} className="ob-button primary no-drag">{t('Use iCloud settings')}</button>
+        <button data-testid="icloud-offer-no" disabled={busy} onClick={() => answer(false)} className="ob-button quiet no-drag">{t('Not now')}</button>
+      </>}
+    />
+  )
 }
 
 /** What Yogurt is, in the website's words */

@@ -16,7 +16,6 @@ import { MeetingSearch } from './screens/MeetingSearch'
 import { Workspace } from './components/Workspace'
 import { command, onMac } from './keys'
 import { TrashToast } from './components/TrashToast'
-import { ICloudOffer } from './components/ICloudSync'
 import { Trash } from './screens/Trash'
 import { SharedLinks } from './screens/SharedLinks'
 import { ChatPage } from './screens/ChatPage'
@@ -104,7 +103,7 @@ export function App() {
   // first run: the intro and the questions still to ask; nothing on later launches
   const [plan, setPlan] = useState<OnboardingPlan>()
   useEffect(() => { void window.yogurt.onboarding.plan().then(setPlan, () => setPlan({ intro: false, steps: [] })) }, [])
-  const firstRunDone = !!plan && !plan.intro && !plan.granola && plan.steps.length === 0
+  const firstRunDone = !!plan && !plan.intro && !plan.granola && !plan.icloud && plan.steps.length === 0
   const ready = setup?.phase === 'ready' && firstRunDone
   // the launch screen: up while Yogurt starts, and once it has shown, long enough to be seen
   // a later launch also waits for the models on disk to be checked
@@ -269,7 +268,6 @@ export function App() {
       {inWorkspace && searching && <Search onSearchAll={searchAll} recent={searchRecents} inSettings={settings} folder={folder} folders={folders} onOpen={open} onNavigate={go} onShortcuts={openShortcuts} onSettingsChange={() => setSettingsRevision((v) => v + 1)} onClose={() => setSearching(undefined)} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={settings ? undefined : toggleSidebar} />}
       {inWorkspace && shortcuts && <Shortcuts onClose={() => setShortcuts(false)} />}
       {inWorkspace && <TrashToast go={go} route={route} />}
-      {inWorkspace && mac && <ICloudOffer />}
     </div>
   </AskRecordingWait>
 }

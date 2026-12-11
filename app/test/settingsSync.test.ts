@@ -168,7 +168,7 @@ it('tells the app what another Mac changed, on launch and when checked', () => {
   expect(loadSettings(a)).toMatchObject({ language: 'fr', theme: 'dark' })
 })
 
-it('asks once at launch when another Mac already shares settings, and takes nothing until the answer is yes', () => {
+it('the first run asks once when another Mac already shares settings, and takes nothing until the answer is yes', () => {
   const { a, b, drive, shared } = setup()
   saveSettings(a, { theme: 'light' })
   // nothing shared yet: nothing to ask
@@ -215,7 +215,7 @@ it('turning it on with settings already in iCloud: take them, or replace them wi
   expect(raw(shared).changedAt).toBe(101)
 })
 
-it('Yes at launch turns the sync on and takes the shared settings', () => {
+it('the first run includes the iCloud question only for a new profile with another Mac’s settings in iCloud; yes takes them', async () => {
   const { a, b, shared } = setup()
   saveSettings(b, { language: 'de' }); startSharing(b, shared, 100)
   saveSettings(a, {})
@@ -223,15 +223,22 @@ it('Yes at launch turns the sync on and takes the shared settings', () => {
   let on = false
   const sync = { available: true, on: () => on, hasShared: () => hasShared(shared), offered: () => !on && offered(a, shared), decline: () => decline(a),
     set: (yes: boolean) => { on = yes; changed(startSharing(a, shared, 200)) } }
-  const deps = { setShowNextMeeting: vi.fn(), file: a, permissions: {} as Parameters<typeof hookPreferences>[0]['permissions'], ask: false, setLogin: vi.fn(), loginOn: () => false, macName: () => '', relaunch: () => false, setTrayVisible: vi.fn(), setDockVisible: vi.fn(), settingsSync: sync }
+  const granted = { mic: 'granted', systemAudio: 'granted', calendar: 'granted', notifications: 'granted', accessibility: 'granted' } as const
+  const permissions = { status: async () => granted } as unknown as Parameters<typeof hookPreferences>[0]['permissions']
+  const deps = { setShowNextMeeting: vi.fn(), file: a, permissions, ask: true, setLogin: vi.fn(), loginOn: () => false, macName: () => '', relaunch: () => false, setTrayVisible: vi.fn(), setDockVisible: vi.fn(), settingsSync: sync }
   hookPreferences(deps)
-  expect(handlers.get('settings:icloud-offer')!()).toBe(true)
+  expect(await handlers.get('onboarding:plan')!()).toEqual({ intro: true, steps: [], icloud: true })
+  // a profile that finished its first run is never asked
+  updateSettings(a, { welcomed: true })
+  hookPreferences(deps)
+  expect(await handlers.get('onboarding:plan')!()).toEqual({ intro: false, steps: [] })
+  updateSettings(a, { welcomed: undefined })
   for (const value of [null, 'yes', 1, undefined]) handlers.get('settings:icloud-offer-answer')!(null, value)
   expect(changed).not.toHaveBeenCalled()
   handlers.get('settings:icloud-offer-answer')!(null, true)
   expect(changed).toHaveBeenCalledWith(['language'])
   expect(loadSettings(a)).toMatchObject({ language: 'de', iCloudSync: true, iCloudSyncAsked: true })
-  expect(handlers.get('settings:icloud-offer')!()).toBe(false)
+  expect(sync.offered()).toBe(false)
   // a late second answer changes nothing
   handlers.get('settings:icloud-offer-answer')!(null, false)
   expect(loadSettings(a).iCloudSync).toBe(true)

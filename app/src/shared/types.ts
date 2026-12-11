@@ -20,7 +20,7 @@ export type { Access, PermissionKind, PermissionStatus }
 /** one first-run question: a permission, or open at login last */
 export type OnboardingStep = { kind: PermissionKind; status: Access }
 /** the first run: the intro screens (once), then one step per permission still open */
-export type OnboardingPlan = { granola?: boolean; intro: boolean; steps: OnboardingStep[] }
+export type OnboardingPlan = { granola?: boolean; /** another Mac shares its settings in iCloud Drive: the first run asks whether to use them */ icloud?: boolean; intro: boolean; steps: OnboardingStep[] }
 /** a permission still off after the first run, for home's Finish setup */
 export type MissingPermission = { kind: PermissionKind; status: Access; essential: boolean }
 export type DeleteRecordingResult = 'deleted' | 'missing' | 'recording' | 'not-transcribed' | 'kept' | 'failed'
@@ -414,8 +414,7 @@ export type YogurtApi = {
     setICloudSync(on: boolean, mode?: 'take' | 'replace'): Promise<void>
     /** another Mac already saved settings in iCloud Drive */
     iCloudHasShared(): Promise<boolean>
-    /** launch: another Mac's settings are in iCloud Drive and this Mac was never asked about them */
-    iCloudOffer(): Promise<boolean>
+    /** the first run's iCloud question (OnboardingPlan.icloud): yes uses the settings another Mac shares */
     answerICloudOffer(yes: boolean): Promise<void>
     /** settings another Mac changed came in through iCloud */
     onSynced(cb: () => void): () => void

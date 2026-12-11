@@ -54,8 +54,8 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     if (d.slowStartMs) await new Promise((r) => setTimeout(r, d.slowStartMs))
     const s = loadSettings(d.file)
     if (!d.ask || s.welcomed) return { intro: false, steps: [] }
-    const p = await firstRunPlan({ granola: d.usedGranola && !s.granolaPromptHidden, ask: d.ask, welcomed: !!s.welcomed, introSeen: !!s.introSeen, status: await d.permissions.status(), kinds, ...(d.calendarLinked ? { calendarLink: { linked: d.calendarLinked() } } : {}) })
-    firstRunShowing = p.intro || p.steps.length > 0 || !!p.granola
+    const p = await firstRunPlan({ granola: d.usedGranola && !s.granolaPromptHidden, icloud: d.settingsSync?.offered(), ask: d.ask, welcomed: !!s.welcomed, introSeen: !!s.introSeen, status: await d.permissions.status(), kinds, ...(d.calendarLinked ? { calendarLink: { linked: d.calendarLinked() } } : {}) })
+    firstRunShowing = p.intro || p.steps.length > 0 || !!p.granola || !!p.icloud
     if (!firstRunShowing && s.reminderOnboarding) await finishOnboarding()
     return p
   })()))
@@ -259,8 +259,7 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     if (typeof on === 'boolean' && (mode === undefined || mode === 'take' || mode === 'replace')) d.settingsSync?.set(on, mode)
   })
   ipcMain.handle('settings:icloud-has-shared', () => d.settingsSync?.hasShared() ?? false)
-  // at launch: another Mac's settings are in iCloud Drive; nothing is taken until the person says yes
-  ipcMain.handle('settings:icloud-offer', () => d.settingsSync?.offered() ?? false)
+  // the first run's iCloud question: another Mac's settings are in iCloud Drive; nothing is taken until the person says yes
   ipcMain.handle('settings:icloud-offer-answer', (_e, yes: unknown) => {
     if (typeof yes !== 'boolean' || !d.settingsSync?.offered()) return
     if (yes) d.settingsSync.set(true)

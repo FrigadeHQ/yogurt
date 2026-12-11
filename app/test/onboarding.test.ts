@@ -12,6 +12,13 @@ describe('first run', () => {
     expect(firstRunPlan({ ...base, welcomed: true }).granola).toBeUndefined()
     expect(firstRunPlan({ ...base, granola: false }).granola).toBeUndefined()
   })
+  it('asks about settings another Mac shares in iCloud only on the first run', () => {
+    const base = { ask: true, welcomed: false, introSeen: true, status: all('granted'), icloud: true }
+    expect(firstRunPlan(base)).toEqual({ intro: false, steps: [], icloud: true })
+    expect(firstRunPlan({ ...base, welcomed: true }).icloud).toBeUndefined()
+    expect(firstRunPlan({ ...base, ask: false }).icloud).toBeUndefined()
+    expect(firstRunPlan({ ...base, icloud: false }).icloud).toBeUndefined()
+  })
   it('a new Mac: the intro, then one step per permission, in order, and no open-at-login step', () => {
     const plan = firstRunPlan({ ask: true, welcomed: false, introSeen: false, status: all('unknown') })
     expect(plan.intro).toBe(true)

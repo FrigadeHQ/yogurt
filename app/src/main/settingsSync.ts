@@ -123,8 +123,8 @@ export function stopSharing(file: string) {
 }
 
 /**
- * At launch: another Mac already shares settings in iCloud Drive and this one doesn't use them. Yogurt asks once,
- * and takes nothing until the person says yes; the switch in Settings does the same later.
+ * The first run: another Mac already shares settings in iCloud Drive and this one doesn't use them. Yogurt asks once,
+ * among the first-run screens, and takes nothing until the person says yes; the switch in Settings does the same later.
  */
 export function offered(file: string, shared: string): boolean {
   const s = loadSettings(file)
