@@ -168,7 +168,7 @@ export function PastNotes({ cards, day, more, sentinel, onOpen, openFolder, show
     try {
       const done = await moveMeetingsToTrash(ids, undefined, selected.includes(ids[0]))
       select({ type: 'remove', ids: done })
-      if (keyboard) {
+      if (keyboard && done.length) {
         const next = Array.from(list.current?.querySelectorAll<HTMLButtonElement>('.native-meeting-link') ?? []).find(row => !done.includes(row.dataset.meetingId!))
         const target = next ?? list.current?.closest<HTMLElement>('.native-library')
         target?.focus()

@@ -1149,5 +1149,30 @@
   "Save as Markdown…": "Enregistrer en Markdown…",
   "Summary, notes and transcript": "Résumé, notes et transcription",
   "Terms": "Conditions",
-  "By creating a link, you agree to our {terms} and {privacy}.": "Créer un lien vaut accord à nos {terms} et notre {privacy}."
+  "By creating a link, you agree to our {terms} and {privacy}.": "Créer un lien vaut accord à nos {terms} et notre {privacy}.",
+  "Move to Trash?": "Déplacer vers la corbeille ?",
+  "Move {count} meetings to Trash?": {
+    "one": "Déplacer {count} réunion vers la corbeille ?",
+    "other": "Déplacer {count} réunions vers la corbeille ?"
+  },
+  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Son lien ne fonctionnera plus pour les personnes qui l’ont. Restaurer la note ne rétablira pas le lien.",
+  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
+    "one": "{count} lien ne fonctionnera plus pour les personnes qui l’ont. La restauration ne le rétablira pas.",
+    "other": "{count} liens ne fonctionneront plus pour les personnes qui les ont. La restauration ne les rétablira pas."
+  },
+  "Its link will stop working for anyone who has it.": "Son lien ne fonctionnera plus pour les personnes qui l’ont.",
+  "{count} links will stop working for anyone who has them.": {
+    "one": "{count} lien ne fonctionnera plus pour les personnes qui l’ont.",
+    "other": "{count} liens ne fonctionneront plus pour les personnes qui les ont."
+  },
+  "Its link is off.": "Son lien est désactivé.",
+  "Its link is still live.": "Son lien est toujours actif.",
+  "{count} links are off.": {
+    "one": "{count} lien désactivé.",
+    "other": "{count} liens désactivés."
+  },
+  "{count} links are still live.": {
+    "one": "{count} lien toujours actif.",
+    "other": "{count} liens toujours actifs."
+  }
 }

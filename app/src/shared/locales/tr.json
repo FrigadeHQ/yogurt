@@ -1104,5 +1104,15 @@
   "Save as Markdown…": "Markdown olarak kaydet…",
   "Summary, notes and transcript": "Özet, notlar ve döküm",
   "Terms": "Koşullar",
-  "By creating a link, you agree to our {terms} and {privacy}.": "Bağlantı oluşturarak {terms} ve {privacy} belgelerimizi kabul edersiniz."
+  "By creating a link, you agree to our {terms} and {privacy}.": "Bağlantı oluşturarak {terms} ve {privacy} belgelerimizi kabul edersiniz.",
+  "Move to Trash?": "Çöp Kutusuna taşınsın mı?",
+  "Move {count} meetings to Trash?": "{count} toplantı Çöp Kutusuna taşınsın mı?",
+  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Bağlantısı, bağlantıya sahip herkes için çalışmayı durduracak. Notu geri yüklemek bağlantıyı geri getirmez.",
+  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": "{count} bağlantı, bağlantıya sahip herkes için çalışmayı durduracak. Geri yüklemek onları geri getirmez.",
+  "Its link will stop working for anyone who has it.": "Bağlantısı, bağlantıya sahip herkes için çalışmayı durduracak.",
+  "{count} links will stop working for anyone who has them.": "{count} bağlantı, bağlantıya sahip herkes için çalışmayı durduracak.",
+  "Its link is off.": "Bağlantısı kapatıldı.",
+  "Its link is still live.": "Bağlantısı hâlâ etkin.",
+  "{count} links are off.": "{count} bağlantı kapatıldı.",
+  "{count} links are still live.": "{count} bağlantı hâlâ etkin."
 }

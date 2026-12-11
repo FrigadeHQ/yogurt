@@ -1071,5 +1071,15 @@
   "Save as Markdown…": "Markdown으로 저장…",
   "Summary, notes and transcript": "요약, 메모 및 대화록",
   "Terms": "약관",
-  "By creating a link, you agree to our {terms} and {privacy}.": "링크를 만들면 당사의 {terms} 및 {privacy}에 동의하게 됩니다."
+  "By creating a link, you agree to our {terms} and {privacy}.": "링크를 만들면 당사의 {terms} 및 {privacy}에 동의하게 됩니다.",
+  "Move to Trash?": "휴지통으로 이동할까요?",
+  "Move {count} meetings to Trash?": "회의 {count}개를 휴지통으로 이동할까요?",
+  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "이 링크를 가진 모든 사람이 더 이상 열 수 없게 됩니다. 노트를 복원해도 링크는 돌아오지 않습니다.",
+  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": "링크 {count}개를 가진 모든 사람이 더 이상 열 수 없게 됩니다. 복원해도 링크는 돌아오지 않습니다.",
+  "Its link will stop working for anyone who has it.": "이 링크를 가진 모든 사람이 더 이상 열 수 없게 됩니다.",
+  "{count} links will stop working for anyone who has them.": "링크 {count}개를 가진 모든 사람이 더 이상 열 수 없게 됩니다.",
+  "Its link is off.": "링크가 꺼졌어요.",
+  "Its link is still live.": "링크가 아직 열려 있어요.",
+  "{count} links are off.": "링크 {count}개가 꺼졌어요.",
+  "{count} links are still live.": "링크 {count}개가 아직 열려 있어요."
 }

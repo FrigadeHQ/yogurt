@@ -1104,5 +1104,15 @@
   "Save as Markdown…": "Markdown হিসেবে সংরক্ষণ…",
   "Summary, notes and transcript": "সারাংশ, নোট ও প্রতিলিপি",
   "Terms": "শর্তাবলী",
-  "By creating a link, you agree to our {terms} and {privacy}.": "লিঙ্ক তৈরি করে আপনি আমাদের {terms} ও {privacy} মেনে নিচ্ছেন।"
+  "By creating a link, you agree to our {terms} and {privacy}.": "লিঙ্ক তৈরি করে আপনি আমাদের {terms} ও {privacy} মেনে নিচ্ছেন।",
+  "Move to Trash?": "ট্র্যাশে সরাবেন?",
+  "Move {count} meetings to Trash?": "{count}টি মিটিং ট্র্যাশে সরাবেন?",
+  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "এর লিংক যাদের কাছে আছে, তাদের কারও জন্য এটি আর কাজ করবে না। নোট ফিরিয়ে আনলেও লিংক ফিরে আসবে না।",
+  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": "{count}টি লিংক যাদের কাছে আছে, তাদের কারও জন্য আর কাজ করবে না। ফিরিয়ে আনলেও লিংক ফিরে আসবে না।",
+  "Its link will stop working for anyone who has it.": "এর লিংক যাদের কাছে আছে, তাদের কারও জন্য এটি আর কাজ করবে না।",
+  "{count} links will stop working for anyone who has them.": "{count}টি লিংক যাদের কাছে আছে, তাদের কারও জন্য আর কাজ করবে না।",
+  "Its link is off.": "এর লিংক বন্ধ করা হয়েছে।",
+  "Its link is still live.": "এর লিংক এখনও চালু আছে।",
+  "{count} links are off.": "{count}টি লিংক বন্ধ করা হয়েছে।",
+  "{count} links are still live.": "{count}টি লিংক এখনও চালু আছে।"
 }

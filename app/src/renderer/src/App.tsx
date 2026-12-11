@@ -15,7 +15,7 @@ import { Search } from './components/Search'
 import { MeetingSearch } from './screens/MeetingSearch'
 import { Workspace } from './components/Workspace'
 import { command, onMac, pressed } from './keys'
-import { TrashToast } from './components/TrashToast'
+import { TrashLinkConfirm, TrashToast } from './components/TrashToast'
 import { Trash } from './screens/Trash'
 import { SharedLinks } from './screens/SharedLinks'
 import { ChatPage } from './screens/ChatPage'
@@ -269,6 +269,7 @@ export function App() {
       {inWorkspace && searching && <Search onSearchAll={searchAll} recent={searchRecents} inSettings={settings} folder={folder} folders={folders} onOpen={open} onNavigate={go} onShortcuts={openShortcuts} onSettingsChange={() => setSettingsRevision((v) => v + 1)} onClose={() => setSearching(undefined)} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={settings ? undefined : toggleSidebar} />}
       {inWorkspace && shortcuts && <Shortcuts onClose={() => setShortcuts(false)} />}
       {inWorkspace && <TrashToast go={go} route={route} />}
+      {inWorkspace && <TrashLinkConfirm />}
     </div>
   </AskRecordingWait>
 }

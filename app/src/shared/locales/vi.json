@@ -1071,5 +1071,15 @@
   "Save as Markdown…": "Lưu dạng Markdown…",
   "Summary, notes and transcript": "Tóm tắt, ghi chú và bản chép lời",
   "Terms": "Điều khoản",
-  "By creating a link, you agree to our {terms} and {privacy}.": "Tạo liên kết là đồng ý với {terms} và {privacy} của chúng tôi."
+  "By creating a link, you agree to our {terms} and {privacy}.": "Tạo liên kết là đồng ý với {terms} và {privacy} của chúng tôi.",
+  "Move to Trash?": "Chuyển vào Thùng rác?",
+  "Move {count} meetings to Trash?": "Chuyển {count} cuộc họp vào Thùng rác?",
+  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Liên kết của ghi chú này sẽ ngừng hoạt động với bất kỳ ai có nó. Khôi phục ghi chú sẽ không mang liên kết trở lại.",
+  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": "{count} liên kết sẽ ngừng hoạt động với bất kỳ ai có chúng. Khôi phục sẽ không mang chúng trở lại.",
+  "Its link will stop working for anyone who has it.": "Liên kết của ghi chú này sẽ ngừng hoạt động với bất kỳ ai có nó.",
+  "{count} links will stop working for anyone who has them.": "{count} liên kết sẽ ngừng hoạt động với bất kỳ ai có chúng.",
+  "Its link is off.": "Liên kết đã tắt.",
+  "Its link is still live.": "Liên kết vẫn đang hoạt động.",
+  "{count} links are off.": "Đã tắt {count} liên kết.",
+  "{count} links are still live.": "{count} liên kết vẫn đang hoạt động."
 }

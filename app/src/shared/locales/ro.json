@@ -1151,5 +1151,35 @@
   "Save as Markdown…": "Salvează ca Markdown…",
   "Summary, notes and transcript": "Rezumat, notițe și transcriere",
   "Terms": "Termeni",
-  "By creating a link, you agree to our {terms} and {privacy}.": "Creând un link, accepți documentele {terms} și {privacy}."
+  "By creating a link, you agree to our {terms} and {privacy}.": "Creând un link, accepți documentele {terms} și {privacy}.",
+  "Move to Trash?": "Mutați în Coș?",
+  "Move {count} meetings to Trash?": {
+    "one": "Mutați {count} întâlnire în Coș?",
+    "few": "Mutați {count} întâlniri în Coș?",
+    "other": "Mutați {count} de întâlniri în Coș?"
+  },
+  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Linkul nu va mai funcționa pentru nimeni care îl are. Restaurarea notei nu va readuce linkul.",
+  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
+    "one": "{count} link nu va mai funcționa pentru nimeni care îl are. Restaurarea nu îl va readuce.",
+    "few": "{count} linkuri nu vor mai funcționa pentru nimeni care le are. Restaurarea nu le va readuce.",
+    "other": "{count} de linkuri nu vor mai funcționa pentru nimeni care le are. Restaurarea nu le va readuce."
+  },
+  "Its link will stop working for anyone who has it.": "Linkul nu va mai funcționa pentru nimeni care îl are.",
+  "{count} links will stop working for anyone who has them.": {
+    "one": "{count} link nu va mai funcționa pentru nimeni care îl are.",
+    "few": "{count} linkuri nu vor mai funcționa pentru nimeni care le are.",
+    "other": "{count} de linkuri nu vor mai funcționa pentru nimeni care le are."
+  },
+  "Its link is off.": "Linkul este dezactivat.",
+  "Its link is still live.": "Linkul încă funcționează.",
+  "{count} links are off.": {
+    "one": "{count} link dezactivat.",
+    "few": "{count} linkuri dezactivate.",
+    "other": "{count} de linkuri dezactivate."
+  },
+  "{count} links are still live.": {
+    "one": "{count} link încă funcționează.",
+    "few": "{count} linkuri încă funcționează.",
+    "other": "{count} de linkuri încă funcționează."
+  }
 }

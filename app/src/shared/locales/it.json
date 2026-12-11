@@ -1149,5 +1149,30 @@
   "Save as Markdown…": "Salva come Markdown…",
   "Summary, notes and transcript": "Riepilogo, note e trascrizione",
   "Terms": "Termini",
-  "By creating a link, you agree to our {terms} and {privacy}.": "Creando un link, accetti i nostri {terms} e la nostra {privacy}."
+  "By creating a link, you agree to our {terms} and {privacy}.": "Creando un link, accetti i nostri {terms} e la nostra {privacy}.",
+  "Move to Trash?": "Spostare nel Cestino?",
+  "Move {count} meetings to Trash?": {
+    "one": "Spostare {count} riunione nel Cestino?",
+    "other": "Spostare {count} riunioni nel Cestino?"
+  },
+  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Il suo link smetterà di funzionare per chiunque lo abbia. Ripristinare la nota non riattiverà il link.",
+  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
+    "one": "{count} link smetterà di funzionare per chiunque lo abbia. Il ripristino non lo riattiverà.",
+    "other": "{count} link smetteranno di funzionare per chiunque li abbia. Il ripristino non li riattiverà."
+  },
+  "Its link will stop working for anyone who has it.": "Il suo link smetterà di funzionare per chiunque lo abbia.",
+  "{count} links will stop working for anyone who has them.": {
+    "one": "{count} link smetterà di funzionare per chiunque lo abbia.",
+    "other": "{count} link smetteranno di funzionare per chiunque li abbia."
+  },
+  "Its link is off.": "Il suo link è disattivato.",
+  "Its link is still live.": "Il suo link è ancora attivo.",
+  "{count} links are off.": {
+    "one": "{count} link disattivato.",
+    "other": "{count} link disattivati."
+  },
+  "{count} links are still live.": {
+    "one": "{count} link ancora attivo.",
+    "other": "{count} link ancora attivi."
+  }
 }

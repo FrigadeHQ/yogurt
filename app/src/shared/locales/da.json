@@ -1128,5 +1128,30 @@
   "Save as Markdown…": "Gem som Markdown…",
   "Summary, notes and transcript": "Resumé, noter og transskription",
   "Terms": "Vilkår",
-  "By creating a link, you agree to our {terms} and {privacy}.": "Ved at oprette et link accepterer du vores {terms} og {privacy}."
+  "By creating a link, you agree to our {terms} and {privacy}.": "Ved at oprette et link accepterer du vores {terms} og {privacy}.",
+  "Move to Trash?": "Flyt til papirkurven?",
+  "Move {count} meetings to Trash?": {
+    "one": "Flyt {count} møde til papirkurven?",
+    "other": "Flyt {count} møder til papirkurven?"
+  },
+  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Linket holder op med at virke for alle, der har det. Hvis du gendanner noten, kommer linket ikke tilbage.",
+  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
+    "one": "{count} link holder op med at virke for alle, der har det. Gendannelse bringer det ikke tilbage.",
+    "other": "{count} links holder op med at virke for alle, der har dem. Gendannelse bringer dem ikke tilbage."
+  },
+  "Its link will stop working for anyone who has it.": "Linket holder op med at virke for alle, der har det.",
+  "{count} links will stop working for anyone who has them.": {
+    "one": "{count} link holder op med at virke for alle, der har det.",
+    "other": "{count} links holder op med at virke for alle, der har dem."
+  },
+  "Its link is off.": "Linket er slået fra.",
+  "Its link is still live.": "Linket virker stadig.",
+  "{count} links are off.": {
+    "one": "{count} link er slået fra.",
+    "other": "{count} links er slået fra."
+  },
+  "{count} links are still live.": {
+    "one": "{count} link virker stadig.",
+    "other": "{count} links virker stadig."
+  }
 }

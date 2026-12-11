@@ -1134,5 +1134,30 @@
   "Save as Markdown…": "Αποθήκευση ως Markdown…",
   "Summary, notes and transcript": "Σύνοψη, σημειώσεις και απομαγνητοφώνηση",
   "Terms": "Όροι",
-  "By creating a link, you agree to our {terms} and {privacy}.": "Δημιουργώντας σύνδεσμο, αποδέχεστε: {terms} και {privacy}."
+  "By creating a link, you agree to our {terms} and {privacy}.": "Δημιουργώντας σύνδεσμο, αποδέχεστε: {terms} και {privacy}.",
+  "Move to Trash?": "Μετακίνηση στον Κάδο;",
+  "Move {count} meetings to Trash?": {
+    "one": "Μετακίνηση {count} σύσκεψης στον Κάδο;",
+    "other": "Μετακίνηση {count} συσκέψεων στον Κάδο;"
+  },
+  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Ο σύνδεσμός της θα σταματήσει να λειτουργεί για όποιον τον έχει. Η επαναφορά της σημείωσης δεν θα επαναφέρει τον σύνδεσμο.",
+  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
+    "one": "{count} σύνδεσμος θα σταματήσει να λειτουργεί για όποιον τον έχει. Η επαναφορά δεν θα τον επαναφέρει.",
+    "other": "{count} σύνδεσμοι θα σταματήσουν να λειτουργούν για όποιον τους έχει. Η επαναφορά δεν θα τους επαναφέρει."
+  },
+  "Its link will stop working for anyone who has it.": "Ο σύνδεσμός της θα σταματήσει να λειτουργεί για όποιον τον έχει.",
+  "{count} links will stop working for anyone who has them.": {
+    "one": "{count} σύνδεσμος θα σταματήσει να λειτουργεί για όποιον τον έχει.",
+    "other": "{count} σύνδεσμοι θα σταματήσουν να λειτουργούν για όποιον τους έχει."
+  },
+  "Its link is off.": "Ο σύνδεσμός της απενεργοποιήθηκε.",
+  "Its link is still live.": "Ο σύνδεσμός της είναι ακόμη ενεργός.",
+  "{count} links are off.": {
+    "one": "{count} σύνδεσμος απενεργοποιήθηκε.",
+    "other": "{count} σύνδεσμοι απενεργοποιήθηκαν."
+  },
+  "{count} links are still live.": {
+    "one": "{count} σύνδεσμος είναι ακόμη ενεργός.",
+    "other": "{count} σύνδεσμοι είναι ακόμη ενεργοί."
+  }
 }

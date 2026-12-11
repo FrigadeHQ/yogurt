@@ -6,6 +6,8 @@ export type ShareProblem = 'network' | 'storage' | 'too-large' | 'unavailable' |
 export type SharedLink = {
   id: string; meetingId: string; title: string; startedAt: number; createdAt: number; expiresAt: number
   transcript: boolean; status: 'live' | 'ended' | 'expired'; endedAt?: number; meetingDeleted: boolean
+  /** in the Trash: a link still live here is one whose stop the share server hasn't confirmed */
+  meetingTrashed?: boolean
   problem?: ShareProblem
 }
 /** Only an explicitly opened modal receives a link. Lists and change notifications carry no secrets. */

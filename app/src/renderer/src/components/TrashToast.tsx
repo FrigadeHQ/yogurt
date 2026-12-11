@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Toast } from '@animate-ui/react/primitives/base-ui/toast'
 import { X } from './Icons'
+import { Modal, ModalClose } from './Modal'
 import { t } from '../../../shared/i18n'
 import type { SetupState } from '../../../shared/types'
 import type { PreCallState } from '../../../shared/preCall'
@@ -31,8 +32,11 @@ export function setToastDialog(dialog: HTMLDialogElement | null, beside = false,
   }
 }
 
-type Shown = { ids: string[]; bulk?: boolean; error?: string; /** the note it was moved from: Undo opens it again */ from?: string }
+type Shown = { ids: string[]; bulk?: boolean; error?: string; /** the note it was moved from: Undo opens it again */ from?: string
+  /** links the share server confirmed stopped, and the meetings whose link is still live */ off?: number; live?: string[] }
 let show: ((s: Shown) => void) | undefined
+type Ask = { count: number; links: number; bulk: boolean; yes: () => Promise<string[]>; done: (moved: string[]) => void }
+let ask: ((a: Ask) => void) | undefined
 export const toasts = Toast.createToastManager<{ testId?: string; actionTestId?: string; noteRoute?: string }>()
 
 /** A failed action can be retried or dismissed without obscuring the working screen. */
@@ -63,13 +67,69 @@ export async function moveToTrash(id: string, from?: string): Promise<boolean> {
   return (await moveMeetingsToTrash([id], from, false)).includes(id)
 }
 
+/** The ones among these meetings with a link that can still be opened */
+export async function liveLinks(ids: string[]) {
+  const links = await window.yogurt.share.list(), now = Date.now()
+  return ids.filter(id => links.some(link => link.meetingId === id && link.status === 'live' && link.expiresAt > now))
+}
+
+/** How many of these meetings have a live link: Delete forever says those links stop */
+export function useLiveLinks(ids: string[]) {
+  const [count, setCount] = useState(0), key = ids.join()
+  useEffect(() => {
+    let active = true
+    void liveLinks(ids).then(links => { if (active) setCount(links.length) }, () => {})
+    return () => { active = false }
+  }, [key])
+  return count
+}
+
+/** Moving a shared meeting to the Trash stops its link (main does that on every route), so the window asks first. */
 export async function moveMeetingsToTrash(ids: string[], from?: string, bulk = true): Promise<string[]> {
+  const linked = await liveLinks(ids).catch(() => undefined)
+  if (!linked) { show?.({ ids: [], error: t("Yogurt couldn't move this note to the Trash. Try again.") }); return [] }
+  if (!linked.length) return trash(ids, linked, from, bulk)
+  return new Promise(resolve => {
+    if (!ask) { resolve([]); return }
+    ask({ count: ids.length, links: linked.length, bulk, yes: () => trash(ids, linked, from, bulk), done: resolve })
+  })
+}
+
+async function trash(ids: string[], linked: string[], from: string | undefined, bulk: boolean) {
   const result = await changeMeetingRows('trash', ids, () => trashMeetings(ids, id => window.yogurt.meetings.trash(id)), result => result.done)
   const error = result.error === 'recording' ? t('Stop the recording first, then try again.')
     : result.error === 'save-pending' ? t('Open this note and finish saving before deleting it.')
     : result.error ? t("Yogurt couldn't move this note to the Trash. Try again.") : undefined
-  if (result.trashed.length || error) show?.({ ids: result.trashed, from, bulk, error })
+  // main answered once the share server did: a link is off only when it is no longer live
+  const stopped = linked.filter(id => result.trashed.includes(id))
+  const live = stopped.length ? await liveLinks(stopped).catch(() => stopped) : []
+  if (result.trashed.length || error) show?.({ ids: result.trashed, from, bulk, error, off: stopped.length - live.length, live })
   return result.done
+}
+
+/** Asks before a move to the Trash stops a link. Busy until the move and the stop are done; answers once it has closed. */
+export function TrashLinkConfirm() {
+  const [asking, setAsking] = useState<Ask>(), [busy, setBusy] = useState(false), [closing, setClosing] = useState(false)
+  const moved = useRef<string[]>([])
+  useEffect(() => {
+    ask = next => { moved.current = []; setBusy(false); setClosing(false); setAsking(next) }
+    return () => { ask = undefined }
+  }, [])
+  if (!asking) return null
+  const yes = async () => {
+    setBusy(true)
+    try { moved.current = await asking.yes() } finally { setBusy(false); setClosing(true) }
+  }
+  return <Modal testId="trash-link-confirm" role="alertdialog" busy={busy} closing={closing}
+    title={asking.bulk ? t('Move {count} meetings to Trash?', { count: asking.count }) : t('Move to Trash?')}
+    description={asking.bulk ? t("{count} links will stop working for anyone who has them. Restoring won't bring them back.", { count: asking.links })
+      : t("Its link will stop working for anyone who has it. Restoring the note won't bring the link back.")}
+    onCancel={() => { asking.done(moved.current); setAsking(undefined) }}>
+    <div className="modal-actions">
+      <button data-testid="trash-link-yes" onClick={() => void yes()} disabled={busy} className="modal-button danger">{t('Move to Trash')}</button>
+      <ModalClose data-testid="trash-link-cancel" data-dialog-cancel disabled={busy} className="workspace-button">{t('Cancel')}</ModalClose>
+    </div>
+  </Modal>
 }
 
 /** "Moved to the Trash" with Undo, for a few seconds; one at a time, the newest wins */
@@ -132,23 +192,38 @@ export function TrashToast({ go, route }: { go: (route: string) => void; route: 
   useEffect(() => {
     show = (s) => {
       if (previous.current) toasts.close(previous.current)
-      let restoring = false, remaining = s.ids
+      let restoring = false, retrying = false, remaining = s.ids, off = s.off ?? 0, live = s.live ?? []
       const moved = s.bulk ? t('{count} meetings moved to Trash', { count: s.ids.length }) : t('Moved to the Trash')
-      const id = toasts.add({
-        title: s.error ? (s.ids.length ? `${moved} · ${s.error}` : s.error) : moved, timeout: s.error ? 0 : 8000,
-        data: { testId: 'trash-toast', actionTestId: 'trash-undo' },
-        actionProps: !s.ids.length ? undefined : { children: t('Undo'), onClick: async () => {
-          if (restoring) return
-          restoring = true
-          try {
-            remaining = await changeMeetingRows('restore', remaining, () => restoreMeetings(remaining, id => window.yogurt.meetings.restore(id)), failed => remaining.filter(id => !failed.includes(id)))
-            if (remaining.length) { toasts.update(id, { title: t("Yogurt couldn't make that change. Try again."), timeout: 0 }); return }
-            toasts.close(id)
-            if (s.from) go(s.from)
-          } catch { toasts.update(id, { title: t("Yogurt couldn't make that change. Try again."), timeout: 0 }) }
-          finally { restoring = false }
-        } },
-      })
+      const undo = async () => {
+        if (restoring) return
+        restoring = true
+        try {
+          remaining = await changeMeetingRows('restore', remaining, () => restoreMeetings(remaining, id => window.yogurt.meetings.restore(id)), failed => remaining.filter(id => !failed.includes(id)))
+          if (remaining.length) { toasts.update(id, { title: t("Yogurt couldn't make that change. Try again."), timeout: 0 }); return }
+          toasts.close(id)
+          if (s.from) go(s.from)
+        } catch { toasts.update(id, { title: t("Yogurt couldn't make that change. Try again."), timeout: 0 }) }
+        finally { restoring = false }
+      }
+      // A stop the share server didn't confirm (offline): the link is still live, and Try again stops it, as Stop sharing's Retry does
+      const retry = async () => {
+        if (retrying) return
+        retrying = true
+        try {
+          for (const meeting of live) await window.yogurt.share.retry(meeting).catch(() => undefined)
+          const still = await liveLinks(live).catch(() => live)
+          off += live.length - still.length; live = still
+          toasts.update(id, shown())
+        } finally { retrying = false }
+      }
+      const shown = () => {
+        const link = live.length ? s.bulk ? t('{count} links are still live.', { count: live.length }) : t('Its link is still live.')
+          : off ? s.bulk ? t('{count} links are off.', { count: off }) : t('Its link is off.') : undefined
+        return { title: s.ids.length ? [moved, link, s.error].filter(Boolean).join(' · ') : s.error, timeout: s.error || live.length ? 0 : 8000,
+          data: { testId: 'trash-toast', actionTestId: live.length ? 'trash-link-retry' : 'trash-undo' },
+          actionProps: live.length ? { children: t('Try again'), onClick: () => void retry() } : s.ids.length ? { children: t('Undo'), onClick: () => void undo() } : undefined }
+      }
+      const id = toasts.add(shown())
       previous.current = id
     }
     return () => { show = undefined }

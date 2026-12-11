@@ -1071,5 +1071,15 @@
   "Save as Markdown…": "Simpan sebagai Markdown…",
   "Summary, notes and transcript": "Ringkasan, catatan, dan transkrip",
   "Terms": "Ketentuan",
-  "By creating a link, you agree to our {terms} and {privacy}.": "Dengan membuat tautan, Anda menyetujui {terms} dan {privacy} kami."
+  "By creating a link, you agree to our {terms} and {privacy}.": "Dengan membuat tautan, Anda menyetujui {terms} dan {privacy} kami.",
+  "Move to Trash?": "Pindahkan ke Sampah?",
+  "Move {count} meetings to Trash?": "Pindahkan {count} rapat ke Sampah?",
+  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Tautannya akan berhenti berfungsi bagi siapa pun yang memilikinya. Memulihkan catatan tidak akan mengembalikan tautan.",
+  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": "{count} tautan akan berhenti berfungsi bagi siapa pun yang memilikinya. Memulihkan tidak akan mengembalikannya.",
+  "Its link will stop working for anyone who has it.": "Tautannya akan berhenti berfungsi bagi siapa pun yang memilikinya.",
+  "{count} links will stop working for anyone who has them.": "{count} tautan akan berhenti berfungsi bagi siapa pun yang memilikinya.",
+  "Its link is off.": "Tautannya dinonaktifkan.",
+  "Its link is still live.": "Tautannya masih aktif.",
+  "{count} links are off.": "{count} tautan dinonaktifkan.",
+  "{count} links are still live.": "{count} tautan masih aktif."
 }
