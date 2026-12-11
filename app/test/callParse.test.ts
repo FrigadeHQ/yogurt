@@ -66,6 +66,35 @@ describe('Zoom', () => {
     expect(readCall('zoom', [zoomWindow([], [], [captions, label])]).speaking).toEqual(['李明'])
   })
 
+  // Zoom 7.2.5 says only name, audio and video on each tile, but it keeps the tile of whoever is talking last in the
+  // window's list (it draws the green border on top).
+  describe('who is talking is the last tile, when Zoom marks no one in words', () => {
+    const tile = (name: string, audio = 'unmuted') => `${name}, Computer audio ${audio}, Video on`
+    it('the last of three or more tiles is the one talking', () => {
+      const r = readCall('zoom', [zoomWindow([tile('Alex Morgan'), tile('Dana Smith'), tile('Ana Ruiz'), tile('Ann Lee')])])
+      expect(r.speaking).toEqual(['Ann Lee'])
+      expect(r.byMute).toBeUndefined()
+      const next = readCall('zoom', [zoomWindow([tile('Alex Morgan'), tile('Ana Ruiz'), tile('Ann Lee'), tile('Dana Smith')])])
+      expect(next.speaking).toEqual(['Dana Smith'])
+    })
+    it('a last tile that is muted, or has no audio, is no one talking: the order is left from before', () => {
+      const r = readCall('zoom', [zoomWindow([tile('Alex Morgan'), tile('Dana Smith'), tile('Ana Ruiz', 'muted')])])
+      expect(r.speaking).toEqual([])
+      expect(readCall('zoom', [zoomWindow([tile('Alex Morgan'), tile('Dana Smith'), 'Ana Ruiz, No audio connected, Video off'])]).speaking).toEqual([])
+    })
+    it('with two tiles the order says nothing: a call of two is named without it', () => {
+      expect(readCall('zoom', [zoomWindow([tile('Alex Morgan'), tile('Dana Smith')])]).speaking).toEqual([])
+    })
+    it("Zoom's own words win where it still says them", () => {
+      const r = readCall('zoom', [zoomWindow([tile('Alex Morgan'), `${tile('Dana Smith')}, Active speaker`, tile('Ana Ruiz')])])
+      expect(r.speaking).toEqual(['Dana Smith'])
+    })
+    it('other tab groups in the window (a chat tab) are not tiles and do not count', () => {
+      const r = readCall('zoom', [zoomWindow([tile('Alex Morgan'), tile('Dana Smith'), tile('Ana Ruiz')], [], [node('AXTabGroup', { d: 'Chat' })])])
+      expect(r.speaking).toEqual(['Ana Ruiz'])
+    })
+  })
+
   it('a Zoom that changed its window reads as nothing, never a wrong name', () => {
     const r = readCall('zoom', [win(node('AXWindow', {}, node('AXGroup', { d: 'Dana Smith' }), node('AXTabGroup', { d: 'Chat' }), node('AXStaticText', { v: 'Dana Smith' })))])
     expect(r).toEqual({ speaking: [], participants: [], me: null })

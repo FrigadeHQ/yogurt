@@ -127,13 +127,15 @@ function readZoom(windows: AxWindow[], myNames: string[] = []): CallReading {
   const tiles: Array<{ name: string; talking: boolean; muted: boolean | null }> = []
   const linuxTiles: Array<{ name: string; talking: boolean }> = []
   let me: string | null = null
+  // a Mac's tiles (AXTabGroup), in the window's order: the order says who is talking
+  const macTiles: typeof tiles = []
   for (const w of windows) {
     walk(w.tree, (n, up) => {
       // the words are the description on a Mac and Linux, the name under UI Automation (Windows)
       const tileWords = n.d ?? n.t
       if (TAB_GROUP.has(n.r) && tileWords) {
         const tile = zoomTile(tileWords)
-        if (tile) { participants.push(tile.name); tiles.push(tile); if (tile.talking) speaking.push(tile.name) }
+        if (tile) { participants.push(tile.name); tiles.push(tile); if (n.r === 'AXTabGroup') macTiles.push(tile); if (tile.talking) speaking.push(tile.name) }
       }
       // the Linux Zoom Workplace tile is a push button named "video item <name> [Active Speaker]"
       if (n.r === 'push button' || n.r === 'toggle button') {
@@ -173,7 +175,12 @@ function readZoom(windows: AxWindow[], myNames: string[] = []): CallReading {
   // The Linux view always says "Active Speaker" on the tile it is showing, even with one person in the call, so the
   // mark is trusted only with three or more tiles (the same threshold the Mac mark has).
   if (uniq(linuxTiles.map((t) => t.name)).length >= 3) for (const t of linuxTiles) if (t.talking) speaking.push(t.name)
-  // Zoom 7.2.5 marks nobody as talking (#230: tiles and the panel say only name, audio, video on a live call). A muted
+  // Zoom 7.2.5 marks nobody as talking in words (#230: tiles and the panel say only name, audio, video on a live
+  // call), but it keeps the tile of whoever is talking last among the window's tiles, the one it draws the green
+  // border on. Trusted with three or more tiles, like the mark, and only when that tile says unmuted: muted, or no
+  // audio at all, is the order left from before and nobody talking.
+  if (!speaking.length && macTiles.length >= 3 && macTiles.at(-1)!.muted === false) speaking.push(macTiles.at(-1)!.name)
+  // Where the order says nothing: a muted
   // person can't be heard, so with exactly one other person unmuted the other side's sound is theirs, as in Teams
   // meetings. Only once my own tile is known (the panel's "(me)", my name in Settings), with at least two others,
   // every one saying muted or unmuted; a call of two is named by attribute's one-other-person rule already.
