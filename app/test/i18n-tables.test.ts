@@ -25,7 +25,7 @@ it('translates the My notes prompt in every locale', () => {
 })
 
 it('translates summary cancellation and its restart state in every locale', () => {
-  for (const { id } of LOCALES) for (const key of ['Stop summarizing', 'Preparing…', 'Writing the summary', 'No summary yet.', 'Generate summary']) {
+  for (const { id } of LOCALES) for (const key of ['Stop summarizing', 'Preparing…', 'Summarizing…', 'No summary yet.', 'Generate summary']) {
     expect(keys).toContain(key)
     if (id === 'en' && (key === 'Generate summary' || key === 'Preparing…')) continue
     expect(load(id)[key]).toBeTypeOf('string')
@@ -50,7 +50,23 @@ it('translates the app location choice and removes the old Mac toggle labels', (
   }
 })
 
-it.each(['Reading the transcript…', 'Summary starts after the transcript'])('translates the summary waiting label in every locale (%s)', key => {
+it('explains the recording icon with Off in every locale and retires the menu-bar restriction', () => {
+  const old = 'Show Yogurt in the menu bar to turn this off.'
+  expect(keys).not.toContain(old)
+  for (const { id } of LOCALES) {
+    const table = load(id)
+    expect(table).not.toHaveProperty(old)
+    for (const key of ['When off, the Dock icon shows you’re recording.', 'When off, the taskbar icon shows you’re recording.', 'Yogurt is recording']) {
+      expect(keys).toContain(key)
+      if (id === 'en' && key === 'Yogurt is recording') continue // The existing English label uses the key fallback.
+      expect(table[key]).toBeTypeOf('string')
+      expect(table[key]).not.toBe('')
+      if (id !== 'en') expect(table[key]).not.toBe(key)
+    }
+  }
+})
+
+it.each(['Summarizing…', 'Summary starts after the transcript'])('translates the summary waiting label in every locale (%s)', key => {
   expect(keys).toContain(key)
   for (const { id } of LOCALES) {
     expect(load(id)[key]).toBeTypeOf('string')
@@ -113,7 +129,7 @@ it('translates the contextual recording action and menu timing in every locale',
   expect(keys).not.toContain('Record {title}')
   for (const { id } of LOCALES) {
     const table = load(id)
-    for (const key of ['New recording', 'Record', 'Take notes · {title}', 'Resume notes · {title}', 'Now', 'in {count} min', 'Upcoming in {time}']) {
+    for (const key of ['New recording', 'Record', 'Take notes · {title}', 'Resume notes · {title}', 'Now', 'in {count} min', 'All day · {titles}']) {
       expect(keys).toContain(key)
       expect(table[key]).toBeDefined()
       expect(forms(table[key]).every(value => value.trim().length > 0)).toBe(true)
@@ -352,4 +368,28 @@ it('translates each active Ask wording in every locale', () => {
 
 it('removes the retired Ask waiting words from every locale', () => {
   for (const { id } of LOCALES) for (const key of ['Considering…', 'Working through it…']) expect(load(id)[key]).toBeUndefined()
+})
+
+it('translates both spoken-language confirmation states in every locale', () => {
+  for (const key of ['Transcribe again in {language}?', 'Transcribe again with Auto?',
+    'Yogurt can listen to this recording again using the new language setting.',
+    'Yogurt will transcribe this recording again after you stop. New words use the new language now.']) {
+    expect(keys).toContain(key)
+    for (const { id } of LOCALES) {
+      expect(load(id)[key]).toBeTypeOf('string')
+      expect(load(id)[key]).not.toBe('')
+      if (id !== 'en') expect(load(id)[key]).not.toBe(key)
+    }
+  }
+})
+
+
+it('keeps numeric Trash toast counts attached to their nouns in every locale', () => {
+  for (const { id } of LOCALES) {
+    for (const key of ['{count} meetings moved to Trash', '{count} meetings moved to Trash.', '{live} links are still live.']) {
+      for (const text of forms(load(id)[key])) {
+        if (/\{(?:count|live)\}/.test(text)) expect(text, `${id}: ${text}`).toMatch(/\{(?:count|live)\}(?:\u00a0|\u2060|টি\u00a0)/)
+      }
+    }
+  }
 })

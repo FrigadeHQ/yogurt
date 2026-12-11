@@ -134,8 +134,8 @@ export function liveSilentMs(id: string, now = Date.now()): number {
   return Math.max(0, now - live.quietSince)
 }
 
-/** language: a code whisper is told for every chunk instead of the spoken setting (a phone recording's own) */
-export type RecordedOptions = { nameOf?: (startMs: number, endMs: number) => string | null; signal?: AbortSignal; progress?: (ms: number) => void; fromMs?: Partial<Record<Track,number>>; save?: (segments: Omit<Segment,'id'>[]) => void; language?: string }
+/** language: a fixed code instead of the spoken setting; null explicitly selects Auto. */
+export type RecordedOptions = { nameOf?: (startMs: number, endMs: number) => string | null; signal?: AbortSignal; progress?: (ms: number) => void; fromMs?: Partial<Record<Track,number>>; save?: (segments: Omit<Segment,'id'>[]) => void; language?: string | null }
 type Recorded = (id: string, tracks: Partial<Record<Track, AsyncIterable<Float32Array>>>, stopped?: () => boolean, options?: RecordedOptions) => Promise<boolean>
 let recorded: Recorded = async () => false
 /**
@@ -257,7 +257,7 @@ const NO_MODEL_NOTE_DELAY_MS = 400
 export function hookTranscription(p: {
   store: Pick<Store, 'addSegments' | 'updateMeeting'> & Partial<Pick<Store, 'segments' | 'hideSegments' | 'meeting' | 'deleteSegments'>>
   /** the speech model, once setup has it */
-  modelPath: () => string | undefined
+  modelPath: (language?: string | null) => string | undefined
   /** On a small Mac, let the notes models go before loading speech; capture keeps feeding the pipeline. */
   beforeLoad?: () => Promise<void> | undefined
   /** smaller speech models already on disk, best first: one takes over when the processor is too slow for the model (#156) */
@@ -306,7 +306,7 @@ export function hookTranscription(p: {
   /** a live transcript came out incomplete (whisper-server died, #127): its saved recording waits to be transcribed */
   queued?: (meetingId: string) => void
   /** Windows and Linux, from the speed check: whisper on the processor alone (faster there than the built-in graphics) */
-  cpuOnly?: () => boolean
+  cpuOnly?: (language?: string | null) => boolean
   /** Windows and Linux, from the speed check: no speech model keeps up live, so meetings are transcribed after they end */
   afterMeeting?: () => boolean
   /** the meeting's folder, where the mic without echo is kept for listening back (#166); none: not kept */
@@ -325,6 +325,7 @@ export function hookTranscription(p: {
   } else { speechDeps = undefined; speechLocales = { available: false, supported: [], installed: [] } }
   /** later: the saved recording of a meeting that was waiting for the speech model (transcribeRecorded) */
   const open = (id: string, later = false, options?: RecordedOptions): Session => {
+    const language = () => options?.language === null ? undefined : options?.language ?? whisperLanguage(spokenNow())
     const have = sessions.get(id)
     if (have) return have
     const ready = later ? undefined : p.beforeLoad?.()
@@ -348,17 +349,17 @@ export function hookTranscription(p: {
     if (p.transcriber) { const f = p.transcriber; transcribe = async (c, o) => f(c, (l, n, locked) => hear(l, n, locked), o) }
     // fake mode's stand-in is loaded only in fake mode, so it stays out of what real runs load
     // (the fixtures are in English, so with Parakeet there it reads them in either mode)
-    else if (isFake()) transcribe = async (c, o) => (await import('./fake')).fakeTranscribe(c, o, promptOf(), whisperLanguage(spokenNow()), engineFor({ parakeet: !!p.parakeet?.(), language: 'en' }).engine)
+    else if (isFake()) transcribe = async (c, o) => (await import('./fake')).fakeTranscribe(c, o, promptOf(), language(), engineFor({ parakeet: !!p.parakeet?.(), language: 'en' }).engine)
     else {
-      const model = p.modelPath()
+      const model = p.modelPath(options?.language)
       if (model) {
-        const keepCpu = !!p.cpuOnly?.()
+        const keepCpu = !!p.cpuOnly?.(options?.language)
         let srv = serverFor(model, p.pidFile, p.server, { keepCpu })
         srv.resetBudget()
         // no other meeting on it: a graphics card set aside earlier gets another chance (#156: it stayed off until a restart)
         if (!sessions.size) srv.gpuAgain(later ? 'a saved recording' : 'a new meeting')
         const pk = parakeetTrouble ? undefined : p.parakeet?.()
-        const told = options?.language ?? whisperLanguage(spokenNow())
+        const told = language()
         const pidBeside = (name: string) => (p.pidFile ? join(dirname(p.pidFile), name) : undefined)
         const pkSrv = pk && serverFor(pk.model, pidBeside('parakeet-server.pid'), p.server, { slot: 'parakeet' })
         // the small whisper, where the main one is a bigger model: on the processor on Windows and Linux (it is tiny, and the graphics card stays the main whisper's)
@@ -447,7 +448,7 @@ export function hookTranscription(p: {
           timeoutMs: (n) => (later && srv.cpuOnly ? Math.max(srv.timeoutMs(n), Math.round((n / 16) * 10)) : srv.timeoutMs(n)),
           onTimed: (n, ms, used) => { srv.timed(n, ms, used); tooSlow() },
           onLanguage: (_t, lang, chars, locked) => hear(lang, chars, locked), prompt: promptOf,
-          language: () => options?.language ?? whisperLanguage(spokenNow()), signal: options?.signal })
+          language, signal: options?.signal })
       } else {
         console.warn('no speech model yet: this meeting is recorded but not transcribed')
         setTimeout(() => warnOnce('no-speech-model'), NO_MODEL_NOTE_DELAY_MS)

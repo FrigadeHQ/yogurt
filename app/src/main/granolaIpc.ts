@@ -73,7 +73,7 @@ export function hookGranola(d: {
       if (operation.signal.aborted) return
       if (e instanceof GranolaReconnect) forgetConnection()
       if (disconnected(e)) return
-      state.error = e instanceof Refusal ? e.message : t("The import didn't finish. Try again.")
+      state.error = e instanceof Refusal ? e.message : t("The import didn't finish.")
     }
     finally { operation = undefined; state.phase = 'idle'; changed() }
   }
@@ -129,7 +129,7 @@ export function hookGranola(d: {
       } catch (e) {
         operation?.signal.throwIfAborted()
         if (disconnected(e) || e instanceof GranolaLimit || e instanceof GranolaReconnect || e instanceof GranolaDenied) throw e
-        result.failures.push({ title: item.title, reason: e instanceof Refusal ? e.message : t("The import didn't finish. Try again.") })
+        result.failures.push({ title: item.title, reason: e instanceof Refusal ? e.message : t("The import didn't finish.") })
       }
       if (Date.now() - lastUpdate >= 100) { changed(); lastUpdate = Date.now() }
       await yieldToWindow()

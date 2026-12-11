@@ -1,3 +1,4 @@
+import { closeSettings } from './cornerNavigation'
 import { selectNoteVersion } from './noteVersion'
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
@@ -76,7 +77,7 @@ test('the workspace keeps Meetings and Back navigation, including a return from 
     await expect(page.getByTestId('nav-back')).toBeVisible()
     await page.keyboard.press('Meta+,')
     await expect(page.getByTestId('settings')).toBeVisible()
-    await page.getByTestId('nav-back').click()
+    await closeSettings(page)
     await expect(page.getByTestId('note-title')).toBeVisible()
     await expect(page.getByTestId('nav-back')).toBeVisible()
     await page.getByTestId('nav-home').click()
@@ -85,14 +86,14 @@ test('the workspace keeps Meetings and Back navigation, including a return from 
   } finally { await app.close() }
 })
 
-test('Share beside the meeting controls offers explicit copy choices and Save as Markdown', async () => {
+test('Share beside the meeting controls offers explicit copy choices and Download a copy', async () => {
   const { app, page } = await launch()
   await keepClipboard(app)
   try {
     await finished(app, page)
     await expect(page.locator('#workspace-note-actions').getByTestId('share-button')).toHaveText('Share')
     await page.getByTestId('share-button').click()
-    await expect(page.getByTestId('share-menu').getByRole('menuitem')).toHaveText(['Create link…', /^Copy summary/, /^Copy my notes/, 'Copy transcript', /^Save as Markdown…\s*Summary, notes and transcript$/])
+    await expect(page.getByTestId('share-menu').getByRole('menuitem')).toHaveText(['Create link…', /^Copy summary/, /^Copy my notes/, 'Copy transcript', 'Download a copy…'])
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('share-menu')).toHaveCount(0)
     await page.getByTestId('share-button').click()

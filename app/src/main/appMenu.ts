@@ -43,7 +43,7 @@ export function appMenuTemplate(name = app.name, sidebar?: { open: boolean | nul
       { role: 'selectAll', label: t('Select All') },
     ] },
     { label: t('View'), submenu: [
-      { id: 'toggle-sidebar', label: sidebar?.open ? t('Hide Sidebar') : t('Show Sidebar'), accelerator: 'Control+Command+S', enabled: sidebar?.open != null, click: () => sidebar?.toggle() },
+      { id: 'toggle-sidebar', label: sidebar?.open ? t('Hide sidebar') : t('Show sidebar'), accelerator: 'Control+Command+S', enabled: sidebar?.open != null, click: () => sidebar?.toggle() },
       { type: 'separator' },
       { role: 'reload', label: t('Reload') },
       { role: 'forceReload', label: t('Force Reload') },
@@ -85,7 +85,7 @@ function pcMenuTemplate(sidebar: { open: boolean | null; toggle(): void } | unde
       { role: 'selectAll', label: t('Select All') },
     ] },
     { label: t('View'), submenu: [
-      { id: 'toggle-sidebar', label: sidebar?.open ? t('Hide Sidebar') : t('Show Sidebar'), accelerator: 'Ctrl+Shift+S', enabled: sidebar?.open != null, click: () => sidebar?.toggle() },
+      { id: 'toggle-sidebar', label: sidebar?.open ? t('Hide sidebar') : t('Show sidebar'), accelerator: 'Ctrl+Shift+S', enabled: sidebar?.open != null, click: () => sidebar?.toggle() },
       { type: 'separator' },
       { role: 'reload', label: t('Reload') },
       { role: 'forceReload', label: t('Force Reload') },

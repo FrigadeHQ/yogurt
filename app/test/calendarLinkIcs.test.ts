@@ -307,3 +307,28 @@ END:VCALENDAR`
   expect(event).toMatchObject({ url: 'https://meet.google.com/abc-defg-hij', ownEmail: 'self@example.test', attendees: [{ name: 'guest@example.test', email: 'guest@example.test' }] })
   expect(preCallEligible(event)).toBe(true)
 })
+
+it('opts into all-day events without leaking cached entries to call detection, using exclusive local-date ends', () => {
+  const f = icsFeed(`BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:holiday
+SUMMARY:Holiday
+DTSTART;VALUE=DATE:20261211
+DTEND;VALUE=DATE:20261213
+END:VEVENT
+BEGIN:VEVENT
+UID:cancelled
+STATUS:CANCELLED
+DTSTART;VALUE=DATE:20261211
+DTEND;VALUE=DATE:20261212
+END:VEVENT
+END:VCALENDAR`, link)
+  const from = new Date(2026, 11, 11).getTime(), to = new Date(2026, 11, 12).getTime()
+  expect(f.events(from, to)).toEqual([])
+  const rows = f.events(from, to, true)
+  expect(rows).toHaveLength(1)
+  expect(rows[0]).toMatchObject({ title: 'Holiday', allDay: true, start: new Date(from).toISOString(), end: new Date(2026, 11, 13).toISOString() })
+  expect(f.events(from, to)).toEqual([])
+  expect(f.events(new Date(2026, 11, 13).getTime(), new Date(2026, 11, 14).getTime(), true)).toEqual([])
+})

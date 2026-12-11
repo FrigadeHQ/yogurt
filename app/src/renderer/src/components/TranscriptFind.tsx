@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp, Search, X } from './Icons'
 import { t } from '../../../shared/i18n'
 import { stepTranscriptMatch, transcriptMatchIndex, transcriptFindScrollTop, type TranscriptMatch } from '../../../shared/transcriptFind'
 import { useLanguage } from '../i18n'
-import { command, keys, onMac } from '../keys'
+import { command, keys, onMac, pressed } from '../keys'
 import { scrollBehavior } from '../motion'
 import { transcriptFindRanges } from '../transcriptFindRanges'
 
@@ -108,9 +108,10 @@ export function TranscriptFind({ lines, list, active, pageScroll = false, playba
     if (!active) return
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.altKey || document.querySelector('dialog:modal, [aria-modal="true"]')) return
-      if (command(event) && (event.code === 'KeyF' || event.code === 'KeyG')) {
+      const key = pressed(event)
+      if (command(event) && (key === 'KeyF' || key === 'KeyG')) {
         event.preventDefault(); event.stopPropagation()
-        if (event.code === 'KeyF') show()
+        if (key === 'KeyF') show()
         else if (searching) move(event.shiftKey ? -1 : 1)
       } else if (event.key === 'Escape' && open && (controlRef.current?.contains(event.target as Node) || list.current?.contains(event.target as Node))) {
         // The page scroller also contains metadata menus, which own their Escape.
@@ -152,5 +153,5 @@ export function TranscriptFind({ lines, list, active, pageScroll = false, playba
   </div>
     {onClose && <div className="transcript-actions"><button data-testid="transcript-close" onClick={onClose} aria-label={t('Hide transcript')} title={t('Hide transcript')} className="ghost-btn workspace-icon"><ChevronDown size={15} aria-hidden="true" /></button></div>}
   </div>
-  return active ? toolbar ? createPortal(control, toolbar) : control : null
+  return active ? toolbar ? createPortal(control, toolbar) : pageScroll ? null : control : null
 }

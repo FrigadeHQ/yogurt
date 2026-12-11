@@ -1,3 +1,4 @@
+import { ShortcutKeys } from './ShortcutKeys'
 import { settingsRoute, settingsSections } from '../../../shared/routes'
 import { sections } from '../settingsSections'
 import { useDialogFocus } from '../useDialogFocus'
@@ -26,12 +27,6 @@ export function Marked({ parts }: { parts: SnippetPart[] }) {
   return <>{parts.map((p, i) => (p.hit ? <mark key={i} className="search-mark">{p.text}</mark> : <span key={i}>{p.text}</span>))}</>
 }
 
-function Shortcut({ value }: { value: string }) {
-  return <span className="search-shortcut">
-    <span className="sr-only">{value}</span>
-    <span className="search-keys" aria-hidden="true">{value.match(/[⌃⇧⌥⌘]|[^⌃⇧⌥⌘+]+/g)?.map((key, i) => <kbd className="search-key" key={i}>{key}</kbd>)}</span>
-  </span>
-}
 
 type GroupHint = { key: string; label: string }
 function MeetingGroupRow({ name, email, count, hint }: { name: string; email?: string | null; count: number; hint?: GroupHint }) {
@@ -161,7 +156,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
     { id: 'settings', synonyms: ['preferences', 'prefs'], label: t('Settings'), group: t('Go to'), run: () => navigate('/settings'), shortcut: keys('⌘,') },
     ...inSettings ? sectionCommands : [],
     { id: 'shortcuts', label: t('Keyboard shortcuts'), group: t('Go to'), run: onShortcuts, shortcut: keys('⌘/') },
-    ...(onToggleSidebar ? [{ id: 'sidebar', label: sidebarCollapsed ? t('Show Sidebar') : t('Hide Sidebar'), group: t('Go to'), synonyms: [t('View')], run: onToggleSidebar, shortcut: keys('⌃⌘S') }] : []),
+    ...(onToggleSidebar ? [{ id: 'sidebar', label: sidebarCollapsed ? t('Show sidebar') : t('Hide sidebar'), group: t('Go to'), synonyms: [t('View')], run: onToggleSidebar, shortcut: keys('⌃⌘S') }] : []),
     ...[...folders ?? []].sort(byMeetings).map((f) => ({ id: `folder-${f.id}`, label: f.name, group: t('Folders'), synonyms: [t('Folders')], folder: f, run: () => navigate(`/folder/${f.id}`) })),
     { id: 'theme-light', synonyms: ['theme', 'appearance', 'mode', 'light'], label: t('Light theme'), group: t('Appearance'), run: () => settingsAction(() => window.yogurt.settings.setTheme('light')) },
     { id: 'theme-dark', synonyms: ['theme', 'appearance', 'mode', 'dark'], label: t('Dark theme'), group: t('Appearance'), run: () => settingsAction(() => window.yogurt.settings.setTheme('dark')) },
@@ -315,7 +310,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
           className="workspace-menu-row search-row search-meeting"
         >
           <span className="min-w-0 flex-1">
-            <span data-testid="search-result-title" className="search-meeting-title" title={r.title}><Marked parts={markWords(r.title, typed)} /></span>
+            <span data-testid="search-result-title" className="search-meeting-title" title={r.title}><Marked parts={markWords(r.title, typed, true)} /></span>
             {typed && !r.confident && r.parts.length > 0 && <span className="search-snippet"><Marked parts={r.parts} /></span>}
           </span>
           {r.folder && <span className="sr-only">{r.folder.name}</span>}
@@ -336,7 +331,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
         {folder ? <MeetingGroupRow name={c.label} count={folder.count} hint={activeIndex === i ? groupHint : undefined} />
           : <span className="command-label">{c.label}{current && <span aria-hidden="true"> ✓</span>}</span>}
         {!folder && activeIndex === i && (c.shortcut
-          ? <Shortcut value={c.shortcut} /> : returnKey)}
+          ? <ShortcutKeys value={c.shortcut} /> : returnKey)}
       </div>
     </li>
   }
@@ -399,7 +394,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
           </ul>
           <ul role="presentation" className="search-all">{rows.slice(end).map((row, index) => renderRow(row, end + index))}</ul>
         </div>
-        {error && <p role="alert" className="px-5 pb-3 text-xs text-danger">{t("Yogurt couldn't make that change. Try again.")}</p>}
+        {error && <p role="alert" className="px-5 pb-3 text-xs text-danger">{t("Yogurt couldn't make that change.")}</p>}
         <div className="search-footer">
           {enterAsks
             ? <button className="search-ask-hint" data-testid="search-primary-hint" onClick={() => void ask(q.trim())}><kbd className="search-key">↵</kbd>{t('Ask')}</button>
@@ -408,7 +403,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
               <span className="search-group-compact" data-testid="search-primary-hint"><kbd className="search-key">{groupHint.key}</kbd>{groupHint.label}</span>
             </> : primaryHint && <span data-testid="search-primary-hint"><kbd className="search-key">↵</kbd>{primaryHint}</span>}
           {!!typed && primaryHint !== t('Ask')
-            ? <button className="search-ask-hint" data-testid="search-secondary-hint" onClick={() => void ask(q.trim())}><Shortcut value={keys('⌘↵')} />{t('Ask')}</button>
+            ? <button className="search-ask-hint" data-testid="search-secondary-hint" onClick={() => void ask(q.trim())}><ShortcutKeys value={keys('⌘↵')} />{t('Ask')}</button>
             : count > 1 && <span><kbd className="search-key">↑↓</kbd>{t('Navigate')}</span>}
           <span><kbd className="search-key">esc</kbd>{t('Close')}</span>
           <button className="ghost-btn workspace-icon" data-testid="search-shortcuts" onClick={onShortcuts} aria-label={t('Keyboard shortcuts')} title={`${t('Keyboard shortcuts')} ${keys('⌘/')}`}><Keyboard size={15} aria-hidden="true" /></button>

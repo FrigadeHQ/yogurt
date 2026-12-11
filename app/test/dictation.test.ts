@@ -514,6 +514,19 @@ describe('a dictation', () => {
     } finally { match.mockRestore() }
   })
 
+  it('gives speech detection and recognition every captured sample, starting with the first packet', async () => {
+    const first = Float32Array.from({ length: 1024 }, (_, i) => 0.08 * Math.cos(2 * Math.PI * 180 * i / 16000))
+    const rest = second()
+    const { d, s } = make()
+    s.press(); s.release()
+    s.audio(first, 5000)
+    s.audio(rest, 5064)
+    s.press(); await vi.runAllTimersAsync()
+    const all = Float32Array.of(...first, ...rest)
+    expect(d.hasSpeech.mock.calls[0][0]).toEqual(all)
+    expect(d.read.mock.calls[0][0]).toEqual(all)
+  })
+
   it('includes speech from the beginning after a quiet tail longer than 15 seconds', async () => {
     const { d, s } = make({ hasSpeech: async samples => samples[0] > 0.05 })
     s.press(); s.release(); s.audio(second())

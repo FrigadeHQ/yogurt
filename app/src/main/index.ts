@@ -1,3 +1,4 @@
+import { isSpoken } from '../shared/spoken'
 import { createShareGuard, hiddenWhenSharing, newWindow } from './windows'
 import { watchDisplayNotch } from './displayNotch'
 import type { DisplayNotch } from '../shared/widgetMorph'
@@ -23,6 +24,7 @@ import { createNotificationPermission } from './notificationPermission'
 import { createRecordingReminder } from './recordingReminder'
 import { closeAction, keepMainWindow } from './mainWindow'
 import { setDockVisible } from './dock'
+import { hookRecordingIcon } from './recordingIcon'
 import { titleBarOverlay, windowChrome } from './windowChrome'
 import { x11Relaunch } from './display'
 import { isAppRoute } from '../shared/routes'
@@ -37,7 +39,7 @@ import { pathToFileURL } from 'node:url'
 import { isFake, modelsFolder, userDataDir } from './paths'
 import { ensureDesktopEntry } from './linuxDesktopEntry'
 import { logToFile } from './log'
-import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, visibilityOf, indicatorWith, summaryLanguageSetting } from './settings'
+import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, visibilityOf, summaryLanguageSetting } from './settings'
 import { CALL_GONE_MS, callOnMic, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
 import { systemLocale } from './locale'
 import { onLanguage, setLanguage, t } from '../shared/i18n'
@@ -121,7 +123,7 @@ import { createQuietStart } from './quietStart'
 import { startArgs, startReason, type StartReason } from './startReason'
 import { quitCalledOff, quitting, recordingQuitGuard, started as startedAfterQuit } from './quitByUser'
 import { deleteRecording } from './deleteRecording'
-import { AUDIO_SCHEME, audioExts, createAudioHandler, playbackFile, trackFile, type AudioExt } from './audio'
+import { AUDIO_SCHEME, audioExts, createAudioHandler, playbackFile, trackFile, hasRecordedAudio, type AudioExt } from './audio'
 import { helperDecode, wavDecode } from './asr/backfill'
 import { finishQuit, hookUpdates, isPreviewBuild, updatesOn } from './updates'
 import { companionDeviceName } from './companion/deviceName'
@@ -196,6 +198,7 @@ function openExternally(url: string) {
 }
 
 let updateWidgetVisibility = () => {}
+let updateRecordingIcon = () => {}
 /** the recording pill: whether it would show in the background, and its window (set once it exists) */
 let pillInBackground = () => false
 let isPillWindow = (_w: BrowserWindow) => false
@@ -255,7 +258,7 @@ function createWindow() {
   })
   if (process.env.ELECTRON_RENDERER_URL) win.loadURL(process.env.ELECTRON_RENDERER_URL)
   else win.loadFile(join(__dirname, '../renderer/index.html'))
-  const visibilityChanged = () => { updateWidgetVisibility(); updateMainMenu() }
+  const visibilityChanged = () => { updateWidgetVisibility(); updateMainMenu(); updateRecordingIcon() }
   win.on('focus', visibilityChanged)
   win.on('blur', visibilityChanged)
   win.on('show', visibilityChanged)
@@ -577,16 +580,14 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   if (!isFake() && process.platform === 'darwin' && meetingRemindersSetting(preferences) === 'before-calendar') void notificationPermission.status()
   const visibility = visibilityOf(preferences, platform)
   let recordingIndicator = visibility.recordingIndicator
+  updateRecordingIcon = hookRecordingIcon({ show: !BACKGROUND, indicator: () => recordingIndicator, window: () => win, os: process.platform })
   const widget = createWidget({
-    // with the menu bar icon stepped aside for a call, a recording still shows (the pill is kept out of the share too)
-    recordingIndicator: () => indicatorWith(recordingIndicator, menuBar?.shown() ?? true, platform),
+    recordingIndicator: () => recordingIndicator,
     notch: () => displayNotch,
     os: platform, windowOs: process.platform,
     open: (id) => goTo(`/note/${id}`),
     stop: (id) => { stopMeeting(id, 'widget') },
     foreground: () => !!win && !win.isDestroyed() && win.isVisible() && !win.isMinimized() && win.isFocused(),
-    // one live timer on screen: the menu bar drops its time while the pill or notch shows it
-    onScreenChanged: () => menuBar?.indicatorChanged(),
   })
   onMeetingStart(() => { prompts.hide(); watcher.cleared() })
   // Recording needs the mic and the call audio: one never asked is asked now (the Mac's own prompt, as any app does
@@ -682,7 +683,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     mics,
     show: !BACKGROUND, visible: visibility.showInMenuBar, showNextMeeting: preferences.showNextMeeting,
     recordingIndicatorVisible: () => recordingIndicator !== 'off',
-    recordingIndicatorShown: widget.onScreen, namesHidden: shareGuard.wanted,
+    namesHidden: shareGuard.wanted,
     open: () => { presented++; showMain() },
     newNote: () => { if (!activeMeeting()) begin({ title: '', event: null, app: null }) },
     stop: (id) => { stopMeeting(id, 'menu') },
@@ -692,7 +693,8 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     recent: () => storeRef?.meetingCards({ limit: 5 }) ?? [],
     events: () => {
       const at = now()
-      return readCalendar(at, trayWindowEnd(at), undefined, undefined, { fullRange: true })
+      const from = new Date(at); from.setHours(0, 0, 0, 0)
+      return readCalendar(from.getTime(), trayWindowEnd(at), 'tray', undefined, { fullRange: true })
     },
     now,
     elapsed: widget.elapsed,
@@ -709,6 +711,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   tray.stepAside(hiddenWhenSharing())
   recordingIndicatorChanged = (value) => {
     recordingIndicator = value
+    updateRecordingIcon()
     widget.visibilityChanged()
     tray.refresh()
   }
@@ -909,10 +912,10 @@ app.whenReady().then(() => {
   // the speech model for the spoken language: where base keeps up live but is poor outside English, Multi-language
   // meetings are read with a better one from the recording after they end (#107)
   let rereads: ReturnType<typeof createRereads> | undefined
-  const asrNow = () => { const i = setup.installed(); return i && asrFor(i, spokenSetting(loadSettings(settingsFile))) }
+  const asrNow = (language?: string | null) => { const i = setup.installed(); return i && asrFor(i, language === undefined ? spokenSetting(loadSettings(settingsFile)) : language === 'en' ? 'en' : 'multi') }
   // Abort notes before any recording path can warm speech (including capture restarts and Resume).
   onMeetingStart(() => queue.recordingChanged())
-  hookTranscription({ store, modelPath: () => asrNow()?.path, smallerModels: () => setup.installed()?.smallerAsr ?? [],
+  hookTranscription({ store, modelPath: language => asrNow(language)?.path, smallerModels: () => setup.installed()?.smallerAsr ?? [],
     beforeLoad: () => queue.beforeSpeech(),
     // Parakeet for the languages it covers, once it is downloaded and checked (whisper reads everything until then, and with the kill switch)
     parakeet: () => { const i = setup.installed(); return i?.parakeet && i.lid && !parakeetOff() ? { model: i.parakeet, lid: i.lid } : undefined },
@@ -927,7 +930,7 @@ app.whenReady().then(() => {
       setup.wantWhisper()
     },
     // the speed check's findings: whisper on the processor (faster there than on built-in graphics), or after the meeting
-    cpuOnly: () => !!asrNow()?.cpu, afterMeeting: () => !!asrNow()?.afterMeeting, send: (seg) => {
+    cpuOnly: language => !!asrNow(language)?.cpu, afterMeeting: () => !!asrNow()?.afterMeeting, send: (seg) => {
     const order = seg.track === 'them' && seg.speaker ? store.speakerOrder(seg.meetingId, seg.speaker) : []
     const colored = { ...seg, speakerColor: speakerColor(seg.track, seg.speaker, order) }
     win?.webContents.send('transcript:segment', colored); sendWidgetTranscript('transcript:segment', colored)
@@ -1148,16 +1151,25 @@ app.whenReady().then(() => {
     start: (id) => savedTranscriptions.start(id, true),
   })
   setup.onWhisper(() => void rereads?.run())
-  onMeetingStopSaved((m) => { void recordingFinished(m.id).then(() => transcriptFinished(m.id)).then(() => rereads?.run()).catch((e) => console.error('reading a meeting again failed', e)) })
+  onMeetingStopSaved((m) => { void recordingFinished(m.id).then(() => transcriptFinished(m.id)).then(() => { savedTranscriptions.resume(); return rereads?.run() }).catch((e) => console.error('reading a meeting again failed', e)) })
   let rereadAtStart = false
   setup.onState((s) => { if (s.phase === 'ready' && !rereadAtStart) { rereadAtStart = true; void rereads?.run() } })
   setup.onState(() => {uploads.resume();savedTranscriptions.resume()})
   onMeetingStart(m => {store.clearTranscriptionState(m.id);savedTranscriptions.pause()})
   onMeetingStopSaved(() => {uploads.resume();savedTranscriptions.resume()})
-  ipcMain.handle('transcript:run', (e,id:unknown,again:unknown) => {
+  const canReread = (id: string) => {
+    const m = store.meeting(id)
+    return !!m && m.trashedAt == null && store.segments(id).some(line => line.text.trim()) && hasRecordedAudio(meetingDir(id))
+  }
+  ipcMain.handle('transcript:can-reread', (e,id:unknown) => e.sender===win?.webContents && isId(id) && canReread(id))
+  ipcMain.handle('transcript:run', (e,id:unknown,again:unknown,spoken:unknown) => {
     if(e.sender!==win?.webContents||!isId(id)||typeof again!=='boolean')return false
     const meeting=store.meeting(id)
     if(!meeting||stopSavePending(id)||transcriptionBusy(meeting.transcriptionState))return false
+    if(spoken!==undefined) {
+      if(!again||!isSpoken(spoken)||!canReread(id))return false
+      return savedTranscriptions.start(id,again,spoken)
+    }
     return savedTranscriptions.start(id,again)
   })
   ipcMain.handle('transcript:stop', async (e,id:unknown) => {
@@ -1288,7 +1300,7 @@ app.whenReady().then(() => {
   // the mic picker under the note's bar: the mics, the chosen one, and switching while recording
   const mics = hookMics({ helper: micListHelper(process.platform) === 'system' || isFake() ? runHelper : audioHelper.run, settingsFile, send: (channel, payload) => win?.webContents.send(channel, payload) })
   hookShare({ store, window: () => win, includeRecordingCredit: () => includesRecordingCredit(loadSettings(settingsFile)) })
-  hookSharing({ store, window: () => win, busy: id => ['waiting', 'writing'].includes(notes.view(id).status) })
+  const links = hookSharing({ store, window: () => win, busy: id => ['waiting', 'writing'].includes(notes.view(id).status) })
   const foldersChanged = () => { win?.webContents.send('folders:changed'); folderSuggestions.refresh() }
   hookFolders({ store, changed: foldersChanged })
   // every meeting to one file and back; what an import adds shows up on home
@@ -1550,22 +1562,30 @@ app.whenReady().then(() => {
     settle: async (id) => { await Promise.all([recordingFinished(id), transcriptFinished(id)]) },
     removed: (id) => {
       notes.forgetDrafts(id)
+      // Empty Trash, Delete forever and the 30-day purge: a link left live (a failed stop, or trashed by an older version) stops
+      void links.end(id)
       win?.webContents.send('meetings:changed'); win?.webContents.send('folders:changed')
       // the note on screen was this one: back home
       if (route === `/note/${id}`) { route = ''; win?.webContents.send('nav:go', route) }
     },
   })
   ipcMain.handle('meetings:delete', (_e, id: unknown) => removeForGood(id))
+  // Every route to the Trash ends here: the window (note, list, selection, Delete key), AI apps and the iPhone.
+  // A live link stops the way Stop sharing stops it, so nothing in the Trash stays shared; a restore doesn't share it again.
+  const meetingTrashed = (id: string) => {
+    indexer.forget(id)
+    win?.webContents.send('meetings:changed'); win?.webContents.send('folders:changed')
+    if (route === `/note/${id}`) { route = ''; win?.webContents.send('nav:go', route) }
+    void links.end(id)
+  }
   // Delete in a list or a note: to the Trash, kept until restored or deleted for good there (30 days at most)
-  const trashMeeting = (id: unknown) => id === resumingId ? 'failed' as const : isId(id) && stopSavePending(id) ? 'save-pending' as const : moveToTrash(id, {
-    store,
-    moved: (id) => {
-      indexer.forget(id)
-      win?.webContents.send('meetings:changed'); win?.webContents.send('folders:changed')
-      if (route === `/note/${id}`) { route = ''; win?.webContents.send('nav:go', route) }
-    },
+  const trashMeeting = (id: unknown) => id === resumingId ? 'failed' as const : isId(id) && stopSavePending(id) ? 'save-pending' as const : moveToTrash(id, { store, moved: meetingTrashed })
+  // The window asked first and waits for the share server, so its toast says a link is off only once the server confirmed it
+  ipcMain.handle('meetings:trash', async (_e, id: unknown) => {
+    const r = trashMeeting(id)
+    if (r === 'trashed') await links.settled(id as string)
+    return r
   })
-  ipcMain.handle('meetings:trash', (_e, id: unknown) => trashMeeting(id))
   const restoreMeeting = (id: unknown): boolean => {
     if (!isId(id) || store.meeting(id)?.trashedAt == null) return false
     store.restoreMeeting(id); indexer.restored(id)
@@ -1583,7 +1603,7 @@ app.whenReady().then(() => {
       // Keep on-screen drafts and any on-disk capture, even if its state was never saved.
       const discussed = new Set(library.conversations().filter(c => c.draft || c.draftChips.length || library.turns(c.id).length)
         .flatMap(c => [...c.chips, ...c.draftChips, ...(c.firstChips ?? [])].filter(chip => chip.kind === 'meeting').map(chip => chip.id)))
-      if (store.tidyPrepared(Date.now(), id => route === `/note/${id}` || existsSync(meetingDir(id)) || discussed.has(id))) {
+      if (store.tidyPrepared(Date.now(), id => route === `/note/${id}` || existsSync(meetingDir(id)) || discussed.has(id) || links.live(id))) {
         win?.webContents.send('meetings:changed'); win?.webContents.send('folders:changed')
       }
     } catch (e) { console.warn('tidying prepared notes failed', e) }
@@ -1623,11 +1643,8 @@ app.whenReady().then(() => {
       notesRewrite: (id, mine) => { notes.phoneMine(id, mine) },
       // the same refusals and follow-ups as the window's own Delete and Restore
       trashBlocked: (id) => id === resumingId || stopSavePending(id),
-      trashed: (id) => {
-        indexer.forget(id)
-        meetingsChanged()
-        if (route === `/note/${id}`) { route = ''; win?.webContents.send('nav:go', route) }
-      },
+      // no warning on the phone: its link stops all the same
+      trashed: meetingTrashed,
       restored: (id) => { indexer.restored(id); meetingsChanged() },
       foldersChanged: () => { win?.webContents.send('folders:changed'); folderSuggestions.refresh() },
     },

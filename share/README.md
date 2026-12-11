@@ -48,6 +48,9 @@ What this does and doesn't protect against:
 30 days away by default (`SHARE_MAX_DAYS`); leave it out (or send `null`) for the longest. Expired shares answer `404` at once and are deleted within
 5 minutes of the server running (and when it starts). Database backups keep deleted rows for as long as backups are kept.
 
+The server also keeps a count of how many links were made each day (the `share_stats` table: a UTC day and a number,
+nothing about any link or who made it), which stays after the links themselves are gone. `pnpm admin stats` prints it.
+
 ```sh
 # share (the app does this with client.ts; the parts are already encrypted)
 curl -X POST https://share-api.yogurt.so/v1/shares -H 'content-type: application/json' \

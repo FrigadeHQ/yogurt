@@ -8,7 +8,7 @@ import { StartRecording, RecordingButton } from '../src/renderer/src/components/
 import { PreparedRecording } from '../src/renderer/src/components/PreparedRecording'
 import { MicrophoneSubmenu } from '../src/renderer/src/components/MicMenu'
 import { recordingChoices } from '../src/renderer/src/agenda'
-import { toasts } from '../src/renderer/src/components/TrashToast'
+import { retryToast, toasts } from '../src/renderer/src/components/TrashToast'
 import { setLanguage } from '../src/shared/i18n'
 import type { AgendaEvent, MicsView, WidgetView } from '../src/shared/types'
 
@@ -29,7 +29,7 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
 }))
 vi.mock('react-dom', () => ({ createPortal: (children: unknown) => children }))
 vi.mock('../src/renderer/src/dates', () => ({ useDay: () => new Date().toDateString() }))
-vi.mock('../src/renderer/src/components/TrashToast', () => ({ toasts: { add: vi.fn(), close: vi.fn() } }))
+vi.mock('../src/renderer/src/components/TrashToast', () => ({ retryToast: vi.fn(), toasts: { add: vi.fn(), close: vi.fn() } }))
 const now = new Date(2026, 10, 13, 12).getTime()
 const event = (id: string, start = now - 60_000, end = now + 30 * 60_000): AgendaEvent => ({ id, title: `Planning ${id}`, start, end, url: null, attendees: [{ name: 'Robin Vale', email: null }] })
 const start = vi.fn()
@@ -144,7 +144,7 @@ it('keeps the microphone choice controlled, reports a rejected change and stops 
   choose('studio')
   await flush()
   expect(group().props.value).toBe('')
-  expect(toasts.add).toHaveBeenCalledWith({ title: "Yogurt couldn't make that change. Try again." })
+  expect(retryToast).toHaveBeenCalledWith('microphone-save-error', "Couldn't change the microphone.", 'microphone-save-retry', expect.any(Function))
   cleanup()
   expect(off).toHaveBeenCalledOnce()
   mics.mockClear()
@@ -285,7 +285,7 @@ it('keeps Record as an action with multiple live meetings and puts every choice 
   expect(items.map(item => item.props.label)).toEqual(['Planning first', 'Planning second', 'Planning soon', undefined, undefined])
   expect(renderToStaticMarkup(items[0].props.children as ReactNode)).toContain('Now')
   const soon = renderToStaticMarkup(items[2].props.children as ReactNode)
-  expect(soon).toContain('in 8 min'); expect(soon).toContain('Robin Vale')
+  expect(soon).toContain('in 8 min'); expect(soon).not.toContain('Robin Vale')
   await click(items[2]); expect(start).toHaveBeenLastCalledWith('soon', undefined)
   expect(menuRoot(render()).props.open).toBe(false)
   await click(find(render(), 'recording-unattached')); expect(start).toHaveBeenLastCalledWith(null, undefined)

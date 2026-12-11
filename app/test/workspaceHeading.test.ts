@@ -18,7 +18,7 @@ it('keeps page names out of every top bar, with a named region and both history 
   for (const [route, label] of [
     ['', 'Meetings'], ['/meetings', 'Meetings'], ['/note/a', 'Launch &amp; review'],
     ['/chat', 'Ask'], ['/chat/abc-1', 'Ask'], ['/folder/s1', 'Acme &amp; co'],
-    ['/folder/gone', 'Folder'], ['/search', 'Search meetings'], ['/shared-links', 'Shared links'], ['/trash', 'Trash'], ['/settings', 'Settings'],
+    ['/folder/gone', 'Folder'], ['/search', 'Search meetings'], ['/shared-links', 'Shared links'], ['/trash', 'Trash'],
   ]) {
     const html = workspace(route, { id: 'a', title: 'Launch & review' })
     expect(html).not.toContain('workspace-heading')
@@ -33,7 +33,7 @@ it('keeps a saved chat marked as the current Ask page in navigation', () => {
 })
 
 it('keeps the flexible breadcrumb draggable and only its buttons non-draggable', () => {
-  for (const route of ['', '/note/a', '/settings']) {
+  for (const route of ['', '/note/a', '/shared-links']) {
     const html = heading(route)
     expect(html).toContain('class="workspace-breadcrumb drag"')
     const breadcrumb = html.match(/<div class="workspace-breadcrumb[^\"]*">([\s\S]*?)<\/div>/)![1]
@@ -66,22 +66,17 @@ it('leaves the meeting title on the page while retaining both history controls',
 })
 
 it('keeps the calendar controller around every workspace page, independent of the route', () => {
-  for (const route of ['', '/meetings', '/note/a', '/chat', '/chat/a', '/folder/s1', '/search', '/settings', '/trash']) {
+  for (const route of ['', '/meetings', '/note/a', '/chat', '/chat/a', '/folder/s1', '/search', '/shared-links', '/trash']) {
     expect(workspace(route)).toContain('class="workspace-agenda"')
     expect(workspace(route)).toContain('class="workspace-page"')
   }
 })
 
-it('offers the calendar on every main page except Settings and its sections', () => {
-  for (const route of ['', '/meetings', '/note/a', '/chat', '/chat/a', '/folder/s1', '/search', '/trash']) {
+it('offers the calendar on every workspace page when supported', () => {
+  for (const route of ['', '/meetings', '/note/a', '/chat', '/chat/a', '/folder/s1', '/search', '/shared-links', '/trash']) {
     const html = workspace(route, undefined, true)
     expect(html).toContain('data-agenda-open="true"')
     expect(html).toContain('id="home-agenda"')
-  }
-  for (const route of ['/settings', '/settings/recording', '/settings/notes-model']) {
-    const html = workspace(route, undefined, true)
-    expect(html).toContain('data-agenda-open="false"')
-    expect(html).not.toContain('id="home-agenda"')
-    expect(html).toContain('class="workspace-page"')
+    expect(workspace(route, undefined, false)).not.toContain('id="home-agenda"')
   }
 })

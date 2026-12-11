@@ -47,7 +47,8 @@ export function Ask({ id, recording, anchor, onSource }: { id: string; recording
     setToastDialog(dialog, expand && !narrow, animate)
     const running = animations.current.some(animation => animation.playState === 'running')
     const style = getComputedStyle(shell)
-    const interrupted = running ? { '--ask-left': style.left, '--ask-top': style.top, width: style.width, height: style.height, borderRadius: style.borderRadius } : undefined
+    // Computed radii retain values like 999px; animate the radius the box can actually paint.
+    const interrupted = running ? { '--ask-left': style.left, '--ask-top': style.top, width: style.width, height: style.height, borderRadius: `${Math.min(parseFloat(style.borderRadius), parseFloat(style.width) / 2, parseFloat(style.height) / 2)}px` } : undefined
     const was = { shell: style.opacity,
       dialog: getComputedStyle(dialog).opacity, body: getComputedStyle(body).opacity, button: getComputedStyle(button).opacity }
     animations.current.forEach(animation => animation.cancel()); animations.current = []
@@ -60,7 +61,7 @@ export function Ask({ id, recording, anchor, onSource }: { id: string; recording
       return fade
     }
     const from = button.getBoundingClientRect(), to = dialog.getBoundingClientRect()
-    const buttonRadius = parseFloat(getComputedStyle(button).borderRadius)
+    const buttonRadius = Math.min(parseFloat(getComputedStyle(button).borderRadius), from.width / 2, from.height / 2)
     const collapsed = { '--ask-left': `${from.x - to.x - 1}px`, '--ask-top': `${from.y - to.y - 1}px`, width: `${from.width}px`, height: `${from.height}px`, borderRadius: `${buttonRadius}px` }
     const expanded = { '--ask-left': '-1px', '--ask-top': '-1px', width: 'calc(100% + 2px)', height: 'calc(100% + 2px)', borderRadius: '12px' }
     shell.style.overflow = 'clip'

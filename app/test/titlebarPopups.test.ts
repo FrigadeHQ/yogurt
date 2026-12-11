@@ -1,11 +1,12 @@
 import { Menu } from '@base-ui/react/menu'
 import { readFileSync } from 'node:fs'
 import { afterEach, expect, it, vi } from 'vitest'
-import { isValidElement, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { isValidElement, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Popover } from '@base-ui/react/popover'
 import { Tooltip } from '@base-ui/react/tooltip'
 import { useNotePopover } from '../src/renderer/src/useNotePopover'
+import { FolderChip } from '../src/renderer/src/components/FolderPicker'
 import { PopupLayer } from '../src/renderer/src/components/PopupLayer'
 import { MicMenu } from '../src/renderer/src/components/MicMenu'
 import { SpokenPicker } from '../src/renderer/src/components/SpokenMenu'
@@ -14,9 +15,10 @@ import { ShareMenu } from '../src/renderer/src/components/ShareMenu'
 import { ActionTooltipPopup } from '../src/renderer/src/components/ActionTooltipPopup'
 
 vi.mock('react', async original => ({ ...await original<typeof import('react')>(),
-  useState: vi.fn(), useRef: vi.fn(), useEffect: vi.fn(), useCallback: (fn: unknown) => fn, useMemo: (fn: () => unknown) => fn(),
+  useState: vi.fn(), useRef: vi.fn(), useEffect: vi.fn(), useLayoutEffect: vi.fn(), useCallback: (fn: unknown) => fn, useMemo: (fn: () => unknown) => fn(),
 }))
-vi.mock('../src/renderer/src/motion', () => ({ usePopoverPresence: (value: unknown) => ({ value, props: {} }) }))
+vi.mock('../src/renderer/src/motion', () => ({ usePopoverPresence: (value: unknown) => ({ value, props: {} }), useReducedMotion: () => false }))
+vi.mock('../src/renderer/src/folders', () => ({ useFolderRead: () => ({ folders: [] }) }))
 afterEach(() => { vi.clearAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers() })
 
 function draw(component: () => ReactNode, states: unknown[]) {
@@ -39,15 +41,16 @@ function path(node: ReactNode, id: string): ReactElement<Record<string, any>>[] 
 const mics = { choice: 'studio', using: 'Studio', defaultName: 'Built-in', devices: [{ id: 'studio', name: 'Studio' }] }
 const note = { recording: false, onRename() {}, onDelete() {}, generation: { label: 'Regenerate summary', reason: undefined }, hasSummary: true, edited: false, rewriteOpen: false, setRewriteOpen() {}, onWriteAgain() {} }
 
-it('Auto keeps its resolved microphone and selection without an info icon or native tooltip', () => {
+it('Auto keeps the saved selection and exposes its resolved microphone in a tooltip', () => {
   const tree = draw(() => MicMenu({ recording: true, compact: true, placement: 'below' }), [{ ...mics, choice: null }, 'keyboard', null])
   const auto = path(tree, 'mic-auto')!.at(-1)!
   expect(auto.props['aria-checked']).toBe(true)
-  expect(path(auto, 'mic-auto-name')!.at(-1)!.props.children).toBe('Built-in')
+  expect(path(auto, 'mic-auto-name')).toBeUndefined()
   const markup = renderToStaticMarkup(auto)
   expect(markup).toContain('Auto')
   expect(markup).toContain('data-icon="Check"')
-  expect(markup).not.toMatch(/mic-auto-info|data-icon="Info"|\btitle=/)
+  expect(markup).toContain('title="Built-in"')
+  expect(markup).not.toMatch(/mic-auto-info|data-icon="Info"/)
 })
 
 it('places the layer in a body portal with the app popup z-index and a fixed, collision-aware anchor', () => {
@@ -149,4 +152,51 @@ it.each([true, false])('focuses an available input before other metadata control
   cleanup?.()
   expect(removeEventListener).toHaveBeenCalledExactlyOnceWith('pointerdown', away)
   expect(card.current).toBeNull()
+})
+
+// The popup is outside the trigger's DOM subtree, as it is in the actual portal.
+function folderMenu() {
+  const states: unknown[] = [null, null, false, 'keyboard']
+  const render = () => draw(() => FolderChip({ meetingId: 'note' }), states)
+  const tree = render() as ReactElement<Record<string, any>>
+  const popup = path(tree, 'folder-menu')!.at(-1)!
+  const trigger = path(tree, 'note-folders')!.at(-1)!
+  const inside = {}, outside = {}
+  const items = Array.from({ length: 13 }, () => ({ focus: vi.fn() }))
+  const focus = vi.fn(), addEventListener = vi.fn(), removeEventListener = vi.fn()
+  tree.props.ref.current = { contains: () => false, querySelectorAll: () => [] }
+  trigger.props.ref.current = { focus }
+  if (popup.props.ref) popup.props.ref.current = { contains: (target: unknown) => target === inside, querySelectorAll: () => items }
+  vi.stubGlobal('document', { activeElement: items[0], addEventListener, removeEventListener })
+  return { render, popup, items, focus, inside, outside, addEventListener, removeEventListener }
+}
+
+it.each([['ArrowDown', 1], ['ArrowUp', 12], ['Home', 0], ['End', 12]] as const)('reaches folder choices and the New folder action outside the trigger subtree with %s', (key, index) => {
+  const menu = folderMenu()
+  const event = { key, preventDefault: vi.fn(), stopPropagation: vi.fn() }
+  menu.popup.props.onKeyDown(event)
+  expect(menu.items[index].focus).toHaveBeenCalledOnce()
+  expect(event.preventDefault).toHaveBeenCalledOnce()
+})
+
+it.each(['Escape', 'Tab'])('returns focus to the folder trigger on %s, allowing Tab to continue', key => {
+  const menu = folderMenu()
+  const event = { key, preventDefault: vi.fn(), stopPropagation: vi.fn() }
+  menu.popup.props.onKeyDown(event)
+  expect(menu.focus).toHaveBeenCalledOnce()
+  expect(path(menu.render(), 'note-folders')!.at(-1)!.props['aria-expanded']).toBe(false)
+  expect(event.preventDefault).toHaveBeenCalledTimes(key === 'Escape' ? 1 : 0)
+})
+
+it('keeps the folder popup open on its own controls and dismisses an outside click', () => {
+  const menu = folderMenu()
+  const effect = vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 1 && deps[0] === 'keyboard')![0]
+  const cleanup = effect()
+  const away = menu.addEventListener.mock.calls[0][1]
+  away({ target: menu.inside })
+  expect(path(menu.render(), 'note-folders')!.at(-1)!.props['aria-expanded']).toBe(true)
+  away({ target: menu.outside })
+  expect(path(menu.render(), 'note-folders')!.at(-1)!.props['aria-expanded']).toBe(false)
+  cleanup?.()
+  expect(menu.removeEventListener).toHaveBeenCalledWith('mousedown', away)
 })

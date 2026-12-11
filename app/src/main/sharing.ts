@@ -40,7 +40,7 @@ export function createSharing(d: { store: Store; storage: Storage; changed(): vo
   const unsealed = new Map<string, Secret>()
   const pending = new Map<string, number>()
   const head = () => Number(store.db.prepare('SELECT COALESCE(MAX(seq), 0) AS seq FROM companion_changes').get()?.seq ?? 0)
-  let cursor = head()
+  let cursor = head(), startup = true
   const all = (): Record[] => {
     const rows = store.db.prepare('SELECT payload FROM meeting_shares ORDER BY rowid DESC').all().map(r => JSON.parse(String(r.payload)) as Record)
     return [...unsaved.values(), ...rows.filter(r => !unsaved.has(r.id))]
@@ -63,11 +63,12 @@ export function createSharing(d: { store: Store; storage: Storage; changed(): vo
     return r
   }
   const latest = (id: string) => all().filter(r => r.meetingId === id).sort((a, b) => b.createdAt - a.createdAt)[0]
+  const live = (id: string) => { const r = latest(id); return !!r && expire(r).status === 'live' }
   const publicRecord = (r: Record): SharedLink => {
     const { secret: _secret, summaryHash: _summary, transcriptHash: _transcript, retry: _retry, ...row } = expire(r)
-    const content = row.status === 'live' && summary(row.meetingId)
-    const outdated = content && (hash(content) !== r.summaryHash || r.transcript && hash(transcript(row.meetingId)) !== r.transcriptHash)
-    return { ...row, ...(outdated && !row.problem ? { problem: 'pending' as const } : {}), meetingDeleted: !store.meeting(row.meetingId) }
+    const outdated = row.status === 'live' && needsUpload(r)
+    const meeting = store.meeting(row.meetingId)
+    return { ...row, ...(outdated && !row.problem ? { problem: 'pending' as const } : {}), meetingDeleted: !meeting, ...(meeting?.trashedAt != null ? { meetingTrashed: true } : {}) }
   }
   const summary = (id: string): SharedSummary | undefined => {
     const meeting = store.meeting(id)
@@ -78,6 +79,10 @@ export function createSharing(d: { store: Store; storage: Storage; changed(): vo
       people: meeting.attendees.map(person => person.name), summary: notes.enhanced ?? notes.mine }
   }
   const transcript = (id: string): SharedTranscript => ({ v: 1, text: docToMd(transcriptDoc(store.segments(id), { gap: true })) })
+  const needsUpload = (r: Record) => {
+    const content = summary(r.meetingId)
+    return !!content && (hash(content) !== r.summaryHash || r.transcript && hash(transcript(r.meetingId)) !== r.transcriptHash)
+  }
   const get = (id: string): ShareView => {
     const content = summary(id), record = latest(id), r = record && expire(record), shared = r && publicRecord(r)
     const view: ShareView = { meetingId: id, title: content?.title ?? r?.title ?? '', startedAt: content?.startedAt ?? r?.startedAt ?? 0,
@@ -128,6 +133,7 @@ export function createSharing(d: { store: Store; storage: Storage; changed(): vo
   const update = (id: string, options?: ShareUpdate) => run(id, async () => {
     const saved = latest(id), r = saved && expire(saved)
     if (!r || r.status !== 'live') return
+    if (!options && store.meeting(id)?.trashedAt != null) return
     if (d.busy(id)) { if (options) { save({ ...r, retry: options }); throw new ShareError('busy') } pending.set(id, now()); return }
     const content = summary(id)
     if (!content && !options) return
@@ -193,14 +199,25 @@ export function createSharing(d: { store: Store; storage: Storage; changed(): vo
     update,
     stop,
     retry: (id: string) => { const wanted = latest(id)?.retry; return wanted === 'stop' ? stop(id) : update(id, wanted) },
-    /** Reads local changes only. Nothing queued at startup, no reconnect loop, and no retry without an edit or a click. */
+    live,
+    /** Moved to the Trash or deleted for good: a live link stops the way Stop sharing stops it. A failed stop stays live and waits for Retry. */
+    end: async (id: string) => {
+      try { if (live(id)) await stop(id) } catch { /* Unreadable records: the link stays live, and Shared links says so. */ }
+    },
+    /** Waits for link work already started for this meeting, such as the stop that moving it to the Trash began */
+    settled: async (id: string) => { await locks.get(id) },
+    /** Recover missed uploads once at startup, then read local changes without a network retry loop. */
     tick: async () => {
       const top = head()
       if (top < cursor) cursor = top
       const changes = store.db.prepare('SELECT entity, entity_id FROM companion_changes WHERE seq > ? AND seq <= ?').all(cursor, top)
       cursor = top
-      if (!changes.length && !pending.size) return
+      if (!startup && !changes.length && !pending.size) return
       const live = all().filter(r => r.status === 'live' && r.expiresAt > now() && !r.retry)
+      if (startup) {
+        startup = false
+        for (const r of live) if (needsUpload(r)) pending.set(r.meetingId, now() - DEBOUNCE)
+      }
       for (const change of changes) for (const r of live) {
         if ((['meeting', 'notes', 'segments'].includes(String(change.entity)) && change.entity_id === r.meetingId) || change.entity === 'people') pending.set(r.meetingId, now())
       }

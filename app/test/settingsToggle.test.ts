@@ -1,7 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { isValidElement, type ReactElement, type ReactNode } from 'react'
+import { Popover } from '@base-ui/react/popover'
 import { Settings } from '../src/renderer/src/screens/Settings'
 import { SettingsToggle } from '../src/renderer/src/components/SettingsToggle'
+import { SettingsSelect } from '../src/renderer/src/components/SettingsKit'
 import { ShortcutSetting } from '../src/renderer/src/components/ShortcutSetting'
 import { RecordingShortcutSetting } from '../src/renderer/src/components/RecordingShortcutSetting'
 import { MicShortcutSetting } from '../src/renderer/src/components/MicShortcutSetting'
@@ -28,8 +30,8 @@ vi.mock('react', async original => ({
   useEffect: (fn: () => void | (() => void)) => { hooks.effects?.push(fn) }, useLayoutEffect: () => {},
 }))
 vi.mock('../src/renderer/src/useScrollMemory', () => ({ useScrollMemory: () => ({ current: null }), rememberedScroll: () => 0 }))
-vi.mock('../src/renderer/src/components/TrashToast', () => ({ toasts: { close: vi.fn() }, retryToast: vi.fn() }))
-import { retryToast } from '../src/renderer/src/components/TrashToast'
+vi.mock('../src/renderer/src/components/TrashToast', () => ({ toasts: { close: vi.fn(), add: vi.fn() }, retryToast: vi.fn() }))
+import { retryToast, toasts } from '../src/renderer/src/components/TrashToast'
 
 function host<T>(render: () => T, cells: unknown[] = []) {
   return () => {
@@ -136,177 +138,266 @@ it('explains the missing permission in the automatic paste row', () => {
   expect(elements(settings()).find(e => e.props['data-testid'] === 'dictation-allow-paste')?.props.disabled).toBe(false)
 })
 
-function dictationHost(platform = 'darwin', shortcut = DEFAULT_SHORTCUT, on = true, history: Dictation[] = []) {
-  let saved = { on, shortcut, playSounds: true, pasteAutomatically: true, restoreClipboard: false, available: platform !== 'linux', canPaste: true, taken: false }
-  const set = vi.fn(async patch => (saved = { ...saved, ...patch }))
-  const clear = vi.fn(async () => []), remove = vi.fn(async () => [])
-  vi.stubGlobal('window', { yogurt: { platform, dictation: { set, clear, remove } } })
-  const render = dictationSettingsHost([saved, history])
+function shortcutHost(kind: 'dictation' | 'mic' | 'recording' | 'open' = 'dictation', platform = 'darwin', shortcut = DEFAULT_SHORTCUT) {
+  const api = { dictation: { pick: vi.fn(), onFnPicked: vi.fn((_listener: (valid: boolean) => void) => vi.fn()), fnSystemAction: vi.fn(async () => false) }, micShortcut: { pick: vi.fn() }, recordingShortcut: { pick: vi.fn() }, openShortcut: { pick: vi.fn() } }
+  vi.stubGlobal('window', { yogurt: { platform, ...api }, addEventListener: vi.fn(), removeEventListener: vi.fn() })
+  let saved = { on: true, canPaste: true, shortcut, taken: false }
+  const onChange = vi.fn(async (shortcut: string): Promise<typeof saved> => (saved = { ...saved, shortcut, taken: false }))
+  const render = host(() => ShortcutSetting({ kind, s: saved, onChange }))
   const nodes = () => elements(render())
-  const find = (id: string) => nodes().find(e => e.props['data-testid'] === id)!
-  const focus = vi.fn()
-  if (platform !== 'linux') find('dictation-shortcut').props.ref.current = { focus }
-  const open = () => find('dictation-shortcut').props.onClick({ currentTarget: { focus }, detail: 0 })
-  const choices = () => nodes().filter(e => e.props.role === 'menuitemradio')
-  return { nodes, find, set, clear, remove, focus, open, choices }
+  const find = (id: string) => nodes().find(e => e.props['data-testid'] === `${kind}-${id}`)!
+  const root = () => nodes().find(e => e.type === Popover.Root)!
+  const isRecording = () => root().props.open
+  const open = () => { root().props.onOpenChange(true, { reason: 'trigger-press' }); nodes()[0].props.onFocus() }
+  const close = (reason = 'outside-press') => root().props.onOpenChange(false, { reason })
+  const event = (patch: object) => ({ key: 'm', code: 'KeyM', metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, getModifierState: () => false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...patch })
+  const press = (patch: object = {}) => find('shortcut-recorder')?.props.onKeyDown(event(patch))
+  const release = (patch: object = {}) => find('shortcut-recorder')?.props.onKeyUp(event(patch))
+  const save = async () => { press({ key: 'Enter', code: 'Enter' }); await Promise.resolve() }
+  const clear = async () => { press({ key: 'Backspace', code: 'Backspace' }); await Promise.resolve() }
+  const choices = () => find('shortcut-presets').props.items.filter((item: { value: string }) => item.value !== 'custom')
+  const select = async (value: string) => {
+    if (isRecording()) close('focus-out')
+    find('shortcut-presets').props.onOpenChange(true)
+    find('shortcut-presets').props.onValueChange(value)
+    find('shortcut-presets').props.onOpenChange(false)
+    find('shortcut-presets').props.onClosed()
+    await Promise.resolve()
+  }
+  const hint = () => elements(find('shortcut-hint').props.children).find(e => e.props['aria-hidden'] === false)?.props.children
+  const cue = () => find('recorder-cue')?.props.children
+  const keys = () => nodes().find(e => e.props.className === 'settings-shortcut-display')?.props.children.props.value
+  return { nodes, find, isRecording, open, close, press, release, save, clear, onChange, choices, select, hint, cue, keys, api,
+    setSaved: (patch: Partial<typeof saved>) => { saved = { ...saved, ...patch } } }
 }
 
-it.each([
-  ['darwin', ['Fn', 'RightOption', 'RightCommand', DEFAULT_SHORTCUT], ['Fn', 'Right ⌥', 'Right ⌘', '⌘⇧ Space']],
-  ['win32', [DEFAULT_SHORTCUT], ['Ctrl+Shift+Space']],
-] as const)('offers only the recommended shortcuts for %s, with the current one checked', (platform, values, labels) => {
-  expect(DICTATION_SHORTCUTS[platform]).toEqual(values)
-  const ui = dictationHost(platform)
+it.each(['darwin', 'win32'])('keeps the recommended dictation choices on %s under the chevron', async platform => {
+  const ui = shortcutHost('dictation', platform)
+  expect(ui.find('shortcut-presets').type).toBe(SettingsSelect)
+  expect(ui.choices().map((item: { value: string }) => item.value)).toEqual(DICTATION_SHORTCUTS[platform])
+  expect(ui.find('shortcut-presets').props.value).toBe(DEFAULT_SHORTCUT)
+  for (const choice of ui.choices()) {
+    await ui.select(choice.value)
+    expect(ui.onChange).toHaveBeenLastCalledWith(choice.value)
+    expect(ui.isRecording()).toBe(false)
+  }
+})
+
+it.each(['darwin', 'win32'].flatMap(platform => (['dictation', 'mic', 'recording', 'open'] as const).map(kind => [platform, kind] as const)))('records, confirms and clears %s %s in the popover', async (platform, kind) => {
+  const ui = shortcutHost(kind, platform, '')
   ui.open()
-  expect(ui.choices().map(e => e.props.children[0].props.children)).toEqual(labels)
-  expect(ui.choices().filter(e => e.props['aria-checked']).map(e => e.key)).toEqual([DEFAULT_SHORTCUT])
-  expect(ui.nodes().filter(e => e.props.role?.startsWith('menuitem')).at(-1)?.props.children).toBe('Define your own…')
-})
-
-it('leaves Linux unavailable without a shortcut menu', () => {
-  const ui = dictationHost('linux')
-  expect(DICTATION_SHORTCUTS.linux).toBeUndefined()
-  expect(ui.find('dictation-unavailable')).toBeDefined()
-  expect(ui.find('dictation-shortcut')).toBeUndefined()
-})
-
-it.each(['darwin', 'win32'].flatMap(platform => (['mic', 'recording', 'open'] as const).map(kind => [platform, kind] as const)))('starts the %s %s picker empty, saves custom keys, and clears them', (platform, kind) => {
-  vi.stubGlobal('window', { yogurt: { platform } })
-  let shortcut = ''
-  const onChange = vi.fn((keys: string) => { shortcut = keys })
-  const render = host(() => ShortcutSetting({ kind, s: { shortcut, taken: false }, onChange }))
-  const nodes = () => elements(render())
-  const button = () => nodes().find(e => e.props['data-testid'] === `${kind}-shortcut`)!
-  const open = () => button().props.onClick({ currentTarget: { focus: vi.fn() }, detail: 0 })
-  expect(button().props.disabled).toBe(false)
-  expect(button().props.children[0]).toBe('No shortcut set.')
-  expect(nodes().some(e => e.props.children === { mic: 'Mute microphone', recording: 'Start or stop recording', open: 'Open Yogurt' }[kind])).toBe(true)
-  open()
-  expect(nodes().filter(e => e.props.role === 'menuitemradio')).toEqual([])
-  nodes().find(e => e.props.role === 'menuitem')!.props.onClick()
-  const press = (overrides: object) => button().props.onKeyDownCapture({
-    key: 'm', code: 'KeyM', metaKey: false, ctrlKey: false, altKey: false, shiftKey: false,
-    getModifierState: () => false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides,
-  })
-  press({})
-  expect(onChange).not.toHaveBeenCalled()
-  press({ metaKey: platform === 'darwin', ctrlKey: platform === 'win32', shiftKey: true })
-  expect(onChange).toHaveBeenCalledExactlyOnceWith('CommandOrControl+Shift+M')
-  expect(button().props.children[0].props.children).toBe(platform === 'darwin' ? '⌘⇧M' : 'Ctrl+Shift+M')
-  nodes().find(e => e.props['aria-label'] === 'Clear shortcut')!.props.onClick()
-  expect(onChange).toHaveBeenLastCalledWith('')
-  expect(button().props.children[0]).toBe('No shortcut set.')
-})
-
-it.each(['dictation', 'mic', 'recording', 'open'] as const)('suspends all global shortcuts while the %s picker learns keys, then restores them', kind => {
-  const dictation = { pick: vi.fn(), onFnPicked: vi.fn(() => vi.fn()) }, micShortcut = { pick: vi.fn() }, recordingShortcut = { pick: vi.fn() }, openShortcut = { pick: vi.fn() }
-  vi.stubGlobal('window', { yogurt: { platform: 'win32', dictation, micShortcut, recordingShortcut, openShortcut }, addEventListener: vi.fn(), removeEventListener: vi.fn() })
-  const render = host(() => ShortcutSetting({ kind, s: { on: true, shortcut: '', taken: false }, onChange: vi.fn() }))
-  elements(render()).find(e => e.props['data-testid'] === `${kind}-shortcut`)!.props.onClick({ currentTarget: { focus: vi.fn() }, detail: 0 })
-  elements(render()).find(e => e.props.role === 'menuitem')!.props.onClick()
-  hooks.effects = []
-  render()
-  const cleanups = hooks.effects.map(fn => fn())
-  expect(dictation.pick).toHaveBeenCalledExactlyOnceWith(true)
-  expect(micShortcut.pick).toHaveBeenCalledExactlyOnceWith(true)
-  expect(recordingShortcut.pick).toHaveBeenCalledExactlyOnceWith(true)
-  expect(openShortcut.pick).toHaveBeenCalledExactlyOnceWith(true)
-  for (const cleanup of cleanups) cleanup?.()
-  expect(dictation.pick).toHaveBeenLastCalledWith(false)
-  expect(micShortcut.pick).toHaveBeenLastCalledWith(false)
-  expect(recordingShortcut.pick).toHaveBeenLastCalledWith(false)
-  expect(openShortcut.pick).toHaveBeenLastCalledWith(false)
-})
-
-it('explains the unavailable microphone shortcut without a picker on Linux', () => {
-  const render = host(MicShortcutSetting, [{ shortcut: '', taken: false, available: false }])
-  const nodes = elements(render())
-  expect(nodes.some(e => e.props.children === 'Global shortcuts are not available on Linux.')).toBe(true)
-  expect(nodes.some(e => e.type === ShortcutSetting)).toBe(false)
-})
-
-it.each(DICTATION_SHORTCUTS.darwin)('saves the %s preset through the existing settings API and returns focus', async shortcut => {
-  const ui = dictationHost()
+  ui.press(); ui.release()
+  expect(ui.onChange).not.toHaveBeenCalled()
+  expect(ui.cue()).toBe('Include modifier keys.')
+  ui.press({ metaKey: platform === 'darwin', ctrlKey: platform === 'win32', shiftKey: true })
+  ui.release()
+  expect(ui.onChange).not.toHaveBeenCalled()
+  expect(ui.isRecording()).toBe(true)
+  expect(ui.find('shortcut').props.children).toBe('Add shortcut')
+  await ui.save()
+  expect(ui.onChange).toHaveBeenCalledExactlyOnceWith('CommandOrControl+Shift+M')
+  expect(ui.isRecording()).toBe(false)
+  expect(ui.find('shortcut').props['aria-label']).toContain(platform === 'darwin' ? '⌘⇧M' : 'Ctrl+Shift+M')
   ui.open()
-  ui.choices().find(e => e.key === shortcut)!.props.onClick()
-  await Promise.resolve()
-  expect(ui.set).toHaveBeenCalledExactlyOnceWith({ shortcut })
-  expect(ui.focus).toHaveBeenCalled()
-  expect(ui.find('dictation-shortcut').props['aria-expanded']).toBe(false)
-  ui.open()
-  expect(ui.choices().find(e => e.key === shortcut)?.props['aria-checked']).toBe(true)
+  await ui.clear()
+  expect(ui.onChange).toHaveBeenLastCalledWith('')
+  expect(ui.find('shortcut').props.children).toBe('Add shortcut')
+  expect(ui.isRecording()).toBe(false)
 })
 
-it('opens the existing recorder and shows its custom shortcut once, checked above Define your own', async () => {
-  const ui = dictationHost()
+it('keeps the trigger enabled, focuses the recorder and announces its keys and cues', () => {
+  const ui = shortcutHost('recording', 'darwin', '')
   ui.open()
-  ui.nodes().find(e => e.props.role === 'menuitem')!.props.onClick()
-  expect(ui.find('dictation-shortcut').props['aria-pressed']).toBe(true)
-  ui.find('dictation-shortcut').props.onKeyDownCapture({
-    key: 'k', code: 'KeyK', metaKey: true, altKey: true, ctrlKey: false, shiftKey: false,
-    getModifierState: () => false, preventDefault: vi.fn(), stopPropagation: vi.fn(),
-  })
-  await Promise.resolve()
-  expect(ui.set).toHaveBeenCalledExactlyOnceWith({ shortcut: 'CommandOrControl+Alt+K' })
-  ui.open()
-  expect(ui.choices()).toHaveLength(5)
-  expect(ui.choices().at(-1)?.props['aria-checked']).toBe(true)
-  expect(ui.choices().at(-1)?.props.children[0].props.children).toBe('⌘⌥K')
+  const popup = ui.find('shortcut-recorder')
+  expect(ui.find('shortcut').props).toMatchObject({ disabled: false, 'aria-pressed': true, children: 'Add shortcut' })
+  expect(popup.props.initialFocus).toBe(popup.props.ref)
+  expect(popup.props['aria-label']).toBe('Start or stop recording')
+  expect(popup.props['aria-describedby']).toBe('recording-recorder-instructions recording-recorder-cue')
+  expect(ui.find('recorder-cue').props['aria-live']).toBe('polite')
+  expect(ui.nodes().find(e => e.props.id === 'recording-recorder-instructions')?.props.children).toBe('Press a shortcut. Esc cancels; Enter saves; Backspace clears.')
+  ui.press({ key: 'Meta', code: 'MetaLeft', metaKey: true })
+  expect(ui.keys()).toBe('⌘')
+  expect(ui.find('shortcut').props.children).toBe('Add shortcut')
+  ui.press({ key: 'Escape', code: 'Escape' })
+  expect(ui.isRecording()).toBe(false)
+  expect(ui.onChange).not.toHaveBeenCalled()
 })
 
-it('closes the menu on Escape without saving and returns focus to the shortcut', () => {
-  const ui = dictationHost()
+it.each(['Escape', 'outside-press', 'focus-out'])('discards the draft on %s and returns focus only when appropriate', action => {
+  const ui = shortcutHost('recording'), trigger = { focus: vi.fn() }
+  ui.find('shortcut').props.ref.current = trigger
   ui.open()
+  const finalFocus = ui.find('shortcut-recorder').props.finalFocus
+  ui.press({ metaKey: true, shiftKey: true }); ui.release()
   const stopPropagation = vi.fn()
-  ui.find('dictation-shortcut-menu').props.onKeyDown({ key: 'Escape', preventDefault: vi.fn(), stopPropagation })
-  expect(ui.find('dictation-shortcut').props['aria-expanded']).toBe(false)
-  expect(ui.focus).toHaveBeenCalled()
-  expect(stopPropagation).toHaveBeenCalled()
-  expect(ui.set).not.toHaveBeenCalled()
+  if (action === 'Escape') ui.press({ key: 'Escape', code: 'Escape', stopPropagation })
+  else ui.close(action)
+  expect(ui.isRecording()).toBe(false)
+  expect(ui.find('shortcut').props.children.props.value).toBe('⌘⇧ Space')
+  expect(ui.onChange).not.toHaveBeenCalled()
+  expect(finalFocus()).toBe(action === 'Escape' ? trigger : false)
+  if (action === 'Escape') expect(stopPropagation).toHaveBeenCalledOnce()
 })
 
-it('moves through every menu choice with arrows, Home and End', () => {
-  const ui = dictationHost()
+it('Enter confirms a released chord but never a lone modifier', async () => {
+  const ui = shortcutHost('recording', 'darwin', '')
   ui.open()
-  const rows: { focus(): void }[] = []
-  const doc = { activeElement: undefined as unknown }
-  for (let i = 0; i < 5; i++) rows.push({ focus: () => { doc.activeElement = rows[i] } })
-  vi.stubGlobal('document', doc)
-  ui.nodes().find(e => e.props.className === 'relative flex-none')!.props.ref.current = { querySelectorAll: () => rows }
-  doc.activeElement = rows[3]
-  for (const [key, expected] of [['ArrowDown', 4], ['ArrowDown', 0], ['ArrowUp', 4], ['Home', 0], ['End', 4]] as const) {
-    ui.find('dictation-shortcut-menu').props.onKeyDown({ key, preventDefault: vi.fn(), stopPropagation: vi.fn() })
-    expect(doc.activeElement).toBe(rows[expected])
+  ui.press({ key: 'Meta', code: 'MetaLeft', metaKey: true })
+  ui.release({ key: 'Meta', code: 'MetaLeft' })
+  await ui.save()
+  expect(ui.onChange).not.toHaveBeenCalled()
+  expect(ui.cue()).toBe('Include modifier keys.')
+  ui.press({ metaKey: true, shiftKey: true }); ui.release()
+  await ui.save()
+  expect(ui.onChange).toHaveBeenCalledExactlyOnceWith('CommandOrControl+Shift+M')
+  expect(ui.isRecording()).toBe(false)
+})
+
+it('leaves Tab navigation and IME key events to their owners', () => {
+  const ui = shortcutHost('recording'), preventDefault = vi.fn()
+  ui.open()
+  ui.press({ key: 'Tab', code: 'Tab', preventDefault })
+  expect(preventDefault).not.toHaveBeenCalled()
+  const event = { key: 'Escape', nativeEvent: { isComposing: true }, preventDefault }
+  ui.press(event); ui.release(event)
+  expect(ui.isRecording()).toBe(true)
+  expect(preventDefault).not.toHaveBeenCalled()
+  expect(ui.onChange).not.toHaveBeenCalled()
+  ui.close('focus-out')
+  expect(ui.isRecording()).toBe(false)
+})
+
+it.each(['Fn', 'RightOption', 'RightCommand'])('confirms the native solo dictation shortcut %s with Enter', async key => {
+  const ui = shortcutHost('dictation', 'darwin', '')
+  ui.open()
+  ui.release({ key: key === 'Fn' ? 'Fn' : key === 'RightOption' ? 'Alt' : 'Meta', code: key === 'Fn' ? 'Fn' : key === 'RightOption' ? 'AltRight' : 'MetaRight' })
+  expect(ui.onChange).not.toHaveBeenCalled()
+  await ui.save()
+  expect(ui.onChange).toHaveBeenCalledExactlyOnceWith(key)
+  expect(ui.isRecording()).toBe(false)
+})
+
+it('keeps native Fn capture pending until Enter and ignores it after dismissal', async () => {
+  const ui = shortcutHost('dictation', 'darwin', '')
+  ui.open(); hooks.effects = []; ui.nodes()
+  const cleanups = hooks.effects.map(fn => fn())
+  const picked = ui.api.dictation.onFnPicked.mock.calls[0][0]
+  picked(true)
+  expect(ui.keys()).toBe('Fn')
+  expect(ui.onChange).not.toHaveBeenCalled()
+  await ui.save()
+  expect(ui.onChange).toHaveBeenCalledExactlyOnceWith('Fn')
+  picked(true)
+  expect(ui.isRecording()).toBe(false)
+  for (const cleanup of cleanups) cleanup?.()
+})
+
+it('keeps save failure feedback when choosing a recommended shortcut', async () => {
+  const ui = shortcutHost('dictation')
+  ui.onChange.mockRejectedValueOnce(new Error('disk unavailable'))
+  await ui.select('Fn')
+  expect(toasts.add).toHaveBeenCalledWith({ type: 'error', title: "Couldn't save your changes" })
+  expect(ui.find('shortcut').props.children.props.value).toBe('⌘⇧ Space')
+})
+
+it.each(['dictation', 'mic', 'recording', 'open'] as const)('suspends shortcuts during %s capture and resumes registration before saving', async kind => {
+  const ui = shortcutHost(kind, 'win32', '')
+  ui.open(); hooks.effects = []; ui.nodes()
+  const cleanups = hooks.effects.map(fn => fn())
+  for (const api of Object.values(ui.api)) expect(api.pick).toHaveBeenCalledExactlyOnceWith(true)
+  ui.press({ ctrlKey: true, shiftKey: true }); ui.release()
+  await ui.save()
+  for (const api of Object.values(ui.api)) {
+    expect(api.pick).toHaveBeenLastCalledWith(false)
+    expect(api.pick.mock.invocationCallOrder.at(-1)!).toBeLessThan(ui.onChange.mock.invocationCallOrder[0])
   }
+  for (const cleanup of cleanups) cleanup?.()
+  expect(ui.isRecording()).toBe(false)
+  ui.open(); hooks.effects = []; ui.nodes()
+  const resumed = hooks.effects.map(fn => fn())
+  const blur = vi.mocked(window.addEventListener).mock.calls.find(([type]) => type === 'blur')![1] as () => void
+  blur()
+  expect(ui.isRecording()).toBe(false)
+  for (const cleanup of resumed) cleanup?.()
+  for (const api of Object.values(ui.api)) expect(api.pick).toHaveBeenLastCalledWith(false)
 })
 
-it('shows a saved shortcut conflict returned by the existing settings API', async () => {
-  const ui = dictationHost()
-  ui.set.mockResolvedValueOnce({ on: true, shortcut: DEFAULT_SHORTCUT, taken: true, playSounds: true, available: true, canPaste: true })
+it.each(['recording', 'open'] as const)('refuses common and reserved keys for %s and explains them in the cue', async kind => {
+  const ui = shortcutHost(kind)
   ui.open()
-  ui.choices().find(e => e.key === DEFAULT_SHORTCUT)!.props.onClick()
-  await Promise.resolve()
-  expect(ui.find('dictation-shortcut-hint').props.children).toBe('This shortcut is already in use. Pick a different one.')
+  ui.press({ key: 'c', code: 'KeyC', metaKey: true })
+  expect(ui.cue()).toBe('Include modifier keys.')
+  ui.release({ code: 'KeyC' })
+  ui.press({ key: '4', code: 'Digit4', metaKey: true, shiftKey: true })
+  expect(ui.cue()).toBe('That key can’t be used. Try another shortcut.')
+  expect(ui.find('shortcut-recorder').props['aria-invalid']).toBe(true)
+  ui.release({ code: 'Digit4' }); ui.release({ key: 'Shift', code: 'ShiftLeft', metaKey: true }); ui.release({ key: 'Meta', code: 'MetaLeft' })
+  await ui.save()
+  expect(ui.cue()).toBe('That key can’t be used. Try another shortcut.')
+  expect(ui.onChange).not.toHaveBeenCalled()
 })
 
-it.each([{ history: [] }, { history: [{ id: 'example', text: 'A fictional dictation.', at: 1, ms: 1000 }] }])('keeps the page and history when turned off, disabling only dependent controls ($history)', async ({ history }) => {
-  const ui = dictationHost('darwin', DEFAULT_SHORTCUT, true, history)
-  await ui.find('dictation-toggle').props.onClick()
-  expect(ui.find('dictation-shortcut').props.disabled).toBe(true)
-  expect(ui.find('dictation-sounds').props.disabled).toBe(true)
-  expect(ui.nodes().find(e => e.props['aria-label'] === 'Clear shortcut')?.props.disabled).toBe(true)
-  expect(ui.find('dictation-history')).toBeDefined()
-  expect(ui.nodes().find(e => e.type === Jargon)).toBeDefined()
+it('keeps a rejected shortcut in the popover, announces the error and lets the person try another', async () => {
+  const ui = shortcutHost('recording', 'darwin', '')
+  ui.onChange.mockResolvedValueOnce({ on: true, canPaste: true, shortcut: '', taken: true })
+  ui.open(); ui.press({ metaKey: true, shiftKey: true }); ui.release()
+  await ui.save()
+  expect(ui.isRecording()).toBe(true)
+  expect(ui.keys()).toBe('⌘⇧M')
+  expect(ui.cue()).toBe('This shortcut is already in use. Pick a different one.')
+  expect(ui.find('recorder-cue').props['aria-live']).toBe('polite')
+  for (const api of Object.values(ui.api)) expect(api.pick).toHaveBeenLastCalledWith(true)
+  ui.setSaved({ taken: true })
+  expect(ui.hint()).toBe('A keyboard shortcut that works in any app.')
+  ui.close()
+  expect(ui.hint()).toBe('This shortcut is already in use. Pick a different one.')
   ui.open()
-  expect(ui.find('dictation-shortcut-menu')).toBeUndefined()
-  if (history.length) {
-    ui.find('dictation-clear').props.onClick()
-    await Promise.resolve()
-    expect(ui.clear).toHaveBeenCalledOnce()
-    expect(ui.find('dictation-history')).toBeDefined()
-    expect(ui.find('dictation-item')).toBeUndefined()
-  }
-  expect(ui.nodes().some(e => e.props.children === 'What you dictate shows up here, so you can copy it again.')).toBe(true)
+  ui.press({ key: 'k', code: 'KeyK', metaKey: true, shiftKey: true }); ui.release({ code: 'KeyK' })
+  await ui.save()
+  expect(ui.onChange).toHaveBeenLastCalledWith('CommandOrControl+Shift+K')
+  expect(ui.isRecording()).toBe(false)
+})
+
+it('keeps a failed save editable and ignores duplicate Enter while it is pending', async () => {
+  const ui = shortcutHost('recording', 'darwin', '')
+  let reject!: (error: Error) => void
+  ui.onChange.mockImplementationOnce(() => new Promise((_resolve, no) => { reject = no }))
+  ui.open(); ui.press({ metaKey: true, shiftKey: true }); ui.release()
+  await ui.save(); await ui.save()
+  expect(ui.onChange).toHaveBeenCalledOnce()
+  reject(new Error('disk unavailable')); await Promise.resolve()
+  expect(ui.cue()).toBe("Couldn't save your changes")
+  expect(ui.isRecording()).toBe(true)
+  await ui.save()
+  expect(ui.onChange).toHaveBeenCalledTimes(2)
+  expect(ui.isRecording()).toBe(false)
+})
+
+it('does not let an old save close a newly opened recorder', async () => {
+  const ui = shortcutHost('recording', 'darwin', '')
+  let resolve!: (result: { on: boolean; canPaste: boolean; shortcut: string; taken: boolean }) => void
+  ui.onChange.mockImplementationOnce(() => new Promise(yes => { resolve = yes }))
+  ui.open(); ui.press({ metaKey: true, shiftKey: true }); ui.release(); await ui.save()
+  ui.close(); ui.open()
+  resolve({ on: true, canPaste: true, shortcut: '', taken: false }); await Promise.resolve()
+  expect(ui.isRecording()).toBe(true)
+})
+
+it('keeps Dictation history available when its shortcut is disabled', () => {
+  vi.stubGlobal('window', { yogurt: { platform: 'darwin' } })
+  const nodes = elements(dictationSettingsHost([{ on: false, available: true, shortcut: DEFAULT_SHORTCUT }, []])())
+  expect(nodes.find(e => e.props['data-testid'] === 'dictation-shortcut')?.props.disabled).toBe(true)
+  expect(nodes.some(e => e.props['data-testid'] === 'dictation-history')).toBe(true)
+  expect(nodes.some(e => e.type === Jargon)).toBe(true)
+})
+
+it('explains unavailable shortcuts on Linux without a recorder', () => {
+  vi.stubGlobal('window', { yogurt: { platform: 'linux' } })
+  const nodes = elements(dictationSettingsHost([{ available: false }, []])())
+  expect(nodes.some(e => e.props['data-testid'] === 'dictation-unavailable')).toBe(true)
+  expect(nodes.some(e => e.props['data-testid'] === 'dictation-shortcut')).toBe(false)
+  const mic = elements(host(MicShortcutSetting, [{ shortcut: '', taken: false, available: false }])())
+  expect(mic.some(e => e.props.children === 'Global shortcuts are not available on Linux.')).toBe(true)
 })
 
 it('keeps the Fn permission hint in the layout when focus moves to another setting', () => {
@@ -356,7 +447,12 @@ it('the Recent Copy button requests the complete saved dictation by ID even with
 })
 
 it.each(['darwin', 'win32'])('saves the two paste toggles independently on %s', async platform => {
-  const ui = dictationHost(platform)
+  let saved = { on: true, shortcut: DEFAULT_SHORTCUT, pasteAutomatically: true, restoreClipboard: false, available: true, canPaste: true }
+  const set = vi.fn(async patch => (saved = { ...saved, ...patch }))
+  vi.stubGlobal('window', { yogurt: { platform, dictation: { set } } })
+  const render = dictationSettingsHost([saved, []])
+  const nodes = () => elements(render())
+  const ui = { nodes, set, find: (id: string) => nodes().find(e => e.props['data-testid'] === id)! }
   for (const [id, label, patch, checked] of [
     ['dictation-restore-clipboard', 'Restore clipboard', { restoreClipboard: true }, false],
     ['dictation-auto-paste', 'Paste automatically', { pasteAutomatically: false }, true],
@@ -410,20 +506,7 @@ it('omits the recording shortcut on Linux', () => {
 it.each(['dictation', 'mic', 'recording'] as const)('uses the same taken-key message for %s', kind => {
   vi.stubGlobal('window', { yogurt: { platform: 'win32' } })
   const nodes = elements(host(() => ShortcutSetting({ kind, s: { on: true, shortcut: 'F9', taken: true }, onChange: vi.fn() }))())
-  expect(nodes.find(e => e.props['data-testid'] === `${kind}-shortcut-hint`)?.props.children).toBe('This shortcut is already in use. Pick a different one.')
-})
-
-it('refuses common and system keys in the recording picker without saving', () => {
-  vi.stubGlobal('window', { yogurt: { platform: 'darwin' } })
-  const onChange = vi.fn(), render = host(() => ShortcutSetting({ kind: 'recording', s: { shortcut: '', taken: false }, onChange }))
-  const nodes = () => elements(render()), button = () => nodes().find(e => e.props['data-testid'] === 'recording-shortcut')!
-  button().props.onClick({ currentTarget: { focus: vi.fn() }, detail: 0 })
-  nodes().find(e => e.props.role === 'menuitem')!.props.onClick()
-  for (const overrides of [{ key: 'c', code: 'KeyC', shiftKey: false }, { key: '4', code: 'Digit4', shiftKey: true }]) {
-    button().props.onKeyDownCapture({ metaKey: true, ctrlKey: false, altKey: false, getModifierState: () => false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides })
-    expect(onChange).not.toHaveBeenCalled()
-    expect(nodes().some(e => e.props.children === 'That key can’t be used. Try another shortcut.')).toBe(true)
-  }
+  expect(elements(nodes.find(e => e.props['data-testid'] === `${kind}-shortcut-hint`)?.props.children).find(e => e.props['aria-hidden'] === false)?.props.children).toBe('This shortcut is already in use. Pick a different one.')
 })
 
 it.each(['darwin', 'win32', 'linux'])('offers hiding Yogurt from screen sharing in General, off by default, except on Linux (%s)', async platform => {
@@ -475,15 +558,45 @@ it('offers Neither on a Mac and says how to get back to Yogurt and quit only whe
   const settings = host(() => Settings({}), cells)
   const select = () => elements(settings()).find(e => e.props['data-testid'] === 'settings-visibility')!
   const description = () => elements(settings()).find(e => e.props['data-testid'] === 'settings-visibility-description')
-  expect(elements(select().props.children).map(o => [o.props.value, o.props.children])).toEqual([
+  expect(select().props.items.map((o: { value: string; label: string }) => [o.value, o.label])).toEqual([
     ['both', 'Menu bar and Dock'], ['menu-bar', 'Menu bar only'], ['dock', 'Dock only'], ['none', 'Neither']])
   expect(description()).toBeUndefined()
   expect(select().props['aria-describedby']).toBeUndefined()
-  select().props.onChange({ target: { value: 'none' } })
+  select().props.onValueChange('none')
   await vi.waitFor(() => expect(get).toHaveBeenCalled())
   await new Promise(resolve => setTimeout(resolve))
   expect(write).toHaveBeenCalledExactlyOnceWith('none')
   expect(select().props.value).toBe('none')
   expect(select().props['aria-describedby']).toBe(description()!.props.id)
   expect(description()!.props.children).toBe('To bring Yogurt back, open it from Spotlight or Applications, or use the Open Yogurt shortcut in Recording & notes. To quit, press ⌘Q in its window.')
+})
+
+it('shows a custom shortcut after the recommendations and normalizes equivalent defaults', async () => {
+  const ui = shortcutHost('dictation', 'darwin', 'Command+Shift+Space')
+  expect(ui.find('shortcut-presets').props.value).toBe(DEFAULT_SHORTCUT)
+  ui.setSaved({ shortcut: 'F8' })
+  const items = ui.find('shortcut-presets').props.items
+  expect(items.at(-2)).toMatchObject({ value: 'F8', divider: true })
+  expect(items.at(-1)).toMatchObject({ value: 'custom', label: 'Custom shortcut…' })
+  await ui.select('custom')
+  expect(ui.isRecording()).toBe(true)
+  expect(ui.onChange).not.toHaveBeenCalled()
+})
+
+it('does not replace a cleared custom shortcut with the dropdown fallback', async () => {
+  const ui = shortcutHost('dictation', 'darwin', 'F8')
+  ui.open()
+  await ui.clear()
+  ui.find('shortcut-presets').props.onValueChange('Fn')
+  expect(ui.onChange).toHaveBeenCalledExactlyOnceWith('')
+  await ui.select('RightOption')
+  expect(ui.onChange).toHaveBeenLastCalledWith('RightOption')
+})
+
+it('can return from the popover to a recommended shortcut', async () => {
+  const ui = shortcutHost('dictation', 'darwin', 'F8')
+  ui.open()
+  await ui.select('Fn')
+  expect(ui.onChange).toHaveBeenCalledExactlyOnceWith('Fn')
+  expect(ui.isRecording()).toBe(false)
 })

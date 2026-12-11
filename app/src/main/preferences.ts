@@ -240,15 +240,10 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     // Show the kept entry points before saving or hiding either one.
     if (menuBar) d.setTrayVisible(true)
     if (dock) d.setDockVisible(true)
-    const restorePill = !menuBar && visibilityOf(loadSettings(d.file), os).recordingIndicator === 'off'
     updateSettings(d.file, {
       showInMenuBar: menuBar ? undefined : false, showInDock: dock ? undefined : false,
-      ...(restorePill && { recordingIndicator: undefined, showRecordingPill: undefined }),
     })
-    if (!menuBar) {
-      if (restorePill) d.recordingIndicatorChanged?.('pill')
-      d.setTrayVisible(false)
-    }
+    if (!menuBar) d.setTrayVisible(false)
     if (!dock) d.setDockVisible(false)
   })
   ipcMain.handle('settings:login', (_e, on: unknown) => {

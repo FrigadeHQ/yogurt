@@ -25,5 +25,5 @@ export function hookSharing(d: { store: Store; window(): BrowserWindow | undefin
   })
   const timer = setInterval(() => { void sharing.tick().catch(() => { /* No raw network, keychain or database errors in diagnostics. */ }) }, 500)
   timer.unref()
-  return { stop: () => clearInterval(timer) }
+  return { stop: () => clearInterval(timer), live: sharing.live, end: sharing.end, settled: sharing.settled }
 }

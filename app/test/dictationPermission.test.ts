@@ -18,7 +18,7 @@ const ipc = vi.hoisted(() => ({
       emit: (e: string) => { for (const f of of(e)) f() }, listenerCount: (e: string) => of(e).size }
   })(), owner: vi.fn(), hide: vi.fn(),
   show: vi.fn(), bounds: vi.fn(), ignoreMouse: vi.fn(), sound: vi.fn<(cue: 'start' | 'done', signal: AbortSignal, started?: (at: number) => void) => Promise<void>>(),
-  mute: vi.fn<() => () => void>(),
+  mute: vi.fn<(ready?: (muted: boolean) => void) => () => void>(),
 }))
 vi.mock('electron', () => ({
   ipcMain: { handle: (k: string, f: () => void) => ipc.handlers.set(k, f), on: (k: string, f: () => void) => ipc.handlers.set(k, f) },
@@ -47,7 +47,8 @@ beforeEach(() => {
   const actual = process
   vi.stubGlobal('process', new Proxy(actual, { get: (obj, key) => key === 'platform' ? 'darwin' : Reflect.get(obj, key) }))
   ipc.sound.mockReset().mockResolvedValue(undefined)
-  ipc.mute.mockReset().mockImplementation(() => vi.fn())
+  // other apps go quiet right after the helper starts
+  ipc.mute.mockReset().mockImplementation(ready => { void Promise.resolve().then(() => ready?.(true)); return vi.fn() })
   ipc.watchEscape.mockReset().mockImplementation(() => vi.fn())
 })
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); ipc.keys.clear(); ipc.handlers.clear(); vi.clearAllMocks() })
@@ -522,7 +523,8 @@ function muteFixture(dictation: Record<string, unknown>) {
   const call = (key: string, sender: object, ...args: unknown[]) => ipc.handlers.get('dictation:' + key)!({ sender }, ...args)
   /** F8 pressed and let go at once: a tap */
   const tap = async () => { ipc.keys.get('F8')!(); await vi.advanceTimersByTimeAsync(0) }
-  const speak = () => call('audio', contents, new Float32Array(16000).fill(0.05))
+  /** a second of words from now on */
+  const speak = () => call('audio', contents, new Float32Array(16000).fill(0.05), performance.timeOrigin + performance.now())
   const escapeTwice = () => { const escape = ipc.watchEscape.mock.calls.at(-1)![0]; escape(); escape() }
   return { service, call, read, tap, speak, escapeTwice, press: () => ipc.keys.get('F8')!(), fn: () => ipc.watchFn.mock.calls.at(-1)![0] }
 }
@@ -589,6 +591,90 @@ it('mutes other apps once the start sound is over, never during it', async () =>
   service.stop()
 })
 
+const views = () => ipc.send.mock.calls.filter(([channel]) => channel === 'dictation:view').map(([, view]) => view.state)
+
+it.each([
+  { shortcut: 'Fn', playSounds: true, finishEarly: false },
+  { shortcut: 'F8', playSounds: true, finishEarly: false },
+  { shortcut: 'Fn', playSounds: false, finishEarly: false },
+  { shortcut: 'Fn', playSounds: true, finishEarly: true },
+])('keeps opening speech while sound and muting start ($shortcut, sounds=$playSounds, early=$finishEarly)', async ({ shortcut, playSounds, finishEarly }) => {
+  const { service, call, read, press, fn } = muteFixture({ shortcut, playSounds, muteOthers: true })
+  // Three syllables per second, with distinct audio from the first sample onward.
+  const samples = Float32Array.from({ length: 32000 }, (_, i) =>
+    0.08 * (0.6 + 0.4 * Math.cos(2 * Math.PI * 3 * i / 16000)) * Math.cos(2 * Math.PI * (180 * i / 16000 + 30 * (i / 16000) ** 2)))
+  const phrase = 'Please send the revised document.'
+  read.mockImplementation(async audio => audio.length === samples.length && audio[0] === samples[0] ? phrase : 'The revised document.')
+  let soundOver!: () => void, muted!: (ok: boolean) => void
+  ipc.sound.mockImplementationOnce((_cue, signal) => new Promise(resolve => {
+    soundOver = resolve
+    signal.addEventListener('abort', () => resolve(), { once: true })
+  }))
+  ipc.mute.mockImplementationOnce(ready => { muted = ready!; return vi.fn() })
+  const edge = shortcut === 'Fn' ? fn() : undefined
+  try {
+    if (edge) { edge('ready'); edge('down') } else press()
+    const start = performance.timeOrigin + performance.now()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(ipc.send).toHaveBeenCalledWith('dictation:listen', undefined)
+    // Feed 64 ms packets like the renderer. Speech begins at t=0, before either helper is ready.
+    for (let at = 0; at < samples.length; at += 1024) {
+      const packet = samples.slice(at, at + 1024)
+      call('audio', contents, packet, start + at / 16)
+      await vi.advanceTimersByTimeAsync(packet.length / 16)
+      if (!finishEarly && at === 6144 && playSounds) { soundOver(); await vi.advanceTimersByTimeAsync(0) }
+      if (!finishEarly && at === 12288) muted(true)
+    }
+    if (edge) edge('up'); else press()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(read).toHaveBeenCalledOnce()
+    expect(read.mock.calls[0][0].length).toBe(samples.length)
+    expect(read.mock.calls[0][0]).toEqual(samples)
+    expect(ipc.paste).toHaveBeenCalledWith(phrase, expect.any(AbortSignal), expect.any(Function), expect.any(Object))
+  } finally { service.stop() }
+})
+
+it('waits for muting before saying it is listening, while retaining speech captured before then', async () => {
+  const { service, call, read, tap, speak } = muteFixture({ shortcut: 'F8', muteOthers: true })
+  let muted!: (ok: boolean) => void
+  ipc.mute.mockImplementationOnce(ready => { muted = ready!; return vi.fn() })
+  await tap()
+  expect(ipc.mute).toHaveBeenCalledOnce() // the start sound is over: muting
+  await vi.advanceTimersByTimeAsync(300)
+  const first = new Float32Array(4800).fill(0.09)
+  call('audio', contents, first)
+  expect(views()).not.toContain('listening')
+  muted(true)
+  expect(views().at(-1)).toBe('listening')
+  speak(); await tap()
+  expect(read.mock.calls[0][0]).toEqual(Float32Array.of(...first, ...new Float32Array(16000).fill(0.05)))
+  service.stop()
+})
+
+it('reads everything, as with muting off, when other apps could not be muted or muting was turned off meanwhile', async () => {
+  const { service, call, read, tap, speak } = muteFixture({ shortcut: 'F8', muteOthers: true })
+  const tv = () => call('audio', contents, new Float32Array(4800).fill(0.9))
+  const all = Float32Array.of(...new Float32Array(4800).fill(0.9), ...new Float32Array(16000).fill(0.05))
+  // no permission, the helper failed, or it was slow
+  let muted!: (ok: boolean) => void
+  ipc.mute.mockImplementationOnce(ready => { muted = ready!; return vi.fn() })
+  await tap(); await vi.advanceTimersByTimeAsync(300); tv()
+  muted(false)
+  expect(views().at(-1)).toBe('listening')
+  speak(); await tap()
+  expect(read.mock.calls[0][0]).toEqual(all)
+
+  // turned off while other apps were being muted: the helper stops and says it never muted them
+  ipc.mute.mockImplementationOnce(ready => vi.fn(() => ready!(false)))
+  await tap(); await vi.advanceTimersByTimeAsync(300); tv()
+  expect(views().at(-1)).not.toBe('listening')
+  await call('set', {}, { muteOthers: false })
+  expect(views().at(-1)).toBe('listening')
+  speak(); await tap()
+  expect(read.mock.calls[1][0]).toEqual(all)
+  service.stop()
+})
+
 it('unmutes when a held Fn is let go or an Fn chord cancels', async () => {
   const { service, speak, fn } = muteFixture({ shortcut: 'Fn', muteOthers: true })
   fn()('ready'); fn()('down'); await vi.advanceTimersByTimeAsync(0)
@@ -606,7 +692,11 @@ it('unmutes when a held Fn is let go or an Fn chord cancels', async () => {
 it('never mutes other apps with the setting off, or off a Mac', async () => {
   const off = muteFixture({ shortcut: 'F8' })
   expect((await off.call('settings', {})).muteOthers).toBe(false)
-  await off.tap(); off.speak(); await off.tap()
+  // listening right after the start sound, and every sample read, as before
+  await off.tap()
+  expect(views().at(-1)).toBe('listening')
+  off.call('audio', contents, new Float32Array(4800).fill(0.9)); off.speak(); await off.tap()
+  expect(off.read.mock.calls[0][0]).toEqual(Float32Array.of(...new Float32Array(4800).fill(0.9), ...new Float32Array(16000).fill(0.05)))
   await off.tap(); off.escapeTwice()
   off.service.stop()
   const actual = process

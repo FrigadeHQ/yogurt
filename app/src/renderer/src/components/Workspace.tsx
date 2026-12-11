@@ -24,11 +24,10 @@ import { FinishSetup } from './FinishSetup'
 import { NotesSetup } from './NotesSetup'
 import { CornerMenu } from './CornerMenu'
 
-export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, route, meeting, folders, go, back, forward, search, shortcuts, dismissDialogs, collapsed, sidebarMotion, toggleSidebar, settingsSidebar, children }: {
+export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, route, meeting, folders, go, back, forward, search, shortcuts, dismissDialogs, collapsed, sidebarMotion, toggleSidebar, children }: {
   agendaJump?: { at: number }; makeRoomForAgenda?: () => () => void; calendarRevision?: number
   meeting?: Pick<MeetingView, 'id' | 'title'>
   folders?: Folder[]
-  settingsSidebar?: ReactNode
   route: string; go: (route: string) => void; back?: () => void; forward?: () => void; search: () => void; shortcuts: () => void; children: ReactNode
   /** closes Search and Keyboard shortcuts */
   dismissDialogs: () => void
@@ -54,7 +53,7 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
   const sidebarTransition = { duration: sidebarMotion ? 0.2 : 0, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] }
   const note = route.startsWith('/note/')
   // a saved chat (/chat/<id>) is still under Chat
-  const section = route.startsWith('/settings/') ? '/settings' : route.startsWith('/chat/') ? '/chat' : route
+  const section = route.startsWith('/chat/') ? '/chat' : route
   useEffect(() => {
     const dialogs = () => askOverDialogs([...document.querySelectorAll<HTMLElement>('[aria-modal="true"], [role="alertdialog"]')].map(d => d.dataset.testid))
     let waiting = 0
@@ -72,7 +71,7 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
       else if (target.kind === 'panel') document.getElementById('meeting-ask')?.click()
       else void window.yogurt.conversations.current(target.chips).then(id => go(`/chat/${id}`)).catch(error => {
         console.error('Opening Ask failed', error)
-        toasts.add({ title: t("Yogurt couldn't make that change. Try again.") })
+        toasts.add({ type: 'error', title: t("Yogurt couldn't make that change. Try again.") })
       })
     }
     const key = (e: KeyboardEvent) => {
@@ -92,7 +91,7 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
   ]
   const folder = route.startsWith('/folder/') ? folders?.find((s) => route === `/folder/${s.id}`) : undefined
   const current = links.find((link) => link.route === section) ?? (route.startsWith('/folder/') ? { label: folder?.name ?? t('Folder') } : undefined)
-  const label = note ? (meeting && route === `/note/${meeting.id}` ? meeting.title : t('Meeting')) : route.startsWith('/settings') ? t('Settings') : route === '/shared-links' ? t('Shared links') : route === '/trash' ? t('Trash') : route === '/search' ? t('Search meetings') : current?.label ?? t('Meetings')
+  const label = note ? (meeting && route === `/note/${meeting.id}` ? meeting.title : t('Meeting')) : route === '/shared-links' ? t('Shared links') : route === '/trash' ? t('Trash') : route === '/search' ? t('Search meetings') : current?.label ?? t('Meetings')
   const nav = (link: typeof links[number]) => <button key={link.route} data-testid={link.route === '' ? 'nav-home' : 'nav-chat'}
     data-sidebar="menu-button" aria-label={link.label} className="workspace-nav" aria-current={section === link.route || link.route === '' && route === '/meetings' ? 'page' : undefined} onClick={() => navigate(link.route)}>
     <link.Icon size={16} aria-hidden="true" /><span>{link.label}</span>
@@ -104,7 +103,7 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
     <Sidebar.Gap className="workspace-sidebar-gap" transition={sidebarTransition} ref={sidebar.gap} style={{ '--sidebar-width': `${sidebar.width}px` } as CSSProperties}>
       <div className="workspace-window-bar" onPointerEnter={peek.cancel} onPointerLeave={peek.leave}>
         <div className="workspace-drag-region drag" data-testid="titlebar" aria-hidden="true" />
-        {!settingsSidebar && <Tooltip.Root>
+        <Tooltip.Root>
           <Tooltip.Trigger ref={peek.toggle} {...peek.buttonHandlers} className="ghost-btn workspace-icon workspace-sidebar-toggle no-drag" data-testid={collapsed ? 'sidebar-expand' : 'sidebar-collapse'}
             onClick={e => { peek.cancel(); toggleSidebar(e.detail > 0) }}
             onKeyDown={e => { if (collapsed && e.key === 'ArrowDown') { e.preventDefault(); peek.keyboard() } }}
@@ -113,25 +112,23 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
             <SidebarToggle className="flex-none sidebar-toggle-glyph rtl:-scale-x-100" size={16} aria-hidden="true" />
           </Tooltip.Trigger>
           <ActionTooltipPopup label={`${sidebarLabel} (${keys('⌃⌘S')})`} />
-        </Tooltip.Root>}
+        </Tooltip.Root>
       </div>
-      <div ref={peek.panel} id="workspace-sidebar" className="workspace-sidebar" role="complementary" aria-label={settingsSidebar ? t('Settings') : t('Main navigation')}
+      <div ref={peek.panel} id="workspace-sidebar" className="workspace-sidebar" role="complementary" aria-label={t('Main navigation')}
         inert={!sidebarVisible} aria-hidden={!sidebarVisible} onPointerEnter={peek.cancel} onPointerLeave={peek.leave}>
         <div className="workspace-sidebar-inner">
-          {settingsSidebar || (
-            <div className="workspace-sidebar-body">
-              <button className="workspace-search no-drag" data-testid="search-open" aria-label={t('Search')} title={`${t('Search')} (${keys('⌘K')})`} onClick={search}><Search className="flex-none" size={16} aria-hidden="true" /><span>{t('Search')}</span><kbd>{keys('⌘K')}</kbd></button>
-              <nav aria-label={t('Workspace')}>{links.map(nav)}</nav>
-              <FoldersNav folders={folders} route={route} go={navigate} />
-            </div>
-          )}
+          <div className="workspace-sidebar-body">
+            <button className="workspace-search no-drag" data-testid="search-open" aria-label={t('Search')} title={`${t('Search')} (${keys('⌘K')})`} onClick={search}><Search className="flex-none" size={16} aria-hidden="true" /><span>{t('Search')}</span><kbd>{keys('⌘K')}</kbd></button>
+            <nav aria-label={t('Workspace')}>{links.map(nav)}</nav>
+            <FoldersNav folders={folders} route={route} go={navigate} />
+          </div>
           <div className="workspace-sidebar-footer">
-            {!settingsSidebar && <nav className="links-nav" aria-label={t('Main navigation')}>
+            <nav className="links-nav" aria-label={t('Main navigation')}>
               <button className="workspace-nav no-drag" data-testid="nav-shared-links" aria-current={route === '/shared-links' ? 'page' : undefined} onClick={() => navigate('/shared-links')}><Link size={16} aria-hidden="true" /><span>{t('Shared links')}</span></button>
               <button className="workspace-nav no-drag" data-testid="sidebar-trash" aria-current={route === '/trash' ? 'page' : undefined} onClick={() => navigate('/trash')}><Trash2 size={16} aria-hidden="true" /><span>{t('Trash')}</span></button>
-            </nav>}
-            {!settingsSidebar && <Announcements covered={setupOpen || recording?.kind === 'recording'} />}
-            {!settingsSidebar && <FinishSetup onOpenChange={setSetupOpen} />}
+            </nav>
+            <Announcements covered={setupOpen || recording?.kind === 'recording'} />
+            <FinishSetup onOpenChange={setSetupOpen} />
             <CornerMenu visible={sidebarVisible} section={section} recording={recording?.kind === 'recording'} go={navigate} shortcuts={shortcuts} />
           </div>
         </div>
@@ -156,7 +153,7 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
       </div>
       </header>
       <div id="workspace-agenda-actions" className="workspace-toolbar-actions" />
-      <WorkspaceAgenda offered={section !== '/settings'} open={id => go(`/note/${id}`)} agendaJump={agendaJump} makeRoomForAgenda={makeRoomForAgenda} revision={calendarRevision}>
+      <WorkspaceAgenda offered open={id => go(`/note/${id}`)} agendaJump={agendaJump} makeRoomForAgenda={makeRoomForAgenda} revision={calendarRevision}>
         <WorkspaceFolders value={folders}>{children}</WorkspaceFolders>
       </WorkspaceAgenda>
       {!note && route !== '' && route !== '/meetings' && section !== '/chat' && !route.startsWith('/folder/') && <StartRecording />}

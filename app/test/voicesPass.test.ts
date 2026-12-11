@@ -28,10 +28,10 @@ const wait = (ms = 5) => new Promise((r) => setTimeout(r, ms))
 /** two voices taking turns: the lines of the other side, each a voice of its own in turn */
 const twoVoices: TellApart = async (request) => ({ turns: request.spans.map((s, i) => ({ ...s, voice: i % 2 })), voices: 2 })
 
-function setup(o: { tellApart?: TellApart; on?: () => boolean; model?: () => string | undefined; recording?: () => boolean; smallMac?: boolean; summaryWaitMs?: number; speakers?: Array<string | null>; room?: Array<string | null>; passed?: Map<string, number>; audio?: (track: string) => string | null } = {}) {
+function setup(o: { source?: string; tellApart?: TellApart; on?: () => boolean; model?: () => string | undefined; recording?: () => boolean; smallMac?: boolean; summaryWaitMs?: number; speakers?: Array<string | null>; room?: Array<string | null>; passed?: Map<string, number>; audio?: (track: string) => string | null } = {}) {
   const store = openStore(join(tmp(), 'yogurt.db'))
   stores.push(store)
-  const m = store.createMeeting({ title: 'Sync', startedAt: 1, endedAt: 2, eventId: null, app: null, attendees: [], state: 'stopped' })
+  const m = store.createMeeting({ title: 'Sync', startedAt: 1, endedAt: 2, eventId: null, app: null, attendees: [], state: 'stopped', ...(o.source ? { source: o.source } : {}) })
   const speakers = o.speakers ?? [null, null, null, null]
   store.addSegments([
     ...(o.room ? o.room.map((speaker, i) => ({ meetingId: m.id, track: 'me' as const, startMs: 100_000 + i * 2000, endMs: 101_800 + i * 2000, text: `Room line ${i + 1}.`, speaker })) : [{ meetingId: m.id, track: 'me' as const, startMs: 0, endMs: 900, text: 'Shall we start?', speaker: null }]),
@@ -425,5 +425,16 @@ describe('on a call the voices never number anyone: the call app names people, o
     const s = setup({ room: [null, null, null, null] })
     await s.voices.run(s.m.id)
     expect(s.mic()).toEqual(['Speaker 1', 'Speaker 2', 'Speaker 1', 'Speaker 2'])
+  })
+})
+
+// #328: an uploaded recording is one file with no call behind it (a voice memo of a room), stored on the other side's
+// track. It is told apart with numbers like a room on one microphone, not left alone like a call.
+describe('an uploaded audio file', () => {
+  it('gets its voices numbered, though its lines sit on the other side\'s track', async () => {
+    const s = setup({ source: 'audio-file' })
+    await s.voices.run(s.m.id)
+    expect(s.asked[0]).toMatchObject({ file: '/meetings/them.ogg' })
+    expect(s.them()).toEqual(['Speaker 1', 'Speaker 2', 'Speaker 1', 'Speaker 2'])
   })
 })

@@ -61,7 +61,7 @@ it('builds native radio items and uses the shared setting for Auto and a device'
   const tray = createTray({ show: true, ...d })
   await tray.refreshMics()
   const menu = () => state.trays[0].setContextMenu.mock.lastCall[0].find((item: { label: string }) => item.label === 'Microphone').submenu
-  expect(menu()[0]).toMatchObject({ label: 'Auto', sublabel: 'USB microphone', type: 'radio', checked: true, enabled: true })
+  expect(menu()[0]).toMatchObject({ label: 'Auto · USB microphone', type: 'radio', checked: true, enabled: true })
   menu()[1].click()
   await vi.waitFor(() => expect(menu()[1].checked).toBe(true))
   expect(d.mics.setMic).toHaveBeenLastCalledWith('usb')
@@ -124,7 +124,7 @@ it('creates by default, destroys immediately, and recreates with the current rec
   tray.setVisible(true)
   tray.setVisible(true)
   expect(state.trays).toHaveLength(2)
-  expect(state.trays[1].setTitle).toHaveBeenLastCalledWith('12:03', { fontType: 'monospacedDigit' })
+  expect(state.trays[1].setTitle).toHaveBeenLastCalledWith('', { fontType: 'monospacedDigit' })
   expect(state.trays[1].setContextMenu).toHaveBeenCalled()
 })
 
@@ -142,7 +142,7 @@ it('steps aside during a call once, comes back with the current state, and never
   expect(tray.items()).toContain('Stop recording')
   tray.stepAside(false); tray.stepAside(false)
   expect(state.trays).toHaveLength(2)
-  expect(state.trays[1].setTitle).toHaveBeenLastCalledWith('12:03', { fontType: 'monospacedDigit' })
+  expect(state.trays[1].setTitle).toHaveBeenLastCalledWith('', { fontType: 'monospacedDigit' })
   expect(state.trays[1].setContextMenu).toHaveBeenCalled()
   expect(tray.shown()).toBe(true)
   // off in Settings during the next call: not put back after it
@@ -171,7 +171,7 @@ it('starts hidden and keeps menu hooks working during recording and pause', () =
   expect(state.trays).toHaveLength(0)
   tray.setVisible(true)
   expect(state.trays[0].setTitle).toHaveBeenLastCalledWith('Paused', { fontType: 'monospacedDigit' })
-  expect(state.trays[0].setToolTip).toHaveBeenLastCalledWith('Recording paused')
+  expect(state.trays[0].setToolTip).toHaveBeenLastCalledWith('Recording paused · 12:03')
 })
 
 it('never creates a native icon in background tests, even when toggled on', () => {
@@ -183,13 +183,15 @@ it('never creates a native icon in background tests, even when toggled on', () =
   tray.click('open'); expect(d.open).toHaveBeenCalledOnce()
 })
 
-it('updates the title each second and dispatches existing actions, including while hidden', async () => {
+it('updates elapsed time in the tooltip each second and dispatches existing actions, including while hidden', async () => {
   const d = actions(), started = Date.now(), tray = createTray({ show: true, ...d, elapsed: () => Date.now() - started })
   state.meeting = { id: 'm1', title: 'Standup' }; state.change()
-  state.trays[0].setTitle.mockClear()
+  state.trays[0].setTitle.mockClear(); state.trays[0].setToolTip.mockClear()
   vi.advanceTimersByTime(3000)
-  expect(state.trays[0].setTitle).toHaveBeenCalledTimes(3)
-  expect(state.trays[0].setTitle).toHaveBeenLastCalledWith('0:03', { fontType: 'monospacedDigit' })
+  expect(state.trays[0].setTitle).not.toHaveBeenCalled()
+  expect(state.trays[0].setToolTip).toHaveBeenCalledTimes(3)
+  expect(state.trays[0].setToolTip).toHaveBeenLastCalledWith('Yogurt is recording · 0:03')
+  expect(tray.items()[0]).toBe('Recording · Standup · 0:03')
   tray.click('pause'); expect(d.pause).toHaveBeenLastCalledWith('m1', true)
   state.paused = true
   tray.click('pause'); expect(d.pause).toHaveBeenLastCalledWith('m1', false)
@@ -200,29 +202,38 @@ it('updates the title each second and dispatches existing actions, including whi
   expect(state.trays).toHaveLength(1)
 })
 
-it('leaves the timer to the pill or notch while it is on screen, and takes it back at once when it is not (Y593)', () => {
-  let shown = true
-  const tray = createTray({ show: true, ...actions(), recordingIndicatorShown: () => shown })
-  const icon = state.trays[0]
-  state.meeting = { id: 'm1', title: 'Standup' }; state.change()
-  vi.advanceTimersByTime(3000)
-  expect(icon.setTitle).not.toHaveBeenCalledWith('12:03', expect.anything())
-  expect(icon.setTitle).toHaveBeenLastCalledWith('', { fontType: 'monospacedDigit' })
-  expect(basename(icon.image.path)).toBe('tray.png')
-  expect(icon.setImage).not.toHaveBeenCalled()
-  expect(icon.setToolTip).toHaveBeenLastCalledWith('Yogurt is recording')
-  shown = false; tray.indicatorChanged()
-  expect(icon.setTitle).toHaveBeenLastCalledWith('12:03', { fontType: 'monospacedDigit' })
-  expect(basename(icon.setImage.mock.lastCall[0].path)).toBe('tray-titled.png')
-  shown = true; tray.indicatorChanged()
-  expect(icon.setTitle).toHaveBeenLastCalledWith('', { fontType: 'monospacedDigit' })
-  expect(basename(icon.setImage.mock.lastCall[0].path)).toBe('tray.png')
-  // paused: the notch shows the paused state, so the same rule
+it('shows the recorded calendar event ahead of overlaps, falling back to another live event', async () => {
+  const at = new Date(2026, 11, 11, 12, 52).getTime()
+  vi.setSystemTime(at)
+  const d = actions()
+  const own = { id: 'copy', aliases: ['weekly'], title: 'Weekly sync', start: at - 52 * 60_000, end: at + 8 * 60_000,
+    url: null, attendees: [{ name: 'Guest', email: null }] }
+  const other = { ...own, id: 'other', aliases: [], title: 'Review', start: at - 60_000, url: 'https://example.com/call' }
+  d.events.mockResolvedValue([other, own])
+  const tray = createTray({ show: true, ...d })
+  state.meeting = { id: 'note', title: 'Weekly sync', eventId: 'weekly' }; state.change()
+  await tray.refreshCalendar()
+  const icon = state.trays[0], title = () => icon.setTitle.mock.lastCall[0]
+  expect(title()).toBe('Weekly sync · 8m left')
+  expect(icon.setToolTip).toHaveBeenLastCalledWith('Yogurt is recording · 12:03')
+  expect(tray.items()[0]).toBe('Recording · Weekly sync · 12:03')
+  tray.setShowNextMeeting(false)
+  expect(title()).toBe('')
+  tray.setShowNextMeeting(true)
+  expect(title()).toBe('Weekly sync · 8m left')
+  for (const candidate of [{ ...own, start: at + 60_000 }, { ...own, end: at }, { ...own, declined: true }]) {
+    d.events.mockResolvedValue([other, candidate]); await tray.refreshCalendar()
+    expect(title()).toBe('Review · 8m left')
+  }
+  d.events.mockResolvedValue([other, own]); await tray.refreshCalendar()
+  state.meeting.eventId = null; state.change()
+  expect(title()).toBe('Review · 8m left')
+  d.events.mockResolvedValue([]); await tray.refreshCalendar()
+  expect(title()).toBe('')
   state.paused = true; state.recording({ t: 'paused' })
-  expect(icon.setTitle).toHaveBeenLastCalledWith('', { fontType: 'monospacedDigit' })
-  expect(icon.setToolTip).toHaveBeenLastCalledWith('Recording paused')
-  shown = false; tray.indicatorChanged()
-  expect(icon.setTitle).toHaveBeenLastCalledWith('Paused', { fontType: 'monospacedDigit' })
+  expect(title()).toBe('Paused')
+  expect(icon.setToolTip).toHaveBeenLastCalledWith('Recording paused · 12:03')
+  expect(tray.items()[0]).toBe('Paused · Weekly sync · 12:03')
 })
 
 it('refreshes calendar targets without letting an older read overwrite a newer one', async () => {
@@ -234,7 +245,7 @@ it('refreshes calendar targets without letting an older read overwrite a newer o
   const old = tray.refreshCalendar()
   d.events.mockResolvedValue([event]); await tray.refreshCalendar()
   finish([]); await old
-  expect(tray.items().slice(0, 2)).toEqual(['Now', expect.stringContaining(' · Next call')])
+  expect(tray.items().slice(0, 2)).toEqual(['Today', expect.stringContaining('Next call · ')])
   tray.click('next')
   expect(d.event).not.toHaveBeenCalled()
   tray.click('join')
@@ -249,8 +260,8 @@ it('records the event named in the menu and ignores a stale click after it disap
   d.events.mockResolvedValue([event])
   const tray = createTray({ show: true, ...d })
   await tray.refreshCalendar()
-  const menu = state.trays[0].setContextMenu.mock.lastCall[0] as { label?: string; click(): void }[]
-  const record = menu.find(item => item.label === 'Record')!
+  const menu = state.trays[0].setContextMenu.mock.lastCall[0] as { label?: string; submenu?: { label?: string; click(): void }[]; click(): void }[]
+  const record = menu.flatMap(item => item.submenu ?? []).find(item => item.label === 'Record')!
   record.click()
   await vi.waitFor(() => expect(d.event).toHaveBeenCalledWith(event, false))
   expect(d.newNote).not.toHaveBeenCalled()
@@ -269,31 +280,31 @@ it('records an event that moved after the menu showed it', async () => {
   d.events.mockResolvedValue([before])
   const tray = createTray({ show: true, ...d })
   await tray.refreshCalendar()
-  const record = (state.trays[0].setContextMenu.mock.lastCall[0] as { label?: string; click(): void }[]).find(item => item.label === 'Record')!
+  const record = (state.trays[0].setContextMenu.mock.lastCall[0] as { label?: string; submenu?: { label?: string; click(): void }[]; click(): void }[]).flatMap(item => item.submenu ?? []).find(item => item.label === 'Record')!
   const moved = { ...before, id: `E7:${iso(at + 1_800_000)}`, start: at + 1_800_000, end: at + 3_600_000 }
   d.events.mockResolvedValue([moved])
   record.click()
   await vi.waitFor(() => expect(d.event).toHaveBeenCalledWith(moved, false))
 })
 
-it('dispatches each later meeting submenu to its own event, including tomorrow, and revalidates before recording', async () => {
+it('dispatches each later meeting submenu to its own event, including solo blocks, and revalidates before recording', async () => {
   const at = new Date(2026, 11, 8, 12).getTime()
   vi.setSystemTime(at)
   const d = actions()
   const first = { id: 'first', title: 'First', start: at + 60_000, end: at + 120_000, url: 'https://example.com/first', attendees: [] }
-  const later = { ...first, id: 'later', title: 'Later', start: at + 86_400_000, end: at + 86_400_000 + 60_000, url: 'https://example.com/later' }
-  const unlinked = { ...later, id: 'unlinked', title: 'Workshop', start: later.start + 60_000, end: later.end + 60_000, url: null, attendees: [{ name: 'Guest', email: null }] }
+  const later = { ...first, id: 'later', title: 'Later', start: at + 3_600_000, end: at + 3_600_000 + 60_000, url: 'https://example.com/later' }
+  const unlinked = { ...later, id: 'unlinked', title: 'Workshop', start: later.start + 60_000, end: later.end + 60_000, url: null, attendees: [] }
   d.events.mockResolvedValue([unlinked, later, first])
   const tray = createTray({ show: true, ...d })
   await tray.refreshCalendar()
   const menu = state.trays[0].setContextMenu.mock.lastCall[0] as { label: string; submenu?: { label: string; click(): void }[] }[]
-  const laterActions = menu.find(i => i.label.endsWith(' · Later'))!.submenu!
+  const laterActions = menu.find(i => i.label?.endsWith(' · Later'))!.submenu!
   expect(laterActions.map(i => i.label)).toEqual(['Join and record', 'Record'])
   laterActions[0].click()
   await vi.waitFor(() => expect(d.event).toHaveBeenLastCalledWith(later, true))
   laterActions[1].click()
   await vi.waitFor(() => expect(d.event).toHaveBeenLastCalledWith(later, false))
-  const record = menu.find(i => i.label.endsWith(' · Workshop'))!.submenu!
+  const record = menu.find(i => i.label?.endsWith(' · Workshop'))!.submenu!
   expect(record.map(i => i.label)).toEqual(['Record'])
   record[0].click()
   await vi.waitFor(() => expect(d.event).toHaveBeenLastCalledWith(unlinked, false))
@@ -385,7 +396,7 @@ it('ticks on the wall minute, keeps the same native title between changes, and c
   await tray.refreshCalendar()
   expect(writes).toHaveBeenCalledTimes(1)
   await vi.advanceTimersByTimeAsync(60_000)
-  expect(title()).toBe('Now · Weekly sync')
+  expect(title()).toBe('Weekly sync · 1m left')
   vi.setSystemTime(midnight + 3_600_000)
   const [name, resume] = vi.mocked(powerMonitor.on).mock.lastCall!
   expect(name).toBe('resume')
@@ -417,7 +428,7 @@ it.each(['darwin', 'linux', 'win32'])('%s applies the switch immediately and ret
   expect(text()).toBe(idle)
   tray.setShowNextMeeting(true)
   state.meeting = { id: 'recording', title: 'Notes' }; state.change()
-  expect(text()).toBe(os === 'darwin' ? '12:03' : os === 'linux' ? 'Yogurt is recording' : '● 12:03')
+  expect(text()).toBe(os === 'darwin' ? '' : os === 'linux' ? 'Yogurt is recording' : '● 12:03')
   tray.setShowNextMeeting(false)
   state.paused = true; state.recording({ t: 'paused' })
   const writes = state.trays.at(-1)[os === 'darwin' ? 'setTitle' : 'setToolTip']
@@ -426,7 +437,7 @@ it.each(['darwin', 'linux', 'win32'])('%s applies the switch immediately and ret
   await vi.advanceTimersByTimeAsync(3000)
   expect(writes).not.toHaveBeenCalled()
   state.paused = false; state.recording({ t: 'paused' })
-  expect(text()).toBe(os === 'darwin' ? '12:03' : os === 'linux' ? 'Yogurt is recording' : '● 12:03')
+  expect(text()).toBe(os === 'darwin' ? '' : os === 'linux' ? 'Yogurt is recording' : '● 12:03')
   // Linux: the running recording writes nothing more each second, so an open menu isn't sent again and redrawn (#265)
   if (os === 'linux') { writes.mockClear(); await vi.advanceTimersByTimeAsync(3000); expect(writes).not.toHaveBeenCalled() }
   state.meeting = null; state.change()
@@ -454,11 +465,11 @@ it('refreshes an off-minute meeting with the menu on the wall minute, never each
   expect(icon.setContextMenu).not.toHaveBeenCalled()
   expect(d.events).not.toHaveBeenCalled()
   await vi.advanceTimersByTimeAsync(1)
-  expect(text()).toBe('Now · Review')
-  expect(tray.items()[0]).toBe('Now')
+  expect(text()).toBe('Review · 1m left')
+  expect(tray.items()[0]).toBe('Today')
   await vi.advanceTimersByTimeAsync(60_000)
   expect(text()).toBe('Sync · Nov 10 11:00 AM')
-  expect(tray.items()[0]).toBe('Upcoming in 25 h 58 m')
+  expect(tray.items().slice(0, 2)).toEqual(['Today', '9:00 AM · Review'])
 })
 
 it('changes from a date to a countdown at 24 hours on the shared minute tick', async () => {
@@ -515,7 +526,7 @@ it('keeps the recording warning available when the pill is hidden, through pause
   for (const showNext of [true, false]) {
     tray.setShowNextMeeting(showNext)
     expect(tray.items()).toContain(warning)
-    expect(state.trays[0].setTitle.mock.lastCall[0]).toBe('12:03')
+    expect(state.trays[0].setTitle.mock.lastCall[0]).toBe('')
   }
   state.paused = true; state.recording({ t: 'paused' })
   expect(tray.items()).toContain(warning)
@@ -540,15 +551,15 @@ it.each(['darwin', 'win32', 'linux'])('%s hides names in the title or tooltip wh
   expect(text()).toBe('in 30 m')
   expect(tray.items().some(label => label.includes('Budget review'))).toBe(true)
   state.meeting = { id: 'm1', title: 'Private planning' }; tray.refresh()
-  expect(tray.items()).toContain('Recording · Private planning')
-  expect(tray.items()).toEqual(expect.arrayContaining(['Upcoming in 30 m', expect.stringContaining(' · Budget review')]))
-  expect(text()).toBe(os === 'darwin' ? '12:03' : os === 'win32' ? '● 12:03' : 'Yogurt is recording')
+  expect(tray.items()).toContain('Recording · Private planning · 12:03')
+  expect(tray.items()).toEqual(expect.arrayContaining(['Today', expect.stringContaining(' · Budget review')]))
+  expect(text()).toBe(os === 'darwin' ? '' : os === 'win32' ? '● 12:03' : 'Yogurt is recording')
   state.paused = true; state.recording({ t: 'paused' })
-  expect(tray.items()).toContain('Paused · Private planning')
-  expect(tray.items()).toEqual(expect.arrayContaining(['Upcoming in 30 m', expect.stringContaining(' · Budget review')]))
+  expect(tray.items()).toContain('Paused · Private planning · 12:03')
+  expect(tray.items()).toEqual(expect.arrayContaining(['Today', expect.stringContaining(' · Budget review')]))
   expect(text()).toBe('Paused')
   hidden = false; tray.refresh()
-  expect(tray.items()).toEqual(expect.arrayContaining(['Upcoming in 30 m', expect.stringContaining(' · Budget review')]))
+  expect(tray.items()).toEqual(expect.arrayContaining(['Today', expect.stringContaining(' · Budget review')]))
   expect(text()).toBe('Paused')
   state.meeting = null
   tray.refresh()
@@ -558,7 +569,7 @@ it.each(['darwin', 'win32', 'linux'])('%s hides names in the title or tooltip wh
   expect(tray.items().some(label => label.includes('Budget review'))).toBe(true)
 })
 
-it.each(['darwin', 'linux', 'win32'])('%s: while recording, the menu still says what is next, read-only, current on the minute and never rebuilt each second', async os => {
+it.each(['darwin', 'linux', 'win32'])('%s: while recording, today’s agenda stays read-only and refreshes remaining time without rebuilding each second', async os => {
   const at = (h: number, m: number, s = 0) => new Date(2026, 11, 8, h, m, s).getTime()
   vi.setSystemTime(at(10, 5, 10))
   const d = actions()
@@ -572,8 +583,8 @@ it.each(['darwin', 'linux', 'win32'])('%s: while recording, the menu still says 
   await tray.refreshCalendar()
   const icon = state.trays[0]
   const menu = () => (icon.setContextMenu.mock.lastCall[0] as { type?: string; label?: string; enabled?: boolean }[]).map(i => i.type === 'separator' ? '—' : i.label)
-  const next = () => (icon.setContextMenu.mock.lastCall[0] as { label?: string; enabled?: boolean; click?: () => void }[])[5]
-  expect(menu()).toEqual(['Recording · Standup', 'Pause recording', 'Stop recording', '—', 'Upcoming in 25 m', '10:30 AM · Launch planning', '—', 'Ask Yogurt', 'Recent', 'Microphone', '—', 'Open Yogurt', 'Settings…', '—', 'Quit Yogurt'])
+  const next = () => (icon.setContextMenu.mock.lastCall[0] as { label?: string; enabled?: boolean; click?: () => void }[]).find(i => i.label?.endsWith(' · Launch planning'))!
+  expect(menu()).toEqual(['Recording · Standup · 12:03', 'Pause recording', 'Stop recording', '—', 'Today', '9:00 AM · Offsite · 6h 55m left', '10:00 AM · Standup · 10m left', '10:30 AM · Launch planning', '—', 'Ask Yogurt', 'Recent', 'Microphone', '—', 'Open Yogurt', 'Settings…', '—', 'Quit Yogurt'])
   expect(next().enabled).toBe(false)
   next().click?.()
   expect(d.event).not.toHaveBeenCalled(); expect(d.newNote).not.toHaveBeenCalled()
@@ -582,22 +593,23 @@ it.each(['darwin', 'linux', 'win32'])('%s: while recording, the menu still says 
   await vi.advanceTimersByTimeAsync(49_000)
   expect(icon.setContextMenu).not.toHaveBeenCalled()
   await vi.advanceTimersByTimeAsync(1_000)
-  expect(menu()[4]).toBe('Upcoming in 24 m')
+  expect(menu().slice(4, 7)).toEqual(['Today', '9:00 AM · Offsite · 6h 54m left', '10:00 AM · Standup · 9m left'])
   expect(next().label).toBe('10:30 AM · Launch planning')
   // paused: still there
   state.paused = true; state.recording({ t: 'paused' })
-  expect(menu().slice(0, 6)).toEqual(['Paused · Standup', 'Resume recording', 'Stop recording', '—', 'Upcoming in 24 m', '10:30 AM · Launch planning'])
+  expect(menu().slice(0, 5)).toEqual(['Paused · Standup · 12:03', 'Resume recording', 'Stop recording', '—', 'Today'])
+  expect(next().enabled).toBe(false)
   // later today, tomorrow, nothing
   d.events.mockResolvedValue([standup, { ...planning, start: at(13, 30), end: at(14, 0) }]); await tray.refreshCalendar()
   expect(next().label).toBe('1:30 PM · Launch planning')
   d.events.mockResolvedValue([standup, { ...planning, start: at(33, 30), end: at(34, 0) }]); await tray.refreshCalendar()
-  expect(next().label).toBe('9:30 AM · Launch planning')
-  expect(menu()[4]).toBe('Upcoming in 23 h 24 m')
+  expect(next()).toBeUndefined()
+  expect(menu()).toContain('10:00 AM · Standup · 9m left')
   d.events.mockResolvedValue([standup, offsite]); await tray.refreshCalendar()
   expect(menu().slice(2, 4)).toEqual(['Stop recording', '—'])
   // the setting off: no next meeting while recording either
   d.events.mockResolvedValue([standup, planning]); await tray.refreshCalendar()
-  expect(tray.items()).toContain('Upcoming in 24 m')
+  expect(tray.items()).toContain('10:30 AM · Launch planning')
   tray.setShowNextMeeting(false)
   expect(tray.items().join(' ')).not.toContain('Launch planning')
 })

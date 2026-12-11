@@ -17,8 +17,8 @@
 .share-about { margin:8px var(--inset) 0;color:var(--muted);text-wrap:pretty; }
 /* The one link in the paragraph: ink and an underline, as in Settings descriptions. Set inline with no
    padding and a tighter ring, so its focus ring stays clear of the line above. */
-.share-about .text-action { display:inline;padding-block:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px; }
-.share-about .text-action:focus-visible { outline-offset:1px; }
+.share-about .text-action,.library-empty .text-action { display:inline;padding-block:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px; }
+.share-about .text-action:focus-visible,.library-empty .text-action:focus-visible { outline-offset:1px; }
 
 /* Show the lamp render without the bottom fade inside the rounded inset. */
 .share-preview { position:relative;isolation:isolate;display:grid;place-items:center;min-height:176px;padding-block:16px;margin:16px var(--inset) 0;overflow:hidden;border-radius:12px;background:var(--card); }
@@ -83,8 +83,8 @@
 .share-actions:has(.share-agreement) .share-primary { margin-inline-start:auto; }
 .share-agreement { grid-area:agreement;flex:1 0 auto;margin:0;color:var(--muted);font-size:12px;line-height:18px;white-space:nowrap; }
 .share-agreement .text-action { display:inline;padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px; }
-.share-link-row { flex-wrap:wrap;gap:0 12px; }
-.share-sync { flex-basis:100%;margin:4px 0 0;color:var(--muted);font-size:12px;line-height:18px; }
+.share-link-info { display:inline-flex;color:var(--muted);border-radius:3px; }
+.share-link-info:focus-visible { outline:2px solid var(--focus);outline-offset:2px; }
 .share-address { flex:0 1 auto;max-inline-size:180px;display:grid;grid-template-columns:13px minmax(0,1fr);padding:0;border:0;border-radius:3px;background:transparent;color:inherit;cursor:pointer; }
 .share-url-preview { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none; }
 /* The short URL stays left-to-right while its value column mirrors with the row. */
@@ -119,7 +119,7 @@
 
 .links-group { position:relative;isolation:isolate;margin-block-start:16px; }
 .links-group:not(.ended) .native-meeting-row:hover { background:transparent; }
-.links-hover { --dur-hover:150ms;position:absolute;inset:0 -8px;z-index:-1;pointer-events:none;background:var(--row-hover);opacity:0;clip-path:inset(0 0 100% 0 round 7px);transition:clip-path var(--dur-hover) var(--ease-out),opacity var(--dur-micro) var(--ease-out); }
+.links-hover { --dur-hover:150ms;position:absolute;inset-block:0;inset-inline:calc(-1 * var(--column-box-inset));z-index:-1;pointer-events:none;background:var(--row-hover);opacity:0;clip-path:inset(0 0 100% 0 round 7px);transition:clip-path var(--dur-hover) var(--ease-out),opacity var(--dur-micro) var(--ease-out); }
 @media (prefers-reduced-motion:reduce) { .links-hover { transition:none; } }
 .link-end { font-size:12px;line-height:18px;color:var(--written);white-space:nowrap;text-align:end; }
 .links-empty { margin:16px 0;color:var(--muted);font-size:13px; }
@@ -128,11 +128,13 @@
 
 .links-library { scroll-padding-block:144px 8px; }
 .links-tools { position:sticky;top:-29px;z-index:4;padding-block:12px;background:var(--bg); }
-.links-controls { display:flex;align-items:center;justify-content:space-between;gap:16px; }
+/* Cover the hanging row edges while they scroll behind the sticky controls. */
+.links-tools::before { content:"";position:absolute;inset-block:0;inset-inline:calc(-1 * var(--column-box-inset));z-index:-1;background:inherit; }
+.links-controls { display:flex;align-items:center;justify-content:space-between;gap:16px;margin-inline:calc(-1 * var(--column-box-inset)); }
 .links-tabs { margin:0;flex:none;width:max-content; }
-.links-tabs button { display:flex;align-items:center;gap:7px;flex:none;padding-inline:10px;font-weight:500; }
+.links-tabs button { display:flex;align-items:center;gap:7px;flex:none;font-weight:500; }
 .links-tabs button>span { color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums; }
-.links-search { width:220px;margin-inline-start:auto;border-color:var(--line);background:var(--card);cursor:text; }
+.links-search { width:220px;margin-inline-start:auto;padding-inline:calc(var(--column-box-inset) - 1px);border-color:var(--line);background:var(--card);cursor:text; }
 .links-search:focus-within { border-color:var(--accent); }
 .links-search>svg,.links-search>button { flex:none; }
 .links-search input { flex:1;min-width:0;background:transparent;color:var(--ink);font:inherit;outline:none; }

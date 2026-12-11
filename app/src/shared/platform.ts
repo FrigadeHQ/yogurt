@@ -76,6 +76,29 @@ export function shortcutLabel(mac: string, platform: string): string {
 export const commandKey = (e: { metaKey: boolean; ctrlKey: boolean }, platform: string): boolean =>
   platform === 'darwin' ? e.metaKey : e.ctrlKey && !e.metaKey
 
+const SYMBOL_CODES: Record<string, string> = { '/': 'Slash', '[': 'BracketLeft', ']': 'BracketRight', ',': 'Comma' }
+/**
+ * The key a shortcut press means, named the way KeyboardEvent.code names QWERTY's: 'KeyK', 'Digit1', 'Slash'. It goes by
+ * what the key types, so ⌘K is the K key on Dvorak or AZERTY too (#330: matching e.code, a key's position, made every
+ * shortcut land on the wrong key there). A key that types no Latin letter, digit or symbol of ours keeps its position:
+ * Russian and Greek layouts, dead keys, Alt held on a Mac. So does a symbol's key on a layout with no key of its own for
+ * that symbol (German has none for / or ]), and the number keys where they type symbols (AZERTY). layout: what this layout's keys type unshifted, once it is known. '' is
+ * no shortcut key.
+ */
+export function shortcutKey(e: { key: string; code: string }, layout?: ReadonlySet<string>): string {
+  const k = e.key ?? ''
+  // a named key ("Enter", "Dead") or a letter from another alphabet: its position
+  if (k.length !== 1 || k.charCodeAt(0) > 127) return e.code
+  if (/[a-z]/i.test(k)) return `Key${k.toUpperCase()}`
+  if (/[0-9]/.test(k)) return `Digit${k}`
+  if (SYMBOL_CODES[k]) return SYMBOL_CODES[k]
+  // the number row types symbols without Shift on AZERTY: those keys are still 1, 2, 3
+  if (/^Digit\d$/.test(e.code)) return e.code
+  // another symbol: the position counts only where one of ours sits on QWERTY and this layout has no key for it
+  const ours = Object.keys(SYMBOL_CODES).find((s) => SYMBOL_CODES[s] === e.code)
+  return ours && !layout?.has(ours) ? e.code : ''
+}
+
 /** One sentence's words on each computer: a Mac's as they always were; Windows and Linux share one (other) or have their own */
 export type OsWords = { mac: string } & ({ other: string } | { windows: string; linux: string })
 export function forOs(w: OsWords, platform: string): string {

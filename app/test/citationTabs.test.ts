@@ -54,3 +54,12 @@ describe('source tabs', () => {
     expect(tabs[1].props['aria-label']).toBe(`2 ${first.title} · 2:00`)
   })
 })
+
+it.each([2025, 2026, 2027])('includes the year for a citation outside the current year (%i)', year => {
+  vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 11, 11))
+  try {
+    const tree = render([{ ...source(1), startedAt: new Date(year, 11, 10).getTime() }])
+    const date = tree.find(node => node.props.className === 'citation-date')!
+    expect(date.props.children).toBe(year === 2026 ? 'Dec 10' : `Dec 10, ${year}`)
+  } finally { vi.useRealTimers() }
+})

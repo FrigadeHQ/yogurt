@@ -5,6 +5,8 @@ import { openStore, type Store } from '../src/main/store'
 import { createSharing, shareSecrets } from '../src/main/sharing'
 import { newShareKey, open, parseLink, type SharedSummary, type SharedTranscript } from '../../share/src/client'
 import { isShareOptions, isShareUpdate } from '../src/shared/sharing'
+import { moveToTrash } from '../src/main/trash'
+import { applyOp } from '../src/main/companion/records'
 
 const token = (bytes: number) => randomBytes(bytes).toString('base64url')
 const day = 86_400_000
@@ -155,16 +157,85 @@ describe('encrypted sharing', () => {
     expect((await service.retry(meetingId)).share).toMatchObject({ transcript: false, expiresAt: clock + 7 * day })
     expect(body()).toMatchObject({ transcript: null, expiresAt: clock + 7 * day })
   })
-  it('marks edits missed before restarting as pending without making a startup request', async () => {
+  it('recovers an edit missed by the debounce on startup, then sends nothing on another startup', async () => {
     const first = await service.create(meetingId, opts)
     store.setNotes(meetingId, { enhanced: 'Saved just before restart' })
+    await service.tick(); await advance(1499)
+    expect(fetcher).toHaveBeenCalledTimes(1)
     service = makeService()
     expect(service.get(meetingId).problem).toBe('pending')
     expect(service.list()[0].problem).toBe('pending')
-    await advance(60_000); expect(fetcher).toHaveBeenCalledTimes(1)
-    const retried = await service.retry(meetingId)
-    expect(retried.problem).toBeUndefined(); expect(retried.url).toBe(first.url)
+    await service.tick()
     expect(fetcher).toHaveBeenCalledTimes(2)
+    expect(fetcher.mock.calls[1][1]?.method).toBe('PUT')
+    expect(await open<SharedSummary>(parseLink(first.url!)!.key, 'summary', body().summary)).toMatchObject({ summary: 'Saved just before restart' })
+    expect(body()).not.toHaveProperty('expiresAt'); expect(body()).not.toHaveProperty('transcript')
+    expect(service.get(meetingId)).toMatchObject({ url: first.url, share: { expiresAt: first.share!.expiresAt } })
+    expect(service.get(meetingId).problem).toBeUndefined()
+    service = makeService(); await advance(60_000)
+    expect(fetcher).toHaveBeenCalledTimes(2)
+  })
+  it('recovers an offline transcript update on startup without uploading the unchanged summary', async () => {
+    const first = await service.create(meetingId, { ...opts, transcript: true })
+    store.addSegments([{ meetingId, track: 'me', startMs: 1000, endMs: 2000, text: 'Added while offline.', speaker: null }])
+    fetcher.mockRejectedValueOnce(new Error('offline'))
+    await service.tick(); await advance(1500)
+    expect(service.get(meetingId).problem).toBe('network')
+    service = makeService(); await service.tick()
+    expect(fetcher).toHaveBeenCalledTimes(3)
+    expect(body()).not.toHaveProperty('summary'); expect(body()).not.toHaveProperty('expiresAt')
+    expect(await open<SharedTranscript>(parseLink(first.url!)!.key, 'transcript', body().transcript)).toMatchObject({ text: expect.stringContaining('Added while offline.') })
+    expect(service.get(meetingId).problem).toBeUndefined()
+    service = makeService(); await advance(60_000)
+    expect(fetcher).toHaveBeenCalledTimes(3)
+  })
+  it('attempts startup recovery once and leaves a failed upload for Retry or the next startup', async () => {
+    await service.create(meetingId, opts)
+    store.setNotes(meetingId, { enhanced: 'Saved before quitting offline' })
+    service = makeService()
+    fetcher.mockRejectedValueOnce(new Error('offline'))
+    await service.tick()
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    expect(service.get(meetingId).problem).toBe('network')
+    await advance(1500); await advance(60_000)
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    service = makeService(); await service.tick()
+    expect(fetcher).toHaveBeenCalledTimes(3)
+    expect(service.get(meetingId).problem).toBeUndefined()
+  })
+  it('checks every live link on startup but ignores private and unshared changes', async () => {
+    const second = store.createMeeting({ title: 'Second note', startedAt: clock, endedAt: clock, app: null, eventId: null, attendees: [], state: 'done' }).id
+    store.setNotes(second, { enhanced: 'Second shared summary' })
+    const first = await service.create(meetingId, opts), other = await service.create(second, opts)
+    store.updateMeeting(meetingId, { title: 'Renamed before quitting' })
+    store.setNotes(second, { enhanced: 'Second missed edit' })
+    service = makeService(); await service.tick()
+    expect(fetcher.mock.calls.slice(2).map(call => call[0]).sort()).toEqual([first, other].map(view => `https://share-api.yogurt.so/v1/shares/${view.share!.id}`).sort())
+    store.setNotes(meetingId, { mine: 'Private notes are not in the shared summary' })
+    store.addSegments([{ meetingId, track: 'me', startMs: 1000, endMs: 2000, text: 'Unshared transcript edit.', speaker: null }])
+    service = makeService(); await service.tick()
+    expect(fetcher).toHaveBeenCalledTimes(4)
+  })
+  it.each(['ended', 'expired', 'trashed', 'deleted'] as const)('does not resend a %s meeting or link on startup', async state => {
+    await service.create(meetingId, opts)
+    if (state === 'ended') await service.stop(meetingId)
+    if (state === 'expired') clock += 31 * day
+    if (state === 'trashed') store.trashMeeting(meetingId)
+    store.setNotes(meetingId, { enhanced: 'Do not upload this change' })
+    if (state === 'deleted') store.deleteMeeting(meetingId)
+    const calls = fetcher.mock.calls.length
+    service = makeService(); await service.tick(); await advance(60_000)
+    expect(fetcher).toHaveBeenCalledTimes(calls)
+  })
+  it('waits for a summary already being generated at startup before recovering its link', async () => {
+    const first = await service.create(meetingId, opts)
+    busy = true; store.setNotes(meetingId, { enhanced: 'Partial summary at startup' })
+    service = makeService(); await service.tick(); await advance(1500)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    busy = false; store.setNotes(meetingId, { enhanced: 'Completed summary after startup' })
+    await service.tick(); await advance(1500)
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    expect(await open<SharedSummary>(parseLink(first.url!)!.key, 'summary', body().summary)).toMatchObject({ summary: 'Completed summary after startup' })
   })
   it('retains credentials if secure storage becomes unavailable after the server creates a link', async () => {
     fetcher.mockImplementationOnce(async () => {
@@ -301,5 +372,77 @@ describe('sharing boundaries', () => {
     for (const method of ['create', 'update', 'stop']) expect(preload).toContain(`ipcRenderer.invoke('sharing:${method}'`)
     const csp = readFileSync(new URL('../electron.vite.config.ts', import.meta.url), 'utf8')
     expect(csp).toContain("connect-src 'self'")
+  })
+})
+
+describe('a meeting in the Trash is not shared', () => {
+  // index.ts gives every route to the Trash (window, AI apps, iPhone) this same moved hook, and Delete forever ends the same way
+  const trash = (id = meetingId) => moveToTrash(id, { store, moved: id => { void service.end(id) } })
+  const methods = () => fetcher.mock.calls.map(call => call[1]?.method)
+  it('moving it to the Trash stops its live link the way Stop sharing does, and a restore leaves it stopped', async () => {
+    await service.create(meetingId, opts)
+    expect(trash()).toBe('trashed')
+    await service.settled(meetingId)
+    expect(methods()).toEqual(['POST', 'DELETE'])
+    expect(fetcher.mock.calls[1][0]).toBe(`https://share-api.yogurt.so/v1/shares/${service.list()[0].id}`)
+    expect(service.list()[0]).toMatchObject({ status: 'ended', endedAt: clock, meetingTrashed: true })
+    expect(service.get(meetingId).url).toBeUndefined()
+    store.restoreMeeting(meetingId)
+    await advance(60_000)
+    expect(service.list()[0]).toMatchObject({ status: 'ended' }); expect(service.list()[0]).not.toHaveProperty('meetingTrashed')
+    expect(methods()).toEqual(['POST', 'DELETE'])
+  })
+  it('a meeting without a live link goes to the Trash with no request', async () => {
+    expect(trash()).toBe('trashed'); await service.settled(meetingId)
+    expect(fetcher).not.toHaveBeenCalled()
+    store.restoreMeeting(meetingId)
+    await service.create(meetingId, opts); await service.stop(meetingId)
+    expect(trash()).toBe('trashed'); await service.settled(meetingId)
+    expect(methods()).toEqual(['POST', 'DELETE'])
+  })
+  it('the iPhone trash goes the same way', async () => {
+    await service.create(meetingId, opts)
+    applyOp(store, { kind: 'trash', meetingId }, { notesRewrite() {}, nowMs: () => clock, trashed: id => { void service.end(id) } })
+    await service.settled(meetingId)
+    expect(service.list()[0].status).toBe('ended')
+  })
+  it('offline: the link stays live, flagged, never re-uploaded, until Retry stops it', async () => {
+    await service.create(meetingId, opts)
+    fetcher.mockRejectedValueOnce(new TypeError('offline'))
+    trash(); await service.settled(meetingId)
+    expect(service.list()[0]).toMatchObject({ status: 'live', problem: 'network', meetingTrashed: true, meetingDeleted: false })
+    store.setNotes(meetingId, { enhanced: 'Edited in the Trash' }); await service.tick(); await advance(1500)
+    expect(methods()).toEqual(['POST', 'DELETE'])
+    expect((await service.retry(meetingId)).share?.status).toBe('ended')
+    expect(methods()).toEqual(['POST', 'DELETE', 'DELETE'])
+  })
+  it('settled waits for the stop the move began', async () => {
+    await service.create(meetingId, opts)
+    let finish!: (response: Response) => void
+    fetcher.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    trash()
+    let settled = false
+    void service.settled(meetingId).then(() => { settled = true })
+    await vi.waitFor(() => expect(finish).toBeTypeOf('function'))
+    expect(settled).toBe(false)
+    finish(new Response(null, { status: 204 }))
+    await vi.waitFor(() => expect(settled).toBe(true))
+    expect(service.list()[0].status).toBe('ended')
+  })
+  it('deleting for good stops a link left live (a failed stop, or one trashed before this rule)', async () => {
+    await service.create(meetingId, opts)
+    store.trashMeeting(meetingId); store.deleteMeeting(meetingId)
+    expect(service.list()[0]).toMatchObject({ status: 'live', meetingDeleted: true })
+    await service.end(meetingId)
+    expect(service.list()[0]).toMatchObject({ status: 'ended', meetingDeleted: true })
+    expect(methods()).toEqual(['POST', 'DELETE'])
+    expect(service.live(meetingId)).toBe(false)
+  })
+  it('an expired link needs no request', async () => {
+    await service.create(meetingId, { ...opts, days: 1 })
+    clock += 2 * day
+    expect(service.live(meetingId)).toBe(false)
+    trash(); await service.settled(meetingId)
+    expect(methods()).toEqual(['POST'])
   })
 })

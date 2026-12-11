@@ -4,7 +4,7 @@ import { Menu } from '@base-ui/react/menu'
 import { Popover } from '@base-ui/react/popover'
 import { Tooltip } from '@base-ui/react/tooltip'
 import { Modal, ModalClose } from './Modal'
-import { Check, ChevronDown, Link as LinkIcon, Loader, Lock, X } from './Icons'
+import { Check, ChevronDown, Info, Link as LinkIcon, Loader, Lock, X } from './Icons'
 import { SharePreview } from './SharePreview'
 import { ScrollFade } from './ScrollFade'
 import { osWords } from '../keys'
@@ -17,10 +17,10 @@ import type { NoteView } from '../../../shared/types'
 export const shareDate = (at: number, time = false) => new Date(at).toLocaleString(language(), { month: 'short', day: 'numeric', ...(time ? { hour: 'numeric', minute: '2-digit' } as const : {}) })
 const problemText = (problem: ShareProblem) => ({
   network: t("Couldn't reach the share server. Your note is still saved here."),
-  storage: t("Couldn't save or unlock this link on this computer. Try again when secure storage is available."),
-  'too-large': t('This note is too large to share. Shorten it or leave out the transcript, then try again.'),
+  storage: t("Couldn't save or unlock this link on this computer."),
+  'too-large': t('This note is too large to share. Shorten it or leave out the transcript.'),
   unavailable: t('This note is no longer available to share.'), busy: t('Still generating your summary'),
-  clipboard: t("Couldn't copy. Try again."),
+  clipboard: t("Couldn't copy."),
   expired: t('This link has expired. Create a new link to share this note again.'),
   pending: t("Couldn't finish. Your note is still saved here."),
 })[problem]
@@ -35,7 +35,7 @@ export function ShareDialog({ id, onClose }: { id: string; onClose(): void }) {
   const [phase, setPhase] = useState<'encrypting' | 'uploading'>('encrypting')
   const [stopping, setStopping] = useState(false), [copied, setCopied] = useState<'link' | 'button' | false>(false)
   const [overflow, setOverflow] = useState(false)
-  const cancelStop = useRef<HTMLButtonElement>(null), url = useRef<HTMLButtonElement>(null)
+  const cancelStop = useRef<HTMLButtonElement>(null), url = useRef<HTMLButtonElement>(null), linkLabel = useRef<HTMLSpanElement>(null)
   const busyRef = useRef(false), alive = useRef(true), sequence = useRef(0)
   const cancelWait = useRef<(() => void) | undefined>(undefined), body = useRef<HTMLDivElement>(null)
   const load = async () => {
@@ -134,14 +134,22 @@ export function ShareDialog({ id, onClose }: { id: string; onClose(): void }) {
       {!view ? !failed && <p role="status">{t('Loading…')}</p> : creating && !waiting ? <div className="share-working" role="status">
         {phase === 'encrypting' ? t('Encrypting on {computer}…', { computer }) : t('Uploading the encrypted copy…')}<div className="share-bar share-indeterminate"><i /></div>
       </div> : <div className="share-settings">
-        {linked && <div className="share-setting-row share-link-row"><span id="share-link-label">{t('Link')}</span><Tooltip.Root>
+        {linked && <div className="share-setting-row"><span ref={linkLabel} id="share-link-label" className="inline-flex items-center gap-1.5">{t('Link')}<Tooltip.Root>
+          <Tooltip.Trigger render={<span />} tabIndex={0} role="img" data-testid="share-link-info" aria-label={t('Link information')}
+            aria-description={t('The shared page updates when you edit or rename this meeting.')} className="share-link-info" delay={180} closeOnClick={false}>
+            <Info size={12} aria-hidden="true" />
+          </Tooltip.Trigger><Tooltip.Portal><Tooltip.Positioner anchor={linkLabel} align="start" side="top" sideOffset={6} collisionBoundary={body.current?.closest('.app-modal') ?? undefined} collisionPadding={20} className="ask-menu-positioner">
+            <Tooltip.Popup role="tooltip" render={(props, { open }) => <div {...props} aria-hidden={!open} inert={!open} />}
+              className="rounded-md border border-line bg-float px-2 py-1 text-xs max-w-[var(--available-width)] whitespace-normal text-ink shadow-[var(--shadow)]">{t('The shared page updates when you edit or rename this meeting.')}</Tooltip.Popup>
+          </Tooltip.Positioner></Tooltip.Portal>
+        </Tooltip.Root></span><Tooltip.Root>
           <Tooltip.Trigger ref={url} data-testid="share-url" aria-label={t('Copy link')} aria-description={t('Click to copy')} className="share-value share-address" delay={180} closeOnClick={false} onClick={() => void run(() => window.yogurt.share.copyLink(id), false, false, 'link')}>
             <Lock size={13} aria-hidden="true" /><span className="share-url-preview" dir="ltr" aria-hidden="true">{view.url ? `yogurt.so/s/${shared.id.slice(0, 6)}…` : t('Unavailable')}</span>
           </Tooltip.Trigger><Tooltip.Portal><Tooltip.Positioner side="top" sideOffset={6} className="ask-menu-positioner">
             <Tooltip.Popup role="tooltip" render={(props, { open }) => <div {...props} aria-hidden={!open} inert={!open} />}
               className="rounded-md border border-line bg-float px-2 py-1 text-xs whitespace-nowrap text-ink shadow-[var(--shadow)]">{copied === 'link' ? t('Copied') : t('Click to copy')}</Tooltip.Popup>
           </Tooltip.Positioner></Tooltip.Portal>
-        </Tooltip.Root><p className="share-sync">{t('The shared page updates when you edit or rename this meeting.')}</p></div>}
+        </Tooltip.Root></div>}
         {(!ended || view.available) && <>
           <div className="share-setting-row"><span className="share-setting-label">{t('Expires')}</span>{expiryControl}</div>
           <div className="share-setting-row"><span className="share-setting-label">{t('Transcript')}</span>

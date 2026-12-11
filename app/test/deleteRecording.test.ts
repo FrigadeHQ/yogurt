@@ -153,3 +153,10 @@ describe('deleting only a recording', () => {
     expect(existsSync(join(s.dir, 'me.m4a'))).toBe(false)
   })
 })
+
+it('retains audio for a language re-read whose live transcript just finished', async () => {
+  const s = setup()
+  s.store.updateMeeting(s.m.id, { transcriptionSpoken: 'ja', transcriptionPending: false })
+  expect(await s.remove(() => false)).toBe('not-transcribed')
+  expect(existsSync(join(s.dir, 'me.m4a'))).toBe(true)
+})

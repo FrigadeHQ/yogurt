@@ -18,9 +18,12 @@ export function NoteReadingPane({ active, summary, generating, writing, resettin
     document.addEventListener('visibilitychange', sync)
     return () => { observer.disconnect(); document.removeEventListener('visibilitychange', sync) }
   }, [active, generating])
-  const follow = useFollowLatest(scroll, content, active && writing && visible)
-  useLayoutEffect(() => { if (writing) follow.resume() }, [writing])
-  useLayoutEffect(() => { if (resetting && scroll.current) scroll.current.scrollTop = 0 }, [resetting, scroll])
+  const follow = useFollowLatest(scroll, content, active && writing && visible, false)
+  useLayoutEffect(() => {
+    const el = scroll.current
+    if (active && writing && visible && el && el.scrollHeight - el.scrollTop - el.clientHeight < 24) follow.resume()
+  }, [active, writing, visible])
+  useLayoutEffect(() => { if (active && resetting && scroll.current) scroll.current.scrollTop = 0 }, [active, resetting, scroll])
   return <div ref={frame} className="note-reading-frame" hidden={!active} data-resetting={resetting} data-generating={generating} data-active={active && generating && visible}>
     <div className="note-reading-clip">
       <section id="note-notes-panel" role="tabpanel" aria-labelledby={summary ? 'note-summary-tab' : 'note-notes-tab'} className="note-content note-notes-pane">

@@ -55,7 +55,7 @@ it('makes closing controls inert immediately and cancels their removal on a fast
   expect(render(false).value).toBeUndefined()
 })
 
-it('retains keyboard popovers for the same exit and keeps context menus instant', () => {
+it('retains animated popovers for the shared exit and removes nonanimated ones immediately', () => {
   vi.useFakeTimers()
   const render = popover()
   expect(render(true).props['data-motion']).toBeUndefined()

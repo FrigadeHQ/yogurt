@@ -140,14 +140,10 @@ export const autoUpdateOn = (s: Settings): boolean => s.autoUpdate !== false
 /** The Dock icon and the menu bar icon, as the person sees them. A Mac may hide both: opening Yogurt again (Spotlight,
  * Applications) brings its window back. */
 export type Visibility = { showInMenuBar: boolean; showInDock: boolean; recordingIndicator: RecordingIndicator }
-/** A recording always shows somewhere on a Mac: with the menu bar icon away (hidden in Settings, or stepped aside during a
- * call), an indicator turned off shows as the pill. */
-export const indicatorWith = (choice: RecordingIndicator, menuBarIcon: boolean, os: string): RecordingIndicator =>
-  choice === 'off' && os === 'darwin' && !menuBarIcon ? 'pill' : choice
 export function visibilityOf(s: Settings, os: string = process.platform): Visibility {
   const showInMenuBar = s.showInMenuBar !== false
   const choice = isRecordingIndicator(s.recordingIndicator) ? s.recordingIndicator : s.showRecordingPill === false ? 'off' : 'pill'
-  return { showInMenuBar, showInDock: s.showInDock !== false, recordingIndicator: indicatorWith(choice === 'notch' && os !== 'darwin' ? 'pill' : choice, showInMenuBar, os) }
+  return { showInMenuBar, showInDock: s.showInDock !== false, recordingIndicator: choice === 'notch' && os !== 'darwin' ? 'pill' : choice }
 }
 
 /** Upgrade the old switch and repair a conflicting indicator in one atomic write. */

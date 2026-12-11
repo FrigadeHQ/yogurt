@@ -48,14 +48,14 @@ it('closed pairing and failures say why, and offer to start again', async () => 
   for (const [s, text] of [
     [{ ...idle, pairingClosed: 'tooMany' }, 'Too many wrong codes. Start pairing again.'],
     [{ ...idle, pairingClosed: 'expired' }, 'The code ran out. Start pairing again.'],
-    [{ ...idle, error: 'listen' }, "Yogurt couldn't start pairing. Try again."],
+    [{ ...idle, error: 'listen' }, "Yogurt couldn't start pairing."],
   ] as const) {
     const html = await render(s as CompanionStatus)
     expect(html).toContain(text)
     expect(html).toContain('data-testid="phone-pair"')
   }
   // a start that failed without a reason from the companion
-  expect(await render(idle, true)).toContain("Yogurt couldn't start pairing. Try again.")
+  expect(await render(idle, true)).toContain("Yogurt couldn't start pairing.")
 })
 
 it('a keychain that will not open says so and offers no pairing', async () => {
@@ -65,12 +65,16 @@ it('a keychain that will not open says so and offers no pairing', async () => {
 })
 
 it('paired: the phone, Connected or when it was last seen, and Unpair with an inline confirm', async () => {
-  const connected = await render({ ...idle, paired: { name: 'Test iPhone', lastSeen: NOW }, connected: true })
+  const connected = await render({ ...idle, paired: { name: 'Test iPhone', lastSeen: NOW - 14 * 3600_000 }, connected: true })
   expect(connected).toContain('Test iPhone')
   expect(connected).toContain('Connected')
   expect(connected).toContain('phone-live-dot')
+  expect(connected).not.toContain('Last seen')
   expect(connected).toContain('data-testid="phone-unpair"')
   expect(connected).not.toContain(WIFI)
+  const firstConnection = await render({ ...idle, paired: { name: 'Test iPhone', lastSeen: null }, connected: true })
+  expect(firstConnection).toContain('Connected')
+  expect(firstConnection).not.toContain('Not connected yet')
   expect(connected).not.toContain('data-testid="phone-wifi-note"')
   const away = await render({ ...idle, paired: { name: 'Test iPhone', lastSeen: NOW - 2 * 3600_000 } })
   expect(away).toMatch(/Last seen 2\s?h(r\.?)? ago/)
@@ -97,9 +101,7 @@ it('an advert the network refused says how to let the iPhone see this computer, 
     expect(pairing).toContain(NETWORK_BUTTON)
     expect(pairing).toContain('role="alert"')
     expect(pairing).toContain('data-testid="phone-code"')
-    expect(pairing).toContain('class="phone-network"')
-    expect(pairing).toContain('class="phone-network-title"')
-    expect(pairing).toContain('<svg')
+    expect(pairing).toContain('data-testid="phone-network-settings"')
     expect(pairing).not.toContain("Your iPhone can't reach this Mac.")
     const paired = await render({ ...idle, error: 'network', paired: { name: 'Test iPhone', lastSeen: NOW } })
     expect(paired).toContain(MAC_NETWORK)

@@ -1,4 +1,4 @@
-import { openFromCorner } from './cornerNavigation'
+import { closeSettings, openFromCorner } from './cornerNavigation'
 import { _electron as electron, expect, test } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -125,16 +125,16 @@ test('the sidebar shortcut, native View menu, command palette and shortcut refer
     await expect(toggle).toHaveAttribute('aria-keyshortcuts', 'Control+Meta+S')
     await toggle.hover()
     await expect(page.getByRole('tooltip', { name: 'Hide sidebar (⌃⌘S)', exact: true })).toBeVisible()
-    await expect.poll(menu).toEqual({ label: 'Hide Sidebar', accelerator: 'Control+Command+S', enabled: true })
+    await expect.poll(menu).toEqual({ label: 'Hide sidebar', accelerator: 'Control+Command+S', enabled: true })
     await page.keyboard.press('Control+Meta+s')
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    await expect.poll(menu).toMatchObject({ label: 'Show Sidebar' })
+    await expect.poll(menu).toMatchObject({ label: 'Show sidebar' })
     await clickMenu()
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
     await page.keyboard.press('Meta+k')
     await page.getByTestId('search-input').fill('sidebar')
     const command = page.getByTestId('command-sidebar')
-    await expect(command).toContainText('Hide Sidebar')
+    await expect(command).toContainText('Hide sidebar')
     await expect(command.locator('.search-shortcut > .sr-only')).toHaveText('⌃⌘S')
     await command.click()
     await expect(page.getByTestId('search')).toHaveCount(0)
@@ -154,7 +154,7 @@ test('the sidebar shortcut, native View menu, command palette and shortcut refer
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await page.keyboard.press('Control+Meta+s')
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    await expect.poll(menu).toMatchObject({ label: 'Hide Sidebar' })
+    await expect.poll(menu).toMatchObject({ label: 'Hide sidebar' })
     // Only narrowing past the breakpoint closes it; a later resize while narrow leaves the person's choice alone.
     const resized = page.evaluate(() => new Promise(done => addEventListener('resize', done, { once: true })))
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(w => !w.webContents.getURL().includes('#'))!.setSize(720, 600))
@@ -216,9 +216,9 @@ test('the command palette opens pages and folders and changes appearance and set
     await expect(page.getByTestId('settings')).toBeVisible()
     await command('dark', 'theme-dark')
     expect((await page.evaluate(() => window.yogurt.settings.get())).theme).toBe('dark')
-    await expect(page.getByTestId('settings-theme')).toHaveValue('dark')
+    await expect(page.getByTestId('settings-theme')).toHaveText('Dark')
     await command('light', 'theme-light')
-    await expect(page.getByTestId('settings-theme')).toHaveValue('light')
+    await expect(page.getByTestId('settings-theme')).toHaveText('Light')
     const before = await page.evaluate(() => window.yogurt.settings.get())
     await command('login', 'login')
     expect((await page.evaluate(() => window.yogurt.settings.get())).openAtLogin).toBe(!before.openAtLogin)
@@ -500,7 +500,7 @@ test('bracket history works in both directions, branches correctly, and keeps a 
     expect((await page.evaluate(id => window.yogurt.notes.get(id), id)).mine).toContain('Keep this draft through navigation.')
     await page.keyboard.press('Meta+,')
     await expect(page.getByTestId('settings')).toBeVisible()
-    await page.keyboard.press('Meta+[')
+    await closeSettings(page)
     await expect(page.getByTestId('note')).toBeVisible()
     await page.getByTestId('nav-chat').click()
     await expect(page.getByTestId('chat-page')).toBeVisible()
@@ -602,7 +602,7 @@ test('shortcut help opens from the palette and its footer, is searchable, and cl
   } finally { await app.close() }
 })
 
-test('back and forward restore Settings and a paged meeting list to the same scroll positions', async () => {
+test('closing Settings preserves a paged meeting list and history restores its scroll position', async () => {
   const { app, page } = await launch()
   try {
     await app.evaluate(() => (globalThis as unknown as { __fake__: { manyMeetings(n: number): void } }).__fake__.manyMeetings(180))
@@ -615,15 +615,18 @@ test('back and forward restore Settings and a paged meeting list to the same scr
     await library.evaluate(el => el.scrollTop = 2700)
     const homeTop = await library.evaluate(el => el.scrollTop)
     await page.keyboard.press('Meta+,')
-    const settings = page.locator('.settings-scroll')
     await expect(page.getByTestId('settings')).toBeVisible()
     await page.getByRole('link', { name: 'View on GitHub' }).scrollIntoViewIfNeeded()
-    const settingsTop = await settings.evaluate(el => el.scrollTop)
-    expect(settingsTop).toBeGreaterThan(0)
+    await closeSettings(page)
+    await expect(page.getByTestId('home')).toBeVisible()
+    await expect.poll(() => library.evaluate(el => el.scrollTop)).toBeCloseTo(homeTop, 0)
+    await page.getByTestId('nav-chat').click()
+    await expect(page.getByTestId('chat-page')).toBeVisible()
     await page.keyboard.press('Meta+[')
+    await expect(page.getByTestId('home')).toBeVisible()
     await expect.poll(() => library.evaluate(el => el.scrollTop)).toBeCloseTo(homeTop, 0)
     await page.keyboard.press('Meta+]')
-    await expect.poll(() => settings.evaluate(el => el.scrollTop)).toBeCloseTo(settingsTop, 0)
+    await expect(page.getByTestId('chat-page')).toBeVisible()
   } finally { await app.close() }
 })
 
@@ -641,7 +644,7 @@ test('returning to a note keeps its reading tab and scroll position', async () =
     await expect.poll(() => pane.evaluate(el => el.scrollTop)).toBe(640)
     await page.keyboard.press('Meta+,')
     await expect(page.getByTestId('settings')).toBeVisible()
-    await page.keyboard.press('Meta+[')
+    await closeSettings(page)
     await expect(page.getByTestId('note-notes-tab')).toHaveAttribute('aria-selected', 'true')
     await expect.poll(() => pane.evaluate(el => el.scrollTop)).toBe(640)
     await expect(page.getByTestId('note-mine')).toContainText('Discussion point 70.')

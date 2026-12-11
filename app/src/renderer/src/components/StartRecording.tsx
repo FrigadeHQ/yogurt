@@ -10,7 +10,6 @@ import { resumesNote } from '../../../shared/agendaNote'
 import type { AgendaEvent } from '../../../shared/types'
 import { eventPhase, recordingChoices } from '../agenda'
 import { useDay } from '../dates'
-import { personName } from './People'
 import { MicrophoneSubmenu } from './MicMenu'
 import { RecorderContext } from '../recorder'
 
@@ -79,10 +78,10 @@ export function RecordingButton({ folderId, onUploaded, onGone, emptyActions, te
       const result = await window.yogurt.meetings.start(eventId, folderId)
       if ('error' in result) {
         if (result.error === 'gone') { setEvents([]); void load(); onGone?.() }
-        toasts.add({ id: 'start-recording-message', data: { testId: 'start-recording-message' }, title: result.error === 'gone' ? t('That meeting is no longer on your calendar.') : t("Yogurt couldn't start the notes. Try again in a moment.") })
+        toasts.add({ type: result.error === 'gone' ? 'warning' : 'error', id: 'start-recording-message', data: { testId: 'start-recording-message' }, title: result.error === 'gone' ? t('That meeting is no longer on your calendar.') : t("Yogurt couldn't start the notes. Try again in a moment.") })
       }
     } catch {
-      toasts.add({ id: 'start-recording-message', data: { testId: 'start-recording-message' }, title: t("Yogurt couldn't start the notes. Try again in a moment.") })
+      toasts.add({ type: 'error', id: 'start-recording-message', data: { testId: 'start-recording-message' }, title: t("Yogurt couldn't start the notes. Try again in a moment.") })
     } finally { setStarting(false) }
   }
   const choices = recordingChoices(events, now)
@@ -115,7 +114,7 @@ export function RecordingButton({ folderId, onUploaded, onGone, emptyActions, te
             const label = event.note?.source === 'audio-file' ? t('Open {title}', { title }) : resume ? t('Resume notes · {title}', { title }) : title
             return <Menu.Item key={event.id} data-testid="recording-meeting" label={title} disabled={busy} onClick={() => void start(event.id)}>
               <Mic className="flex-none" size={14} aria-hidden="true" />
-              <span className="recording-meeting-copy"><span title={label}>{label}</span>{event.attendees.length > 0 && <small>{event.attendees.map(person => personName(person.name)).join(', ')}</small>}</span>
+              <span className="recording-meeting-copy"><span title={label}>{label}</span></span>
               <span className="recording-timing">{eventPhase(event, now) === 'live' ? t('Now') : t('in {count} min', { count: Math.ceil((event.start - now) / 60_000) })}</span>
             </Menu.Item>
           })}

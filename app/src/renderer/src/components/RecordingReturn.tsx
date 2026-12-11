@@ -14,7 +14,7 @@ export function RecordingReturn({ view, go, here, stop }: { view: WidgetView; go
   const time = useRecordingTime(view)
   const controls = useRecordingControls(view.meetingId, true, !!view.paused)
   const pause = async () => {
-    if (!await controls.togglePause()) toasts.add({ title: view.paused ? t("Couldn't resume the recording. Try again.") : t("Couldn't pause the recording. Try again.") })
+    if (!await controls.togglePause()) toasts.add({ type: 'error', title: view.paused ? t("Couldn't resume the recording. Try again.") : t("Couldn't pause the recording. Try again.") })
   }
   return <div className="workspace-recording-link workspace-recorder no-drag" data-testid="rec-bar" data-paused={!!view.paused}>
     <button className="recorder-open" data-testid="recording-return" aria-current={here ? 'page' : undefined}

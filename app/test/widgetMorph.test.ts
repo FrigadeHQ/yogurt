@@ -14,19 +14,29 @@ it('keeps a wider scaled notch inside the native click target limit', () => {
 })
 
 describe('recorder hover intent', () => {
-  it('opens after 220ms of rest and closes 480ms after leaving', () => {
+  it('opens the notch on entry without waiting for rest and keeps the 480ms close delay', () => {
+    const intent = new WidgetIntent(0)
+    intent.enter(100)
+    expect(intent.tick(100)).toBe(true)
+    intent.move(110)
+    expect(intent.tick(110)).toBeNull()
+    intent.leave(200)
+    expect(intent.tick(679)).toBeNull()
+    expect(intent.tick(680)).toBe(false)
+  })
+  it('opens after 120ms of rest and closes 480ms after leaving', () => {
     const intent = new WidgetIntent()
     intent.enter(0)
-    expect(intent.tick(219)).toBeNull()
+    expect(intent.tick(119)).toBeNull()
     intent.move(100)
-    expect(intent.tick(319)).toBeNull()
-    expect(intent.tick(320)).toBe(true)
+    expect(intent.tick(219)).toBeNull()
+    expect(intent.tick(220)).toBe(true)
     intent.leave(400)
     expect(intent.tick(879)).toBeNull()
     expect(intent.tick(880)).toBe(false)
   })
-  it('cancels leaving on reentry and waits 650ms after a drag', () => {
-    const intent = new WidgetIntent()
+  it.each([0, 120])('cancels leaving on reentry and waits 650ms after a drag (open delay %s)', delay => {
+    const intent = new WidgetIntent(delay)
     intent.enter(0); intent.tick(220); intent.leave(300); intent.enter(400)
     expect(intent.tick(1000)).toBeNull()
     intent.leave(1000); intent.tick(1480)

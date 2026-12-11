@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ReactElement } from 'react'
+import { createElement, type ReactElement } from 'react'
+import { Check, CircleAlert, Info } from '../src/renderer/src/components/Icons'
 import { Toast } from '@animate-ui/react/primitives/base-ui/toast'
 import { recordingDeletedToast, toasts, TrashToast } from '../src/renderer/src/components/TrashToast'
 import { setLanguage } from '../src/shared/i18n'
@@ -30,7 +31,7 @@ describe('recording deletion confirmation', () => {
     const s = setup(true)
     await recordingDeletedToast()
     const toast = s.add.mock.calls[0][0]
-    expect(toast).toMatchObject({ title: 'Recording deleted', timeout: 8000, data: { testId: 'recording-deleted-toast', actionTestId: 'recording-settings' } })
+    expect(toast).toMatchObject({ type: 'success', title: 'Recording deleted', timeout: 8000, data: { testId: 'recording-deleted-toast', actionTestId: 'recording-settings' } })
     expect(toast.actionProps?.children).toBe('Settings')
     expect(s.go).not.toHaveBeenCalled()
     toast.actionProps?.onClick?.({} as never)
@@ -41,7 +42,7 @@ describe('recording deletion confirmation', () => {
   it('confirms deletion without a Settings action when retention is off', async () => {
     const s = setup(false)
     await recordingDeletedToast()
-    expect(s.add.mock.calls[0][0]).toMatchObject({ title: 'Recording deleted', timeout: 8000 })
+    expect(s.add.mock.calls[0][0]).toMatchObject({ type: 'success', title: 'Recording deleted', timeout: 8000 })
     expect(s.add.mock.calls[0][0].actionProps).toBeUndefined()
     expect(s.go).not.toHaveBeenCalled()
     expect(s.setKeepRecordings).not.toHaveBeenCalled()
@@ -49,7 +50,7 @@ describe('recording deletion confirmation', () => {
   it('still confirms deletion if reading the current preference fails', async () => {
     const s = setup(true); s.get.mockRejectedValueOnce(new Error('unavailable'))
     await recordingDeletedToast()
-    expect(s.add.mock.calls[0][0]).toMatchObject({ title: 'Recording deleted', timeout: 8000 })
+    expect(s.add.mock.calls[0][0]).toMatchObject({ type: 'success', title: 'Recording deleted', timeout: 8000 })
     expect(s.add.mock.calls[0][0].actionProps).toBeUndefined()
   })
 })
@@ -92,7 +93,7 @@ describe('automatic-start failure toasts', () => {
     setLanguage(locale)
     await mount()
     emit({ ...state, phase })
-    expect(toasts.add).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title, timeout: 0 }))
+    expect(toasts.add).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title, timeout: 0, type: phase === 'changed' ? 'warning' : 'error' }))
     expect(toasts.close).not.toHaveBeenCalled()
     expect(go).not.toHaveBeenCalled()
     vi.mocked(toasts.add).mock.calls[0][0].actionProps?.onClick?.({} as never)
@@ -173,5 +174,53 @@ describe('automatic-start failure toasts', () => {
     read.mockRejectedValueOnce(new Error('unavailable'))
     await mount(); emit(state)
     expect(toasts.add).toHaveBeenCalledOnce()
+  })
+})
+
+describe('toast message hierarchy and status', () => {
+  beforeEach(() => {
+    hooks.refs = []; hooks.ref = 0; hooks.effects = []
+    vi.stubGlobal('document', { createElement: () => ({}) })
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) })
+  })
+  afterEach(() => setLanguage('en'))
+  const content = (toast: { title: unknown; description?: unknown; type?: string }) => {
+    vi.mocked(Toast.useToastManager).mockReturnValue({ toasts: [{ id: 'toast', ...toast }] } as ReturnType<typeof Toast.useToastManager>)
+    const host = TrashToast({ go() {}, route: '' })
+    const list = host.props.children.props.children.props.children
+    return list.type(list.props)[0].props.children.props.children as ReactElement<any>[]
+  }
+  it.each([
+    ['en', "Couldn't save your latest changes. Try again before exporting.", "Couldn't save your latest changes.", 'Try again before exporting.'],
+    ['de', 'Deine letzten Änderungen ließen sich nicht sichern. Versuch es noch einmal, bevor du exportierst.', 'Deine letzten Änderungen ließen sich nicht sichern.', 'Versuch es noch einmal, bevor du exportierst.'],
+    ['ja', '保存できませんでした。もう一度お試しください。', '保存できませんでした。', 'もう一度お試しください。'],
+  ] as const)('splits %s sentences without dropping the failure detail', (locale, title, heading, detail) => {
+    setLanguage(locale)
+    const [, message] = content({ title, type: 'error' })
+    const [first, rest] = message.props.children
+    expect(first.type).toBe(Toast.Title)
+    expect(first.props.children).toBe(heading)
+    expect(rest.type).toBe(Toast.Description)
+    expect(rest.props.children).toBe(detail)
+  })
+  it.each([
+    ['success', Check], ['warning', CircleAlert], ['error', CircleAlert], ['info', Info], [undefined, Info],
+  ] as const)('uses the %s status instead of inferring it from the heading', (type, Icon) => {
+    const [icon] = content({ title: 'Moved to Trash. The link is still live.', type })
+    expect(icon.type).toBe(Icon)
+    expect(icon.props['aria-hidden']).toBe('true')
+  })
+  it('keeps a single sentence as the title without an empty description', () => {
+    const [, message] = content({ title: 'Moved to Trash', type: 'success' })
+    expect(message.props.children[0].props.children).toBe('Moved to Trash')
+    expect(message.props.children[1]).toBeUndefined()
+  })
+  it('preserves rich titles and explicitly supplied descriptions', () => {
+    const title = createElement('strong', null, 'Recording deleted')
+    const [, rich] = content({ title })
+    expect(rich.props.children[0].props.children).toBe(title)
+    const [, supplied] = content({ title: 'Calendar changed. Start manually.', description: 'Open note' })
+    expect(supplied.props.children[0].props.children).toBe('Calendar changed. Start manually.')
+    expect(supplied.props.children[1].props.children).toBe('Open note')
   })
 })

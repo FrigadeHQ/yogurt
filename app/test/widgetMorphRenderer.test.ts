@@ -8,10 +8,11 @@ vi.mock('react', async original => ({
 }))
 afterEach(() => { vi.resetAllMocks(); vi.unstubAllGlobals() })
 
-function mount(open = false, warning = false, area = { x: 0, y: 0, width: 1200, height: 900 }, micOnly = false) {
-  const layout = widgetLayout({ x: 500, y: 100, width: 79, height: 42 }, area)
+function mount(open = false, warning = false, area = { x: 0, y: 0, width: 1200, height: 900 }, micOnly = false, notch = false) {
+  const layout = notch ? notchLayout({ id: 1, bounds: area }, { displayId: 1, left: 500, right: 685, height: 32 })! : widgetLayout({ x: 500, y: 100, width: 79, height: 42 }, area)
   vi.mocked(useRef).mockImplementation(value => ({ current: value }))
-  vi.mocked(useState).mockReturnValueOnce([open, vi.fn()])
+  const setOpen = vi.fn()
+  vi.mocked(useState).mockReturnValueOnce([open, setOpen])
   const children = [24, 15].map(width => ({ matches: () => false, getBoundingClientRect: () => ({ width }) }))
   const readout = { children, querySelector: (selector: string) => selector === '.widget-time' ? {} : null }
   const style = { setProperty: vi.fn() }
@@ -25,7 +26,7 @@ function mount(open = false, warning = false, area = { x: 0, y: 0, width: 1200, 
   }
   const widget = { surface: vi.fn(), size: vi.fn(), pressed: vi.fn() }
   vi.stubGlobal('window', { yogurt: { widget } })
-  vi.stubGlobal('getComputedStyle', () => ({ borderTopLeftRadius: '12.5px', maxWidth: '30px' }))
+  vi.stubGlobal('getComputedStyle', () => ({ borderTopLeftRadius: '12.5px', borderBottomLeftRadius: '12px', maxWidth: '30px' }))
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   vi.stubGlobal('MutationObserver', class { observe() {} disconnect() {} })
   const frames = new Map<number, FrameRequestCallback>()
@@ -35,9 +36,9 @@ function mount(open = false, warning = false, area = { x: 0, y: 0, width: 1200, 
   const hover = useWidgetMorph({ current: card as unknown as HTMLDivElement }, layout, warning, '04:32', false, micOnly)
   const fit = vi.mocked(useLayoutEffect).mock.lastCall![0]
   const start = vi.mocked(useEffect).mock.lastCall![0]
-  return { card, widget, readyAtRead, hover, fit, start, frames,
+  return { card, widget, readyAtRead, hover, fit, start, frames, setOpen,
     paint: (width: number, active: boolean) => { painted = { ...painted, width }; running = active },
-    tick: () => { const [key, fn] = frames.entries().next().value!; frames.delete(key); fn(0) },
+    tick: (now = 0) => { const [key, fn] = frames.entries().next().value!; frames.delete(key); fn(now) },
   }
 }
 
@@ -92,23 +93,58 @@ it('does not ease native drag coordinate compensation or resize the window while
   expect(m.widget.size).not.toHaveBeenCalled()
 })
 
-it.each([false, true])('fits the compact notch when the clock gains a digit, including while expanded (open %s)', open => {
+it.each([false, true])('publishes notch height changes without fitting the compact surface to content (open %s)', open => {
   const layout = notchLayout({ id: 1, bounds: { x: 0, y: 0, width: 1512, height: 982 } }, { displayId: 1, left: 663, right: 848, height: 32 })!
   vi.mocked(useRef).mockImplementation(value => ({ current: value }))
   vi.mocked(useState).mockReturnValueOnce([open, vi.fn()])
-  let width = 298, resized = () => {}
-  const ears = { getBoundingClientRect: () => ({ width }) }
-  const root = { style: { setProperty: vi.fn() }, querySelector: () => ears }
-  const card = { parentElement: root, getBoundingClientRect: () => ({ ...layout.pill, width }) }
+  let height = layout.pill.height, resized = () => {}
+  const card = { getBoundingClientRect: () => ({ ...layout.pill, height }) }
   const surface = vi.fn()
   vi.stubGlobal('window', { yogurt: { widget: { surface } } })
   vi.stubGlobal('getComputedStyle', () => ({ borderBottomLeftRadius: '12px' }))
   vi.stubGlobal('ResizeObserver', class { constructor(callback: () => void) { resized = callback } observe() {} disconnect() {} })
   useWidgetMorph({ current: card as unknown as HTMLDivElement }, layout, false, '1:37', false)
   vi.mocked(useLayoutEffect).mock.lastCall![0]()
-  expect(root.style.setProperty).toHaveBeenCalledWith('--compact-width', '298px')
-  width = 318.75
+  expect(surface).toHaveBeenLastCalledWith({ ...layout.pill, height, radius: 12, notch: true })
+  height = layout.open.height
   resized()
-  expect(root.style.setProperty).toHaveBeenCalledWith('--compact-width', '318.75px')
-  expect(surface).toHaveBeenLastCalledWith({ ...layout.pill, width, radius: 12, notch: true })
+  expect(surface).toHaveBeenLastCalledWith({ ...layout.pill, height, radius: 12, notch: true })
+})
+
+it('ignores the closed notch top edge, opens on entry, and keeps that edge usable once open', () => {
+  const m = mount(false, false, undefined, false, true)
+  m.fit(); m.start()
+  for (const y of [8, 10, 11.9]) {
+    m.hover.pointer(30, y); m.tick()
+    expect(m.setOpen).not.toHaveBeenCalled()
+    expect(m.frames.size).toBe(0)
+  }
+  m.hover.pointer(30, 12); m.tick()
+  expect(m.setOpen).toHaveBeenCalledExactlyOnceWith(true)
+  m.hover.pointer(30, 8); m.tick(1000)
+  expect(m.setOpen).toHaveBeenCalledTimes(1)
+  expect(m.frames.size).toBe(0)
+  m.hover.pointer(-1, -1); m.tick(1100)
+  m.tick(1579)
+  expect(m.setOpen).toHaveBeenCalledTimes(1)
+  m.tick(1580)
+  expect(m.setOpen).toHaveBeenLastCalledWith(false)
+})
+
+it('opens the notch immediately for keyboard focus, including with the pointer on the top edge', () => {
+  const m = mount(false, false, undefined, false, true)
+  m.fit(); m.start()
+  m.hover.pointer(30, 8); m.hover.focus(true); m.tick()
+  expect(m.setOpen).toHaveBeenCalledExactlyOnceWith(true)
+})
+
+it('keeps the floating pill rest wait when the pointer moves', () => {
+  const m = mount()
+  m.fit(); m.start()
+  m.hover.pointer(30, 12); m.tick(0)
+  m.hover.pointer(31, 12); m.tick(50)
+  m.tick(169)
+  expect(m.setOpen).not.toHaveBeenCalled()
+  m.tick(170)
+  expect(m.setOpen).toHaveBeenCalledExactlyOnceWith(true)
 })

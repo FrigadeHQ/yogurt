@@ -5,7 +5,7 @@ import { widgetDragDelta, isWidgetClick, type WidgetPress } from '../../../share
 import { Loading } from '../components/Loading'
 import { bubbles, turns, withLive } from '../../../shared/transcript'
 import { Fragment, type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDown, MicOff, Pause, TriangleAlert } from '../components/Icons'
+import { ArrowDown, Loader, MicOff, Pause, TriangleAlert } from '../components/Icons'
 import type { Segment, TranscriptPartial, WidgetView } from '../../../shared/types'
 import { formatElapsed } from '../../../shared/wave'
 import { t } from '../../../shared/i18n'
@@ -146,16 +146,16 @@ export function RecordingNotch({ view, time, layout }: RecordingProps) {
   const muted = micIsOff(view.micState), stopping = view.kind === 'captured'
   const hover = useWidgetMorph(card, layout, false, time, muted)
   const status = stopping ? t('Stopping…') : view.paused ? t('Paused') : t('Recording')
-  const warning = view.note?.text ?? (view.micState === 'unconfirmed' ? t('Mic mute couldn’t be confirmed.') : view.micState === 'still-off' ? t('Mic is still off. Try again.') : undefined)
+  const warning = view.note?.text ?? (view.micState === 'unconfirmed' ? t('Mic mute couldn’t be confirmed.') : view.micState === 'still-off' ? t('Mic is still off.') : undefined)
   const detail = warning ?? status
   const live = !view.transcriptionManual && !view.transcriptionDeferred
-  const showStatus = live && (warning || view.paused || stopping)
+  const showStatus = warning || view.paused || stopping
   const { open, pill, notch } = layout
-  const height = live ? notch!.height + Math.min(open.height - notch!.height - 24, transcriptHeight) + (showStatus ? 24 : 0) : Math.max(44, notch!.height + 12)
+  const height = live ? notch!.height + Math.min(open.height - notch!.height - 24, transcriptHeight) + (showStatus ? 24 : 0) : Math.max(44, notch!.height + (showStatus ? 24 : 12))
   const vars = {
     '--compact-x': pill.x + 'px', '--compact-width': pill.width + 'px', '--ear-height': notch!.height + 'px',
     '--mark-ear': (notch!.x - pill.x) + 'px', '--camera-width': notch!.width + 'px',
-    '--right-room': (open.width - notch!.x - notch!.width) + 'px', '--compact-height': pill.height + 'px',
+    '--compact-height': pill.height + 'px',
     '--open-height': height + 'px', '--compact-sx': pill.width / open.width, '--compact-sy': pill.height / height,
   } as CSSProperties
   return <section className="recording-notch" style={vars} data-open={hover.open} data-testid="recording-notch"
@@ -172,24 +172,23 @@ export function RecordingNotch({ view, time, layout }: RecordingProps) {
       </div>
       <div className="notch-readout">
         <span className="sr-only" role="status">{detail}</span>
-        <span className="notch-indicator" aria-hidden="true">{stopping ? <span className="notch-stopping">{status}</span> : view.paused ? <Pause size={15} fill="currentColor" />
+        <span className="notch-indicator" aria-hidden="true">{stopping ? <Loader size={15} /> : view.paused ? <Pause size={15} fill="currentColor" />
           : muted ? <MicOff size={15} /> : warning ? <TriangleAlert size={15} />
           : <LevelBars testId="notch-level" height={15} stillBars />}
         </span>
-        <time role="timer" className={stopping ? 'notch-stopped-time' : undefined} aria-label={t('Recorded time')}>{time}</time>
       </div>
     </div>
+    <time className="notch-time" role="timer" dir="ltr" aria-hidden={!hover.open} aria-label={t('Recorded time')}>{time}</time>
     <div className="notch-reduced-header" aria-hidden="true" dir="ltr">
       <span className="notch-mark"><Logo size={20} className="text-white" /></span>
-      <span>{time}</span>
     </div>
-    {live && <div className="notch-panel" inert={!hover.open} aria-hidden={!hover.open} onClick={e => {
+    {(live || showStatus) && <div className="notch-panel" inert={!hover.open} aria-hidden={!hover.open} onClick={e => {
       if (!(e.target as HTMLElement).closest('button')) window.yogurt.widget.open()
     }}>
       {showStatus && <p className="notch-status" dir="auto" title={detail}>{detail}</p>}
-      <div data-testid="widget-preview" className="widget-preview" dir="ltr" role="region" aria-label={t('Transcript')} inert={!hover.open} aria-hidden={!hover.open}>
+      {live && <div data-testid="widget-preview" className="widget-preview" dir="ltr" role="region" aria-label={t('Transcript')} inert={!hover.open} aria-hidden={!hover.open}>
         <PreviewTranscript meetingId={view.meetingId} open={hover.open} notch onHeight={setTranscriptHeight} />
-      </div>
+      </div>}
     </div>}
   </section>
 }

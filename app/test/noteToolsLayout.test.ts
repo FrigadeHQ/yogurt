@@ -8,7 +8,7 @@ it('groups language and search at the tab row end with an 8px gap and a compact 
   const css = readFileSync(new URL('../src/renderer/src/styles.css', import.meta.url), 'utf8')
   expect(css).toMatch(/\.note-primary-tools \{[^}]*margin-inline-start:auto;[^}]*flex:0 1 auto;gap:8px;/)
   expect(css).toMatch(/\.note-transcript-tools \{ width:32px;min-width:32px;flex:none;/)
-  expect(css).toContain('.note-primary-tools [data-testid=spoken-chip] { --muted:#737373; }')
+  expect(css).toContain('.note-primary-tools [data-testid=spoken-chip] { --muted:#515151; }')
   expect(css).toContain('@media (prefers-color-scheme:dark) { .note-primary-tools [data-testid=spoken-chip] { --muted:#b1b1b3; } }')
   expect(css).toContain('.note-reading-area:has([data-find-below=true] .transcript-find[data-open=true]) .transcript-inline [data-testid=transcript] { padding-top:58px; }')
 })

@@ -1,6 +1,6 @@
 import { expectFolderCount } from './folderCount'
 import { backgroundPixel } from './backgroundPixel'
-import { openFromCorner } from './cornerNavigation'
+import { closeSettings, openFromCorner } from './cornerNavigation'
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -513,7 +513,7 @@ test('a backup carries folders and which meetings are in them', async () => {
     await openFromCorner(b.page, 'settings-open', 'storage')
     await b.page.getByTestId('backup-import').click()
     await expect(b.page.getByTestId('backup-said')).toHaveText('Added 4 meetings.')
-    await b.page.getByTestId('settings-back').click()
+    await closeSettings(b.page)
     await expect(b.page.getByTestId('sidebar-folder-open')).toHaveText([/Zulu/, /Partners/])
     // the sidebar heard about it without a reload
     await expectFolderCount(b.page, 'Partners', 1)

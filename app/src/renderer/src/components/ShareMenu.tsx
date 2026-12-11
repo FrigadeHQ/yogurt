@@ -12,12 +12,17 @@ import type { NoteStatus } from '../../../shared/types'
 import type { SharedLink } from '../../../shared/sharing'
 import { useBoundaryTime } from '../dates'
 import { PopupLayer } from './PopupLayer'
+import { summaryActivityLabel } from '../summaryPresentation'
 
 type Feedback = { text: string; kind: 'copied' | 'saved' | 'notice' | 'error' }
 
+/** Shared links opens a meeting with its link dialog already up: the meeting's Share menu shows it from its first frame, until it closes */
+let linkDialogFor: string | undefined
+export function openWithLinkDialog(id: string) { linkDialogFor = id; window.yogurt.nav.go(`/note/${id}`) }
+
 /** Link, copy and export share one entry. Saving before use protects the latest edits. */
-export function ShareMenu({ id, shown, status, hasEnhanced, hasNotes, hasTranscript, trashed, beforeUse }: { id: string; shown: 'mine' | 'enhanced'; status: NoteStatus; hasEnhanced: boolean; hasNotes: boolean; hasTranscript: boolean; trashed: boolean; beforeUse: () => Promise<boolean> }) {
-  const [sharing, setSharing] = useState(false)
+export function ShareMenu({ id, shown, status, summaryLabel, hasEnhanced, hasNotes, hasTranscript, trashed, beforeUse }: { id: string; shown: 'mine' | 'enhanced'; status: NoteStatus; summaryLabel?: string; hasEnhanced: boolean; hasNotes: boolean; hasTranscript: boolean; trashed: boolean; beforeUse: () => Promise<boolean> }) {
+  const [sharing, setSharing] = useState(() => linkDialogFor === id)
   const [open, setOpen] = useState(false)
   const [said, setSaid] = useState<Feedback>()
   const button = useRef<HTMLButtonElement>(null)
@@ -50,22 +55,26 @@ export function ShareMenu({ id, shown, status, hasEnhanced, hasNotes, hasTranscr
     timer.current = setTimeout(() => setSaid(undefined), 2000)
   }, [])
   // a message belongs to the note it was said in
-  useEffect(() => { destination.current = false; setSaid(undefined); setOpen(false); setSharing(false); return () => clearTimeout(timer.current) }, [id])
+  useEffect(() => {
+    destination.current = false; setSaid(undefined); setOpen(false); setSharing(linkDialogFor === id)
+    if (linkDialogFor !== id) linkDialogFor = undefined
+    return () => clearTimeout(timer.current)
+  }, [id])
 
   const { side, fellBack } = target
   const summaryWriting = shareTarget('enhanced', status, hasEnhanced).writing
-  const summaryReason = summaryWriting ? t('Writing the summary') : undefined
+  const summaryReason = summaryWriting ? summaryLabel ?? summaryActivityLabel('summarizing') : undefined
   const createReason = !currentLink ? t('Loading…') : trashed ? t('This note is no longer available to share.') : undefined
   const copyLinkReason = currentLink?.share?.problem === 'storage' ? t('Unavailable') : undefined
   const copy = useCallback(async (what: 'notes' | 'transcript', selected = shown) => {
     const { side, writing, fellBack } = shareTarget(selected, status, hasEnhanced)
     // the notes are still coming in: what is on screen is not whole, so nothing is copied
-    if (what === 'notes' && writing) { say(t('Writing the summary')); return }
+    if (what === 'notes' && writing) { say(summaryReason ?? summaryActivityLabel('summarizing')!); return }
     if (what === 'notes' && !await beforeUse()) { say(t("Couldn't save your latest changes. Try again before copying."), 'error'); return }
     const r = await window.yogurt.share.copy(id, what, side)
     say(r === 'failed' ? t("Couldn't copy. Try again.") : r === 'nothing' ? t('Nothing to copy yet') : what === 'notes' && fellBack ? t('Copied your notes') : t('Copied'),
       r === 'failed' ? 'error' : r === 'nothing' ? 'notice' : 'copied')
-  }, [id, shown, status, hasEnhanced, beforeUse, say])
+  }, [id, shown, status, hasEnhanced, beforeUse, say, summaryReason])
   const exporting = useRef(false)
   const save = async (retry = false) => {
     if (exporting.current) return
@@ -73,14 +82,17 @@ export function ShareMenu({ id, shown, status, hasEnhanced, hasNotes, hasTranscr
     toasts.close(toastId)
     const failed = (message: string) => retryToast(toastId, message, 'share-export-retry', () => save(true), 'share-export-error')
     setSaid(undefined)
-    if (summaryWriting) { say(t('Writing the summary')); return }
+    if (summaryWriting) { say(summaryReason ?? summaryActivityLabel('summarizing')!); return }
     exporting.current = true
     try {
-      if (!await beforeUse() || (retry && !await flushOpenNotes())) { failed(t("Couldn't save your latest changes. Try again before exporting.")); return }
+      const saved = await beforeUse()
+      // The mounted note reports its own save failure in the persistent retry bar.
+      if (!saved && button.current?.isConnected) return
+      if (!saved || (retry && !await flushOpenNotes())) { failed(t("Couldn't save your latest changes.")); return }
       if (retry) {
         const current = await window.yogurt.notes.get(id)
         if (shareTarget('enhanced', current.status, current.enhanced != null).writing) {
-          say(t('Writing the summary'))
+          say(summaryReason ?? summaryActivityLabel('summarizing')!)
           return
         }
       }
@@ -119,7 +131,6 @@ export function ShareMenu({ id, shown, status, hasEnhanced, hasNotes, hasTranscr
   }, [copy])
 
   const copied = said?.kind === 'copied'
-  const label = (text: string, reason?: string) => <span className="flex flex-col"><span>{text}</span>{reason && <small aria-hidden="true" className="text-[11px] leading-4 text-muted">{reason}</small>}</span>
   return (
     <DirectionProvider direction={dirOf(language())}><div data-testid="share-group" className="share-group relative flex items-center gap-0.5">
       {/* Feedback does not resize the titlebar controls or compete with the centered wordmark. */}
@@ -142,38 +153,38 @@ export function ShareMenu({ id, shown, status, hasEnhanced, hasNotes, hasTranscr
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="end" sideOffset={8} collisionPadding={12} positionMethod="fixed" className="z-[80] no-drag">
-        <Menu.Popup data-testid="share-menu" aria-label={t('Share')} data-motion="instant" className="menu-entry workspace-menu share-menu"
+        <Menu.Popup data-testid="share-menu" aria-label={t('Share')} className="menu-entry workspace-menu share-menu"
           data-suppress-hover={entering || undefined} onPointerMove={event => {
             if (entering && (event.movementX || event.movementY)) setEntering(false)
           }} finalFocus={destination.current ? false : undefined}>
           {linked ? <>
-            <Menu.Item data-testid="share-copy-link" label={t('Copy link')} disabled={!!copyLinkReason} aria-description={copyLinkReason}
-              onClick={() => void copyLink()}><Copy size={15} aria-hidden="true" />{label(t('Copy link'), copyLinkReason)}</Menu.Item>
+            <Menu.Item data-testid="share-copy-link" label={t('Copy link')} disabled={!!copyLinkReason} aria-description={copyLinkReason} title={copyLinkReason}
+              onClick={() => void copyLink()}><Copy size={15} aria-hidden="true" /><span>{t('Copy link')}</span></Menu.Item>
             <Menu.Item data-testid="share-link-settings" label={t('Link settings…')} onClick={openDialog}>
               <Link size={15} aria-hidden="true" /><span>{t('Link settings…')}</span>
             </Menu.Item>
-          </> : <Menu.Item data-testid="share-create-link" label={currentLink?.failed ? t('Link settings…') : t('Create link…')} disabled={!!createReason} aria-description={createReason}
-            onClick={openDialog}><Link size={15} aria-hidden="true" />{label(currentLink?.failed ? t('Link settings…') : t('Create link…'), createReason)}</Menu.Item>}
+          </> : <Menu.Item data-testid="share-create-link" label={currentLink?.failed ? t('Link settings…') : t('Create link…')} disabled={!!createReason} aria-description={createReason} title={createReason}
+            onClick={openDialog}><Link size={15} aria-hidden="true" /><span>{currentLink?.failed ? t('Link settings…') : t('Create link…')}</span></Menu.Item>}
           <Menu.Separator className="workspace-menu-divider" />
-          <Menu.Item data-testid="share-copy-summary" label={t('Copy summary')} disabled={summaryWriting || !hasEnhanced} aria-description={summaryReason}
+          <Menu.Item data-testid="share-copy-summary" label={t('Copy summary')} disabled={summaryWriting || !hasEnhanced} aria-description={summaryReason} title={summaryReason}
             onClick={() => void copy('notes', 'enhanced')}>
-            <Copy size={15} aria-hidden="true" />{label(t('Copy summary'), summaryReason)}{side === 'enhanced' && <kbd>{keys('⌘⇧C')}</kbd>}
+            <Copy size={15} aria-hidden="true" /><span>{t('Copy summary')}</span>{side === 'enhanced' && <kbd>{keys('⌘⇧C')}</kbd>}
           </Menu.Item>
           <Menu.Item data-testid="share-copy-notes" label={t('Copy my notes')} disabled={!hasNotes} onClick={() => void copy('notes', 'mine')}>
-            <Copy size={15} aria-hidden="true" />{label(t('Copy my notes'))}{side === 'mine' && <kbd>{keys('⌘⇧C')}</kbd>}
+            <Copy size={15} aria-hidden="true" /><span>{t('Copy my notes')}</span>{side === 'mine' && <kbd>{keys('⌘⇧C')}</kbd>}
           </Menu.Item>
           <Menu.Item data-testid="share-copy-transcript" label={t('Copy transcript')} disabled={!hasTranscript} onClick={() => void copy('transcript')}>
-            <Copy size={15} aria-hidden="true" />{label(t('Copy transcript'))}
+            <Copy size={15} aria-hidden="true" /><span>{t('Copy transcript')}</span>
           </Menu.Item>
           <Menu.Separator className="workspace-menu-divider" />
-          <Menu.Item data-testid="share-export" className="share-export" label={t('Save as Markdown…')} disabled={summaryWriting} aria-description={summaryWriting ? t('Writing the summary') : t('Summary, notes and transcript')} onClick={() => void save()}>
-            <FileDown size={15} aria-hidden="true" />{label(t('Save as Markdown…'), summaryWriting ? t('Writing the summary') : t('Summary, notes and transcript'))}
+          <Menu.Item data-testid="share-export" className="share-export" label={t('Download a copy…')} disabled={summaryWriting} aria-description={summaryReason} title={summaryReason} onClick={() => void save()}>
+            <FileDown size={15} aria-hidden="true" /><span>{t('Download a copy…')}</span>
           </Menu.Item>
         </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>
       </Menu.Root>
-      {sharing && <ShareDialog id={id} onClose={() => { setSharing(false); button.current?.focus() }} />}
+      {sharing && <ShareDialog id={id} onClose={() => { linkDialogFor = undefined; setSharing(false); button.current?.focus() }} />}
     </div></DirectionProvider>
   )
 }

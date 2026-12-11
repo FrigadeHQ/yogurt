@@ -1,4 +1,3 @@
-import { BackButton } from '../components/BackButton'
 import { InlineError } from '../components/InlineError'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
@@ -74,7 +73,6 @@ export function ChatPage({ id, go, openSource }: { id: string | null; go: (route
     const read = navigate(cid), request = navigation.current
     void read.catch(() => { if (request === navigation.current) setFailedTarget({ id: cid }) })
   }
-  const back = () => open(null)
   const deleted = (cid: string) => {
     if (cid === selected) { setCurrent(undefined); setRevision(n => n + 1); setRecent(false); go('/chat') }
   }
@@ -85,7 +83,6 @@ export function ChatPage({ id, go, openSource }: { id: string | null; go: (route
   }
   return <div ref={page} data-testid="chat-page" className={`chat-page ask-page${id ? ' ask-full-thread' : ' ask-home'}`}>
     <StartRecording />
-    {id && <div className="ask-page-toolbar"><BackButton label={t('Ask')} onClick={back} /></div>}
     {actions && createPortal(<Popover.Root open={recent} onOpenChange={next => { setRecent(next); if (!next) setShowAll(false) }}>
         <Tooltip.Root disabled={recent}>
           <Popover.Trigger ref={recentButton} data-testid="chat-recent" className="ghost-btn workspace-icon" aria-label={t('Recent conversations')}

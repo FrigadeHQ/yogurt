@@ -28,7 +28,7 @@ export function DictationSettings() {
   /** Mac: call audio access, which muting other apps needs */
   const [callAudio, setCallAudio] = useState<Access>()
   const refresh = useCallback(() => { void window.yogurt.dictation.history().then(setItems) }, [])
-  const changeShortcut = useCallback((shortcut: string) => { void window.yogurt.dictation.set({ shortcut }).then(setS) }, [])
+  const changeShortcut = useCallback((shortcut: string) => window.yogurt.dictation.set({ shortcut }).then(next => { setS(next); return next }), [])
   const refreshSettings = useCallback(() => {
     void window.yogurt.dictation.settings().then(setS)
     if (mac()) void window.yogurt.permissions.status().then(p => setCallAudio(p.systemAudio), () => {})
@@ -126,7 +126,7 @@ export function DictationSettings() {
         : items.map((d) => <li className="settings-row settings-row-inline" key={d.id} data-testid="dictation-item">
           <div className="settings-row-copy">
             <p className="dictation-text">{d.text}</p>
-            {copyError === d.id && <p role="alert" className="settings-description">{t('Couldn’t copy. Try again.')}</p>}
+            {copyError === d.id && <p role="alert" className="settings-description">{t('Couldn’t copy.')}</p>}
           </div>
           <div className="dictation-actions">
             <time className="dictation-time" dateTime={new Date(d.at).toISOString()}>{when(d.at)}</time>

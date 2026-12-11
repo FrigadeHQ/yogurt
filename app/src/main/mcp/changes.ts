@@ -32,7 +32,7 @@ export const changeTools: Tool[] = [
   tool('link_calendar_event', "Links a meeting to a calendar event (event_id from upcoming_meetings or calendar_day): it takes the event's title and people, unless the person set their own.",
     { id: idArg, event_id: { type: 'string' }, date: { type: 'string', description: "The event's day, like 2026-11-03 (the meeting's own day when left out)" } }, ['id', 'event_id']),
   tool('unlink_calendar_event', "Unlinks a meeting from its calendar event. Its title, people and notes stay.", { id: idArg }, ['id']),
-  tool('trash_meeting', 'Moves a meeting to the Trash, where it can be restored for 30 days (restore_meeting). Never while it records.', { id: idArg }, ['id'], true),
+  tool('trash_meeting', "Moves a meeting to the Trash, where it can be restored for 30 days (restore_meeting). If it has a shared link, the link stops working for everyone who has it, and a restore doesn't bring it back. Never while it records.", { id: idArg }, ['id'], true),
   tool('restore_meeting', 'Brings a meeting back from the Trash (ids from list_trash).', { id: { type: 'string', description: 'The meeting id, from list_trash' } }, ['id']),
   tool('prepare_meeting', "Makes the note for a meeting on the calendar before it happens (event_id from upcoming_meetings or calendar_day), or gives the one there is. Write an agenda or prep into it with set_my_notes; the person finds it there when the meeting starts.",
     { event_id: { type: 'string' }, date: { type: 'string', description: "The event's day, like 2026-11-03 (today or tomorrow when left out)" } }, ['event_id']),

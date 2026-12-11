@@ -2,6 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { MeetingReminderSetting } from '../src/renderer/src/components/MeetingReminderSetting'
+import { SettingsSelect } from '../src/renderer/src/components/SettingsKit'
 import { PreparedRecording } from '../src/renderer/src/components/PreparedRecording'
 import { LOCALES, setLanguage } from '../src/shared/i18n'
 import { preCallCopy, type PreCallState } from '../src/shared/preCall'
@@ -13,6 +14,10 @@ vi.mock('../src/renderer/src/components/StartRecording', async original => {
   return { ...actual, StartRecording: actual.RecordingButton }
 })
 vi.mock('react-dom', () => ({ createPortal: (children: unknown) => children }))
+vi.mock('../src/renderer/src/components/SettingsKit', async original => {
+  const actual = await original<typeof import('../src/renderer/src/components/SettingsKit')>()
+  return { ...actual, SettingsSelect: vi.fn(actual.SettingsSelect) }
+})
 vi.mock('../src/renderer/src/components/TrashToast', () => ({ toasts: { add: vi.fn(), close: vi.fn() } }))
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(60_000); vi.stubGlobal('document', { getElementById: () => ({ nodeType: 1 }) }) })
 afterEach(() => { setLanguage('en'); vi.useRealTimers(); vi.unstubAllGlobals() })
@@ -79,11 +84,18 @@ it('disables both parts of the split button while Starting', () => {
 })
 
 it.each(['notDetermined', 'denied', 'error'] as const)('keeps the calendar connection path available for %s', calendar => {
-  const html = renderToStaticMarkup(createElement(MeetingReminderSetting, { value: 'before-calendar', calendar, onChange() {}, onConnect() {} }))
+  const onChange = vi.fn()
+  const html = renderToStaticMarkup(createElement(MeetingReminderSetting, { value: 'before-calendar', calendar, onChange, onConnect() {} }))
   expect(html).toContain('Connect calendar')
   expect(html).toContain('<label for=')
   expect(html).toContain('aria-describedby=')
-  expect(html.match(/<option /g)).toHaveLength(3)
+  expect(html).toContain('role="combobox"')
+  const control = vi.mocked(SettingsSelect).mock.lastCall![0]
+  expect(control.items.map(item => item.value)).toEqual(['off', 'on-call', 'before-calendar'])
+  for (const item of control.items) {
+    control.onValueChange(item.value)
+    expect(onChange).toHaveBeenLastCalledWith(item.value)
+  }
   expect(html).not.toContain('disabled')
 })
 

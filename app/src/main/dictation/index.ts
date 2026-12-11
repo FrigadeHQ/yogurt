@@ -38,7 +38,10 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
   let taken = false
   let latest: DictationView | undefined
   let listening = false
-  /** the start sound is still playing: the pill says it's listening once it's over, so nobody talks over it */
+  /**
+   * the start sound is still playing, or other apps are still being muted: the pill says it's listening once that's
+   * over, so nobody talks over the beep or into other apps' sound
+   */
   let cueing = false
   /** The cue keeps listening bars at rest; a loading speech model still shows the spinner. */
   const onCue = (view: DictationView): DictationView => cueing && view.state === 'listening' ? { state: 'starting' } : view
@@ -158,14 +161,18 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
           if (helperAt !== undefined && process.platform === 'darwin') console.info(`DICTATION start sound after the press: pill ${after(pillAt)}, `
             + `helper ${after(helperAt)}, ` + (times ? `up ${after(times.up)}, playing ${after(times.play)}, heard ${after(times.heard)}` : 'no times'))
           if (micRequest !== signal) return
-          // Other apps go quiet once the start sound is over, as the pill says it's listening. Muting starts a helper that
-          // builds a device on the same speakers through Core Audio: alongside the start sound, it held the beep back
-          // behind the pill (12-10).
+          // Other apps go quiet once the start sound is over. Muting starts a helper that builds a device on the same
+          // speakers through Core Audio: alongside the start sound, it held the beep back behind the pill (12-10).
+          // Muting controls the pill's readiness, never which microphone samples are kept: the person may already be speaking.
+          const hear = () => {
+            if (micRequest !== signal) return
+            if (!cueing) return
+            cueing = false
+            if (latest) send('dictation:view', latest)
+          }
           unmute?.()
-          unmute = conf().muteOthers && !isFake() ? muteOtherAudio() : undefined
-          if (!cueing) return
-          cueing = false
-          if (latest) send('dictation:view', latest)
+          unmute = conf().muteOthers && !isFake() ? muteOtherAudio(hear) : undefined
+          if (!unmute) hear()
         })
       }
       if (!isFake()) unwatchEscape ??= watchEscape(() => session.escape())

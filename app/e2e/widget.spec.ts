@@ -316,7 +316,7 @@ test('a failed unmute keeps the mic off and the separate call audio warning visi
     await fake(app, 'warn', 'no-system-audio')
     const card = w.getByRole('button', { name: 'Unmute my mic', exact: true })
     await card.click()
-    await expect(w.getByText('Mic is still off. Try again.', { exact: true })).toBeVisible()
+    await expect(w.getByText('Mic is still off.', { exact: true })).toBeVisible()
     await expect(card).toBeEnabled()
     await expect(page.getByTestId('note-mic')).toHaveAttribute('aria-pressed', 'true')
     await expect(w.getByTestId('widget-note')).toHaveText('Mic off. Yogurt can’t hear call audio.')

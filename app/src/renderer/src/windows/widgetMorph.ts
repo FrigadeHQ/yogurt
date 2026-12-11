@@ -27,7 +27,7 @@ export function useWidgetLayout() {
 }
 
 export function useWidgetMorph(card: React.RefObject<HTMLDivElement | null>, layout: WidgetLayout, warning: boolean, time: string, muted: boolean, micOnly = false) {
-  const intent = useRef(new WidgetIntent()).current
+  const intent = useRef(new WidgetIntent(layout.notch ? 0 : 120)).current
   const [open, setOpen] = useState(false)
   const pointer = useRef({ x: -1, y: -1 })
   const keyboardFocus = useRef(false)
@@ -67,19 +67,10 @@ export function useWidgetMorph(card: React.RefObject<HTMLDivElement | null>, lay
     const el = card.current
     if (!el) return
     if (layout.notch) {
-      const root = el.parentElement!
-      const ears = root.querySelector<HTMLElement>('.notch-ears')!
-      const measure = () => {
-        // Transforms leave the compact row measurable, including a clock that gains a digit while open.
-        const width = ears.getBoundingClientRect().width
-        root.style.setProperty('--compact-width', width + 'px')
-        root.style.setProperty('--compact-sx', String(width / layout.open.width))
-        publishSurface(); wake.current()
-      }
+      const measure = () => { publishSurface(); wake.current() }
       measure()
-      // Clock digits and localized status can change width with the pointer at rest.
       const observer = new ResizeObserver(measure)
-      observer.observe(ears); observer.observe(el)
+      observer.observe(el)
       return () => observer.disconnect()
     }
     const readout = el.querySelector<HTMLElement>('.widget-readout')!
@@ -123,7 +114,10 @@ export function useWidgetMorph(card: React.RefObject<HTMLDivElement | null>, lay
       frame = 0
       if (surface.current) {
         publishSurface()
-        const p = pointer.current, inside = keyboardFocus.current || widgetContains(surface.current, p.x, p.y)
+        const p = pointer.current
+        // Skimming the screen's top 4pt should not open a closed notch.
+        const inside = keyboardFocus.current || (widgetContains(surface.current, p.x, p.y)
+          && (intent.open || !surface.current.notch || p.y >= surface.current.y + 4))
         if (inside !== intent.over) inside ? intent.enter(now) : intent.leave(now)
         else if (inside && (p.x !== lastPoint.x || p.y !== lastPoint.y)) intent.move(now)
         lastPoint = p

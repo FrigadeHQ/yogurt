@@ -2,14 +2,14 @@ import { PopupLayer } from './PopupLayer'
 import { usePopoverPresence } from '../motion'
 import { Component, createRef, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { ScrollFade } from './ScrollFade'
-import { CalendarDays, Plus, ChevronDown, ChevronLeft, ChevronRight, Clock, ExternalLink, Link2Off } from './Icons'
+import { Plus, ChevronDown, ChevronLeft, ChevronRight, Clock, ExternalLink, Unlink } from './Icons'
 import type { CalEvent, CalendarStatus, Meeting } from '../../../shared/types'
 import { language, t } from '../../../shared/i18n'
-import { noteDateLabel, timeOf } from '../dates'
+import { timeOf } from '../dates'
 import { eventTimeRange } from '../../../shared/dates'
 import { useJoinWindow } from '../useJoinWindow'
 import { useNoteCalendar, type NoteCalendar } from '../useNoteCalendar'
-import { useNotePopover } from '../useNotePopover'
+import { useNoteGlyphAlignment, useNotePopover } from '../useNotePopover'
 import { useLoadingState } from '../useLoadingState'
 import { nearestEvents, shiftCalendarDay } from '../../../shared/calendarPicker'
 import { matchesEvent } from '../../../shared/calendarIdentity'
@@ -22,18 +22,18 @@ export function NoteDate({ m }: { m: Meeting }) {
   const event = details?.result.events.find(e => matchesEvent(e, m.eventId))
   const eventTitle = m.eventId ? event?.title || m.eventTitle || (m.titleSource === 'calendar' && m.title) || t('Meeting') : undefined
   const color = event?.calendar?.id ? details?.colors[event.calendar.id] : undefined
-  const date = noteDateLabel(m.startedAt)
-  const start = event?.start ?? m.eventStartedAt ?? m.startedAt
-  const end = event?.end ?? m.eventEndedAt
-  const day = new Intl.DateTimeFormat(language() === 'en' ? 'en-GB' : language(), { day: 'numeric', month: 'short' }).format(start)
-  const when = `${day}${end != null ? `, ${eventTimeRange(start, end)}` : ''}`
+  const start = eventTitle ? event?.start ?? m.eventStartedAt ?? m.startedAt : m.startedAt
+  const end = eventTitle ? event?.end ?? m.eventEndedAt : m.endedAt
+  const date = new Date(start)
+  const when = `${date.toLocaleDateString(language(), { weekday: 'short', month: 'short', day: 'numeric', ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) })}, ${eventTimeRange(start, end)}`
+  useNoteGlyphAlignment(chip, `${eventTitle}|${when}|${color}`)
   const close = useCallback(() => { setOpen(false); chip.current?.focus({ preventScroll: true }) }, [])
   return <div className="relative note-date-anchor">
     <button ref={chip} title={eventTitle} data-testid="note-date" aria-label={eventTitle ? `${eventTitle}, ${when}` : undefined} aria-haspopup="dialog" aria-expanded={!!open} onClick={e => setOpen(o => o ? false : e.detail > 0 ? 'pointer' : 'keyboard')}
       className="note-chip note-date-chip flex items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] text-muted">
-      <span className="note-date-chip-icon" aria-hidden="true">{color ? <span className="note-date-chip-dot" style={{ backgroundColor: color }} /> : <CalendarDays size={14} />}</span>
+      <span className="note-date-chip-icon" aria-hidden="true">{eventTitle ? color && <span className="note-date-chip-dot" style={{ backgroundColor: color }} /> : <Clock size={14} aria-hidden="true" />}</span>
       <span className="note-date-chip-label">
-        <span className="note-date-chip-name" dir="auto">{eventTitle ?? date}</span>
+        <span className="note-date-chip-name" dir="auto">{eventTitle ?? when}</span>
         {eventTitle && <span className="note-date-chip-time">, {when}</span>}
       </span>
     </button>
@@ -172,7 +172,7 @@ function DateCard({ m, details, event, eventTitle, color, refreshLinked, chip, m
         </div>
       </div>}
       {!linked && !browsing && <div className="accordion note-date-motion note-date-details-motion" data-open={true}><div><div className="note-date-details"><div className="agenda-inspector-line"><Clock size={15} aria-hidden="true" /><div>
-        <p>{timeOf(at)}{eventEnd != null ? ` – ${timeOf(eventEnd)}` : ` · ${t('{count} min', { count: minutes })}`}</p>
+        <p>{eventEnd != null ? eventTimeRange(at, eventEnd) : `${timeOf(at)} · ${t('{count} min', { count: minutes })}`}</p>
       </div></div>
       </div></div></div>}
       {linked && ((joinable && !result) || url || (result && (!available || !event))) && <div className="note-date-actions" aria-busy={!result}>
@@ -224,12 +224,12 @@ function EventPicker({ open = true, keyboard, m, day, result, loading, previous,
       {!result ? loading
         : !result.events.length ? <p data-testid="note-date-events-none">{t('No events')}</p>
         : nearestEvents(events!, m.startedAt).map(e => <button key={e.id} data-event-id={e.id} data-testid="note-date-event" className="note-date-event" disabled={linking} onClick={() => void link(e.id)}>
-          <span><span className="sr-only">{t('Select calendar event')} </span><strong>{e.title || t('Meeting')}</strong><small>{timeOf(e.start)} – {timeOf(e.end)}</small>{e.calendar?.name && <small>{e.calendar.name}</small>}</span>
+          <span><span className="sr-only">{t('Select calendar event')} </span><strong>{e.title || t('Meeting')}</strong><small>{eventTimeRange(e.start, e.end)}</small>{e.calendar?.name && <small>{e.calendar.name}</small>}</span>
           <Plus size={15} aria-hidden="true" className="shrink-0 text-muted" />
         </button>)}
     </div></ScrollFade>}
-    {m.eventId && <button ref={unlink} data-testid="note-date-unlink" className="note-date-link" disabled={linking} onClick={() => void link(null)}><Link2Off size={14} aria-hidden="true" /><span>{t('Unlink calendar event')}<small>{t('Keep the title, attendees and notes.')}</small></span></button>}
-    {linkError && <p role="alert" className="text-xs text-danger">{t("Yogurt couldn't update the calendar link. Try again.")}</p>}
+    {m.eventId && <button ref={unlink} data-testid="note-date-unlink" className="note-date-link" disabled={linking} onClick={() => void link(null)}><Unlink size={14} aria-hidden="true" /><span>{t('Unlink calendar event')}<small>{t('Keep the title, attendees and notes.')}</small></span></button>}
+    {linkError && <p role="alert" className="text-xs text-danger">{t("Yogurt couldn't update the calendar link.")}</p>}
   </div>
 }
 

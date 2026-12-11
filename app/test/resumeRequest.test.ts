@@ -123,7 +123,7 @@ it('reports a rejected cancellation as a failed action without claiming recordin
   await render(); await render()
   ;(find(tree, 'PreparedRecording')!.props.onCancel as () => void)()
   await render(); await render()
-  expect(toast).toHaveBeenCalledExactlyOnceWith({ title: "Yogurt couldn't make that change. Try again." })
+  expect(toast).toHaveBeenCalledExactlyOnceWith({ type: 'error', title: "Yogurt couldn't make that change. Try again." })
 })
 
 it('waits for the recording note to be visible before mounting the Ask dialog into it', async () => {
@@ -203,50 +203,35 @@ it.each([false, true])('keeps Resume in the toolbar through Stop, saving and tra
   expect(find(tree, TranscriptionControl)?.props.state).toBe('transcribing')
 })
 
-it.each([{ deep: false, reduced: false }, { deep: true, reduced: false }, { deep: true, reduced: true }, { deep: true, reduced: false, interrupt: 'wheel' }, { deep: true, reduced: false, interrupt: 'tab' }])('returns to the top before replacing a deep panel, with reduced motion instant: %j', async ({ deep, reduced, interrupt }) => {
+it.each([false, true])('switches a deep panel immediately and remembers each notes tab (reduced motion=%s)', async reduced => {
   motionMode.reduced = reduced
   window.matchMedia = () => ({ matches: reduced }) as MediaQueryList
   notes = { ...notes, status: 'done', enhanced: 'The summary.', mine: 'My notes.' }
   await render(); await render()
-  ;(find(tree, 'note-notes-tab')!.props.onClick as (event: { detail: number }) => void)({ detail: 0 })
-  await render()
-  let now = 0, frameId = 0
-  const frames = new Map<number, FrameRequestCallback>()
-  vi.spyOn(performance, 'now').mockImplementation(() => now)
-  vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => { frames.set(++frameId, frame); return frameId })
-  vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id))
-  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
-  const scroll = Object.assign(new EventTarget(), { scrollTop: deep ? 850 : 0, clientHeight: 600, querySelector: () => null, style: { setProperty: vi.fn() } })
-  ;(find(tree, 'note-page-scroll')!.props.ref as { current: unknown }).current = scroll
-  ;(find(tree, 'note-panels')!.props.ref as { current: unknown }).current = { getBoundingClientRect: () => ({ top: deep ? -400 : 240 }) }
-  ;(find(tree, 'note-primary-tabs')!.props.ref as { current: unknown }).current = { getBoundingClientRect: () => ({ bottom: 168 }), clientWidth: 500, style: { setProperty: vi.fn() } }
-  const step = async (ms: number) => { now = ms; const pending = [...frames.values()]; frames.clear(); pending.forEach(frame => frame(now)); await render() }
-  ;(find(tree, 'note-summary-tab')!.props.onClick as (event: { detail: number }) => void)({ detail: 1 })
-  await render()
-  if (deep && !reduced) {
-    expect(find(tree, 'note-notes-tab')!.props['aria-selected']).toBe(true)
-    expect(scroll.scrollTop).toBe(850)
-    await step(120)
-    expect(scroll.scrollTop).toBeGreaterThan(0)
-    expect(scroll.scrollTop).toBeLessThan(850)
-    expect(find(tree, 'note-notes-tab')!.props['aria-selected']).toBe(true)
-    if (interrupt) {
-      const top = scroll.scrollTop
-      if (interrupt === 'wheel') scroll.dispatchEvent(new Event('wheel'))
-      else (find(tree, 'note-notes-tab')!.props.onClick as (event: { detail: number }) => void)({ detail: 1 })
-      await step(240)
-      expect(scroll.scrollTop).toBe(top)
-      expect(find(tree, 'note-notes-tab')!.props['aria-selected']).toBe(true)
-      expect(frames.size).toBe(0)
-      return
-    }
-    await step(240)
+  const click = async (id: string) => {
+    ;(find(tree, id)!.props.onClick as (event: { detail: number }) => void)({ detail: 1 })
+    await render()
   }
-  expect(scroll.scrollTop).toBe(0)
+  await click('note-notes-tab')
+  const scroll = Object.assign(new EventTarget(), { scrollTop: 0, scrollHeight: 3000, clientHeight: 600 })
+  ;(find(tree, 'note-page-scroll')!.props.ref as { current: unknown }).current = scroll
+  await click('note-summary-tab'); await click('note-notes-tab')
+  scroll.scrollTop = 850
+  // A click can arrive before the browser dispatches the pending scroll event.
+  await click('note-summary-tab')
   expect(find(tree, 'note-summary-tab')!.props['aria-selected']).toBe(true)
-  expect(frames.size).toBe(0)
-  ;(find(tree, 'note-summary-tab')!.props.onClick as (event: { detail: number }) => void)({ detail: 1 })
-  expect(frames.size).toBe(0)
+  expect(scroll.scrollTop).toBe(0)
+  scroll.scrollTop = 340
+  await click('note-notes-tab')
+  expect(scroll.scrollTop).toBe(850)
+  await click('note-summary-tab')
+  expect(scroll.scrollTop).toBe(340)
+  unmount()
+  await render(); await render()
+  ;(find(tree, 'note-page-scroll')!.props.ref as { current: unknown }).current = scroll
+  await render()
+  await click('note-notes-tab')
+  expect(scroll.scrollTop).toBe(850)
 })
 
 it.each(['recording', 'paused', 'transcribing', 'summarizing', 'done'] as const)('keeps reading tools on Transcript and keeps the language choice available for the next recording: %s', async phase => {
@@ -344,30 +329,18 @@ it.each(['waiting', 'writing'] as const)('resumes once during a %s summary and m
   expect(find(tree, 'note-transcript-toggle')?.props['aria-selected']).toBe(true)
 })
 
-it.each([false, true])('resumes the tab selected before navigation, with the Summary snapshot committed: %s', async committed => {
+it.each(['mine', 'enhanced'])('resumes the selected %s tab after navigation', async side => {
   session.stopped = { id: meeting.id, pointer: true }
   await render(); await render()
-  ;(find(tree, 'note-notes-tab')!.props.onClick as (e: { detail: number }) => void)({ detail: 0 })
+  ;(find(tree, side === 'mine' ? 'note-notes-tab' : 'note-summary-tab')!.props.onClick as (e: { detail: number }) => void)({ detail: 1 })
   await render()
-  let snapshot!: () => void
-  window.matchMedia = () => ({ matches: false }) as MediaQueryList
-  const panels = find(tree, 'note-panels')!.props.ref as { current: unknown }
-  panels.current = { startViewTransition: (update: () => void) => {
-    snapshot = update
-    return { ready: Promise.resolve(), skipTransition: vi.fn() }
-  } }
-  ;(find(tree, 'note-summary-tab')!.props.onClick as (e: { detail: number }) => void)({ detail: 1 })
-  await render()
-  expect(find(tree, 'note-summary-tab')?.props['aria-selected']).toBe(false)
-  if (committed) { snapshot(); await render() }
-  expect(find(tree, 'note-summary-tab')?.props['aria-selected']).toBe(committed)
+  expect(find(tree, 'note-summary-tab')?.props['aria-selected']).toBe(side === 'enhanced')
   unmount()
-  snapshot() // A snapshot interrupted by navigation must not overwrite the remembered tab.
   requested = () => { consumed(); requested = undefined }
   await render(); await render(); await render(); await render()
   expect(resume).toHaveBeenCalledExactlyOnceWith(meeting.id)
-  expect(find(tree, 'note-transcript-toggle')?.props['aria-selected']).toBe(committed)
-  expect(find(tree, 'note-notes-tab')?.props['aria-selected']).toBe(!committed)
+  expect(find(tree, 'note-transcript-toggle')?.props['aria-selected']).toBe(side === 'enhanced')
+  expect(find(tree, 'note-notes-tab')?.props['aria-selected']).toBe(side === 'mine')
 })
 
 it('drops a queued transcription resume when navigation unmounts the note', async () => {
@@ -431,12 +404,14 @@ it('after Stop the page moves once, to Summary; Transcribing… then Summarizing
   expect(html(TranscriptionControl)).toContain('Transcribing…')
   expect(html(TranscriptionControl)).toContain('summary-stop-square')
   // All three surfaces follow the same step; waiting for speakers does not look like summary generation.
-  expect(html('note-summary-tab')).not.toContain('summary-writing-mark')
+  expect(html('note-summary-tab')).not.toContain('note-tab-working-mark')
   expect(find(tree, 'Enhanced')!.props.presentation).toBe('transcribing')
   expect(find(tree, 'NoteReadingPane')!.props.generating).toBe(false)
   expect(find(tree, 'note-summary-tab')!.props['aria-describedby']).toBe('note-summary-phase')
   expect(find(tree, 'note-summary-phase')!.props.children).toBe('Transcribing…')
-  expect(html('note-transcript-toggle')).not.toContain('summary-writing-mark')
+  expect(html('note-transcript-toggle')).toContain('note-tab-working-mark')
+  expect(find(tree, 'note-transcript-toggle')!.props['aria-describedby']).toBe('note-transcript-phase')
+  expect(find(tree, 'note-transcript-phase')!.props).toMatchObject({ hidden: true, children: 'Transcribing…' })
   expect(find(tree, NoteMenu)?.props.generation).toMatchObject({ reason: 'Transcribing…' })
   expect((find(tree, NoteMenu)?.props.transcription as { reason?: string }).reason).toBe('Transcribing…')
   expect(find(tree, NoteMenu)?.props.resumeDisabled).toBe(false)
@@ -448,11 +423,14 @@ it('after Stop the page moves once, to Summary; Transcribing… then Summarizing
   expect(find(find(tree, 'note-topbar'), TranscriptionControl)).toBe(find(tree, TranscriptionControl))
   expect(html(TranscriptionControl)).toContain('Summarizing…')
   expect(find(tree, 'note-resume')!.props.primaryLabel).toBe('Resume recording')
-  expect(html('note-summary-tab')).toContain('summary-writing-mark')
+  expect(html('note-summary-tab')).toContain('note-tab-working-mark')
   expect(find(tree, 'note-summary-phase')!.props.children).toBe('Summarizing…')
+  expect(html('note-transcript-toggle')).not.toContain('note-tab-working-mark')
+  expect(find(tree, 'note-transcript-toggle')!.props['aria-describedby']).toBeUndefined()
+  expect(find(tree, 'note-transcript-phase')).toBeUndefined()
   expect(find(tree, 'Enhanced')!.props.presentation).toBe('waiting')
   expect(find(tree, 'NoteReadingPane')!.props.generating).toBe(true)
-  expect(find(tree, NoteMenu)?.props.generation).toMatchObject({ reason: 'Writing the summary' })
+  expect(find(tree, NoteMenu)?.props.generation).toMatchObject({ reason: 'Summarizing…' })
   await step({ status: 'writing', draft: '## Plan' })
   await step({ status: 'done', enhanced: '## Plan\n- Ship Tuesday', draft: '' })
   // exactly one tab change after Stop
@@ -581,6 +559,40 @@ it('queues Resume during saved transcription and resumes exactly once when it se
   expect(resume).toHaveBeenCalledExactlyOnceWith(meeting.id)
 })
 
+it.each([
+  { label: 'after Stop', transcriptionState: 'transcribing' },
+  { label: 'Transcribe again', transcriptionState: 'queued', transcriptionAgain: true },
+  { label: 'an imported recording', transcriptionState: 'preparing', source: 'audio-file' },
+  { label: 'waiting for the model', transcriptionState: 'waiting-model' },
+  { label: 'waiting for another recording', transcriptionState: 'waiting-recording' },
+] as const)('describes transcript work during $label without requiring a Summary tab', async ({ label: _label, ...work }) => {
+  meeting = { ...meeting, ...work }; notes.status = 'idle'
+  await render(); await render()
+  const tab = find(tree, 'note-transcript-toggle')!
+  expect(find(tab, 'note-tab-working-mark')!.props['aria-hidden']).toBe('true')
+  expect(tab.props['aria-describedby']).toBe('note-transcript-phase')
+  expect(find(tree, 'note-transcript-phase')!.props).toMatchObject({ hidden: true, children: 'Transcribing…' })
+  expect(find(tree, 'note-summary-tab')).toBeUndefined()
+})
+
+it.each([undefined, null, 'manual', 'stopped', 'error', 'done'] as const)('has no transcript working mark or description when transcription is %s', async transcriptionState => {
+  meeting.transcriptionState = transcriptionState; notes.status = 'idle'
+  await render(); await render()
+  const tab = find(tree, 'note-transcript-toggle')!
+  expect(find(tab, 'note-tab-working-mark')).toBeUndefined()
+  expect(tab.props['aria-describedby']).toBeUndefined()
+  expect(find(tree, 'note-transcript-phase')).toBeUndefined()
+})
+
+it.each(['transcribing', 'queued', 'waiting-model', 'waiting-recording'] as const)('does not mark a live recording as transcript work even when %s', async transcriptionState => {
+  meeting = { ...meeting, state: 'recording', transcriptionState }; notes.status = 'idle'
+  await render(); await render()
+  const tab = find(tree, 'note-transcript-toggle')!
+  expect(find(tab, 'note-tab-working-mark')).toBeUndefined()
+  expect(tab.props['aria-describedby']).toBeUndefined()
+  expect(find(tree, 'note-transcript-phase')).toBeUndefined()
+})
+
 it.each(['waiting', 'writing', 'failed', 'empty', 'stopped', 'done'] as const)('the header action for %s offers Resume independently of the processing status', async status => {
   notes.status = status; requested = undefined
   await render(); await render()
@@ -592,12 +604,12 @@ it.each(['waiting', 'writing', 'failed', 'empty', 'stopped', 'done'] as const)('
   expect(!!find(tree, TranscriptionControl)).toBe(busy)
   const summary = find(tree, 'note-summary-tab')!
   expect(summary.props['aria-label']).toBeUndefined()
-  expect(summary.props.children).toContain('Summary')
+  expect(renderToStaticMarkup(summary)).toContain('Summary')
   expect(summary.props['aria-describedby']).toBe(busy ? 'note-summary-phase' : undefined)
   const phase = find(tree, 'note-summary-phase')
   expect(phase?.props.hidden).toBe(busy ? true : undefined)
   expect(phase?.props.children).toBe(busy ? 'Summarizing…' : undefined)
-  expect(renderToStaticMarkup(summary).includes('summary-writing-mark')).toBe(busy)
+  expect(renderToStaticMarkup(summary).includes('note-tab-working-mark')).toBe(busy)
   ;(button.props.onPrimary as () => void)()
   await render(); await render()
   await render()
@@ -681,4 +693,34 @@ it('a stopped note keeps active-session controls out of its overflow', async () 
   requested = undefined; notes.status = 'done'
   await render(); await render()
   expect(find(tree, NoteMenu)!.props.recordingActions).toBeUndefined()
+})
+
+it.each([
+  [{ notesDownloading: true, notesFraction: .4 }, 'model-download', 'Waiting for Yogurt AI to download'],
+  [{ notesError: 'Offline' }, 'model-error', 'AI download stopped'],
+  [{}, 'model-wait', 'Preparing…'],
+] as const)('keeps summary status consistent while the model is unavailable (%j)', async (setup, activity, label) => {
+  notes = { ...notes, status: 'waiting', step: 'loading', enhanced: 'Previous version' }
+  await render(); await render()
+  setupChanged({ phase: 'ready', fraction: 1, ...setup } as SetupState)
+  await render(); await render()
+  expect(find(tree, TranscriptionControl)).toBeUndefined()
+  // Downloads and failures already have the shared NotesSetup title-bar status.
+  expect(find(tree, 'note-summary-model-status')?.props.children).toBe(activity === 'model-wait' ? label : undefined)
+  expect(find(tree, 'note-summary-phase')!.props.children).toBe(label)
+  expect(find(tree, 'Enhanced')!.props).toMatchObject({ activity, setup: { ...setup }, presentation: 'rewriting' })
+  expect(find(tree, 'ShareMenu')!.props.summaryLabel).toBe(label)
+  expect(find(tree, NoteMenu)!.props.generation).toMatchObject({ reason: label })
+})
+
+it('shows active transcription ahead of stale model-wait state on every summary surface', async () => {
+  meeting = { ...meeting, transcriptionState: 'transcribing' }
+  notes = { ...notes, status: 'waiting', step: 'loading' }
+  await render(); await render()
+  setupChanged({ phase: 'ready', fraction: 1, notesError: 'Offline' })
+  await render(); await render()
+  expect(find(tree, 'note-summary-model-status')).toBeUndefined()
+  expect(find(tree, TranscriptionControl)!.props).toMatchObject({ state: 'transcribing', summarizing: false })
+  expect(find(tree, 'Enhanced')!.props).toMatchObject({ activity: 'transcribing', presentation: 'transcribing' })
+  expect(find(tree, 'ShareMenu')!.props.summaryLabel).toBe('Transcribing…')
 })

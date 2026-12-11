@@ -806,7 +806,7 @@ case "events":
   guard args.count >= 3 else { fail("events FROM TO") }
   let from = date(args[1]), to = date(args[2])
   let found = store.events(matching: store.predicateForEvents(withStart: from, end: to, calendars: nil))
-    .filter { !$0.isAllDay && $0.status != .canceled }
+    .filter { (!$0.isAllDay || args.dropFirst(3).contains("--include-all-day")) && $0.status != .canceled }
     .sorted { $0.startDate < $1.startDate }
   // A week of hidden calendars can fill the usual 200 rows before the next visible meeting.
   let events = args.dropFirst(3).contains("--full-range") ? found[...] : found.prefix(200)
@@ -821,6 +821,7 @@ case "events":
       "title": e.title ?? "", "start": iso.string(from: e.startDate), "end": iso.string(from: e.endDate), "calendar": e.calendar.title,
       "calendarId": e.calendar.calendarIdentifier, "calendarSource": e.calendar.source.title,
     ]
+    if e.isAllDay { o["allDay"] = true }
     if !repeats, let item = e.eventIdentifier { o["item"] = item }
     // the id a moved occurrence was read with before (its start), so notes linked to that still find it
     if slot != e.startDate { o["aliases"] = [own + ":" + iso.string(from: e.startDate)] }
@@ -831,12 +832,17 @@ case "events":
     if let n = e.notes, !n.isEmpty { o["notes"] = String(n.prefix(2000)) }
     if let u = e.url { o["url"] = u.absoluteString }
     // the person using this Mac, apart: their address says which company they are with (Yogurt spells it right)
-    if let me = e.attendees?.first(where: { $0.isCurrentUser }) {
+    // EventKit can list the organizer separately from the invited attendees.
+    var participants = e.attendees ?? []
+    if let organizer = e.organizer, !participants.contains(where: { $0.url.absoluteString.lowercased() == organizer.url.absoluteString.lowercased() }) {
+      participants.append(organizer)
+    }
+    if let me = participants.first(where: { $0.isCurrentUser }) {
       if me.url.absoluteString.hasPrefix("mailto:") { o["me"] = String(me.url.absoluteString.dropFirst(7)) }
       if me.participantStatus == .declined { o["declined"] = true }
     }
     // everyone but the person using this Mac
-    o["attendees"] = (e.attendees ?? []).filter { !$0.isCurrentUser }.prefix(50).map { a -> [String: Any] in
+    o["attendees"] = participants.filter { !$0.isCurrentUser }.prefix(50).map { a -> [String: Any] in
       let mail = a.url.absoluteString.hasPrefix("mailto:") ? String(a.url.absoluteString.dropFirst(7)) : nil
       return ["name": a.name ?? mail ?? "", "email": mail as Any? ?? NSNull()]
     }

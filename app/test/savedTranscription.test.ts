@@ -194,3 +194,37 @@ describe('a live transcript cut off by a quit or crash',()=>{
   expect(html).toContain('Transcription stopped.');expect(html).toContain('Continue transcription</button>')
  })
 })
+
+it.each(['ja','multi'] as const)('waits for recording and live words, then replaces once in the confirmed language (%s)',async spoken=>{
+ const id=note().id;store.updateMeeting(id,{state:'recording',transcriptionPending:true});store.addSegments([line(id,0,300,'Original')]);store.setNotes(id,{enhanced:'Edited summary',edited:true})
+ let live=true
+ jobs=createSavedTranscriptions({store,ready:()=>model,recording:()=>recording,live:()=>live,tracks:async()=>({them:(async function*(){yield new Float32Array(1600)})()}),transcribe,summarize,changed})
+ recording=true
+ expect(await jobs.start(id,true,spoken)).toBe(true)
+ expect(store.meeting(id)?.transcriptionAgain).not.toBe(true)
+ expect(store.segments(id)[0].text).toBe('Original');expect(transcribe).not.toHaveBeenCalled()
+ store.updateMeeting(id,{state:'stopped'});recording=false;await jobs.pump()
+ expect(transcribe).not.toHaveBeenCalled()
+ // The live pipeline finishes its last words and clears its own pending flag.
+ store.addSegments([line(id,300,400,'Last live words')]);store.updateMeeting(id,{transcriptionPending:false});live=false
+ transcribe.mockImplementationOnce(async(_id,_tracks,options)=>{expect(options.fromMs).toEqual({});expect(options.language).toBe(spoken==='multi'?null:'ja');options.save([line(id,0,400,'Replacement')]);return true})
+ await jobs.pump();await jobs.pump()
+ expect(transcribe).toHaveBeenCalledOnce();expect(store.segments(id).map(s=>s.text)).toEqual(['Replacement'])
+ expect(store.meeting(id)?.transcriptionSpoken).toBeUndefined();expect(store.notes(id).enhanced).toBe('Edited summary');expect(summarize).not.toHaveBeenCalled()
+})
+it('retains the explicit language on restart and retry, overriding an imported phone language',async()=>{
+ const id=note().id;store.addSegments([line(id)]);store.updateMeeting(id,{language:'german',sourceId:`phone:${id}`});model=false
+ await jobs.start(id,true,'ja');jobs.shutdown();jobs=make();model=true
+ transcribe.mockResolvedValueOnce(false)
+ const quiet=vi.spyOn(console,'error').mockImplementation(()=>{})
+ await jobs.pump();quiet.mockRestore()
+ expect(store.meeting(id)).toMatchObject({transcriptionState:'error',transcriptionSpoken:'ja'})
+ transcribe.mockImplementationOnce(async(_id,_tracks,options)=>{expect(options.language).toBe('ja');options.save([line(id,0,300,'New words')]);return true})
+ await jobs.start(id);await vi.waitFor(()=>expect(store.meeting(id)?.transcriptionSpoken).toBeUndefined())
+ expect(transcribe.mock.calls.map(c=>c[2].language)).toEqual(['ja','ja'])
+})
+it('cancels a queued language replacement without leaving a request to run again',async()=>{
+ const id=note().id;store.addSegments([line(id)]);model=false
+ await jobs.start(id,true,'ja');jobs.stop(id);model=true;await jobs.pump()
+ expect(store.meeting(id)?.transcriptionSpoken).toBeUndefined();expect(transcribe).not.toHaveBeenCalled();expect(store.segments(id)).toHaveLength(1)
+})

@@ -26,15 +26,3 @@ it('shares the corner menu surface and rows across recorder and title-bar menus'
   expect(read('components/ShareMenu.tsx')).not.toContain('data-testid="share-export-menu"')
   expect(read('components/ShareMenu.tsx')).toMatch(/data-testid="share-button"[^<]*aria-haspopup="menu"/)
 })
-
-it('gives every property chip one height and inset, including an empty row and a compound suggestion', () => {
-  const chip = css.match(/\.note-properties \.note-chip \{([^}]+)\}/)![1]
-  for (const value of ['height:30px', 'padding:4px 10px', 'gap:6px', 'border:1px solid var(--line)', 'border-radius:6px', 'font-size:13px', 'font-weight:400']) expect(chip).toContain(value)
-  expect(css).toContain('.note-properties .note-chip[data-empty] { color:var(--muted); }')
-  expect(css).toMatch(/\.note-properties \.note-folder-proposal \{[^}]*padding:0;gap:0/)
-  expect(css).toMatch(/\.note-properties \.note-folder-actions \{[^}]*padding:0;width:57px/)
-  expect(css).toContain('.note-properties .note-chip svg { width:14px;height:14px;flex:none; }')
-  expect(read('components/People.tsx')).toContain('data-empty=')
-  expect(read('components/FolderPicker.tsx')).toContain('data-empty=')
-  expect(read('components/NoteDate.tsx')).toContain('<CalendarDays size={14}')
-})

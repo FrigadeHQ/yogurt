@@ -1,4 +1,4 @@
-import { openFromCorner } from './cornerNavigation'
+import { closeSettings, openFromCorner } from './cornerNavigation'
 import { expectBesideAsk } from './toastPosition'
 import { _electron as electron, expect, test } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
@@ -33,15 +33,18 @@ test('first reads have skeletons; a loaded transcript stays mounted across tabs'
     await expect(page.getByTestId('settings-theme')).toHaveCount(0)
     await page.screenshot({ path: testInfo.outputPath('settings-loading.png') })
     await expect(page.getByTestId('settings-loading')).toHaveCount(0)
-    await page.getByTestId('settings-back').click()
-    await expect(page.getByTestId('meetings-loading')).toBeVisible()
-    await expect(page.getByTestId('new-note')).toBeVisible()
-    expect((await heading.boundingBox())!.x).toBe(startX)
+    await closeSettings(page)
+    await expect(page.getByTestId('home')).toBeVisible()
     await expect(page.getByTestId('meetings-loading')).toHaveCount(0)
     await openFromCorner(page, 'nav-trash')
     await expect(page.getByTestId('meetings-loading')).toBeVisible()
     await expect(page.getByTestId('trash-none')).toHaveCount(0)
     await expect(page.getByTestId('trash-none')).toBeVisible()
+    await page.getByTestId('nav-home').click()
+    await expect(page.getByTestId('meetings-loading')).toBeVisible()
+    await expect(page.getByTestId('new-note')).toBeVisible()
+    expect((await heading.boundingBox())!.x).toBe(startX)
+    await expect(page.getByTestId('meetings-loading')).toHaveCount(0)
     await page.getByTestId('nav-chat').click()
     await expect(page.getByTestId('chat-loading')).toBeVisible()
     await expect(page.getByTestId('chat-loading')).toHaveCount(0)
@@ -105,8 +108,8 @@ test('the same Undo toast clears docked controls across pages and stays reachabl
     expect(await page.locator(threadComposer).boundingBox()).toEqual(beforeToast)
     await page.evaluate(() => window.yogurt.nav.go('/settings'))
     await expect(page.locator('.settings-screen')).toBeVisible()
-    await expectPosition()
-    await page.getByTestId('settings-back').click()
+    await closeSettings(page)
+    await expect(page.getByTestId('chat-page-turn').first()).toBeVisible()
     await expectPosition(threadComposer)
     await page.getByTestId('sidebar-collapse').click()
     await expect(page.getByTestId('sidebar-expand')).toBeVisible()

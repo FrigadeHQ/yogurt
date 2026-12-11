@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
-import { Search, X } from '../components/Icons'
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import { Link, Search, X } from '../components/Icons'
 import { ShareDialog, shareDate } from '../components/ShareDialog'
+import { openWithLinkDialog } from '../components/ShareMenu'
 import { InlineError } from '../components/InlineError'
 import { LoadingContent } from '../components/LoadingContent'
-import { MeetingListLoading } from './Home'
+import { LibraryEmpty, MeetingListLoading } from './Home'
 import { useScrollMemory } from '../useScrollMemory'
 import { installSharedLinkHover } from '../sharedLinkHover'
 import { osWords } from '../keys'
@@ -12,7 +13,7 @@ import type { SharedLink } from '../../../shared/sharing'
 
 const BATCH_SIZE = 40
 
-export function SharedLinks() {
+export function SharedLinks({ headingRef }: { headingRef?: RefObject<HTMLHeadingElement | null> } = {}) {
   const [records, setRecords] = useState<SharedLink[]>(), [failed, setFailed] = useState(false)
   const [scope, setScope] = useState<'open' | 'ended'>('open'), [query, setQuery] = useState(''), [shown, setShown] = useState(BATCH_SIZE)
   const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null)
@@ -28,6 +29,7 @@ export function SharedLinks() {
     const off = window.yogurt.share.onChange(reload), meetings = window.yogurt.meetings.onChange(reload), timer = setInterval(reload, 30_000)
     return () => { sequence.current++; off(); meetings(); clearInterval(timer) }
   }, [])
+  const empty = records?.length === 0 && !failed
   const open = records?.filter(row => row.status === 'live') ?? [], ended = records?.filter(row => row.status !== 'live') ?? []
   const scoped = scope === 'open' ? open : ended, searchable = scoped.length >= 10, term = searchable ? query.trim() : ''
   useEffect(() => { if (!searchable) setQuery('') }, [searchable])
@@ -45,13 +47,15 @@ export function SharedLinks() {
   const changeScope = (next: 'open' | 'ended') => { setScope(next); setQuery(''); reset() }
   const content = (row: SharedLink) => <><span className="meeting-content"><span className="meeting-description">
     <strong>{row.title}</strong><span>{row.transcript ? t('Summary and transcript, shared {date}', { date: shareDate(row.createdAt) }) : t('Summary, shared {date}', { date: shareDate(row.createdAt) })}</span>
-    {row.meetingDeleted && <span className={row.status === 'live' ? 'link-attention' : ''}>{row.status === 'live' ? t('Meeting deleted · Still shared') : t('Meeting deleted')}</span>}
+    {(row.meetingDeleted || row.status === 'live' && row.meetingTrashed) && <span className={row.status === 'live' ? 'link-attention' : ''}>{row.status === 'live' ? t('Meeting deleted · Still shared') : t('Meeting deleted')}</span>}
     {row.problem && row.status === 'live' && <span className="link-attention">{t('Changes not shared. Open the link to retry.')}</span>}
   </span></span><span className="link-end">{row.status === 'live' ? t('Ends {date}', { date: shareDate(row.expiresAt) }) : row.status === 'expired' ? t('Expired {date}', { date: shareDate(row.endedAt ?? row.expiresAt) }) : t('Stopped {date}', { date: shareDate(row.endedAt ?? row.expiresAt) })}</span></>
   return <div className="native-folder" data-testid="shared-links-page"><div className="native-library links-library" ref={scroll}>
-    <h1>{t('Shared links')}</h1><p className="trash-note">{scope === 'open' ? t('Open links can still be read. Stop sharing to remove access.') : osWords({ mac: t('Kept on this Mac, even after the meeting is deleted.'), other: t('Kept on this computer, even after the meeting is deleted.') })}</p>
+    <h1 ref={headingRef} tabIndex={headingRef ? -1 : undefined}>{t('Shared links')}</h1>{!!records?.length && <p className="trash-note">{scope === 'open' ? t('Open links can still be read. Stop sharing to remove access.') : osWords({ mac: t('Kept on this Mac, even after the meeting is deleted.'), other: t('Kept on this computer, even after the meeting is deleted.') })}</p>}
     {failed && <InlineError testId="shared-links-error" retry={reload} />}
-    <LoadingContent pending={!records && !failed} testId="shared-links-loading" skeleton={<MeetingListLoading grouped={false} />}>
+    <LoadingContent pending={!records && !failed} testId="shared-links-loading" skeleton={<MeetingListLoading grouped={false} />} className={empty ? 'library-load' : undefined}>
+      {empty ? <LibraryEmpty testId="shared-links-none" icon={<Link size={28} aria-hidden="true" />} title={t('Share a meeting with a link')}
+        description={<>{t('Click Share on a meeting. Notes are encrypted before they leave your computer.')} <a className="text-action" href="https://yogurt.so/sharing" target="_blank" rel="noopener noreferrer">{t('Learn more')}</a></>} /> : !!records?.length && <>
       <div className="links-tools"><div className="links-controls"><div className="citation-tabs links-tabs" role="tablist" aria-label={t('Sharing status')} onKeyDown={event => {
         if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
         event.preventDefault(); const next = event.key === 'Home' ? 'open' : event.key === 'End' ? 'ended' : scope === 'open' ? 'ended' : 'open'
@@ -65,11 +69,14 @@ export function SharedLinks() {
         {scope === 'open' && rows.length > 0 && <div ref={installSharedLinkHover} className="links-hover" aria-hidden="true" data-paused={!!manage} />}
         {rows.length ? <ul>{rows.map((row, index) => <li key={row.id} data-testid="shared-row" data-deleted={row.meetingDeleted} className="native-meeting-row">
           {scope === 'ended' ? row.meetingDeleted ? <div className="native-meeting-link">{content(row)}</div> : <button className="native-meeting-link" aria-label={`${t('Open note')}: ${row.title}`} onClick={() => window.yogurt.nav.go(`/note/${row.meetingId}`)}>{content(row)}</button> : <button className="native-meeting-link" data-testid="manage-link" aria-label={t('Manage link for {title}', { title: row.title })} onClick={event => {
+            // the meeting opens with this dialog over it; a deleted meeting's link is managed here
+            if (!row.meetingDeleted) { openWithLinkDialog(row.meetingId); return }
             returnFocus.current = event.currentTarget; rowIndex.current = index; setManage(row.meetingId)
           }}>{content(row)}</button>}
         </li>)}</ul> : <p className="links-empty">{term ? t('No links match “{query}”.', { query: term }) : scope === 'ended' ? t('No past links yet.') : t('No open links. None of your shared links can be read.')}</p>}
         {more && <div data-testid="links-more" ref={setSentinel} className="h-8" aria-hidden="true" />}
       </section>
+      </>}
     </LoadingContent>
   </div>{manage && <ShareDialog id={manage} onClose={() => {
     setManage(undefined)

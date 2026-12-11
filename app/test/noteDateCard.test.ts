@@ -62,7 +62,7 @@ it.each([null, 'event'])('shows the linked event date or the unlinked recording 
   const buttons = html.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? []
   expect(buttons).toHaveLength(1)
   expect(buttons[0]).toContain('aria-haspopup="dialog"')
-  expect(buttons[0]?.replace(/<[^>]*>/g, '')).toBe(eventId ? 'Launch planning, 11 Nov' : 'Tue, Nov 10')
+  expect(buttons[0]?.replace(/<[^>]*>/g, '')).toBe(eventId ? `Launch planning, Wed, Nov 11, ${eventTimeRange(nextDay, null)}` : `Tue, Nov 10, ${eventTimeRange(at, null)}`)
 })
 
 it('shows empty-day choices and navigation immediately', () => {
@@ -155,7 +155,7 @@ it('heads the linked card with the event day and keeps navigation in the unlinke
   const start = +new Date(2026, 10, 11, 12)
   const snapshot = { eventStartedAt: start, eventTitle: 'Eric Busy', eventCalendarName: 'Work' }
   const html = render('granted', { linked: true, snapshot })
-  expect(html).toContain('aria-label="Eric Busy, 11 Nov"')
+  expect(html).toContain(`aria-label="Eric Busy, Wed, Nov 11, ${eventTimeRange(start, null)}"`)
   expect(html).toMatch(/>Wednesday, November 11<\/h3>.*>Eric Busy<\/strong>.*>Work</)
   expect(html).not.toContain('note-date-next')
   expect(html).not.toContain('note-date-previous')
@@ -285,7 +285,7 @@ it('joins calendar color by id without a grey fallback and keeps the active call
   vi.setSystemTime(at)
   const event = { id: 'event', title: 'Planning', start: at, end: at + 1_800_000, attendees: [], url: 'https://call.example/meeting', calendar: { id: 'work', name: 'Work', source: 'Account' } }
   const html = render('granted', { linked: true, event, colors: { work: '#438879', other: '#112233' } })
-  expect(html).toContain(`aria-label="Planning, 10 Nov, ${eventTimeRange(at, at + 1_800_000)}"`)
+  expect(html).toContain(`aria-label="Planning, Tue, Nov 10, ${eventTimeRange(at, at + 1_800_000)}"`)
   expect(html).toContain('<span class="note-date-chip-dot" style="background-color:#438879"></span>')
   expect(html).toContain('class="note-date-color note-date-reveal" data-ready="true" aria-hidden="true" style="background-color:#438879"')
   expect(html).toContain('href="https://call.example/meeting"')
@@ -295,8 +295,8 @@ it('joins calendar color by id without a grey fallback and keeps the active call
   expect(html).not.toContain('Open calendar')
   const missing = render('granted', { linked: true, event, colors: { other: '#112233' } })
   expect(missing).toContain('class="note-date-color note-date-reveal" data-ready="false"')
-  expect(missing).toMatch(/<span class="note-date-chip-icon" aria-hidden="true"><svg[^>]*data-icon="CalendarDays"/)
-  expect(missing).toContain(`aria-label="Planning, 10 Nov, ${eventTimeRange(at, at + 1_800_000)}"`)
+  expect(missing).not.toContain('data-icon="CalendarDays"')
+  expect(missing).toContain(`aria-label="Planning, Tue, Nov 10, ${eventTimeRange(at, at + 1_800_000)}"`)
   expect(missing).not.toContain('note-date-chip-dot')
   expect(missing).not.toContain('background-color:var(--muted)')
 })

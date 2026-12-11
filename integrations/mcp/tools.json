@@ -600,7 +600,7 @@
     },
     {
       "name": "trash_meeting",
-      "description": "Moves a meeting to the Trash, where it can be restored for 30 days (restore_meeting). Never while it records.",
+      "description": "Moves a meeting to the Trash, where it can be restored for 30 days (restore_meeting). If it has a shared link, the link stops working for everyone who has it, and a restore doesn't bring it back. Never while it records.",
       "inputSchema": {
         "type": "object",
         "properties": {

@@ -16,6 +16,7 @@ import { moveMeetingsToTrash, toasts } from '../components/TrashToast'
 import { onMeetingPause, readMeetingRows, useMeetingRowMotion } from '../meetingRowMotion'
 import { MeetingRow } from '../components/MeetingRow'
 import { FolderChip } from '../components/FolderPicker'
+import { FolderPill } from '../components/FolderAppearance'
 import { MEETING_DRAG } from '../folders'
 import { command, keys } from '../keys'
 import { emptySelection, meetingSelection, meetingTargets, selectsMeeting } from '../meetingSelection'
@@ -56,7 +57,7 @@ export function Home({ open, openSearch, openFolder, agendaJump, searching, onCa
 }
 
 export function LibraryEmpty({ testId, icon, title, description, retry, children }: {
-  testId: string; icon: ReactNode; title: string; description: string; retry?: () => void; children?: ReactNode
+  testId: string; icon: ReactNode; title: string; description: ReactNode; retry?: () => void; children?: ReactNode
 }) {
   if (retry) return <ReadError testId="meetings-read-error" retry={retry} className="library-empty" />
   return <section data-testid={testId} className="library-empty empty-state">
@@ -168,7 +169,7 @@ export function PastNotes({ cards, day, more, sentinel, onOpen, openFolder, show
     try {
       const done = await moveMeetingsToTrash(ids, undefined, selected.includes(ids[0]))
       select({ type: 'remove', ids: done })
-      if (keyboard) {
+      if (keyboard && done.length) {
         const next = Array.from(list.current?.querySelectorAll<HTMLButtonElement>('.native-meeting-link') ?? []).find(row => !done.includes(row.dataset.meetingId!))
         const target = next ?? list.current?.closest<HTMLElement>('.native-library')
         target?.focus()
@@ -212,10 +213,8 @@ export function PastCard({ c, onOpen, openFolder, openFolders, more, when, fixed
   const minutes = (c.state === 'done' || c.state === 'stopped') && c.endedAt != null
     ? Math.max(1, Math.round((c.durationMs ?? (c.endedAt - c.startedAt)) / 60_000)) : null
   const initials = c.attendees[0]?.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => Array.from(part)[0]).join('').toLocaleUpperCase()
-  const filed = c.folders?.map(folder => <button className="meeting-folder-pill" data-testid={loading ? undefined : "past-note-folder"} data-folder-color={folder.color} data-opens={!!openFolder && !loading} title={folder.name} key={folder.id} disabled={loading}
-    onClick={e => { e.stopPropagation(); if (openFolder) openFolder(folder.id); else onOpen(c.id) }}>
-    <span className="meeting-folder-dot" aria-hidden="true" /><span className="meeting-folder-name">{loading ? <span className="loading-bar" style={{ width: 46 }} /> : folder.name}</span>
-  </button>)
+  const filed = c.folders?.map(folder => <FolderPill folder={folder} loading={loading} data-testid={loading ? undefined : "past-note-folder"} data-opens={!!openFolder && !loading} key={folder.id}
+    onClick={e => { e.stopPropagation(); if (openFolder) openFolder(folder.id); else onOpen(c.id) }} />)
   // dragged onto a folder in the sidebar, it goes into that folder
   return <div data-testid={loading ? undefined : "past-note"} className="native-meeting-card" draggable={!fixed && !loading} onDragStart={fixed ? undefined : (e) => {
     if ((e.target as HTMLElement).closest('.meeting-folders')) { e.preventDefault(); return }
