@@ -715,6 +715,7 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-properties .note-chip[data-pills]:hover { background:transparent; }
 .note-properties .note-chip[data-pills]:hover .meeting-folder-pill { border-color:var(--control-border);background:var(--control);color:var(--ink); }
 .note-properties .meeting-folder-pill { font-size:13px;font-weight:500;color:var(--note-name); }
+.note-properties .meeting-folder-pill .folder-glyph { position:relative;inset-inline-start:-2px; }
 .note-properties .note-chip[data-empty] { color:var(--note-label); }
 .note-properties .note-chip svg { width:14px;height:14px;flex:none; }
 .note-properties .note-chip svg:not(:where(.folder-glyph *)) { color:var(--muted); }
