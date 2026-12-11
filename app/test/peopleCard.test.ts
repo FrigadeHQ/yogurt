@@ -17,7 +17,7 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
 }))
 vi.mock('../src/renderer/src/components/TrashToast', () => ({ toasts: { add: vi.fn(() => 'removed'), close: vi.fn() } }))
 vi.mock('../src/renderer/src/motion', () => ({ usePopoverPresence: () => ({ value: 'keyboard', props: {} }) }))
-vi.mock('../src/renderer/src/useNotePopover', () => ({ useNotePopover: () => {} }))
+vi.mock('../src/renderer/src/useNotePopover', () => ({ useNotePopover: () => {}, useNoteGlyphAlignment: () => {} }))
 function nodes(tree: any): any[] {
   if (!tree || typeof tree !== 'object') return []
   return [tree, ...[tree.props?.children].flat(Infinity).flatMap(nodes)]

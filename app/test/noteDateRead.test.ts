@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { NoteDate } from '../src/renderer/src/components/NoteDate'
 import type { Meeting } from '../src/shared/types'
 import { eventTimeRange } from '../src/shared/dates'
+import { setLanguage } from '../src/shared/i18n'
 
 // Exercise this component's hooks and effects without mounting a browser or its child components.
 const h = vi.hoisted(() => ({ values: [] as any[], index: 0, dirty: false, pending: [] as any[], effects: new Map<number, any>(), details: undefined as any }))
@@ -67,7 +68,46 @@ function setup(day: ReturnType<typeof vi.fn>, onClose = vi.fn()) {
     return tree
   }
 }
-afterEach(() => { for (const effect of h.effects.values()) effect.cleanup?.(); h.effects.clear(); vi.useRealTimers(); vi.unstubAllGlobals() })
+afterEach(() => { for (const effect of h.effects.values()) effect.cleanup?.(); h.effects.clear(); vi.useRealTimers(); vi.unstubAllGlobals(); setLanguage('en') })
+it.each(['en', 'fr', 'de', 'ja'])('uses the same locale date and time for linked and recorded values in %s', locale => {
+  setup(vi.fn())
+  setLanguage(locale)
+  const start = +new Date(2026, 11, 10, 16, 31), end = +new Date(2026, 11, 10, 16, 49)
+  const day = new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric' }).format(start)
+  if (locale === 'en') expect(day).toBe('Thu, Dec 10')
+  const expected = `${day}, ${eventTimeRange(start, end)}`
+  h.values = []; h.index = 0
+  const linkedValue = NoteDate({ m: { ...linked, eventStartedAt: start, eventEndedAt: end } })
+  expect(find(linkedValue, node => node.props?.className === 'note-date-chip-time').props.children).toEqual([', ', expected])
+  h.values = []; h.index = 0
+  const recordedValue = NoteDate({ m: { ...unlinked, startedAt: start, endedAt: end } })
+  expect(find(recordedValue, node => node.props?.className === 'note-date-chip-name').props.children).toBe(expected)
+})
+it('shows the recorded date and wall-clock range after unlinking, including today', () => {
+  setup(vi.fn())
+  const recorded = { ...unlinked, endedAt: at + 1_080_000, durationMs: 420_000 }
+  const name = (m: Meeting) => {
+    h.values = []; h.index = 0
+    return find(NoteDate({ m }), node => node.props?.className === 'note-date-chip-name').props.children
+  }
+  expect(name({ ...recorded, eventId: 'event', eventTitle: 'Planning', eventStartedAt: at - 86_400_000 })).toBe('Planning')
+  expect(name(recorded)).toBe(`Tue, Nov 10, ${eventTimeRange(at, recorded.endedAt)}`)
+  expect(name({ ...recorded, endedAt: null, state: 'recording' })).toBe(`Tue, Nov 10, ${eventTimeRange(at, null)}`)
+  vi.setSystemTime(new Date(2027, 0, 1))
+  expect(name(recorded)).toBe(`Tue, Nov 10, 2026, ${eventTimeRange(at, recorded.endedAt)}`)
+})
+it.each([0, 1])('opens the existing meeting picker from the whole value, click detail %s', detail => {
+  setup(vi.fn())
+  h.values = []; h.index = 0
+  const chip = byId(NoteDate({ m: unlinked }), 'note-date')
+  expect(chip.props['aria-expanded']).toBe(false)
+  chip.props.onClick({ detail })
+  h.index = 0
+  const opened = NoteDate({ m: unlinked }) as any
+  expect(byId(opened, 'note-date').props['aria-expanded']).toBe(true)
+  expect(opened.props.children[1].props.m).toBe(unlinked)
+  expect(h.values[0]).toBe(detail ? 'pointer' : 'keyboard')
+})
 it('refreshes unlinked event changes in place while keeping the available events', async () => {
   const value = { status: 'granted', events: [event] }
   const day = vi.fn().mockResolvedValue(value)

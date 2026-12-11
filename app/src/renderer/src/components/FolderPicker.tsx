@@ -1,9 +1,10 @@
-import { FolderGlyph } from './FolderAppearance'
+import { FolderGlyph, FolderPill } from './FolderAppearance'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, Folder as FolderIcon, Minus, Plus, X } from './Icons'
 import type { Folder, MeetingCard } from '../../../shared/types'
 import { moreItems, t } from '../../../shared/i18n'
 import { compactCount } from '../i18n'
+import { useNoteGlyphAlignment } from '../useNotePopover'
 import { setMeetingsInFolder, useFolderRead, useFolders } from '../folders'
 import { folderCheck, nextFolderCheck, reconcileFolderChecks, type FolderMemberships, type PendingFolderChecks } from '../folderSelection'
 import { toasts } from './TrashToast'
@@ -59,7 +60,7 @@ export function FolderPicker({ meetingId, meetingIds, memberships, suggestedId, 
 }
 
 /**
- * The note's folders chip, beside its date and people: the folders it is in, or Add to folder. It opens the same list
+ * The note's folders row: the folders it is in, or Add to folder. It opens the same list
  * as the note's menu.
  */
 export function FolderChip({ meetingId, onNew, suggestion: manualSuggestion, row, rowFolders, children, onChoose }: { meetingId: string; onNew?: () => void; suggestion?: FolderSuggestion; row?: boolean; rowFolders?: MeetingCard['folders']; children?: ReactNode; onChoose?: (folderId: string) => void }) {
@@ -113,8 +114,9 @@ export function FolderChip({ meetingId, onNew, suggestion: manualSuggestion, row
   const held = transition && !(transition.phase === 'settled' && folders?.length) ? transition : null
   const proposed = held?.folder ?? (folders?.length === 0 ? suggestion?.folder : undefined)
   const accepted = held?.phase === 'accepted' || held?.phase === 'settled'
-  const label = proposed?.name ?? folders?.[0]?.name ?? t('Add to folder')
-  const more = !proposed && folders && folders.length > 1 ? folders.length - 1 : 0
+  const shown = proposed ? [proposed] : folders?.slice(0, 3) ?? []
+  const label = shown.map(folder => folder.name).reduce((a, b) => a ? t('{a}, {b}', { a, b }) : b, '') || t('Add to folder')
+  const more = proposed ? 0 : Math.max(0, (folders?.length ?? 0) - shown.length)
   const focusAfterSuggestion = () => row ? root.current?.closest('li')?.querySelector<HTMLButtonElement>('.native-meeting-link') : chip.current
   const clearSuggestion = (focus: HTMLButtonElement | null | undefined) => {
     focusAfterCommit.current = focus ?? null
@@ -156,12 +158,15 @@ export function FolderChip({ meetingId, onNew, suggestion: manualSuggestion, row
     return () => clearTimeout(timer)
   }, [transition, reduced])
   const appearance = proposed ?? folders?.[0]
+  useNoteGlyphAlignment(chip, proposed ?? folders)
   if (row && !proposed) return children
   if (!row && !mine && !failed) return null
-  const trigger = <button ref={chip} data-testid="note-folders" data-empty={!appearance || undefined} aria-label={more ? `${label} ${moreItems(more)}` : undefined} aria-haspopup="menu" aria-expanded={onChoose ? undefined : !!open} onClick={(e) => { if (onChoose && proposed) onChoose(proposed.id); else setOpen((o) => o ? false : e.detail > 0 ? 'pointer' : 'keyboard') }}
+  const pills = !proposed && shown.length > 0
+  const names = shown.map(folder => pills ? <FolderPill key={folder.id} folder={folder} showIcon /> : <span key={folder.id} className="truncate">{folder.name}</span>)
+  const trigger = <button ref={chip} data-testid="note-folders" data-pills={pills || undefined} data-empty={!appearance || undefined} aria-label={more ? `${label} ${moreItems(more)}` : label} aria-haspopup="menu" aria-expanded={onChoose ? undefined : !!open} onClick={(e) => { if (onChoose && proposed) onChoose(proposed.id); else setOpen((o) => o ? false : e.detail > 0 ? 'pointer' : 'keyboard') }}
     title={proposed?.name ?? (folders?.map((s) => s.name).join(', ') || undefined)}
     className={proposed ? 'note-folder-name' : 'note-chip flex max-w-64 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] text-muted'}>
-    {row && proposed ? <span className="meeting-folder-dot" data-folder-color={proposed.color} aria-hidden="true" /> : appearance ? <FolderGlyph appearance={appearance} size={14} /> : <FolderIcon size={14} aria-hidden="true" className="shrink-0" />}<span data-testid="note-folders-summary" className="truncate">{label}{more > 0 && <> {compactCount(more)}</>}</span>
+    {!pills && (row && proposed ? <span className="meeting-folder-dot" data-folder-color={proposed.color} aria-hidden="true" /> : appearance ? <FolderGlyph appearance={appearance} size={14} /> : <FolderIcon size={14} aria-hidden="true" className="shrink-0" />)}<span data-testid="note-folders-summary" className="flex min-w-0 items-center gap-1.5">{shown.length ? names : label}{more > 0 && <> {compactCount(more)}</>}</span>
   </button>
   return (
     <div ref={root} className={row ? 'meeting-folder-suggestion' : 'relative'} onClick={row ? e => e.stopPropagation() : undefined}>

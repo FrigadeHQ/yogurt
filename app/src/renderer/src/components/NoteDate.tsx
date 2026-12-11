@@ -2,14 +2,14 @@ import { PopupLayer } from './PopupLayer'
 import { usePopoverPresence } from '../motion'
 import { Component, createRef, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { ScrollFade } from './ScrollFade'
-import { CalendarDays, Plus, ChevronDown, ChevronLeft, ChevronRight, Clock, ExternalLink, Link2Off } from './Icons'
+import { Plus, ChevronDown, ChevronLeft, ChevronRight, Clock, ExternalLink, Link2Off } from './Icons'
 import type { CalEvent, CalendarStatus, Meeting } from '../../../shared/types'
 import { language, t } from '../../../shared/i18n'
-import { noteDateLabel, timeOf } from '../dates'
+import { timeOf } from '../dates'
 import { eventTimeRange } from '../../../shared/dates'
 import { useJoinWindow } from '../useJoinWindow'
 import { useNoteCalendar, type NoteCalendar } from '../useNoteCalendar'
-import { useNotePopover } from '../useNotePopover'
+import { useNoteGlyphAlignment, useNotePopover } from '../useNotePopover'
 import { useLoadingState } from '../useLoadingState'
 import { nearestEvents, shiftCalendarDay } from '../../../shared/calendarPicker'
 import { matchesEvent } from '../../../shared/calendarIdentity'
@@ -22,18 +22,18 @@ export function NoteDate({ m }: { m: Meeting }) {
   const event = details?.result.events.find(e => matchesEvent(e, m.eventId))
   const eventTitle = m.eventId ? event?.title || m.eventTitle || (m.titleSource === 'calendar' && m.title) || t('Meeting') : undefined
   const color = event?.calendar?.id ? details?.colors[event.calendar.id] : undefined
-  const date = noteDateLabel(m.startedAt)
-  const start = event?.start ?? m.eventStartedAt ?? m.startedAt
-  const end = event?.end ?? m.eventEndedAt
-  const day = new Intl.DateTimeFormat(language() === 'en' ? 'en-GB' : language(), { day: 'numeric', month: 'short' }).format(start)
-  const when = `${day}${end != null ? `, ${eventTimeRange(start, end)}` : ''}`
+  const start = eventTitle ? event?.start ?? m.eventStartedAt ?? m.startedAt : m.startedAt
+  const end = eventTitle ? event?.end ?? m.eventEndedAt : m.endedAt
+  const date = new Date(start)
+  const when = `${date.toLocaleDateString(language(), { weekday: 'short', month: 'short', day: 'numeric', ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) })}, ${eventTimeRange(start, end)}`
+  useNoteGlyphAlignment(chip, `${eventTitle}|${when}|${color}`)
   const close = useCallback(() => { setOpen(false); chip.current?.focus({ preventScroll: true }) }, [])
   return <div className="relative note-date-anchor">
     <button ref={chip} title={eventTitle} data-testid="note-date" aria-label={eventTitle ? `${eventTitle}, ${when}` : undefined} aria-haspopup="dialog" aria-expanded={!!open} onClick={e => setOpen(o => o ? false : e.detail > 0 ? 'pointer' : 'keyboard')}
       className="note-chip note-date-chip flex items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] text-muted">
-      <span className="note-date-chip-icon" aria-hidden="true">{color ? <span className="note-date-chip-dot" style={{ backgroundColor: color }} /> : <CalendarDays size={14} />}</span>
+      {eventTitle && <span className="note-date-chip-icon" aria-hidden="true">{color && <span className="note-date-chip-dot" style={{ backgroundColor: color }} />}</span>}
       <span className="note-date-chip-label">
-        <span className="note-date-chip-name" dir="auto">{eventTitle ?? date}</span>
+        <span className="note-date-chip-name" dir="auto">{eventTitle ?? when}</span>
         {eventTitle && <span className="note-date-chip-time">, {when}</span>}
       </span>
     </button>

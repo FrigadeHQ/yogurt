@@ -4,7 +4,7 @@ import { usePopoverPresence } from '../motion'
 import { attendeePrivacy, emailName, groupPeople, initials, personEmail } from '../../../shared/people'
 import { toasts } from './TrashToast'
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
-import { useNotePopover } from '../useNotePopover'
+import { useNoteGlyphAlignment, useNotePopover } from '../useNotePopover'
 import { Lock, Pencil, Plus, Trash2, Users } from './Icons'
 import type { CalEvent, Meeting, Person } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
@@ -41,9 +41,9 @@ export function peopleSummary(people: Person[], me: string, limit = 3): string {
   return summarizePeople(people, me, limit, t('Me')).label
 }
 
-/** The header keeps room for the date and folder beside two names. */
+/** The header's dedicated People row has room for five first names. */
 export function peopleChipSummary(people: Person[], me: string) {
-  return summarizePeople(people, me, 2, t('Add attendees'))
+  return summarizePeople(people, me, 5, t('Add attendees'))
 }
 
 /** One settings read per surface, shared by all of its compact attendee labels. */
@@ -61,6 +61,7 @@ export function People({ m }: { m: Meeting }) {
   const me = useMyName()
   const { names, more, label } = peopleChipSummary(m.attendees, me)
   const chip = useRef<HTMLButtonElement>(null)
+  useNoteGlyphAlignment(chip, label)
   const close = useCallback((restore = true) => { setOpen(false); if (restore) chip.current?.focus({ preventScroll: true }) }, [])
 
   return (
@@ -68,7 +69,7 @@ export function People({ m }: { m: Meeting }) {
       <button ref={chip} data-testid="note-attendees" data-empty={!m.attendees.some(p => !same(p.name, me)) || undefined} aria-label={label} aria-haspopup="dialog" aria-expanded={!!open} onClick={e => setOpen(open ? false : e.timeStamp)}
         title={m.attendees.map(a => a.email ? `${a.name} <${a.email}>` : a.name).join(', ') || undefined}
         className="note-chip flex items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] text-muted">
-        <span data-testid="note-attendees-summary" className="flex items-center gap-1.5"><Users size={14} aria-hidden="true" /><span>{names}{more > 0 && <> {compactCount(more)}</>}</span></span>
+        <Users size={14} className="note-people-icon" aria-hidden="true" /><span data-testid="note-attendees-summary" className="flex items-center gap-1.5"><span>{names}{more > 0 && <> {compactCount(more)}</>}</span></span>
       </button>
       {presence.value && <Card key={presence.value} m={m} me={me} motionProps={presence.props} chip={chip} onClose={close} />}
     </div>
