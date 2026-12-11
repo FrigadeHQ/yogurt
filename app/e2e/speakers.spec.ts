@@ -38,13 +38,16 @@ async function finished(app: ElectronApplication, page: Page) {
   await page.getByTestId('note-stop').click()
 }
 
-test('once the meeting is over its voices are told apart, and the turns get Speaker 1 and 2', async () => {
+// voices are told apart only in a room on one microphone: on a call the other side is already its own track, and
+// numbering its voices got people wrong
+test('on a call the voices number no one: a meeting whose call app named no one stays Them, with telling speakers apart on', async () => {
   const { app, page } = await launch({ YOGURT_FAKE_AX: 'denied', YOGURT_FAKE_VOICES: '1' })
   try {
     await finished(app, page)
     await page.getByTestId('note-transcript-toggle').click()
-    await expect(whoOf(page, 'The site goes live on Tuesday')).toHaveText('Speaker 1')
-    await expect(whoOf(page, 'She will send a draft')).toHaveText('Speaker 2')
+    await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', /^(stopped|done)$/)
+    await expect(whoOf(page, 'The site goes live on Tuesday')).toHaveText('Them')
+    await expect(whoOf(page, 'She will send a draft')).toHaveText('Them')
   } finally { await app.close() }
 })
 

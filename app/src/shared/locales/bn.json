@@ -904,7 +904,7 @@
   "Tell speakers apart": "বক্তাদের আলাদা করুন",
   "Beta": "বিটা",
   "Try things we’re still working on. They may change or have rough edges.": "যেসব জিনিস নিয়ে আমরা এখনও কাজ করছি সেগুলো চেষ্টা করে দেখুন। এগুলো বদলাতে পারে বা কিছু ত্রুটি থাকতে পারে।",
-  "After a meeting, Yogurt tells people apart by their voices and labels them Speaker 1, Speaker 2 and so on. It all happens on this computer. Turning this on downloads a small model, about 100 MB.": "মিটিংয়ের পরে Yogurt কণ্ঠ শুনে মানুষদের আলাদা করে এবং তাদের Speaker 1, Speaker 2 ইত্যাদি নাম দেয়। সবকিছু এই কম্পিউটারেই হয়। এটি চালু করলে একটি ছোট মডেল ডাউনলোড হয়, প্রায় 100 MB।",
+  "For in-person meetings recorded on one microphone: after the meeting, Yogurt tells people apart by their voices and labels them Speaker 1, Speaker 2 and so on. On calls, names come from the call app. It all happens on this computer. Turning this on downloads a small model, about 100 MB.": "একটি মাইক্রোফোনে রেকর্ড করা সামনাসামনি মিটিংয়ের জন্য: মিটিংয়ের পরে Yogurt কণ্ঠ শুনে মানুষদের আলাদা করে এবং তাদের Speaker 1, Speaker 2 ইত্যাদি নাম দেয়। কলের ক্ষেত্রে নাম আসে কল অ্যাপ থেকে। সবকিছু এই কম্পিউটারেই হয়। এটি চালু করলে একটি ছোট মডেল ডাউনলোড হয়, প্রায় 100 MB।",
   "The voice model is downloading ({percent}).": "কণ্ঠস্বরের মডেল ডাউনলোড হচ্ছে ({percent})।",
   "Waiting to download": "ডাউনলোডের অপেক্ষায়",
   "Ready": "প্রস্তুত",

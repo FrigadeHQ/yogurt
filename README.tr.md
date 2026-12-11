@@ -215,7 +215,7 @@ Toplantı verileri bilgisayarınızda kalır. Yogurt, modelleri indirmek ve gün
 
 <br>
 
-> Evet. Toplantıdan sonra Yogurt kişileri seslerinden ayırt eder (konuşmacı ayrıştırma) ve onları Konuşmacı 1, Konuşmacı 2 diye etiketler. Bu, görüşmelerde ve herkesin tek bir dizüstü bilgisayar mikrofonunu paylaştığı yüz yüze toplantılarda çalışır. Görüşmelerde önce Zoom, Teams ve Meet’ten gelen adlar kullanılır, gerisini sesler tamamlar. Hepsi bilgisayarında yaklaşık 100 MB’lık küçük bir modelle çalışır ve sesler toplantıdan sonra saklanmaz. **Konuşmacıları ayırt et** seçeneğini **Ayarlar**’dan açıp kapatabilirsin.
+> Evet, yüz yüze toplantılarda. Bir odayı tek mikrofonla kaydettiğinde Yogurt, toplantıdan sonra kişileri seslerinden ayırt eder (konuşmacı ayrıştırma) ve onları Speaker 1, Speaker 2 diye etiketler. Görüşmelerde senin tarafın ve karşı taraf zaten ayrı kaydedilir, adlar da Zoom, Teams ve Meet’ten gelir; görüşme uygulaması kimin konuştuğunu göstermezse satır “Diğerleri” olarak görünür. Hepsi bilgisayarında yaklaşık 100 MB’lık küçük bir modelle çalışır ve sesler toplantıdan sonra saklanmaz. **Konuşmacıları ayırt et** seçeneğini **Ayarlar**’dan açıp kapatabilirsin.
 
 </details>
 

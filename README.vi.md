@@ -215,7 +215,7 @@ Dữ liệu cuộc họp được giữ trên máy, còn Yogurt chỉ kết nố
 
 <br>
 
-> Có. Sau cuộc họp, Yogurt phân biệt mọi người qua giọng nói (phân tách người nói) và gắn nhãn Người nói 1, Người nói 2, v.v. Tính năng này hoạt động trong cuộc gọi và trong cuộc họp trực tiếp khi mọi người dùng chung micro của một chiếc laptop. Trong cuộc gọi, tên từ Zoom, Teams và Meet được ưu tiên, giọng nói bổ sung phần còn lại. Mọi thứ chạy trên máy tính của bạn với một mô hình nhỏ khoảng 100 MB, và giọng nói không được lưu lại sau cuộc họp. Bật hoặc tắt **Phân biệt người nói** trong **Cài đặt**.
+> Có, với các cuộc họp trực tiếp. Khi bạn ghi âm một căn phòng bằng một micro, Yogurt phân biệt mọi người qua giọng nói sau cuộc họp (phân tách người nói) và gắn nhãn Speaker 1, Speaker 2, v.v. Trong cuộc gọi, phía bạn và phía bên kia vốn đã được ghi riêng, và tên lấy từ Zoom, Teams và Meet; khi ứng dụng gọi không cho biết ai đang nói, dòng đó hiện là “Người khác”. Mọi thứ chạy trên máy tính của bạn với một mô hình nhỏ khoảng 100 MB, và giọng nói không được lưu lại sau cuộc họp. Bật hoặc tắt **Phân biệt người nói** trong **Cài đặt**.
 
 </details>
 

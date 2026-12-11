@@ -919,7 +919,7 @@
   "Tell speakers apart": "Kilalanin kung sino ang nagsasalita",
   "Beta": "Beta",
   "Try things we’re still working on. They may change or have rough edges.": "Subukan ang mga bagay na ginagawa pa namin. Maaaring magbago ang mga ito o may kaunting gusot pa.",
-  "After a meeting, Yogurt tells people apart by their voices and labels them Speaker 1, Speaker 2 and so on. It all happens on this computer. Turning this on downloads a small model, about 100 MB.": "Pagkatapos ng meeting, pinag-iiba ng Yogurt ang mga tao ayon sa boses nila at tinatawag silang Speaker 1, Speaker 2 at iba pa. Lahat ay nangyayari sa computer na ito. Kapag in-on mo ito, magda-download ng maliit na model, mga 100 MB.",
+  "For in-person meetings recorded on one microphone: after the meeting, Yogurt tells people apart by their voices and labels them Speaker 1, Speaker 2 and so on. On calls, names come from the call app. It all happens on this computer. Turning this on downloads a small model, about 100 MB.": "Para sa mga harapang meeting na ni-record gamit ang isang mikropono: pagkatapos ng meeting, pinag-iiba ng Yogurt ang mga tao ayon sa boses nila at tinatawag silang Speaker 1, Speaker 2 at iba pa. Sa mga tawag, galing sa app ng tawag ang mga pangalan. Lahat ay nangyayari sa computer na ito. Kapag in-on mo ito, magda-download ng maliit na model, mga 100 MB.",
   "The voice model is downloading ({percent}).": "Dina-download ang modelo ng boses ({percent}).",
   "Waiting to download": "Naghihintay ng download",
   "Ready": "Handa na",

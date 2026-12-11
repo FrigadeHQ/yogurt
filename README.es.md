@@ -215,7 +215,7 @@ Los datos de las reuniones se quedan en tu equipo y Yogurt se conecta a internet
 
 <br>
 
-> Sí. Después de una reunión, Yogurt distingue a las personas por su voz (diarización de hablantes) y las etiqueta como Hablante 1, Hablante 2, etc. Funciona en llamadas y en reuniones presenciales donde todos comparten el micrófono de un portátil. En las llamadas, primero se usan los nombres de Zoom, Teams y Meet, y las voces completan el resto. Todo se ejecuta en tu ordenador con un modelo pequeño, de unos 100 MB, y las voces no se guardan después de la reunión. Activa o desactiva **Distinguir a quienes hablan** en **Ajustes**.
+> Sí, en reuniones presenciales. Cuando grabas una sala con un solo micrófono, Yogurt distingue a las personas por su voz después de la reunión (diarización de hablantes) y las etiqueta como Speaker 1, Speaker 2, etc. En las llamadas, tu lado y el otro lado ya se graban por separado, y los nombres vienen de Zoom, Teams y Meet; si la app de llamadas no indica quién habla, la línea aparece como «Los demás». Todo se ejecuta en tu ordenador con un modelo pequeño, de unos 100 MB, y las voces no se guardan después de la reunión. Activa o desactiva **Distinguir a quienes hablan** en **Ajustes**.
 
 </details>
 

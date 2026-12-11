@@ -215,7 +215,7 @@ Deine Meetingdaten bleiben auf deinem Rechner, und Yogurt geht nur online, um Mo
 
 <br>
 
-> Ja. Nach einem Meeting unterscheidet Yogurt Personen an ihrer Stimme (Speaker Diarization) und benennt sie als Sprecher 1, Sprecher 2 und so weiter. Das klappt bei Anrufen und bei Meetings vor Ort, in denen alle ein Laptop-Mikrofon teilen. Bei Anrufen gelten zuerst die Namen aus Zoom, Teams und Meet, die Stimmen ergänzen den Rest. Alles läuft auf deinem Computer mit einem kleinen Modell von etwa 100 MB, und Stimmen werden nach dem Meeting nicht aufbewahrt. **Sprechende unterscheiden** schaltest du in den **Einstellungen** ein oder aus.
+> Ja, bei Meetings vor Ort. Wenn du einen Raum mit einem Mikrofon aufnimmst, unterscheidet Yogurt die Personen nach dem Meeting an ihrer Stimme (Speaker Diarization) und benennt sie als Speaker 1, Speaker 2 und so weiter. Bei Anrufen werden deine Seite und die Gegenseite ohnehin getrennt aufgenommen, und die Namen kommen aus Zoom, Teams und Meet; zeigt die Anruf-App nicht, wer spricht, steht in der Zeile „Andere“. Alles läuft auf deinem Computer mit einem kleinen Modell von etwa 100 MB, und Stimmen werden nach dem Meeting nicht aufbewahrt. **Sprechende unterscheiden** schaltest du in den **Einstellungen** ein oder aus.
 
 </details>
 

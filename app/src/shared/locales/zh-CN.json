@@ -871,7 +871,7 @@
   "Tell speakers apart": "区分发言人",
   "Beta": "测试版功能",
   "Try things we’re still working on. They may change or have rough edges.": "试用我们仍在完善的功能。它们可能会变化，或还不够完善。",
-  "After a meeting, Yogurt tells people apart by their voices and labels them Speaker 1, Speaker 2 and so on. It all happens on this computer. Turning this on downloads a small model, about 100 MB.": "会议结束后，Yogurt 会根据声音分辨每个人，并将他们标为 Speaker 1、Speaker 2 等。一切都在这台电脑上完成。开启后会下载一个约 100 MB 的小模型。",
+  "For in-person meetings recorded on one microphone: after the meeting, Yogurt tells people apart by their voices and labels them Speaker 1, Speaker 2 and so on. On calls, names come from the call app. It all happens on this computer. Turning this on downloads a small model, about 100 MB.": "适用于用一个麦克风录制的线下会议：会议结束后，Yogurt 会根据声音分辨每个人，并将他们标为 Speaker 1、Speaker 2 等。通话时，名字来自通话应用。一切都在这台电脑上完成。开启后会下载一个约 100 MB 的小模型。",
   "The voice model is downloading ({percent}).": "语音模型正在下载（{percent}）。",
   "Waiting to download": "等待下载",
   "Ready": "已就绪",
