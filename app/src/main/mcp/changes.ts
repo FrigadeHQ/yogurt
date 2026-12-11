@@ -4,7 +4,7 @@ import { WHISPER_CODES, spokenLanguageName } from '../../shared/spoken'
 import { REWRITE_NOTE_MAX } from '../../shared/rewriteNote'
 import { NOTES_MAX } from '../notes'
 import { TITLE_MAX, PEOPLE_MAX } from '../meeting'
-import { Refusal, day, list, oneOf, people, str, type Args } from './args'
+import { Refusal, day, list, oneOf, people, str, idArg, inFolder, type Args } from './args'
 import type { Ctx, SaveOutcome, Tool } from './server'
 
 /**
@@ -13,8 +13,6 @@ import type { Ctx, SaveOutcome, Tool } from './server'
  * meeting or its audio for good, empties the Trash, or touches privacy, permission or AI-app settings.
  */
 
-const id = { type: 'string', description: 'The meeting id, from list_meetings or search' }
-const folder = { type: 'string', description: 'The folder: its id or name, from list_folders' }
 /** a change the person may want to confirm first; destructive: it replaces or removes something */
 const change = (destructive = false) => ({ readOnlyHint: false, destructiveHint: destructive, idempotentHint: false, openWorldHint: false })
 const tool = (name: string, description: string, properties: object, required: string[] = [], destructive = false): Tool =>
@@ -22,33 +20,33 @@ const tool = (name: string, description: string, properties: object, required: s
 
 export const changeTools: Tool[] = [
   tool('create_folder', 'Makes a new folder for filing meetings. Gives its id and name.', { name: { type: 'string', description: 'At most 200 characters' } }, ['name']),
-  tool('rename_folder', 'Renames a folder.', { folder, name: { type: 'string', description: 'The new name, at most 200 characters' } }, ['folder', 'name']),
-  tool('delete_folder', 'Deletes a folder. Its meetings stay, just no longer filed in it.', { folder }, ['folder'], true),
-  tool('add_to_folder', 'Files a meeting in a folder (a meeting can be in several).', { folder, id }, ['folder', 'id']),
-  tool('remove_from_folder', 'Takes a meeting out of a folder. The meeting stays.', { folder, id }, ['folder', 'id']),
-  tool('accept_folder_suggestion', "Files a meeting in the folder Yogurt suggests for it (get_meeting's suggested_folder).", { id }, ['id']),
-  tool('dismiss_folder_suggestion', 'Turns down the folder Yogurt suggests for a meeting, so it stops offering it.', { id }, ['id']),
-  tool('rename_meeting', "Gives a meeting the person's own title.", { id, title: { type: 'string', description: 'At most 200 characters' } }, ['id', 'title']),
+  tool('rename_folder', 'Renames a folder.', { folder: inFolder, name: { type: 'string', description: 'The new name, at most 200 characters' } }, ['folder', 'name']),
+  tool('delete_folder', 'Deletes a folder. Its meetings stay, just no longer filed in it.', { folder: inFolder }, ['folder'], true),
+  tool('add_to_folder', 'Files a meeting in a folder (a meeting can be in several).', { folder: inFolder, id: idArg }, ['folder', 'id']),
+  tool('remove_from_folder', 'Takes a meeting out of a folder. The meeting stays.', { folder: inFolder, id: idArg }, ['folder', 'id']),
+  tool('accept_folder_suggestion', "Files a meeting in the folder Yogurt suggests for it (get_meeting's suggested_folder).", { id: idArg }, ['id']),
+  tool('dismiss_folder_suggestion', 'Turns down the folder Yogurt suggests for a meeting, so it stops offering it.', { id: idArg }, ['id']),
+  tool('rename_meeting', "Gives a meeting the person's own title.", { id: idArg, title: { type: 'string', description: 'At most 200 characters' } }, ['id', 'title']),
   tool('set_attendees', 'Sets who was in a meeting, replacing the list. Unedited summaries are written again with the new people.',
-    { id, attendees: { type: 'array', description: `At most ${PEOPLE_MAX}`, items: { type: 'object', properties: { name: { type: 'string' }, email: { type: 'string' } }, required: ['name'] } } }, ['id', 'attendees'], true),
+    { id: idArg, attendees: { type: 'array', description: `At most ${PEOPLE_MAX}`, items: { type: 'object', properties: { name: { type: 'string' }, email: { type: 'string' } }, required: ['name'] } } }, ['id', 'attendees'], true),
   tool('link_calendar_event', "Links a meeting to a calendar event (event_id from upcoming_meetings or calendar_day): it takes the event's title and people, unless the person set their own.",
-    { id, event_id: { type: 'string' }, date: { type: 'string', description: "The event's day, like 2026-11-03 (the meeting's own day when left out)" } }, ['id', 'event_id']),
-  tool('unlink_calendar_event', "Unlinks a meeting from its calendar event. Its title, people and notes stay.", { id }, ['id']),
-  tool('trash_meeting', 'Moves a meeting to the Trash, where it can be restored for 30 days (restore_meeting). Never while it records.', { id }, ['id'], true),
+    { id: idArg, event_id: { type: 'string' }, date: { type: 'string', description: "The event's day, like 2026-11-03 (the meeting's own day when left out)" } }, ['id', 'event_id']),
+  tool('unlink_calendar_event', "Unlinks a meeting from its calendar event. Its title, people and notes stay.", { id: idArg }, ['id']),
+  tool('trash_meeting', 'Moves a meeting to the Trash, where it can be restored for 30 days (restore_meeting). Never while it records.', { id: idArg }, ['id'], true),
   tool('restore_meeting', 'Brings a meeting back from the Trash (ids from list_trash).', { id: { type: 'string', description: 'The meeting id, from list_trash' } }, ['id']),
   tool('prepare_meeting', "Makes the note for a meeting on the calendar before it happens (event_id from upcoming_meetings or calendar_day), or gives the one there is. Write an agenda or prep into it with set_my_notes; the person finds it there when the meeting starts.",
     { event_id: { type: 'string' }, date: { type: 'string', description: "The event's day, like 2026-11-03 (today or tomorrow when left out)" } }, ['event_id']),
   tool('set_my_notes', "Writes the person's own notes for a meeting (Markdown). mode \"replace\" (default) replaces them, \"append\" adds after them.",
-    { id, markdown: { type: 'string' }, mode: { type: 'string', enum: ['replace', 'append'] } }, ['id', 'markdown'], true),
+    { id: idArg, markdown: { type: 'string' }, mode: { type: 'string', enum: ['replace', 'append'] } }, ['id', 'markdown'], true),
   tool('set_summary', "Replaces Yogurt's written summary of a meeting with this Markdown. It counts as the person's edit, so Yogurt won't rewrite it by itself.",
-    { id, markdown: { type: 'string' } }, ['id', 'markdown'], true),
+    { id: idArg, markdown: { type: 'string' } }, ['id', 'markdown'], true),
   tool('rewrite_summary', "Has Yogurt write a meeting's summary again from its transcript and notes, like its Write again button, optionally with an instruction (\"shorter\", \"focus on decisions\"). It replaces the summary there is, and takes a while: get_meeting shows it once done.",
-    { id, instruction: { type: 'string', description: `At most ${REWRITE_NOTE_MAX} characters` } }, ['id'], true),
+    { id: idArg, instruction: { type: 'string', description: `At most ${REWRITE_NOTE_MAX} characters` } }, ['id'], true),
   tool('start_recording', "Starts taking notes of a call now: Yogurt records the microphone and the call's sound on this computer and transcribes it. Optional title, or event_id (from upcoming_meetings) to take notes for that calendar event. Only one recording at a time. The person should have asked for it: everyone in the call should know they are recorded.",
     { title: { type: 'string', description: 'At most 200 characters' }, event_id: { type: 'string' } }),
-  tool('pause_recording', 'Pauses the recording (id: the meeting recording now, the one recording when left out).', { id }),
-  tool('resume_recording', 'Carries on a paused recording.', { id }),
-  tool('stop_recording', 'Stops the recording. Transcription and summary follow the saved timing choices.', { id }, [], true),
+  tool('pause_recording', 'Pauses the recording (id: the meeting recording now, the one recording when left out).', { id: idArg }),
+  tool('resume_recording', 'Carries on a paused recording.', { id: idArg }),
+  tool('stop_recording', 'Stops the recording. Transcription and summary follow the saved timing choices.', { id: idArg }, [], true),
   tool('set_custom_words', `Sets the custom words Yogurt spells right in transcripts and notes (names, products, acronyms), replacing the list: at most ${MAX_TERMS}, each at most ${MAX_TERM} characters. Gives the list kept.`,
     { words: { type: 'array', items: { type: 'string' } } }, ['words'], true),
   tool('set_spoken_language', 'Sets the language spoken in meetings: "en" (English only, the most accurate for English), another language\'s code ("es", "de"…: the most accurate for meetings all in that language) or "multi" (any language, heard per meeting).',

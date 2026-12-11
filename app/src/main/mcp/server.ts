@@ -6,7 +6,7 @@ import { toMarkdownFile } from '../../shared/exportNotes'
 import type { LibrarySource, StartResult } from '../../shared/types'
 import type { CalEvent, CalendarStatus } from '../calendar'
 import type { Meeting, Person, Store } from '../store'
-import { Refusal, str, list, oneOf, day, type Args } from './args'
+import { Refusal, str, list, oneOf, day, idArg, inFolder, type Args } from './args'
 import { changeTools, changeHandlers } from './changes'
 import { importTools, importHandlers } from './importMeeting'
 
@@ -76,9 +76,6 @@ export type Tool = { name: string; description: string; inputSchema: object; ann
 /** newest first: the app asked for one of these, it gets that one; otherwise the newest */
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 
-export const idArg = { type: 'string', description: 'The meeting id, from list_meetings or search' }
-export const folderArg = { type: 'string', description: 'A folder: its id or name, from list_folders' }
-const inFolder = { type: 'string', description: 'Only meetings in this folder: its id or name, from list_folders' }
 const person = { type: 'string', description: 'Only meetings with this person: their name or email, from list_people' }
 const readOnly = { readOnlyHint: true, destructiveHint: false, openWorldHint: false }
 /** The reading tools, in this computer's words: a Mac records AAC in .m4a, Windows and Linux Ogg Opus (a backup can bring either) */
