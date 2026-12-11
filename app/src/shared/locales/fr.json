@@ -267,7 +267,8 @@
   "Move down": "Déplacer vers le bas",
   "Move up": "Déplacer vers le haut",
   "Move {file} to the Trash?": "Placer {file} dans la Corbeille ?",
-  "Moved to the Trash": "Placée dans la Corbeille",
+  "Moved to Trash": "Placée dans la Corbeille",
+  "Moved to Trash.": "Placée dans la Corbeille.",
   "My notes": "Mes notes",
   "Names from your calls": "Noms tirés de vos appels",
   "Navigate": "Navigation",
@@ -601,6 +602,10 @@
   "{count} meetings moved to Trash": {
     "one": "{count} réunion déplacée vers la corbeille",
     "other": "{count} réunions déplacées vers la corbeille"
+  },
+  "{count} meetings moved to Trash.": {
+    "one": "{count} réunion déplacée vers la corbeille.",
+    "other": "{count} réunions déplacées vers la corbeille."
   },
   "Recorded with {app}": "Enregistré avec {app}",
   "Upgrading AI": "Amélioration de l’IA",
@@ -1150,33 +1155,31 @@
   "Summary, notes and transcript": "Résumé, notes et transcription",
   "Terms": "Conditions",
   "By creating a link, you agree to our {terms} and {privacy}.": "Créer un lien vaut accord à nos {terms} et notre {privacy}.",
-  "Move to Trash?": "Déplacer vers la corbeille ?",
+  "Stop sharing and move to Trash?": "Arrêter le partage et déplacer vers la corbeille ?",
   "Move {count} meetings to Trash?": {
     "one": "Déplacer {count} réunion vers la corbeille ?",
     "other": "Déplacer {count} réunions vers la corbeille ?"
   },
-  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Son lien ne fonctionnera plus pour les personnes qui l’ont. Restaurer la note ne rétablira pas le lien.",
-  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
-    "one": "{count} lien ne fonctionnera plus pour les personnes qui l’ont. La restauration ne le rétablira pas.",
-    "other": "{count} liens ne fonctionneront plus pour les personnes qui les ont. La restauration ne les rétablira pas."
+  "Anyone with the link will lose access. Restoring the meeting won't share it again.": "Toute personne disposant du lien perdra l’accès. Restaurer la réunion ne la partagera pas à nouveau.",
+  "{links} are shared. Anyone with those links will lose access. Restoring won't share them again.": {
+    "one": "{links} est partagée. Toute personne disposant de ce lien perdra l’accès. La restaurer ne la partagera pas à nouveau.",
+    "other": "{links} sont partagées. Toute personne disposant de ces liens perdra l’accès. Les restaurer ne les partagera pas à nouveau."
   },
-  "Its link will stop working for anyone who has it.": "Son lien ne fonctionnera plus pour les personnes qui l’ont.",
-  "{count} links will stop working for anyone who has them.": {
-    "one": "{count} lien ne fonctionnera plus pour les personnes qui l’ont.",
-    "other": "{count} liens ne fonctionneront plus pour les personnes qui les ont."
+  "Anyone with the link will lose access.": "Toute personne disposant du lien perdra l’accès.",
+  "{links} are shared. Anyone with those links will lose access.": {
+    "one": "{links} est partagée. Toute personne disposant de ce lien perdra l’accès.",
+    "other": "{links} sont partagées. Toute personne disposant de ces liens perdra l’accès."
   },
-  "Its link is off.": "Son lien est désactivé.",
-  "Its link is still live.": "Son lien est toujours actif.",
-  "{count} links are off.": {
-    "one": "{count} lien désactivé.",
-    "other": "{count} liens désactivés."
-  },
-  "{count} links are still live.": {
-    "one": "{count} lien toujours actif.",
-    "other": "{count} liens toujours actifs."
+  "Sharing stopped.": "Partage arrêté.",
+  "The link is still live.": "Le lien est toujours actif.",
+  "Sharing stopped for {off}.": "Partage arrêté pour {off}.",
+  "{live} links are still live.": {
+    "one": "{live} lien toujours actif.",
+    "other": "{live} liens toujours actifs."
   },
   "Transcribe again in {language}?": "Retranscrire en {language} ?",
   "Transcribe again with Auto?": "Retranscrire avec la détection automatique ?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt peut réécouter cet enregistrement avec le nouveau réglage de langue.",
-  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt retranscrira cet enregistrement après son arrêt. Les nouvelles paroles utilisent déjà la nouvelle langue."
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt retranscrira cet enregistrement après son arrêt. Les nouvelles paroles utilisent déjà la nouvelle langue.",
+  "Link information": "Informations sur le lien"
 }

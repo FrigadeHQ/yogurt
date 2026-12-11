@@ -264,7 +264,8 @@
   "Move down": "Nach unten verschieben",
   "Move up": "Nach oben verschieben",
   "Move {file} to the Trash?": "{file} in den Papierkorb legen?",
-  "Moved to the Trash": "In den Papierkorb gelegt",
+  "Moved to Trash": "In den Papierkorb gelegt",
+  "Moved to Trash.": "In den Papierkorb gelegt.",
   "My notes": "Meine Notizen",
   "Names from your calls": "Namen aus deinen Anrufen",
   "Navigate": "Navigieren",
@@ -588,6 +589,10 @@
   "{count} meetings moved to Trash": {
     "one": "{count} Meeting in den Papierkorb verschoben",
     "other": "{count} Meetings in den Papierkorb verschoben"
+  },
+  "{count} meetings moved to Trash.": {
+    "one": "{count} Meeting in den Papierkorb verschoben.",
+    "other": "{count} Meetings in den Papierkorb verschoben."
   },
   "Recorded with {app}": "Aufgenommen mit {app}",
   "Upgrading AI": "KI wird verbessert",
@@ -1132,33 +1137,31 @@
   "By creating a link, you agree to our {terms} and {privacy}.": "Mit dem Erstellen des Links akzeptierst du {terms} und {privacy}.",
   "Save as Markdown…": "Als Markdown speichern…",
   "Summary, notes and transcript": "Zusammenfassung, Notizen und Transkript",
-  "Move to Trash?": "In den Papierkorb verschieben?",
+  "Stop sharing and move to Trash?": "Teilen beenden und in den Papierkorb verschieben?",
   "Move {count} meetings to Trash?": {
     "one": "{count} Meeting in den Papierkorb verschieben?",
     "other": "{count} Meetings in den Papierkorb verschieben?"
   },
-  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Der Link funktioniert dann für niemanden mehr, der ihn hat. Wenn du die Notiz wiederherstellst, kommt der Link nicht zurück.",
-  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
-    "one": "{count} Link funktioniert dann für niemanden mehr, der ihn hat. Beim Wiederherstellen kommt er nicht zurück.",
-    "other": "{count} Links funktionieren dann für niemanden mehr, der sie hat. Beim Wiederherstellen kommen sie nicht zurück."
+  "Anyone with the link will lose access. Restoring the meeting won't share it again.": "Alle mit dem Link verlieren den Zugriff. Wenn du das Meeting wiederherstellst, wird es nicht erneut geteilt.",
+  "{links} are shared. Anyone with those links will lose access. Restoring won't share them again.": {
+    "one": "{links} ist geteilt. Alle mit diesem Link verlieren den Zugriff. Beim Wiederherstellen wird es nicht erneut geteilt.",
+    "other": "{links} sind geteilt. Alle mit diesen Links verlieren den Zugriff. Beim Wiederherstellen werden sie nicht erneut geteilt."
   },
-  "Its link will stop working for anyone who has it.": "Der Link funktioniert dann für niemanden mehr, der ihn hat.",
-  "{count} links will stop working for anyone who has them.": {
-    "one": "{count} Link funktioniert dann für niemanden mehr, der ihn hat.",
-    "other": "{count} Links funktionieren dann für niemanden mehr, der sie hat."
+  "Anyone with the link will lose access.": "Alle mit dem Link verlieren den Zugriff.",
+  "{links} are shared. Anyone with those links will lose access.": {
+    "one": "{links} ist geteilt. Alle mit diesem Link verlieren den Zugriff.",
+    "other": "{links} sind geteilt. Alle mit diesen Links verlieren den Zugriff."
   },
-  "Its link is off.": "Der Link ist deaktiviert.",
-  "Its link is still live.": "Der Link ist noch aktiv.",
-  "{count} links are off.": {
-    "one": "{count} Link ist deaktiviert.",
-    "other": "{count} Links sind deaktiviert."
-  },
-  "{count} links are still live.": {
-    "one": "{count} Link ist noch aktiv.",
-    "other": "{count} Links sind noch aktiv."
+  "Sharing stopped.": "Teilen beendet.",
+  "The link is still live.": "Der Link ist noch aktiv.",
+  "Sharing stopped for {off}.": "Teilen für {off} beendet.",
+  "{live} links are still live.": {
+    "one": "{live} Link ist noch aktiv.",
+    "other": "{live} Links sind noch aktiv."
   },
   "Transcribe again in {language}?": "Erneut auf {language} transkribieren?",
   "Transcribe again with Auto?": "Erneut mit automatischer Spracherkennung transkribieren?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt kann diese Aufnahme mit der neuen Spracheinstellung erneut anhören.",
-  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt transkribiert diese Aufnahme erneut, sobald du sie stoppst. Neue Wörter verwenden bereits die neue Sprache."
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt transkribiert diese Aufnahme erneut, sobald du sie stoppst. Neue Wörter verwenden bereits die neue Sprache.",
+  "Link information": "Linkinformationen"
 }

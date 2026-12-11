@@ -264,7 +264,8 @@
   "Move down": "Flytt ned",
   "Move up": "Flytt opp",
   "Move {file} to the Trash?": "Flytte {file} til papirkurven?",
-  "Moved to the Trash": "Flyttet til papirkurven",
+  "Moved to Trash": "Flyttet til papirkurven",
+  "Moved to Trash.": "Flyttet til papirkurven.",
   "My notes": "Mine notater",
   "Names from your calls": "Navn fra samtalene dine",
   "Navigate": "Naviger",
@@ -588,6 +589,10 @@
   "{count} meetings moved to Trash": {
     "one": "{count} møte flyttet til papirkurven",
     "other": "{count} møter flyttet til papirkurven"
+  },
+  "{count} meetings moved to Trash.": {
+    "one": "{count} møte flyttet til papirkurven.",
+    "other": "{count} møter flyttet til papirkurven."
   },
   "Recorded with {app}": "Tatt opp med {app}",
   "Upgrading AI": "Oppgraderer KI",
@@ -1132,33 +1137,31 @@
   "Summary, notes and transcript": "Sammendrag, notater og transkripsjon",
   "Terms": "Vilkår",
   "By creating a link, you agree to our {terms} and {privacy}.": "Når du oppretter en lenke, godtar du våre {terms} og {privacy}.",
-  "Move to Trash?": "Flytte til papirkurven?",
+  "Stop sharing and move to Trash?": "Stopp deling og flytt til papirkurven?",
   "Move {count} meetings to Trash?": {
     "one": "Flytte {count} møte til papirkurven?",
     "other": "Flytte {count} møter til papirkurven?"
   },
-  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Lenken slutter å virke for alle som har den. Hvis du gjenoppretter notatet, kommer ikke lenken tilbake.",
-  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
-    "one": "{count} lenke slutter å virke for alle som har den. Gjenoppretting bringer den ikke tilbake.",
-    "other": "{count} lenker slutter å virke for alle som har dem. Gjenoppretting bringer dem ikke tilbake."
+  "Anyone with the link will lose access. Restoring the meeting won't share it again.": "Alle med lenken mister tilgang. Gjenoppretting av møtet deler det ikke på nytt.",
+  "{links} are shared. Anyone with those links will lose access. Restoring won't share them again.": {
+    "one": "{links} er delt. Alle med den lenken mister tilgang. Gjenoppretting deler det ikke på nytt.",
+    "other": "{links} er delt. Alle med de lenkene mister tilgang. Gjenoppretting deler dem ikke på nytt."
   },
-  "Its link will stop working for anyone who has it.": "Lenken slutter å virke for alle som har den.",
-  "{count} links will stop working for anyone who has them.": {
-    "one": "{count} lenke slutter å virke for alle som har den.",
-    "other": "{count} lenker slutter å virke for alle som har dem."
+  "Anyone with the link will lose access.": "Alle med lenken mister tilgang.",
+  "{links} are shared. Anyone with those links will lose access.": {
+    "one": "{links} er delt. Alle med den lenken mister tilgang.",
+    "other": "{links} er delt. Alle med de lenkene mister tilgang."
   },
-  "Its link is off.": "Lenken er slått av.",
-  "Its link is still live.": "Lenken virker fortsatt.",
-  "{count} links are off.": {
-    "one": "{count} lenke er slått av.",
-    "other": "{count} lenker er slått av."
-  },
-  "{count} links are still live.": {
-    "one": "{count} lenke virker fortsatt.",
-    "other": "{count} lenker virker fortsatt."
+  "Sharing stopped.": "Deling stoppet.",
+  "The link is still live.": "Lenken virker fortsatt.",
+  "Sharing stopped for {off}.": "Deling stoppet for {off}.",
+  "{live} links are still live.": {
+    "one": "{live} lenke virker fortsatt.",
+    "other": "{live} lenker virker fortsatt."
   },
   "Transcribe again in {language}?": "Transkribere på nytt på {language}?",
   "Transcribe again with Auto?": "Transkribere på nytt med automatisk språkgjenkjenning?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt kan lytte til dette opptaket på nytt med den nye språkinnstillingen.",
-  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt transkriberer opptaket på nytt når du stopper. Nye ord bruker allerede det nye språket."
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt transkriberer opptaket på nytt når du stopper. Nye ord bruker allerede det nye språket.",
+  "Link information": "Lenkeinformasjon"
 }

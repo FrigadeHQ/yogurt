@@ -264,7 +264,8 @@
   "Move down": "Μετακίνηση κάτω",
   "Move up": "Μετακίνηση πάνω",
   "Move {file} to the Trash?": "Μετακίνηση του {file} στον Κάδο;",
-  "Moved to the Trash": "Μεταφέρθηκε στον Κάδο",
+  "Moved to Trash": "Μεταφέρθηκε στον Κάδο",
+  "Moved to Trash.": "Μεταφέρθηκε στον Κάδο.",
   "My notes": "Οι σημειώσεις μου",
   "Names from your calls": "Ονόματα από τις κλήσεις σας",
   "Navigate": "Πλοήγηση",
@@ -591,6 +592,10 @@
   "{count} meetings moved to Trash": {
     "one": "{count} σύσκεψη μετακινήθηκε στον Κάδο",
     "other": "{count} συσκέψεις μετακινήθηκαν στον Κάδο"
+  },
+  "{count} meetings moved to Trash.": {
+    "one": "{count} σύσκεψη μετακινήθηκε στον Κάδο.",
+    "other": "{count} συσκέψεις μετακινήθηκαν στον Κάδο."
   },
   "Recorded with {app}": "Ηχογραφήθηκε με το {app}",
   "Upgrading AI": "Αναβάθμιση AI",
@@ -1135,33 +1140,31 @@
   "Summary, notes and transcript": "Σύνοψη, σημειώσεις και απομαγνητοφώνηση",
   "Terms": "Όροι",
   "By creating a link, you agree to our {terms} and {privacy}.": "Δημιουργώντας σύνδεσμο, αποδέχεστε: {terms} και {privacy}.",
-  "Move to Trash?": "Μετακίνηση στον Κάδο;",
+  "Stop sharing and move to Trash?": "Διακοπή κοινοποίησης και μετακίνηση στον Κάδο;",
   "Move {count} meetings to Trash?": {
     "one": "Μετακίνηση {count} σύσκεψης στον Κάδο;",
     "other": "Μετακίνηση {count} συσκέψεων στον Κάδο;"
   },
-  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Ο σύνδεσμός της θα σταματήσει να λειτουργεί για όποιον τον έχει. Η επαναφορά της σημείωσης δεν θα επαναφέρει τον σύνδεσμο.",
-  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
-    "one": "{count} σύνδεσμος θα σταματήσει να λειτουργεί για όποιον τον έχει. Η επαναφορά δεν θα τον επαναφέρει.",
-    "other": "{count} σύνδεσμοι θα σταματήσουν να λειτουργούν για όποιον τους έχει. Η επαναφορά δεν θα τους επαναφέρει."
+  "Anyone with the link will lose access. Restoring the meeting won't share it again.": "Όποιος έχει τον σύνδεσμο θα χάσει την πρόσβαση. Η επαναφορά της σύσκεψης δεν θα την κοινοποιήσει ξανά.",
+  "{links} are shared. Anyone with those links will lose access. Restoring won't share them again.": {
+    "one": "{links} είναι κοινοποιημένη. Όποιος έχει αυτόν τον σύνδεσμο θα χάσει την πρόσβαση. Η επαναφορά δεν θα την κοινοποιήσει ξανά.",
+    "other": "{links} είναι κοινοποιημένες. Όποιος έχει αυτούς τους συνδέσμους θα χάσει την πρόσβαση. Η επαναφορά δεν θα τις κοινοποιήσει ξανά."
   },
-  "Its link will stop working for anyone who has it.": "Ο σύνδεσμός της θα σταματήσει να λειτουργεί για όποιον τον έχει.",
-  "{count} links will stop working for anyone who has them.": {
-    "one": "{count} σύνδεσμος θα σταματήσει να λειτουργεί για όποιον τον έχει.",
-    "other": "{count} σύνδεσμοι θα σταματήσουν να λειτουργούν για όποιον τους έχει."
+  "Anyone with the link will lose access.": "Όποιος έχει τον σύνδεσμο θα χάσει την πρόσβαση.",
+  "{links} are shared. Anyone with those links will lose access.": {
+    "one": "{links} είναι κοινοποιημένη. Όποιος έχει αυτόν τον σύνδεσμο θα χάσει την πρόσβαση.",
+    "other": "{links} είναι κοινοποιημένες. Όποιος έχει αυτούς τους συνδέσμους θα χάσει την πρόσβαση."
   },
-  "Its link is off.": "Ο σύνδεσμός της απενεργοποιήθηκε.",
-  "Its link is still live.": "Ο σύνδεσμός της είναι ακόμη ενεργός.",
-  "{count} links are off.": {
-    "one": "{count} σύνδεσμος απενεργοποιήθηκε.",
-    "other": "{count} σύνδεσμοι απενεργοποιήθηκαν."
-  },
-  "{count} links are still live.": {
-    "one": "{count} σύνδεσμος είναι ακόμη ενεργός.",
-    "other": "{count} σύνδεσμοι είναι ακόμη ενεργοί."
+  "Sharing stopped.": "Η κοινοποίηση διακόπηκε.",
+  "The link is still live.": "Ο σύνδεσμος είναι ακόμη ενεργός.",
+  "Sharing stopped for {off}.": "Η κοινοποίηση διακόπηκε για {off}.",
+  "{live} links are still live.": {
+    "one": "{live} σύνδεσμος είναι ακόμη ενεργός.",
+    "other": "{live} σύνδεσμοι είναι ακόμη ενεργοί."
   },
   "Transcribe again in {language}?": "Νέα απομαγνητοφώνηση στα {language};",
   "Transcribe again with Auto?": "Νέα απομαγνητοφώνηση με αυτόματη ανίχνευση γλώσσας;",
   "Yogurt can listen to this recording again using the new language setting.": "Το Yogurt μπορεί να ακούσει ξανά αυτή την ηχογράφηση με τη νέα ρύθμιση γλώσσας.",
-  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Το Yogurt θα απομαγνητοφωνήσει ξανά την ηχογράφηση όταν τη σταματήσετε. Οι νέες λέξεις χρησιμοποιούν ήδη τη νέα γλώσσα."
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Το Yogurt θα απομαγνητοφωνήσει ξανά την ηχογράφηση όταν τη σταματήσετε. Οι νέες λέξεις χρησιμοποιούν ήδη τη νέα γλώσσα.",
+  "Link information": "Πληροφορίες συνδέσμου"
 }

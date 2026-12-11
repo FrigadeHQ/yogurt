@@ -4,7 +4,7 @@ import { Menu } from '@base-ui/react/menu'
 import { Popover } from '@base-ui/react/popover'
 import { Tooltip } from '@base-ui/react/tooltip'
 import { Modal, ModalClose } from './Modal'
-import { Check, ChevronDown, Link as LinkIcon, Loader, Lock, X } from './Icons'
+import { Check, ChevronDown, Info, Link as LinkIcon, Loader, Lock, X } from './Icons'
 import { SharePreview } from './SharePreview'
 import { ScrollFade } from './ScrollFade'
 import { osWords } from '../keys'
@@ -134,14 +134,22 @@ export function ShareDialog({ id, onClose }: { id: string; onClose(): void }) {
       {!view ? !failed && <p role="status">{t('Loading…')}</p> : creating && !waiting ? <div className="share-working" role="status">
         {phase === 'encrypting' ? t('Encrypting on {computer}…', { computer }) : t('Uploading the encrypted copy…')}<div className="share-bar share-indeterminate"><i /></div>
       </div> : <div className="share-settings">
-        {linked && <div className="share-setting-row share-link-row"><span id="share-link-label">{t('Link')}</span><Tooltip.Root>
+        {linked && <div className="share-setting-row"><span id="share-link-label" className="inline-flex items-center gap-1.5">{t('Link')}<Tooltip.Root>
+          <Tooltip.Trigger render={<span />} tabIndex={0} role="img" data-testid="share-link-info" aria-label={t('Link information')}
+            aria-description={t('The shared page updates when you edit or rename this meeting.')} className="share-link-info" delay={180} closeOnClick={false}>
+            <Info size={12} aria-hidden="true" />
+          </Tooltip.Trigger><Tooltip.Portal><Tooltip.Positioner side="top" sideOffset={6} className="ask-menu-positioner">
+            <Tooltip.Popup role="tooltip" render={(props, { open }) => <div {...props} aria-hidden={!open} inert={!open} />}
+              className="rounded-md border border-line bg-float px-2 py-1 text-xs whitespace-nowrap text-ink shadow-[var(--shadow)]">{t('The shared page updates when you edit or rename this meeting.')}</Tooltip.Popup>
+          </Tooltip.Positioner></Tooltip.Portal>
+        </Tooltip.Root></span><Tooltip.Root>
           <Tooltip.Trigger ref={url} data-testid="share-url" aria-label={t('Copy link')} aria-description={t('Click to copy')} className="share-value share-address" delay={180} closeOnClick={false} onClick={() => void run(() => window.yogurt.share.copyLink(id), false, false, 'link')}>
             <Lock size={13} aria-hidden="true" /><span className="share-url-preview" dir="ltr" aria-hidden="true">{view.url ? `yogurt.so/s/${shared.id.slice(0, 6)}…` : t('Unavailable')}</span>
           </Tooltip.Trigger><Tooltip.Portal><Tooltip.Positioner side="top" sideOffset={6} className="ask-menu-positioner">
             <Tooltip.Popup role="tooltip" render={(props, { open }) => <div {...props} aria-hidden={!open} inert={!open} />}
               className="rounded-md border border-line bg-float px-2 py-1 text-xs whitespace-nowrap text-ink shadow-[var(--shadow)]">{copied === 'link' ? t('Copied') : t('Click to copy')}</Tooltip.Popup>
           </Tooltip.Positioner></Tooltip.Portal>
-        </Tooltip.Root><p className="share-sync">{t('The shared page updates when you edit or rename this meeting.')}</p></div>}
+        </Tooltip.Root></div>}
         {(!ended || view.available) && <>
           <div className="share-setting-row"><span className="share-setting-label">{t('Expires')}</span>{expiryControl}</div>
           <div className="share-setting-row"><span className="share-setting-label">{t('Transcript')}</span>

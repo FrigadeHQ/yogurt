@@ -79,15 +79,15 @@ it('moves a meeting without a live link at once, with no question and the usual 
   expect(await moveToTrash('note', '/note/note')).toBe(true)
   expect(trash).toHaveBeenCalledExactlyOnceWith('note')
   expect(dialog()).toBeNull()
-  expect(shownToast()).toMatchObject({ title: 'Moved to the Trash', timeout: 8000, actionProps: { children: 'Undo' } })
+  expect(shownToast()).toMatchObject({ title: 'Moved to Trash', timeout: 8000, actionProps: { children: 'Undo' } })
 })
 
 it('asks before a live link stops; Cancel leaves the meeting and its link alone', async () => {
   links = [link('note')]
   const moving = moveToTrash('note', '/note/note')
   await settle()
-  expect(dialog()!.props).toMatchObject({ role: 'alertdialog', title: 'Move to Trash?',
-    description: "Its link will stop working for anyone who has it. Restoring the note won't bring the link back." })
+  expect(dialog()!.props).toMatchObject({ role: 'alertdialog', title: 'Stop sharing and move to Trash?',
+    description: "Anyone with the link will lose access. Restoring the meeting won't share it again." })
   expect(byTestId(dialog(), 'trash-link-yes')!.props.children).toBe('Move to Trash')
   expect(byTestId(dialog(), 'trash-link-cancel')!.props['data-dialog-cancel']).toBe(true)
   await answer(false)
@@ -97,7 +97,7 @@ it('asks before a live link stops; Cancel leaves the meeting and its link alone'
   expect(dialog()).toBeNull()
 })
 
-it('on Move to Trash, stays busy until main has trashed it and the server stopped the link, then says the link is off', async () => {
+it('on Move to Trash, stays busy until main has trashed it and the server stopped the link, then says sharing stopped', async () => {
   links = [link('note')]
   let finish!: (value: string) => void
   trash.mockImplementationOnce((id: string) => new Promise(resolve => { finish = value => { links = [{ ...link(id), status: 'ended' }]; resolve(value) } }))
@@ -109,7 +109,7 @@ it('on Move to Trash, stays busy until main has trashed it and the server stoppe
   expect(toasts.add).not.toHaveBeenCalled()
   finish('trashed'); await settle()
   expect(dialog()!.props).toMatchObject({ busy: false, closing: true })
-  expect(shownToast()).toMatchObject({ title: 'Moved to the Trash · Its link is off.', timeout: 8000, actionProps: { children: 'Undo' } })
+  expect(shownToast()).toMatchObject({ title: 'Moved to Trash. Sharing stopped.', timeout: 8000, actionProps: { children: 'Undo' } })
   dialog()!.props.onCancel(); await settle()
   expect(await moving).toBe(true)
   // Undo restores the meeting only: nothing asks for the link again
@@ -118,7 +118,7 @@ it('on Move to Trash, stays busy until main has trashed it and the server stoppe
   expect(retry).not.toHaveBeenCalled()
 })
 
-it('offline: says the link is still live and Try again stops it before it says off', async () => {
+it('offline: says the link is still live and Try again stops it before it says sharing stopped', async () => {
   links = [link('note')]
   trash.mockResolvedValueOnce('trashed')
   retry.mockImplementationOnce(async () => { throw new Error('offline') })
@@ -126,27 +126,28 @@ it('offline: says the link is still live and Try again stops it before it says o
   await settle(); await answer(true)
   expect(await moving).toBe(true)
   const toast = shownToast()
-  expect(toast).toMatchObject({ title: 'Moved to the Trash · Its link is still live.', timeout: 0,
+  expect(toast).toMatchObject({ title: 'Moved to Trash. The link is still live.', timeout: 0,
     data: { actionTestId: 'trash-link-retry' }, actionProps: { children: 'Try again' } })
   press(toast); await settle()
   expect(retry).toHaveBeenLastCalledWith('note')
-  expect(toasts.update).toHaveBeenLastCalledWith('trash-toast', expect.objectContaining({ title: 'Moved to the Trash · Its link is still live.', timeout: 0 }))
+  expect(toasts.update).toHaveBeenLastCalledWith('trash-toast', expect.objectContaining({ title: 'Moved to Trash. The link is still live.', timeout: 0 }))
   press(toast); await settle()
   expect(retry).toHaveBeenCalledTimes(2)
-  expect(toasts.update).toHaveBeenLastCalledWith('trash-toast', expect.objectContaining({ title: 'Moved to the Trash · Its link is off.', timeout: 8000,
+  expect(toasts.update).toHaveBeenLastCalledWith('trash-toast', expect.objectContaining({ title: 'Moved to Trash. Sharing stopped.', timeout: 8000,
     actionProps: expect.objectContaining({ children: 'Undo' }) }))
 })
 
-it('asks once for a selection, naming how many links stop, and counts them in the toast', async () => {
-  links = [link('a'), link('b'), link('c', 'expired')]
+it.each([1, 2])('asks once for a selection with %s shared meetings and counts them in the toast', async shared => {
+  links = [link('a'), link('b', shared === 2 ? 'live' : 'ended'), link('c', 'expired')]
   const moving = moveMeetingsToTrash(['a', 'b', 'c'])
   await settle()
   expect(dialog()!.props).toMatchObject({ title: 'Move 3 meetings to Trash?',
-    description: "2 links will stop working for anyone who has them. Restoring won't bring them back." })
+    description: shared === 1 ? "1 is shared. Anyone with that link will lose access. Restoring won't share it again."
+      : "2 are shared. Anyone with those links will lose access. Restoring won't share them again." })
   await answer(true)
   expect(await moving).toEqual(['a', 'b', 'c'])
   expect(trash.mock.calls.map(call => call[0])).toEqual(['a', 'b', 'c'])
-  expect(shownToast().title).toBe('3 meetings moved to Trash · 2 links are off.')
+  expect(shownToast().title).toBe(`3 meetings moved to Trash. Sharing stopped for ${shared}.`)
 })
 
 it('says how many links are still live when some stops fail', async () => {
@@ -154,7 +155,7 @@ it('says how many links are still live when some stops fail', async () => {
   trash.mockImplementationOnce(async () => 'trashed')
   const moving = moveMeetingsToTrash(['a', 'b'])
   await settle(); await answer(true); await moving
-  expect(shownToast()).toMatchObject({ title: '2 meetings moved to Trash · 1 link is still live.', timeout: 0, actionProps: { children: 'Try again' } })
+  expect(shownToast()).toMatchObject({ title: '2 meetings moved to Trash. 1 link is still live.', timeout: 0, actionProps: { children: 'Try again' } })
 })
 
 it('a meeting that could not be trashed keeps its link and is not counted', async () => {
@@ -173,9 +174,21 @@ it('does not move anything when the link state cannot be read', async () => {
   expect(shownToast().title).toBe("Yogurt couldn't move this note to the Trash. Try again.")
 })
 
-it.each([[true, 'Its link will stop working for anyone who has it.'], [false, '']])('Delete forever adds the link line only for a live link (%s)', async (live, line) => {
+it.each([[true, 'Anyone with the link will lose access.'], [false, '']])('Delete forever adds the link line only for a live link (%s)', async (live, line) => {
   links = live ? [link('note')] : [link('note', 'ended')]
   const draw = mount(() => DeleteNote({ id: 'note', title: 'Planning', onDone() {} }))
   draw(); await settle()
   expect((draw() as Element).props.description).toMatch(new RegExp(`^Its notes, transcript and recording are removed from this (Mac|computer) for good\\.${line && ` ${line}`}$`))
+})
+
+it.each([false, true])('appends a partial-move error as a sentence (shared: %s)', async shared => {
+  links = shared ? [link('a')] : []
+  trash.mockImplementationOnce(async () => { links = []; return 'trashed' }).mockResolvedValueOnce('recording')
+  const moving = moveMeetingsToTrash(['a', 'b'])
+  if (shared) { await settle(); await answer(true) }
+  expect(await moving).toEqual(['a'])
+  expect(shownToast()).toMatchObject({
+    title: `1 meeting moved to Trash.${shared ? ' Sharing stopped for 1.' : ''} Stop the recording first, then try again.`,
+    timeout: 0, actionProps: { children: 'Undo' },
+  })
 })

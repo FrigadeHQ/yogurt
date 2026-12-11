@@ -264,7 +264,8 @@
   "Move down": "নিচে সরান",
   "Move up": "উপরে সরান",
   "Move {file} to the Trash?": "{file} ট্র্যাশে সরাবেন?",
-  "Moved to the Trash": "ট্র্যাশে সরানো হয়েছে",
+  "Moved to Trash": "ট্র্যাশে সরানো হয়েছে",
+  "Moved to Trash.": "ট্র্যাশে সরানো হয়েছে।",
   "My notes": "আমার নোট",
   "Names from your calls": "আপনার কল থেকে নাম",
   "Navigate": "নেভিগেট",
@@ -580,6 +581,7 @@
   "Add {count} meetings to folder": "{count}টি মিটিং ফোল্ডারে যোগ করুন",
   "Move {count} meetings to Trash": "{count}টি মিটিং ট্র্যাশে সরান",
   "{count} meetings moved to Trash": "{count}টি মিটিং ট্র্যাশে সরানো হয়েছে",
+  "{count} meetings moved to Trash.": "{count}টি মিটিং ট্র্যাশে সরানো হয়েছে।",
   "Recorded with {app}": "{app} দিয়ে রেকর্ড করা",
   "Upgrading AI": "AI আপগ্রেড হচ্ছে",
   "Upgrading AI · {percent}": "AI আপগ্রেড হচ্ছে · {percent}",
@@ -1105,18 +1107,25 @@
   "Summary, notes and transcript": "সারাংশ, নোট ও প্রতিলিপি",
   "Terms": "শর্তাবলী",
   "By creating a link, you agree to our {terms} and {privacy}.": "লিঙ্ক তৈরি করে আপনি আমাদের {terms} ও {privacy} মেনে নিচ্ছেন।",
-  "Move to Trash?": "ট্র্যাশে সরাবেন?",
+  "Stop sharing and move to Trash?": "শেয়ার করা বন্ধ করে ট্র্যাশে সরাবেন?",
   "Move {count} meetings to Trash?": "{count}টি মিটিং ট্র্যাশে সরাবেন?",
-  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "এর লিংক যাদের কাছে আছে, তাদের কারও জন্য এটি আর কাজ করবে না। নোট ফিরিয়ে আনলেও লিংক ফিরে আসবে না।",
-  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": "{count}টি লিংক যাদের কাছে আছে, তাদের কারও জন্য আর কাজ করবে না। ফিরিয়ে আনলেও লিংক ফিরে আসবে না।",
-  "Its link will stop working for anyone who has it.": "এর লিংক যাদের কাছে আছে, তাদের কারও জন্য এটি আর কাজ করবে না।",
-  "{count} links will stop working for anyone who has them.": "{count}টি লিংক যাদের কাছে আছে, তাদের কারও জন্য আর কাজ করবে না।",
-  "Its link is off.": "এর লিংক বন্ধ করা হয়েছে।",
-  "Its link is still live.": "এর লিংক এখনও চালু আছে।",
-  "{count} links are off.": "{count}টি লিংক বন্ধ করা হয়েছে।",
-  "{count} links are still live.": "{count}টি লিংক এখনও চালু আছে।",
+  "Anyone with the link will lose access. Restoring the meeting won't share it again.": "লিংকটি যাদের কাছে আছে, তারা আর অ্যাক্সেস করতে পারবেন না। মিটিংটি পুনরুদ্ধার করলে সেটি আবার শেয়ার হবে না।",
+  "{links} are shared. Anyone with those links will lose access. Restoring won't share them again.": {
+    "one": "{links}টি শেয়ার করা আছে। লিংকটি যাদের কাছে আছে, তারা আর অ্যাক্সেস করতে পারবেন না। পুনরুদ্ধার করলে সেটি আবার শেয়ার হবে না।",
+    "other": "{links}টি শেয়ার করা আছে। লিংকগুলো যাদের কাছে আছে, তারা আর অ্যাক্সেস করতে পারবেন না। পুনরুদ্ধার করলে সেগুলো আবার শেয়ার হবে না।"
+  },
+  "Anyone with the link will lose access.": "লিংকটি যাদের কাছে আছে, তারা আর অ্যাক্সেস করতে পারবেন না।",
+  "{links} are shared. Anyone with those links will lose access.": {
+    "one": "{links}টি শেয়ার করা আছে। লিংকটি যাদের কাছে আছে, তারা আর অ্যাক্সেস করতে পারবেন না।",
+    "other": "{links}টি শেয়ার করা আছে। লিংকগুলো যাদের কাছে আছে, তারা আর অ্যাক্সেস করতে পারবেন না।"
+  },
+  "Sharing stopped.": "শেয়ার করা বন্ধ হয়েছে।",
+  "The link is still live.": "লিংকটি এখনও সক্রিয় আছে।",
+  "Sharing stopped for {off}.": "{off}টির শেয়ার করা বন্ধ হয়েছে।",
+  "{live} links are still live.": "{live}টি লিংক এখনও চালু আছে।",
   "Transcribe again in {language}?": "{language} ভাষায় আবার প্রতিলিপি তৈরি করবেন?",
   "Transcribe again with Auto?": "স্বয়ংক্রিয় ভাষা শনাক্তকরণ দিয়ে আবার প্রতিলিপি তৈরি করবেন?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt নতুন ভাষার সেটিং ব্যবহার করে এই রেকর্ডিং আবার শুনতে পারে।",
-  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "আপনি রেকর্ডিং থামানোর পর Yogurt আবার এর প্রতিলিপি তৈরি করবে। এখন থেকে নতুন কথার জন্য নতুন ভাষা ব্যবহার হবে।"
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "আপনি রেকর্ডিং থামানোর পর Yogurt আবার এর প্রতিলিপি তৈরি করবে। এখন থেকে নতুন কথার জন্য নতুন ভাষা ব্যবহার হবে।",
+  "Link information": "লিংকের তথ্য"
 }

@@ -38,6 +38,7 @@ function elements(node: ReactNode): ReactElement<any>[] {
 }
 const find = (tree: ReactNode, testId: string) => elements(tree).find(el => el.props['data-testid'] === testId)!
 const words = (node: ReactNode): string => Array.isArray(node) ? node.map(words).join('') : typeof node === 'string' ? node : node && typeof node === 'object' && 'props' in node ? words((node as ReactElement<any>).props.children) : ''
+const urlTooltip = (tree: ReactNode) => elements(elements(tree).find(el => el.type === Tooltip.Root && find(el, 'share-url'))).find(el => el.type === Tooltip.Popup)!
 const settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve() }
 const view = (live = false): ShareView => ({ meetingId: 'note', title: 'Planning', summary: 'Next steps', startedAt: 0, available: true,
   ...(live ? { url: 'https://yogurt.so/s/fictional#key', share: { id: 'fictional', meetingId: 'note', title: 'Planning', startedAt: 0, createdAt: 0, expiresAt: 2_000_000_000_000, status: 'live', transcript: false, meetingDeleted: false } } : {}),
@@ -156,13 +157,13 @@ it('keeps the short URL on focus and copying, with two-second feedback only on t
       await settle()
       const copied = c.draw()
       expect(words(find(copied, 'share-url'))).toBe('yogurt.so/s/fictio…')
-      expect(elements(copied).find(el => el.type === Tooltip.Popup)?.props.children).toBe(source === 'link' ? 'Copied' : 'Click to copy')
+      expect(urlTooltip(copied).props.children).toBe(source === 'link' ? 'Copied' : 'Click to copy')
       expect(words(find(copied, 'share-action'))).toBe(source === 'button' ? 'Copied' : 'Copy link')
       expect(elements(copied).some(el => el.props.role === 'status' && el.props.children === 'Copied')).toBe(true)
       const stopTimer = vi.mocked(useEffect).mock.calls[1][0]()
       await vi.advanceTimersByTimeAsync(2000)
       const idle = c.draw()
-      expect(elements(idle).find(el => el.type === Tooltip.Popup)?.props.children).toBe('Click to copy')
+      expect(urlTooltip(idle).props.children).toBe('Click to copy')
       expect(words(find(idle, 'share-action'))).toBe('Copy link')
       stopTimer?.()
     }
@@ -266,7 +267,7 @@ it('waits for the summary for create and live updates, handles races and failure
 })
 
 
-it('shows linked terms for every new or repeated creation, and sync copy only for live links', async () => {
+it('shows linked terms for every new or repeated creation, and the Link info tooltip only for live links', async () => {
   for (const state of ['new', 'ended', 'expired', 'live'] as const) {
     const value = state === 'new' ? view(false) : { ...view(true), share: { ...view(true).share!, status: state } }
     const c = await dialog(value)
@@ -274,7 +275,7 @@ it('shows linked terms for every new or repeated creation, and sync copy only fo
       const tree = c.draw(), links = elements(tree).filter(el => el.type === 'a' && el.props.href !== 'https://yogurt.so/sharing')
       expect(links.map(link => link.props.href)).toEqual(state === 'live' ? [] : ['https://yogurt.so/terms', 'https://yogurt.so/privacy'])
       for (const link of links) expect(link.props).toMatchObject({ target: '_blank', rel: 'noopener noreferrer' })
-      expect(elements(tree).some(el => el.props.className === 'share-sync')).toBe(state === 'live')
+      expect(!!find(tree, 'share-link-info')).toBe(state === 'live')
       expect(find(tree, 'share-action').props.disabled).toBe(false)
       if (state !== 'live') {
         const agreement = elements(tree).find(el => el.props.className === 'share-agreement')!
@@ -309,4 +310,21 @@ it('updates the footer overflow cue when the body resizes and disconnects on unm
     expect(overflow()).toBe(false)
   } finally { stop?.(); c.cleanup() }
   expect(disconnect).toHaveBeenCalledOnce()
+})
+
+it('offers the Link explainer through a focusable hover tooltip and screen-reader description, without a visible paragraph', async () => {
+  const c = await dialog()
+  try {
+    const tree = c.draw(), info = find(tree, 'share-link-info')
+    const sentence = 'The shared page updates when you edit or rename this meeting.'
+    expect(info.type).toBe(Tooltip.Trigger)
+    expect(info.props).toMatchObject({ tabIndex: 0, role: 'img', 'aria-label': 'Link information', 'aria-description': sentence, delay: 180, closeOnClick: false })
+    expect(info.props.render.type).toBe('span')
+    expect(info.props.onClick).toBeUndefined()
+    expect(info.props.disabled).toBeUndefined()
+    const root = elements(tree).find(el => el.type === Tooltip.Root && find(el, 'share-link-info'))!
+    const popup = elements(root).find(el => el.type === Tooltip.Popup)!
+    expect(popup.props).toMatchObject({ role: 'tooltip', children: sentence })
+    expect(elements(tree).some(el => el.type === 'p' && words(el) === sentence)).toBe(false)
+  } finally { c.cleanup() }
 })

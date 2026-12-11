@@ -267,7 +267,8 @@
   "Move down": "Mover para baixo",
   "Move up": "Mover para cima",
   "Move {file} to the Trash?": "Mover {file} para a Lixeira?",
-  "Moved to the Trash": "Movida para a Lixeira",
+  "Moved to Trash": "Movida para a Lixeira",
+  "Moved to Trash.": "Movida para a Lixeira.",
   "My notes": "Minhas notas",
   "Names from your calls": "Nomes das suas chamadas",
   "Navigate": "Navegar",
@@ -601,6 +602,10 @@
   "{count} meetings moved to Trash": {
     "one": "{count} reunião movida para a Lixeira",
     "other": "{count} reuniões movidas para a Lixeira"
+  },
+  "{count} meetings moved to Trash.": {
+    "one": "{count} reunião movida para a Lixeira.",
+    "other": "{count} reuniões movidas para a Lixeira."
   },
   "Recorded with {app}": "Gravado com {app}",
   "Upgrading AI": "Melhorando a IA",
@@ -1150,33 +1155,31 @@
   "Summary, notes and transcript": "Resumo, notas e transcrição",
   "Terms": "Termos",
   "By creating a link, you agree to our {terms} and {privacy}.": "Ao criar um link, você aceita nossos {terms} e nossa {privacy}.",
-  "Move to Trash?": "Mover para a Lixeira?",
+  "Stop sharing and move to Trash?": "Parar de compartilhar e mover para a Lixeira?",
   "Move {count} meetings to Trash?": {
     "one": "Mover {count} reunião para a Lixeira?",
     "other": "Mover {count} reuniões para a Lixeira?"
   },
-  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "O link vai parar de funcionar para quem o tiver. Restaurar a nota não traz o link de volta.",
-  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
-    "one": "{count} link vai parar de funcionar para quem o tiver. Restaurar não o traz de volta.",
-    "other": "{count} links vão parar de funcionar para quem os tiver. Restaurar não os traz de volta."
+  "Anyone with the link will lose access. Restoring the meeting won't share it again.": "Qualquer pessoa com o link perderá o acesso. Restaurar a reunião não a compartilhará novamente.",
+  "{links} are shared. Anyone with those links will lose access. Restoring won't share them again.": {
+    "one": "{links} está compartilhada. Qualquer pessoa com esse link perderá o acesso. Restaurá-la não a compartilhará novamente.",
+    "other": "{links} estão compartilhadas. Qualquer pessoa com esses links perderá o acesso. Restaurá-las não as compartilhará novamente."
   },
-  "Its link will stop working for anyone who has it.": "O link vai parar de funcionar para quem o tiver.",
-  "{count} links will stop working for anyone who has them.": {
-    "one": "{count} link vai parar de funcionar para quem o tiver.",
-    "other": "{count} links vão parar de funcionar para quem os tiver."
+  "Anyone with the link will lose access.": "Qualquer pessoa com o link perderá o acesso.",
+  "{links} are shared. Anyone with those links will lose access.": {
+    "one": "{links} está compartilhada. Qualquer pessoa com esse link perderá o acesso.",
+    "other": "{links} estão compartilhadas. Qualquer pessoa com esses links perderá o acesso."
   },
-  "Its link is off.": "O link foi desativado.",
-  "Its link is still live.": "O link ainda está ativo.",
-  "{count} links are off.": {
-    "one": "{count} link desativado.",
-    "other": "{count} links desativados."
-  },
-  "{count} links are still live.": {
-    "one": "{count} link ainda ativo.",
-    "other": "{count} links ainda ativos."
+  "Sharing stopped.": "Compartilhamento interrompido.",
+  "The link is still live.": "O link ainda está ativo.",
+  "Sharing stopped for {off}.": "Compartilhamento interrompido para {off}.",
+  "{live} links are still live.": {
+    "one": "{live} link ainda ativo.",
+    "other": "{live} links ainda ativos."
   },
   "Transcribe again in {language}?": "Transcrever novamente em {language}?",
   "Transcribe again with Auto?": "Transcrever novamente com detecção automática?",
   "Yogurt can listen to this recording again using the new language setting.": "O Yogurt pode ouvir esta gravação novamente usando a nova configuração de idioma.",
-  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "O Yogurt transcreverá esta gravação novamente quando você parar. As novas palavras já usam o novo idioma."
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "O Yogurt transcreverá esta gravação novamente quando você parar. As novas palavras já usam o novo idioma.",
+  "Link information": "Informações do link"
 }

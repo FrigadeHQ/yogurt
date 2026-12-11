@@ -264,7 +264,8 @@
   "Move down": "नीचे ले जाएँ",
   "Move up": "ऊपर ले जाएँ",
   "Move {file} to the Trash?": "{file} को ट्रैश में डालें?",
-  "Moved to the Trash": "ट्रैश में डाला गया",
+  "Moved to Trash": "ट्रैश में डाला गया",
+  "Moved to Trash.": "ट्रैश में डाला गया।",
   "My notes": "मेरे नोट्स",
   "Names from your calls": "आपकी कॉल्स के नाम",
   "Navigate": "नेविगेट करें",
@@ -580,6 +581,10 @@
   "Add {count} meetings to folder": "{count} मीटिंग फ़ोल्डर में जोड़ें",
   "Move {count} meetings to Trash": "{count} मीटिंग ट्रैश में ले जाएँ",
   "{count} meetings moved to Trash": "{count} मीटिंग ट्रैश में ले जाई गईं",
+  "{count} meetings moved to Trash.": {
+    "one": "{count} मीटिंग ट्रैश में ले जाई गई।",
+    "other": "{count} मीटिंग ट्रैश में ले जाई गईं।"
+  },
   "Recorded with {app}": "{app} से रिकॉर्ड किया गया",
   "Upgrading AI": "AI अपग्रेड हो रहा है",
   "Upgrading AI · {percent}": "AI अपग्रेड हो रहा है · {percent}",
@@ -1114,30 +1119,28 @@
   "Summary, notes and transcript": "सारांश, नोट्स और ट्रांसक्रिप्ट",
   "Terms": "शर्तों",
   "By creating a link, you agree to our {terms} and {privacy}.": "लिंक बनाकर आप हमारी {terms} और {privacy} से सहमत होते हैं।",
-  "Move to Trash?": "ट्रैश में ले जाएँ?",
+  "Stop sharing and move to Trash?": "शेयर करना बंद करके ट्रैश में ले जाएँ?",
   "Move {count} meetings to Trash?": "{count} मीटिंग ट्रैश में ले जाएँ?",
-  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "इसका लिंक उन सभी के लिए काम करना बंद कर देगा जिनके पास यह है। नोट वापस लाने से लिंक वापस नहीं आएगा।",
-  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
-    "one": "{count} लिंक उन सभी के लिए काम करना बंद कर देगा जिनके पास यह है। वापस लाने से यह वापस नहीं आएगा।",
-    "other": "{count} लिंक उन सभी के लिए काम करना बंद कर देंगे जिनके पास ये हैं। वापस लाने से ये वापस नहीं आएँगे।"
+  "Anyone with the link will lose access. Restoring the meeting won't share it again.": "लिंक रखने वाले सभी लोग ऐक्सेस खो देंगे। मीटिंग बहाल करने से वह फिर से शेयर नहीं होगी।",
+  "{links} are shared. Anyone with those links will lose access. Restoring won't share them again.": {
+    "one": "{links} शेयर की गई है। उस लिंक को रखने वाले सभी लोग ऐक्सेस खो देंगे। बहाल करने से वह फिर से शेयर नहीं होगी।",
+    "other": "{links} शेयर की गई हैं। उन लिंक को रखने वाले सभी लोग ऐक्सेस खो देंगे। बहाल करने से वे फिर से शेयर नहीं होंगी।"
   },
-  "Its link will stop working for anyone who has it.": "इसका लिंक उन सभी के लिए काम करना बंद कर देगा जिनके पास यह है।",
-  "{count} links will stop working for anyone who has them.": {
-    "one": "{count} लिंक उन सभी के लिए काम करना बंद कर देगा जिनके पास यह है।",
-    "other": "{count} लिंक उन सभी के लिए काम करना बंद कर देंगे जिनके पास ये हैं।"
+  "Anyone with the link will lose access.": "लिंक रखने वाले सभी लोग ऐक्सेस खो देंगे।",
+  "{links} are shared. Anyone with those links will lose access.": {
+    "one": "{links} शेयर की गई है। उस लिंक को रखने वाले सभी लोग ऐक्सेस खो देंगे।",
+    "other": "{links} शेयर की गई हैं। उन लिंक को रखने वाले सभी लोग ऐक्सेस खो देंगे।"
   },
-  "Its link is off.": "इसका लिंक बंद कर दिया गया है।",
-  "Its link is still live.": "इसका लिंक अब भी चालू है।",
-  "{count} links are off.": {
-    "one": "{count} लिंक बंद कर दिया गया है।",
-    "other": "{count} लिंक बंद कर दिए गए हैं।"
-  },
-  "{count} links are still live.": {
-    "one": "{count} लिंक अब भी चालू है।",
-    "other": "{count} लिंक अब भी चालू हैं।"
+  "Sharing stopped.": "शेयर करना बंद हो गया।",
+  "The link is still live.": "लिंक अब भी चालू है।",
+  "Sharing stopped for {off}.": "{off} के लिए शेयर करना बंद हो गया।",
+  "{live} links are still live.": {
+    "one": "{live} लिंक अब भी चालू है।",
+    "other": "{live} लिंक अब भी चालू हैं।"
   },
   "Transcribe again in {language}?": "{language} में फिर से ट्रांसक्राइब करें?",
   "Transcribe again with Auto?": "अपने-आप भाषा पहचानकर फिर से ट्रांसक्राइब करें?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt नई भाषा सेटिंग के साथ इस रिकॉर्डिंग को फिर से सुन सकता है।",
-  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "रिकॉर्डिंग रोकने के बाद Yogurt इसे फिर से ट्रांसक्राइब करेगा। नए शब्दों के लिए नई भाषा अभी से इस्तेमाल होगी।"
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "रिकॉर्डिंग रोकने के बाद Yogurt इसे फिर से ट्रांसक्राइब करेगा। नए शब्दों के लिए नई भाषा अभी से इस्तेमाल होगी।",
+  "Link information": "लिंक की जानकारी"
 }
