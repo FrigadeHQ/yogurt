@@ -1,7 +1,7 @@
 # Yogurt share server
 
-Lets someone share a meeting as a link: the summary, and the transcript if they choose, for as long as they choose (up to a
-year). The app encrypts everything before upload and the key stays in the link, so this server only ever holds data it
+Lets someone share a meeting as a link: the summary, and the transcript if they choose, for as long as they choose (up to
+30 days by default). The app encrypts everything before upload and the key stays in the link, so this server only ever holds data it
 can't read.
 
 ## How it works
@@ -68,7 +68,8 @@ curl -X DELETE https://share-api.yogurt.so/v1/shares/Xw3Jd0yq9cT8VbL2nRk4pA -H '
 # → 204
 ```
 
-Limits: summary up to 300 KB and transcript up to 3 MB, encoded. The server keeps no addresses and has no rate limit of
+Limits: summary up to 300 KB and transcript up to 3 MB, encoded. The server never stores an address itself (with
+`SHARE_IP_HASH_KEY` set it keeps a keyed hash of the address that made each share) and has no rate limit of
 its own: put one on creating shares and on reads at your proxy or CDN, and let only that proxy reach the server.
 
 ## Run it

@@ -20,7 +20,7 @@ Yogurt ghi âm từ micrô và cuộc gọi, sau đó chép lời và tóm tắt
 
 ## Vì sao chúng tôi tạo ra Yogurt
 
-Những cuộc trò chuyện của chúng ta nên được giữ riêng tư. Việc ghi chú hiệu quả không nên đòi hỏi tài khoản hay máy chủ của bên thứ ba. Vì vậy, chúng tôi tạo ra Yogurt để bạn có thể ghi âm, chép lời và tóm tắt ngay trên máy tính của mình. Ứng dụng chỉ kết nối mạng để tải mô hình và kiểm tra bản cập nhật.
+Những cuộc trò chuyện của chúng ta nên được giữ riêng tư. Việc ghi chú hiệu quả không nên đòi hỏi tài khoản hay máy chủ của bên thứ ba. Vì vậy, chúng tôi tạo ra Yogurt để bạn có thể ghi âm, chép lời và tóm tắt ngay trên máy tính của mình. Ứng dụng kết nối mạng để tải mô hình và kiểm tra bản cập nhật, cũng như khi bạn chọn chia sẻ ghi chú.
 
 ## Làm quen với Yogurt
 
@@ -61,7 +61,7 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 2. **Chép lời.** Yogurt dùng whisper.cpp và dùng thêm Apple SpeechAnalyzer trên các máy Mac được hỗ trợ.
 3. **Tóm tắt và đặt câu hỏi.** Một mô hình có trọng số mở chạy ngay trên máy thông qua llama.cpp.
 
-Dữ liệu cuộc họp được giữ trên máy, còn Yogurt chỉ kết nối mạng để tải mô hình và kiểm tra bản cập nhật.
+Dữ liệu cuộc họp được giữ trên máy trừ khi bạn chia sẻ ghi chú, còn Yogurt kết nối mạng để tải mô hình và kiểm tra bản cập nhật.
 
 <details><summary>Nơi lưu cuộc họp, bản ghi âm, cài đặt và mô hình</summary>
 
@@ -117,7 +117,7 @@ Dữ liệu cuộc họp được giữ trên máy, còn Yogurt chỉ kết nố
 
 <br>
 
-> Không. Bản ghi âm, bản chép lời và ghi chú đều nằm trên máy bạn, và Yogurt không có máy chủ nào tiếp nhận dữ liệu này nên không ai ở Yogurt đọc được. Các mô hình AI chạy trên máy bạn và không học từ các cuộc họp của bạn. Yogurt chỉ kết nối mạng để tải mô hình, kiểm tra bản cập nhật và đọc lịch nếu bạn thêm liên kết lịch.
+> Không. Bản ghi âm, bản chép lời và ghi chú đều nằm trên máy bạn, và các mô hình AI cũng chạy trên đó nên không học từ các cuộc họp của bạn. Không ai ở Yogurt đọc được những nội dung này. Thứ duy nhất có thể đến với chúng tôi là liên kết chia sẻ mà bạn chọn tạo. Bản sao đó được mã hóa trên máy bạn trước, và khóa không bao giờ đến máy chủ của chúng tôi. Yogurt cũng kết nối mạng để tải mô hình, kiểm tra bản cập nhật, đọc lịch nếu bạn thêm liên kết lịch và lấy ghi chú từ Granola nếu bạn kết nối Granola.
 
 </details>
 
@@ -125,7 +125,7 @@ Dữ liệu cuộc họp được giữ trên máy, còn Yogurt chỉ kết nố
 
 <br>
 
-> Yogurt giữ mọi dữ liệu trên máy bạn, không bao giờ tải bản ghi âm, bản chép lời hay ghi chú lên mạng, đồng thời chép lời và tóm tắt khi ngoại tuyến. Vì vậy, Yogurt phù hợp với các cuộc gọi với khách hàng, buổi trị liệu, công việc pháp lý và cuộc họp hội đồng quản trị khi âm thanh không được phép gửi lên dịch vụ đám mây. Bạn cũng có thể tắt tính năng lưu bản ghi âm trong **Cài đặt**, và vì Yogurt có mã nguồn mở nên ai cũng có thể kiểm tra cách ứng dụng hoạt động. Hãy tuân thủ các quy định áp dụng cho bạn về việc xin phép ghi âm.
+> Yogurt giữ các cuộc họp trên máy bạn. Âm thanh không bao giờ được tải lên mạng, còn việc chép lời và tóm tắt diễn ra khi ngoại tuyến. Không có gì từ cuộc họp đến với chúng tôi trừ khi bạn tạo liên kết chia sẻ cho cuộc họp đó. Vì vậy, Yogurt phù hợp với các cuộc gọi với khách hàng, buổi trị liệu, công việc pháp lý và cuộc họp hội đồng quản trị khi âm thanh không được phép gửi lên dịch vụ đám mây. Bạn cũng có thể tắt tính năng lưu bản ghi âm trong **Cài đặt**, và vì Yogurt có mã nguồn mở nên ai cũng có thể kiểm tra cách ứng dụng hoạt động. Hãy thông báo cho mọi người trước khi ghi âm họ và xin sự đồng ý khi pháp luật yêu cầu. Liên kết chia sẻ không phù hợp với hồ sơ bệnh nhân hay các thông tin khác chịu sự quản lý của pháp luật.
 
 </details>
 
