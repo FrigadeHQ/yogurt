@@ -1,4 +1,4 @@
-import { bigint, index, jsonb, pgTable, text } from 'drizzle-orm/pg-core'
+import { bigint, index, integer, jsonb, pgTable, text } from 'drizzle-orm/pg-core'
 import type { Sealed } from './client.ts'
 
 /**
@@ -20,3 +20,13 @@ export const shares = pgTable('shares', {
   /** who made it, as a keyed hash of their address (IPv6 by /64): never the address. Null when the server has no key */
   createdByIpHash: text('created_by_ip_hash'),
 }, (t) => [index('shares_expires_at').on(t.expiresAt), index('shares_creator').on(t.createdByIpHash, t.createdAt)])
+
+/**
+ * How many links were made each day (UTC): a day and a number, nothing about any link or who made it. Shares are deleted
+ * when they expire or their owner stops sharing, so this is the only record that they were ever made.
+ */
+export const shareStats = pgTable('share_stats', {
+  /** the UTC day, like 2026-12-11 */
+  day: text('day').primaryKey(),
+  created: integer('created').notNull().default(0),
+})
