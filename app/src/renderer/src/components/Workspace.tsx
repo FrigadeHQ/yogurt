@@ -9,7 +9,7 @@ import { useSidebarPeek } from '../useSidebarPeek'
 import * as Sidebar from '@animate-ui/react/primitives/sidebar'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { SIDEBAR_WIDTH, useSidebarWidth } from '../sidebarWidth'
-import { ChevronLeft, ChevronRight, MeetingFile, AskBubble, Search, SidebarToggle } from './Icons'
+import { ChevronLeft, ChevronRight, MeetingFile, AskBubble, Search, SidebarToggle, Link, Trash2 } from './Icons'
 import type { MeetingView, Folder } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { command, keys, onMac } from '../keys'
@@ -92,7 +92,7 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
   ]
   const folder = route.startsWith('/folder/') ? folders?.find((s) => route === `/folder/${s.id}`) : undefined
   const current = links.find((link) => link.route === section) ?? (route.startsWith('/folder/') ? { label: folder?.name ?? t('Folder') } : undefined)
-  const label = note ? (meeting && route === `/note/${meeting.id}` ? meeting.title : t('Meeting')) : route.startsWith('/settings') ? t('Settings') : route === '/trash' ? t('Trash') : route === '/search' ? t('Search meetings') : current?.label ?? t('Meetings')
+  const label = note ? (meeting && route === `/note/${meeting.id}` ? meeting.title : t('Meeting')) : route.startsWith('/settings') ? t('Settings') : route === '/shared-links' ? t('Shared links') : route === '/trash' ? t('Trash') : route === '/search' ? t('Search meetings') : current?.label ?? t('Meetings')
   const nav = (link: typeof links[number]) => <button key={link.route} data-testid={link.route === '' ? 'nav-home' : 'nav-chat'}
     data-sidebar="menu-button" aria-label={link.label} className="workspace-nav" aria-current={section === link.route || link.route === '' && route === '/meetings' ? 'page' : undefined} onClick={() => navigate(link.route)}>
     <link.Icon size={16} aria-hidden="true" /><span>{link.label}</span>
@@ -126,6 +126,10 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
             </div>
           )}
           <div className="workspace-sidebar-footer">
+            {!settingsSidebar && <nav className="links-nav" aria-label={t('Main navigation')}>
+              <button className="workspace-nav no-drag" data-testid="nav-shared-links" aria-current={route === '/shared-links' ? 'page' : undefined} onClick={() => navigate('/shared-links')}><Link size={16} aria-hidden="true" /><span>{t('Shared links')}</span></button>
+              <button className="workspace-nav no-drag" data-testid="sidebar-trash" aria-current={route === '/trash' ? 'page' : undefined} onClick={() => navigate('/trash')}><Trash2 size={16} aria-hidden="true" /><span>{t('Trash')}</span></button>
+            </nav>}
             {!settingsSidebar && <Announcements covered={setupOpen || recording?.kind === 'recording'} />}
             {!settingsSidebar && <FinishSetup onOpenChange={setSetupOpen} />}
             <CornerMenu visible={sidebarVisible} section={section} recording={recording?.kind === 'recording'} go={navigate} shortcuts={shortcuts} />

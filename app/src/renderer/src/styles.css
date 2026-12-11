@@ -331,6 +331,7 @@ html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--
 .workspace-menu :is(:disabled,[aria-disabled=true]):hover { background:transparent; }
 .workspace-menu svg { width:15px;height:15px;flex:none;color:var(--muted); }
 .workspace-menu .folder-glyph svg { color:inherit; }
+.workspace-menu kbd { margin-inline-start:auto;font:inherit;color:var(--muted);white-space:nowrap; }
 .workspace-menu .text-danger:not(:disabled,[aria-disabled=true]),.workspace-menu .text-danger:not(:disabled,[aria-disabled=true]) svg { color:var(--danger); }
 .workspace-menu-divider { height:1px;margin:4px 0;background:var(--line); }
 .workspace-menu-back { border-bottom:1px solid var(--line);margin-bottom:4px; }

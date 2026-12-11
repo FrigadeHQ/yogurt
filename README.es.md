@@ -20,7 +20,7 @@ Yogurt graba el audio del micrófono y de la llamada, y después transcribe y re
 
 ## Por qué creamos Yogurt
 
-Nuestras conversaciones deberían quedar entre nosotros. Para tomar buenas notas no debería hacer falta una cuenta ni recurrir a servidores de terceros. Por eso creamos Yogurt para grabar, transcribir y resumir en tu equipo. Solo se conecta a internet para descargar modelos y buscar actualizaciones.
+Nuestras conversaciones deberían quedar entre nosotros. Para tomar buenas notas no debería hacer falta una cuenta ni recurrir a servidores de terceros. Por eso creamos Yogurt para grabar, transcribir y resumir en tu equipo. Se conecta a internet para descargar modelos y buscar actualizaciones, y cuando decides compartir una nota.
 
 ## Conoce Yogurt
 
@@ -61,7 +61,7 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 2. **Transcribe.** Yogurt usa whisper.cpp y, en los Mac compatibles, Apple SpeechAnalyzer.
 3. **Resume y pregunta.** Un modelo de pesos abiertos se ejecuta en tu equipo con llama.cpp.
 
-Los datos de las reuniones se quedan en tu equipo y Yogurt se conecta a internet para descargar modelos y buscar actualizaciones.
+Los datos de las reuniones se quedan en tu equipo salvo que compartas una nota y Yogurt se conecta a internet para descargar modelos y buscar actualizaciones.
 
 <details><summary>Dónde se guardan tus reuniones, grabaciones, ajustes y modelos</summary>
 
@@ -117,7 +117,7 @@ Los datos de las reuniones se quedan en tu equipo y Yogurt se conecta a internet
 
 <br>
 
-> No. Tus grabaciones, transcripciones y notas se quedan en tu equipo y Yogurt no tiene ningún servidor que las reciba, así que nadie de Yogurt puede leerlas. Los modelos de IA se ejecutan en tu equipo y no aprenden de tus reuniones. Yogurt solo se conecta a internet para descargar sus modelos, buscar actualizaciones y consultar tu calendario si añades un enlace.
+> No. Tus grabaciones, transcripciones y notas se quedan en tu equipo, y los modelos de IA también se ejecutan allí, por lo que no aprenden de tus reuniones. Nadie de Yogurt puede leerlas. Lo único que puede llegarnos es un enlace para compartir que tú decidas crear. Esa copia se cifra primero en tu equipo y la clave nunca llega a nuestro servidor. Yogurt también se conecta a internet para descargar sus modelos, buscar actualizaciones, consultar tu calendario si añades un enlace y obtener tus notas de Granola si conectas Granola.
 
 </details>
 
@@ -125,7 +125,7 @@ Los datos de las reuniones se quedan en tu equipo y Yogurt se conecta a internet
 
 <br>
 
-> Yogurt lo guarda todo en tu equipo: el audio, las transcripciones y las notas nunca se suben a internet, y tanto la transcripción como los resúmenes se generan sin conexión. Por eso es una buena opción para llamadas con clientes, sesiones de terapia, asuntos jurídicos y reuniones de consejos de administración en las que el audio no puede enviarse a un servicio en la nube. También puedes desactivar el guardado de audio en **Ajustes** y, como Yogurt es de código abierto, cualquiera puede comprobar cómo funciona. Sigue las normas que te correspondan para obtener el consentimiento de los participantes antes de grabar.
+> Yogurt guarda tus reuniones en tu equipo. El audio nunca se sube a internet, y tanto la transcripción como los resúmenes se generan sin conexión. No nos llega nada de una reunión salvo que crees un enlace para compartirla. Por eso es una buena opción para llamadas con clientes, sesiones de terapia, asuntos jurídicos y reuniones de consejos de administración en las que el audio no puede enviarse a un servicio en la nube. También puedes desactivar el guardado de audio en **Ajustes** y, como Yogurt es de código abierto, cualquiera puede comprobar cómo funciona. Avisa a las personas antes de grabarlas y obtén su consentimiento cuando lo exija la ley. Los enlaces para compartir no son adecuados para historiales clínicos ni otra información sujeta a regulación.
 
 </details>
 

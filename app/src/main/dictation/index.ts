@@ -11,7 +11,7 @@ import { createDictationClipboard } from './clipboard'
 import { fnSystemAction, watchEscape, watchFn, type FnEvent } from './fn'
 import { createDictation } from './session'
 import { hasDictationSpeech } from './speech'
-import { playDictationSound } from './sound'
+import { playDictationSound, type SoundTimes } from './sound'
 import { muteOtherAudio } from './mute'
 
 // A 41 × 30 capsule with four transparent pixels on each side.
@@ -42,6 +42,8 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
   let cueing = false
   /** The cue keeps listening bars at rest; a loading speech model still shows the spinner. */
   const onCue = (view: DictationView): DictationView => cueing && view.state === 'listening' ? { state: 'starting' } : view
+  /** the last press, and its pill on screen (epoch ms): the start sound's log line counts from the press */
+  let pressedAt = 0, shownAt = 0
   let micRequest: AbortSignal | undefined
   let cue: AbortController | undefined
   let quiet: Promise<void> | undefined
@@ -96,12 +98,12 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
   }
 
   /** Start at the key edge; only an interrupted sound's helper must finish closing first. */
-  const play = (which: 'start' | 'done', started?: (at: number) => void) => {
+  const play = (which: 'start' | 'done', started?: (at: number) => void, timed?: (t: SoundTimes) => void) => {
     cue?.abort()
     if (!conf().playSounds || isFake()) return Promise.resolve()
     const controller = cue = new AbortController()
     // Serialize only the sounds. Capture starts independently, including on a quick restart.
-    const sound = () => playDictationSound(which, controller.signal, started)
+    const sound = () => playDictationSound(which, controller.signal, started, timed)
     const playing = quiet = (quiet ? quiet.then(sound) : sound()).catch(() => {})
     return playing.finally(() => { if (quiet === playing) quiet = undefined })
   }
@@ -119,7 +121,9 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
       return isFake() ? Promise.resolve('pasted') : transfer.paste(text, signal, beforePaste, { pasteAutomatically, restoreClipboard })
     },
     show() {
+      pressedAt = Date.now()
       pill().showInactive()
+      shownAt = Date.now()
       cueing = true
       // the screen the person is working on (the mouse is there), a little above the bottom
       workArea = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
@@ -142,14 +146,27 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
         if (!granted) { session.fail('microphone-blocked'); return }
         listening = true
         send('dictation:listen')
-        void play('start', at => session.startCueRequested(at, signal, process.platform === 'darwin')).then(() => {
-          if (micRequest !== signal || !cueing) return
+        const from = pressedAt, pillAt = shownAt
+        const after = (at?: number) => at === undefined ? '-' : `${at - from} ms`
+        let helperAt: number | undefined, times: SoundTimes | undefined
+        void play('start', at => {
+          helperAt = Date.now()
+          session.startCueRequested(at, signal, process.platform === 'darwin')
+        }, t => { times = t }).then(() => {
+          // where the start sound's time went, against the pill's: helper started, up, asked to play, first heard (the Mac's
+          // helper says; a sound cut short or not played says nothing)
+          if (helperAt !== undefined && process.platform === 'darwin') console.info(`DICTATION start sound after the press: pill ${after(pillAt)}, `
+            + `helper ${after(helperAt)}, ` + (times ? `up ${after(times.up)}, playing ${after(times.play)}, heard ${after(times.heard)}` : 'no times'))
+          if (micRequest !== signal) return
+          // Other apps go quiet once the start sound is over, as the pill says it's listening. Muting starts a helper that
+          // builds a device on the same speakers through Core Audio: alongside the start sound, it held the beep back
+          // behind the pill (12-10).
+          unmute?.()
+          unmute = conf().muteOthers && !isFake() ? muteOtherAudio() : undefined
+          if (!cueing) return
           cueing = false
           if (latest) send('dictation:view', latest)
         })
-        // alongside the mic and the start sound, never ahead of them
-        unmute?.()
-        unmute = conf().muteOthers && !isFake() ? muteOtherAudio() : undefined
       }
       if (!isFake()) unwatchEscape ??= watchEscape(() => session.escape())
       const status = process.platform === 'darwin' ? systemPreferences.getMediaAccessStatus('microphone') : 'granted'

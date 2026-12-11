@@ -164,6 +164,23 @@ const api: YogurtApi = {
     },
   },
   share: {
+    onProgress: cb => {
+      const on = (_e: unknown, id: string, phase: 'encrypting' | 'uploading') => cb(id, phase)
+      ipcRenderer.on('sharing:progress', on)
+      return () => { ipcRenderer.removeListener('sharing:progress', on) }
+    },
+    get: id => ipcRenderer.invoke('sharing:get', id),
+    list: () => ipcRenderer.invoke('sharing:list'),
+    create: (id, options) => ipcRenderer.invoke('sharing:create', id, options),
+    update: (id, options) => ipcRenderer.invoke('sharing:update', id, options),
+    stop: id => ipcRenderer.invoke('sharing:stop', id),
+    copyLink: id => ipcRenderer.invoke('sharing:copy', id),
+    retry: id => ipcRenderer.invoke('sharing:retry', id),
+    onChange: cb => {
+      const on = () => cb()
+      ipcRenderer.on('sharing:changed', on)
+      return () => { ipcRenderer.removeListener('sharing:changed', on) }
+    },
     appLink: (x, y) => ipcRenderer.invoke('share:app-link', x, y),
     copy: (id, what, side) => ipcRenderer.invoke('share:copy', id, what, side),
     save: (id, side) => ipcRenderer.invoke('share:save', id, side),

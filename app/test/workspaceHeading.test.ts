@@ -18,7 +18,7 @@ it('keeps page names out of every top bar, with a named region and both history 
   for (const [route, label] of [
     ['', 'Meetings'], ['/meetings', 'Meetings'], ['/note/a', 'Launch &amp; review'],
     ['/chat', 'Ask'], ['/chat/abc-1', 'Ask'], ['/folder/s1', 'Acme &amp; co'],
-    ['/folder/gone', 'Folder'], ['/search', 'Search meetings'], ['/trash', 'Trash'], ['/settings', 'Settings'],
+    ['/folder/gone', 'Folder'], ['/search', 'Search meetings'], ['/shared-links', 'Shared links'], ['/trash', 'Trash'], ['/settings', 'Settings'],
   ]) {
     const html = workspace(route, { id: 'a', title: 'Launch & review' })
     expect(html).not.toContain('workspace-heading')

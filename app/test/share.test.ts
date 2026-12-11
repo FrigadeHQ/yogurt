@@ -15,13 +15,14 @@ vi.mock('electron', () => ({
   ShareMenu: class { constructor(item: unknown) { shareMenus.push(item) } popup = popup },
   ClipboardItem: class { constructor(public items: Record<string, string>) {} },
   clipboard: { write: async (items: Array<{ items: Record<string, string> }>) => { if (state.clipboardFails) throw new Error('no'); written.push(items[0].items) } },
-  dialog: { showSaveDialog: async () => state.dialog },
+  dialog: { showSaveDialog: vi.fn(async () => state.dialog) },
 }))
 vi.mock('node:fs/promises', async (original) => {
   const actual = await original<typeof import('node:fs/promises')>()
   return { ...actual, writeFile: vi.fn(actual.writeFile), rename: vi.fn(actual.rename), rm: vi.fn(actual.rm) }
 })
 
+import { dialog } from 'electron'
 import type { Segment } from '../src/shared/types'
 import { hookShare } from '../src/main/share'
 
@@ -144,7 +145,7 @@ describe('share:copy', () => {
     expect(await call('share:copy', 'm', 'notes', 'enhanced')).toBe('nothing')
     expect(written).toHaveLength(0)
     expect(await call('share:save', 'm', 'enhanced')).toBe('saved')
-    expect(readFileSync(state.dialog.filePath!, 'utf8')).not.toContain('unrelated My notes')
+    expect(readFileSync(state.dialog.filePath!, 'utf8')).toContain('## My notes\n\nunrelated My notes')
   })
   it('says so when the clipboard refuses', async () => {
     state.clipboardFails = true
@@ -153,6 +154,21 @@ describe('share:copy', () => {
 })
 
 describe('share:save', () => {
+  it.each(['mine', 'enhanced'])('saves summary, personal notes and transcript from either tab (%s)', async side => {
+    store.notes = () => ({ mine: 'Personal action item', enhanced: '## Decisions\nShip the release', edited: true })
+    segments = [{ id: 1, meetingId: 'm', track: 'me', startMs: 0, endMs: 1000, text: 'Spoken decision.', speaker: null }]
+    expect(await call('share:save', 'm', side)).toBe('saved')
+    const text = readFileSync(state.dialog.filePath!, 'utf8')
+    expect(text).toContain('## Decisions\nShip the release')
+    expect(text).toContain('## My notes\n\nPersonal action item')
+    expect(text).toContain('## Transcript')
+    expect(text).toContain('Spoken decision.')
+  })
+
+  it('names the save panel after the menu action', async () => {
+    expect(await call('share:save', 'm', 'mine')).toBe('saved')
+    expect(dialog.showSaveDialog).toHaveBeenCalledWith(expect.objectContaining({ title: 'Save as file' }))
+  })
   it('replaces an existing file where the dialog says, with complete Markdown and no temporary files', async () => {
     writeFileSync(state.dialog.filePath!, 'previous notes')
     expect(await call('share:save', 'm', 'mine')).toBe('saved')

@@ -1,7 +1,7 @@
 import { settingsSections } from '../../shared/routes'
 import { t } from '../../shared/i18n'
 import { BETA_FEATURES } from '../../shared/beta'
-import { AudioLines, Bell, Download, FlaskConical, Link, Mic, SlidersHorizontal } from './components/Icons'
+import { AudioLines, Bell, Download, FlaskConical, Link, Mic, Share2, SlidersHorizontal } from './components/Icons'
 
 // synonyms: headings and labels already on each page, so search finds a section by what's in it ('Granola' is never translated)
 export const sections = {
@@ -10,6 +10,7 @@ export const sections = {
   recording: { label: () => t('Recording & notes'), icon: AudioLines, synonyms: () => [t('Microphone'), t('Language'), t('Custom words')] },
   dictation: { label: () => t('Dictation'), icon: Mic, synonyms: () => [t('Shortcut'), t('Type with your voice'), t('Custom words')] },
   connections: { label: () => t('Connections'), icon: Link, synonyms: () => [t('Calendars'), t('AI apps')] },
+  'shared-links': { label: () => t('Shared links'), icon: Share2, synonyms: () => [t('Stop sharing'), t('No longer shared')] },
   storage: { label: () => t('Storage & backup'), icon: Download, synonyms: () => [t('Import'), 'Granola', t('Models')] },
   // things still being worked on, each a switch (shared/beta.ts)
   beta: { label: () => t('Beta'), icon: FlaskConical, synonyms: () => BETA_FEATURES.map(f => t(f.title)) },

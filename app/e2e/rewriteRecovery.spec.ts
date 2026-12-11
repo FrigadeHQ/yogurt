@@ -66,8 +66,8 @@ test('a failed rewrite keeps the previous edited Enhanced note visible, copyable
     await page.getByTestId('note-enhanced-editor').press('Backspace')
     await expect(page.getByTestId('note-enhanced-editor')).toHaveText('')
     await page.getByTestId('share-button').click()
-    await page.getByTestId('share-copy-summary').click()
-    await expect(page.getByTestId('share-said')).toHaveText('Nothing to copy yet')
+    await expect(page.getByTestId('share-copy-summary')).toBeDisabled()
+    await page.keyboard.press('Escape')
     await expect(page.getByTestId('note-enhanced-editor')).toHaveText('')
     const edited = 'My newer correction after the failed rewrite.'
     await page.getByTestId('note-enhanced-editor').fill(edited)

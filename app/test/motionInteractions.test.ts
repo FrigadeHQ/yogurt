@@ -1,3 +1,4 @@
+import { Menu } from '@base-ui/react/menu'
 import { Check, ICON_STROKE_WIDTH } from '../src/renderer/src/components/Icons'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { App } from '../src/renderer/src/App'
@@ -677,7 +678,7 @@ it.each([false, true])('opens a pending command-search question as a draft when 
 
 it.each([
   ['General', '/settings'], ['Notifications', '/settings/notifications'], ['Recording & notes', '/settings/recording'],
-  ['Connections', '/settings/connections'], ['Storage & backup', '/settings/storage'],
+  ['Connections', '/settings/connections'], ['Shared links', '/settings/shared-links'], ['Storage & backup', '/settings/storage'],
 ])('opens Settings: %s from the palette inside Settings with Enter', async (name, route) => {
   vi.useFakeTimers()
   vi.stubGlobal('document', { activeElement: null })
@@ -1799,20 +1800,76 @@ it.each([false, true].flatMap(panel => [false, true].flatMap(inline => [
   },
 )
 
-it.each([true, false])('focuses the first available Share action when a summary exists: %s', async hasEnhanced => {
+const shareRoot = (tree: ReactNode) => [find(tree, 'share-group').props.children].flat().find(child => child?.type === Menu.Root)!.props
+
+it.each([true, false])('opens sharing only after the latest note saves: %s', async saved => {
   const { ShareMenu } = await import('../src/renderer/src/components/ShareMenu')
-  vi.stubGlobal('document', new EventTarget())
-  const render = renderer(() => ShareMenu({ id: 'note', shown: 'mine', status: 'idle', hasEnhanced, beforeUse: async () => true }))
-  find(render(), 'share-button').props.onClick({ detail: 0 })
-  const menu = find(render(), 'share-menu')
-  const items = menu.props.children.filter((item: ReactElement<any>) => item.props.role === 'menuitem')
-  expect(items.map((item: ReactElement<any>) => item.props['data-testid'])).toEqual(['share-copy-summary', 'share-copy-notes', 'share-copy-transcript', 'share-export'])
-  const focused = vi.fn()
-  for (const item of items) item.props.ref({ disabled: item.props.disabled, focus: () => focused(item.props['data-testid']) })
-  const cleanup = vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.includes('keyboard'))![0]()
-  menu.props.ref({}) // The portal mounts after its owner's effects.
-  expect(focused).toHaveBeenCalledExactlyOnceWith(hasEnhanced ? 'share-copy-summary' : 'share-copy-notes')
+  const beforeUse = vi.fn(async () => saved)
+  const render = renderer(() => ShareMenu({ hasNotes: true, hasTranscript: true, trashed: false, id: 'note', shown: 'mine', status: 'idle', hasEnhanced: true, beforeUse }))
+  shareRoot(render()).onOpenChange(true)
+  find(render(), 'share-create-link').props.onClick()
+  shareRoot(render()).onOpenChangeComplete(false)
+  await Promise.resolve(); await Promise.resolve()
+  expect(beforeUse).toHaveBeenCalledOnce()
+  if (saved) expect(find(render(), 'ShareDialog').props.id).toBe('note')
+  else expect(() => find(render(), 'ShareDialog')).toThrow('Missing')
+})
+
+it('keeps one Share menu button in the existing group', async () => {
+  const { ShareMenu } = await import('../src/renderer/src/components/ShareMenu')
+  const group = find(renderer(() => ShareMenu({ hasNotes: true, hasTranscript: true, trashed: false, id: 'note', shown: 'mine', status: 'idle', hasEnhanced: true, beforeUse: async () => true }))(), 'share-group')
+  const menu = [group.props.children].flat().find(child => child?.type === Menu.Root)!
+  expect([menu.props.children].flat().flatMap(child => child?.props?.['data-testid'] ?? [])).toEqual(['share-button'])
+})
+
+it('shows the first summary line in the link preview without its list marker', async () => {
+  const { SharePreview } = await import('../src/renderer/src/components/SharePreview')
+  for (const [line, words] of [['- Keep the hero simple.', 'Keep the hero simple.'], ['  * [x] Ship it', 'Ship it'], ['2. Pricing in the nav', 'Pricing in the nav'], ['-1 is not a list', '-1 is not a list']]) {
+    const tree = renderer(() => SharePreview({ title: 'Planning', startedAt: 0, summary: `## Launch page\n${line}`, transcript: false, working: false }))()
+    expect(find(tree, 'share-note-text').props.text).toBe(words)
+  }
+})
+
+it.each([['', ''], ['roadmap', 'No matches']])('says No matches on Shared links only while searching: "%s"', async (query, said) => {
+  const { SharedLinks } = await import('../src/renderer/src/screens/SharedLinks')
+  const rows = query ? Array.from({ length: 10 }, (_, i) => ({ id: `link-${i}`, title: `Meeting ${i}`, status: 'live', createdAt: 0, expiresAt: 9e12 })) : []
+  vi.stubGlobal('window', { yogurt: { platform: 'darwin', share: { list: async () => rows, onChange: () => () => {} }, meetings: { onChange: () => () => {} } } })
+  const render = renderer(() => SharedLinks())
+  render()
+  const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
+  await Promise.resolve(); await Promise.resolve()
+  if (query) find(render(), 'Search shared links').props.onChange({ target: { value: query } })
+  expect(find(render(), 'links-results').props.children).toBe(said)
   if (typeof cleanup === 'function') cleanup()
+})
+
+it('retries the pending share operation through main after reopening a failed link', async () => {
+  vi.useFakeTimers()
+  const { ShareDialog } = await import('../src/renderer/src/components/ShareDialog')
+  const value = { meetingId: 'note', title: 'Fictional note', startedAt: 0, summary: '', available: true, problem: 'network', share: { status: 'live', expiresAt: Date.now(), transcript: false } }
+  const share = { get: vi.fn(async () => value), retry: vi.fn(async () => value), create: vi.fn(), onChange: () => () => {}, onProgress: () => () => {} }
+  vi.stubGlobal('window', { yogurt: { share, notes: { get: async () => ({ meetingId: 'note', status: 'done' }), onChange: () => () => {} } } })
+  const render = renderer(() => ShareDialog({ id: 'note', onClose() {} }))
+  render()
+  const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
+  await Promise.resolve()
+  find(render(), 'share-retry').props.onClick()
+  for (let i = 0; i < 6; i++) await Promise.resolve()
+  expect(share.retry).toHaveBeenCalledExactlyOnceWith('note')
+  expect(share.create).not.toHaveBeenCalled()
+  if (typeof cleanup === 'function') cleanup()
+})
+
+it.each([true, false])('hands available Share actions to Base UI focus management (summary=%s)', async hasEnhanced => {
+  const { ShareMenu } = await import('../src/renderer/src/components/ShareMenu')
+  const render = renderer(() => ShareMenu({ hasNotes: true, hasTranscript: true, trashed: false, id: 'note', shown: 'mine', status: 'idle', hasEnhanced, beforeUse: async () => true }))
+  shareRoot(render()).onOpenChange(true)
+  const menu = find(render(), 'share-menu')
+  expect(menu.type).toBe(Menu.Popup)
+  expect(menu.props.finalFocus).toBeUndefined()
+  const items = menu.props.children.filter((item: ReactElement<any>) => item.type === Menu.Item)
+  expect(items.map((item: ReactElement<any>) => item.props['data-testid'])).toEqual(['share-create-link', 'share-copy-summary', 'share-copy-notes', 'share-copy-transcript', 'share-export'])
+  expect(items.find((item: ReactElement<any>) => !item.props.disabled).props['data-testid']).toBe(hasEnhanced ? 'share-copy-summary' : 'share-copy-notes')
 })
 
 it('retains an export error and reopens the file save action on retry', async () => {
@@ -1820,9 +1877,9 @@ it('retains an export error and reopens the file save action on retry', async ()
   const toast = watchRetryToast()
   const { ShareMenu } = await import('../src/renderer/src/components/ShareMenu')
   const save = vi.fn().mockResolvedValueOnce('failed').mockResolvedValueOnce('saved')
-  vi.stubGlobal('window', { yogurt: { share: { save } } })
-  const render = renderer(() => ShareMenu({ id: 'note', shown: 'mine', status: 'idle', hasEnhanced: false, beforeUse: async () => true }))
-  find(render(), 'share-button').props.onClick({ detail: 0 })
+  vi.stubGlobal('window', { yogurt: { share: { save }, notes: { get: async () => ({ status: 'idle', enhanced: null }) } } })
+  const render = renderer(() => ShareMenu({ hasNotes: true, hasTranscript: true, trashed: false, id: 'note', shown: 'mine', status: 'idle', hasEnhanced: false, beforeUse: async () => true }))
+  shareRoot(render()).onOpenChange(true)
   find(render(), 'share-export').props.onClick()
   await vi.advanceTimersByTimeAsync(2100)
   expect(() => find(render(), 'share-export-retry')).toThrow('Missing')
@@ -2417,4 +2474,134 @@ it('focuses the committed calendar card after link and unlink, independent of th
   linkedPicker.props.onLinking(false)
   draw(); focusCommit()
   expect(heading.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true })
+})
+
+
+it('opens the existing Shared links screen from its Settings section', async () => {
+  const { Settings } = await import('../src/renderer/src/screens/Settings')
+  const { sectionFor } = await import('../src/renderer/src/settingsSections')
+  const { isAppRoute } = await import('../src/shared/routes')
+  vi.stubGlobal('window', { yogurt: { capabilities: {} } })
+  expect(isAppRoute('/settings/shared-links')).toBe(true)
+  expect(sectionFor('shared-links')).toBe('shared-links')
+  expect(find(renderer(() => Settings({ focus: 'shared-links' }))(), 'SharedLinks')).toBeDefined()
+})
+
+it('appends Shared links as the end approaches, searches all records, and opens surviving ended meetings', async () => {
+  const { SharedLinks } = await import('../src/renderer/src/screens/SharedLinks')
+  const rows = Array.from({ length: 85 }, (_, i) => ({ id: `link-${i}`, meetingId: `note-${i}`, title: `Meeting ${i}`, startedAt: 0, createdAt: i, expiresAt: 9e12, status: 'live', transcript: false, meetingDeleted: false }))
+  rows.push(...[false, true].map((meetingDeleted, i) => ({ ...rows[0], id: `ended-${i}`, meetingId: `past-${i}`, title: 'Past meeting', status: 'ended', meetingDeleted })))
+  const go = vi.fn(), disconnect = vi.fn(), observe = vi.fn()
+  let intersect!: (entries: { isIntersecting: boolean }[]) => void
+  vi.stubGlobal('IntersectionObserver', class { constructor(callback: typeof intersect) { intersect = callback } observe = observe; disconnect = disconnect })
+  vi.stubGlobal('window', { yogurt: { nav: { go }, platform: 'darwin', share: { list: async () => rows, onChange: () => () => {} }, meetings: { onChange: () => () => {} } } })
+  const draw = renderer(() => SharedLinks())
+  draw()
+  const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
+  try {
+    await Promise.resolve(); await Promise.resolve()
+    let tree = draw()
+    const all = (node: ReactNode): ReactElement<any>[] => Array.isArray(node) ? node.flatMap(all) : node && typeof node === 'object' && 'props' in node ? [node as ReactElement<any>, ...all((node as ReactElement<any>).props.children)] : []
+    const rendered = () => all(draw()).filter(el => el.props['data-testid'] === 'shared-row')
+    expect(rendered()).toHaveLength(40)
+    all(tree).find(el => el.props.className === 'native-library links-library')!.props.ref.current = { scrollTo: vi.fn() }
+    find(tree, 'links-more').props.ref({})
+    draw()
+    const stop = vi.mocked(useEffect).mock.calls.at(-1)![0]()
+    intersect([{ isIntersecting: true }]); tree = draw()
+    expect(rendered()).toHaveLength(80)
+    if (typeof stop === 'function') stop()
+    find(tree, 'Search shared links').props.onChange({ target: { value: 'Meeting 0' } })
+    expect(rendered()).toHaveLength(1)
+    expect(find(draw(), 'links-results').props.children).toBe('1 link')
+    find(draw(), 'Search shared links').props.onChange({ target: { value: '' } })
+    const ended = all(draw()).find(el => el.props.id === 'links-ended-tab')!
+    ended.props.onClick()
+    expect(rendered()).toHaveLength(2)
+    const buttons = rendered().flatMap(all).filter(el => el.type === 'button')
+    expect(buttons).toHaveLength(1)
+    buttons[0].props.onClick()
+    expect(go).toHaveBeenCalledExactlyOnceWith('/note/past-0')
+    expect(JSON.stringify(rendered())).not.toContain('https://yogurt.so/s/')
+    expect(observe).toHaveBeenCalledOnce()
+  } finally { if (typeof cleanup === 'function') cleanup() }
+})
+
+
+it('keeps legal links in General and opens them through the external-link handler', async () => {
+  const { Settings } = await import('../src/renderer/src/screens/Settings')
+  vi.stubGlobal('window', { yogurt: { capabilities: {} } })
+  const legal = find(renderer(() => Settings({ focus: 'general' }))(), 'settings-description settings-legal')
+  const links = (legal.props.children as ReactElement<any>[]).filter(child => child?.type === 'a')
+  expect(links.map(link => [link.props.children, link.props.href])).toEqual([
+    ['Terms of Service', 'https://yogurt.so/terms'], ['Privacy Policy', 'https://yogurt.so/privacy'],
+  ])
+  for (const link of links) expect(link.props).toMatchObject({ target: '_blank', rel: 'noopener noreferrer' })
+})
+
+it.each([0, 3, 9, 10, 85])('offers search based on the current tab count (%s), not the combined count or filtered matches', async count => {
+  const { SharedLinks } = await import('../src/renderer/src/screens/SharedLinks')
+  const rows = ['live', 'ended'].flatMap(status => Array.from({ length: count }, (_, i) => ({ id: `${status}-${i}`, title: `Meeting ${i}`, status, createdAt: 0, expiresAt: 9e12 })))
+  vi.stubGlobal('window', { yogurt: { platform: 'darwin', share: { list: async () => rows, onChange: () => () => {} }, meetings: { onChange: () => () => {} } } })
+  const draw = renderer(() => SharedLinks())
+  draw()
+  const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
+  try {
+    await Promise.resolve()
+    for (const scope of ['open', 'ended']) {
+      find(draw(), `links-${scope}-tab`).props.onClick()
+      expect(find(draw(), 'trash-note').props.children).toBe(scope === 'open' ? 'Open links can still be read. Stop sharing to remove access.' : 'Kept on this Mac, even after the meeting is deleted.')
+      if (count < 10) expect(() => find(draw(), 'Search shared links')).toThrow('Missing')
+      else {
+        expect(find(draw(), 'Search shared links').props.value).toBe('')
+        find(draw(), 'Search shared links').props.onChange({ target: { value: 'Meeting 0' } })
+        expect(find(draw(), 'links-results').props.children).toBe('1 link')
+        expect(find(draw(), 'Search shared links').props.value).toBe('Meeting 0')
+      }
+    }
+  } finally { if (typeof cleanup === 'function') cleanup() }
+})
+
+it('does not leave a hidden filter when a tab drops below ten links', async () => {
+  const { SharedLinks } = await import('../src/renderer/src/screens/SharedLinks')
+  const rows = Array.from({ length: 10 }, (_, i) => ({ id: `link-${i}`, title: `Meeting ${i}`, status: 'live', createdAt: 0, expiresAt: 9e12 }))
+  const list = vi.fn(async () => rows)
+  let changed!: () => void
+  vi.stubGlobal('window', { yogurt: { platform: 'darwin', share: { list, onChange: (fn: () => void) => { changed = fn; return () => {} } }, meetings: { onChange: () => () => {} } } })
+  const draw = renderer(() => SharedLinks())
+  draw()
+  const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
+  try {
+    await Promise.resolve()
+    find(draw(), 'Search shared links').props.onChange({ target: { value: 'missing' } })
+    expect(find(draw(), 'links-results').props.children).toBe('No matches')
+    list.mockResolvedValueOnce(rows.slice(0, 3)); changed(); await Promise.resolve()
+    const tree = draw()
+    expect(() => find(tree, 'Search shared links')).toThrow('Missing')
+    expect(find(tree, 'links-results').props.children).toBe('')
+    expect(find(tree, 'shared-row')).toBeDefined()
+    vi.mocked(useEffect).mock.calls[1][0]()
+    changed(); await Promise.resolve()
+    expect(find(draw(), 'Search shared links').props.value).toBe('')
+  } finally { if (typeof cleanup === 'function') cleanup() }
+})
+
+it('puts shared contents before the date and says an ended link status once', async () => {
+  const { SharedLinks } = await import('../src/renderer/src/screens/SharedLinks')
+  const date = new Date(2026, 11, 9).getTime()
+  const rows = ['live', 'ended', 'expired'].map((status, i) => ({ id: status, title: `Meeting ${i}`, status, createdAt: date, endedAt: date, expiresAt: date, transcript: i === 2 }))
+  vi.stubGlobal('window', { yogurt: { platform: 'darwin', share: { list: async () => rows, onChange: () => () => {} }, meetings: { onChange: () => () => {} } } })
+  const draw = renderer(() => SharedLinks())
+  const words = (node: ReactNode): string => Array.isArray(node) ? node.map(words).join('') : typeof node === 'string' ? node : node && typeof node === 'object' && 'props' in node ? words((node as ReactElement<any>).props.children) : ''
+  draw()
+  const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
+  try {
+    await Promise.resolve()
+    expect(words(find(draw(), 'links-panel'))).toContain('Summary, shared Dec 9Ends Dec 9')
+    find(draw(), 'links-ended-tab').props.onClick()
+    const ended = words(find(draw(), 'links-panel'))
+    expect(ended).toContain('Summary, shared Dec 9Stopped Dec 9')
+    expect(ended).toContain('Summary and transcript, shared Dec 9Expired Dec 9')
+    expect(ended).not.toContain('No longer shared')
+  } finally { if (typeof cleanup === 'function') cleanup() }
 })

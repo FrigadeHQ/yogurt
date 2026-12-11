@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { EventEmitter } from 'node:events'
+import { PassThrough } from 'node:stream'
 import { expect, it, vi } from 'vitest'
 import { playDictationSound } from '../src/main/dictation/sound'
 
@@ -12,7 +13,7 @@ it.each(['start', 'done'] as const)('waits for the %s helper to close even when 
   let quiet = false
   const playback = playDictationSound(cue, controller.signal).then(() => { quiet = true })
   expect(spawn).toHaveBeenLastCalledWith('fixture-helper', ['dictation-sound', cue],
-    expect.objectContaining({ signal: controller.signal, stdio: 'ignore', windowsHide: true }))
+    expect.objectContaining({ signal: controller.signal, stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true }))
   controller.abort()
   child.emit('error', new Error('aborted'))
   child.emit('exit', null, 'SIGTERM')
@@ -31,6 +32,23 @@ it('opens the cue search window when the start helper spawns', async () => {
   child.emit('spawn')
   expect(started).toHaveBeenCalledExactlyOnceWith(expect.any(Number))
   child.emit('close', 0); await playback
+})
+
+it("passes on the Mac helper's times, and nothing from a helper that played nothing", async () => {
+  for (const [said, times] of [
+    ['up 1000 play 1040 heard 1090\n', { up: 1000, play: 1040, heard: 1090 }],
+    ['up 1000 play 1040\n', { up: 1000, play: 1040, heard: undefined }],
+    ['', undefined],
+  ] as const) {
+    const child = Object.assign(new EventEmitter(), { stderr: new PassThrough() }), timed = vi.fn()
+    vi.mocked(spawn).mockReturnValueOnce(child as unknown as ReturnType<typeof spawn>)
+    const playback = playDictationSound('start', new AbortController().signal, undefined, timed)
+    child.stderr.write(said)
+    await new Promise(r => setImmediate(r))
+    child.emit('close', 0); await playback
+    if (times) expect(timed).toHaveBeenCalledExactlyOnceWith(times)
+    else expect(timed).not.toHaveBeenCalled()
+  }
 })
 
 it('skips a cancelled sound that was still queued', async () => {

@@ -56,7 +56,7 @@ async function finished(app: ElectronApplication, page: Page) {
   await expect(page.getByTestId('note-enhanced')).toBeVisible()
 }
 
-test('the menu copies the notes as text and HTML, the transcript, and Mac shortcut copies too', async ({}, info) => {
+test('Share opens one menu for the link dialog, text and HTML notes, transcript, and Mac shortcut copying', async ({}, info) => {
   const { app, page } = await launch()
   await keepClipboard(app)
   try {
@@ -65,10 +65,23 @@ test('the menu copies the notes as text and HTML, the transcript, and Mac shortc
     await expect(trigger).toHaveCSS('height', '30px')
     await expect(trigger.locator('svg')).toHaveCount(1)
     await expect(trigger.locator('svg')).toHaveAttribute('data-icon', 'Lock')
+    await expect(trigger).toHaveAttribute('aria-haspopup', 'menu')
+    await expect(page.getByTestId('share-group').getByRole('button')).toHaveCount(1)
     await trigger.locator('svg').click()
     const menu = page.getByRole('menu', { name: 'Share', exact: true })
-    await expect(menu.getByRole('separator')).toHaveCount(1)
-    await expect(menu.getByRole('menuitem')).toHaveText(['Copy summary', 'Copy my notes', 'Copy transcript', 'Save Markdown…'])
+    await expect(menu.getByRole('separator')).toHaveCount(2)
+    await expect(menu.getByRole('menuitem')).toHaveText(['Create link…', /^Copy summary/, /^Copy my notes/, 'Copy transcript', /^Save as Markdown…\s*Summary, notes and transcript$/])
+    await page.getByTestId('share-create-link').click()
+    const dialog = page.getByRole('dialog', { name: 'Create link', exact: true })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByTestId('share-action')).toBeEnabled()
+    await expect(page.getByTestId('share-menu')).toHaveCount(0)
+    await expect.poll(() => dialog.evaluate(el => el.contains(document.activeElement))).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(trigger).toBeFocused()
+
+    await trigger.locator('svg').click()
     await page.getByTestId('share-copy-summary').click()
     await expect(page.getByTestId('share-said')).toHaveText('Copied')
     await expect(page.getByTestId('share-button')).toHaveAttribute('data-state', 'copied')
@@ -92,13 +105,21 @@ test('the menu copies the notes as text and HTML, the transcript, and Mac shortc
     // the keyboard: the menu opens on Enter, arrows move, Escape closes and gives focus back
     await page.getByTestId('share-button').focus()
     await page.keyboard.press('Enter')
-    await expect(page.getByTestId('share-copy-summary')).toBeFocused()
+    await expect(page.getByTestId('share-create-link')).toBeFocused()
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
       await page.screenshot({ path: info.outputPath(`brand-share-${colorScheme}.png`) })
     }
     await page.keyboard.press('ArrowDown')
+    await expect(page.getByTestId('share-copy-summary')).toBeFocused()
+    await expect(page.getByTestId('share-copy-notes')).toBeDisabled()
+    await page.keyboard.press('ArrowDown')
     await expect(page.getByTestId('share-copy-notes')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(menu).toBeVisible()
+    expect(await clip(app)).toEqual(t)
+    await page.keyboard.press('ArrowDown')
+    await expect(page.getByTestId('share-copy-transcript')).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('share-menu')).toHaveCount(0)
     await expect(page.getByTestId('share-button')).toBeFocused()
@@ -110,7 +131,7 @@ test('the menu copies the notes as text and HTML, the transcript, and Mac shortc
   } finally { await putClipboardBack(app); await app.close() }
 })
 
-test('Save Markdown writes the title, notes and transcript to the file the save step gives', async () => {
+test('Save as Markdown writes the title, notes and transcript to the file the save step gives', async () => {
   const file = join(mkdtempSync(join(tmpdir(), 'yogurt-export-')), 'out.md')
   const { app, page } = await launch({ YOGURT_EXPORT_PATH: file })
   try {
@@ -132,7 +153,7 @@ test('Save Markdown writes the title, notes and transcript to the file the save 
   } finally { await app.close() }
 })
 
-test('while the notes are still being written, copy and export do nothing and say so', async () => {
+test('while the summary is being written, copy and export are disabled and the shortcut explains why', async () => {
   const file = join(mkdtempSync(join(tmpdir(), 'yogurt-export-')), 'out.md')
   const { app, page } = await launch({ YOGURT_EXPORT_PATH: file, YOGURT_FAKE_LLM_MS: '500' })
   try {
@@ -150,19 +171,21 @@ test('while the notes are still being written, copy and export do nothing and sa
     await page.getByRole('tab', { name: 'Summary', exact: true }).click()
     await expect(page.getByTestId('note-enhanced')).toHaveAttribute('data-status', /waiting|writing/, { timeout: 30_000 })
     await page.getByTestId('share-button').click()
-    await page.getByTestId('share-copy-summary').click()
-    await expect(page.getByTestId('share-said')).toHaveText('Still generating your summary')
-    expect(await page.getByTestId('share-said').locator('svg').count()).toBe(0)
+    for (const id of ['share-copy-summary', 'share-export']) {
+      await expect(page.getByTestId(id)).toBeDisabled()
+      await expect(page.getByTestId(id)).toHaveAttribute('aria-description', 'Writing the summary')
+    }
     await expect(page.getByTestId('share-button')).toHaveAttribute('data-state', 'idle')
-    await page.getByTestId('share-button').click()
-    await page.getByTestId('share-export').click()
-    await expect(page.getByTestId('share-said')).toHaveText('Still generating your summary')
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Meta+Shift+C')
+    await expect(page.getByTestId('share-said')).toHaveText('Writing the summary')
+    expect(await page.getByTestId('share-said').locator('svg').count()).toBe(0)
     expect(await app.evaluate(() => (globalThis as unknown as { copyCalls: number }).copyCalls)).toBe(0)
     expect(existsSync(file)).toBe(false)
   } finally { await app.close() }
 })
 
-test('empty and failed copy feedback never signals success', async () => {
+test('empty copy choices are disabled and a failed copy never signals success', async () => {
   const { app, page } = await launch()
   try {
     await page.getByTestId('new-note').or(page.getByTestId('past-empty').getByRole('button')).first().click()
@@ -170,18 +193,29 @@ test('empty and failed copy feedback never signals success', async () => {
     await expect(page.getByTestId('note-mine')).toBeVisible()
     const share = page.getByTestId('share-button')
     await share.press('ArrowDown')
-    await expect(page.getByTestId('share-copy-summary')).toBeDisabled()
+    for (const id of ['share-copy-summary', 'share-copy-notes', 'share-copy-transcript']) {
+      await expect(page.getByTestId(id)).toBeDisabled()
+      await expect(page.getByTestId(id).locator('small')).toHaveCount(0)
+    }
+    await expect(page.getByTestId('share-create-link')).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(page.getByTestId('share-copy-summary')).toBeFocused()
+    await page.keyboard.press('ArrowDown')
     await expect(page.getByTestId('share-copy-notes')).toBeFocused()
     await page.keyboard.press('Enter')
-    await expect(page.getByTestId('share-said')).toHaveText('Nothing to copy yet')
+    await expect(page.getByTestId('share-menu')).toBeVisible()
+    await expect(page.getByTestId('share-said')).toHaveText('')
     expect(await page.getByTestId('share-said').locator('svg').count()).toBe(0)
     await expect(share).toHaveAttribute('data-state', 'idle')
+    await page.keyboard.press('Escape')
     // A clipboard failure at the existing IPC boundary must stay a failure in the UI.
     await app.evaluate(({ ipcMain }) => {
       ipcMain.removeHandler('share:copy')
       ipcMain.handle('share:copy', () => 'failed')
     })
+    await page.getByTestId('note-mine').fill('Notes to copy')
     await share.click()
+    await expect(page.getByTestId('share-copy-notes')).toBeEnabled()
     await page.getByTestId('share-copy-notes').click()
     await expect(page.getByTestId('share-said')).toHaveText("Couldn't copy. Try again.")
     await expect(page.getByTestId('share-said')).toHaveAttribute('data-tone', 'error')

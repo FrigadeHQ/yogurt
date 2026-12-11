@@ -1328,7 +1328,8 @@ if args.count >= 2, args[1] == "mute-others" {
     desc.muteBehavior = .muted
     var err = AudioHardwareCreateProcessTap(desc, &tap)
     guard err == noErr else { tap = AudioObjectID(kAudioObjectUnknown); log("mute-others: tap failed: \(err)"); end(1) }
-    // Yogurt's start cue plays from a helper started at the same press: left out as soon as Core Audio lists it
+    // Yogurt's sound from a process that starts meanwhile is left out as soon as Core Audio lists it (main starts this
+    // only once the start cue is over: built alongside it, it held the beep back)
     var list = address(kAudioHardwarePropertyProcessObjectList)
     AudioObjectAddPropertyListenerBlock(system, &list, work) { _, _ in
       let now = yogurtProcesses()

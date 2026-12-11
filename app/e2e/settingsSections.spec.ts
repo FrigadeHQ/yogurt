@@ -6,6 +6,9 @@ import { settingsSections } from '../src/shared/routes'
 import { TRASH_DAYS } from '../src/shared/trash'
 import { openFromCorner } from './cornerNavigation'
 
+// Shared links shows the library page itself in place of the settings rows
+const settingsPageId = (section: string) => section === 'shared-links' ? 'shared-links-page' : 'settings-page-' + section
+
 for (const theme of ['light', 'dark'] as const) {
   test(`Settings sections in ${theme}`, async ({}, testInfo) => {
     const profile = mkdtempSync(join(tmpdir(), 'yogurt-settings-'))
@@ -27,13 +30,13 @@ for (const theme of ['light', 'dark'] as const) {
       await expect.poll(() => page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)).toBe(theme === 'dark')
       const back = sidebar.getByRole('button', { name: 'Back to app', exact: true })
       const capture = async (section: string, name = section) => {
-        const panel = page.getByTestId('settings-page-' + section)
+        const panel = page.getByTestId(settingsPageId(section))
         await expect(panel).toBeVisible()
         await expect(back).toBeInViewport()
         await expect(page.getByTestId('nav-home')).toHaveCount(0)
         await expect(sidebar.locator('button[aria-current="page"]')).toHaveCount(1)
         expect(await sidebar.boundingBox()).toMatchObject({ x: 0, width })
-        const content = (await page.locator('.settings-scroll').boundingBox())!
+        const content = (await page.locator(section === 'shared-links' ? '[data-testid="shared-links-page"]' : '.settings-scroll').boundingBox())!
         expect(content.x).toBe(width)
         expect(content.x + content.width).toBe(await page.evaluate(() => innerWidth))
         await expect(panel.locator('.loading-content:not([data-loading-phase="ready"])')).toHaveCount(0)
@@ -89,7 +92,7 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(command).toHaveAttribute('aria-selected', 'true')
         await page.keyboard.press('Enter')
         await expect(page.getByTestId('search')).toHaveCount(0)
-        await expect(page.getByTestId('settings-page-' + section)).toBeVisible()
+        await expect(page.getByTestId(settingsPageId(section))).toBeVisible()
       }
       await page.getByTestId('settings-nav-notifications').click()
       await expect(page.getByTestId('autostop-toggle')).toHaveCount(0)
