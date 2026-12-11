@@ -45,7 +45,7 @@ export function SharedLinks() {
   const changeScope = (next: 'open' | 'ended') => { setScope(next); setQuery(''); reset() }
   const content = (row: SharedLink) => <><span className="meeting-content"><span className="meeting-description">
     <strong>{row.title}</strong><span>{row.transcript ? t('Summary and transcript, shared {date}', { date: shareDate(row.createdAt) }) : t('Summary, shared {date}', { date: shareDate(row.createdAt) })}</span>
-    {row.meetingDeleted && <span className={row.status === 'live' ? 'link-attention' : ''}>{row.status === 'live' ? t('Meeting deleted · Still shared') : t('Meeting deleted')}</span>}
+    {(row.meetingDeleted || row.status === 'live' && row.meetingTrashed) && <span className={row.status === 'live' ? 'link-attention' : ''}>{row.status === 'live' ? t('Meeting deleted · Still shared') : t('Meeting deleted')}</span>}
     {row.problem && row.status === 'live' && <span className="link-attention">{t('Changes not shared. Open the link to retry.')}</span>}
   </span></span><span className="link-end">{row.status === 'live' ? t('Ends {date}', { date: shareDate(row.expiresAt) }) : row.status === 'expired' ? t('Expired {date}', { date: shareDate(row.endedAt ?? row.expiresAt) }) : t('Stopped {date}', { date: shareDate(row.endedAt ?? row.expiresAt) })}</span></>
   return <div className="native-folder" data-testid="shared-links-page"><div className="native-library links-library" ref={scroll}>

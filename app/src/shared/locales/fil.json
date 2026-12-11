@@ -1119,5 +1119,30 @@
   "Save as Markdown…": "I-save bilang Markdown…",
   "Summary, notes and transcript": "Buod, mga tala at transcript",
   "Terms": "Mga Tuntunin",
-  "By creating a link, you agree to our {terms} and {privacy}.": "Sa paggawa ng link, tinatanggap mo ang aming {terms} at {privacy}."
+  "By creating a link, you agree to our {terms} and {privacy}.": "Sa paggawa ng link, tinatanggap mo ang aming {terms} at {privacy}.",
+  "Move to Trash?": "Ilipat sa Basurahan?",
+  "Move {count} meetings to Trash?": {
+    "one": "Ilipat ang {count} meeting sa Basurahan?",
+    "other": "Ilipat ang {count} na meeting sa Basurahan?"
+  },
+  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Hihinto nang gumana ang link nito para sa lahat ng may hawak nito. Kapag ibinalik ang note, hindi babalik ang link.",
+  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
+    "one": "Hihinto nang gumana ang {count} link para sa lahat ng may hawak nito. Kapag ibinalik, hindi ito babalik.",
+    "other": "Hihinto nang gumana ang {count} na link para sa lahat ng may hawak ng mga ito. Kapag ibinalik, hindi babalik ang mga ito."
+  },
+  "Its link will stop working for anyone who has it.": "Hihinto nang gumana ang link nito para sa lahat ng may hawak nito.",
+  "{count} links will stop working for anyone who has them.": {
+    "one": "Hihinto nang gumana ang {count} link para sa lahat ng may hawak nito.",
+    "other": "Hihinto nang gumana ang {count} na link para sa lahat ng may hawak ng mga ito."
+  },
+  "Its link is off.": "Naka-off na ang link nito.",
+  "Its link is still live.": "Gumagana pa rin ang link nito.",
+  "{count} links are off.": {
+    "one": "Naka-off na ang {count} link.",
+    "other": "Naka-off na ang {count} na link."
+  },
+  "{count} links are still live.": {
+    "one": "Gumagana pa rin ang {count} link.",
+    "other": "Gumagana pa rin ang {count} na link."
+  }
 }

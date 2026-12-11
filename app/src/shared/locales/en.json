@@ -572,5 +572,25 @@
   "Terms": "Terms",
   "By creating a link, you agree to our {terms} and {privacy}.": "By creating a link, you agree to our {terms} and {privacy}.",
   "Save as Markdown…": "Save as Markdown…",
-  "Summary, notes and transcript": "Summary, notes and transcript"
+  "Summary, notes and transcript": "Summary, notes and transcript",
+  "Move {count} meetings to Trash?": {
+    "one": "Move {count} meeting to Trash?",
+    "other": "Move {count} meetings to Trash?"
+  },
+  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
+    "one": "{count} link will stop working for anyone who has it. Restoring won't bring it back.",
+    "other": "{count} links will stop working for anyone who has them. Restoring won't bring them back."
+  },
+  "{count} links will stop working for anyone who has them.": {
+    "one": "{count} link will stop working for anyone who has it.",
+    "other": "{count} links will stop working for anyone who has them."
+  },
+  "{count} links are off.": {
+    "one": "{count} link is off.",
+    "other": "{count} links are off."
+  },
+  "{count} links are still live.": {
+    "one": "{count} link is still live.",
+    "other": "{count} links are still live."
+  }
 }

@@ -1113,5 +1113,27 @@
   "Save as Markdown…": "Markdown में सहेजें…",
   "Summary, notes and transcript": "सारांश, नोट्स और ट्रांसक्रिप्ट",
   "Terms": "शर्तों",
-  "By creating a link, you agree to our {terms} and {privacy}.": "लिंक बनाकर आप हमारी {terms} और {privacy} से सहमत होते हैं।"
+  "By creating a link, you agree to our {terms} and {privacy}.": "लिंक बनाकर आप हमारी {terms} और {privacy} से सहमत होते हैं।",
+  "Move to Trash?": "ट्रैश में ले जाएँ?",
+  "Move {count} meetings to Trash?": "{count} मीटिंग ट्रैश में ले जाएँ?",
+  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "इसका लिंक उन सभी के लिए काम करना बंद कर देगा जिनके पास यह है। नोट वापस लाने से लिंक वापस नहीं आएगा।",
+  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
+    "one": "{count} लिंक उन सभी के लिए काम करना बंद कर देगा जिनके पास यह है। वापस लाने से यह वापस नहीं आएगा।",
+    "other": "{count} लिंक उन सभी के लिए काम करना बंद कर देंगे जिनके पास ये हैं। वापस लाने से ये वापस नहीं आएँगे।"
+  },
+  "Its link will stop working for anyone who has it.": "इसका लिंक उन सभी के लिए काम करना बंद कर देगा जिनके पास यह है।",
+  "{count} links will stop working for anyone who has them.": {
+    "one": "{count} लिंक उन सभी के लिए काम करना बंद कर देगा जिनके पास यह है।",
+    "other": "{count} लिंक उन सभी के लिए काम करना बंद कर देंगे जिनके पास ये हैं।"
+  },
+  "Its link is off.": "इसका लिंक बंद कर दिया गया है।",
+  "Its link is still live.": "इसका लिंक अब भी चालू है।",
+  "{count} links are off.": {
+    "one": "{count} लिंक बंद कर दिया गया है।",
+    "other": "{count} लिंक बंद कर दिए गए हैं।"
+  },
+  "{count} links are still live.": {
+    "one": "{count} लिंक अब भी चालू है।",
+    "other": "{count} लिंक अब भी चालू हैं।"
+  }
 }

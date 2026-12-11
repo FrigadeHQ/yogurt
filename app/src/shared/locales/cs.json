@@ -1173,5 +1173,40 @@
   "Save as Markdown…": "Uložit jako Markdown…",
   "Summary, notes and transcript": "Shrnutí, poznámky a přepis",
   "Terms": "Podmínky",
-  "By creating a link, you agree to our {terms} and {privacy}.": "Vytvořením odkazu přijímáte naše {terms} a {privacy}."
+  "By creating a link, you agree to our {terms} and {privacy}.": "Vytvořením odkazu přijímáte naše {terms} a {privacy}.",
+  "Move to Trash?": "Přesunout do koše?",
+  "Move {count} meetings to Trash?": {
+    "one": "Přesunout {count} schůzku do koše?",
+    "few": "Přesunout {count} schůzky do koše?",
+    "many": "Přesunout {count} schůzky do koše?",
+    "other": "Přesunout {count} schůzek do koše?"
+  },
+  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Její odkaz přestane fungovat všem, kdo ho mají. Obnovením poznámky se odkaz nevrátí.",
+  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
+    "one": "{count} odkaz přestane fungovat všem, kdo ho mají. Obnovením se nevrátí.",
+    "few": "{count} odkazy přestanou fungovat všem, kdo je mají. Obnovením se nevrátí.",
+    "many": "{count} odkazu přestane fungovat všem, kdo je mají. Obnovením se nevrátí.",
+    "other": "{count} odkazů přestane fungovat všem, kdo je mají. Obnovením se nevrátí."
+  },
+  "Its link will stop working for anyone who has it.": "Její odkaz přestane fungovat všem, kdo ho mají.",
+  "{count} links will stop working for anyone who has them.": {
+    "one": "{count} odkaz přestane fungovat všem, kdo ho mají.",
+    "few": "{count} odkazy přestanou fungovat všem, kdo je mají.",
+    "many": "{count} odkazu přestane fungovat všem, kdo je mají.",
+    "other": "{count} odkazů přestane fungovat všem, kdo je mají."
+  },
+  "Its link is off.": "Odkaz je vypnutý.",
+  "Its link is still live.": "Odkaz stále funguje.",
+  "{count} links are off.": {
+    "one": "{count} odkaz je vypnutý.",
+    "few": "{count} odkazy jsou vypnuté.",
+    "many": "{count} odkazu je vypnuto.",
+    "other": "{count} odkazů je vypnuto."
+  },
+  "{count} links are still live.": {
+    "one": "{count} odkaz stále funguje.",
+    "few": "{count} odkazy stále fungují.",
+    "many": "{count} odkazu stále funguje.",
+    "other": "{count} odkazů stále funguje."
+  }
 }

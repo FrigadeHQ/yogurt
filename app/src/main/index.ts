@@ -1288,7 +1288,7 @@ app.whenReady().then(() => {
   // the mic picker under the note's bar: the mics, the chosen one, and switching while recording
   const mics = hookMics({ helper: micListHelper(process.platform) === 'system' || isFake() ? runHelper : audioHelper.run, settingsFile, send: (channel, payload) => win?.webContents.send(channel, payload) })
   hookShare({ store, window: () => win, includeRecordingCredit: () => includesRecordingCredit(loadSettings(settingsFile)) })
-  hookSharing({ store, window: () => win, busy: id => ['waiting', 'writing'].includes(notes.view(id).status) })
+  const links = hookSharing({ store, window: () => win, busy: id => ['waiting', 'writing'].includes(notes.view(id).status) })
   const foldersChanged = () => { win?.webContents.send('folders:changed'); folderSuggestions.refresh() }
   hookFolders({ store, changed: foldersChanged })
   // every meeting to one file and back; what an import adds shows up on home
@@ -1550,22 +1550,30 @@ app.whenReady().then(() => {
     settle: async (id) => { await Promise.all([recordingFinished(id), transcriptFinished(id)]) },
     removed: (id) => {
       notes.forgetDrafts(id)
+      // Empty Trash, Delete forever and the 30-day purge: a link left live (a failed stop, or trashed by an older version) stops
+      void links.end(id)
       win?.webContents.send('meetings:changed'); win?.webContents.send('folders:changed')
       // the note on screen was this one: back home
       if (route === `/note/${id}`) { route = ''; win?.webContents.send('nav:go', route) }
     },
   })
   ipcMain.handle('meetings:delete', (_e, id: unknown) => removeForGood(id))
+  // Every route to the Trash ends here: the window (note, list, selection, Delete key), AI apps and the iPhone.
+  // A live link stops the way Stop sharing stops it, so nothing in the Trash stays shared; a restore doesn't share it again.
+  const meetingTrashed = (id: string) => {
+    indexer.forget(id)
+    win?.webContents.send('meetings:changed'); win?.webContents.send('folders:changed')
+    if (route === `/note/${id}`) { route = ''; win?.webContents.send('nav:go', route) }
+    void links.end(id)
+  }
   // Delete in a list or a note: to the Trash, kept until restored or deleted for good there (30 days at most)
-  const trashMeeting = (id: unknown) => id === resumingId ? 'failed' as const : isId(id) && stopSavePending(id) ? 'save-pending' as const : moveToTrash(id, {
-    store,
-    moved: (id) => {
-      indexer.forget(id)
-      win?.webContents.send('meetings:changed'); win?.webContents.send('folders:changed')
-      if (route === `/note/${id}`) { route = ''; win?.webContents.send('nav:go', route) }
-    },
+  const trashMeeting = (id: unknown) => id === resumingId ? 'failed' as const : isId(id) && stopSavePending(id) ? 'save-pending' as const : moveToTrash(id, { store, moved: meetingTrashed })
+  // The window asked first and waits for the share server, so its toast says a link is off only once the server confirmed it
+  ipcMain.handle('meetings:trash', async (_e, id: unknown) => {
+    const r = trashMeeting(id)
+    if (r === 'trashed') await links.settled(id as string)
+    return r
   })
-  ipcMain.handle('meetings:trash', (_e, id: unknown) => trashMeeting(id))
   const restoreMeeting = (id: unknown): boolean => {
     if (!isId(id) || store.meeting(id)?.trashedAt == null) return false
     store.restoreMeeting(id); indexer.restored(id)
@@ -1583,7 +1591,7 @@ app.whenReady().then(() => {
       // Keep on-screen drafts and any on-disk capture, even if its state was never saved.
       const discussed = new Set(library.conversations().filter(c => c.draft || c.draftChips.length || library.turns(c.id).length)
         .flatMap(c => [...c.chips, ...c.draftChips, ...(c.firstChips ?? [])].filter(chip => chip.kind === 'meeting').map(chip => chip.id)))
-      if (store.tidyPrepared(Date.now(), id => route === `/note/${id}` || existsSync(meetingDir(id)) || discussed.has(id))) {
+      if (store.tidyPrepared(Date.now(), id => route === `/note/${id}` || existsSync(meetingDir(id)) || discussed.has(id) || links.live(id))) {
         win?.webContents.send('meetings:changed'); win?.webContents.send('folders:changed')
       }
     } catch (e) { console.warn('tidying prepared notes failed', e) }
@@ -1623,11 +1631,8 @@ app.whenReady().then(() => {
       notesRewrite: (id, mine) => { notes.phoneMine(id, mine) },
       // the same refusals and follow-ups as the window's own Delete and Restore
       trashBlocked: (id) => id === resumingId || stopSavePending(id),
-      trashed: (id) => {
-        indexer.forget(id)
-        meetingsChanged()
-        if (route === `/note/${id}`) { route = ''; win?.webContents.send('nav:go', route) }
-      },
+      // no warning on the phone: its link stops all the same
+      trashed: meetingTrashed,
       restored: (id) => { indexer.restored(id); meetingsChanged() },
       foldersChanged: () => { win?.webContents.send('folders:changed'); folderSuggestions.refresh() },
     },

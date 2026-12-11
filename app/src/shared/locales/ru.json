@@ -1171,5 +1171,40 @@
   "Terms": "Условия",
   "By creating a link, you agree to our {terms} and {privacy}.": "Создавая ссылку, вы принимаете «{terms}» и «{privacy}».",
   "Save as Markdown…": "Сохранить как Markdown…",
-  "Summary, notes and transcript": "Сводка, заметки и расшифровка"
+  "Summary, notes and transcript": "Сводка, заметки и расшифровка",
+  "Move to Trash?": "Переместить в Корзину?",
+  "Move {count} meetings to Trash?": {
+    "one": "Переместить {count} встречу в Корзину?",
+    "few": "Переместить {count} встречи в Корзину?",
+    "many": "Переместить {count} встреч в Корзину?",
+    "other": "Переместить {count} встречи в Корзину?"
+  },
+  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Ссылка перестанет работать у всех, у кого она есть. Если восстановить заметку, ссылка не вернётся.",
+  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
+    "one": "{count} ссылка перестанет работать у всех, у кого она есть. После восстановления она не вернётся.",
+    "few": "{count} ссылки перестанут работать у всех, у кого они есть. После восстановления они не вернутся.",
+    "many": "{count} ссылок перестанут работать у всех, у кого они есть. После восстановления они не вернутся.",
+    "other": "{count} ссылки перестанут работать у всех, у кого они есть. После восстановления они не вернутся."
+  },
+  "Its link will stop working for anyone who has it.": "Ссылка перестанет работать у всех, у кого она есть.",
+  "{count} links will stop working for anyone who has them.": {
+    "one": "{count} ссылка перестанет работать у всех, у кого она есть.",
+    "few": "{count} ссылки перестанут работать у всех, у кого они есть.",
+    "many": "{count} ссылок перестанут работать у всех, у кого они есть.",
+    "other": "{count} ссылки перестанут работать у всех, у кого они есть."
+  },
+  "Its link is off.": "Ссылка отключена.",
+  "Its link is still live.": "Ссылка всё ещё работает.",
+  "{count} links are off.": {
+    "one": "{count} ссылка отключена.",
+    "few": "{count} ссылки отключены.",
+    "many": "{count} ссылок отключено.",
+    "other": "{count} ссылки отключены."
+  },
+  "{count} links are still live.": {
+    "one": "{count} ссылка всё ещё работает.",
+    "few": "{count} ссылки всё ещё работают.",
+    "many": "{count} ссылок всё ещё работают.",
+    "other": "{count} ссылки всё ещё работают."
+  }
 }

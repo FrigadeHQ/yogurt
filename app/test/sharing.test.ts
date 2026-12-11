@@ -5,6 +5,8 @@ import { openStore, type Store } from '../src/main/store'
 import { createSharing, shareSecrets } from '../src/main/sharing'
 import { newShareKey, open, parseLink, type SharedSummary, type SharedTranscript } from '../../share/src/client'
 import { isShareOptions, isShareUpdate } from '../src/shared/sharing'
+import { moveToTrash } from '../src/main/trash'
+import { applyOp } from '../src/main/companion/records'
 
 const token = (bytes: number) => randomBytes(bytes).toString('base64url')
 const day = 86_400_000
@@ -301,5 +303,77 @@ describe('sharing boundaries', () => {
     for (const method of ['create', 'update', 'stop']) expect(preload).toContain(`ipcRenderer.invoke('sharing:${method}'`)
     const csp = readFileSync(new URL('../electron.vite.config.ts', import.meta.url), 'utf8')
     expect(csp).toContain("connect-src 'self'")
+  })
+})
+
+describe('a meeting in the Trash is not shared', () => {
+  // index.ts gives every route to the Trash (window, AI apps, iPhone) this same moved hook, and Delete forever ends the same way
+  const trash = (id = meetingId) => moveToTrash(id, { store, moved: id => { void service.end(id) } })
+  const methods = () => fetcher.mock.calls.map(call => call[1]?.method)
+  it('moving it to the Trash stops its live link the way Stop sharing does, and a restore leaves it stopped', async () => {
+    await service.create(meetingId, opts)
+    expect(trash()).toBe('trashed')
+    await service.settled(meetingId)
+    expect(methods()).toEqual(['POST', 'DELETE'])
+    expect(fetcher.mock.calls[1][0]).toBe(`https://share-api.yogurt.so/v1/shares/${service.list()[0].id}`)
+    expect(service.list()[0]).toMatchObject({ status: 'ended', endedAt: clock, meetingTrashed: true })
+    expect(service.get(meetingId).url).toBeUndefined()
+    store.restoreMeeting(meetingId)
+    await advance(60_000)
+    expect(service.list()[0]).toMatchObject({ status: 'ended' }); expect(service.list()[0]).not.toHaveProperty('meetingTrashed')
+    expect(methods()).toEqual(['POST', 'DELETE'])
+  })
+  it('a meeting without a live link goes to the Trash with no request', async () => {
+    expect(trash()).toBe('trashed'); await service.settled(meetingId)
+    expect(fetcher).not.toHaveBeenCalled()
+    store.restoreMeeting(meetingId)
+    await service.create(meetingId, opts); await service.stop(meetingId)
+    expect(trash()).toBe('trashed'); await service.settled(meetingId)
+    expect(methods()).toEqual(['POST', 'DELETE'])
+  })
+  it('the iPhone trash goes the same way', async () => {
+    await service.create(meetingId, opts)
+    applyOp(store, { kind: 'trash', meetingId }, { notesRewrite() {}, nowMs: () => clock, trashed: id => { void service.end(id) } })
+    await service.settled(meetingId)
+    expect(service.list()[0].status).toBe('ended')
+  })
+  it('offline: the link stays live, flagged, never re-uploaded, until Retry stops it', async () => {
+    await service.create(meetingId, opts)
+    fetcher.mockRejectedValueOnce(new TypeError('offline'))
+    trash(); await service.settled(meetingId)
+    expect(service.list()[0]).toMatchObject({ status: 'live', problem: 'network', meetingTrashed: true, meetingDeleted: false })
+    store.setNotes(meetingId, { enhanced: 'Edited in the Trash' }); await service.tick(); await advance(1500)
+    expect(methods()).toEqual(['POST', 'DELETE'])
+    expect((await service.retry(meetingId)).share?.status).toBe('ended')
+    expect(methods()).toEqual(['POST', 'DELETE', 'DELETE'])
+  })
+  it('settled waits for the stop the move began', async () => {
+    await service.create(meetingId, opts)
+    let finish!: (response: Response) => void
+    fetcher.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    trash()
+    let settled = false
+    void service.settled(meetingId).then(() => { settled = true })
+    await vi.waitFor(() => expect(finish).toBeTypeOf('function'))
+    expect(settled).toBe(false)
+    finish(new Response(null, { status: 204 }))
+    await vi.waitFor(() => expect(settled).toBe(true))
+    expect(service.list()[0].status).toBe('ended')
+  })
+  it('deleting for good stops a link left live (a failed stop, or one trashed before this rule)', async () => {
+    await service.create(meetingId, opts)
+    store.trashMeeting(meetingId); store.deleteMeeting(meetingId)
+    expect(service.list()[0]).toMatchObject({ status: 'live', meetingDeleted: true })
+    await service.end(meetingId)
+    expect(service.list()[0]).toMatchObject({ status: 'ended', meetingDeleted: true })
+    expect(methods()).toEqual(['POST', 'DELETE'])
+    expect(service.live(meetingId)).toBe(false)
+  })
+  it('an expired link needs no request', async () => {
+    await service.create(meetingId, { ...opts, days: 1 })
+    clock += 2 * day
+    expect(service.live(meetingId)).toBe(false)
+    trash(); await service.settled(meetingId)
+    expect(methods()).toEqual(['POST'])
   })
 })

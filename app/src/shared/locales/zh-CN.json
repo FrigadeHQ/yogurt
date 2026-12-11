@@ -1071,5 +1071,15 @@
   "Save as Markdown…": "另存为 Markdown…",
   "Summary, notes and transcript": "摘要、笔记和转录稿",
   "Terms": "条款",
-  "By creating a link, you agree to our {terms} and {privacy}.": "创建链接即表示你同意我们的{terms}和{privacy}。"
+  "By creating a link, you agree to our {terms} and {privacy}.": "创建链接即表示你同意我们的{terms}和{privacy}。",
+  "Move to Trash?": "要移到废纸篓吗？",
+  "Move {count} meetings to Trash?": "要将 {count} 个会议移到废纸篓吗？",
+  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "所有拥有其链接的人都将无法再打开它。恢复笔记不会恢复链接。",
+  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": "{count} 个链接将对所有拥有者失效。恢复后链接也不会恢复。",
+  "Its link will stop working for anyone who has it.": "所有拥有其链接的人都将无法再打开它。",
+  "{count} links will stop working for anyone who has them.": "{count} 个链接将对所有拥有者失效。",
+  "Its link is off.": "其链接已停用。",
+  "Its link is still live.": "其链接仍然有效。",
+  "{count} links are off.": "{count} 个链接已停用。",
+  "{count} links are still live.": "{count} 个链接仍然有效。"
 }

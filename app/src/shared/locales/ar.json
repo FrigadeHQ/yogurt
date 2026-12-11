@@ -1190,5 +1190,45 @@
   "Save as Markdown…": "حفظ بصيغة Markdown…",
   "Summary, notes and transcript": "الملخص والملاحظات والنص المكتوب",
   "Terms": "الشروط",
-  "By creating a link, you agree to our {terms} and {privacy}.": "بإنشاء رابط، فإنك توافق على {terms} و{privacy} لدينا."
+  "By creating a link, you agree to our {terms} and {privacy}.": "بإنشاء رابط، فإنك توافق على {terms} و{privacy} لدينا.",
+  "Move to Trash?": "هل تريد النقل إلى سلة المهملات؟",
+  "Move {count} meetings to Trash?": {
+    "one": "هل تريد نقل اجتماع واحد إلى سلة المهملات؟",
+    "two": "هل تريد نقل اجتماعين إلى سلة المهملات؟",
+    "few": "هل تريد نقل {count} اجتماعات إلى سلة المهملات؟",
+    "many": "هل تريد نقل {count} اجتماعًا إلى سلة المهملات؟",
+    "other": "هل تريد نقل {count} اجتماع إلى سلة المهملات؟"
+  },
+  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "سيتوقف رابطها عن العمل لدى كل من يملكه. ولن تعيد استعادة الملاحظة الرابط.",
+  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
+    "one": "سيتوقف رابط واحد عن العمل لدى كل من يملكه. ولن تعيده الاستعادة.",
+    "two": "سيتوقف رابطان عن العمل لدى كل من يملكهما. ولن تعيدهما الاستعادة.",
+    "few": "ستتوقف {count} روابط عن العمل لدى كل من يملكها. ولن تعيدها الاستعادة.",
+    "many": "سيتوقف {count} رابطًا عن العمل لدى كل من يملكها. ولن تعيدها الاستعادة.",
+    "other": "سيتوقف {count} رابط عن العمل لدى كل من يملكها. ولن تعيدها الاستعادة."
+  },
+  "Its link will stop working for anyone who has it.": "سيتوقف رابطها عن العمل لدى كل من يملكه.",
+  "{count} links will stop working for anyone who has them.": {
+    "one": "سيتوقف رابط واحد عن العمل لدى كل من يملكه.",
+    "two": "سيتوقف رابطان عن العمل لدى كل من يملكهما.",
+    "few": "ستتوقف {count} روابط عن العمل لدى كل من يملكها.",
+    "many": "سيتوقف {count} رابطًا عن العمل لدى كل من يملكها.",
+    "other": "سيتوقف {count} رابط عن العمل لدى كل من يملكها."
+  },
+  "Its link is off.": "تم إيقاف رابطها.",
+  "Its link is still live.": "لا يزال رابطها يعمل.",
+  "{count} links are off.": {
+    "one": "تم إيقاف رابط واحد.",
+    "two": "تم إيقاف رابطين.",
+    "few": "تم إيقاف {count} روابط.",
+    "many": "تم إيقاف {count} رابطًا.",
+    "other": "تم إيقاف {count} رابط."
+  },
+  "{count} links are still live.": {
+    "one": "لا يزال رابط واحد يعمل.",
+    "two": "لا يزال رابطان يعملان.",
+    "few": "لا تزال {count} روابط تعمل.",
+    "many": "لا يزال {count} رابطًا يعمل.",
+    "other": "لا يزال {count} رابط يعمل."
+  }
 }

@@ -63,11 +63,13 @@ export function createSharing(d: { store: Store; storage: Storage; changed(): vo
     return r
   }
   const latest = (id: string) => all().filter(r => r.meetingId === id).sort((a, b) => b.createdAt - a.createdAt)[0]
+  const live = (id: string) => { const r = latest(id); return !!r && expire(r).status === 'live' }
   const publicRecord = (r: Record): SharedLink => {
     const { secret: _secret, summaryHash: _summary, transcriptHash: _transcript, retry: _retry, ...row } = expire(r)
     const content = row.status === 'live' && summary(row.meetingId)
     const outdated = content && (hash(content) !== r.summaryHash || r.transcript && hash(transcript(row.meetingId)) !== r.transcriptHash)
-    return { ...row, ...(outdated && !row.problem ? { problem: 'pending' as const } : {}), meetingDeleted: !store.meeting(row.meetingId) }
+    const meeting = store.meeting(row.meetingId)
+    return { ...row, ...(outdated && !row.problem ? { problem: 'pending' as const } : {}), meetingDeleted: !meeting, ...(meeting?.trashedAt != null ? { meetingTrashed: true } : {}) }
   }
   const summary = (id: string): SharedSummary | undefined => {
     const meeting = store.meeting(id)
@@ -193,6 +195,13 @@ export function createSharing(d: { store: Store; storage: Storage; changed(): vo
     update,
     stop,
     retry: (id: string) => { const wanted = latest(id)?.retry; return wanted === 'stop' ? stop(id) : update(id, wanted) },
+    live,
+    /** Moved to the Trash or deleted for good: a live link stops the way Stop sharing stops it. A failed stop stays live and waits for Retry. */
+    end: async (id: string) => {
+      try { if (live(id)) await stop(id) } catch { /* Unreadable records: the link stays live, and Shared links says so. */ }
+    },
+    /** Waits for link work already started for this meeting, such as the stop that moving it to the Trash began */
+    settled: async (id: string) => { await locks.get(id) },
     /** Reads local changes only. Nothing queued at startup, no reconnect loop, and no retry without an edit or a click. */
     tick: async () => {
       const top = head()

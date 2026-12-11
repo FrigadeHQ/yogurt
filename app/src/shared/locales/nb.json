@@ -1131,5 +1131,30 @@
   "Save as Markdown…": "Lagre som Markdown…",
   "Summary, notes and transcript": "Sammendrag, notater og transkripsjon",
   "Terms": "Vilkår",
-  "By creating a link, you agree to our {terms} and {privacy}.": "Når du oppretter en lenke, godtar du våre {terms} og {privacy}."
+  "By creating a link, you agree to our {terms} and {privacy}.": "Når du oppretter en lenke, godtar du våre {terms} og {privacy}.",
+  "Move to Trash?": "Flytte til papirkurven?",
+  "Move {count} meetings to Trash?": {
+    "one": "Flytte {count} møte til papirkurven?",
+    "other": "Flytte {count} møter til papirkurven?"
+  },
+  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Lenken slutter å virke for alle som har den. Hvis du gjenoppretter notatet, kommer ikke lenken tilbake.",
+  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
+    "one": "{count} lenke slutter å virke for alle som har den. Gjenoppretting bringer den ikke tilbake.",
+    "other": "{count} lenker slutter å virke for alle som har dem. Gjenoppretting bringer dem ikke tilbake."
+  },
+  "Its link will stop working for anyone who has it.": "Lenken slutter å virke for alle som har den.",
+  "{count} links will stop working for anyone who has them.": {
+    "one": "{count} lenke slutter å virke for alle som har den.",
+    "other": "{count} lenker slutter å virke for alle som har dem."
+  },
+  "Its link is off.": "Lenken er slått av.",
+  "Its link is still live.": "Lenken virker fortsatt.",
+  "{count} links are off.": {
+    "one": "{count} lenke er slått av.",
+    "other": "{count} lenker er slått av."
+  },
+  "{count} links are still live.": {
+    "one": "{count} lenke virker fortsatt.",
+    "other": "{count} lenker virker fortsatt."
+  }
 }

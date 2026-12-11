@@ -1071,5 +1071,15 @@
   "Save as Markdown…": "Markdownとして保存…",
   "Summary, notes and transcript": "要約、メモ、文字起こし",
   "Terms": "利用規約",
-  "By creating a link, you agree to our {terms} and {privacy}.": "リンクを作成すると、当社の{terms}と{privacy}に同意したものとします。"
+  "By creating a link, you agree to our {terms} and {privacy}.": "リンクを作成すると、当社の{terms}と{privacy}に同意したものとします。",
+  "Move to Trash?": "ゴミ箱に移動しますか？",
+  "Move {count} meetings to Trash?": "{count}件のミーティングをゴミ箱に移動しますか？",
+  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "このリンクを知っている全員が、リンクを開けなくなります。ノートを復元してもリンクは戻りません。",
+  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": "{count}件のリンクは、知っている全員が開けなくなります。復元してもリンクは戻りません。",
+  "Its link will stop working for anyone who has it.": "このリンクを知っている全員が、リンクを開けなくなります。",
+  "{count} links will stop working for anyone who has them.": "{count}件のリンクは、知っている全員が開けなくなります。",
+  "Its link is off.": "リンクを無効にしました。",
+  "Its link is still live.": "リンクはまだ有効です。",
+  "{count} links are off.": "{count}件のリンクを無効にしました。",
+  "{count} links are still live.": "{count}件のリンクはまだ有効です。"
 }

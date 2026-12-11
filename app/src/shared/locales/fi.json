@@ -1137,5 +1137,30 @@
   "Save as Markdown…": "Tallenna Markdownina…",
   "Summary, notes and transcript": "Yhteenveto, muistiinpanot ja litterointi",
   "Terms": "Ehdot",
-  "By creating a link, you agree to our {terms} and {privacy}.": "Luomalla linkin hyväksyt asiakirjat {terms} ja {privacy}."
+  "By creating a link, you agree to our {terms} and {privacy}.": "Luomalla linkin hyväksyt asiakirjat {terms} ja {privacy}.",
+  "Move to Trash?": "Siirretäänkö roskakoriin?",
+  "Move {count} meetings to Trash?": {
+    "one": "Siirretäänkö {count} kokous roskakoriin?",
+    "other": "Siirretäänkö {count} kokousta roskakoriin?"
+  },
+  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Linkki lakkaa toimimasta kaikilta, joilla se on. Muistiinpanon palauttaminen ei palauta linkkiä.",
+  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
+    "one": "{count} linkki lakkaa toimimasta kaikilta, joilla se on. Palauttaminen ei tuo sitä takaisin.",
+    "other": "{count} linkkiä lakkaa toimimasta kaikilta, joilla ne ovat. Palauttaminen ei tuo niitä takaisin."
+  },
+  "Its link will stop working for anyone who has it.": "Linkki lakkaa toimimasta kaikilta, joilla se on.",
+  "{count} links will stop working for anyone who has them.": {
+    "one": "{count} linkki lakkaa toimimasta kaikilta, joilla se on.",
+    "other": "{count} linkkiä lakkaa toimimasta kaikilta, joilla ne ovat."
+  },
+  "Its link is off.": "Linkki on poistettu käytöstä.",
+  "Its link is still live.": "Linkki toimii yhä.",
+  "{count} links are off.": {
+    "one": "{count} linkki poistettu käytöstä.",
+    "other": "{count} linkkiä poistettu käytöstä."
+  },
+  "{count} links are still live.": {
+    "one": "{count} linkki toimii yhä.",
+    "other": "{count} linkkiä toimii yhä."
+  }
 }

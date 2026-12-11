@@ -1179,5 +1179,40 @@
   "Save as Markdown…": "Zapisz jako Markdown…",
   "Summary, notes and transcript": "Podsumowanie, notatki i transkrypcja",
   "Terms": "Warunki",
-  "By creating a link, you agree to our {terms} and {privacy}.": "Tworząc link, akceptujesz dokumenty: {terms} i {privacy}."
+  "By creating a link, you agree to our {terms} and {privacy}.": "Tworząc link, akceptujesz dokumenty: {terms} i {privacy}.",
+  "Move to Trash?": "Przenieść do kosza?",
+  "Move {count} meetings to Trash?": {
+    "one": "Przenieść {count} spotkanie do kosza?",
+    "few": "Przenieść {count} spotkania do kosza?",
+    "many": "Przenieść {count} spotkań do kosza?",
+    "other": "Przenieść {count} spotkania do kosza?"
+  },
+  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Link przestanie działać dla wszystkich, którzy go mają. Po przywróceniu notatki link nie wróci.",
+  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
+    "one": "{count} link przestanie działać dla wszystkich, którzy go mają. Po przywróceniu nie wróci.",
+    "few": "{count} linki przestaną działać dla wszystkich, którzy je mają. Po przywróceniu nie wrócą.",
+    "many": "{count} linków przestanie działać dla wszystkich, którzy je mają. Po przywróceniu nie wrócą.",
+    "other": "{count} linku przestanie działać dla wszystkich, którzy je mają. Po przywróceniu nie wrócą."
+  },
+  "Its link will stop working for anyone who has it.": "Link przestanie działać dla wszystkich, którzy go mają.",
+  "{count} links will stop working for anyone who has them.": {
+    "one": "{count} link przestanie działać dla wszystkich, którzy go mają.",
+    "few": "{count} linki przestaną działać dla wszystkich, którzy je mają.",
+    "many": "{count} linków przestanie działać dla wszystkich, którzy je mają.",
+    "other": "{count} linku przestanie działać dla wszystkich, którzy je mają."
+  },
+  "Its link is off.": "Link jest wyłączony.",
+  "Its link is still live.": "Link nadal działa.",
+  "{count} links are off.": {
+    "one": "{count} link wyłączony.",
+    "few": "{count} linki wyłączone.",
+    "many": "{count} linków wyłączonych.",
+    "other": "{count} linku wyłączone."
+  },
+  "{count} links are still live.": {
+    "one": "{count} link nadal działa.",
+    "few": "{count} linki nadal działają.",
+    "many": "{count} linków nadal działa.",
+    "other": "{count} linku nadal działa."
+  }
 }

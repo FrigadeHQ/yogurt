@@ -15,6 +15,7 @@ import { DeleteNote } from '../components/DeleteNote'
 import { Modal, ModalClose } from '../components/Modal'
 import { PastCard } from './Home'
 import { useMyName } from '../components/People'
+import { useLiveLinks } from '../components/TrashToast'
 
 /**
  * The Trash: deleted meetings, the last deleted first. Each can be restored (back in its folders) or deleted for good;
@@ -70,6 +71,7 @@ export function Trash({ open }: { open: (id: string) => void }) {
 function EmptyTrash({ ids, onDone }: { ids: string[]; onDone: () => void }) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  const links = useLiveLinks(ids)
   const yes = async () => {
     setBusy(true); setFailed(false)
     const r = await changeMeetingRows('delete', ids, () => window.yogurt.meetings.emptyTrash(), result => result.deleted ? ids : []).catch(() => ({ deleted: 0, failed: 1 }))
@@ -78,7 +80,8 @@ function EmptyTrash({ ids, onDone }: { ids: string[]; onDone: () => void }) {
     else onDone()
   }
   return <Modal testId="trash-empty-confirm" role="alertdialog" title={t('Empty the Trash?')}
-    description={osWords({ mac: t('{count} meetings, with their notes, transcripts and recordings, are removed from this Mac for good.', { count: ids.length }), other: t('{count} meetings, with their notes, transcripts and recordings, are removed from this computer for good.', { count: ids.length }) })} onCancel={onDone} busy={busy}>
+    description={[osWords({ mac: t('{count} meetings, with their notes, transcripts and recordings, are removed from this Mac for good.', { count: ids.length }), other: t('{count} meetings, with their notes, transcripts and recordings, are removed from this computer for good.', { count: ids.length }) }),
+      links ? t('{count} links will stop working for anyone who has them.', { count: links }) : ''].join(' ').trim()} onCancel={onDone} busy={busy}>
     {failed && <p className="modal-error" role="alert">{t("Yogurt couldn't delete everything in the Trash.")}</p>}
     <div className="modal-actions">
       <button data-testid="trash-empty-yes" onClick={() => void yes()} disabled={busy} className="modal-button danger">{t('Empty Trash')}</button>
