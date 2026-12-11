@@ -540,11 +540,11 @@ function Backup({ onImported }: { onImported(): void }) {
     setBusy('export'); setSaid(null)
     // A failed navigation handoff may still be retained by the renderer rather than main.
     if (!await flushOpenNotes().catch(() => false)) {
-      setBusy(null); setSaid({ kind: 'error', text: t("Couldn't save your latest changes. Return to your note and try again.") }); return
+      setBusy(null); setSaid({ kind: 'error', text: t("Couldn't save your latest changes. Return to your note.") }); return
     }
     const r = await window.yogurt.backup.export().catch(() => ({ ok: false, error: 'failed' } as const)).finally(() => setBusy(null))
     if (r.ok) setSaid({ kind: 'exported', count: r.meetings })
-    else if (r.error === 'failed') setSaid({ kind: 'error', text: t("Couldn't save the backup. Try again, or pick another place.") })
+    else if (r.error === 'failed') setSaid({ kind: 'error', text: t("Couldn't save the backup. Pick another place.") })
     else if (r.error === 'unsaved') setSaid({ kind: 'error', text: t("Save your latest note changes before exporting a backup."), meetingId: r.meetingId })
   }
   const importAll = async () => {
@@ -553,9 +553,9 @@ function Backup({ onImported }: { onImported(): void }) {
     if (r.ok) { onImported(); setSaid({ kind: 'imported', added: r.added, skipped: r.skipped }); return }
     const text = {
       cancelled: '', recording: t('You can import once the recording stops.'),
-      newer: t('This backup is from a newer Yogurt. Update Yogurt, then try again.'),
+      newer: t('This backup is from a newer Yogurt. Update Yogurt.'),
       invalid: t("That file isn't a Yogurt backup."),
-      failed: t("Couldn't import that backup. Try again."),
+      failed: t("Couldn't import that backup."),
     }[r.error]
     if (text) setSaid({ kind: 'error', text })
   }

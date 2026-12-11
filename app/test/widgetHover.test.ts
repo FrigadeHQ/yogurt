@@ -50,6 +50,6 @@ it('opens the full transcript card when live transcription is on', () => {
 it('keeps microphone warnings visible with live transcription off', () => {
   const html = render({ transcriptionDeferred: true, micState: 'still-off' })
   expect(html).not.toContain('data-mic-only')
-  expect(html).toContain('Mic is still off. Try again.')
+  expect(html).toContain('Mic is still off.')
   expect(html).not.toContain('role="log"')
 })

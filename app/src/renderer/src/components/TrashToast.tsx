@@ -198,10 +198,10 @@ export function TrashToast({ go, route }: { go: (route: string) => void; route: 
         restoring = true
         try {
           remaining = await changeMeetingRows('restore', remaining, () => restoreMeetings(remaining, id => window.yogurt.meetings.restore(id)), failed => remaining.filter(id => !failed.includes(id)))
-          if (remaining.length) { toasts.update(id, { title: t("Yogurt couldn't make that change. Try again."), timeout: 0 }); return }
+          if (remaining.length) { toasts.update(id, { title: t("Yogurt couldn't make that change."), timeout: 0 }); return }
           toasts.close(id)
           if (s.from) go(s.from)
-        } catch { toasts.update(id, { title: t("Yogurt couldn't make that change. Try again."), timeout: 0 }) }
+        } catch { toasts.update(id, { title: t("Yogurt couldn't make that change."), timeout: 0 }) }
         finally { restoring = false }
       }
       // A stop the share server didn't confirm (offline): the link is still live, and Try again stops it, as Stop sharing's Retry does

@@ -60,7 +60,7 @@ export function FinishSetup({ onOpenChange }: { onOpenChange?: (open: boolean) =
           restoring = true
           ++readRevision.current
           try { await window.yogurt.onboarding.restoreNudge(); ++readRevision.current; reload(); toasts.close(id) }
-          catch { toasts.update(id, { title: t("Yogurt couldn't make that change. Try again."), timeout: 0 }) }
+          catch { toasts.update(id, { title: t("Yogurt couldn't make that change."), timeout: 0 }) }
           finally { restoring = false }
         } },
       })

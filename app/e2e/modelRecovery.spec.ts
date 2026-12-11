@@ -65,7 +65,7 @@ test('a failed notes-model download explains waiting notes and answers, and retr
     await expect(page.getByTestId('note-enhanced-waiting')).toHaveCount(0)
     // A rejected Retry request remains visible and retryable instead of escaping the click handler.
     await page.getByTestId('notes-model-retry').click()
-    await expect(page.getByTestId('notes-model-error')).toContainText("Yogurt couldn't restart the download.")
+    await expect(page.getByTestId('notes-model-error')).toContainText("Couldn't restart the download.")
     await expect(page.getByTestId('notes-model-retry')).toBeEnabled()
     await page.getByTestId('chat-open').click()
     await expect(chatError).toBeVisible()

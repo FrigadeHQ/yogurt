@@ -26,9 +26,9 @@ export function DeleteNote({ id, title, onDone }: { id: string; title: string; o
       description={[osWords({ mac: t('Its notes, transcript and recording are removed from this Mac for good.'), other: t('Its notes, transcript and recording are removed from this computer for good.') }),
         links ? t('Anyone with the link will lose access.') : ''].join(' ').trim()}
       onCancel={cancel} busy={busy}>
-        {failed && <p data-testid="delete-failed" role="alert" className="modal-error">{failed === 'recording' ? t('Stop the recording first, then try again.')
+        {failed && <p data-testid="delete-failed" role="alert" className="modal-error">{failed === 'recording' ? t('Stop the recording first.')
           : failed === 'save-pending' ? t('Open this note and finish saving before deleting it.')
-          : t("Couldn't delete this note. Try again.")}</p>}
+          : t("Couldn't delete this note.")}</p>}
         <div className="modal-actions">
           <button data-testid="delete-yes" onClick={() => void yes()} disabled={busy} className="modal-button danger">{t('Delete forever')}</button>
           <ModalClose data-testid="delete-cancel" data-dialog-cancel disabled={busy} className="workspace-button">{t('Cancel')}</ModalClose>

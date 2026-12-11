@@ -84,6 +84,6 @@ function FolderTitle({ folder }: { folder: FolderRow }) {
     onFocus={(e) => e.currentTarget.select()} onChange={(e) => setDraft(e.target.value)} onBlur={() => void done()}
     onKeyDown={(e) => { if (e.nativeEvent.isComposing) return; if (e.key === 'Enter') { e.preventDefault(); void done() } else if (e.key === 'Escape' && !busy) { cancelled.current = true; setEditing(false) } }}
     className="-mx-1 w-full rounded-lg bg-transparent px-1 outline-none ring-1 ring-line focus-visible:ring-accent" /></h1>
-    {failed && <p id="folder-title-error" className="field-error" role="alert">{t("Couldn't rename this folder. Try again.")}</p>}
+    {failed && <p id="folder-title-error" className="field-error" role="alert">{t("Couldn't rename this folder.")}</p>}
   </div>
 }

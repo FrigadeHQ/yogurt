@@ -2,6 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { isValidElement, type ReactElement, type ReactNode } from 'react'
 import { Menu } from '@base-ui/react/menu'
 import { ShareMenu } from '../src/renderer/src/components/ShareMenu'
+import { retryToast, toasts } from '../src/renderer/src/components/TrashToast'
+import { flushOpenNotes } from '../src/renderer/src/noteAutosave'
 import { LOCALES, setLanguage } from '../src/shared/i18n'
 import type { SharedLink } from '../src/shared/sharing'
 
@@ -21,6 +23,7 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   },
 }))
 vi.mock('../src/renderer/src/components/TrashToast', () => ({ toasts: { add: vi.fn(), close: vi.fn() }, retryToast: vi.fn() }))
+vi.mock('../src/renderer/src/noteAutosave', () => ({ flushOpenNotes: vi.fn() }))
 
 const live: SharedLink = { id: 'link', meetingId: 'note', title: 'Planning', startedAt: 1, createdAt: 2, expiresAt: 2000, transcript: false, status: 'live', meetingDeleted: false }
 const list = vi.fn(), copyLink = vi.fn(), copy = vi.fn(), save = vi.fn(), beforeUse = vi.fn()
@@ -47,8 +50,9 @@ beforeEach(() => {
   hooks.values = []; hooks.refs = []; hooks.effects = []
   props = { id: 'note', shown: 'enhanced', status: 'done', hasEnhanced: true, hasNotes: true, hasTranscript: true, trashed: false, beforeUse }
   list.mockResolvedValue([]); beforeUse.mockResolvedValue(true); copy.mockResolvedValue('copied'); save.mockResolvedValue('saved')
+  vi.mocked(flushOpenNotes).mockResolvedValue(true)
   copyLink.mockResolvedValue({ meetingId: 'note', share: live, copied: true })
-  vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn(), yogurt: { platform: 'darwin', share: { list, copyLink, copy, save, onChange: (fn: () => void) => { changed = fn; return vi.fn() } } } })
+  vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn(), yogurt: { platform: 'darwin', notes: { get: vi.fn(async () => ({ status: 'done', enhanced: 'Saved summary' })) }, share: { list, copyLink, copy, save, onChange: (fn: () => void) => { changed = fn; return vi.fn() } } } })
   vi.stubGlobal('document', { addEventListener: vi.fn(), removeEventListener: vi.fn(), activeElement: null })
 })
 afterEach(() => { hooks.effects.forEach(effect => effect.cleanup?.()); setLanguage('en'); vi.useRealTimers(); vi.unstubAllGlobals() })
@@ -227,4 +231,64 @@ it('keeps Download a copy on one line and exposes the writing reason separately'
   props = { ...props, status: 'writing' }; draw()
   expect(find('share-export').props).toMatchObject({ label: 'Download a copy…', 'aria-description': 'Summarizing…', disabled: true })
   expect(JSON.stringify(find('share-export').props.children)).not.toContain('Summary, notes and transcript')
+})
+
+it('leaves one failed note save to its inline message instead of adding an export toast', async () => {
+  beforeUse.mockResolvedValue(false)
+  await open()
+  find('share-button').props.ref.current = { isConnected: true }
+  await choose('share-export')
+  expect(beforeUse).toHaveBeenCalledOnce()
+  expect(save).not.toHaveBeenCalled()
+  expect(retryToast).not.toHaveBeenCalled()
+  expect(toasts.add).not.toHaveBeenCalled()
+  expect(toasts.close).toHaveBeenCalledWith('share-export-error-note')
+  expect(find('share-said').props.children).toBeUndefined()
+})
+
+it('keeps the fallback toast when the person leaves the note before its save fails', async () => {
+  let finish!: (saved: boolean) => void
+  beforeUse.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+  await open()
+  const button = find('share-button').props.ref
+  button.current = { isConnected: true }
+  await choose('share-export')
+  button.current = null
+  finish(false); await settle()
+  expect(save).not.toHaveBeenCalled()
+  expect(retryToast).toHaveBeenCalledExactlyOnceWith('share-export-error-note', "Couldn't save your latest changes.", 'share-export-retry', expect.any(Function), 'share-export-error')
+})
+
+it.each(['failed', 'rejected'] as const)('keeps a %s file export retryable', async result => {
+  if (result === 'failed') save.mockResolvedValueOnce('failed')
+  else save.mockRejectedValueOnce(new Error('write failed'))
+  await open()
+  find('share-button').props.ref.current = { isConnected: true }
+  await choose('share-export')
+  expect(retryToast).toHaveBeenCalledExactlyOnceWith('share-export-error-note', "Couldn't save the file", 'share-export-retry', expect.any(Function), 'share-export-error')
+  await vi.mocked(retryToast).mock.calls[0][3](); await settle()
+  expect(flushOpenNotes).toHaveBeenCalledOnce()
+  expect(save).toHaveBeenCalledTimes(2)
+  expect(find('share-said').props['data-tone']).toBe('saved')
+})
+
+it('keeps the retry fallback for another editor whose save error is not on this note', async () => {
+  save.mockResolvedValueOnce('failed')
+  await open()
+  find('share-button').props.ref.current = { isConnected: true }
+  await choose('share-export')
+  vi.mocked(flushOpenNotes).mockResolvedValueOnce(false)
+  await vi.mocked(retryToast).mock.calls[0][3](); await settle()
+  expect(beforeUse).toHaveBeenCalledTimes(2)
+  expect(save).toHaveBeenCalledOnce()
+  expect(retryToast).toHaveBeenLastCalledWith('share-export-error-note', "Couldn't save your latest changes.", 'share-export-retry', expect.any(Function), 'share-export-error')
+})
+
+it('retains the export fallback if the save guard unexpectedly rejects', async () => {
+  beforeUse.mockRejectedValueOnce(new Error('save guard failed'))
+  await open()
+  find('share-button').props.ref.current = { isConnected: true }
+  await choose('share-export')
+  expect(save).not.toHaveBeenCalled()
+  expect(retryToast).toHaveBeenCalledExactlyOnceWith('share-export-error-note', "Couldn't save the file", 'share-export-retry', expect.any(Function), 'share-export-error')
 })

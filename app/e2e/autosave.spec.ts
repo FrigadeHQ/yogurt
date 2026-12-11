@@ -23,7 +23,7 @@ const failWrites = (db: DatabaseSync) => db.exec("CREATE TRIGGER test_note_write
 const recoverWrites = (db: DatabaseSync) => db.exec('DROP TRIGGER IF EXISTS test_note_write_failure')
 const copyCalls = (app: ElectronApplication) => app.evaluate(() => (globalThis as unknown as { __copyCalls: number }).__copyCalls)
 
-test('failed My notes saves retain exact text across navigation and reload; Copy waits for successful retry', async () => {
+test('failed My notes saves retain exact text; export shows one error and Copy waits for retry', async () => {
   const { app, page, db, id } = await launch()
   try {
     await app.evaluate(({ ipcMain }) => {
@@ -77,6 +77,13 @@ test('failed My notes saves retain exact text across navigation and reload; Copy
     await page.getByTestId('chat-close').click()
     await expect(page.getByTestId('note-save-retry')).toBeInViewport()
     expect(db.prepare('SELECT mine FROM notes WHERE meeting_id = ?').get(id)).toMatchObject({ mine: 'Earlier saved version' })
+    await page.getByTestId('share-button').click()
+    await page.getByTestId('share-export').click()
+    await expect(page.getByTestId('note-save-warning')).toHaveText("Couldn't save your changes")
+    await expect(page.getByTestId('note-save-retry')).toBeVisible()
+    await expect(page.getByTestId('share-export-error')).toHaveCount(0)
+    await expect(page.getByTestId('share-said')).toBeEmpty()
+    await expect(page.getByTestId('note-mine')).toHaveText(latest)
     await page.getByTestId('share-button').click()
     await page.getByTestId('share-copy-notes').click()
     await expect(page.getByTestId('share-said')).toContainText("Couldn't save your latest changes")
@@ -306,7 +313,7 @@ test('backup flushes a renderer-only draft after transport failure before invoki
     expect(db.prepare('SELECT mine FROM notes WHERE meeting_id = ?').get(id)).toEqual(stored)
     expect((await page.evaluate((id) => window.yogurt.notes.get(id), id))!.saves?.mine).toBeUndefined()
     await page.getByTestId('backup-export').click()
-    await expect(page.getByTestId('backup-said')).toHaveText("Couldn't save your latest changes. Return to your note and try again.")
+    await expect(page.getByTestId('backup-said')).toHaveText("Couldn't save your latest changes. Return to your note.")
     expect(await app.evaluate(() => (globalThis as unknown as { __backupCalls: number }).__backupCalls)).toBe(0)
     expect(readFileSync(out)).toEqual(original)
     await app.evaluate(() => (globalThis as unknown as { __recoverTransport(): void }).__recoverTransport())

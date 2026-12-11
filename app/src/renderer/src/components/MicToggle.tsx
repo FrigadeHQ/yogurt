@@ -43,7 +43,7 @@ export function useMicFeedback(state?: MicState, paused?: boolean) {
   }, [pending])
   const off = micIsOff(state)
   const text = pending === 'muting' ? t('Muting mic…') : pending === 'unmuting' ? t('Unmuting mic…')
-    : state === 'unconfirmed' ? t('Mic mute couldn’t be confirmed.') : state === 'still-off' ? t('Mic is still off. Try again.')
+    : state === 'unconfirmed' ? t('Mic mute couldn’t be confirmed.') : state === 'still-off' ? t('Mic is still off.')
     : off && paused ? t('Mic will stay off on resume') : off ? t('Mic off in Yogurt') : t('Mic on in Yogurt')
   const quiet = !state || state === 'on' || (state === 'off' && !paused)
   const delayed = !!pending && slow === pending

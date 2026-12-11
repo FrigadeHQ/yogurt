@@ -146,7 +146,7 @@ export function RecordingNotch({ view, time, layout }: RecordingProps) {
   const muted = micIsOff(view.micState), stopping = view.kind === 'captured'
   const hover = useWidgetMorph(card, layout, false, time, muted)
   const status = stopping ? t('Stopping…') : view.paused ? t('Paused') : t('Recording')
-  const warning = view.note?.text ?? (view.micState === 'unconfirmed' ? t('Mic mute couldn’t be confirmed.') : view.micState === 'still-off' ? t('Mic is still off. Try again.') : undefined)
+  const warning = view.note?.text ?? (view.micState === 'unconfirmed' ? t('Mic mute couldn’t be confirmed.') : view.micState === 'still-off' ? t('Mic is still off.') : undefined)
   const detail = warning ?? status
   const live = !view.transcriptionManual && !view.transcriptionDeferred
   const showStatus = warning || view.paused || stopping

@@ -85,7 +85,10 @@ export function ShareMenu({ id, shown, status, summaryLabel, hasEnhanced, hasNot
     if (summaryWriting) { say(summaryReason ?? summaryActivityLabel('summarizing')!); return }
     exporting.current = true
     try {
-      if (!await beforeUse() || (retry && !await flushOpenNotes())) { failed(t("Couldn't save your latest changes. Try again before exporting.")); return }
+      const saved = await beforeUse()
+      // The mounted note reports its own save failure in the persistent retry bar.
+      if (!saved && button.current?.isConnected) return
+      if (!saved || (retry && !await flushOpenNotes())) { failed(t("Couldn't save your latest changes.")); return }
       if (retry) {
         const current = await window.yogurt.notes.get(id)
         if (shareTarget('enhanced', current.status, current.enhanced != null).writing) {
@@ -150,7 +153,7 @@ export function ShareMenu({ id, shown, status, summaryLabel, hasEnhanced, hasNot
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="end" sideOffset={8} collisionPadding={12} positionMethod="fixed" className="z-[80] no-drag">
-        <Menu.Popup data-testid="share-menu" aria-label={t('Share')} data-motion="instant" className="menu-entry workspace-menu share-menu"
+        <Menu.Popup data-testid="share-menu" aria-label={t('Share')} className="menu-entry workspace-menu share-menu"
           data-suppress-hover={entering || undefined} onPointerMove={event => {
             if (entering && (event.movementX || event.movementY)) setEntering(false)
           }} finalFocus={destination.current ? false : undefined}>

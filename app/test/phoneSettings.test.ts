@@ -48,14 +48,14 @@ it('closed pairing and failures say why, and offer to start again', async () => 
   for (const [s, text] of [
     [{ ...idle, pairingClosed: 'tooMany' }, 'Too many wrong codes. Start pairing again.'],
     [{ ...idle, pairingClosed: 'expired' }, 'The code ran out. Start pairing again.'],
-    [{ ...idle, error: 'listen' }, "Yogurt couldn't start pairing. Try again."],
+    [{ ...idle, error: 'listen' }, "Yogurt couldn't start pairing."],
   ] as const) {
     const html = await render(s as CompanionStatus)
     expect(html).toContain(text)
     expect(html).toContain('data-testid="phone-pair"')
   }
   // a start that failed without a reason from the companion
-  expect(await render(idle, true)).toContain("Yogurt couldn't start pairing. Try again.")
+  expect(await render(idle, true)).toContain("Yogurt couldn't start pairing.")
 })
 
 it('a keychain that will not open says so and offers no pairing', async () => {

@@ -17,10 +17,10 @@ import type { NoteView } from '../../../shared/types'
 export const shareDate = (at: number, time = false) => new Date(at).toLocaleString(language(), { month: 'short', day: 'numeric', ...(time ? { hour: 'numeric', minute: '2-digit' } as const : {}) })
 const problemText = (problem: ShareProblem) => ({
   network: t("Couldn't reach the share server. Your note is still saved here."),
-  storage: t("Couldn't save or unlock this link on this computer. Try again when secure storage is available."),
-  'too-large': t('This note is too large to share. Shorten it or leave out the transcript, then try again.'),
+  storage: t("Couldn't save or unlock this link on this computer."),
+  'too-large': t('This note is too large to share. Shorten it or leave out the transcript.'),
   unavailable: t('This note is no longer available to share.'), busy: t('Still generating your summary'),
-  clipboard: t("Couldn't copy. Try again."),
+  clipboard: t("Couldn't copy."),
   expired: t('This link has expired. Create a new link to share this note again.'),
   pending: t("Couldn't finish. Your note is still saved here."),
 })[problem]

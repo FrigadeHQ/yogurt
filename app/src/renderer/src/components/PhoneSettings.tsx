@@ -77,7 +77,7 @@ function PhoneSection() {
       </div>
     </div>
   const notice = status?.error === 'keychain' ? t("Yogurt couldn't reach this computer's secure storage, so it can't pair right now.")
-    : failed || status?.error === 'listen' ? t("Yogurt couldn't start pairing. Try again.")
+    : failed || status?.error === 'listen' ? t("Yogurt couldn't start pairing.")
     : status?.pairingClosed === 'tooMany' ? t('Too many wrong codes. Start pairing again.')
     : status?.pairingClosed === 'expired' ? t('The code ran out. Start pairing again.')
     : ''

@@ -40,7 +40,7 @@ export function useGranolaImport() {
   const act = async (fn: () => Promise<void>) => {
     if (busy) return
     setPending(true); setError('')
-    try { await fn() } catch { setError(t("The import didn't finish. Try again.")) }
+    try { await fn() } catch { setError(t("The import didn't finish.")) }
     finally { setPending(false) }
   }
   const pick = (files: FileList | null) => {

@@ -126,7 +126,7 @@ export function DictationSettings() {
         : items.map((d) => <li className="settings-row settings-row-inline" key={d.id} data-testid="dictation-item">
           <div className="settings-row-copy">
             <p className="dictation-text">{d.text}</p>
-            {copyError === d.id && <p role="alert" className="settings-description">{t('Couldn’t copy. Try again.')}</p>}
+            {copyError === d.id && <p role="alert" className="settings-description">{t('Couldn’t copy.')}</p>}
           </div>
           <div className="dictation-actions">
             <time className="dictation-time" dateTime={new Date(d.at).toISOString()}>{when(d.at)}</time>

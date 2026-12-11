@@ -144,7 +144,7 @@ it('keeps the microphone choice controlled, reports a rejected change and stops 
   choose('studio')
   await flush()
   expect(group().props.value).toBe('')
-  expect(retryToast).toHaveBeenCalledWith('microphone-save-error', "Couldn't change the microphone. Try again.", 'microphone-save-retry', expect.any(Function))
+  expect(retryToast).toHaveBeenCalledWith('microphone-save-error', "Couldn't change the microphone.", 'microphone-save-retry', expect.any(Function))
   cleanup()
   expect(off).toHaveBeenCalledOnce()
   mics.mockClear()

@@ -35,7 +35,7 @@ export function NotesModelWait({ children, downloading, setup: supplied, label }
       <button data-testid="notes-model-retry" onClick={() => void retry()} disabled={retrying} className="text-action">
         {retrying ? t('Retrying…') : t('Retry download')}
       </button>
-      {retryFailed && <p className="text-danger">{t("Couldn't restart the download. Try again.")}</p>}
+      {retryFailed && <p className="text-danger">{t("Couldn't restart the download.")}</p>}
     </div>
   )
 }

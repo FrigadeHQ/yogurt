@@ -140,7 +140,7 @@ export function CalendarSettings({ connect = false, access, onAccessChanged }: {
             aria-label={t('Hide events without a call link')} aria-describedby="calendar-call-link-description" disabled={busy}
             onClick={hideWithoutLink} className="settings-toggle"><span className="settings-toggle-knob" /></SettingsToggle>
         </div>}
-        {error && <p role="alert" className="settings-row text-danger">{t("Couldn't update your calendars. Try again.")}</p>}
+        {error && <p role="alert" className="settings-row text-danger">{t("Couldn't update your calendars.")}</p>}
       </div></CalendarDisclosure>
     </div>
   </section>

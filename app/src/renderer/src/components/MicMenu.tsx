@@ -21,7 +21,7 @@ async function chooseMicrophone(id: string | null, reload: () => Promise<unknown
     if (!await window.yogurt.audio.setMic(id)) throw new Error('Microphone unavailable')
     toasts.close('microphone-save-error')
   } catch {
-    retryToast('microphone-save-error', t("Couldn't change the microphone. Try again."), 'microphone-save-retry', () => chooseMicrophone(id, reload))
+    retryToast('microphone-save-error', t("Couldn't change the microphone."), 'microphone-save-retry', () => chooseMicrophone(id, reload))
   }
   await reload().catch(() => {})
 }

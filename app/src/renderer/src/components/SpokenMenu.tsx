@@ -21,7 +21,7 @@ export function useSpoken(): readonly [Spoken | undefined, (v: Spoken) => Promis
       try {
         const prefs = await window.yogurt.settings.get()
         if (request === revision.current) { setSpoken(prefs.spoken); toasts.close('spoken-read-error') }
-      } catch { if (request === revision.current) retryToast('spoken-read-error', t("Couldn't load the spoken language. Try again."), 'spoken-read-retry', load) }
+      } catch { if (request === revision.current) retryToast('spoken-read-error', t("Couldn't load the spoken language."), 'spoken-read-retry', load) }
     }
     load()
     window.addEventListener('focus', load)
@@ -35,7 +35,7 @@ export function useSpoken(): readonly [Spoken | undefined, (v: Spoken) => Promis
       if (request === revision.current) { setSpoken(v); toasts.close('spoken-save-error') }
       return true
     } catch {
-      if (request === revision.current) retryToast('spoken-save-error', t("Couldn't change the spoken language. Try again."), 'spoken-save-retry', async () => { await pick(v) })
+      if (request === revision.current) retryToast('spoken-save-error', t("Couldn't change the spoken language."), 'spoken-save-retry', async () => { await pick(v) })
       return false
     } finally { if (request === revision.current) saving.current = false }
   }

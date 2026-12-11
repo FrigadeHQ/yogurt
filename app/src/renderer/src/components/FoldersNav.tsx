@@ -131,7 +131,7 @@ function FolderItem({ folder, current, go, onRename, onDelete, onAppearance, con
   const [moving, setMoving] = useState(false)
   const [drop, setDrop] = useState(false)
   const [menu, setMenu] = useState<'pointer' | 'keyboard'>()
-  const presence = usePopoverPresence(menu, menu !== 'keyboard')
+  const presence = usePopoverPresence(menu)
   const more = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
   useEffect(() => {

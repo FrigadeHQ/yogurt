@@ -79,7 +79,7 @@ type Note = {
   transcript?: Line[] | null
 }
 type Page = { hasMore: boolean; cursor: string | null }
-const invalid = () => new Refusal(t("Yogurt couldn't read Granola's response. Try again."))
+const invalid = () => new Refusal(t("Yogurt couldn't read Granola's response."))
 
 function fromNote(note: Note): Args {
   const start = note.calendar_event?.scheduled_start_time || note.created_at
@@ -100,7 +100,7 @@ function fromNote(note: Note): Args {
 
 class ApiError extends Refusal {
   constructor(readonly status: number) {
-    super(status === 401 || status === 403 ? t("Use a Granola API key with access to your notes.") : t("The import didn't finish. Try again."))
+    super(status === 401 || status === 403 ? t("Use a Granola API key with access to your notes.") : t("The import didn't finish."))
   }
 }
 
@@ -114,7 +114,7 @@ export function granolaApi(key: string, request = fetch, wait: (ms: number) => P
       let response: Response
       try {
         response = await request('https://public-api.granola.ai/v1/' + path, { headers: { Authorization: 'Bearer ' + key }, redirect: 'error', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000) })
-      } catch { throw new Refusal(t("Check your internet connection and try again.")) }
+      } catch { throw new Refusal(t("Couldn't connect to Granola.")) }
       if (response.status === 429 && attempt < 2) {
         const seconds = Number(response.headers.get('Retry-After')) || 1
         if (seconds > 60) throw new ApiError(429)

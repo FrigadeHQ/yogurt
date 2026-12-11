@@ -229,7 +229,7 @@ function EventPicker({ open = true, keyboard, m, day, result, loading, previous,
         </button>)}
     </div></ScrollFade>}
     {m.eventId && <button ref={unlink} data-testid="note-date-unlink" className="note-date-link" disabled={linking} onClick={() => void link(null)}><Unlink size={14} aria-hidden="true" /><span>{t('Unlink calendar event')}<small>{t('Keep the title, attendees and notes.')}</small></span></button>}
-    {linkError && <p role="alert" className="text-xs text-danger">{t("Yogurt couldn't update the calendar link. Try again.")}</p>}
+    {linkError && <p role="alert" className="text-xs text-danger">{t("Yogurt couldn't update the calendar link.")}</p>}
   </div>
 }
 

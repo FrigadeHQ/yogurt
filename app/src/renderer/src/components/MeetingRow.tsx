@@ -22,8 +22,7 @@ export function MeetingRow({ id, recording, paused = false, children, selected, 
 }) {
   const row = useRef<HTMLLIElement>(null), button = useRef<HTMLButtonElement>(null), menu = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState<'button' | { x: number; y: number } | null>(null)
-  // Context menus stay instant; anchored button menus share the popover motion.
-  const presence = usePopoverPresence(open, open === 'button')
+  const presence = usePopoverPresence(open)
   const [inFolders, setInFolders] = useState(false), [namingFolder, setNamingFolder] = useState(false)
   const [suggestedId, setSuggestedId] = useState<string>()
   const folderTargets = suggestedId ? [id] : targets

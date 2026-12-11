@@ -10,7 +10,6 @@ import { useMeetingDateJump } from '../src/renderer/src/meetingDateJump'
 import { useSearchRecents } from '../src/renderer/src/useSearchRecents'
 import { Search } from '../src/renderer/src/components/Search'
 import { SearchFilter } from '../src/renderer/src/components/SearchFilter'
-import { BackButton } from '../src/renderer/src/components/BackButton'
 import { ChatPage } from '../src/renderer/src/screens/ChatPage'
 import { MeetingSearch } from '../src/renderer/src/screens/MeetingSearch'
 import { Ask } from '../src/renderer/src/components/Chat'
@@ -2352,24 +2351,12 @@ it.each([null, 'saved-thread'])('puts Recent conversations in the top bar for As
   expect(find(tree, 'ActionTooltipPopup').props.label).toBe('Recent conversations')
   expect(find(tree, 'chat-recent-list').props.finalFocus).toBe(trigger.props.ref)
   expect(find(tree, 'StartRecording')).toBeDefined()
-  if (id) expect(find(tree, 'BackButton').props.label).toBe('Ask')
-  else expect(() => find(tree, 'ask-page-toolbar')).toThrow('Missing')
+  expect(() => find(tree, 'ask-page-toolbar')).toThrow('Missing')
 })
 
-it('uses the shared Ask pill for Back and Ask destinations', async () => {
-  const go = vi.fn(), back = vi.fn()
-  vi.stubGlobal('window', { yogurt: { conversations: { current: async () => 'home', get: async () => ({ id: 'home', turns: [] }) } } })
+it('keeps full search without an in-page Back row', () => {
   const search = renderer(() => MeetingSearch({ state: { text: '' }, change() {}, position: { current: 0 }, open() {} }))()
   expect(() => find(search, 'BackButton')).toThrow('Missing BackButton')
-  const ask = renderer(() => ChatPage({ id: 'thread', go, openSource() {} }))()
-  const askBack = find(ask, 'BackButton')
-  expect(askBack.type).toBe(BackButton)
-  expect(askBack.props.label).toBe('Ask')
-  askBack.props.onClick()
-  for (let n = 0; n < 6; n++) await Promise.resolve()
-  expect(go).toHaveBeenCalledWith('/chat')
-  const markup = renderToStaticMarkup(BackButton(askBack.props))
-  expect(markup).toContain('class="ghost-btn back-button"')
 })
 
 
@@ -2659,7 +2646,7 @@ it('retains a rejected inline folder name, retries it, and lets Escape discard i
   for (let n = 0; n < 4; n++) await Promise.resolve()
   expect(input().props.value).toBe('Attempted name')
   expect(input().props['aria-invalid']).toBe(true)
-  expect(find(draw(), 'folder-title-error').props.children).toBe("Couldn't rename this folder. Try again.")
+  expect(find(draw(), 'folder-title-error').props.children).toBe("Couldn't rename this folder.")
   input().props.onKeyDown({ key: 'Enter', nativeEvent: {}, preventDefault() {} })
   for (let n = 0; n < 4; n++) await Promise.resolve()
   expect(rename).toHaveBeenNthCalledWith(2, 'f', 'Attempted name')
@@ -2686,7 +2673,7 @@ it.each(['false', 'rejection'])('keeps the saved microphone on %s and retries th
   for (let n = 0; n < 8; n++) await Promise.resolve()
   expect(find(draw(), 'rec-mic').props.children).toBe('Built-in')
   const error = toast.mock.lastCall![0]
-  expect(error.title).toBe("Couldn't change the microphone. Try again.")
+  expect(error.title).toBe("Couldn't change the microphone.")
   expect(error.actionProps!.children).toBe('Try again')
   await (error.actionProps!.onClick as () => Promise<void>)()
   expect(setMic).toHaveBeenNthCalledWith(2, 'usb')
@@ -2728,7 +2715,7 @@ it('keeps the saved spoken language after failure and retries the same choice wi
   expect(await state[1]('de')).toBe(false)
   draw(); expect(state[0]).toBe('en')
   const error = toast.mock.lastCall![0]
-  expect(error.title).toBe("Couldn't change the spoken language. Try again.")
+  expect(error.title).toBe("Couldn't change the spoken language.")
   const retry = (error.actionProps!.onClick as () => Promise<void>)()
   await focus()
   expect(get).toHaveBeenCalledOnce()
@@ -2749,7 +2736,7 @@ it('retries a failed spoken-language read', async () => {
   await Promise.resolve(); await Promise.resolve(); draw()
   expect(state[0]).toBeUndefined()
   const error = toast.mock.lastCall![0]
-  expect(error.title).toBe("Couldn't load the spoken language. Try again.")
+  expect(error.title).toBe("Couldn't load the spoken language.")
   await (error.actionProps!.onClick as () => Promise<void>)(); draw()
   expect(state[0]).toBe('fr')
   cleanup?.()
@@ -2769,7 +2756,7 @@ it('uses the same retry behavior in the recording microphone submenu', async () 
   for (let n = 0; n < 8; n++) await Promise.resolve()
   expect(find(draw(), 'recording-mic-menu').props.children.props.value).toBe('')
   const error = toast.mock.lastCall![0]
-  expect(error.title).toBe("Couldn't change the microphone. Try again.")
+  expect(error.title).toBe("Couldn't change the microphone.")
   await (error.actionProps!.onClick as () => Promise<void>)()
   expect(setMic).toHaveBeenNthCalledWith(2, 'usb')
   cleanup?.()
@@ -2816,7 +2803,7 @@ it('keeps a failed Trash restore available and retries that meeting', async () =
   for (let n = 0; n < 8; n++) await Promise.resolve()
   expect(find(draw(), 'trash-row')).toBeDefined()
   const error = toast.mock.lastCall![0]
-  expect(error.title).toBe("Couldn't restore this meeting. Try again.")
+  expect(error.title).toBe("Couldn't restore this meeting.")
   await (error.actionProps!.onClick as () => Promise<void>)()
   expect(restore).toHaveBeenNthCalledWith(2, 'restore-me')
   expect(close).toHaveBeenCalledWith('trash-restore-restore-me')
