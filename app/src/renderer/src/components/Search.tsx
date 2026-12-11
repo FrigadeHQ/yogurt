@@ -156,7 +156,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
     { id: 'settings', synonyms: ['preferences', 'prefs'], label: t('Settings'), group: t('Go to'), run: () => navigate('/settings'), shortcut: keys('⌘,') },
     ...inSettings ? sectionCommands : [],
     { id: 'shortcuts', label: t('Keyboard shortcuts'), group: t('Go to'), run: onShortcuts, shortcut: keys('⌘/') },
-    ...(onToggleSidebar ? [{ id: 'sidebar', label: sidebarCollapsed ? t('Show Sidebar') : t('Hide Sidebar'), group: t('Go to'), synonyms: [t('View')], run: onToggleSidebar, shortcut: keys('⌃⌘S') }] : []),
+    ...(onToggleSidebar ? [{ id: 'sidebar', label: sidebarCollapsed ? t('Show sidebar') : t('Hide sidebar'), group: t('Go to'), synonyms: [t('View')], run: onToggleSidebar, shortcut: keys('⌃⌘S') }] : []),
     ...[...folders ?? []].sort(byMeetings).map((f) => ({ id: `folder-${f.id}`, label: f.name, group: t('Folders'), synonyms: [t('Folders')], folder: f, run: () => navigate(`/folder/${f.id}`) })),
     { id: 'theme-light', synonyms: ['theme', 'appearance', 'mode', 'light'], label: t('Light theme'), group: t('Appearance'), run: () => settingsAction(() => window.yogurt.settings.setTheme('light')) },
     { id: 'theme-dark', synonyms: ['theme', 'appearance', 'mode', 'dark'], label: t('Dark theme'), group: t('Appearance'), run: () => settingsAction(() => window.yogurt.settings.setTheme('dark')) },
@@ -310,7 +310,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
           className="workspace-menu-row search-row search-meeting"
         >
           <span className="min-w-0 flex-1">
-            <span data-testid="search-result-title" className="search-meeting-title" title={r.title}><Marked parts={markWords(r.title, typed)} /></span>
+            <span data-testid="search-result-title" className="search-meeting-title" title={r.title}><Marked parts={markWords(r.title, typed, true)} /></span>
             {typed && !r.confident && r.parts.length > 0 && <span className="search-snippet"><Marked parts={r.parts} /></span>}
           </span>
           {r.folder && <span className="sr-only">{r.folder.name}</span>}

@@ -115,7 +115,7 @@ export function MeetingSearch({ state, change, position, folders, open }: {
       {failed ? <InlineError testId="search-page-error" retry={refresh} /> : data && (data.results.length ? <>
         <ul className="full-list" aria-label={t('Results')}>{data.results.map(hit => <li key={hit.meetingId}>
           <button onClick={() => open(hit.meetingId)}>
-            <span className="full-row-main"><span className="meeting-description"><strong><Marked parts={markWords(hit.title, state.text)} /></strong>
+            <span className="full-row-main"><span className="meeting-description"><strong><Marked parts={markWords(hit.title, state.text, true)} /></strong>
               <span title={hit.attendees.map(p => p.name || p.email).filter(Boolean).join(', ')}>{hit.attendees.length ? peopleSummary(hit.attendees, me) : t('Personal notes')}</span></span>
               {hit.folder && <FolderPill folder={{ ...hit.folder, icon: hit.folder.icon ?? 'folder' }} />}
               <time dateTime={new Date(hit.startedAt).toISOString()}>{dayLabel(hit.startedAt)} · {timeOf(hit.startedAt)}</time></span>

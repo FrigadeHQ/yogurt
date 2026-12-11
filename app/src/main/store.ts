@@ -4,7 +4,7 @@ import type { TranscriptionState } from '../shared/transcription'
 import { isSpoken, type Spoken } from '../shared/spoken'
 import { eventIds, matchesEvent, type CalEvent } from './calendar'
 import { matchSearchPeople, uniqueSearchPeople } from '../shared/searchPeople'
-import { oneEdit, parseSearchQuery, searchWords, type SearchOptions } from '../shared/searchQuery'
+import { labelWords, oneEdit, parseSearchQuery, searchWords, shortTitleQuery, type SearchOptions } from '../shared/searchQuery'
 import { echoConfidence } from './asr/echo'
 import { backfillPeople, rememberPeople, resolvePeople, searchPeopleIndex } from './people'
 import { attendeeMembership, companyDomain, isRoom, matchingOwnEmail, mergeNamedPeople, normalizedEmail, personEmail, sameAttendeeMembership } from '../shared/people'
@@ -827,7 +827,9 @@ export class Store {
     const { meetingCounts, resolve } = searchPeopleIndex(this.db)
     const parsedPeople = options.field ? { text: q, matches: [] } : matchSearchPeople(q, [...meetingCounts.keys()], options.people, options)
     const people = [...(options.people ?? []), ...parsedPeople.matches.map(m => m.person)].map(resolve)
-    const parsed = options.field ? { words: searchWords(q), date: undefined } : parseSearchQuery(parsedPeople.text, options)
+    const shortTitle = options.field === 'title' && shortTitleQuery(q)
+    const parsed = shortTitle ? { words: [q.trim().toLocaleLowerCase(options.language)], date: undefined }
+      : options.field ? { words: searchWords(q), date: undefined } : parseSearchQuery(parsedPeople.text, options)
     const { words } = parsed
     const date = options.date && parsed.date
       ? { start: Math.max(options.date.start, parsed.date.start), end: Math.min(options.date.end, parsed.date.end) }
@@ -857,12 +859,12 @@ export class Store {
       const guests = (JSON.parse(String(row.attendees)) as Person[]).filter(p => !isRoom(p)).map(resolve)
       const withPeople = people.every(p => guests.includes(p))
       if (!withPeople || options.companies?.length && !guests.some(p => options.companies!.includes(companyDomain(p)))) continue
-      const title = tokens(String(row.title))
+      const title = shortTitle ? labelWords(String(row.title), options.language) : tokens(String(row.title))
       const attendees = tokens(guests.map(p => `${p.name} ${p.email ?? ''}`).join(' '))
       const folders = tokens(String(row.folders ?? ''))
       const scores = words.map((w, i) => {
         const prefix = i === words.length - 1
-        const titleScore = score(title, w, prefix, 40)
+        const titleScore = shortTitle ? (title.some(word => word.startsWith(w)) ? 40 : 0) : score(title, w, prefix, 40)
         if (options.field) return options.field === 'title' ? titleScore : 0
         return Math.max(titleScore, score(attendees, w, prefix, 30), score(folders, w, prefix, 30, false))
       })

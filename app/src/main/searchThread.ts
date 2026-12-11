@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
 import { searchPersonKey } from '../shared/searchPeople'
-import { PALETTE_MEETINGS, SEARCH_FILTER_LIMIT, type SearchOptions } from '../shared/searchQuery'
+import { PALETTE_MEETINGS, SEARCH_FILTER_LIMIT, shortTitleQuery, type SearchOptions } from '../shared/searchQuery'
 import type { Person, SearchResult } from '../shared/types'
 import { Store, type SearchHit } from './store'
 import { searchPeopleIndex } from './people'
@@ -31,7 +31,8 @@ export function resultCards(store: Store, folder?: string, hits?: SearchHit[]): 
 /** ⌘K's meetings: what was typed, in this folder, with these people (unchecked, from the window) */
 export function paletteSearch(store: Store, q: string, folder: string | undefined, people: unknown, locale: SearchOptions): SearchResult[] {
   if (!validPeople(store, people)) return []
-  const hits = q.trim() || people?.length ? store.search(q, PALETTE_MEETINGS, folder, { ...locale, people }) : undefined
+  const hits = shortTitleQuery(q) ? store.searchPage(q, PALETTE_MEETINGS, folder, { ...locale, people, field: 'title' }).hits
+    : q.trim() || people?.length ? store.search(q, PALETTE_MEETINGS, folder, { ...locale, people }) : undefined
   return resultCards(store, folder, hits)
 }
 

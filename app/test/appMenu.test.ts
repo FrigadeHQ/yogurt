@@ -77,7 +77,7 @@ it('keeps Command+H wired to Hide while page Undo turns on and off', () => {
 
 it('documents the native sidebar shortcut and names the action for the current state', () => {
   const toggle = vi.fn()
-  for (const [open, label, enabled] of [[true, 'Hide Sidebar', true], [false, 'Show Sidebar', true], [null, 'Show Sidebar', false]] as const) {
+  for (const [open, label, enabled] of [[true, 'Hide sidebar', true], [false, 'Show sidebar', true], [null, 'Show sidebar', false]] as const) {
     expect(sidebarItem(appMenuTemplate('Yogurt', { open, toggle }))).toMatchObject({
       label, enabled, accelerator: 'Control+Command+S',
     })
@@ -92,7 +92,7 @@ it('accepts sidebar state only from the main window and sends the menu action ba
   const report = state.handlers.get('sidebar:state')!
   expect(report).toBeTypeOf('function')
   report({ sender: webContents }, true)
-  expect(sidebarItem()).toMatchObject({ label: 'Hide Sidebar', enabled: true })
+  expect(sidebarItem()).toMatchObject({ label: 'Hide sidebar', enabled: true })
   const before = state.templates.length
   report({ sender: {} }, false)
   report({ sender: webContents }, 'false')
@@ -100,7 +100,7 @@ it('accepts sidebar state only from the main window and sends the menu action ba
   ;(sidebarItem().click as () => void)()
   expect(webContents.send).toHaveBeenCalledExactlyOnceWith('sidebar:toggle')
   report({ sender: webContents }, false)
-  expect(sidebarItem()).toMatchObject({ label: 'Show Sidebar', enabled: true })
+  expect(sidebarItem()).toMatchObject({ label: 'Show sidebar', enabled: true })
   report({ sender: webContents }, null)
   expect(sidebarItem()).toMatchObject({ enabled: false })
   ;(sidebarItem().click as () => void)()

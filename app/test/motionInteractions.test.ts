@@ -737,7 +737,7 @@ it.each([
   { q: 'calendar', inSettings: false, id: 'connections', group: 'Settings' },
   { q: 'ai apps', inSettings: false, id: 'connections', group: 'Settings' },
   { q: 'dictation', inSettings: true, id: 'dictation', group: 'Go to' },
-])('finds Settings › $id for "$q" above meetings, as a setting outside Settings (inside Settings $inSettings)', async ({ q, inSettings, id, group }) => {
+])('ranks Settings › $id for "$q" against meeting titles (inside Settings $inSettings)', async ({ q, inSettings, id, group }) => {
   vi.useFakeTimers()
   vi.stubGlobal('document', { activeElement: null })
   vi.stubGlobal('HTMLButtonElement', class {})
@@ -751,11 +751,18 @@ it.each([
   await vi.runAllTimersAsync()
   const tree = draw()
   const markup = renderToStaticMarkup(find(tree, 'search-results'))
-  expect([...markup.matchAll(/\bid="([^"]+)"[^>]*\brole="option"/g)].map(match => match[1])).toEqual(['command-settings-' + id, 'search-m1', 'command-all-meetings'])
-  expect([...markup.matchAll(/class="command-section">([^<]+)</g)].map(match => match[1])).toEqual([group, 'Meetings'])
+  const leading = q === 'calendar' ? ['search-m1', 'command-settings-' + id] : ['command-settings-' + id, 'search-m1']
+  expect([...markup.matchAll(/\bid="([^"]+)"[^>]*\brole="option"/g)].map(match => match[1])).toEqual([...leading, 'command-all-meetings'])
+  expect([...markup.matchAll(/class="command-section">([^<]+)</g)].map(match => match[1])).toEqual(q === 'calendar' ? ['Meetings', group] : [group, 'Meetings'])
+  expect(find(tree, 'search-input').props['aria-activedescendant']).toBe(leading[0])
   find(tree, 'search').props.onKeyDown({ key: 'Enter', nativeEvent: {}, preventDefault() {} })
-  expect(onNavigate).toHaveBeenCalledExactlyOnceWith(id === 'general' ? '/settings' : '/settings/' + id)
-  expect(onOpen).not.toHaveBeenCalled()
+  if (q === 'calendar') {
+    expect(onOpen).toHaveBeenCalledExactlyOnceWith('m1')
+    expect(onNavigate).not.toHaveBeenCalled()
+  } else {
+    expect(onNavigate).toHaveBeenCalledExactlyOnceWith(id === 'general' ? '/settings' : '/settings/' + id)
+    expect(onOpen).not.toHaveBeenCalled()
+  }
 })
 
 it.each([
@@ -878,7 +885,7 @@ it.each(['dark', 'mode'])('executes the ranked result when Enter beats a slow se
     expect(setTheme).toHaveBeenCalledExactlyOnceWith('dark')
     expect(onOpen).not.toHaveBeenCalled()
   } else {
-    expect(onOpen).not.toHaveBeenCalled()
+    expect(onOpen).toHaveBeenCalledExactlyOnceWith('m1')
     expect(setTheme).not.toHaveBeenCalled()
   }
 })
@@ -1324,6 +1331,28 @@ it('keeps result glyphs limited to saved folders and the separate full-search ac
   }
   expect([...icons.keys()]).toEqual(['command-folder-f1'])
   expect([...options]).toEqual(expect.arrayContaining(['search-m1', 'command-folder-f1', 'command-all-meetings', 'search-person-email%3Aparticipant%40example.test']))
+})
+
+it('renders and selects Ask before a folder prefix without joining-word settings matches', async () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('document', { activeElement: null })
+  vi.stubGlobal('HTMLButtonElement', class {})
+  vi.stubGlobal('window', { yogurt: { settings: { get: async () => ({ openAtLogin: true, theme: 'light' }) }, search: { query: async () => [] } } })
+  const onNavigate = vi.fn()
+  const folders = [{ id: 'archive', name: 'Archive', icon: 'folder' as const, color: 'teal' as const, count: 1, createdAt: 1 }]
+  const draw = renderer(() => Search({ initial: { query: 'a' }, folders, onSearchAll() {}, onOpen() {}, onNavigate,
+    onSettingsChange() {}, onShortcuts() {}, onClose() {}, sidebarCollapsed: false, onToggleSidebar() {} }))
+  draw(); vi.mocked(useEffect).mock.calls[1][0]()
+  await Promise.resolve(); draw()
+  vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 7)![0]()
+  await vi.runAllTimersAsync()
+  const tree = draw(), markup = renderToStaticMarkup(find(tree, 'search-results'))
+  expect([...markup.matchAll(/\bid="([^"]+)"[^>]*\brole="option"/g)].map(match => match[1]))
+    .toEqual(['command-chat', 'command-folder-archive', 'command-all-meetings'])
+  expect(find(tree, 'search-input').props['aria-activedescendant']).toBe('command-chat')
+  expect(find(tree, 'command-chat').props['aria-selected']).toBe(true)
+  find(tree, 'search').props.onKeyDown({ key: 'Enter', nativeEvent: {}, preventDefault() {} })
+  expect(onNavigate).toHaveBeenCalledExactlyOnceWith('/chat')
 })
 
 it.each([
