@@ -6,7 +6,7 @@ import { join } from 'node:path'
 const handlers = vi.hoisted(() => new Map<string, (...args: any[]) => any>())
 vi.mock('electron', () => ({ app: { getPreferredSystemLanguages: () => ['en-US'] }, ipcMain: { handle: (name: string, fn: (...args: any[]) => any) => handlers.set(name, fn) }, BrowserWindow: { getAllWindows: () => [] }, nativeTheme: {} }))
 import { loadSettings, saveSettings, updateSettings, type Settings } from '../src/main/settings'
-import { createSettingsSync, iCloudDrive, portable, readShared, sharedFileIn, startSharing, stopSharing, sync, SYNCED_KEYS, type SettingsSync } from '../src/main/settingsSync'
+import { createSettingsSync, decline, hasShared, iCloudDrive, offered, portable, readShared, sharedFileIn, startSharing, stopSharing, sync, SYNCED_KEYS, type SettingsSync } from '../src/main/settingsSync'
 import { hookPreferences } from '../src/main/preferences'
 
 const dirs: string[] = []
@@ -79,7 +79,7 @@ it('the first Mac shares its own settings; a Mac joining takes them and keeps it
 
   saveSettings(b, { theme: 'light', summaryTiming: 'manual', granolaKey: 'k:other', openAtLogin: false })
   expect(startSharing(b, shared, 200)).toEqual(['theme', 'jargon', 'summaryTiming'])
-  expect(loadSettings(b)).toEqual({ theme: 'dark', jargon: ['Frigade'], granolaKey: 'k:other', openAtLogin: false, iCloudSync: true, iCloudSyncedAt: 100 })
+  expect(loadSettings(b)).toEqual({ theme: 'dark', jargon: ['Frigade'], granolaKey: 'k:other', openAtLogin: false, iCloudSync: true, iCloudSyncedAt: 100, iCloudSyncAsked: true })
   // joining doesn't rewrite the file
   expect(raw(shared).changedAt).toBe(100)
 })
@@ -137,11 +137,10 @@ it('turning it off keeps this Mac’s settings, leaves the file for the other Ma
   expect(s.on()).toBe(true)
   s.set(false)
   expect(s.on()).toBe(false)
-  expect(loadSettings(a)).toEqual({ theme: 'dark' })
+  expect(loadSettings(a)).toEqual({ theme: 'dark', iCloudSyncAsked: true })
   updateSettings(a, { theme: 'light' })
   expect(raw(shared).settings).toEqual({ theme: 'dark' })
-  stopSharing(a)
-  expect(loadSettings(a)).toEqual({ theme: 'light' })
+  expect(loadSettings(a)).toEqual({ theme: 'light', iCloudSyncAsked: true })
 })
 
 it('sends a setting changed here up at once, but not one that isn’t synced', () => {
@@ -169,6 +168,75 @@ it('tells the app what another Mac changed, on launch and when checked', () => {
   expect(loadSettings(a)).toMatchObject({ language: 'fr', theme: 'dark' })
 })
 
+it('asks once at launch when another Mac already shares settings, and takes nothing until the answer is yes', () => {
+  const { a, b, drive, shared } = setup()
+  saveSettings(a, { theme: 'light' })
+  // nothing shared yet: nothing to ask
+  expect(offered(a, shared)).toBe(false)
+  saveSettings(b, { theme: 'dark', jargon: ['Frigade'] }); startSharing(b, shared, 100)
+  expect(offered(a, shared)).toBe(true)
+  const s = createSettingsSync({ file: a, drive, changed: vi.fn() }); syncs.push(s)
+  // asking takes nothing yet
+  expect(s.offered()).toBe(true)
+  expect(loadSettings(a)).toEqual({ theme: 'light' })
+  // Not now: kept as it is, and not asked again
+  s.decline()
+  expect(s.offered()).toBe(false)
+  expect(loadSettings(a)).toEqual({ theme: 'light', iCloudSyncAsked: true })
+  expect(s.on()).toBe(false)
+  // the switch in Settings still works later
+  s.set(true)
+  expect(loadSettings(a)).toMatchObject({ theme: 'dark', jargon: ['Frigade'], iCloudSync: true })
+  // a Mac that used the switch is not asked either, even after turning it off
+  s.set(false)
+  expect(s.offered()).toBe(false)
+  // the Mac that shares them is never asked
+  expect(offered(b, shared)).toBe(false)
+})
+
+it('turning it on with settings already in iCloud: take them, or replace them with this Mac’s', () => {
+  const { a, b, shared } = setup()
+  expect(hasShared(shared)).toBe(false)
+  saveSettings(b, { theme: 'dark', jargon: ['Frigade'] }); startSharing(b, shared, 100)
+  expect(hasShared(shared)).toBe(true)
+  // replace: this Mac's settings go up whole, and the other Mac takes them
+  saveSettings(a, { theme: 'light', summaryTiming: 'manual', granolaKey: 'k:sealed' })
+  expect(startSharing(a, shared, 50, 'replace')).toEqual([])
+  expect(raw(shared)).toEqual({ version: 1, changedAt: 101, settings: { theme: 'light', summaryTiming: 'manual' } })
+  expect(loadSettings(a)).toMatchObject({ theme: 'light', summaryTiming: 'manual', iCloudSync: true, iCloudSyncedAt: 101, granolaKey: 'k:sealed' })
+  expect(sync(b, shared, [], 200)).toEqual(['theme', 'jargon', 'summaryTiming'])
+  expect(loadSettings(b)).toMatchObject({ theme: 'light', summaryTiming: 'manual' })
+  expect(loadSettings(b).jargon).toBeUndefined()
+  // take (the default): this Mac uses what is there and writes nothing
+  stopSharing(a)
+  updateSettings(a, { theme: 'dark' })
+  expect(startSharing(a, shared, 300, 'take')).toEqual(['theme'])
+  expect(loadSettings(a).theme).toBe('light')
+  expect(raw(shared).changedAt).toBe(101)
+})
+
+it('Yes at launch turns the sync on and takes the shared settings', () => {
+  const { a, b, shared } = setup()
+  saveSettings(b, { language: 'de' }); startSharing(b, shared, 100)
+  saveSettings(a, {})
+  const changed = vi.fn()
+  let on = false
+  const sync = { available: true, on: () => on, hasShared: () => hasShared(shared), offered: () => !on && offered(a, shared), decline: () => decline(a),
+    set: (yes: boolean) => { on = yes; changed(startSharing(a, shared, 200)) } }
+  const deps = { setShowNextMeeting: vi.fn(), file: a, permissions: {} as Parameters<typeof hookPreferences>[0]['permissions'], ask: false, setLogin: vi.fn(), loginOn: () => false, macName: () => '', relaunch: () => false, setTrayVisible: vi.fn(), setDockVisible: vi.fn(), settingsSync: sync }
+  hookPreferences(deps)
+  expect(handlers.get('settings:icloud-offer')!()).toBe(true)
+  for (const value of [null, 'yes', 1, undefined]) handlers.get('settings:icloud-offer-answer')!(null, value)
+  expect(changed).not.toHaveBeenCalled()
+  handlers.get('settings:icloud-offer-answer')!(null, true)
+  expect(changed).toHaveBeenCalledWith(['language'])
+  expect(loadSettings(a)).toMatchObject({ language: 'de', iCloudSync: true, iCloudSyncAsked: true })
+  expect(handlers.get('settings:icloud-offer')!()).toBe(false)
+  // a late second answer changes nothing
+  handlers.get('settings:icloud-offer-answer')!(null, false)
+  expect(loadSettings(a).iCloudSync).toBe(true)
+})
+
 it('is not offered without iCloud Drive', () => {
   const { a, drive } = setup()
   saveSettings(a, {})
@@ -188,11 +256,13 @@ it('Settings shows the switch only where it is offered and takes only a yes or n
   expect(handlers.get('settings:get')!().iCloudSync).toBeNull()
   let on = false
   const set = vi.fn((yes: boolean) => { on = yes })
-  hookPreferences({ ...deps, settingsSync: { available: true, on: () => on, set } })
+  hookPreferences({ ...deps, settingsSync: { available: true, on: () => on, set, hasShared: () => true, offered: () => false, decline: vi.fn() } })
   expect(handlers.get('settings:get')!().iCloudSync).toBe(false)
+  expect(handlers.get('settings:icloud-has-shared')!()).toBe(true)
   for (const value of [null, 'true', 1, undefined]) handlers.get('settings:icloud-sync')!(null, value)
+  for (const mode of ['overwrite', 1, null]) handlers.get('settings:icloud-sync')!(null, true, mode)
   expect(set).not.toHaveBeenCalled()
-  handlers.get('settings:icloud-sync')!(null, true)
-  expect(set).toHaveBeenCalledWith(true)
+  handlers.get('settings:icloud-sync')!(null, true, 'replace')
+  expect(set).toHaveBeenCalledWith(true, 'replace')
   expect(handlers.get('settings:get')!().iCloudSync).toBe(true)
 })

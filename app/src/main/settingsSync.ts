@@ -100,18 +100,43 @@ export function sync(file: string, shared: string, touched: readonly string[] = 
   return changed
 }
 
-/** Turning it on: a Mac joining takes the settings already shared; the first Mac shares its own. */
-export function startSharing(file: string, shared: string, now: number = Date.now()): SyncedKey[] {
-  saveSettings(file, { ...loadSettings(file), iCloudSync: true, iCloudSyncedAt: undefined })
-  return sync(file, shared, [], now)
+/** Settings another Mac already saved in iCloud Drive: turning it on asks whether to use them or replace them */
+export const hasShared = (shared: string): boolean => readShared(shared) !== null
+
+/**
+ * Turning it on. take: this Mac uses the settings already in iCloud Drive (the first Mac shares its own, as there are none);
+ * replace: this Mac's settings replace them, and the other Macs take them.
+ */
+export function startSharing(file: string, shared: string, now: number = Date.now(), mode: 'take' | 'replace' = 'take'): SyncedKey[] {
+  saveSettings(file, { ...loadSettings(file), iCloudSync: true, iCloudSyncedAt: undefined, iCloudSyncAsked: true })
+  if (mode === 'take') return sync(file, shared, [], now)
+  const mine = portable(loadSettings(file) as Record<string, unknown>)
+  const changedAt = Math.max(now, (readShared(shared)?.changedAt ?? 0) + 1)
+  writeShared(shared, { version: 1, changedAt, settings: mine })
+  adopt(file, mine, changedAt)
+  return []
 }
 
 /** Turning it off: this Mac keeps its settings and stops reading or writing the file. The file stays for the other Macs. */
 export function stopSharing(file: string) {
-  saveSettings(file, { ...loadSettings(file), iCloudSync: undefined, iCloudSyncedAt: undefined })
+  saveSettings(file, { ...loadSettings(file), iCloudSync: undefined, iCloudSyncedAt: undefined, iCloudSyncAsked: true })
 }
 
-export type SettingsSync = { available: boolean; on(): boolean; set(on: boolean): void; check(): void; stop(): void }
+/**
+ * At launch: another Mac already shares settings in iCloud Drive and this one doesn't use them. Yogurt asks once,
+ * and takes nothing until the person says yes; the switch in Settings does the same later.
+ */
+export function offered(file: string, shared: string): boolean {
+  const s = loadSettings(file)
+  return !s.iCloudSync && !s.iCloudSyncAsked && readShared(shared) !== null
+}
+
+/** "Not now": not asked again; the switch in Settings stays */
+export function decline(file: string) {
+  saveSettings(file, { ...loadSettings(file), iCloudSyncAsked: true })
+}
+
+export type SettingsSync = { available: boolean; on(): boolean; set(on: boolean, mode?: 'take' | 'replace'): void; hasShared(): boolean; offered(): boolean; decline(): void; check(): void; stop(): void }
 
 /**
  * drive: iCloud Drive's folder, or null where there is none (not a Mac, or iCloud Drive off).
@@ -148,11 +173,14 @@ export function createSettingsSync(d: { file: string; drive: string | null; chan
   return {
     available,
     on,
-    set(yes) {
+    set(yes, mode = 'take') {
       if (!available) return
-      if (yes) { run(() => startSharing(d.file, shared)); watchFolder() }
+      if (yes) { run(() => startSharing(d.file, shared, Date.now(), mode)); watchFolder() }
       else { unwatch(); stopSharing(d.file) }
     },
+    hasShared: () => available && hasShared(shared),
+    offered: () => available && offered(d.file, shared),
+    decline() { if (available) decline(d.file) },
     // the window came forward, or the folder changed: another Mac's change shows up even if a watch event was missed
     check() { if (on()) run(() => sync(d.file, shared)) },
     stop() { unwatch(); stopListening() },

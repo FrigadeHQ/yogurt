@@ -354,7 +354,7 @@ it('removes the retired Ask waiting words from every locale', () => {
   for (const { id } of LOCALES) for (const key of ['Considering…', 'Working through it…']) expect(load(id)[key]).toBeUndefined()
 })
 
-it.each(['Sync settings with iCloud', 'Shares your appearance, languages, custom words and recording preferences with your other Macs through iCloud Drive. Meetings, notes and recordings stay on this Mac.'])('translates the iCloud settings sync switch in every locale (%s)', key => {
+it.each(['Sync settings with iCloud', 'Use your settings from iCloud?', 'Use iCloud settings', 'Yogurt on another Mac shares its appearance, languages, custom words and recording preferences through iCloud Drive. Use them on this Mac too and keep them in sync? Meetings, notes and recordings stay on this Mac.', 'Shares your appearance, languages, custom words and recording preferences with your other Macs through iCloud Drive. Meetings, notes and recordings stay on this Mac.'])('translates the iCloud settings sync switch in every locale (%s)', key => {
   expect(keys).toContain(key)
   for (const { id } of LOCALES) {
     expect(load(id)[key]).toBeTypeOf('string')

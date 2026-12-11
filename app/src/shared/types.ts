@@ -410,7 +410,13 @@ export type YogurtApi = {
     setOpenAtLogin(on: boolean): Promise<void>
     setShowInMenuBar(on: boolean): Promise<void>
     setShowNextMeeting(on: boolean): Promise<void>
-    setICloudSync(on: boolean): Promise<void>
+    /** on with settings already in iCloud: take them (the default) or replace them with this Mac's */
+    setICloudSync(on: boolean, mode?: 'take' | 'replace'): Promise<void>
+    /** another Mac already saved settings in iCloud Drive */
+    iCloudHasShared(): Promise<boolean>
+    /** launch: another Mac's settings are in iCloud Drive and this Mac was never asked about them */
+    iCloudOffer(): Promise<boolean>
+    answerICloudOffer(yes: boolean): Promise<void>
     /** settings another Mac changed came in through iCloud */
     onSynced(cb: () => void): () => void
     setHideWhenSharing(on: boolean): Promise<void>

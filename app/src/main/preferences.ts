@@ -44,7 +44,7 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
   /** Any usable calendar, including a link on Mac; permission alone does not mean one is connected. */
   calendarConnected?: () => Promise<boolean>
   /** Mac with iCloud Drive: Sync settings with iCloud (settingsSync.ts) */
-  settingsSync?: Pick<SettingsSync, 'available' | 'on' | 'set'> }) {
+  settingsSync?: Pick<SettingsSync, 'available' | 'on' | 'set' | 'hasShared' | 'offered' | 'decline'> }) {
   const kinds = d.kinds ?? PERMISSION_KINDS
   const os = d.os ?? process.platform
   const shareProtectionAvailable = os === 'darwin' || os === 'win32'
@@ -254,8 +254,17 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     }
     if (!dock) d.setDockVisible(false)
   })
-  ipcMain.handle('settings:icloud-sync', (_e, on: unknown) => {
-    if (typeof on === 'boolean') d.settingsSync?.set(on)
+  // turning it on with settings already in iCloud: take them, or replace them with this Mac's (the page asks first)
+  ipcMain.handle('settings:icloud-sync', (_e, on: unknown, mode: unknown) => {
+    if (typeof on === 'boolean' && (mode === undefined || mode === 'take' || mode === 'replace')) d.settingsSync?.set(on, mode)
+  })
+  ipcMain.handle('settings:icloud-has-shared', () => d.settingsSync?.hasShared() ?? false)
+  // at launch: another Mac's settings are in iCloud Drive; nothing is taken until the person says yes
+  ipcMain.handle('settings:icloud-offer', () => d.settingsSync?.offered() ?? false)
+  ipcMain.handle('settings:icloud-offer-answer', (_e, yes: unknown) => {
+    if (typeof yes !== 'boolean' || !d.settingsSync?.offered()) return
+    if (yes) d.settingsSync.set(true)
+    else d.settingsSync.decline()
   })
   // settings another Mac changed came in through iCloud: show them here as if picked on this Mac
   const applySynced = (keys: readonly SyncedKey[]) => {
