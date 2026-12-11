@@ -8,7 +8,7 @@ import { Loading } from './Loading'
 import { useLoadingState } from '../useLoadingState'
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { AudioLines, ArrowDown } from './Icons'
+import { AudioLines, ArrowDown, FileText } from './Icons'
 import type { Segment, TranscriptPartial } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { useLanguage } from '../i18n'
@@ -467,8 +467,8 @@ export function Transcript({ id, notice, processing=false, replacing=false, reco
           {!failed && loadingPhase !== 'ready' && timeline.length===0 && <li className="loading-placeholder"><Loading layout="transcript" /></li>}
           {empty && <li data-testid="transcript-empty" className="note-empty empty-state">
             <div className="empty-state-content">
-              <div className="empty-tile"><AudioLines size={28} aria-hidden="true" /></div>
-              {noticeContent ?? t('Nothing heard yet.')}
+              <div className="empty-tile">{recording || notice ? <AudioLines size={28} aria-hidden="true" /> : <FileText size={28} aria-hidden="true" />}</div>
+              {noticeContent ?? (recording ? t('Nothing heard yet.') : t('This meeting has no transcript.'))}
             </div>
           </li>}
           {drawn.earlier > 0 && <li className="flex justify-center"><button data-testid="transcript-earlier" onClick={() => { visibility.current?.programmatic(); stick.current = false; setShowAll(true) }} className="ghost-btn">{t('Show earlier lines')}</button></li>}
