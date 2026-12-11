@@ -7,6 +7,7 @@ import { NoteDate } from '../src/renderer/src/components/NoteDate'
 vi.mock('react', async original => ({
   ...await original<typeof import('react')>(),
   useState: (value: unknown) => [value, vi.fn()], useRef: () => ({ current: null }), useCallback: (fn: unknown) => fn,
+  useLayoutEffect: () => {},
 }))
 vi.mock('../src/renderer/src/motion', () => ({ usePopoverPresence: () => ({}) }))
 vi.mock('../src/renderer/src/useNoteCalendar', () => ({ useNoteCalendar: () => ({}) }))

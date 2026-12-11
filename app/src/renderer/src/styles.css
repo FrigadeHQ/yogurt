@@ -683,33 +683,41 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-layout { min-height:0;--note-property-gap:13px;--note-tab-gap:15px; }
 .note-page-width { width:100%;max-width:860px;margin-inline:auto;padding-inline:clamp(20px,calc(10cqw - 42px),48px); }
 .note-header { flex:none;padding-top:16px; }
-.note-header,.note-properties,.note-primary-tabs { --note-heading:#171717;--note-name:#181818;--note-secondary:#737373; }
+.note-header,.note-properties,.note-primary-tabs { --note-heading:#171717;--note-name:#181818;--note-secondary:#737373;--note-label:#6a6a6a; }
 @media (prefers-color-scheme:dark) {
-  .note-header,.note-properties,.note-primary-tabs { --note-heading:var(--ink);--note-name:var(--ink);--note-secondary:var(--muted); }
+  .note-header,.note-properties,.note-primary-tabs { --note-heading:var(--ink);--note-name:var(--ink);--note-secondary:var(--muted);--note-label:var(--muted); }
 }
 .note-properties { margin-top:var(--note-property-gap);font-size:13px;line-height:20px; }
 .note-properties>div { display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;min-height:40px;padding-block:3px; }
-.note-properties dt,.note-properties .note-date-chip-time { font-weight:400;color:var(--note-secondary); }
+.note-properties dt { font-weight:500;color:var(--note-label); }
+.note-properties .note-date-chip-time { font-weight:400;color:var(--note-secondary); }
 .note-properties dd { margin:0;min-width:0; }
-.note-properties .note-chip { display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;min-height:30px;height:30px;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:transparent;box-shadow:none;color:var(--note-secondary);font-size:13px;font-weight:400;line-height:20px; }
-/* The date-only chip reuses the name span; only a linked title has a following time. */
-.note-properties .note-chip:not([data-empty]) :is(.note-date-chip-name:has(+.note-date-chip-time),[data-testid=note-attendees-summary]>span,[data-testid=note-folders-summary]) { font-weight:500;color:var(--note-name); }
+/* Hang glyphs in the gutter without taking them outside the button's hover area. */
+.note-properties .note-chip { position:relative;display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;min-height:30px;height:30px;margin-inline-start:-26px;padding:5px 6px;padding-inline-start:26px;border:0;border-radius:6px;background:transparent;box-shadow:none;color:var(--note-secondary);font-size:13px;font-weight:400;line-height:20px; }
+.note-properties :is(.note-chip,.note-folder-name)>:is(.note-date-chip-icon,.note-people-icon,.folder-glyph) { position:absolute;inset-inline-start:6px;top:50%;transform:translateY(-50%); }
+.note-properties .note-chip:not([data-empty]) :is(.note-date-chip-name,[data-testid=note-attendees-summary]>span,[data-testid=note-folders-summary]) { font-weight:500;color:var(--note-name); }
 .note-properties .note-chip:hover { background:var(--control-hover); }
-.note-properties .note-chip:active { background:var(--control-pressed); }
-.note-properties .note-chip[data-empty] { color:var(--muted); }
+/* Keep the first pill's text on the value edge: border + padding + icon + gap. */
+.note-properties .note-chip[data-pills] { margin-inline-start:-25px;padding:0; }
+.note-properties [data-testid=note-folders-summary] { display:flex;align-items:center;gap:6px;min-width:0; }
+.note-properties .note-chip[data-pills]:hover { background:transparent; }
+.note-properties .note-chip[data-pills]:hover .meeting-folder-pill { border-color:var(--control-border);background:var(--control);color:var(--ink); }
+.note-properties .meeting-folder-pill { font-size:13px;font-weight:500;color:var(--note-name); }
+.note-properties .note-chip[data-empty] { color:var(--note-label); }
+.note-properties [data-testid=note-folders][data-empty]>svg { display:none; }
 .note-properties .note-chip svg { width:14px;height:14px;flex:none; }
 .note-properties .note-chip svg:not(:where(.folder-glyph *)) { color:var(--muted); }
+.note-properties .meeting-folder-pill svg { width:12px;height:12px; }
 .note-properties .note-folder-proposal { max-width:min(256px,100%);padding:0;gap:0; }
 .note-properties .note-folder-proposal:hover { background:transparent; }
-.note-properties .note-folder-name { font:inherit;color:inherit; }
-.note-properties .note-folder-actions { align-self:stretch;padding:0;width:57px; }
+.note-properties .note-folder-name { position:relative;padding-inline:26px 6px;font:inherit;color:inherit; }
+.note-properties .note-folder-actions { align-self:stretch;padding:0;width:57px;border:0; }
 .note-properties .note-folder-actions .workspace-icon { width:28px;height:100%;border-radius:0; }
 .note-properties .note-folder-actions .workspace-icon:last-child { border-start-end-radius:5px;border-end-end-radius:5px; }
 .note-properties :is([data-testid=note-attendees-summary],[data-testid=note-folders]) { min-width:0;max-width:100%; }
 .note-properties [data-testid=note-attendees-summary]>span { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
 @media (max-height:640px) {
   .note-layout { --note-property-gap:10px;--note-tab-gap:10px; }
-  .note-properties>div { min-height:36px; }
 }
 .note-header-actions { display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px;margin-inline-start:auto; }
 /* Reserve both localized labels so the chips and Share keep their positions at the cutoff. */
@@ -979,7 +987,7 @@ html:not(.widget) button:focus-visible, html:not(.widget) input:focus-visible { 
 .note-date-chip-icon { display:grid;place-items:center;width:14px;flex:none; }
 .note-date-chip-label { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
 .note-date-chip-time { color:var(--muted); }
-.note-date-chip-dot { width:6px;height:6px;border-radius:50%;flex:none; }
+.note-date-chip-dot { width:7px;height:7px;border-radius:2px;flex:none; }
 .note-date-chip-name { font-weight:inherit; }
 .note-date-card { --note-date-ms:var(--dur-base);--note-date-ease:var(--ease-out); }
 .note-date-swap { position:relative;overflow:hidden; }
