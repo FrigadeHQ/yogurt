@@ -53,8 +53,6 @@ export function createDictation(d: {
     replacedAt?: number
     /** its start cue came back through the microphone: the cue is muted in a password field, so it didn't start in one */
     cueHeard?: boolean
-    /** what the mic heard before this (epoch ms) is never read: other apps were still playing (see keepFrom) */
-    keepFrom?: number
   }
   let run: Run | undefined
   let noteTimer: ReturnType<typeof setTimeout> | undefined
@@ -63,22 +61,14 @@ export function createDictation(d: {
   let typedAt = 0
 
   const read = async (r: Run) => {
-    let samples = new Float32Array(r.length)
+    const samples = new Float32Array(r.length)
     let offset = 0
     for (const chunk of r.chunks) { samples.set(chunk, offset); offset += chunk.length }
     const expected = r.startCueRequestedAt !== undefined && r.firstSampleAt !== undefined
       ? Math.round((r.startCueRequestedAt - r.firstSampleAt) * 16) : undefined
     const removed = expected !== undefined && removeStartCue(samples, expected)
-    let onset = expected !== undefined && !removed ? findPurr(samples, expected) : undefined
+    const onset = expected !== undefined && !removed ? findPurr(samples, expected) : undefined
     r.cueHeard = removed || onset !== undefined
-    // other apps' sound from before they went quiet is cut off here, after the cue was looked for in the whole capture
-    const skip = r.keepFrom === undefined || r.firstSampleAt === undefined ? 0
-      : Math.min(samples.length, Math.max(0, Math.round((r.keepFrom - r.firstSampleAt) * 16)))
-    if (skip) {
-      samples = samples.slice(skip)
-      if (onset !== undefined) onset -= skip
-      if (!samples.length) return ''
-    }
     const speech = await d.hasSpeech(onset === undefined ? samples : outsidePurr(samples, onset), r.abort.signal)
     if (!speech || r.abort.signal.aborted) return ''
     if (onset !== undefined) duckPurr(samples, onset)
@@ -197,14 +187,6 @@ export function createDictation(d: {
       if (run?.abort.signal !== signal || signal.aborted) return
       run.cueAt = at
       if (removable) run.startCueRequestedAt = at
-    },
-    /**
-     * Other apps play into the mic until they're muted: what it heard before `at` (epoch ms) is never read. Infinity reads
-     * none of it until a later call; undefined reads it all (the default, and muting unavailable).
-     */
-    keepFrom(at: number | undefined, signal: AbortSignal) {
-      if (run?.abort.signal !== signal || signal.aborted) return
-      run.keepFrom = at
     },
     /** Time of the first sample in this 16 kHz mono microphone packet, in epoch milliseconds. */
     audio(samples: Float32Array, startedAt = performance.timeOrigin + performance.now() - samples.length / 16) {

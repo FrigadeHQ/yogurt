@@ -593,20 +593,61 @@ it('mutes other apps once the start sound is over, never during it', async () =>
 
 const views = () => ipc.send.mock.calls.filter(([channel]) => channel === 'dictation:view').map(([, view]) => view.state)
 
-// other apps played into the mic until they were muted: the TV's last words opened each take (12-10)
-it('says it is listening only once other apps are silent, and never reads what they played before', async () => {
+it.each([
+  { shortcut: 'Fn', playSounds: true, finishEarly: false },
+  { shortcut: 'F8', playSounds: true, finishEarly: false },
+  { shortcut: 'Fn', playSounds: false, finishEarly: false },
+  { shortcut: 'Fn', playSounds: true, finishEarly: true },
+])('keeps opening speech while sound and muting start ($shortcut, sounds=$playSounds, early=$finishEarly)', async ({ shortcut, playSounds, finishEarly }) => {
+  const { service, call, read, press, fn } = muteFixture({ shortcut, playSounds, muteOthers: true })
+  // Three syllables per second, with distinct audio from the first sample onward.
+  const samples = Float32Array.from({ length: 32000 }, (_, i) =>
+    0.08 * (0.6 + 0.4 * Math.cos(2 * Math.PI * 3 * i / 16000)) * Math.cos(2 * Math.PI * (180 * i / 16000 + 30 * (i / 16000) ** 2)))
+  const phrase = 'Please send the revised document.'
+  read.mockImplementation(async audio => audio.length === samples.length && audio[0] === samples[0] ? phrase : 'The revised document.')
+  let soundOver!: () => void, muted!: (ok: boolean) => void
+  ipc.sound.mockImplementationOnce((_cue, signal) => new Promise(resolve => {
+    soundOver = resolve
+    signal.addEventListener('abort', () => resolve(), { once: true })
+  }))
+  ipc.mute.mockImplementationOnce(ready => { muted = ready!; return vi.fn() })
+  const edge = shortcut === 'Fn' ? fn() : undefined
+  try {
+    if (edge) { edge('ready'); edge('down') } else press()
+    const start = performance.timeOrigin + performance.now()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(ipc.send).toHaveBeenCalledWith('dictation:listen', undefined)
+    // Feed 64 ms packets like the renderer. Speech begins at t=0, before either helper is ready.
+    for (let at = 0; at < samples.length; at += 1024) {
+      const packet = samples.slice(at, at + 1024)
+      call('audio', contents, packet, start + at / 16)
+      await vi.advanceTimersByTimeAsync(packet.length / 16)
+      if (!finishEarly && at === 6144 && playSounds) { soundOver(); await vi.advanceTimersByTimeAsync(0) }
+      if (!finishEarly && at === 12288) muted(true)
+    }
+    if (edge) edge('up'); else press()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(read).toHaveBeenCalledOnce()
+    expect(read.mock.calls[0][0].length).toBe(samples.length)
+    expect(read.mock.calls[0][0]).toEqual(samples)
+    expect(ipc.paste).toHaveBeenCalledWith(phrase, expect.any(AbortSignal), expect.any(Function), expect.any(Object))
+  } finally { service.stop() }
+})
+
+it('waits for muting before saying it is listening, while retaining speech captured before then', async () => {
   const { service, call, read, tap, speak } = muteFixture({ shortcut: 'F8', muteOthers: true })
   let muted!: (ok: boolean) => void
   ipc.mute.mockImplementationOnce(ready => { muted = ready!; return vi.fn() })
   await tap()
   expect(ipc.mute).toHaveBeenCalledOnce() // the start sound is over: muting
   await vi.advanceTimersByTimeAsync(300)
-  call('audio', contents, new Float32Array(4800).fill(0.9)) // the TV, these 300 ms
+  const first = new Float32Array(4800).fill(0.09)
+  call('audio', contents, first)
   expect(views()).not.toContain('listening')
   muted(true)
   expect(views().at(-1)).toBe('listening')
   speak(); await tap()
-  expect(read.mock.calls[0][0]).toEqual(new Float32Array(16000).fill(0.05))
+  expect(read.mock.calls[0][0]).toEqual(Float32Array.of(...first, ...new Float32Array(16000).fill(0.05)))
   service.stop()
 })
 
