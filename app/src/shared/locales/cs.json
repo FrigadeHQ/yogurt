@@ -954,7 +954,7 @@
   "Tell speakers apart": "Rozlišovat mluvčí",
   "Beta": "Beta",
   "Try things we’re still working on. They may change or have rough edges.": "Vyzkoušejte věci, na kterých ještě pracujeme. Mohou se měnit nebo mít drobné nedostatky.",
-  "For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them. Turning this on downloads a small model, about 100 MB.": "Pro osobní schůzky nahrané jedním mikrofonem. Po schůzce Yogurt rozliší lidi podle hlasu a označí je. Po zapnutí se stáhne malý model, asi 100 MB.",
+  "For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them.": "Pro osobní schůzky nahrané jedním mikrofonem. Po schůzce Yogurt rozliší lidi podle hlasu a označí je.",
   "The voice model is downloading ({percent}).": "Hlasový model se stahuje ({percent}).",
   "Waiting to download": "Čeká na stažení",
   "Ready": "Připraveno",

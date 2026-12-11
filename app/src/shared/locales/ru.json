@@ -951,7 +951,7 @@
   "Tell speakers apart": "Различать говорящих",
   "Beta": "Бета",
   "Try things we’re still working on. They may change or have rough edges.": "Попробуйте то, над чем мы ещё работаем. Это может измениться или работать неидеально.",
-  "For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them. Turning this on downloads a small model, about 100 MB.": "Для очных встреч, записанных на один микрофон. После встречи Yogurt различает людей по голосу и помечает их. При включении загружается небольшая модель, около 100 МБ.",
+  "For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them.": "Для очных встреч, записанных на один микрофон. После встречи Yogurt различает людей по голосу и помечает их.",
   "The voice model is downloading ({percent}).": "Голосовая модель скачивается ({percent}).",
   "Waiting to download": "Ожидание скачивания",
   "Ready": "Готово",

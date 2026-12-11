@@ -919,7 +919,7 @@
   "Tell speakers apart": "Sprekers uit elkaar houden",
   "Beta": "Bèta",
   "Try things we’re still working on. They may change or have rough edges.": "Probeer dingen waar we nog aan werken. Ze kunnen veranderen of nog wat ruw zijn.",
-  "For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them. Turning this on downloads a small model, about 100 MB.": "Voor vergaderingen op locatie die met één microfoon zijn opgenomen. Na de vergadering houdt Yogurt mensen uit elkaar aan hun stem en geeft ze een label. Als je dit aanzet, wordt een klein model gedownload, ongeveer 100 MB.",
+  "For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them.": "Voor vergaderingen op locatie die met één microfoon zijn opgenomen. Na de vergadering houdt Yogurt mensen uit elkaar aan hun stem en geeft ze een label.",
   "The voice model is downloading ({percent}).": "Het stemmodel wordt gedownload ({percent}).",
   "Waiting to download": "Wachten op download",
   "Ready": "Gereed",

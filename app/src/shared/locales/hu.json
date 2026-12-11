@@ -904,7 +904,7 @@
   "Tell speakers apart": "Beszélők megkülönböztetése",
   "Beta": "Béta",
   "Try things we’re still working on. They may change or have rough edges.": "Próbálj ki olyan dolgokat, amelyeken még dolgozunk. Változhatnak, és lehetnek apró hibáik.",
-  "For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them. Turning this on downloads a small model, about 100 MB.": "Egyetlen mikrofonnal felvett személyes megbeszélésekhez. Megbeszélés után a Yogurt a hangjuk alapján megkülönbözteti az embereket, és felcímkézi őket. Bekapcsoláskor letölt egy kis modellt, nagyjából 100 MB-ot.",
+  "For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them.": "Egyetlen mikrofonnal felvett személyes megbeszélésekhez. Megbeszélés után a Yogurt a hangjuk alapján megkülönbözteti az embereket, és felcímkézi őket.",
   "The voice model is downloading ({percent}).": "A hangmodell letöltése folyamatban van ({percent}).",
   "Waiting to download": "Letöltésre vár",
   "Ready": "Kész",

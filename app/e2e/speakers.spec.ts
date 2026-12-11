@@ -81,7 +81,7 @@ test('Tell speakers apart is a switch in General, and Settings has no Beta secti
     await expect(panel).toBeVisible()
     await expect(page.getByTestId('settings-nav-beta')).toHaveCount(0)
     const toggle = panel.getByTestId('settings-speakers-apart-toggle')
-    await expect(panel.getByTestId('settings-speakers-apart')).toContainText('downloads a small model, about 100 MB')
+    await expect(panel.getByTestId('settings-speakers-apart')).toContainText('For in-person meetings recorded on one microphone')
     const was = await toggle.getAttribute('aria-checked')
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-checked', was === 'true' ? 'false' : 'true')

@@ -904,7 +904,7 @@
   "Tell speakers apart": "वक्ताओं को अलग पहचानें",
   "Beta": "बीटा",
   "Try things we’re still working on. They may change or have rough edges.": "वे चीज़ें आज़माएँ जिन पर हम अभी काम कर रहे हैं। वे बदल सकती हैं या उनमें कुछ कमियाँ हो सकती हैं।",
-  "For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them. Turning this on downloads a small model, about 100 MB.": "एक ही माइक्रोफ़ोन से रिकॉर्ड की गई आमने-सामने की मीटिंग के लिए। मीटिंग के बाद Yogurt लोगों को उनकी आवाज़ से अलग पहचानता है और उन्हें लेबल देता है। इसे चालू करने पर एक छोटा मॉडल डाउनलोड होता है, लगभग 100 MB।",
+  "For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them.": "एक ही माइक्रोफ़ोन से रिकॉर्ड की गई आमने-सामने की मीटिंग के लिए। मीटिंग के बाद Yogurt लोगों को उनकी आवाज़ से अलग पहचानता है और उन्हें लेबल देता है।",
   "The voice model is downloading ({percent}).": "आवाज़ का मॉडल डाउनलोड हो रहा है ({percent})।",
   "Waiting to download": "डाउनलोड का इंतज़ार है",
   "Ready": "तैयार",

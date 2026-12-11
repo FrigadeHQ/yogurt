@@ -919,7 +919,7 @@
   "Tell speakers apart": "Skeln mellem talere",
   "Beta": "Beta",
   "Try things we’re still working on. They may change or have rough edges.": "Prøv ting, vi stadig arbejder på. De kan ændre sig eller have små fejl.",
-  "For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them. Turning this on downloads a small model, about 100 MB.": "Til fysiske møder optaget med én mikrofon. Efter mødet skelner Yogurt mellem folk ud fra deres stemmer og giver dem hver sin etiket. Når du slår det til, hentes en lille model på cirka 100 MB.",
+  "For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them.": "Til fysiske møder optaget med én mikrofon. Efter mødet skelner Yogurt mellem folk ud fra deres stemmer og giver dem hver sin etiket.",
   "The voice model is downloading ({percent}).": "Stemmemodellen hentes ({percent}).",
   "Waiting to download": "Venter på download",
   "Ready": "Klar",

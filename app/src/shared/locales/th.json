@@ -871,7 +871,7 @@
   "Tell speakers apart": "แยกแยะผู้พูด",
   "Beta": "เบต้า",
   "Try things we’re still working on. They may change or have rough edges.": "ลองใช้สิ่งที่เรายังพัฒนาอยู่ สิ่งเหล่านี้อาจเปลี่ยนแปลงหรือยังไม่สมบูรณ์",
-  "For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them. Turning this on downloads a small model, about 100 MB.": "สำหรับการประชุมแบบพบหน้าที่บันทึกด้วยไมโครโฟนตัวเดียว หลังการประชุม Yogurt จะแยกแต่ละคนจากเสียงและติดป้ายกำกับให้ เมื่อเปิดใช้จะดาวน์โหลดโมเดลขนาดเล็ก ประมาณ 100 MB",
+  "For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them.": "สำหรับการประชุมแบบพบหน้าที่บันทึกด้วยไมโครโฟนตัวเดียว หลังการประชุม Yogurt จะแยกแต่ละคนจากเสียงและติดป้ายกำกับให้",
   "The voice model is downloading ({percent}).": "กำลังดาวน์โหลดโมเดลเสียง ({percent})",
   "Waiting to download": "รอดาวน์โหลด",
   "Ready": "พร้อมแล้ว",
