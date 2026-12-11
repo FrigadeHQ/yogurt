@@ -632,10 +632,10 @@ describe('the MacBook notch during a background recording', () => {
 
   it('keeps hit testing, mute, pause and finalization on the same recording', async () => {
     const shape = { ...layout().pill, radius: 12, notch: true }
-    expect(shape.width).toBe(39 + 185 + 74)
+    expect(shape.width).toBe(39 + 185 + 39)
     send('widget:surface', shape)
     expect(widget.snapshot().bounds?.width).toBe(shape.width)
-    for (const [offset, ignored] of [[measured.left - 40, true], [measured.left - 38, false], [measured.right + 73, false], [measured.right + 75, true]] as const) {
+    for (const [offset, ignored] of [[measured.left - 40, true], [measured.left - 38, false], [measured.right + 38, false], [measured.right + 40, true]] as const) {
       state.cursor = { x: builtIn.bounds.x + offset, y: builtIn.bounds.y + 8 }; widget.visibilityChanged()
       expect(win.setIgnoreMouseEvents).toHaveBeenLastCalledWith(ignored, { forward: true })
     }

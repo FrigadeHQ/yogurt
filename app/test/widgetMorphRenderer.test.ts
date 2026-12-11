@@ -92,23 +92,20 @@ it('does not ease native drag coordinate compensation or resize the window while
   expect(m.widget.size).not.toHaveBeenCalled()
 })
 
-it.each([false, true])('fits the compact notch when the clock gains a digit, including while expanded (open %s)', open => {
+it.each([false, true])('publishes notch height changes without fitting the compact surface to content (open %s)', open => {
   const layout = notchLayout({ id: 1, bounds: { x: 0, y: 0, width: 1512, height: 982 } }, { displayId: 1, left: 663, right: 848, height: 32 })!
   vi.mocked(useRef).mockImplementation(value => ({ current: value }))
   vi.mocked(useState).mockReturnValueOnce([open, vi.fn()])
-  let width = 298, resized = () => {}
-  const ears = { getBoundingClientRect: () => ({ width }) }
-  const root = { style: { setProperty: vi.fn() }, querySelector: () => ears }
-  const card = { parentElement: root, getBoundingClientRect: () => ({ ...layout.pill, width }) }
+  let height = layout.pill.height, resized = () => {}
+  const card = { getBoundingClientRect: () => ({ ...layout.pill, height }) }
   const surface = vi.fn()
   vi.stubGlobal('window', { yogurt: { widget: { surface } } })
   vi.stubGlobal('getComputedStyle', () => ({ borderBottomLeftRadius: '12px' }))
   vi.stubGlobal('ResizeObserver', class { constructor(callback: () => void) { resized = callback } observe() {} disconnect() {} })
   useWidgetMorph({ current: card as unknown as HTMLDivElement }, layout, false, '1:37', false)
   vi.mocked(useLayoutEffect).mock.lastCall![0]()
-  expect(root.style.setProperty).toHaveBeenCalledWith('--compact-width', '298px')
-  width = 318.75
+  expect(surface).toHaveBeenLastCalledWith({ ...layout.pill, height, radius: 12, notch: true })
+  height = layout.open.height
   resized()
-  expect(root.style.setProperty).toHaveBeenCalledWith('--compact-width', '318.75px')
-  expect(surface).toHaveBeenLastCalledWith({ ...layout.pill, width, radius: 12, notch: true })
+  expect(surface).toHaveBeenLastCalledWith({ ...layout.pill, height, radius: 12, notch: true })
 })

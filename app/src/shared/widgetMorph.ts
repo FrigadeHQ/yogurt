@@ -14,17 +14,17 @@ export type DisplayNotch = { displayId: number; left: number; right: number; hei
 export function notchLayout(display: { id: number; bounds: WidgetRect }, notch: DisplayNotch | null): WidgetLayout | null {
   if (!notch || notch.displayId !== display.id) return null
   const { left, right, height } = notch, area = display.bounds
-  // Keep 8pt between the mark and camera. The renderer fits the other ear to the clock.
-  const markEar = 11 + 20 + 8, firstReadoutEar = 74
+  // Equal ears keep the compact surface centered on the camera.
+  const ear = 11 + 20 + 8
   if (right <= left || height <= 0) return null
   const cameraWidth = right - left
   const width = Math.min(area.width, MAX_WIDGET_SURFACE, Math.ceil(cameraWidth) + 2 * 128)
   const x = clamp(Math.round((left + right - width) / 2), 0, area.width - width)
-  if (left - x < markEar || x + width - right < firstReadoutEar) return null
+  if (left - x < ear || x + width - right < ear) return null
   // 240pt of wrapped transcript, plus a 24pt status row when needed.
   const bounds = { x: area.x + x, y: area.y, width, height: Math.ceil(height) + 264 }
   return { bounds, up: false, notch: { x: left - x, y: 0, width: cameraWidth, height },
-    pill: { x: left - x - markEar, y: 0, width: markEar + cameraWidth + firstReadoutEar, height: height + 6 },
+    pill: { x: left - x - ear, y: 0, width: 2 * ear + cameraWidth, height: height + 6 },
     open: { x: 0, y: 0, width, height: bounds.height } }
 }
 
@@ -128,7 +128,7 @@ export class WidgetIntent {
   warning = false
   quiet = 0
   due: { at: number; open: boolean } | null = null
-  enter(now: number) { this.over = true; this.due = !this.pressed && !this.open ? { at: Math.max(now + 220, this.quiet), open: true } : null }
+  enter(now: number) { this.over = true; this.due = !this.pressed && !this.open ? { at: Math.max(now + 120, this.quiet), open: true } : null }
   move(now: number) { if (!this.open && !this.pressed) this.enter(now) }
   leave(now: number) { this.over = false; this.due = !this.pressed && this.open && !this.warning ? { at: Math.max(now + 480, this.quiet), open: false } : null }
   press() { this.pressed = true; this.due = null }

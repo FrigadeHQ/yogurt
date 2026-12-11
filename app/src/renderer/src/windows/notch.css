@@ -30,10 +30,10 @@
   position: absolute;
   left: var(--compact-x);
   top: 0;
-  width: max-content;
+  width: var(--compact-width);
   height: var(--ear-height);
   display: grid;
-  grid-template-columns: var(--mark-ear) var(--camera-width) max-content;
+  grid-template-columns: var(--mark-ear) var(--camera-width) var(--mark-ear);
   align-items: center;
 }
 /* Header controls emerge from behind the physical camera cutout. */
@@ -59,23 +59,16 @@
 }
 .notch-mic .widget-mic[aria-pressed=true] { color: #000; --mic-fill: var(--pill-accent); }
 .notch-mic .widget-mic:disabled { opacity: .48; }
-.notch-readout {
-  position: relative; grid-column: 3; display: flex; align-items: center; gap: 12px; margin-inline: 8px 10px;
-  max-width: calc(var(--right-room) - 18px); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
-  transform: translateX(0);
-}
-.notch-indicator { display: flex; min-width: 0; }
-.notch-readout time { flex: none; }
-.notch-stopped-time { position: absolute; right: 0; opacity: 0; }
+.notch-readout { grid-column: 3; display: flex; align-items: center; justify-content: center; padding-inline: 8px 11px; }
+.notch-indicator { display: flex; width: 20px; justify-content: center; }
 .recording-notch[data-open=true] .notch-indicator { opacity: 0; }
-.recording-notch[data-open=true] .notch-readout {
-  /* A percentage keeps the right edge aligned when the clock gains a digit. */
-  transform: translateX(calc(var(--right-room) - var(--notch-inset) - 8px - 100%));
+.notch-time {
+  position: absolute; top: 0; right: var(--notch-inset); height: var(--ear-height);
+  display: flex; align-items: center; opacity: 0; visibility: hidden;
+  font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
-.recording-notch[data-open=true] .notch-readout time { opacity: 1; }
+.recording-notch[data-open=true] .notch-time { opacity: 1; visibility: visible; }
 .notch-reduced-header { display: none; }
-.notch-stopping, .notch-readout time { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.notch-readout svg { flex: none; }
 .recording-notch:is([data-state=paused], [data-state=muted]) .notch-indicator > svg { color: var(--pill-accent); }
 .notch-panel {
   position: absolute;
@@ -113,16 +106,15 @@
 @media (prefers-reduced-motion: no-preference) {
   .recording-notch { transition: clip-path var(--notch-duration) var(--ease-out); }
   .notch-shape { transition: transform var(--notch-duration) var(--ease-out), border-radius var(--notch-duration) var(--ease-out); }
-  .notch-ears > .notch-mark, .notch-readout { transition: transform var(--notch-duration) var(--ease-out); }
-  .notch-readout time { transition: opacity var(--notch-duration) var(--ease-out); }
+  .notch-ears > .notch-mark { transition: transform var(--notch-duration) var(--ease-out); }
   .notch-mic { transform: translateX(0) scale(.96); transform-origin: center calc(var(--ear-height) / 2); }
   .recording-notch[data-open=true] .notch-mic {
     transform: translateX(calc(var(--notch-inset) - var(--compact-x) - var(--mark-ear) + 28px)) scale(1);
   }
-  .notch-mic, .notch-panel {
+  .notch-mic, .notch-panel, .notch-time {
     transition: transform var(--notch-duration) var(--ease-out), opacity var(--notch-duration) var(--ease-out), visibility 0s var(--notch-duration);
   }
-  .recording-notch[data-open=true] :is(.notch-mic, .notch-panel) { transition-delay: 0s; }
+  .recording-notch[data-open=true] :is(.notch-mic, .notch-panel, .notch-time) { transition-delay: 0s; }
   .notch-indicator { transition: opacity var(--notch-duration) var(--ease-out); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -149,12 +141,11 @@
     height: var(--ear-height); opacity: 0; pointer-events: none;
     font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
   }
-  .notch-ears > .notch-mark, .notch-readout time, .notch-indicator, .notch-reduced-header {
+  .notch-ears > .notch-mark, .notch-indicator, .notch-reduced-header {
     transition: opacity var(--notch-duration) var(--ease-out);
   }
-  .recording-notch[data-open=true] :is(.notch-ears > .notch-mark, .notch-readout time) { transform: none; opacity: 0; }
-  .recording-notch[data-open=true] .notch-readout { transform: none; }
+  .recording-notch[data-open=true] .notch-ears > .notch-mark { transform: none; opacity: 0; }
   .recording-notch[data-open=true] .notch-reduced-header { opacity: 1; }
-  .notch-mic, .notch-panel { transition: opacity var(--notch-duration) var(--ease-out), visibility 0s var(--notch-duration); }
-  .recording-notch[data-open=true] :is(.notch-mic, .notch-panel) { transition-delay: 0s; }
+  .notch-mic, .notch-panel, .notch-time { transition: opacity var(--notch-duration) var(--ease-out), visibility 0s var(--notch-duration); }
+  .recording-notch[data-open=true] :is(.notch-mic, .notch-panel, .notch-time) { transition-delay: 0s; }
 }

@@ -67,19 +67,10 @@ export function useWidgetMorph(card: React.RefObject<HTMLDivElement | null>, lay
     const el = card.current
     if (!el) return
     if (layout.notch) {
-      const root = el.parentElement!
-      const ears = root.querySelector<HTMLElement>('.notch-ears')!
-      const measure = () => {
-        // Transforms leave the compact row measurable, including a clock that gains a digit while open.
-        const width = ears.getBoundingClientRect().width
-        root.style.setProperty('--compact-width', width + 'px')
-        root.style.setProperty('--compact-sx', String(width / layout.open.width))
-        publishSurface(); wake.current()
-      }
+      const measure = () => { publishSurface(); wake.current() }
       measure()
-      // Clock digits and localized status can change width with the pointer at rest.
       const observer = new ResizeObserver(measure)
-      observer.observe(ears); observer.observe(el)
+      observer.observe(el)
       return () => observer.disconnect()
     }
     const readout = el.querySelector<HTMLElement>('.widget-readout')!
