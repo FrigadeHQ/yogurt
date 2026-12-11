@@ -873,6 +873,7 @@ case "media-resume":
 case "ax-auth":
   out(["trusted": AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)])
 case "dictation-sound":
+  let upAt = Date()
   guard args.count == 2, let (file, fallback) = ["start": ("dictation-start", "Purr"), "done": ("dictation-done", "Glass")][args[1]] else { fail("dictation-sound start|done") }
   // resources/sounds next to resources/bin, the same files Windows plays, at the level they were made at
   let url = Bundle.main.executableURL?.deletingLastPathComponent().deletingLastPathComponent()
@@ -887,9 +888,17 @@ case "dictation-sound":
     let playback = Completion()
     sound.delegate = playback
     if sound.play() {
+      let playAt = Date()
+      var heardAt: Date?
       withExtendedLifetime(sound) {
-        while !playback.finished { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.02)) }
+        while !playback.finished {
+          if heardAt == nil, sound.currentTime > 0 { heardAt = Date() }
+          RunLoop.current.run(until: Date(timeIntervalSinceNow: heardAt == nil ? 0.005 : 0.02))
+        }
       }
+      // up, asked to play, first seen playing (epoch ms): main logs them against the press
+      let ms = { (at: Date) in String(Int64(at.timeIntervalSince1970 * 1000)) }
+      FileHandle.standardError.write(("up \(ms(upAt)) play \(ms(playAt))" + (heardAt.map { " heard \(ms($0))" } ?? "") + "\n").data(using: .utf8)!)
     }
   }
 case "dictation-deliver":
