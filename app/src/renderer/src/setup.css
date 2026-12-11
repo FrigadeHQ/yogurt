@@ -167,7 +167,7 @@
 .finish-setup ul { display:grid;gap:10px;padding:12px; }
 .finish-setup-item { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;min-height:44px; }
 .finish-setup-copy { min-width:0;font-size:12px;line-height:18px;font-weight:500; }
-.finish-setup-detail { font-size:12px;line-height:18px;font-weight:400;color:var(--muted);white-space:nowrap; }
+.finish-setup-detail { font-size:12px;line-height:18px;font-weight:400;color:var(--muted);overflow-wrap:anywhere; }
 
 .modal-guide { padding:0 20px 18px; }
 .modal-guide .ob-settings { width:100%; }

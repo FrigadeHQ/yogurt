@@ -48,7 +48,7 @@ export function SourceCitationCard({ source, sentence, triggerId, open, animate,
     const preview = citationCardPassage(item, sentence), title = item.title || t('Untitled'), date = new Date(item.startedAt)
     return <section className="citation-source" data-source={item.meetingId} data-citation-number={item.n} key={`${item.n}-${index}`}>
       <button type="button" className="citation-heading citation-source-link" data-testid="citation-open" aria-label={t('Open {source}', { source: title })} onClick={() => onOpen(preview.match.text, item, preview.match.atMs)}>
-        {sources.length === 1 && <><span className="citation-title">{title}</span><span aria-hidden="true">·</span></>}<time className="citation-date" dateTime={date.toISOString()}>{date.toLocaleDateString(language(), { month: 'short', day: 'numeric' })}</time>
+        {sources.length === 1 && <><span className="citation-title">{title}</span><span aria-hidden="true">·</span></>}<time className="citation-date" dateTime={date.toISOString()}>{date.toLocaleDateString(language(), { month: 'short', day: 'numeric', ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) })}</time>
         {item.atMs !== null && <><span aria-hidden="true">·</span><time className="citation-moment">{clock(preview.match.atMs ?? item.atMs)}</time></>}
         <ArrowUpRight size={12} aria-hidden="true" />
       </button>

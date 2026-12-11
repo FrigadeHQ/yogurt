@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { t } from '../../../shared/i18n'
 import { osWords } from '../keys'
 import { Modal, ModalClose } from './Modal'
-import { InlineError } from './InlineError'
 import { useLiveLinks } from './TrashToast'
 
 /**
@@ -27,9 +26,9 @@ export function DeleteNote({ id, title, onDone }: { id: string; title: string; o
       description={[osWords({ mac: t('Its notes, transcript and recording are removed from this Mac for good.'), other: t('Its notes, transcript and recording are removed from this computer for good.') }),
         links ? t('Anyone with the link will lose access.') : ''].join(' ').trim()}
       onCancel={cancel} busy={busy}>
-        {failed && <InlineError testId="delete-failed" className="inline-error-in-dialog"><span>{failed === 'recording' ? t('Stop the recording first, then try again.')
+        {failed && <p data-testid="delete-failed" role="alert" className="modal-error">{failed === 'recording' ? t('Stop the recording first, then try again.')
           : failed === 'save-pending' ? t('Open this note and finish saving before deleting it.')
-          : t("Yogurt couldn't finish deleting this note.")}</span></InlineError>}
+          : t("Couldn't delete this note. Try again.")}</p>}
         <div className="modal-actions">
           <button data-testid="delete-yes" onClick={() => void yes()} disabled={busy} className="modal-button danger">{t('Delete forever')}</button>
           <ModalClose data-testid="delete-cancel" data-dialog-cancel disabled={busy} className="workspace-button">{t('Cancel')}</ModalClose>

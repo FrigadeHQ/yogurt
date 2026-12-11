@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Reac
 import { AudioLines, ChevronRight, Ellipsis, Folder as FolderIcon, Mic, Pencil, RotateCcw, Trash2 } from './Icons'
 import { RegenerateForm } from './RegenerateForm'
 import { t } from '../../../shared/i18n'
+import { summaryActivityLabel } from '../summaryPresentation'
 import { RecordingMenuItems, type RecordingMenuActions } from './RecordingMenuItems'
 import { PopupLayer } from './PopupLayer'
 import { MicrophoneSubmenu } from './MicMenu'
@@ -15,7 +16,7 @@ export function summaryAction({ hasSummary, hasContent, recording, busy, downloa
   if (trashed || (!hasSummary && !hasContent)) return undefined
   return {
     label: hasSummary ? t('Regenerate summary') : t('Generate summary'),
-    reason: recording ? t('Available after recording') : downloading ? t('Waiting for Yogurt AI to download') : busy ? t('Writing the summary') : undefined,
+    reason: recording ? t('Available after recording') : downloading ? t('Waiting for Yogurt AI to download') : busy ? summaryActivityLabel('summarizing') : undefined,
   }
 }
 
@@ -103,13 +104,9 @@ export function NoteMenu({ recordingActions, onResume, resumeDisabled, transcrip
               <Tooltip.Popup role="tooltip" className="rounded-md border border-line bg-float px-2 py-1 text-xs whitespace-nowrap text-ink shadow-[var(--shadow)]">{generation.reason}</Tooltip.Popup>
             </Tooltip.Positioner></Tooltip.Portal>
           </Tooltip.Root>}
-          <button role="menuitem" data-testid="note-delete" disabled={recording || savePending} onClick={() => run(() => { button.current?.focus(); onDelete() })} className={`${row} text-danger`}>
+          <button role="menuitem" data-testid="note-delete" disabled={recording || savePending} title={recording ? t('Stop the recording first') : savePending ? t('Finish saving first') : undefined} aria-description={recording ? t('Stop the recording first') : savePending ? t('Finish saving first') : undefined} onClick={() => run(() => { button.current?.focus(); onDelete() })} className={`${row} text-danger`}>
             <Trash2 size={15} aria-hidden="true" />
-            <span className="flex flex-col">
-              {trashed ? t('Delete forever') : t('Move to Trash')}
-              {recording && <span className="text-xs text-muted">{t('Stop the recording first')}</span>}
-              {savePending && <span className="text-xs text-muted">{t('Finish saving first')}</span>}
-            </span>
+            <span>{trashed ? t('Delete forever') : t('Move to Trash')}</span>
           </button>
           {(recordingActions || onResume) && <><div role="separator" className="workspace-menu-divider" /><MicrophoneSubmenu onClose={close} /></>}
           </>}

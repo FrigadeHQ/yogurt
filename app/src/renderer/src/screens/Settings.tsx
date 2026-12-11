@@ -362,7 +362,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
             <div className="settings-row">
               <div className="settings-row-copy">
                 <label htmlFor="recording-credit" className="settings-label">{t('Add “{credit}”', { credit: t('Recorded with {app}', { app: 'Yogurt' }) })}</label>
-                <p id="recording-credit-description" className="settings-description">{t('On copied summaries and saved Markdown files.')}</p>
+                <p id="recording-credit-description" className="settings-description">{t('On copied summaries and downloaded copies.')}</p>
               </div>
               <SettingsToggle id="recording-credit" role="switch" aria-checked={prefs?.includeRecordingCredit ?? true} aria-describedby="recording-credit-description"
                 disabled={!prefs} className="settings-toggle" onClick={() => {
@@ -618,7 +618,7 @@ function AutoExport() {
       <div className="settings-row">
         <div className="settings-row-copy">
           <p className="settings-label" data-settings-keywords={t('Each meeting is saved as a Markdown file and kept up to date. Works with Obsidian, Dropbox and Google Drive.')}>{label}</p>
-          <p id="auto-export-description" className="settings-description">{t('Each meeting is saved as a Markdown file and kept up to date. Works with Obsidian, Dropbox and Google Drive.')}</p>
+          <p id="auto-export-description" className="settings-description">{t('Each meeting is saved as a text file and kept up to date. Works with Obsidian, Dropbox and Google Drive.')}</p>
         </div>
         <SettingsToggle data-testid="auto-export-toggle" role="switch" aria-checked={!!s?.on} aria-label={label} aria-describedby="auto-export-description" disabled={!s || busy}
           onClick={() => { if (s) return act(() => window.yogurt.autoExport.set(!s.on)) }} className="settings-toggle"><span className="settings-toggle-knob" /></SettingsToggle>

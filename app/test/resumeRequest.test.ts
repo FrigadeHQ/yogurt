@@ -457,7 +457,7 @@ it('after Stop the page moves once, to Summary; Transcribing… then Summarizing
   expect(find(tree, 'note-transcript-phase')).toBeUndefined()
   expect(find(tree, 'Enhanced')!.props.presentation).toBe('waiting')
   expect(find(tree, 'NoteReadingPane')!.props.generating).toBe(true)
-  expect(find(tree, NoteMenu)?.props.generation).toMatchObject({ reason: 'Writing the summary' })
+  expect(find(tree, NoteMenu)?.props.generation).toMatchObject({ reason: 'Summarizing…' })
   await step({ status: 'writing', draft: '## Plan' })
   await step({ status: 'done', enhanced: '## Plan\n- Ship Tuesday', draft: '' })
   // exactly one tab change after Stop
@@ -720,4 +720,34 @@ it('a stopped note keeps active-session controls out of its overflow', async () 
   requested = undefined; notes.status = 'done'
   await render(); await render()
   expect(find(tree, NoteMenu)!.props.recordingActions).toBeUndefined()
+})
+
+it.each([
+  [{ notesDownloading: true, notesFraction: .4 }, 'model-download', 'Waiting for Yogurt AI to download'],
+  [{ notesError: 'Offline' }, 'model-error', 'AI download stopped'],
+  [{}, 'model-wait', 'Preparing…'],
+] as const)('keeps summary status consistent while the model is unavailable (%j)', async (setup, activity, label) => {
+  notes = { ...notes, status: 'waiting', step: 'loading', enhanced: 'Previous version' }
+  await render(); await render()
+  setupChanged({ phase: 'ready', fraction: 1, ...setup } as SetupState)
+  await render(); await render()
+  expect(find(tree, TranscriptionControl)).toBeUndefined()
+  // Downloads and failures already have the shared NotesSetup title-bar status.
+  expect(find(tree, 'note-summary-model-status')?.props.children).toBe(activity === 'model-wait' ? label : undefined)
+  expect(find(tree, 'note-summary-phase')!.props.children).toBe(label)
+  expect(find(tree, 'Enhanced')!.props).toMatchObject({ activity, setup: { ...setup }, presentation: 'rewriting' })
+  expect(find(tree, 'ShareMenu')!.props.summaryLabel).toBe(label)
+  expect(find(tree, NoteMenu)!.props.generation).toMatchObject({ reason: label })
+})
+
+it('shows active transcription ahead of stale model-wait state on every summary surface', async () => {
+  meeting = { ...meeting, transcriptionState: 'transcribing' }
+  notes = { ...notes, status: 'waiting', step: 'loading' }
+  await render(); await render()
+  setupChanged({ phase: 'ready', fraction: 1, notesError: 'Offline' })
+  await render(); await render()
+  expect(find(tree, 'note-summary-model-status')).toBeUndefined()
+  expect(find(tree, TranscriptionControl)!.props).toMatchObject({ state: 'transcribing', summarizing: false })
+  expect(find(tree, 'Enhanced')!.props).toMatchObject({ activity: 'transcribing', presentation: 'transcribing' })
+  expect(find(tree, 'ShareMenu')!.props.summaryLabel).toBe('Transcribing…')
 })

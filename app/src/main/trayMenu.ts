@@ -5,7 +5,7 @@ import { matchesEvent } from '../shared/calendarIdentity'
 import type { CalEvent } from './calendar'
 import type { MicsView } from '../shared/types'
 
-export type TrayItem = { id: 'status' | 'warning' | 'open' | 'new' | 'stop' | 'pause' | 'ask' | 'upcoming' | 'day' | 'next' | 'record' | 'join' | 'recent' | 'settings' | 'quit' | 'sep' | 'microphone' | `mic:${string}` | `note:${string}`; label: string; enabled: boolean; eventId?: string; accelerator?: string; submenu?: TrayItem[]; sublabel?: string; checked?: boolean }
+export type TrayItem = { id: 'status' | 'warning' | 'open' | 'new' | 'stop' | 'pause' | 'ask' | 'upcoming' | 'day' | 'next' | 'record' | 'join' | 'recent' | 'settings' | 'quit' | 'sep' | 'microphone' | `mic:${string}` | `note:${string}`; label: string; enabled: boolean; eventId?: string; accelerator?: string; submenu?: TrayItem[]; checked?: boolean }
 type Recent = { id: string; title: string; startedAt: number }
 
 /** Include the full seventh local date so next week's meeting can be seen all day. */
@@ -83,8 +83,8 @@ export function trayItems(active: { id?: string; eventId?: string | null; title:
   const settings: TrayItem = { id: 'settings', label: t('Settings…'), accelerator: os === 'darwin' ? 'Command+,' : 'Ctrl+,', enabled: true }
   const quit: TrayItem = { id: 'quit', label: t('Quit Yogurt'), enabled: true }
   const microphone: TrayItem = { id: 'microphone', label: t('Microphone'), enabled: true, submenu: [
-    { id: 'mic:', label: os !== 'darwin' && mics?.defaultName ? `${t('Auto')} · ${mics.defaultName}` : t('Auto'),
-      sublabel: os === 'darwin' ? mics?.defaultName ?? undefined : undefined, checked: !mics?.choice, enabled: !!mics },
+    { id: 'mic:', label: mics?.defaultName ? `${t('Auto')} · ${mics.defaultName}` : t('Auto'),
+      checked: !mics?.choice, enabled: !!mics },
     ...(mics?.devices.map(device => ({ id: `mic:${device.id}` as const, label: device.name, checked: mics.choice === device.id, enabled: true })) ?? []),
   ] }
   const history: TrayItem = { id: 'recent', label: t('Recent'), enabled: recent.length > 0, submenu: [...recent].sort((a, b) => b.startedAt - a.startedAt).slice(0, 5)

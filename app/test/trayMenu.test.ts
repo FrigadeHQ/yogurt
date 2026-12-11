@@ -76,7 +76,7 @@ it.each([null, { title: 'Notes', paused: false }, { title: 'Notes', paused: true
   const at = items.findIndex(i => i.id === 'microphone')
   expect(items.slice(at - 2, at + 3).map(i => i.id)).toEqual(['ask', 'recent', 'microphone', 'sep', 'open'])
   expect(items[at]).toMatchObject({ label: 'Microphone', enabled: true, submenu: [
-    { id: 'mic:', label: 'Auto', sublabel: 'Built-in microphone', checked: true, enabled: true },
+    { id: 'mic:', label: 'Auto · Built-in microphone', checked: true, enabled: true },
     { id: 'mic:built-in', label: 'Built-in microphone', checked: false, enabled: true },
     { id: 'mic:usb', label: 'USB microphone', checked: false, enabled: true },
   ] })
@@ -85,11 +85,11 @@ it('checks only the chosen microphone and keeps Auto available without devices',
   const choices = (view?: MicsView) => trayItems(null, undefined, [], now, 'darwin', undefined, view).find(i => i.id === 'microphone')!.submenu!
   expect(choices({ ...mics, choice: 'usb', using: 'USB microphone' }).filter(i => i.checked).map(i => i.id)).toEqual(['mic:usb'])
   expect(choices({ devices: [], choice: null, using: null, defaultName: null })).toEqual([
-    { id: 'mic:', label: 'Auto', sublabel: undefined, checked: true, enabled: true },
+    { id: 'mic:', label: 'Auto', checked: true, enabled: true },
   ])
   expect(choices()[0].enabled).toBe(false)
 })
-it.each(['win32', 'linux'])('%s keeps Auto’s resolved device in its label without native subtitles', os => {
+it.each(['darwin', 'win32', 'linux'])('%s keeps Auto’s resolved device in its label without native subtitles', os => {
   const auto = trayItems(null, undefined, [], now, os, undefined, mics).find(i => i.id === 'microphone')!.submenu![0]
   expect(auto).toMatchObject({ label: 'Auto · Built-in microphone', checked: true })
 })

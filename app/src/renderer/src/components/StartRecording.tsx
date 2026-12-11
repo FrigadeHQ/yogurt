@@ -10,7 +10,6 @@ import { resumesNote } from '../../../shared/agendaNote'
 import type { AgendaEvent } from '../../../shared/types'
 import { eventPhase, recordingChoices } from '../agenda'
 import { useDay } from '../dates'
-import { personName } from './People'
 import { MicrophoneSubmenu } from './MicMenu'
 import { RecorderContext } from '../recorder'
 
@@ -115,7 +114,7 @@ export function RecordingButton({ folderId, onUploaded, onGone, emptyActions, te
             const label = event.note?.source === 'audio-file' ? t('Open {title}', { title }) : resume ? t('Resume notes · {title}', { title }) : title
             return <Menu.Item key={event.id} data-testid="recording-meeting" label={title} disabled={busy} onClick={() => void start(event.id)}>
               <Mic className="flex-none" size={14} aria-hidden="true" />
-              <span className="recording-meeting-copy"><span title={label}>{label}</span>{event.attendees.length > 0 && <small>{event.attendees.map(person => personName(person.name)).join(', ')}</small>}</span>
+              <span className="recording-meeting-copy"><span title={label}>{label}</span></span>
               <span className="recording-timing">{eventPhase(event, now) === 'live' ? t('Now') : t('in {count} min', { count: Math.ceil((event.start - now) / 60_000) })}</span>
             </Menu.Item>
           })}

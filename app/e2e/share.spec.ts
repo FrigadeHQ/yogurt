@@ -70,7 +70,7 @@ test('Share opens one menu for the link dialog, text and HTML notes, transcript,
     await trigger.locator('svg').click()
     const menu = page.getByRole('menu', { name: 'Share', exact: true })
     await expect(menu.getByRole('separator')).toHaveCount(2)
-    await expect(menu.getByRole('menuitem')).toHaveText(['Create link…', /^Copy summary/, /^Copy my notes/, 'Copy transcript', /^Save as Markdown…\s*Summary, notes and transcript$/])
+    await expect(menu.getByRole('menuitem')).toHaveText(['Create link…', /^Copy summary/, /^Copy my notes/, 'Copy transcript', 'Download a copy…'])
     await page.getByTestId('share-create-link').click()
     const dialog = page.getByRole('dialog', { name: 'Create link', exact: true })
     await expect(dialog).toBeVisible()
@@ -131,7 +131,7 @@ test('Share opens one menu for the link dialog, text and HTML notes, transcript,
   } finally { await putClipboardBack(app); await app.close() }
 })
 
-test('Save as Markdown writes the title, notes and transcript to the file the save step gives', async () => {
+test('Download a copy writes the title, notes and transcript to the file the save step gives', async () => {
   const file = join(mkdtempSync(join(tmpdir(), 'yogurt-export-')), 'out.md')
   const { app, page } = await launch({ YOGURT_EXPORT_PATH: file })
   try {
@@ -173,12 +173,12 @@ test('while the summary is being written, copy and export are disabled and the s
     await page.getByTestId('share-button').click()
     for (const id of ['share-copy-summary', 'share-export']) {
       await expect(page.getByTestId(id)).toBeDisabled()
-      await expect(page.getByTestId(id)).toHaveAttribute('aria-description', 'Writing the summary')
+      await expect(page.getByTestId(id)).toHaveAttribute('aria-description', 'Summarizing…')
     }
     await expect(page.getByTestId('share-button')).toHaveAttribute('data-state', 'idle')
     await page.keyboard.press('Escape')
     await page.keyboard.press('Meta+Shift+C')
-    await expect(page.getByTestId('share-said')).toHaveText('Writing the summary')
+    await expect(page.getByTestId('share-said')).toHaveText('Summarizing…')
     expect(await page.getByTestId('share-said').locator('svg').count()).toBe(0)
     expect(await app.evaluate(() => (globalThis as unknown as { copyCalls: number }).copyCalls)).toBe(0)
     expect(existsSync(file)).toBe(false)

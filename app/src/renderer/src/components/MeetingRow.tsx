@@ -51,7 +51,7 @@ export function MeetingRow({ id, recording, paused = false, children, selected, 
   }, [open, inFolders])
   useEffect(() => {
     if (!open) return
-    const away = (e: PointerEvent) => { if (!menu.current?.contains(e.target as Node) && !button.current?.contains(e.target as Node)) setOpen(null) }
+    const away = (e: PointerEvent) => { if (!menu.current?.contains(e.target as Node) && !button.current?.contains(e.target as Node) && !row.current?.querySelector('[data-testid="note-folders"]')?.contains(e.target as Node)) setOpen(null) }
     document.addEventListener('pointerdown', away)
     return () => document.removeEventListener('pointerdown', away)
   }, [open])
@@ -70,7 +70,10 @@ export function MeetingRow({ id, recording, paused = false, children, selected, 
       if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { e.preventDefault(); const box = row.current!.getBoundingClientRect(); show({ x: box.left + 20, y: box.bottom }); return }
       deleteMeetingFromKey(e, e.target === row.current?.querySelector('.native-meeting-link'), busy || (recording && !selected), () => onTrash(targets))
     }}>
-    {children(folderId => { setSuggestedId(folderId); setInFolders(true); setOpen('button') },
+    {children(folderId => {
+      if (open && inFolders) { setOpen(null); row.current?.querySelector<HTMLButtonElement>('[data-testid="note-folders"]')?.focus({ preventScroll: true }) }
+      else { setSuggestedId(folderId); setInFolders(true); setOpen('button') }
+    },
     <button ref={button} data-testid="past-note-more" className="ghost-btn workspace-icon meeting-more row-swap-actions" aria-label={t('More')} title={t('More')} aria-haspopup="menu" aria-expanded={!!open} aria-controls={open ? menuId : undefined}
       onClick={() => { if (open) close(); else show('button') }}><Ellipsis size={14} aria-hidden="true" /></button>)}
     {presence.value && createPortal(<div {...presence.props} ref={menu} id={menuId} data-testid="meeting-row-menu" role="menu" aria-label={t('More')} onKeyDown={menuKey}

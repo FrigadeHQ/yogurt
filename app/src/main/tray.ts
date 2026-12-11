@@ -108,7 +108,7 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
     if (l.tooltip !== lastTooltip) { tray.setToolTip(l.tooltip); lastTooltip = l.tooltip }
   }
   const template = (list: TrayItem[]): MenuItemConstructorOptions[] => list.map(i => i.id === 'sep' ? { type: 'separator' }
-    : { label: i.label, sublabel: i.sublabel, enabled: i.enabled, accelerator: i.accelerator, ...(i.checked === undefined ? {} : { type: 'radio', checked: i.checked }),
+    : { label: i.label, enabled: i.enabled, accelerator: i.accelerator, ...(i.checked === undefined ? {} : { type: 'radio', checked: i.checked }),
       ...(i.submenu ? { submenu: template(i.submenu) } : { click: () => act(i.id, i.eventId) }) })
   const refresh = () => {
     const m = activeMeeting()

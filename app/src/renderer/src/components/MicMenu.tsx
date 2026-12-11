@@ -5,7 +5,7 @@ import type { MicsView } from '../../../shared/types'
 import { dirOf, language, t } from '../../../shared/i18n'
 import { Swap } from './Swap'
 import { Menu } from '@base-ui/react/menu'
-import { toasts } from './TrashToast'
+import { retryToast, toasts } from './TrashToast'
 import { PopupLayer } from './PopupLayer'
 
 /** while the menu is open, mics plugged in or out show up this soon */
@@ -14,6 +14,17 @@ const OPEN_REFRESH_MS = 1500
 const RECORDING_REFRESH_MS = 15_000
 /** how long the note about a mic that went away stays */
 const FELL_BACK_MS = 8000
+
+/** Both picker shapes keep the saved choice and the same retry action on failure. */
+async function chooseMicrophone(id: string | null, reload: () => Promise<unknown>) {
+  try {
+    if (!await window.yogurt.audio.setMic(id)) throw new Error('Microphone unavailable')
+    toasts.close('microphone-save-error')
+  } catch {
+    retryToast('microphone-save-error', t("Couldn't change the microphone. Try again."), 'microphone-save-retry', () => chooseMicrophone(id, reload))
+  }
+  await reload().catch(() => {})
+}
 
 /**
  * The mic under the note's bar, as a menu: Auto (the mic the Mac is set to) or any mic on this Mac, the one in use checked.
@@ -63,9 +74,7 @@ export function MicMenu({ recording, paused, placement = 'above', compact = fals
 
   const choose = async (id: string | null) => {
     setOpen(false); setLost(null); button.current?.focus()
-    if (view) setView({ ...view, choice: id, using: id ? view.devices.find((d) => d.id === id)?.name ?? view.using : view.defaultName })
-    await window.yogurt.audio.setMic(id).catch(() => false)
-    void load()
+    await chooseMicrophone(id, load)
   }
   const onKey = (e: KeyboardEvent) => {
     const list = Array.from(menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]') ?? [])
@@ -99,12 +108,7 @@ export function MicMenu({ recording, paused, placement = 'above', compact = fals
         <div ref={mountMenu} data-testid="mic-menu" {...presence.props} data-anchor={placement === 'below' ? 'end' : 'bottom-start'} role="menu" aria-label={t('Microphone')} onKeyDown={onKey}
           className={`menu-entry workspace-menu ${placement === 'below' ? 'max-h-64 overflow-y-auto' : ''}`}>
           <button role="menuitemradio" aria-checked={view.choice === null} data-testid="mic-auto" onClick={() => void choose(null)} className={row}>
-            <span className="flex min-w-0 flex-col">
-              <span className="flex items-center gap-1.5">
-                {t('Auto')}
-              </span>
-              {view.defaultName && <span data-testid="mic-auto-name" className="truncate text-xs text-muted">{view.defaultName}</span>}
-            </span>
+            <span className="truncate" title={view.defaultName ?? undefined}>{t('Auto')}</span>
             {tick(view.choice === null)}
           </button>
           {view.devices.length > 0 && <div role="separator" className="workspace-menu-divider" />}
@@ -135,10 +139,7 @@ export function MicrophoneSubmenu({ onClose }: { onClose?: () => void } = {}) {
     return () => { active = false; off(); clearInterval(timer) }
   }, [])
   const choose = async (id: string | null) => {
-    try {
-      if (!await window.yogurt.audio.setMic(id)) throw new Error('Microphone unavailable')
-      setView(await window.yogurt.audio.mics())
-    } catch { toasts.add({ title: t("Yogurt couldn't make that change. Try again.") }) }
+    await chooseMicrophone(id, async () => setView(await window.yogurt.audio.mics()))
   }
   const Root = onClose ? Menu.Root : Menu.SubmenuRoot
   const Trigger = onClose ? Menu.Trigger : Menu.SubmenuTrigger
@@ -161,7 +162,7 @@ export function MicrophoneSubmenu({ onClose }: { onClose?: () => void } = {}) {
         } : undefined}>
         <Menu.RadioGroup value={view?.choice ?? ''} onValueChange={value => void choose(value || null)}>
           <Menu.RadioItem value="" disabled={!view} className="flex items-center gap-2">
-            <span className="flex-1">{t('Auto')}{view?.defaultName && <small className="block text-muted">{view.defaultName}</small>}</span>
+            <span className="flex-1 truncate" title={view?.defaultName ?? undefined}>{t('Auto')}</span>
             <Menu.RadioItemIndicator><Check size={14} aria-hidden="true" /></Menu.RadioItemIndicator>
           </Menu.RadioItem>
           {view?.devices.map(device => <Menu.RadioItem key={device.id} value={device.id} className="flex items-center gap-2">

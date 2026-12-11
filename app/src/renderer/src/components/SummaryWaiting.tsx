@@ -1,5 +1,6 @@
 import { t } from '../../../shared/i18n'
 import type { NoteView } from '../../../shared/types'
+import { summaryActivityLabel } from '../summaryPresentation'
 
 export function SummaryWaiting({ part, outline = true, transcribing = false }: { part?: NoteView['part']; outline?: boolean; transcribing?: boolean }) {
   if (transcribing) return <p data-testid="note-summary-transcribing" role="status" className="text-[15px] text-muted">{t('Summary starts after the transcript')}</p>
@@ -12,6 +13,6 @@ export function SummaryWaiting({ part, outline = true, transcribing = false }: {
         </div>)}
       </div>)}
     </div>}
-    <span className="sr-only">{part ? t('Reading a long meeting, part {part} of {of}…', { part: part.part, of: part.of }) : t('Reading the transcript…')}</span>
+    <span className="sr-only">{summaryActivityLabel('summarizing')}{part && <> {t('Part {part} of {of}', { part: part.part, of: part.of })}</>}</span>
   </div>
 }

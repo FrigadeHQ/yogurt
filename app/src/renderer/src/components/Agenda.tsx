@@ -11,6 +11,7 @@ import { agendaNoteAction } from '../../../shared/agendaNote'
 import { matchesEvent } from '../../../shared/calendarIdentity'
 import { pickNext } from '../../../shared/comingUp'
 import { daysAgo, timeOf, useDay } from '../dates'
+import { eventTimeRange } from '../../../shared/dates'
 import { eventPhase, shiftDay, stepAgendaDay, weekDates } from '../agenda'
 import { useJoinWindow } from '../useJoinWindow'
 import { useAgendaCard } from '../useAgendaCard'
@@ -165,7 +166,7 @@ export function Agenda({ revision, recording, onStart, onOpen, jumpTo }: Actions
           <h3>{failedCalendar ?? t('No meetings')}</h3>
           {failedCalendar && <button type="button" className="workspace-button" onClick={() => void load()}>{t('Try again')}</button>}
         </div>
-          : calendar.events.map((event) => <Event key={event.id} event={event} me={me} now={now} near={event.id === primary} initial={event.id === defaultEvent?.id} selected={event.id === detail?.id} onInspect={(button, pointer) => { opener.current = button; setInspected({ at: selected, id: event.id, pointer }) }} recording={recording} />)}
+          : calendar.events.map((event) => <Event key={event.id} event={event} me={me} now={now} near={event.id === primary} initial={event.id === defaultEvent?.id} selected={event.id === detail?.id} onInspect={(button, pointer) => { opener.current = button; if (detail?.id === event.id) closeDetails(); else setInspected({ at: selected, id: event.id, pointer }) }} recording={recording} />)}
       </div></>)}
     </LoadingContent></div></ScrollFade>
     {calendar?.status === 'granted' && shownDetail && <EventDetails motionProps={presence.props} key={shownDetail.id} event={shownDetail} recording={recording} onStart={onStart} now={now} onOpen={onOpen} onClose={closeDetails} opener={opener.current} />}
@@ -249,7 +250,7 @@ function EventDetails({ motionProps, event, recording, onOpen, onStart, now, onC
       <button className="ghost-btn workspace-icon" aria-label={t('Close')} onClick={() => onClose()}><X size={16} aria-hidden="true" /></button>
     </div>
     <div className="agenda-inspector-line agenda-inspector-time"><Clock size={15} aria-hidden="true" /><div>
-      <p>{timeOf(event.start)} – {timeOf(event.end)}</p>
+      <p>{eventTimeRange(event.start, event.end)}</p>
       <p className="agenda-inspector-muted">{new Date(event.start).toLocaleDateString(language(), { weekday: 'long', month: 'short', day: 'numeric' })}</p>
     </div></div>
     {event.attendees.length > 0 && <ScrollFade><div ref={scroll} className="agenda-inspector-line agenda-inspector-scroll" data-testid="agenda-detail-scroll"><UsersRound size={15} aria-hidden="true" /><div className="agenda-inspector-people">

@@ -157,7 +157,6 @@ export function App() {
   const [meetingSearch, setMeetingSearch] = useState<SearchRequest>({ text: '' })
   const searchScroll = useRef(0)
   const [searching, setSearching] = useState<{ from: string }>()
-  const searchOrigin = useRef('')
   const openSearch = () => setSearching({ from: routeRef.current })
   const dismissDialogs = useCallback(() => { setSearching(undefined); setShortcuts(false) }, [])
   const [settingsRevision, setSettingsRevision] = useState(0)
@@ -232,7 +231,6 @@ export function App() {
   const folder = folderId ? folders?.find((s) => s.id === folderId) : undefined
   const searchRecents = useSearchRecents(folder?.id)
   const searchAll = (state: SearchRequest) => {
-    if (searching && searching.from !== '/search') searchOrigin.current = searching.from
     searchScroll.current = 0
     setMeetingSearch(state); setSearching(undefined); go('/search')
   }
@@ -243,7 +241,7 @@ export function App() {
     onResumeRequested={resumeRequested ? () => { setResumeRequested(false); rememberRoute(route) } : undefined}
     folderSuggestion={suggestedFolder ? { folder: suggestedFolder, dismiss: () => dismissFolderSuggestion(noteId) } : undefined} /></div>
     : chatId !== undefined ? <ChatPage id={chatId} go={go} openSource={openSource} />
-    : route === '/search' ? <MeetingSearch state={meetingSearch} change={setMeetingSearch} position={searchScroll} folders={folders} back={() => go(searchOrigin.current)} open={open} />
+    : route === '/search' ? <MeetingSearch state={meetingSearch} change={setMeetingSearch} position={searchScroll} folders={folders} open={open} />
     : route === '/shared-links' ? <SharedLinks /> : trash ? <Trash open={open} /> : folderScreen || <Home open={open} openSearch={openSearch} onCalendarGone={() => setCalendarRevision(n => n + 1)} openFolder={(id) => go(`/folder/${id}`)} agendaJump={agendaJump} searching={!!searching} />
   const mac = window.yogurt.platform === 'darwin'
   const startupError = !setup && setupFailed

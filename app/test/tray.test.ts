@@ -61,7 +61,7 @@ it('builds native radio items and uses the shared setting for Auto and a device'
   const tray = createTray({ show: true, ...d })
   await tray.refreshMics()
   const menu = () => state.trays[0].setContextMenu.mock.lastCall[0].find((item: { label: string }) => item.label === 'Microphone').submenu
-  expect(menu()[0]).toMatchObject({ label: 'Auto', sublabel: 'USB microphone', type: 'radio', checked: true, enabled: true })
+  expect(menu()[0]).toMatchObject({ label: 'Auto · USB microphone', type: 'radio', checked: true, enabled: true })
   menu()[1].click()
   await vi.waitFor(() => expect(menu()[1].checked).toBe(true))
   expect(d.mics.setMic).toHaveBeenLastCalledWith('usb')

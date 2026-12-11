@@ -136,9 +136,8 @@ export function CornerMenu({ visible, section, recording, go, shortcuts }: { vis
                   {icon}<span>{labels[id]}</span>{unreadNews && rowDot}
                 </Menu.LinkItem>
               })}
-              {showRestart && <Menu.Item closeOnClick={false} data-testid="update-restart" disabled={restart !== 'ready' || pending} onClick={() => void install()}>
-                <RotateCw size={15} aria-hidden="true" /><span>{updateVersion ? t('Restart to update · {version}', { version: updateVersion }) : t('Restart')}
-                  {recording && <span className="corner-detail">{t('You can restart after recording')}</span>}</span>
+              {showRestart && <Menu.Item closeOnClick={false} data-testid="update-restart" title={recording ? t('You can restart after recording') : undefined} aria-description={recording ? t('You can restart after recording') : undefined} disabled={restart !== 'ready' || pending} onClick={() => void install()}>
+                <RotateCw size={15} aria-hidden="true" /><span>{updateVersion ? t('Restart to update · {version}', { version: updateVersion }) : t('Restart')}</span>
                 {rowDot}
               </Menu.Item>}
               {restart === 'ready' && failed && <p className="corner-detail" role="alert">{t("Yogurt couldn't restart. Try again.")}</p>}

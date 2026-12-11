@@ -634,6 +634,9 @@ html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--
 .transcript-player-dock:has(.player-read-error) { --player-width:520px; }
 .player-read-error .inline-error-actions>.workspace-icon { margin-inline-start:0; }
 .inline-error-in-dialog { margin:0 19px 16px;padding:0;border:0;border-radius:0;background:transparent;font-size:12px;line-height:18px; }
+.modal-error,.field-error { color:var(--danger);font-size:12px;line-height:18px;overflow-wrap:anywhere; }
+.modal-error { margin:0 20px 12px; }
+.field-error { margin:8px 0 0; }
 .modal-actions { display:flex;flex-direction:column;gap:7px;padding:0 20px 20px; }
 .modal-button { display:inline-flex;align-items:center;justify-content:center;min-height:33px;width:100%;padding:6px 12px;border:1px solid transparent;border-radius:7px;background:var(--control);font-size:12px;font-weight:500;transition:background-color var(--dur-micro) ease; }
 .modal-button:hover:not(:disabled) { background:var(--control-hover); }

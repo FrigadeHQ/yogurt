@@ -27,7 +27,7 @@ import { Agenda } from '../src/renderer/src/components/Agenda'
 
 vi.mock('react', async original => ({
   ...await original<typeof import('react')>(), useState: vi.fn(), useRef: vi.fn(), useEffect: vi.fn(), useLayoutEffect: vi.fn(),
-  useCallback: (callback: unknown) => callback, useContext: vi.fn(),
+  useCallback: (callback: unknown) => callback, useContext: vi.fn(), useId: () => 'fixture-menu',
 }))
 vi.mock('motion/react', async original => ({ ...await original<typeof import('motion/react')>(), useDragControls: () => ({ start: vi.fn() }) }))
 vi.mock('react-dom', async original => ({ ...await original<typeof import('react-dom')>(), createPortal: (children: ReactNode) => children }))
@@ -1179,7 +1179,7 @@ it('edits and clears each full-search filter with multi-selection and resets pag
   const folder: Folder = { id: 'f1', name: 'Paper', icon: 'folder', color: 'teal', count: 2, createdAt: 1 }
   vi.stubGlobal('window', { yogurt: { search: { peopleWithCounts: async () => [{ ...mara, count: 7 }, { ...rowan, count: 2 }], companies: async () => [{ domain: 'vale.example', count: 7 }] } } })
   let state: SearchRequest = { text: 'paper', offset: 50, people: [mara, rowan] }
-  const draw = renderer(() => MeetingSearch({ state, change: next => { state = next }, position: { current: 0 }, folders: [folder], back() {}, open() {} }))
+  const draw = renderer(() => MeetingSearch({ state, change: next => { state = next }, position: { current: 0 }, folders: [folder], open() {} }))
   draw(); vi.mocked(useEffect).mock.calls[1][0](); await vi.runAllTimersAsync()
   const filter = (name: string) => {
     const tree = draw()
@@ -1229,7 +1229,7 @@ it.each(['', '/note/original', '/folder/f1', '/search'])('returns search to its 
   expect(returned.props.position.current).toBe(470)
   find(draw(), 'Workspace').props.search()
   find(draw(), 'Search').props.onSearchAll(refined)
-  find(draw(), 'MeetingSearch').props.back()
+  find(draw(), 'Workspace').props.back()
   expect(go).toHaveBeenLastCalledWith(origin === '/search' ? '' : origin)
   if (origin === '/note/original') expect(find(draw(), 'Note').props.id).toBe('original')
   if (!origin || origin === '/search') expect(find(draw(), 'Home')).toBeDefined()
@@ -1244,7 +1244,7 @@ it('ignores an older page after editing the full search and opens the current ma
   let state: SearchRequest = { text: 'paper', companies: ['sample.test'], date: { start: 1, end: 10 }, field: 'mine', offset: 50 }
   const change = (next: SearchRequest) => { state = next }
   const open = vi.fn(), position = { current: 80 }
-  const draw = renderer(() => MeetingSearch({ state, change, position, open, back() {} }))
+  const draw = renderer(() => MeetingSearch({ state, change, position, open }))
   const run = () => vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.[0] === state)![0]()
   draw(); const cancel = run()
   await vi.advanceTimersByTimeAsync(120)
@@ -2328,11 +2328,8 @@ it.each([null, 'saved-thread'])('puts Recent conversations in the top bar for As
 it('uses the shared Ask pill for Back and Ask destinations', async () => {
   const go = vi.fn(), back = vi.fn()
   vi.stubGlobal('window', { yogurt: { conversations: { current: async () => 'home', get: async () => ({ id: 'home', turns: [] }) } } })
-  const search = renderer(() => MeetingSearch({ state: { text: '' }, change() {}, position: { current: 0 }, back, open() {} }))()
-  const searchBack = find(search, 'BackButton')
-  expect(searchBack.type).toBe(BackButton)
-  expect(searchBack.props.label).toBe('Back')
-  searchBack.props.onClick(); expect(back).toHaveBeenCalledExactlyOnceWith()
+  const search = renderer(() => MeetingSearch({ state: { text: '' }, change() {}, position: { current: 0 }, open() {} }))()
+  expect(() => find(search, 'BackButton')).toThrow('Missing BackButton')
   const ask = renderer(() => ChatPage({ id: 'thread', go, openSource() {} }))()
   const askBack = find(ask, 'BackButton')
   expect(askBack.type).toBe(BackButton)
@@ -2586,4 +2583,211 @@ it('puts shared contents before the date and says an ended link status once', as
     expect(ended).toContain('Summary and transcript, shared Dec 9Expired Dec 9')
     expect(ended).not.toContain('No longer shared')
   } finally { if (typeof cleanup === 'function') cleanup() }
+})
+
+it.each([1, 0])('toggles the selected agenda event and switches events with activation detail %i', async detail => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(2026, 11, 11, 12))
+  const events = ['first', 'second'].map(id => ({ id, title: id, start: Date.now(), end: Date.now() + 60_000, attendees: [], url: null }))
+  vi.stubGlobal('window', { addEventListener() {}, removeEventListener() {}, yogurt: {
+    calendar: { day: async () => ({ status: 'granted', events }), onChange: () => () => {}, onEventsChange: () => () => {} }, meetings: { onChange: () => () => {} },
+  } })
+  const draw = renderer(() => Agenda({ revision: 0, onStart: async () => {}, onOpen() {} }))
+  draw()
+  const cleanup = vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 3 && typeof deps[0] === 'function')![0]()
+  for (let n = 0; n < 6; n++) await Promise.resolve()
+  const rows = () => find(draw(), 'coming-up').props.children
+  const first = { focus: vi.fn() }, second = { focus: vi.fn() }
+  // Native buttons route click, Enter and Space through the same onClick handler.
+  const { Event } = await import('../src/renderer/src/components/Agenda')
+  const activate = (index: number, button: typeof first) => find(renderer(() => Event(rows()[index].props))(), 'event-details').props.onClick({ currentTarget: button, detail })
+  activate(0, first)
+  expect(rows()[0].props.selected).toBe(true)
+  activate(0, first)
+  expect(rows().every((row: ReactElement<any>) => !row.props.selected)).toBe(true)
+  expect(first.focus).toHaveBeenCalledOnce()
+  activate(0, first); activate(1, second)
+  expect(rows().map((row: ReactElement<any>) => row.props.selected)).toEqual([false, true])
+  activate(1, second)
+  expect(second.focus).toHaveBeenCalledOnce()
+  cleanup?.()
+})
+
+it('retains a rejected inline folder name, retries it, and lets Escape discard it', async () => {
+  const { Folder: FolderPage } = await import('../src/renderer/src/screens/Folder')
+  const folder = { id: 'f', name: 'Original', icon: 'folder', color: 'teal', count: 0, createdAt: 1 } as Folder
+  const rename = vi.fn().mockRejectedValueOnce(new Error('disk')).mockResolvedValue(undefined)
+  vi.stubGlobal('window', { yogurt: { folders: { rename } } })
+  const page = renderer(() => FolderPage({ folder, open() {}, onUploaded() {} }))()
+  const title = find(page, 'FolderTitle')
+  const draw = renderer(() => (title.type as (p: any) => ReactNode)(title.props))
+  find(draw(), 'folder-title').props.children.props.onClick()
+  const input = () => find(draw(), 'folder-title-input')
+  input().props.onChange({ target: { value: 'Attempted name' } })
+  input().props.onBlur()
+  for (let n = 0; n < 4; n++) await Promise.resolve()
+  expect(input().props.value).toBe('Attempted name')
+  expect(input().props['aria-invalid']).toBe(true)
+  expect(find(draw(), 'folder-title-error').props.children).toBe("Couldn't rename this folder. Try again.")
+  input().props.onKeyDown({ key: 'Enter', nativeEvent: {}, preventDefault() {} })
+  for (let n = 0; n < 4; n++) await Promise.resolve()
+  expect(rename).toHaveBeenNthCalledWith(2, 'f', 'Attempted name')
+  expect(() => input()).toThrow('Missing')
+  find(draw(), 'folder-title').props.children.props.onClick()
+  input().props.onChange({ target: { value: 'Cancelled name' } })
+  input().props.onKeyDown({ key: 'Escape', nativeEvent: {} })
+  expect(rename).toHaveBeenCalledTimes(2)
+  expect(() => input()).toThrow('Missing')
+})
+
+it.each(['false', 'rejection'])('keeps the saved microphone on %s and retries the same device', async failure => {
+  const { MicMenu } = await import('../src/renderer/src/components/MicMenu')
+  const toast = watchRetryToast(), close = vi.spyOn(toasts, 'close')
+  const view = { choice: null, using: 'Built-in', defaultName: 'Built-in', devices: [{ id: 'usb', name: 'USB' }] }
+  const setMic = vi.fn().mockImplementationOnce(() => failure === 'false' ? Promise.resolve(false) : Promise.reject(new Error('unavailable')))
+    .mockImplementation(async (id) => { view.choice = id; view.using = 'USB'; return true })
+  vi.stubGlobal('window', { addEventListener() {}, removeEventListener() {}, yogurt: { audio: { mics: async () => ({ ...view }), setMic, onMics: () => () => {} } } })
+  const draw = renderer(() => MicMenu({ recording: false }))
+  draw(); const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
+  await Promise.resolve(); await Promise.resolve()
+  find(draw(), 'rec-mic-chip').props.onClick({ detail: 1 })
+  find(draw(), 'mic-option').props.onClick()
+  for (let n = 0; n < 8; n++) await Promise.resolve()
+  expect(find(draw(), 'rec-mic').props.children).toBe('Built-in')
+  const error = toast.mock.lastCall![0]
+  expect(error.title).toBe("Couldn't change the microphone. Try again.")
+  expect(error.actionProps!.children).toBe('Try again')
+  await (error.actionProps!.onClick as () => Promise<void>)()
+  expect(setMic).toHaveBeenNthCalledWith(2, 'usb')
+  expect(find(draw(), 'rec-mic').props.children).toBe('USB')
+  expect(close).toHaveBeenCalledWith('microphone-save-error')
+  cleanup?.(); close.mockRestore()
+})
+
+it('names an empty search and clears filters without discarding the query or sort', async () => {
+  vi.useFakeTimers()
+  const { LibraryEmpty } = await import('../src/renderer/src/screens/Home')
+  let state: SearchRequest = { text: 'missing phrase', newest: true, offset: 50, people: [{ name: 'Mara', email: null }], folders: ['f'], companies: ['example.test'], field: 'summary', date: { start: 1, end: 10 } }
+  vi.stubGlobal('window', { yogurt: { search: { page: async () => ({ results: [], total: 0 }) } } })
+  const position = { current: 40 }
+  const draw = renderer(() => MeetingSearch({ state, position, change: value => { state = value }, open() {} }))
+  const read = async () => { draw(); vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.[0] === state)![0](); await vi.advanceTimersByTimeAsync(120) }
+  await read(); await read()
+  const empty = find(draw(), 'LibraryEmpty')
+  expect(empty.type).toBe(LibraryEmpty)
+  expect(empty.props.description).toContain('missing phrase')
+  expect(empty.props.children.props.children).toBe('Clear filters')
+  empty.props.children.props.onClick()
+  expect(state).toEqual({ text: 'missing phrase', newest: true, offset: undefined, people: undefined, folders: undefined, companies: undefined, field: undefined, date: undefined })
+  expect(position.current).toBe(0)
+})
+
+it('keeps the saved spoken language after failure and retries the same choice without a focus-read race', async () => {
+  const { useSpoken } = await import('../src/renderer/src/components/SpokenMenu')
+  const toast = watchRetryToast()
+  let resolveSave!: () => void, focus!: () => Promise<void>
+  const get = vi.fn().mockResolvedValue({ spoken: 'en' })
+  const setSpoken = vi.fn().mockRejectedValueOnce(new Error('disk')).mockImplementationOnce(() => new Promise<void>(resolve => { resolveSave = resolve }))
+  vi.stubGlobal('window', { addEventListener: (_: string, fn: typeof focus) => { focus = fn }, removeEventListener() {}, yogurt: { settings: { get, setSpoken } } })
+  let state!: ReturnType<typeof useSpoken>
+  const draw = renderer(() => { state = useSpoken(); return null })
+  draw(); const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
+  await Promise.resolve(); draw()
+  expect(state[0]).toBe('en')
+  expect(await state[1]('de')).toBe(false)
+  draw(); expect(state[0]).toBe('en')
+  const error = toast.mock.lastCall![0]
+  expect(error.title).toBe("Couldn't change the spoken language. Try again.")
+  const retry = (error.actionProps!.onClick as () => Promise<void>)()
+  await focus()
+  expect(get).toHaveBeenCalledOnce()
+  resolveSave(); await retry; draw()
+  expect(setSpoken).toHaveBeenNthCalledWith(2, 'de')
+  expect(state[0]).toBe('de')
+  cleanup?.()
+})
+
+it('retries a failed spoken-language read', async () => {
+  const { useSpoken } = await import('../src/renderer/src/components/SpokenMenu')
+  const toast = watchRetryToast()
+  const get = vi.fn().mockRejectedValueOnce(new Error('disk')).mockResolvedValue({ spoken: 'fr' })
+  vi.stubGlobal('window', { addEventListener() {}, removeEventListener() {}, yogurt: { settings: { get } } })
+  let state!: ReturnType<typeof useSpoken>
+  const draw = renderer(() => { state = useSpoken(); return null })
+  draw(); const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
+  await Promise.resolve(); await Promise.resolve(); draw()
+  expect(state[0]).toBeUndefined()
+  const error = toast.mock.lastCall![0]
+  expect(error.title).toBe("Couldn't load the spoken language. Try again.")
+  await (error.actionProps!.onClick as () => Promise<void>)(); draw()
+  expect(state[0]).toBe('fr')
+  cleanup?.()
+})
+
+it('uses the same retry behavior in the recording microphone submenu', async () => {
+  const { MicrophoneSubmenu } = await import('../src/renderer/src/components/MicMenu')
+  const toast = watchRetryToast()
+  const setMic = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true)
+  const view = { choice: null, using: 'Built-in', defaultName: 'Built-in', devices: [{ id: 'usb', name: 'USB' }] }
+  vi.stubGlobal('window', { yogurt: { audio: { mics: async () => view, setMic, onMics: () => () => {} } } })
+  const draw = renderer(() => MicrophoneSubmenu({}))
+  draw(); const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
+  await Promise.resolve()
+  const popup = find(draw(), 'recording-mic-menu')
+  popup.props.children.props.onValueChange('usb')
+  for (let n = 0; n < 8; n++) await Promise.resolve()
+  expect(find(draw(), 'recording-mic-menu').props.children.props.value).toBe('')
+  const error = toast.mock.lastCall![0]
+  expect(error.title).toBe("Couldn't change the microphone. Try again.")
+  await (error.actionProps!.onClick as () => Promise<void>)()
+  expect(setMic).toHaveBeenNthCalledWith(2, 'usb')
+  cleanup?.()
+})
+
+it('toggles the meeting row folder disclosure and excludes its opener from outside dismissal', async () => {
+  const { MeetingRow } = await import('../src/renderer/src/components/MeetingRow')
+  let choose!: (id: string) => void, away!: (event: any) => void
+  const target = {}, folder = { contains: (node: unknown) => node === target, focus: vi.fn() }
+  vi.stubGlobal('document', { addEventListener: (_: string, fn: typeof away) => { away = fn }, removeEventListener() {} })
+  vi.stubGlobal('window', { yogurt: {} })
+  const draw = renderer(() => MeetingRow({ id: 'm', recording: false, selected: false, targets: ['m'], memberships: { folders: [], byMeeting: new Map() } as any, busy: false, onSelect() {}, onClick() {}, onTrash() {}, children: (open, more) => { choose = open; return more } }))
+  let tree = draw() as ReactElement<any>
+  tree.props.ref.current = { querySelector: () => folder }
+  choose('f'); tree = draw() as ReactElement<any>
+  expect(tree.props['data-menu-open']).toBe(true)
+  vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.[0] === 'button')![0]()
+  away({ target }); expect((draw() as ReactElement<any>).props['data-menu-open']).toBe(true)
+  choose('f'); expect((draw() as ReactElement<any>).props['data-menu-open']).toBe(false)
+  expect(folder.focus).toHaveBeenCalledOnce()
+})
+
+it('retains the matching email excerpt alongside the Home-style search identity', async () => {
+  vi.useFakeTimers()
+  const state = { text: 'mara@vale.example' }
+  const result = { meetingId: 'm', title: 'Planning', startedAt: Date.now(), attendees: [{ name: 'Mara Vale', email: state.text }], parts: [], confident: true }
+  vi.stubGlobal('window', { yogurt: { search: { page: async () => ({ results: [result], total: 1 }) } } })
+  const draw = renderer(() => MeetingSearch({ state, position: { current: 0 }, change() {}, open() {} }))
+  draw(); vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.[0] === state)![0]()
+  await vi.advanceTimersByTimeAsync(120)
+  expect(find(draw(), 'meeting-description').props.children[1].props.children).toContain('Mara')
+  expect(renderToStaticMarkup(find(draw(), 'full-snippet')).replace(/<[^>]*>/g, '')).toBe(state.text)
+})
+
+it('keeps a failed Trash restore available and retries that meeting', async () => {
+  const { Trash } = await import('../src/renderer/src/screens/Trash')
+  const toast = watchRetryToast(), close = vi.spyOn(toasts, 'close')
+  const restore = vi.fn().mockRejectedValueOnce(new Error('disk')).mockResolvedValue(undefined)
+  vi.stubGlobal('window', { yogurt: { meetings: { restore, trashed: async () => [{ id: 'restore-me', title: 'Planning', startedAt: 1, attendees: [] }], onChange: () => () => {} } } })
+  const draw = renderer(() => Trash({ open() {} }))
+  draw(); const cleanup = vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 1 && typeof deps[0] === 'function')![0]()
+  for (let n = 0; n < 8; n++) await Promise.resolve()
+  find(draw(), 'trash-restore').props.onClick()
+  for (let n = 0; n < 8; n++) await Promise.resolve()
+  expect(find(draw(), 'trash-row')).toBeDefined()
+  const error = toast.mock.lastCall![0]
+  expect(error.title).toBe("Couldn't restore this meeting. Try again.")
+  await (error.actionProps!.onClick as () => Promise<void>)()
+  expect(restore).toHaveBeenNthCalledWith(2, 'restore-me')
+  expect(close).toHaveBeenCalledWith('trash-restore-restore-me')
+  cleanup?.(); close.mockRestore()
 })

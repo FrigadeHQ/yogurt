@@ -172,7 +172,7 @@ function DateCard({ m, details, event, eventTitle, color, refreshLinked, chip, m
         </div>
       </div>}
       {!linked && !browsing && <div className="accordion note-date-motion note-date-details-motion" data-open={true}><div><div className="note-date-details"><div className="agenda-inspector-line"><Clock size={15} aria-hidden="true" /><div>
-        <p>{timeOf(at)}{eventEnd != null ? ` – ${timeOf(eventEnd)}` : ` · ${t('{count} min', { count: minutes })}`}</p>
+        <p>{eventEnd != null ? eventTimeRange(at, eventEnd) : `${timeOf(at)} · ${t('{count} min', { count: minutes })}`}</p>
       </div></div>
       </div></div></div>}
       {linked && ((joinable && !result) || url || (result && (!available || !event))) && <div className="note-date-actions" aria-busy={!result}>
@@ -224,7 +224,7 @@ function EventPicker({ open = true, keyboard, m, day, result, loading, previous,
       {!result ? loading
         : !result.events.length ? <p data-testid="note-date-events-none">{t('No events')}</p>
         : nearestEvents(events!, m.startedAt).map(e => <button key={e.id} data-event-id={e.id} data-testid="note-date-event" className="note-date-event" disabled={linking} onClick={() => void link(e.id)}>
-          <span><span className="sr-only">{t('Select calendar event')} </span><strong>{e.title || t('Meeting')}</strong><small>{timeOf(e.start)} – {timeOf(e.end)}</small>{e.calendar?.name && <small>{e.calendar.name}</small>}</span>
+          <span><span className="sr-only">{t('Select calendar event')} </span><strong>{e.title || t('Meeting')}</strong><small>{eventTimeRange(e.start, e.end)}</small>{e.calendar?.name && <small>{e.calendar.name}</small>}</span>
           <Plus size={15} aria-hidden="true" className="shrink-0 text-muted" />
         </button>)}
     </div></ScrollFade>}

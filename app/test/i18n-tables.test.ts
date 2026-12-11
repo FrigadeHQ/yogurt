@@ -25,7 +25,7 @@ it('translates the My notes prompt in every locale', () => {
 })
 
 it('translates summary cancellation and its restart state in every locale', () => {
-  for (const { id } of LOCALES) for (const key of ['Stop summarizing', 'Preparing…', 'Writing the summary', 'No summary yet.', 'Generate summary']) {
+  for (const { id } of LOCALES) for (const key of ['Stop summarizing', 'Preparing…', 'Summarizing…', 'No summary yet.', 'Generate summary']) {
     expect(keys).toContain(key)
     if (id === 'en' && (key === 'Generate summary' || key === 'Preparing…')) continue
     expect(load(id)[key]).toBeTypeOf('string')
@@ -50,7 +50,7 @@ it('translates the app location choice and removes the old Mac toggle labels', (
   }
 })
 
-it.each(['Reading the transcript…', 'Summary starts after the transcript'])('translates the summary waiting label in every locale (%s)', key => {
+it.each(['Summarizing…', 'Summary starts after the transcript'])('translates the summary waiting label in every locale (%s)', key => {
   expect(keys).toContain(key)
   for (const { id } of LOCALES) {
     expect(load(id)[key]).toBeTypeOf('string')

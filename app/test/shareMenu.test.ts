@@ -122,9 +122,9 @@ it('ignores a previous note response and allows the existing dialog to handle a 
 it.each(['waiting', 'writing'] as const)('keeps Create link available while summary copy/export wait during %s', async status => {
   props = { ...props, status }; await open()
   expect(find('share-create-link').props).toMatchObject({ disabled: false, 'aria-description': undefined })
-  expect(JSON.stringify(find('share-create-link').props.children)).not.toContain('Writing the summary')
+  expect(JSON.stringify(find('share-create-link').props.children)).not.toContain('Summarizing…')
   for (const id of ['share-copy-summary', 'share-export']) {
-    expect(find(id).props).toMatchObject({ disabled: true, 'aria-description': 'Writing the summary' })
+    expect(find(id).props).toMatchObject({ disabled: true, 'aria-description': 'Summarizing…' })
   }
   expect(find('share-copy-notes').props.disabled).toBe(false)
   expect(find('share-copy-transcript').props.disabled).toBe(false)
@@ -220,11 +220,11 @@ it('translates both new link actions in every locale', async () => {
 })
 
 
-it('explains Save as Markdown and substitutes the writing reason while disabled', async () => {
+it('keeps Download a copy on one line and exposes the writing reason separately', async () => {
   await open()
-  expect(find('share-export').props).toMatchObject({ label: 'Save as Markdown…', 'aria-description': 'Summary, notes and transcript', disabled: false })
-  expect(JSON.stringify(find('share-export').props.children)).toContain('Summary, notes and transcript')
+  expect(find('share-export').props).toMatchObject({ label: 'Download a copy…', 'aria-description': undefined, disabled: false })
+  expect(JSON.stringify(find('share-export').props.children)).not.toContain('Summary, notes and transcript')
   props = { ...props, status: 'writing' }; draw()
-  expect(find('share-export').props).toMatchObject({ label: 'Save as Markdown…', 'aria-description': 'Writing the summary', disabled: true })
+  expect(find('share-export').props).toMatchObject({ label: 'Download a copy…', 'aria-description': 'Summarizing…', disabled: true })
   expect(JSON.stringify(find('share-export').props.children)).not.toContain('Summary, notes and transcript')
 })
