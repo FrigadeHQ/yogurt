@@ -4,9 +4,11 @@ import { Check, ChevronDown, ChevronLeft, ChevronRight } from './Icons'
 import { WHISPER_LANGUAGES, pickableLanguages, spokenLanguageName, type Spoken } from '../../../shared/spoken'
 import { language, t } from '../../../shared/i18n'
 import { PopupLayer } from './PopupLayer'
+import { Modal, ModalClose } from './Modal'
+import { toasts } from './TrashToast'
 
 /** the spoken language picked (none until it is read), and how to pick another: saved, and heard from the next words on */
-export function useSpoken(): readonly [Spoken | undefined, (v: Spoken) => void] {
+export function useSpoken(): readonly [Spoken | undefined, (v: Spoken) => Promise<boolean>] {
   const [spoken, setSpoken] = useState<Spoken>()
   useEffect(() => {
     // the note's menu and Settings both change it: read again when the window comes back
@@ -15,11 +17,15 @@ export function useSpoken(): readonly [Spoken | undefined, (v: Spoken) => void] 
     window.addEventListener('focus', load)
     return () => window.removeEventListener('focus', load)
   }, [])
-  return [spoken, (v) => { setSpoken(v); void window.yogurt.settings.setSpoken(v).catch(() => {}) }]
+  return [spoken, async (v) => {
+    try { await window.yogurt.settings.setSpoken(v); setSpoken(v); return true }
+    catch { toasts.add({ title: t("Yogurt couldn't make that change. Try again.") }); return false }
+  }]
 }
 
+type MeetingLanguage = { id: string; recording: boolean; transcribe: (spoken: Spoken) => Promise<boolean> }
 /** The spoken language beside the transcript tools. */
-export const SpokenMenu = () => <SpokenPicker state={useSpoken()} />
+export const SpokenMenu = (meeting: MeetingLanguage) => <SpokenPicker key={meeting.id} state={useSpoken()} meeting={meeting} />
 
 /**
  * The spoken language as a menu: English only (faster, nothing guessed) or Other language, which turns the menu into
@@ -27,7 +33,7 @@ export const SpokenMenu = () => <SpokenPicker state={useSpoken()} />
  * language it is) and every language to pin instead, so none is guessed. Choosing counts for the recording going on
  * from its next words, and is remembered for the next ones. settings: the control in Settings, which opens downward.
  */
-export function SpokenPicker({ state: [spoken, pick], settings = false, disabled = false }: { state: ReturnType<typeof useSpoken>; settings?: boolean; disabled?: boolean }) {
+export function SpokenPicker({ state: [spoken, pick], settings = false, disabled = false, meeting }: { state: readonly [Spoken | undefined, (v: Spoken) => void | Promise<boolean>]; settings?: boolean; disabled?: boolean; meeting?: MeetingLanguage }) {
   const [open, setOpen] = useState<false | 'pointer' | 'keyboard'>(false)
   /** the list of languages is showing in place of the two choices */
   const [listing, setListing] = useState(false)
@@ -39,6 +45,11 @@ export function SpokenPicker({ state: [spoken, pick], settings = false, disabled
   const root = useRef<HTMLDivElement>(null)
   const menu = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
+  const choice = useRef(0)
+  const [confirm, setConfirm] = useState<Spoken>()
+  const [busy, setBusy] = useState(false)
+  const [closing, setClosing] = useState(false)
+  useEffect(() => () => { choice.current++ }, [])
   const ui = language()
   const languages = useMemo(() => pickableLanguages(ui), [ui])
   const rows: Array<{ code: Spoken; name: string }> = [{ code: 'multi', name: t('Auto') }, ...languages]
@@ -60,7 +71,22 @@ export function SpokenPicker({ state: [spoken, pick], settings = false, disabled
   }, [open, listing])
   useEffect(() => { menu.current?.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' }) }, [active, listing])
 
-  const choose = (v: Spoken) => { setOpen(false); button.current?.focus(); pick(v) }
+  const choose = async (v: Spoken) => {
+    setOpen(false); button.current?.focus()
+    if (spoken === v) return
+    const request = ++choice.current
+    if (await pick(v) === false || !meeting || settings) return
+    if (await window.yogurt.transcript.canReread(meeting.id).catch(() => false) && request === choice.current) {
+      button.current?.focus({ preventScroll: true })
+      setClosing(false); setConfirm(v)
+    }
+  }
+  const transcribe = async () => {
+    if (!confirm || !meeting || busy) return
+    setBusy(true)
+    try { if (await meeting.transcribe(confirm)) setClosing(true) }
+    finally { setBusy(false) }
+  }
   const list = (e: React.MouseEvent) => {
     if (e.detail > 0) { setStill(true); setTimeout(() => setStill(false), 400) }
     // on the one picked: Auto leads, then the languages
@@ -98,6 +124,17 @@ export function SpokenPicker({ state: [spoken, pick], settings = false, disabled
   const anchor = 'end'
   return (
     <div ref={root} className={settings ? 'settings-select-wrap' : 'relative flex min-w-0 items-center'}>
+      {confirm && <Modal testId="spoken-confirm" role="alertdialog"
+        title={confirm === 'multi' ? t('Transcribe again with Auto?') : t('Transcribe again in {language}?', { language: spokenLanguageName(confirm, ui) })}
+        description={meeting?.recording
+          ? t('Yogurt will transcribe this recording again after you stop. New words use the new language now.')
+          : t('Yogurt can listen to this recording again using the new language setting.')}
+        onCancel={() => setConfirm(undefined)} busy={busy} closing={closing}>
+        <div className="modal-actions">
+          <button data-testid="spoken-confirm-yes" data-dialog-focus className="modal-button primary" disabled={busy || closing} onClick={() => void transcribe()}>{t('Transcribe again')}</button>
+          <ModalClose data-dialog-cancel data-testid="spoken-confirm-no" className="workspace-button" disabled={busy}>{t('Not now')}</ModalClose>
+        </div>
+      </Modal>}
       {settings
         ? <>
           <button ref={button} id="settings-spoken" data-testid="settings-spoken" aria-haspopup="menu" aria-expanded={!!open} aria-describedby="settings-spoken-description"

@@ -1214,5 +1214,9 @@
     "few": "{count} linki nadal działają.",
     "many": "{count} linków nadal działa.",
     "other": "{count} linku nadal działa."
-  }
+  },
+  "Transcribe again in {language}?": "Transkrybować ponownie w języku: {language}?",
+  "Transcribe again with Auto?": "Transkrybować ponownie z automatycznym wykrywaniem języka?",
+  "Yogurt can listen to this recording again using the new language setting.": "Yogurt może ponownie odsłuchać to nagranie z nowym ustawieniem języka.",
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt ponownie przetranskrybuje nagranie po jego zatrzymaniu. Nowe słowa już korzystają z nowego języka."
 }

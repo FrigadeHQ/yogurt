@@ -1081,5 +1081,9 @@
   "Its link is off.": "Pautannya dimatikan.",
   "Its link is still live.": "Pautannya masih aktif.",
   "{count} links are off.": "{count} pautan dimatikan.",
-  "{count} links are still live.": "{count} pautan masih aktif."
+  "{count} links are still live.": "{count} pautan masih aktif.",
+  "Transcribe again in {language}?": "Transkripsikan semula dalam bahasa {language}?",
+  "Transcribe again with Auto?": "Transkripsikan semula dengan pengesanan bahasa automatik?",
+  "Yogurt can listen to this recording again using the new language setting.": "Yogurt boleh mendengar rakaman ini semula menggunakan tetapan bahasa baharu.",
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt akan mentranskripsikan semula rakaman ini selepas anda berhenti. Perkataan baharu sudah menggunakan bahasa baharu."
 }

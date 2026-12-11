@@ -1171,5 +1171,9 @@
   "{count} links are still live.": {
     "one": "{count} enlace sigue activo.",
     "other": "{count} enlaces siguen activos."
-  }
+  },
+  "Transcribe again in {language}?": "¿Volver a transcribir en {language}?",
+  "Transcribe again with Auto?": "¿Volver a transcribir con detección automática?",
+  "Yogurt can listen to this recording again using the new language setting.": "Yogurt puede volver a escuchar esta grabación con el nuevo ajuste de idioma.",
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt volverá a transcribir esta grabación cuando la detengas. Las nuevas palabras ya usan el nuevo idioma."
 }

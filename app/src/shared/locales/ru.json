@@ -1206,5 +1206,9 @@
     "few": "{count} ссылки всё ещё работают.",
     "many": "{count} ссылок всё ещё работают.",
     "other": "{count} ссылки всё ещё работают."
-  }
+  },
+  "Transcribe again in {language}?": "Повторить расшифровку на языке «{language}»?",
+  "Transcribe again with Auto?": "Повторить расшифровку с автоопределением языка?",
+  "Yogurt can listen to this recording again using the new language setting.": "Yogurt может прослушать эту запись ещё раз с новой настройкой языка.",
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt повторно расшифрует запись после её остановки. Новые слова уже распознаются на новом языке."
 }

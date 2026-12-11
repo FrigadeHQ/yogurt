@@ -1,6 +1,7 @@
 import { segmentSpeaker, speakerName } from './speakerName'
 import type { CallSample } from './callNames/attribute'
 import type { TranscriptionState } from '../shared/transcription'
+import { isSpoken, type Spoken } from '../shared/spoken'
 import { eventIds, matchesEvent, type CalEvent } from './calendar'
 import { matchSearchPeople, uniqueSearchPeople } from '../shared/searchPeople'
 import { oneEdit, parseSearchQuery, searchWords, type SearchOptions } from '../shared/searchQuery'
@@ -50,6 +51,8 @@ export type Meeting = {
   summaryManual?: boolean
   transcriptionState?: TranscriptionState | null
   transcriptionAgain?: boolean
+  /** A confirmed language re-read, retained until its replacement succeeds or is cancelled. */
+  transcriptionSpoken?: Spoken | null
   /** when it was moved to the Trash; there it is out of every list, search and chat until restored */
   trashedAt?: number
 }
@@ -67,6 +70,7 @@ const toMeeting = (r: Row): Meeting => ({
   ...(r.summary_manual ? { summaryManual: true } : {}),
   ...(r.transcription_state ? { transcriptionState: r.transcription_state as TranscriptionState } : {}),
   ...(r.transcription_again ? { transcriptionAgain: true } : {}),
+  ...(isSpoken(r.transcription_spoken) ? { transcriptionSpoken: r.transcription_spoken } : {}),
   ...(r.transcription_deferred ? { transcriptionDeferred: true } : {}),
   ...(r.transcription_pending ? { transcriptionPending: true } : {}),
   id: String(r.id), title: String(r.title), startedAt: Number(r.started_at), endedAt: r.ended_at == null ? null : Number(r.ended_at),
@@ -311,6 +315,7 @@ export class Store {
     if (!meetingCols.includes('event_started_at')) this.db.exec('ALTER TABLE meetings ADD COLUMN event_started_at INTEGER')
     if (!meetingCols.includes('transcription_state')) this.db.exec('ALTER TABLE meetings ADD COLUMN transcription_state TEXT')
     if (!meetingCols.includes('transcription_was_pending')) this.db.exec('ALTER TABLE meetings ADD COLUMN transcription_was_pending INTEGER NOT NULL DEFAULT 0')
+    if (!meetingCols.includes('transcription_spoken')) this.db.exec('ALTER TABLE meetings ADD COLUMN transcription_spoken TEXT')
     if (!meetingCols.includes('transcription_again')) this.db.exec('ALTER TABLE meetings ADD COLUMN transcription_again INTEGER NOT NULL DEFAULT 0')
     this.db.exec('CREATE TABLE IF NOT EXISTS recording_speakers (meeting_id TEXT NOT NULL REFERENCES meetings(id) ON DELETE CASCADE, samples TEXT NOT NULL)')
     this.db.exec('CREATE TABLE IF NOT EXISTS transcription_drafts (meeting_id TEXT NOT NULL REFERENCES meetings(id) ON DELETE CASCADE, payload TEXT NOT NULL)')
@@ -469,7 +474,7 @@ export class Store {
     if (patch.attendees) patch = { ...patch, attendees: this.mergeNames(id, patch.attendees, patch.ownEmail) }
     if (patch.ownEmail) this.rememberOwnEmail(patch.ownEmail)
     if (patch.attendees) rememberPeople(this.db, patch.attendees)
-    const col: Record<string, string> = { title: 'title', startedAt: 'started_at', endedAt: 'ended_at', eventId: 'event_id', eventStartedAt: 'event_started_at', eventEndedAt: 'event_ended_at', eventTitle: 'event_title', eventCalendarName: 'event_calendar_name', eventCalendarSource: 'event_calendar_source', ownEmail: 'own_email', app: 'app', attendees: 'attendees', keepAttendees: 'keep_attendees', state: 'state', language: 'language', titleSource: 'title_source', durationMs: 'duration_ms', transcriptionPending: 'transcription_pending', transcriptionDeferred: 'transcription_deferred', summaryManual: 'summary_manual', transcriptionState: 'transcription_state', transcriptionAgain: 'transcription_again', sourceId: 'source_id' }
+    const col: Record<string, string> = { title: 'title', startedAt: 'started_at', endedAt: 'ended_at', eventId: 'event_id', eventStartedAt: 'event_started_at', eventEndedAt: 'event_ended_at', eventTitle: 'event_title', eventCalendarName: 'event_calendar_name', eventCalendarSource: 'event_calendar_source', ownEmail: 'own_email', app: 'app', attendees: 'attendees', keepAttendees: 'keep_attendees', state: 'state', language: 'language', titleSource: 'title_source', durationMs: 'duration_ms', transcriptionPending: 'transcription_pending', transcriptionDeferred: 'transcription_deferred', summaryManual: 'summary_manual', transcriptionState: 'transcription_state', transcriptionAgain: 'transcription_again', transcriptionSpoken: 'transcription_spoken', sourceId: 'source_id' }
     const keys = Object.keys(patch).filter((k) => k in col && (patch as Row)[k] !== undefined)
     if (!keys.length) return
     const vals = keys.map(k => {
@@ -593,7 +598,7 @@ export class Store {
     this.db.exec('BEGIN')
     try {
       this.clearTranscriptionDraft(id)
-      this.db.prepare("UPDATE meetings SET transcription_pending=transcription_was_pending,transcription_state=CASE WHEN transcription_was_pending=1 THEN 'stopped' ELSE 'done' END,transcription_again=0,transcription_was_pending=0 WHERE id=?").run(id)
+      this.db.prepare("UPDATE meetings SET transcription_pending=transcription_was_pending,transcription_state=CASE WHEN transcription_was_pending=1 THEN 'stopped' ELSE 'done' END,transcription_again=0,transcription_was_pending=0,transcription_spoken=NULL WHERE id=?").run(id)
       this.db.exec('COMMIT')
     } catch(error) {this.db.exec('ROLLBACK');throw error}
   }
@@ -631,7 +636,7 @@ export class Store {
       this.clearTranscriptionDraft(id)
       // A replacement can keep the same line count, text length and timestamps.
       this.db.prepare("UPDATE library_sources SET signature='' WHERE meeting_id=?").run(id)
-      this.updateMeeting(id,{transcriptionAgain:false,transcriptionPending:false,transcriptionDeferred:false,transcriptionState:'done'})
+      this.updateMeeting(id,{transcriptionAgain:false,transcriptionPending:false,transcriptionDeferred:false,transcriptionState:'done',transcriptionSpoken:null})
       this.db.exec('COMMIT')
     } catch(error) { this.db.exec('ROLLBACK'); throw error }
   }
@@ -754,6 +759,9 @@ export class Store {
     this.db.prepare('UPDATE meetings SET dismissed_attendees = ? WHERE id = ?').run(people, meetingId)
   }
 
+  languageRereads(): Meeting[] {
+    return (this.db.prepare("SELECT * FROM meetings WHERE transcription_spoken IS NOT NULL AND transcription_again=0 AND state IN ('stopped','done') AND trashed_at IS NULL").all() as Row[]).map(r => this.readMeeting(r)).filter(m => !!m.transcriptionSpoken)
+  }
   /** Resume managed jobs. A live transcript cut short (lines, no job) is not one: launch queues it if it is recent
    * (markInterrupted), and one still being finished is the live transcriber's own. */
   untranscribedMeetings(): Meeting[] {

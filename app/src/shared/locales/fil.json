@@ -1144,5 +1144,9 @@
   "{count} links are still live.": {
     "one": "Gumagana pa rin ang {count} link.",
     "other": "Gumagana pa rin ang {count} na link."
-  }
+  },
+  "Transcribe again in {language}?": "Muling i-transcribe sa {language}?",
+  "Transcribe again with Auto?": "Muling i-transcribe gamit ang awtomatikong pagtukoy ng wika?",
+  "Yogurt can listen to this recording again using the new language setting.": "Maaaring pakinggan muli ng Yogurt ang recording na ito gamit ang bagong setting ng wika.",
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Muling ita-transcribe ng Yogurt ang recording pagkatapos mong huminto. Ginagamit na ang bagong wika para sa mga bagong salita."
 }

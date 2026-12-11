@@ -353,3 +353,16 @@ it('translates each active Ask wording in every locale', () => {
 it('removes the retired Ask waiting words from every locale', () => {
   for (const { id } of LOCALES) for (const key of ['Considering…', 'Working through it…']) expect(load(id)[key]).toBeUndefined()
 })
+
+it('translates both spoken-language confirmation states in every locale', () => {
+  for (const key of ['Transcribe again in {language}?', 'Transcribe again with Auto?',
+    'Yogurt can listen to this recording again using the new language setting.',
+    'Yogurt will transcribe this recording again after you stop. New words use the new language now.']) {
+    expect(keys).toContain(key)
+    for (const { id } of LOCALES) {
+      expect(load(id)[key]).toBeTypeOf('string')
+      expect(load(id)[key]).not.toBe('')
+      if (id !== 'en') expect(load(id)[key]).not.toBe(key)
+    }
+  }
+})

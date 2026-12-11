@@ -1156,5 +1156,9 @@
   "{count} links are still live.": {
     "one": "{count} link werkt nog.",
     "other": "{count} links werken nog."
-  }
+  },
+  "Transcribe again in {language}?": "Opnieuw transcriberen in het {language}?",
+  "Transcribe again with Auto?": "Opnieuw transcriberen met automatische taalherkenning?",
+  "Yogurt can listen to this recording again using the new language setting.": "Yogurt kan deze opname opnieuw beluisteren met de nieuwe taalinstelling.",
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt transcribeert deze opname opnieuw zodra je stopt. Nieuwe woorden gebruiken nu al de nieuwe taal."
 }

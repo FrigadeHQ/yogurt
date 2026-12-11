@@ -1156,5 +1156,9 @@
   "{count} links are still live.": {
     "one": "{count} lenke virker fortsatt.",
     "other": "{count} lenker virker fortsatt."
-  }
+  },
+  "Transcribe again in {language}?": "Transkribere på nytt på {language}?",
+  "Transcribe again with Auto?": "Transkribere på nytt med automatisk språkgjenkjenning?",
+  "Yogurt can listen to this recording again using the new language setting.": "Yogurt kan lytte til dette opptaket på nytt med den nye språkinnstillingen.",
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt transkriberer opptaket på nytt når du stopper. Nye ord bruker allerede det nye språket."
 }

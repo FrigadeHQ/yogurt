@@ -1114,5 +1114,9 @@
   "Its link is off.": "এর লিংক বন্ধ করা হয়েছে।",
   "Its link is still live.": "এর লিংক এখনও চালু আছে।",
   "{count} links are off.": "{count}টি লিংক বন্ধ করা হয়েছে।",
-  "{count} links are still live.": "{count}টি লিংক এখনও চালু আছে।"
+  "{count} links are still live.": "{count}টি লিংক এখনও চালু আছে।",
+  "Transcribe again in {language}?": "{language} ভাষায় আবার প্রতিলিপি তৈরি করবেন?",
+  "Transcribe again with Auto?": "স্বয়ংক্রিয় ভাষা শনাক্তকরণ দিয়ে আবার প্রতিলিপি তৈরি করবেন?",
+  "Yogurt can listen to this recording again using the new language setting.": "Yogurt নতুন ভাষার সেটিং ব্যবহার করে এই রেকর্ডিং আবার শুনতে পারে।",
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "আপনি রেকর্ডিং থামানোর পর Yogurt আবার এর প্রতিলিপি তৈরি করবে। এখন থেকে নতুন কথার জন্য নতুন ভাষা ব্যবহার হবে।"
 }

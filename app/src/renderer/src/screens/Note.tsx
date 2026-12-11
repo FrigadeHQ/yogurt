@@ -42,6 +42,7 @@ import { People } from '../components/People'
 import { NoteDate } from '../components/NoteDate'
 import { StartRecording } from '../components/StartRecording'
 import { SpokenMenu } from '../components/SpokenMenu'
+import type { Spoken } from '../../../shared/spoken'
 import { RecordingHint } from '../components/RecordingHint'
 import { FolderChip, FolderPicker, type FolderSuggestion } from '../components/FolderPicker'
 import { FolderName } from '../components/FolderDialogs'
@@ -425,7 +426,15 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
     void window.yogurt.notes.writeAgain(id, note)
   }
   const hasSummary = !!notes.enhanced?.trim()
-  const runTranscript=async(again=false)=>{if(!await saveAll())return;try{const started=await window.yogurt.transcript.run(id,again);if(started)setPrimary('transcript')}catch{toasts.add({title:t("Yogurt couldn't transcribe this file.")})}}
+  const runTranscript=async(again=false,spoken?:Spoken)=>{
+    if(!await saveAll())return false
+    try {
+      const started=await window.yogurt.transcript.run(id,again,spoken)
+      if(started)setPrimary('transcript')
+      else if(spoken!==undefined)toasts.add({title:t("Yogurt couldn't transcribe this file.")})
+      return started
+    } catch {toasts.add({title:t("Yogurt couldn't transcribe this file.")});return false}
+  }
   const transcriptReason=recording||m.stopSavePending?t('Available after recording'):transcribing||finishingTranscript?t('Transcribing…'):summarizing?t('Summarizing…'):!hasAudio?t('Audio is unavailable.'):undefined
   const generation = summaryAction({ hasSummary, hasContent: hasTranscript || !!notes.mine.trim(), recording, busy: summarizing, downloading: !!(setup?.notesDownloading || setup?.notesError), trashed })
   if(generation&&(transcribing||finishingTranscript))generation.reason=t('Transcribing…')
@@ -505,7 +514,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
             </button>}
             </div>
             {hasEnhanced && processing && <span id="note-summary-phase" hidden>{processing === 'summarizing' ? t('Summarizing…') : t('Transcribing…')}</span>}
-            {primary === 'transcript' && <div className="note-primary-tools">{!trashed && <SpokenMenu />}<div ref={setTranscriptToolbar} className="note-transcript-tools" /></div>}
+            {primary === 'transcript' && <div className="note-primary-tools">{!trashed && <SpokenMenu id={id} recording={recording} transcribe={spoken => runTranscript(true,spoken)} />}<div ref={setTranscriptToolbar} className="note-transcript-tools" /></div>}
             <span data-testid="note-tab-indicator" className="note-tab-indicator" aria-hidden="true" />
           </div>
         </div>

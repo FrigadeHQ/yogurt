@@ -1114,5 +1114,9 @@
   "Its link is off.": "Bağlantısı kapatıldı.",
   "Its link is still live.": "Bağlantısı hâlâ etkin.",
   "{count} links are off.": "{count} bağlantı kapatıldı.",
-  "{count} links are still live.": "{count} bağlantı hâlâ etkin."
+  "{count} links are still live.": "{count} bağlantı hâlâ etkin.",
+  "Transcribe again in {language}?": "{language} dilinde yeniden yazıya dökülsün mü?",
+  "Transcribe again with Auto?": "Otomatik dil algılamayla yeniden yazıya dökülsün mü?",
+  "Yogurt can listen to this recording again using the new language setting.": "Yogurt bu kaydı yeni dil ayarıyla yeniden dinleyebilir.",
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt bu kaydı durdurduğunuzda yeniden yazıya dökecek. Yeni sözcüklerde şimdiden yeni dil kullanılıyor."
 }

@@ -1135,5 +1135,9 @@
   "{count} links are still live.": {
     "one": "{count} लिंक अब भी चालू है।",
     "other": "{count} लिंक अब भी चालू हैं।"
-  }
+  },
+  "Transcribe again in {language}?": "{language} में फिर से ट्रांसक्राइब करें?",
+  "Transcribe again with Auto?": "अपने-आप भाषा पहचानकर फिर से ट्रांसक्राइब करें?",
+  "Yogurt can listen to this recording again using the new language setting.": "Yogurt नई भाषा सेटिंग के साथ इस रिकॉर्डिंग को फिर से सुन सकता है।",
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "रिकॉर्डिंग रोकने के बाद Yogurt इसे फिर से ट्रांसक्राइब करेगा। नए शब्दों के लिए नई भाषा अभी से इस्तेमाल होगी।"
 }
