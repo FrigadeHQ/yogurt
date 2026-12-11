@@ -1,5 +1,5 @@
 /* Only chrome reveals the Mac's blurred backdrop; text and reading surfaces stay opaque. */
-.workspace { position:relative;isolation:isolate;display:flex;height:100%;overflow:hidden;--window-bar-min:124px;--sidebar-inset:10px;--nav-inset:11px;--workspace-footer-height:52px;--chrome-glass:color-mix(in srgb,var(--chrome) 85%,transparent);--sidebar-field:#FAFAFB;--sidebar-field-edge:#E8E8EB;--reading-surface:var(--bg);background:var(--chrome-glass); }
+.workspace { position:relative;isolation:isolate;display:flex;height:100%;overflow:hidden;--window-bar-min:124px;--sidebar-inset:10px;--nav-inset:11px;--workspace-footer-height:52px;--chrome-glass:color-mix(in srgb,var(--chrome) 85%,transparent);--sidebar-field:#FAFAFA;--sidebar-field-edge:#DEDEDE;--reading-surface:var(--bg);background:var(--chrome-glass); }
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more) { .workspace { --chrome-glass:var(--chrome); } }
 /* 85% glass keeps a trace of the desktop without a light page behind the window washing the sidebar out; search is a filled field with a quiet edge. */
 @media (prefers-color-scheme:dark) { .workspace { --sidebar-field:#2F2F31;--sidebar-field-edge:#363638; } }
@@ -818,9 +818,9 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .note-reading-frame .note-notes-body:has(>.contents:not([hidden])>.empty-state) { display:flex;height:100%;padding-block:0; }
 .note-latest { position:absolute;bottom:18px;left:50%;transform:translateX(-50%);z-index:3; }
 
-.native-library { --meeting-selection-tint:6%; }
-@media (prefers-color-scheme:dark) { .native-library { --meeting-selection-tint:9%; } }
-.native-library .native-meeting-row[data-selected=true],.native-library .native-meeting-row[data-selected=true]:hover { background:color-mix(in srgb,var(--accent) var(--meeting-selection-tint),var(--bg)); }
+.native-library { --meeting-selection-bg:var(--selected); }
+@media (prefers-color-scheme:dark) { .native-library { --meeting-selection-tint:9%;--meeting-selection-bg:color-mix(in srgb,var(--accent) var(--meeting-selection-tint),var(--bg)); } }
+.native-library .native-meeting-row[data-selected=true],.native-library .native-meeting-row[data-selected=true]:hover { background:var(--meeting-selection-bg); }
 .native-meeting-row[data-selected=true]+.native-meeting-row[data-selected=true] { border-top-left-radius:0;border-top-right-radius:0; }
 .native-meeting-row[data-selected=true]:has(+.native-meeting-row[data-selected=true]) { border-bottom-left-radius:0;border-bottom-right-radius:0; }
 .native-library:has([data-selecting=true]) { padding-bottom:100px; }
