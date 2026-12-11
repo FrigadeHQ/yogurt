@@ -1096,12 +1096,13 @@
   "Yogurt couldn't finish the summary.": "A Yogurt nem tudta befejezni az összefoglalót.",
   "Terms of Service": "Szolgáltatási feltételek",
   "Privacy Policy": "Adatvédelmi tájékoztató",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "A hivatkozás létrehozásával elfogadod a {terms} dokumentumot, és tudomásul veszed az {privacy} dokumentumot.",
   "The shared page updates when you edit or rename this meeting.": "A megosztott oldal frissül, amikor szerkeszted vagy átnevezed ezt a megbeszélést.",
   "Save as file": "Mentés fájlként",
-  "Save as file…": "Mentés fájlként…",
-  "Summary, notes and transcript (.md)": "Összefoglaló, jegyzetek és átirat (.md)",
   "{count} links": "{count} hivatkozás",
   "Summary, shared {date}": "Összefoglaló, megosztva: {date}",
-  "Summary and transcript, shared {date}": "Összefoglaló és átirat, megosztva: {date}"
+  "Summary and transcript, shared {date}": "Összefoglaló és átirat, megosztva: {date}",
+  "Save as Markdown…": "Mentés Markdownként…",
+  "Summary, notes and transcript": "Összefoglaló, jegyzetek és átirat",
+  "Terms": "Feltételek",
+  "By creating a link, you agree to our {terms} and {privacy}.": "Link létrehozásával elfogadod: {terms} és {privacy}."
 }

@@ -1141,12 +1141,13 @@
   "Yogurt couldn't finish the summary.": "Yogurt non ha potuto completare il riepilogo.",
   "Terms of Service": "Termini di servizio",
   "Privacy Policy": "Informativa sulla privacy",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "Creando un link, accetti i nostri {terms} e dichiari di aver preso visione della nostra {privacy}.",
   "The shared page updates when you edit or rename this meeting.": "La pagina condivisa si aggiorna quando modifichi o rinomini questa riunione.",
   "Save as file": "Salva come file",
-  "Save as file…": "Salva come file…",
-  "Summary, notes and transcript (.md)": "Riepilogo, note e trascrizione (.md)",
   "{count} links": "{count} link",
   "Summary, shared {date}": "Riepilogo, condiviso il {date}",
-  "Summary and transcript, shared {date}": "Riepilogo e trascrizione, condivisi il {date}"
+  "Summary and transcript, shared {date}": "Riepilogo e trascrizione, condivisi il {date}",
+  "Save as Markdown…": "Salva come Markdown…",
+  "Summary, notes and transcript": "Riepilogo, note e trascrizione",
+  "Terms": "Termini",
+  "By creating a link, you agree to our {terms} and {privacy}.": "Creando un link, accetti i nostri {terms} e la nostra {privacy}."
 }

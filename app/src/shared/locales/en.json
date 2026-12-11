@@ -561,15 +561,16 @@
   "Waiting for the summary…": "Waiting for the summary…",
   "Terms of Service": "Terms of Service",
   "Privacy Policy": "Privacy Policy",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "By creating a link, you agree to our {terms} and acknowledge our {privacy}.",
   "The shared page updates when you edit or rename this meeting.": "The shared page updates when you edit or rename this meeting.",
   "Save as file": "Save as file",
-  "Save as file…": "Save as file…",
-  "Summary, notes and transcript (.md)": "Summary, notes and transcript (.md)",
   "{count} links": {
     "one": "{count} link",
     "other": "{count} links"
   },
   "Summary, shared {date}": "Summary, shared {date}",
-  "Summary and transcript, shared {date}": "Summary and transcript, shared {date}"
+  "Summary and transcript, shared {date}": "Summary and transcript, shared {date}",
+  "Terms": "Terms",
+  "By creating a link, you agree to our {terms} and {privacy}.": "By creating a link, you agree to our {terms} and {privacy}.",
+  "Save as Markdown…": "Save as Markdown…",
+  "Summary, notes and transcript": "Summary, notes and transcript"
 }

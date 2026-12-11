@@ -1111,12 +1111,13 @@
   "Yogurt couldn't finish the summary.": "Hindi matapos ng Yogurt ang buod.",
   "Terms of Service": "Mga Tuntunin ng Serbisyo",
   "Privacy Policy": "Patakaran sa Privacy",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "Sa paggawa ng link, sumasang-ayon ka sa aming {terms} at kinikilalang nabasa mo ang aming {privacy}.",
   "The shared page updates when you edit or rename this meeting.": "Nag-a-update ang nakabahaging pahina kapag ine-edit mo o pinapalitan ang pangalan ng meeting na ito.",
   "Save as file": "I-save bilang file",
-  "Save as file…": "I-save bilang file…",
-  "Summary, notes and transcript (.md)": "Buod, mga tala at transcript (.md)",
   "{count} links": "{count} link",
   "Summary, shared {date}": "Buod, ibinahagi noong {date}",
-  "Summary and transcript, shared {date}": "Buod at transcript, ibinahagi noong {date}"
+  "Summary and transcript, shared {date}": "Buod at transcript, ibinahagi noong {date}",
+  "Save as Markdown…": "I-save bilang Markdown…",
+  "Summary, notes and transcript": "Buod, mga tala at transcript",
+  "Terms": "Mga Tuntunin",
+  "By creating a link, you agree to our {terms} and {privacy}.": "Sa paggawa ng link, tinatanggap mo ang aming {terms} at {privacy}."
 }

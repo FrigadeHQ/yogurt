@@ -1126,15 +1126,16 @@
   "Yogurt couldn't finish the summary.": "Yogurt ei voinut viimeistellä yhteenvetoa.",
   "Terms of Service": "Käyttöehdot",
   "Privacy Policy": "Tietosuojakäytäntö",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "Luomalla linkin hyväksyt asiakirjan {terms} ja vahvistat tutustuneesi asiakirjaan {privacy}.",
   "The shared page updates when you edit or rename this meeting.": "Jaettu sivu päivittyy, kun muokkaat tätä kokousta tai nimeät sen uudelleen.",
   "Save as file": "Tallenna tiedostona",
-  "Save as file…": "Tallenna tiedostona…",
-  "Summary, notes and transcript (.md)": "Yhteenveto, muistiinpanot ja litterointi (.md)",
   "{count} links": {
     "one": "{count} linkki",
     "other": "{count} linkkiä"
   },
   "Summary, shared {date}": "Yhteenveto, jaettu {date}",
-  "Summary and transcript, shared {date}": "Yhteenveto ja litterointi, jaettu {date}"
+  "Summary and transcript, shared {date}": "Yhteenveto ja litterointi, jaettu {date}",
+  "Save as Markdown…": "Tallenna Markdownina…",
+  "Summary, notes and transcript": "Yhteenveto, muistiinpanot ja litterointi",
+  "Terms": "Ehdot",
+  "By creating a link, you agree to our {terms} and {privacy}.": "Luomalla linkin hyväksyt asiakirjat {terms} ja {privacy}."
 }

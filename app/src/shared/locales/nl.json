@@ -1120,15 +1120,16 @@
   "Yogurt couldn't finish the summary.": "Yogurt kon de samenvatting niet afmaken.",
   "Terms of Service": "Servicevoorwaarden",
   "Privacy Policy": "Privacybeleid",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "Door een link te maken, ga je akkoord met onze {terms} en neem je kennis van ons {privacy}.",
   "The shared page updates when you edit or rename this meeting.": "De gedeelde pagina wordt bijgewerkt wanneer je deze vergadering bewerkt of hernoemt.",
   "Save as file": "Opslaan als bestand",
-  "Save as file…": "Opslaan als bestand…",
-  "Summary, notes and transcript (.md)": "Samenvatting, notities en transcript (.md)",
   "{count} links": {
     "one": "{count} link",
     "other": "{count} links"
   },
   "Summary, shared {date}": "Samenvatting, gedeeld op {date}",
-  "Summary and transcript, shared {date}": "Samenvatting en transcript, gedeeld op {date}"
+  "Summary and transcript, shared {date}": "Samenvatting en transcript, gedeeld op {date}",
+  "Save as Markdown…": "Opslaan als Markdown…",
+  "Summary, notes and transcript": "Samenvatting, notities en transcript",
+  "Terms": "Voorwaarden",
+  "By creating a link, you agree to our {terms} and {privacy}.": "Door een link te maken, aanvaard je onze {terms} en ons {privacy}."
 }

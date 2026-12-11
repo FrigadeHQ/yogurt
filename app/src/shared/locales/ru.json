@@ -1158,11 +1158,8 @@
   "Yogurt couldn't finish the summary.": "Yogurt не удалось завершить сводку.",
   "Terms of Service": "Условия использования",
   "Privacy Policy": "Политика конфиденциальности",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "Создавая ссылку, вы принимаете документ «{terms}» и подтверждаете ознакомление с документом «{privacy}».",
   "The shared page updates when you edit or rename this meeting.": "Общая страница обновляется, когда вы редактируете или переименовываете эту встречу.",
   "Save as file": "Сохранить как файл",
-  "Save as file…": "Сохранить как файл…",
-  "Summary, notes and transcript (.md)": "Сводка, заметки и расшифровка (.md)",
   "{count} links": {
     "one": "{count} ссылка",
     "few": "{count} ссылки",
@@ -1170,5 +1167,9 @@
     "other": "{count} ссылки"
   },
   "Summary, shared {date}": "Сводка, опубликована {date}",
-  "Summary and transcript, shared {date}": "Сводка и расшифровка, опубликованы {date}"
+  "Summary and transcript, shared {date}": "Сводка и расшифровка, опубликованы {date}",
+  "Terms": "Условия",
+  "By creating a link, you agree to our {terms} and {privacy}.": "Создавая ссылку, вы принимаете «{terms}» и «{privacy}».",
+  "Save as Markdown…": "Сохранить как Markdown…",
+  "Summary, notes and transcript": "Сводка, заметки и расшифровка"
 }

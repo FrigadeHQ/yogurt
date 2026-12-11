@@ -1096,12 +1096,13 @@
   "Yogurt couldn't finish the summary.": "Yogurt সারাংশটি শেষ করতে পারেনি।",
   "Terms of Service": "পরিষেবার শর্তাবলী",
   "Privacy Policy": "গোপনীয়তা নীতি",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "লিঙ্ক তৈরি করে আপনি আমাদের {terms} মেনে নিচ্ছেন এবং আমাদের {privacy} সম্পর্কে অবগত থাকার স্বীকৃতি দিচ্ছেন।",
   "The shared page updates when you edit or rename this meeting.": "এই মিটিং সম্পাদনা করলে বা নাম বদলালে শেয়ার করা পৃষ্ঠাটি আপডেট হয়।",
   "Save as file": "ফাইল হিসেবে সংরক্ষণ করুন",
-  "Save as file…": "ফাইল হিসেবে সংরক্ষণ করুন…",
-  "Summary, notes and transcript (.md)": "সারাংশ, নোট ও প্রতিলিপি (.md)",
   "{count} links": "{count}টি লিঙ্ক",
   "Summary, shared {date}": "সারাংশ, {date}-এ শেয়ার করা হয়েছে",
-  "Summary and transcript, shared {date}": "সারাংশ ও ট্রান্সক্রিপ্ট, {date}-এ শেয়ার করা হয়েছে"
+  "Summary and transcript, shared {date}": "সারাংশ ও ট্রান্সক্রিপ্ট, {date}-এ শেয়ার করা হয়েছে",
+  "Save as Markdown…": "Markdown হিসেবে সংরক্ষণ…",
+  "Summary, notes and transcript": "সারাংশ, নোট ও প্রতিলিপি",
+  "Terms": "শর্তাবলী",
+  "By creating a link, you agree to our {terms} and {privacy}.": "লিঙ্ক তৈরি করে আপনি আমাদের {terms} ও {privacy} মেনে নিচ্ছেন।"
 }

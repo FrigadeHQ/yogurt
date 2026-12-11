@@ -1139,16 +1139,17 @@
   "Yogurt couldn't finish the summary.": "Yogurt nu a putut finaliza rezumatul.",
   "Terms of Service": "Termeni de utilizare",
   "Privacy Policy": "Politica de confidențialitate",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "Prin crearea unui link, accepți documentul {terms} și confirmi că ai luat cunoștință de {privacy}.",
   "The shared page updates when you edit or rename this meeting.": "Pagina partajată se actualizează când editezi sau redenumești această întâlnire.",
   "Save as file": "Salvează ca fișier",
-  "Save as file…": "Salvează ca fișier…",
-  "Summary, notes and transcript (.md)": "Rezumat, notițe și transcriere (.md)",
   "{count} links": {
     "one": "{count} link",
     "few": "{count} linkuri",
     "other": "{count} de linkuri"
   },
   "Summary, shared {date}": "Rezumat, partajat la {date}",
-  "Summary and transcript, shared {date}": "Rezumat și transcriere, partajate la {date}"
+  "Summary and transcript, shared {date}": "Rezumat și transcriere, partajate la {date}",
+  "Save as Markdown…": "Salvează ca Markdown…",
+  "Summary, notes and transcript": "Rezumat, notițe și transcriere",
+  "Terms": "Termeni",
+  "By creating a link, you agree to our {terms} and {privacy}.": "Creând un link, accepți documentele {terms} și {privacy}."
 }

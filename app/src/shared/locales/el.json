@@ -1123,15 +1123,16 @@
   "Yogurt couldn't finish the summary.": "Το Yogurt δεν μπόρεσε να ολοκληρώσει τη σύνοψη.",
   "Terms of Service": "Όροι χρήσης",
   "Privacy Policy": "Πολιτική απορρήτου",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "Δημιουργώντας έναν σύνδεσμο, συμφωνείτε με το έγγραφο {terms} και επιβεβαιώνετε ότι λάβατε γνώση του εγγράφου {privacy}.",
   "The shared page updates when you edit or rename this meeting.": "Η κοινόχρηστη σελίδα ενημερώνεται όταν επεξεργάζεστε ή μετονομάζετε αυτή τη συνάντηση.",
   "Save as file": "Αποθήκευση ως αρχείο",
-  "Save as file…": "Αποθήκευση ως αρχείο…",
-  "Summary, notes and transcript (.md)": "Σύνοψη, σημειώσεις και απομαγνητοφώνηση (.md)",
   "{count} links": {
     "one": "{count} σύνδεσμος",
     "other": "{count} σύνδεσμοι"
   },
   "Summary, shared {date}": "Σύνοψη, κοινοποιήθηκε {date}",
-  "Summary and transcript, shared {date}": "Σύνοψη και απομαγνητοφώνηση, κοινοποιήθηκαν {date}"
+  "Summary and transcript, shared {date}": "Σύνοψη και απομαγνητοφώνηση, κοινοποιήθηκαν {date}",
+  "Save as Markdown…": "Αποθήκευση ως Markdown…",
+  "Summary, notes and transcript": "Σύνοψη, σημειώσεις και απομαγνητοφώνηση",
+  "Terms": "Όροι",
+  "By creating a link, you agree to our {terms} and {privacy}.": "Δημιουργώντας σύνδεσμο, αποδέχεστε: {terms} και {privacy}."
 }

@@ -5,7 +5,7 @@
    Motion: the app's own durations and curves. */
 .app-modal[data-testid=share-modal] { --dur-micro:calc(120ms*var(--k,1));--dur-base:calc(180ms*var(--k,1));--dur-surface:calc(240ms*var(--k,1));--inset:20px;--cap:12px;--row:var(--button-height);--primary-width:96px;
   display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"title" "body" "settings" "footer";overflow:hidden;
-  width:min(460px,calc(100vw - 40px));font-size:13px;line-height:20px;overscroll-behavior:contain; }
+  width:min(520px,calc(100vw - 40px));font-size:13px;line-height:20px;overscroll-behavior:contain; }
 
 /* Title, with the close button on its line. The button's X ends on the content's edge. */
 [data-testid=share-modal] .modal-copy { grid-area:title;padding-block:var(--inset) 0;padding-inline:var(--inset) calc(var(--inset) + 36px); }
@@ -79,9 +79,10 @@
 .share-actions[data-overflow=true] { margin-block-start:10px;padding-block-start:9px;border-block-start:1px solid var(--line); }
 .share-actions .share-primary { grid-area:primary;justify-self:end; }
 .share-actions .share-stop { grid-area:stop;justify-self:start; }
-.share-actions:has(.share-agreement) { grid-template-areas:"agreement agreement" "stop primary"; }
-.share-agreement { grid-area:agreement;margin:0 0 4px;min-width:0;color:var(--ink);font-size:12px;line-height:18px; }
-.share-agreement .text-action { display:inline;padding:0;white-space:normal;color:inherit;text-decoration:underline;text-underline-offset:3px; }
+.share-actions:has(.share-agreement) { display:flex;flex-direction:row;flex-wrap:wrap;row-gap:12px; }
+.share-actions:has(.share-agreement) .share-primary { margin-inline-start:auto; }
+.share-agreement { grid-area:agreement;flex:1 0 auto;margin:0;color:var(--muted);font-size:12px;line-height:18px;white-space:nowrap; }
+.share-agreement .text-action { display:inline;padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px; }
 .share-link-row { flex-wrap:wrap;gap:0 12px; }
 .share-sync { flex-basis:100%;margin:4px 0 0;color:var(--muted);font-size:12px;line-height:18px; }
 .share-address { flex:0 1 auto;max-inline-size:180px;display:grid;grid-template-columns:13px minmax(0,1fr);padding:0;border:0;border-radius:3px;background:transparent;color:inherit;cursor:pointer; }

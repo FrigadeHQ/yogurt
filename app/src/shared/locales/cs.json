@@ -1161,16 +1161,17 @@
   "Yogurt couldn't finish the summary.": "Yogurt nemohl dokončit shrnutí.",
   "Terms of Service": "Podmínky služby",
   "Privacy Policy": "Zásady ochrany osobních údajů",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "Vytvořením odkazu souhlasíte s dokumentem {terms} a berete na vědomí dokument {privacy}.",
   "The shared page updates when you edit or rename this meeting.": "Sdílená stránka se aktualizuje, když tuto schůzku upravíte nebo přejmenujete.",
   "Save as file": "Uložit jako soubor",
-  "Save as file…": "Uložit jako soubor…",
-  "Summary, notes and transcript (.md)": "Shrnutí, poznámky a přepis (.md)",
   "{count} links": {
     "one": "{count} odkaz",
     "few": "{count} odkazy",
     "other": "{count} odkazů"
   },
   "Summary, shared {date}": "Souhrn, sdíleno {date}",
-  "Summary and transcript, shared {date}": "Souhrn a přepis, sdíleno {date}"
+  "Summary and transcript, shared {date}": "Souhrn a přepis, sdíleno {date}",
+  "Save as Markdown…": "Uložit jako Markdown…",
+  "Summary, notes and transcript": "Shrnutí, poznámky a přepis",
+  "Terms": "Podmínky",
+  "By creating a link, you agree to our {terms} and {privacy}.": "Vytvořením odkazu přijímáte naše {terms} a {privacy}."
 }

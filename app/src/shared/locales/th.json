@@ -1063,12 +1063,13 @@
   "Yogurt couldn't finish the summary.": "Yogurt ไม่สามารถสรุปให้เสร็จได้",
   "Terms of Service": "ข้อกำหนดการให้บริการ",
   "Privacy Policy": "นโยบายความเป็นส่วนตัว",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "การสร้างลิงก์หมายความว่าคุณยอมรับ{terms}และรับทราบ{privacy}ของเรา",
   "The shared page updates when you edit or rename this meeting.": "หน้าที่แชร์จะอัปเดตเมื่อคุณแก้ไขหรือเปลี่ยนชื่อการประชุมนี้",
   "Save as file": "บันทึกเป็นไฟล์",
-  "Save as file…": "บันทึกเป็นไฟล์…",
-  "Summary, notes and transcript (.md)": "สรุป บันทึก และข้อความถอดเสียง (.md)",
   "{count} links": "{count} ลิงก์",
   "Summary, shared {date}": "สรุป แชร์เมื่อ {date}",
-  "Summary and transcript, shared {date}": "สรุปและข้อความถอดเสียง แชร์เมื่อ {date}"
+  "Summary and transcript, shared {date}": "สรุปและข้อความถอดเสียง แชร์เมื่อ {date}",
+  "Save as Markdown…": "บันทึกเป็น Markdown…",
+  "Summary, notes and transcript": "สรุป บันทึก และข้อความถอดเสียง",
+  "Terms": "ข้อกำหนด",
+  "By creating a link, you agree to our {terms} and {privacy}.": "เมื่อสร้างลิงก์ คุณยอมรับ{terms}และ{privacy}ของเรา"
 }

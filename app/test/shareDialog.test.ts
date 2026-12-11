@@ -37,6 +37,7 @@ function elements(node: ReactNode): ReactElement<any>[] {
   return [el, ...elements(el.props.children)]
 }
 const find = (tree: ReactNode, testId: string) => elements(tree).find(el => el.props['data-testid'] === testId)!
+const words = (node: ReactNode): string => Array.isArray(node) ? node.map(words).join('') : typeof node === 'string' ? node : node && typeof node === 'object' && 'props' in node ? words((node as ReactElement<any>).props.children) : ''
 const settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve() }
 const view = (live = false): ShareView => ({ meetingId: 'note', title: 'Planning', summary: 'Next steps', startedAt: 0, available: true,
   ...(live ? { url: 'https://yogurt.so/s/fictional#key', share: { id: 'fictional', meetingId: 'note', title: 'Planning', startedAt: 0, createdAt: 0, expiresAt: 2_000_000_000_000, status: 'live', transcript: false, meetingDeleted: false } } : {}),
@@ -144,7 +145,6 @@ it.each([false, true])('uses the browser link for Learn more (live: %s)', async 
 it('keeps the short URL on focus and copying, with two-second feedback only on the control used', async () => {
   vi.useFakeTimers()
   const c = await dialog()
-  const words = (node: ReactNode): string => Array.isArray(node) ? node.map(words).join('') : typeof node === 'string' ? node : node && typeof node === 'object' && 'props' in node ? words((node as ReactElement<any>).props.children) : ''
   try {
     for (const source of ['link', 'button']) {
       const tree = c.draw(), link = find(tree, 'share-url')
@@ -277,6 +277,8 @@ it('shows linked terms for every new or repeated creation, and sync copy only fo
       expect(elements(tree).some(el => el.props.className === 'share-sync')).toBe(state === 'live')
       expect(find(tree, 'share-action').props.disabled).toBe(false)
       if (state !== 'live') {
+        const agreement = elements(tree).find(el => el.props.className === 'share-agreement')!
+        expect(words(agreement)).toBe('By creating a link, you agree to our Terms and Privacy Policy.')
         for (const locale of LOCALES) {
           setLanguage(locale.id)
           const agreement = elements(c.draw()).find(el => el.props.className === 'share-agreement')!

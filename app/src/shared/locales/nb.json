@@ -1120,15 +1120,16 @@
   "Yogurt couldn't finish the summary.": "Yogurt kunne ikke fullføre sammendraget.",
   "Terms of Service": "Tjenestevilkår",
   "Privacy Policy": "Personvernerklæring",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "Ved å opprette en lenke godtar du våre {terms} og bekrefter at du har lest vår {privacy}.",
   "The shared page updates when you edit or rename this meeting.": "Den delte siden oppdateres når du redigerer eller gir dette møtet nytt navn.",
   "Save as file": "Lagre som fil",
-  "Save as file…": "Lagre som fil…",
-  "Summary, notes and transcript (.md)": "Sammendrag, notater og transkripsjon (.md)",
   "{count} links": {
     "one": "{count} lenke",
     "other": "{count} lenker"
   },
   "Summary, shared {date}": "Sammendrag, delt {date}",
-  "Summary and transcript, shared {date}": "Sammendrag og transkripsjon, delt {date}"
+  "Summary and transcript, shared {date}": "Sammendrag og transkripsjon, delt {date}",
+  "Save as Markdown…": "Lagre som Markdown…",
+  "Summary, notes and transcript": "Sammendrag, notater og transkripsjon",
+  "Terms": "Vilkår",
+  "By creating a link, you agree to our {terms} and {privacy}.": "Når du oppretter en lenke, godtar du våre {terms} og {privacy}."
 }

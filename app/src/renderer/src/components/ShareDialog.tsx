@@ -172,8 +172,8 @@ export function ShareDialog({ id, onClose }: { id: string; onClose(): void }) {
         }}>{t('Retry')}</button>}</p>}
     </div>
     <footer className="modal-actions share-actions" data-overflow={overflow}>
-      {view && !linked && <p className="share-agreement">{tx('By creating a link, you agree to our {terms} and acknowledge our {privacy}.', {
-        terms: <a className="text-action" href="https://yogurt.so/terms" target="_blank" rel="noopener noreferrer">{t('Terms of Service')}</a>,
+      {view && !linked && <p className="share-agreement">{tx('By creating a link, you agree to our {terms} and {privacy}.', {
+        terms: <a className="text-action" href="https://yogurt.so/terms" target="_blank" rel="noopener noreferrer">{t('Terms')}</a>,
         privacy: <a className="text-action" href="https://yogurt.so/privacy" target="_blank" rel="noopener noreferrer">{t('Privacy Policy')}</a>,
       })}</p>}
       {linked && <Popover.Root open={stopping} onOpenChange={setStopping} modal="trap-focus">

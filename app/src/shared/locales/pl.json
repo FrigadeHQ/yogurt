@@ -1166,11 +1166,8 @@
   "Yogurt couldn't finish the summary.": "Yogurt nie mógł ukończyć podsumowania.",
   "Terms of Service": "Warunki korzystania z usługi",
   "Privacy Policy": "Polityka prywatności",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "Tworząc link, akceptujesz dokument {terms} i potwierdzasz zapoznanie się z dokumentem {privacy}.",
   "The shared page updates when you edit or rename this meeting.": "Udostępniona strona aktualizuje się, gdy edytujesz to spotkanie lub zmieniasz jego nazwę.",
   "Save as file": "Zapisz jako plik",
-  "Save as file…": "Zapisz jako plik…",
-  "Summary, notes and transcript (.md)": "Podsumowanie, notatki i transkrypcja (.md)",
   "{count} links": {
     "one": "{count} link",
     "few": "{count} linki",
@@ -1178,5 +1175,9 @@
     "other": "{count} linku"
   },
   "Summary, shared {date}": "Podsumowanie, udostępniono {date}",
-  "Summary and transcript, shared {date}": "Podsumowanie i transkrypcja, udostępniono {date}"
+  "Summary and transcript, shared {date}": "Podsumowanie i transkrypcja, udostępniono {date}",
+  "Save as Markdown…": "Zapisz jako Markdown…",
+  "Summary, notes and transcript": "Podsumowanie, notatki i transkrypcja",
+  "Terms": "Warunki",
+  "By creating a link, you agree to our {terms} and {privacy}.": "Tworząc link, akceptujesz dokumenty: {terms} i {privacy}."
 }

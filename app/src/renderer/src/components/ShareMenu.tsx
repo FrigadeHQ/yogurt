@@ -54,7 +54,7 @@ export function ShareMenu({ id, shown, status, hasEnhanced, hasNotes, hasTranscr
 
   const { side, fellBack } = target
   const summaryWriting = shareTarget('enhanced', status, hasEnhanced).writing
-  const summaryReason = summaryWriting ? t('Writing the summary') : !hasEnhanced ? t('No summary yet.') : undefined
+  const summaryReason = summaryWriting ? t('Writing the summary') : undefined
   const createReason = !currentLink ? t('Loading…') : trashed ? t('This note is no longer available to share.') : undefined
   const copyLinkReason = currentLink?.share?.problem === 'storage' ? t('Unavailable') : undefined
   const copy = useCallback(async (what: 'notes' | 'transcript', selected = shown) => {
@@ -155,19 +155,19 @@ export function ShareMenu({ id, shown, status, hasEnhanced, hasNotes, hasTranscr
           </> : <Menu.Item data-testid="share-create-link" label={currentLink?.failed ? t('Link settings…') : t('Create link…')} disabled={!!createReason} aria-description={createReason}
             onClick={openDialog}><Link size={15} aria-hidden="true" />{label(currentLink?.failed ? t('Link settings…') : t('Create link…'), createReason)}</Menu.Item>}
           <Menu.Separator className="workspace-menu-divider" />
-          <Menu.Item data-testid="share-copy-summary" label={t('Copy summary')} disabled={!!summaryReason} aria-description={summaryReason}
+          <Menu.Item data-testid="share-copy-summary" label={t('Copy summary')} disabled={summaryWriting || !hasEnhanced} aria-description={summaryReason}
             onClick={() => void copy('notes', 'enhanced')}>
             <Copy size={15} aria-hidden="true" />{label(t('Copy summary'), summaryReason)}{side === 'enhanced' && <kbd>{keys('⌘⇧C')}</kbd>}
           </Menu.Item>
-          <Menu.Item data-testid="share-copy-notes" label={t('Copy my notes')} disabled={!hasNotes} aria-description={!hasNotes ? t('Nothing to copy yet') : undefined} onClick={() => void copy('notes', 'mine')}>
-            <Copy size={15} aria-hidden="true" />{label(t('Copy my notes'), !hasNotes ? t('Nothing to copy yet') : undefined)}{side === 'mine' && <kbd>{keys('⌘⇧C')}</kbd>}
+          <Menu.Item data-testid="share-copy-notes" label={t('Copy my notes')} disabled={!hasNotes} onClick={() => void copy('notes', 'mine')}>
+            <Copy size={15} aria-hidden="true" />{label(t('Copy my notes'))}{side === 'mine' && <kbd>{keys('⌘⇧C')}</kbd>}
           </Menu.Item>
-          <Menu.Item data-testid="share-copy-transcript" label={t('Copy transcript')} disabled={!hasTranscript} aria-description={!hasTranscript ? t('Nothing to copy yet') : undefined} onClick={() => void copy('transcript')}>
-            <Copy size={15} aria-hidden="true" />{label(t('Copy transcript'), !hasTranscript ? t('Nothing to copy yet') : undefined)}
+          <Menu.Item data-testid="share-copy-transcript" label={t('Copy transcript')} disabled={!hasTranscript} onClick={() => void copy('transcript')}>
+            <Copy size={15} aria-hidden="true" />{label(t('Copy transcript'))}
           </Menu.Item>
           <Menu.Separator className="workspace-menu-divider" />
-          <Menu.Item data-testid="share-export" label={t('Save as file…')} disabled={summaryWriting} aria-description={summaryWriting ? t('Writing the summary') : t('Summary, notes and transcript (.md)')} onClick={() => void save()}>
-            <FileDown size={15} aria-hidden="true" />{label(t('Save as file…'), summaryWriting ? t('Writing the summary') : t('Summary, notes and transcript (.md)'))}
+          <Menu.Item data-testid="share-export" className="share-export" label={t('Save as Markdown…')} disabled={summaryWriting} aria-description={summaryWriting ? t('Writing the summary') : t('Summary, notes and transcript')} onClick={() => void save()}>
+            <FileDown size={15} aria-hidden="true" />{label(t('Save as Markdown…'), summaryWriting ? t('Writing the summary') : t('Summary, notes and transcript'))}
           </Menu.Item>
         </Menu.Popup>
         </Menu.Positioner>

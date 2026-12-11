@@ -1138,15 +1138,16 @@
   "Yogurt couldn't finish the summary.": "Yogurt n’a pas pu terminer le résumé.",
   "Terms of Service": "Conditions d’utilisation",
   "Privacy Policy": "Politique de confidentialité",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "En créant un lien, vous acceptez nos {terms} et reconnaissez avoir pris connaissance de notre {privacy}.",
   "The shared page updates when you edit or rename this meeting.": "La page partagée se met à jour lorsque vous modifiez ou renommez cette réunion.",
   "Save as file": "Enregistrer dans un fichier",
-  "Save as file…": "Enregistrer dans un fichier…",
-  "Summary, notes and transcript (.md)": "Résumé, notes et transcription (.md)",
   "{count} links": {
     "one": "{count} lien",
     "other": "{count} liens"
   },
   "Summary, shared {date}": "Résumé, partagé le {date}",
-  "Summary and transcript, shared {date}": "Résumé et transcription, partagés le {date}"
+  "Summary and transcript, shared {date}": "Résumé et transcription, partagés le {date}",
+  "Save as Markdown…": "Enregistrer en Markdown…",
+  "Summary, notes and transcript": "Résumé, notes et transcription",
+  "Terms": "Conditions",
+  "By creating a link, you agree to our {terms} and {privacy}.": "Créer un lien vaut accord à nos {terms} et notre {privacy}."
 }

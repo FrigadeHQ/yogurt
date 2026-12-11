@@ -1096,12 +1096,13 @@
   "Yogurt couldn't finish the summary.": "Yogurt özeti tamamlayamadı.",
   "Terms of Service": "Hizmet Koşulları",
   "Privacy Policy": "Gizlilik Politikası",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "Bağlantı oluşturarak {terms} belgemizi kabul eder ve {privacy} belgemizi okuduğunuzu onaylarsınız.",
   "The shared page updates when you edit or rename this meeting.": "Bu toplantıyı düzenlediğinizde veya yeniden adlandırdığınızda paylaşılan sayfa güncellenir.",
   "Save as file": "Dosya olarak kaydet",
-  "Save as file…": "Dosya olarak kaydet…",
-  "Summary, notes and transcript (.md)": "Özet, notlar ve döküm (.md)",
   "{count} links": "{count} bağlantı",
   "Summary, shared {date}": "Özet, {date} tarihinde paylaşıldı",
-  "Summary and transcript, shared {date}": "Özet ve döküm, {date} tarihinde paylaşıldı"
+  "Summary and transcript, shared {date}": "Özet ve döküm, {date} tarihinde paylaşıldı",
+  "Save as Markdown…": "Markdown olarak kaydet…",
+  "Summary, notes and transcript": "Özet, notlar ve döküm",
+  "Terms": "Koşullar",
+  "By creating a link, you agree to our {terms} and {privacy}.": "Bağlantı oluşturarak {terms} ve {privacy} belgelerimizi kabul edersiniz."
 }

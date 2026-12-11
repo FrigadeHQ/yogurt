@@ -1120,12 +1120,13 @@
   "Yogurt couldn't finish the summary.": "Yogurt kunne ikke færdiggøre opsummeringen.",
   "Terms of Service": "Servicevilkår",
   "Privacy Policy": "Privatlivspolitik",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "Ved at oprette et link accepterer du vores {terms} og bekræfter, at du har læst vores {privacy}.",
   "The shared page updates when you edit or rename this meeting.": "Den delte side opdateres, når du redigerer eller omdøber dette møde.",
   "Save as file": "Gem som fil",
-  "Save as file…": "Gem som fil…",
-  "Summary, notes and transcript (.md)": "Resumé, noter og transskription (.md)",
   "{count} links": "{count} links",
   "Summary, shared {date}": "Resumé, delt {date}",
-  "Summary and transcript, shared {date}": "Resumé og transskription, delt {date}"
+  "Summary and transcript, shared {date}": "Resumé og transskription, delt {date}",
+  "Save as Markdown…": "Gem som Markdown…",
+  "Summary, notes and transcript": "Resumé, noter og transskription",
+  "Terms": "Vilkår",
+  "By creating a link, you agree to our {terms} and {privacy}.": "Ved at oprette et link accepterer du vores {terms} og {privacy}."
 }

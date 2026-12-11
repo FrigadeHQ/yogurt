@@ -1063,12 +1063,13 @@
   "Yogurt couldn't finish the summary.": "Yogurt không thể hoàn thành bản tóm tắt.",
   "Terms of Service": "Điều khoản dịch vụ",
   "Privacy Policy": "Chính sách quyền riêng tư",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "Khi tạo liên kết, bạn đồng ý với {terms} và xác nhận đã đọc {privacy} của chúng tôi.",
   "The shared page updates when you edit or rename this meeting.": "Trang được chia sẻ sẽ cập nhật khi bạn chỉnh sửa hoặc đổi tên cuộc họp này.",
   "Save as file": "Lưu thành tệp",
-  "Save as file…": "Lưu thành tệp…",
-  "Summary, notes and transcript (.md)": "Tóm tắt, ghi chú và bản chép lời (.md)",
   "{count} links": "{count} liên kết",
   "Summary, shared {date}": "Tóm tắt, đã chia sẻ vào {date}",
-  "Summary and transcript, shared {date}": "Tóm tắt và bản chép lời, đã chia sẻ vào {date}"
+  "Summary and transcript, shared {date}": "Tóm tắt và bản chép lời, đã chia sẻ vào {date}",
+  "Save as Markdown…": "Lưu dạng Markdown…",
+  "Summary, notes and transcript": "Tóm tắt, ghi chú và bản chép lời",
+  "Terms": "Điều khoản",
+  "By creating a link, you agree to our {terms} and {privacy}.": "Tạo liên kết là đồng ý với {terms} và {privacy} của chúng tôi."
 }

@@ -1158,11 +1158,8 @@
   "Yogurt couldn't finish the summary.": "Yogurt не вдалося завершити підсумок.",
   "Terms of Service": "Умови використання",
   "Privacy Policy": "Політика конфіденційності",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "Створюючи посилання, ви приймаєте документ «{terms}» і підтверджуєте ознайомлення з документом «{privacy}».",
   "The shared page updates when you edit or rename this meeting.": "Спільна сторінка оновлюється, коли ви редагуєте або перейменовуєте цю зустріч.",
   "Save as file": "Зберегти як файл",
-  "Save as file…": "Зберегти як файл…",
-  "Summary, notes and transcript (.md)": "Підсумок, нотатки й транскрипція (.md)",
   "{count} links": {
     "one": "{count} посилання",
     "few": "{count} посилання",
@@ -1170,5 +1167,9 @@
     "other": "{count} посилання"
   },
   "Summary, shared {date}": "Підсумок, поширено {date}",
-  "Summary and transcript, shared {date}": "Підсумок і розшифровка, поширено {date}"
+  "Summary and transcript, shared {date}": "Підсумок і розшифровка, поширено {date}",
+  "Save as Markdown…": "Зберегти як Markdown…",
+  "Summary, notes and transcript": "Підсумок, нотатки й транскрипція",
+  "Terms": "Умови",
+  "By creating a link, you agree to our {terms} and {privacy}.": "Створюючи посилання, ви приймаєте «{terms}» і «{privacy}»."
 }

@@ -1063,12 +1063,13 @@
   "Yogurt couldn't finish the summary.": "Yogurt가 요약을 완료하지 못했습니다.",
   "Terms of Service": "서비스 약관",
   "Privacy Policy": "개인정보 처리방침",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "링크를 만들면 {terms}에 동의하고 {privacy}를 확인한 것으로 간주됩니다.",
   "The shared page updates when you edit or rename this meeting.": "이 회의를 편집하거나 이름을 변경하면 공유 페이지가 업데이트됩니다.",
   "Save as file": "파일로 저장",
-  "Save as file…": "파일로 저장…",
-  "Summary, notes and transcript (.md)": "요약, 메모 및 대화록 (.md)",
   "{count} links": "링크 {count}개",
   "Summary, shared {date}": "요약, {date}에 공유",
-  "Summary and transcript, shared {date}": "요약 및 대화록, {date}에 공유"
+  "Summary and transcript, shared {date}": "요약 및 대화록, {date}에 공유",
+  "Save as Markdown…": "Markdown으로 저장…",
+  "Summary, notes and transcript": "요약, 메모 및 대화록",
+  "Terms": "약관",
+  "By creating a link, you agree to our {terms} and {privacy}.": "링크를 만들면 당사의 {terms} 및 {privacy}에 동의하게 됩니다."
 }

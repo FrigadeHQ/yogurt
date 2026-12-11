@@ -1175,11 +1175,8 @@
   "Yogurt couldn't finish the summary.": "تعذّر على Yogurt إكمال الملخص.",
   "Terms of Service": "شروط الخدمة",
   "Privacy Policy": "سياسة الخصوصية",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "بإنشاء رابط، فإنك توافق على {terms} وتقر باطلاعك على {privacy}.",
   "The shared page updates when you edit or rename this meeting.": "تتحدّث الصفحة المشتركة عندما تعدّل هذا الاجتماع أو تغيّر اسمه.",
   "Save as file": "حفظ كملف",
-  "Save as file…": "حفظ كملف…",
-  "Summary, notes and transcript (.md)": "الملخص والملاحظات والنص المكتوب (.md)",
   "{count} links": {
     "zero": "{count} روابط",
     "one": "رابط واحد",
@@ -1189,5 +1186,9 @@
     "other": "{count} رابط"
   },
   "Summary, shared {date}": "الملخص، تمت مشاركته في {date}",
-  "Summary and transcript, shared {date}": "الملخص والنص المفرّغ، تمت مشاركتهما في {date}"
+  "Summary and transcript, shared {date}": "الملخص والنص المفرّغ، تمت مشاركتهما في {date}",
+  "Save as Markdown…": "حفظ بصيغة Markdown…",
+  "Summary, notes and transcript": "الملخص والملاحظات والنص المكتوب",
+  "Terms": "الشروط",
+  "By creating a link, you agree to our {terms} and {privacy}.": "بإنشاء رابط، فإنك توافق على {terms} و{privacy} لدينا."
 }

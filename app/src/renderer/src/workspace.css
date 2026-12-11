@@ -853,7 +853,8 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .corner-badge { position:absolute;inset-block-start:2px;inset-inline-end:1px;box-shadow:0 0 0 2px var(--bg); }
 .corner-position { z-index:80; }
 .menu-entry.corner-menu { transform-origin:bottom left; }
-.menu-entry.share-menu { --menu-offset:-36px; }
+.menu-entry.share-menu { --menu-offset:-36px;width:max-content;min-width:240px;max-width:min(420px,var(--available-width,calc(100vw - 24px))); }
+.share-menu .share-export { white-space:nowrap; }
 .menu-entry.share-menu[data-side=top] { --menu-offset:36px; }
 .menu-entry:is(.corner-menu,.share-menu) { transition:transform 180ms var(--ease-out),opacity 120ms var(--ease-out); }
 [dir=rtl] .corner-menu { transform-origin:bottom right; }

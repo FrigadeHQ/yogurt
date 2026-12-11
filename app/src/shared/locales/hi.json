@@ -1105,12 +1105,13 @@
   "Yogurt couldn't finish the summary.": "Yogurt सारांश पूरा नहीं कर सका।",
   "Terms of Service": "सेवा की शर्तें",
   "Privacy Policy": "गोपनीयता नीति",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "लिंक बनाकर आप हमारी {terms} से सहमत होते हैं और हमारी {privacy} पढ़ने की पुष्टि करते हैं।",
   "The shared page updates when you edit or rename this meeting.": "जब आप इस मीटिंग को संपादित करते हैं या इसका नाम बदलते हैं, तो साझा पेज अपडेट होता है।",
   "Save as file": "फ़ाइल के रूप में सहेजें",
-  "Save as file…": "फ़ाइल के रूप में सहेजें…",
-  "Summary, notes and transcript (.md)": "सारांश, नोट्स और ट्रांसक्रिप्ट (.md)",
   "{count} links": "{count} लिंक",
   "Summary, shared {date}": "सारांश, {date} को साझा किया गया",
-  "Summary and transcript, shared {date}": "सारांश और ट्रांसक्रिप्ट, {date} को साझा किए गए"
+  "Summary and transcript, shared {date}": "सारांश और ट्रांसक्रिप्ट, {date} को साझा किए गए",
+  "Save as Markdown…": "Markdown में सहेजें…",
+  "Summary, notes and transcript": "सारांश, नोट्स और ट्रांसक्रिप्ट",
+  "Terms": "शर्तों",
+  "By creating a link, you agree to our {terms} and {privacy}.": "लिंक बनाकर आप हमारी {terms} और {privacy} से सहमत होते हैं।"
 }

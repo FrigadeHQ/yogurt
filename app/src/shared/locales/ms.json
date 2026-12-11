@@ -1063,12 +1063,13 @@
   "Yogurt couldn't finish the summary.": "Yogurt tidak dapat menyiapkan ringkasan.",
   "Terms of Service": "Syarat Perkhidmatan",
   "Privacy Policy": "Dasar Privasi",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "Dengan mencipta pautan, anda bersetuju dengan {terms} kami dan mengakui bahawa anda telah membaca {privacy} kami.",
   "The shared page updates when you edit or rename this meeting.": "Halaman yang dikongsi dikemas kini apabila anda menyunting atau menamakan semula mesyuarat ini.",
   "Save as file": "Simpan sebagai fail",
-  "Save as file…": "Simpan sebagai fail…",
-  "Summary, notes and transcript (.md)": "Ringkasan, nota dan transkrip (.md)",
   "{count} links": "{count} pautan",
   "Summary, shared {date}": "Ringkasan, dikongsi {date}",
-  "Summary and transcript, shared {date}": "Ringkasan dan transkrip, dikongsi {date}"
+  "Summary and transcript, shared {date}": "Ringkasan dan transkrip, dikongsi {date}",
+  "Save as Markdown…": "Simpan sebagai Markdown…",
+  "Summary, notes and transcript": "Ringkasan, nota dan transkrip",
+  "Terms": "Terma",
+  "By creating a link, you agree to our {terms} and {privacy}.": "Dengan mencipta pautan, anda bersetuju dengan {terms} dan {privacy} kami."
 }

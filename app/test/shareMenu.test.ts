@@ -138,8 +138,11 @@ it.each(['waiting', 'writing'] as const)('keeps Create link available while summ
 
 it('disables empty copy choices and leaves existing link settings usable for an unavailable note', async () => {
   props = { ...props, hasEnhanced: false, hasNotes: false, hasTranscript: false, trashed: true }; await open()
-  expect(find('share-copy-summary').props).toMatchObject({ disabled: true, 'aria-description': 'No summary yet.' })
-  for (const id of ['share-copy-notes', 'share-copy-transcript']) expect(find(id).props).toMatchObject({ disabled: true, 'aria-description': 'Nothing to copy yet' })
+  for (const id of ['share-copy-summary', 'share-copy-notes', 'share-copy-transcript']) {
+    expect(find(id).props.disabled).toBe(true)
+    expect(find(id).props['aria-description']).toBeUndefined()
+    expect(elements(find(id)).some(el => el.type === 'small')).toBe(false)
+  }
   expect(find('share-create-link').props.disabled).toBe(true)
   list.mockResolvedValue([{ ...live, problem: 'storage' }]); changed(); await settle()
   expect(find('share-copy-link').props).toMatchObject({ disabled: true, 'aria-description': 'Unavailable' })
@@ -217,11 +220,11 @@ it('translates both new link actions in every locale', async () => {
 })
 
 
-it('explains Save as file and substitutes the writing reason while disabled', async () => {
+it('explains Save as Markdown and substitutes the writing reason while disabled', async () => {
   await open()
-  expect(find('share-export').props).toMatchObject({ label: 'Save as file…', 'aria-description': 'Summary, notes and transcript (.md)', disabled: false })
-  expect(JSON.stringify(find('share-export').props.children)).toContain('Summary, notes and transcript (.md)')
+  expect(find('share-export').props).toMatchObject({ label: 'Save as Markdown…', 'aria-description': 'Summary, notes and transcript', disabled: false })
+  expect(JSON.stringify(find('share-export').props.children)).toContain('Summary, notes and transcript')
   props = { ...props, status: 'writing' }; draw()
-  expect(find('share-export').props).toMatchObject({ label: 'Save as file…', 'aria-description': 'Writing the summary', disabled: true })
-  expect(JSON.stringify(find('share-export').props.children)).not.toContain('Summary, notes and transcript (.md)')
+  expect(find('share-export').props).toMatchObject({ label: 'Save as Markdown…', 'aria-description': 'Writing the summary', disabled: true })
+  expect(JSON.stringify(find('share-export').props.children)).not.toContain('Summary, notes and transcript')
 })

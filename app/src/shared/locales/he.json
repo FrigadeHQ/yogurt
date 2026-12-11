@@ -1132,15 +1132,16 @@
   "Yogurt couldn't finish the summary.": "Yogurt לא הצליח לסיים את הסיכום.",
   "Terms of Service": "תנאי השירות",
   "Privacy Policy": "מדיניות הפרטיות",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "יצירת קישור מהווה הסכמה ל{terms} ואישור שקראת את {privacy} שלנו.",
   "The shared page updates when you edit or rename this meeting.": "הדף המשותף מתעדכן כשעורכים את הפגישה הזו או משנים את שמה.",
   "Save as file": "שמירה כקובץ",
-  "Save as file…": "שמירה כקובץ…",
-  "Summary, notes and transcript (.md)": "סיכום, הערות ותמלול (.md)",
   "{count} links": {
     "one": "קישור אחד",
     "other": "{count} קישורים"
   },
   "Summary, shared {date}": "סיכום, שותף ב־{date}",
-  "Summary and transcript, shared {date}": "סיכום ותמליל, שותפו ב־{date}"
+  "Summary and transcript, shared {date}": "סיכום ותמליל, שותפו ב־{date}",
+  "Save as Markdown…": "שמירה כ-Markdown…",
+  "Summary, notes and transcript": "סיכום, הערות ותמלול",
+  "Terms": "תנאים",
+  "By creating a link, you agree to our {terms} and {privacy}.": "ביצירת קישור אתם מסכימים ל{terms} ול{privacy} שלנו."
 }

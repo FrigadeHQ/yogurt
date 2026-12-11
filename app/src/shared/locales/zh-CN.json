@@ -1063,12 +1063,13 @@
   "Yogurt couldn't finish the summary.": "Yogurt 未能完成摘要。",
   "Terms of Service": "服务条款",
   "Privacy Policy": "隐私政策",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "创建链接即表示你同意我们的{terms}并确认已知悉我们的{privacy}。",
   "The shared page updates when you edit or rename this meeting.": "编辑此会议或更改其名称时，共享页面会随之更新。",
   "Save as file": "另存为文件",
-  "Save as file…": "另存为文件…",
-  "Summary, notes and transcript (.md)": "摘要、笔记和转录稿 (.md)",
   "{count} links": "{count} 个链接",
   "Summary, shared {date}": "摘要，共享于{date}",
-  "Summary and transcript, shared {date}": "摘要和转录，共享于{date}"
+  "Summary and transcript, shared {date}": "摘要和转录，共享于{date}",
+  "Save as Markdown…": "另存为 Markdown…",
+  "Summary, notes and transcript": "摘要、笔记和转录稿",
+  "Terms": "条款",
+  "By creating a link, you agree to our {terms} and {privacy}.": "创建链接即表示你同意我们的{terms}和{privacy}。"
 }

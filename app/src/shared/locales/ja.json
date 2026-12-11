@@ -1063,12 +1063,13 @@
   "Yogurt couldn't finish the summary.": "Yogurtは要約を完了できませんでした。",
   "Terms of Service": "利用規約",
   "Privacy Policy": "プライバシーポリシー",
-  "By creating a link, you agree to our {terms} and acknowledge our {privacy}.": "リンクを作成すると、当社の{terms}に同意し、{privacy}を確認したものとみなされます。",
   "The shared page updates when you edit or rename this meeting.": "このミーティングを編集したり名前を変更したりすると、共有ページが更新されます。",
   "Save as file": "ファイルとして保存",
-  "Save as file…": "ファイルとして保存…",
-  "Summary, notes and transcript (.md)": "要約、メモ、文字起こし (.md)",
   "{count} links": "{count} 件のリンク",
   "Summary, shared {date}": "要約、{date}に共有",
-  "Summary and transcript, shared {date}": "要約と文字起こし、{date}に共有"
+  "Summary and transcript, shared {date}": "要約と文字起こし、{date}に共有",
+  "Save as Markdown…": "Markdownとして保存…",
+  "Summary, notes and transcript": "要約、メモ、文字起こし",
+  "Terms": "利用規約",
+  "By creating a link, you agree to our {terms} and {privacy}.": "リンクを作成すると、当社の{terms}と{privacy}に同意したものとします。"
 }
