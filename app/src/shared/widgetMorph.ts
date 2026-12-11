@@ -122,13 +122,14 @@ export const widgetSettings = (note: WidgetView['note']) => note?.code === 'no-m
 
 /** Hover deadlines stop during a press and wait for quiet after a drag. */
 export class WidgetIntent {
+  constructor(private readonly openDelay = 120) {}
   open = false
   over = false
   pressed = false
   warning = false
   quiet = 0
   due: { at: number; open: boolean } | null = null
-  enter(now: number) { this.over = true; this.due = !this.pressed && !this.open ? { at: Math.max(now + 120, this.quiet), open: true } : null }
+  enter(now: number) { this.over = true; this.due = !this.pressed && !this.open ? { at: Math.max(now + this.openDelay, this.quiet), open: true } : null }
   move(now: number) { if (!this.open && !this.pressed) this.enter(now) }
   leave(now: number) { this.over = false; this.due = !this.pressed && this.open && !this.warning ? { at: Math.max(now + 480, this.quiet), open: false } : null }
   press() { this.pressed = true; this.due = null }

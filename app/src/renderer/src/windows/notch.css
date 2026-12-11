@@ -11,7 +11,7 @@
   background: #000;
   clip-path: inset(0 calc(100% - var(--compact-x) - var(--compact-width)) calc(100% - var(--compact-height)) var(--compact-x) round 0 0 12px 12px);
 }
-.recording-notch[data-open=true] { --notch-duration: var(--dur-surface); clip-path: inset(0 round 0 0 28px 28px); }
+.recording-notch[data-open=true] { clip-path: inset(0 round 0 0 28px 28px); }
 /* Match the animated clip so the native window passes clicks through its transparent pixels. */
 .notch-shape {
   position: absolute;

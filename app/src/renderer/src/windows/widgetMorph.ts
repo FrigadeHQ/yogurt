@@ -27,7 +27,7 @@ export function useWidgetLayout() {
 }
 
 export function useWidgetMorph(card: React.RefObject<HTMLDivElement | null>, layout: WidgetLayout, warning: boolean, time: string, muted: boolean, micOnly = false) {
-  const intent = useRef(new WidgetIntent()).current
+  const intent = useRef(new WidgetIntent(layout.notch ? 0 : 120)).current
   const [open, setOpen] = useState(false)
   const pointer = useRef({ x: -1, y: -1 })
   const keyboardFocus = useRef(false)
@@ -114,7 +114,10 @@ export function useWidgetMorph(card: React.RefObject<HTMLDivElement | null>, lay
       frame = 0
       if (surface.current) {
         publishSurface()
-        const p = pointer.current, inside = keyboardFocus.current || widgetContains(surface.current, p.x, p.y)
+        const p = pointer.current
+        // Skimming the screen's top 4pt should not open a closed notch.
+        const inside = keyboardFocus.current || (widgetContains(surface.current, p.x, p.y)
+          && (intent.open || !surface.current.notch || p.y >= surface.current.y + 4))
         if (inside !== intent.over) inside ? intent.enter(now) : intent.leave(now)
         else if (inside && (p.x !== lastPoint.x || p.y !== lastPoint.y)) intent.move(now)
         lastPoint = p
