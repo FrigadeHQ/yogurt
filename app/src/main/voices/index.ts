@@ -31,7 +31,9 @@ export const VOICES_VERSION = 2
 /** The summary waits this long for the voices, so it is written with them; past it the summary goes first and the labels land after it */
 export const VOICES_WAIT_MS = 2 * 60_000
 
-type Told = { turns: Array<{ startMs: number; endMs: number; voice: number }>; voices: number; short?: { byVoice: number; byNeighbour: number }; windows?: { embedded: number; known: number } }
+type Told = { turns: Array<{ startMs: number; endMs: number; voice: number }>; voices: number; short?: { byVoice: number; byNeighbour: number }; windows?: { embedded: number; known: number }
+  /** a call asked with names: the lines whose voice gives them another name */
+  named?: Array<{ startMs: number; endMs: number; name: string; was: string | null }> }
 /** One recording's voices told apart (process.ts runs the worker); rejects when stopped through the signal */
 export type TellApart = (request: VoicesRequest, signal: AbortSignal) => Promise<Told>
 
@@ -84,6 +86,17 @@ export function hookVoices(p: {
     const numbers = room || p.store.meeting(id)?.source === 'audio-file'
     return { room, track, open: room ? micBlank : unnamed, fill, named, lines, numbers }
   }
+  /** the name the call app gave a line; none for a line with no name, or a number from an older pass */
+  const given = (speaker: string | null) => (unnamed(speaker) || LABEL.test(speaker!) ? null : speaker)
+  /**
+   * A call the call app named people on: its names are checked against its voices, once (learned.ts). The app names
+   * one person at a time, so a word said over someone else has the wrong name and some lines have none.
+   */
+  const learns = (id: string) => {
+    const side = sideOf(id)
+    // with one person named there is no one to tell their voice apart from
+    return side.named && !side.numbers && p.passed?.version(id) === undefined && new Set(side.lines.map(s => given(s.speaker)).filter(Boolean)).size >= 2
+  }
   /** who Zoom showed unmuted through the call, the only thing voices are used for on a call (#230) */
   const unmuted = (id: string) => unmutedPoints(p.store.recordingSpeakers(id), p.myNames?.() ?? [])
   /**
@@ -93,6 +106,7 @@ export function hookVoices(p: {
   const due = (id: string) => {
     const m = p.store.meeting(id)
     if (!m || m.state === 'recording') return false
+    if (learns(id)) return true
     const side = sideOf(id)
     if (side.named || !side.lines.some(s => side.open(s.speaker))) return false
     return side.numbers || unmuted(id).some(u => u.open?.length)
@@ -106,6 +120,31 @@ export function hookVoices(p: {
     const file = p.trackFile(id, track)
     if (!file) { log(`voices: no recording of ${room ? 'the microphone' : 'the other side'}`); return }
     const started = Date.now()
+    if (learns(id)) {
+      const before = sideOf(id).lines
+      const spans = before.map(s => ({ startMs: s.startMs, endMs: s.endMs }))
+      const pre = p.early?.ready(id, track, spans)
+      const told: Told = p.fake ? { turns: [], voices: 0, named: [] } : await p.tellApart({ file, helper: p.helper(), embedding, spans, names: before.map(s => given(s.speaker)), ...(pre ? { known: pre.known, clips: pre.clips } : {}) }, signal)
+      signal.throwIfAborted()
+      if (p.store.meeting(id)?.state === 'recording') return
+      // read again: a name that came or changed while this ran stands
+      const now = sideOf(id).lines
+      const named = (told.named ?? []).flatMap(n => {
+        const line = now.find(l => l.startMs === n.startMs && l.endMs === n.endMs)
+        return line && given(line.speaker) === n.was ? [{ id: line.id, speaker: n.name, filled: n.was === null }] : []
+      })
+      if (named.length) {
+        p.store.setSegmentSpeakers(named.map(({ id, speaker }) => ({ id, speaker })))
+        for (const name of new Set(named.map(n => n.speaker))) p.store.speakerOrder(id, name)
+        p.changed(id)
+      }
+      p.passed?.add(id, VOICES_VERSION)
+      p.early?.done(id)
+      const filled = named.filter(n => n.filled).length, total = (told.windows?.embedded ?? 0) + (told.windows?.known ?? 0)
+      // counts only: main.log is pasted into public issues
+      log(`voices: a call's names checked against its voices in ${Math.round((Date.now() - started) / 1000)} s: ${named.length - filled} of ${now.length} lines given another name, ${filled} with no name given one${told.windows ? `; ${told.windows.known} of ${total} windows were listened to while the meeting was recorded` : ''}`)
+      return
+    }
     // every line of that side, named or not: names already there carry over to the rest of their voice
     const spans = sideOf(id).lines.map(s => ({ startMs: s.startMs, endMs: s.endMs }))
     const pre = p.early?.ready(id, track, spans)

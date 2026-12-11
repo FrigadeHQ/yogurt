@@ -69,10 +69,29 @@ describe('telling the voices of a finished meeting apart', () => {
     expect(s.them().slice(0, 12)).toEqual(Array(12).fill('Ana Ruiz'))
     expect(s.them().slice(13)).toEqual(Array(13).fill('Bo Park'))
   })
-  it('on a call where the call app named someone, nothing is told apart: the lines with no name stay as they are', async () => {
-    const s = setup({ speakers: ['Priya Nair', null, null, null] })
+  // a call whose app names people is never numbered; its names are checked against its voices instead (learned.ts)
+  it('on a call where the call app named people, the voices are asked for names, and what they say is written', async () => {
+    const s = setup({ speakers: ['Priya Nair', 'Dana Lund', 'Priya Nair', null], tellApart: async (r) => ({ turns: [], voices: 0,
+      // the third line was Dana talking over Priya, the fourth was Priya
+      named: [{ ...r.spans[2], name: 'Dana Lund', was: 'Priya Nair' }, { ...r.spans[3], name: 'Priya Nair', was: null }] }) })
     await s.voices.run(s.m.id)
-    expect(s.asked).toEqual([])
+    expect(s.asked[0]).toMatchObject({ file: '/meetings/them.ogg', names: ['Priya Nair', 'Dana Lund', 'Priya Nair', null] })
+    expect(s.them()).toEqual(['Priya Nair', 'Dana Lund', 'Dana Lund', 'Priya Nair'])
+    expect(s.changed).toEqual([s.m.id])
+    // once: asked again, nothing is listened to
+    await s.voices.run(s.m.id)
+    expect(s.asked).toHaveLength(1)
+  })
+  it('a name that changed while the voices were listened to stands', async () => {
+    let late!: () => void
+    const s = setup({ speakers: ['Priya Nair', 'Dana Lund', null, null], tellApart: async (r) => { late(); return { turns: [], voices: 0, named: [{ ...r.spans[2], name: 'Priya Nair', was: null }, { ...r.spans[3], name: 'Dana Lund', was: null }] } } })
+    late = () => s.store.setSegmentSpeakers([{ id: s.store.segments(s.m.id).filter((x) => x.track === 'them')[2].id, speaker: 'Ana Ruiz' }])
+    await s.voices.run(s.m.id)
+    expect(s.them()).toEqual(['Priya Nair', 'Dana Lund', 'Ana Ruiz', 'Dana Lund'])
+  })
+  it('nothing the voices say changes: the lines stay as they are, and no number is ever written', async () => {
+    const s = setup({ speakers: ['Priya Nair', null, null, null], tellApart: async () => ({ turns: [], voices: 0, named: [] }) })
+    await s.voices.run(s.m.id)
     expect(s.them()).toEqual(['Priya Nair', null, null, null])
     expect(s.changed).toEqual([])
   })

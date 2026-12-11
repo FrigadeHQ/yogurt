@@ -1,5 +1,6 @@
 import { clusterVoices, clusterVoicesWith, type Level } from './cluster'
 import { foldSmall } from './floor'
+import { learnNames, type HeardLine } from './learned'
 
 /**
  * Telling the voices of a recording apart, on its own audio: what each stretch of speech sounds like (NVIDIA TitaNet,
@@ -98,7 +99,8 @@ export function planWindows(spans: Span[]) {
  * known: the embedding of a window worked out earlier, by its key. With every window known the recording is not read
  * at all. level: the grouping's pruning levels worked out side by side (cluster.ts clusterVoicesWith), where that can be.
  */
-export async function voiceTurns(audio: AsyncIterable<Float32Array>, spans: Span[], engine: Engine, onProgress?: (seconds: number) => void, known?: (key: string) => Float32Array | undefined, level?: (affinity: number[][], p: number) => Promise<Level>): Promise<{ turns: VoiceTurn[]; voices: number; /** short lines given a voice afterwards: by their own audio, or by the line next to them */ short?: { byVoice: number; byNeighbour: number }; /** windows listened to now, and ones known from earlier */ windows?: { embedded: number; known: number } }> {
+/** What each line sounds like: its windows embedded, from what was listened to earlier (known) or the recording */
+async function listen(audio: AsyncIterable<Float32Array>, spans: Span[], engine: Engine, onProgress?: (seconds: number) => void, known?: (key: string) => Float32Array | undefined) {
   const plan = planWindows(spans), { sorted, brief } = plan
   const slots: Array<{ span: number; emb: Float32Array } | undefined> = new Array(plan.slots)
   const put = (w: { span: number; slot: number }, emb: Float32Array) => { if (w.span < 0) brief[-1 - w.span].emb = emb; else slots[w.slot] = { span: w.span, emb } }
@@ -132,7 +134,28 @@ export async function voiceTurns(audio: AsyncIterable<Float32Array>, spans: Span
   }
   take(Infinity)
   onProgress?.(read)
-  const windows = slots.filter((w): w is { span: number; emb: Float32Array } => !!w)
+  return { sorted, brief, windows: slots.filter((w): w is { span: number; emb: Float32Array } => !!w), embedded, reused }
+}
+
+/**
+ * A call's lines with the names its voices give them (learned.ts): the lines the call app named teach each person's
+ * voice, and a line takes its voice's name when that is clear. Returns only the lines whose name changes.
+ */
+export async function namedLines(audio: AsyncIterable<Float32Array>, spans: Array<Span & { name: string | null }>, engine: Engine, onProgress?: (seconds: number) => void, known?: (key: string) => Float32Array | undefined) {
+  const { sorted, brief, windows, embedded, reused } = await listen(audio, spans, engine, onProgress, known)
+  const at = (s: Span) => `${s.startMs}-${s.endMs}`
+  const given = new Map(spans.map((s) => [at(s), s.name]))
+  const lines: HeardLine[] = [
+    ...sorted.map((s, i) => ({ startMs: s.startMs, endMs: s.endMs, name: given.get(at(s)) ?? null, embs: windows.filter((w) => w.span === i).map((w) => w.emb) })),
+    ...brief.map((b) => ({ startMs: b.startMs, endMs: b.endMs, name: given.get(at(b)) ?? null, embs: b.emb ? [b.emb] : [] })),
+  ]
+  const names = learnNames(lines)
+  const named = lines.flatMap((l, i) => (names[i] && names[i] !== l.name ? [{ startMs: l.startMs, endMs: l.endMs, name: names[i]!, was: l.name }] : []))
+  return { named, windows: { embedded, known: reused } }
+}
+
+export async function voiceTurns(audio: AsyncIterable<Float32Array>, spans: Span[], engine: Engine, onProgress?: (seconds: number) => void, known?: (key: string) => Float32Array | undefined, level?: (affinity: number[][], p: number) => Promise<Level>): Promise<{ turns: VoiceTurn[]; voices: number; /** short lines given a voice afterwards: by their own audio, or by the line next to them */ short?: { byVoice: number; byNeighbour: number }; /** windows listened to now, and ones known from earlier */ windows?: { embedded: number; known: number } }> {
+  const { sorted, brief, windows, embedded, reused } = await listen(audio, spans, engine, onProgress, known)
   if (!windows.length) return { turns: [], voices: 0 }
 
   // each line's own average of its windows

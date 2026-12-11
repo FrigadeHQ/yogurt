@@ -3,7 +3,7 @@ import { cpus } from 'node:os'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
 import { spectral, type Level } from './cluster'
 import { helperDecode } from '../asr/backfill'
-import { voiceTurns, type Span } from './run'
+import { voiceTurns, type Span, namedLines } from './run'
 import { sherpaEngine } from './sherpa'
 
 /**
@@ -15,12 +15,15 @@ import { sherpaEngine } from './sherpa'
  * [key, embedding]; clips: the audio of windows not embedded yet that is still in memory, [key, samples]. With both
  * covering everything the recording is never opened.
  */
-export type VoicesRequest = { file: string; helper: string; embedding: string; spans: Span[]; known?: Array<[string, Float32Array]>; clips?: Array<[string, Float32Array]> }
+export type VoicesRequest = { file: string; helper: string; embedding: string; spans: Span[]; known?: Array<[string, Float32Array]>; clips?: Array<[string, Float32Array]>
+  /** a call: the name the call app gave each of spans (null: none). The answer is then `named`, the lines whose voice gives them another name (learned.ts) */
+  names?: Array<string | null> }
 /** a round while the meeting is recorded: these windows embedded and nothing else (precompute.ts) */
 export type EmbedRequest = { embed: true; embedding: string; clips: Array<[string, Float32Array]> }
 export type VoicesEvent =
   | { type: 'progress'; seconds: number }
-  | { type: 'result'; turns: Array<{ startMs: number; endMs: number; voice: number }>; voices: number; short?: { byVoice: number; byNeighbour: number }; windows?: { embedded: number; known: number } }
+  | { type: 'result'; turns: Array<{ startMs: number; endMs: number; voice: number }>; voices: number; short?: { byVoice: number; byNeighbour: number }; windows?: { embedded: number; known: number }
+      named?: Array<{ startMs: number; endMs: number; name: string; was: string | null }> }
   | { type: 'embedded'; windows: Array<[string, Float32Array]> }
   | { type: 'error'; message: string }
 
@@ -66,6 +69,11 @@ if (!isMainThread) {
       const known = new Map(data.known ?? [])
       for (const [key, samples] of data.clips ?? []) if (!known.has(key)) known.set(key, engine.embed(samples))
       const audio = data.file.endsWith('.wav') ? wavStream(data.file) : helperDecode(data.helper, data.file)
+      if (data.names) {
+        const { named, windows } = await namedLines(audio, data.spans.map((s, i) => ({ ...s, name: data.names![i] ?? null })), engine, seconds => send({ type: 'progress', seconds }), key => known.get(key))
+        send({ type: 'result', turns: [], voices: 0, named, windows })
+        return
+      }
       // a level whose thread can't be started or fails is worked out here instead, as before
       const level = (affinity: number[][], p: number) => inThread(affinity, p).catch(() => spectral(affinity, p))
       const { turns, voices, short, windows } = await voiceTurns(audio, data.spans, engine, seconds => send({ type: 'progress', seconds }), key => known.get(key), level)
