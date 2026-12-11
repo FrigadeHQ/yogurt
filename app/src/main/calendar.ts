@@ -11,7 +11,7 @@ import { eventIds } from '../shared/calendarIdentity'
 import type { HelperWatchProc } from './micWatch'
 
 /** One meeting on the calendar, times in ms */
-export type CalEvent = { id: string; title: string; start: number; end: number; attendees: Person[]; url: string | null; calendar?: CalendarSource; aliases?: string[]; items?: string[]; externalId?: string; occurrence?: string; ownEmail?: string | null; declined?: boolean; solo?: boolean }
+export type CalEvent = { id: string; title: string; start: number; end: number; attendees: Person[]; url: string | null; calendar?: CalendarSource; aliases?: string[]; items?: string[]; externalId?: string; occurrence?: string; ownEmail?: string | null; declined?: boolean; solo?: boolean; allDay?: boolean }
 export type CalendarSource = { id: string; name: string; source: string; color?: string }
 export { eventIds, matchesEvent } from '../shared/calendarIdentity'
 /** error: the Mac helper failed, so Yogurt can't tell (not the same as access turned off). unsupported: no calendar on this computer (Windows, Linux) */
@@ -93,7 +93,7 @@ export const setCalendarSupported = (on: boolean) => { supported = on; if (!on) 
  * Windows and Linux: the calendar comes from calendar links (calendarLink/), which answer what the Mac helper answers
  * here (status, calendars, events in its shape), so the rest of Yogurt never knows the difference. null: the helper.
  */
-export type CalendarLinkSource = { status(): 'granted' | 'notDetermined'; calendars(): Promise<CalendarSource[]>; events(fromMs: number, toMs: number, unavailable?: string[], hidden?: string[]): Promise<unknown[]> }
+export type CalendarLinkSource = { status(): 'granted' | 'notDetermined'; calendars(): Promise<CalendarSource[]>; events(fromMs: number, toMs: number, unavailable?: string[], hidden?: string[], includeAllDay?: boolean): Promise<unknown[]> }
 let links: CalendarLinkSource | null = null
 /** a Mac: links are added next to the Mac's own calendars (Settings), never instead of them */
 let alongside = false
@@ -194,7 +194,7 @@ export function parseEvents(raw: unknown, hidden: string[] = []): CalEvent[] {
     // a moved occurrence's id before it moved, and what a one-off event is wherever it moves (the helper's main.swift)
     const aliases = Array.isArray(r.aliases) ? r.aliases.flatMap((a) => str(a) ?? []) : []
     copies.push({
-      id, ...(aliases.length ? { aliases } : {}), ...(item ? { items: [item] } : {}), ...(identity ? { externalId: identity } : {}), ...(occurrence ? { occurrence } : {}), ...(ownEmail ? { ownEmail } : {}), ...(r.declined === true ? { declined: true } : {}), ...(r.solo === true ? { solo: true } : {}), title: str(r.title) ?? '', start, end, attendees,
+      id, ...(aliases.length ? { aliases } : {}), ...(item ? { items: [item] } : {}), ...(identity ? { externalId: identity } : {}), ...(occurrence ? { occurrence } : {}), ...(ownEmail ? { ownEmail } : {}), ...(r.declined === true ? { declined: true } : {}), ...(r.solo === true ? { solo: true } : {}), ...(r.allDay === true ? { allDay: true } : {}), title: str(r.title) ?? '', start, end, attendees,
       url: meetingLink(str(r.url)) ?? meetingLink(str(r.conference)) ?? meetingLink(str(r.location)) ?? meetingLink(str(r.notes)),
       ...(calendarId ? { calendar: { id: calendarId, name: str(r.calendar) ?? '', source: str(r.calendarSource) ?? '' } } : {}),
     })
@@ -226,7 +226,7 @@ export type CalendarDiagnostics = {
 }
 
 /** Events between two times. No Calendar access, or a helper that fails: none, never a crash. */
-export async function upcoming(fromMs: number, toMs: number, keep?: 'link-event' | ((event: CalEvent) => boolean), unavailable?: string[], { fullRange = false, diagnostics }: { fullRange?: boolean; diagnostics?: CalendarDiagnostics } = {}): Promise<CalEvent[]> {
+export async function upcoming(fromMs: number, toMs: number, keep?: 'link-event' | 'tray' | ((event: CalEvent) => boolean), unavailable?: string[], { fullRange = false, diagnostics }: { fullRange?: boolean; diagnostics?: CalendarDiagnostics } = {}): Promise<CalEvent[]> {
   if (await refreshCalendarStatus() !== 'granted') {
     diagnostics?.source('eventkit', macStatus, 0)
     diagnostics?.source('links', links?.status() ?? 'notDetermined', 0)
@@ -234,14 +234,14 @@ export async function upcoming(fromMs: number, toMs: number, keep?: 'link-event'
   }
   try {
     const fromMac = !links || (alongside && macStatus === 'granted')
-    const mac = fromMac ? await macEvents(['events', new Date(fromMs).toISOString(), new Date(toMs).toISOString(), ...(fullRange ? ['--full-range'] : [])]).catch(() => {
+    const mac = fromMac ? await macEvents(['events', new Date(fromMs).toISOString(), new Date(toMs).toISOString(), ...(fullRange ? ['--full-range'] : []), ...(keep === 'tray' ? ['--include-all-day'] : [])]).catch(() => {
       macStatus = 'error'
       status = overall(macStatus)
       return []
     }) : []
     if (alongside && macStatus === 'error' && links?.status() === 'granted') unavailable?.push(t('Calendar'))
     const selection = calendarSelection()
-    const linked = links ? await links.events(fromMs, toMs, unavailable, selection.hiddenCalendarIds) : []
+    const linked = links ? await links.events(fromMs, toMs, unavailable, selection.hiddenCalendarIds, keep === 'tray') : []
     const raw = [...linked, ...(Array.isArray(mac) ? mac : [])]
     if (diagnostics) {
       const now = Date.now()
@@ -250,11 +250,11 @@ export async function upcoming(fromMs: number, toMs: number, keep?: 'link-event'
         diagnostics.source(source, access, window.length)
         for (const event of window) diagnostics.event(event, source,
           event.calendar && selection.hiddenCalendarIds?.includes(event.calendar.id) ? 'hidden-calendar'
-            : selection.hideEventsWithoutCallLink === true && !event.url && keep !== 'link-event' && !keep?.(event) ? 'hidden-no-link' : null)
+            : selection.hideEventsWithoutCallLink === true && !event.url && keep !== 'link-event' && keep !== 'tray' && !keep?.(event) ? 'hidden-no-link' : null)
       }
     }
-    const events = parseEvents(raw, selection.hiddenCalendarIds)
-    if (keep === 'link-event' || selection.hideEventsWithoutCallLink !== true) return events
+    const events = parseEvents(raw, selection.hiddenCalendarIds).filter(event => keep === 'tray' || !event.allDay)
+    if (keep === 'link-event' || keep === 'tray' || selection.hideEventsWithoutCallLink !== true) return events
     return events.filter(event => event.url !== null || keep?.(event))
   } catch { status = 'error'; return [] }
 }

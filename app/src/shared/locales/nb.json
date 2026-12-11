@@ -670,7 +670,6 @@
   "Your next recording will use both the microphone and call audio.": "Neste opptak bruker både mikrofonen og samtalelyden.",
   "Your question is waiting for Yogurt's AI to download.": "Spørsmålet ditt venter på at Yogurts KI lastes ned.",
   "A meeting can be in more than one folder.": "Et møte kan ligge i flere mapper.",
-  "Now · {title}": "Nå · {title}",
   "{title} · in {time}": "{title} · om {time}",
   "Paused · {title}": "På pause · {title}",
   "Recording · {title}": "Tar opp · {title}",
@@ -1042,7 +1041,6 @@
   "Hide Yogurt from screen shares during calls": "Skjul Yogurt i skjermdeling under samtaler",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Virker mens en samtaleapp bruker mikrofonen din eller Yogurt tar opp. Ikonet i menylinjen skjules da også. Skjermbilder og skjermopptak utenom samtaler viser fortsatt Yogurt.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Virker mens en samtaleapp bruker mikrofonen din eller Yogurt tar opp. Ikonet i varslingsområdet skjules da også. Skjermbilder og skjermopptak utenom samtaler viser fortsatt Yogurt.",
-  "Upcoming in {time}": "Neste om {time}",
   "Mute other audio while dictating": "Demp annen lyd under diktering",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Andre apper er stille til du stopper, så en samtale ikke forstyrrer deg eller havner i ordene dine.",
   "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt trenger tilgang til samtalelyd for å dempe andre apper. Ingenting blir tatt opp.",
@@ -1165,5 +1163,9 @@
   "Couldn't rename this conversation. Try again.": "Kunne ikke gi denne samtalen nytt navn. Prøv igjen.",
   "Couldn't rename this folder. Try again.": "Kunne ikke gi denne mappen nytt navn. Prøv igjen.",
   "Couldn't restart the download. Try again.": "Kunne ikke starte nedlastingen på nytt. Prøv igjen.",
-  "Couldn't restore this meeting. Try again.": "Kunne ikke gjenopprette dette møtet. Prøv igjen."
+  "Couldn't restore this meeting. Try again.": "Kunne ikke gjenopprette dette møtet. Prøv igjen.",
+  "{title} · {time} left": "{title} · {time} igjen",
+  "{time} left": "{time} igjen",
+  "{title} · {time}": "{title} · {time}",
+  "All day · {titles}": "Hele dagen · {titles}"
 }

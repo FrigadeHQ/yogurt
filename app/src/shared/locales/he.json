@@ -679,7 +679,6 @@
   "Your next recording will use both the microphone and call audio.": "ההקלטה הבאה תשתמש גם במיקרופון וגם בשמע השיחה.",
   "Your question is waiting for Yogurt's AI to download.": "השאלה שלך ממתינה להורדת הבינה המלאכותית של Yogurt.",
   "A meeting can be in more than one folder.": "פגישה יכולה להיות ביותר מתיקייה אחת.",
-  "Now · {title}": "עכשיו · {title}",
   "{title} · in {time}": "{title} · בעוד {time}",
   "Paused · {title}": "מושהה · {title}",
   "Recording · {title}": "מקליט · {title}",
@@ -1053,7 +1052,6 @@
   "Hide Yogurt from screen shares during calls": "הסתרת Yogurt משיתוף מסך במהלך שיחות",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "פועל כל עוד אפליקציית שיחות משתמשת במיקרופון או כל עוד Yogurt מקליט. גם הסמל בשורת התפריטים מוסתר אז. מחוץ לשיחות, Yogurt עדיין מופיע בצילומי מסך ובהקלטות מסך.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "פועל כל עוד אפליקציית שיחות משתמשת במיקרופון או כל עוד Yogurt מקליט. גם הסמל באזור ההודעות מוסתר אז. מחוץ לשיחות, Yogurt עדיין מופיע בצילומי מסך ובהקלטות מסך.",
-  "Upcoming in {time}": "הבא בעוד {time}",
   "Mute other audio while dictating": "השתקת שמע אחר בזמן הכתבה",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "אפליקציות אחרות נשארות שקטות עד שמפסיקים, כך ששיחה לא תסיח את דעתך ולא תיכנס למילים שלך.",
   "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt צריך גישה לשמע השיחה כדי להשתיק אפליקציות אחרות. שום דבר לא מוקלט.",
@@ -1176,5 +1174,9 @@
   "Couldn't rename this conversation. Try again.": "לא ניתן היה לשנות את שם השיחה הזאת. נסו שוב.",
   "Couldn't rename this folder. Try again.": "לא ניתן היה לשנות את שם התיקייה הזאת. נסו שוב.",
   "Couldn't restart the download. Try again.": "לא ניתן היה להפעיל מחדש את ההורדה. נסו שוב.",
-  "Couldn't restore this meeting. Try again.": "לא ניתן היה לשחזר את הפגישה הזאת. נסו שוב."
+  "Couldn't restore this meeting. Try again.": "לא ניתן היה לשחזר את הפגישה הזאת. נסו שוב.",
+  "{title} · {time} left": "{title} · נותרו {time}",
+  "{time} left": "נותרו {time}",
+  "{title} · {time}": "{title} · {time}",
+  "All day · {titles}": "כל היום · {titles}"
 }

@@ -655,7 +655,6 @@
   "Your next recording will use both the microphone and call audio.": "A következő felvétel a mikrofont és a hívás hangját is használja.",
   "Your question is waiting for Yogurt's AI to download.": "A kérdésed a Yogurt MI-jének letöltésére vár.",
   "A meeting can be in more than one folder.": "Egy megbeszélés több mappában is lehet.",
-  "Now · {title}": "Most · {title}",
   "{title} · in {time}": "{title} · {time} múlva",
   "Paused · {title}": "Szünetel · {title}",
   "Recording · {title}": "Felvétel folyamatban · {title}",
@@ -1015,7 +1014,6 @@
   "Hide Yogurt from screen shares during calls": "Yogurt elrejtése a képernyőmegosztásból hívások közben",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Akkor működik, amikor egy híváskezelő app használja a mikrofonodat, vagy a Yogurt felvételt készít. Ilyenkor a menüsoron lévő ikon is elrejtőzik. Hívásokon kívül a Yogurt továbbra is látszik a képernyőképeken és képernyőfelvételeken.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Akkor működik, amikor egy híváskezelő app használja a mikrofonodat, vagy a Yogurt felvételt készít. Ilyenkor az értesítési területen lévő ikon is elrejtőzik. Hívásokon kívül a Yogurt továbbra is látszik a képernyőképeken és képernyőfelvételeken.",
-  "Upcoming in {time}": "Következő {time} múlva",
   "Mute other audio while dictating": "Más hangok némítása diktálás közben",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "A többi app néma marad, amíg be nem fejezi, így egy hívás nem zavarja meg, és nem kerül bele a szavaiba.",
   "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "A Yogurtnak hozzáférés kell a hívás hangjához, hogy elnémíthassa a többi appot. Semmit sem rögzít.",
@@ -1123,5 +1121,9 @@
   "Couldn't rename this conversation. Try again.": "Nem sikerült átnevezni ezt a beszélgetést. Próbáld újra.",
   "Couldn't rename this folder. Try again.": "Nem sikerült átnevezni ezt a mappát. Próbáld újra.",
   "Couldn't restart the download. Try again.": "Nem sikerült újraindítani a letöltést. Próbáld újra.",
-  "Couldn't restore this meeting. Try again.": "Nem sikerült visszaállítani ezt a megbeszélést. Próbáld újra."
+  "Couldn't restore this meeting. Try again.": "Nem sikerült visszaállítani ezt a megbeszélést. Próbáld újra.",
+  "{title} · {time} left": "{title} · {time} van hátra",
+  "{time} left": "{time} van hátra",
+  "{title} · {time}": "{title} · {time}",
+  "All day · {titles}": "Egész nap · {titles}"
 }

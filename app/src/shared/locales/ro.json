@@ -687,7 +687,6 @@
   "Your next recording will use both the microphone and call audio.": "Următoarea înregistrare va folosi microfonul și sunetul apelului.",
   "Your question is waiting for Yogurt's AI to download.": "Întrebarea dvs. așteaptă descărcarea AI-ului Yogurt.",
   "A meeting can be in more than one folder.": "O întâlnire poate fi în mai multe dosare.",
-  "Now · {title}": "Acum · {title}",
   "{title} · in {time}": "{title} · peste {time}",
   "Paused · {title}": "Pe pauză · {title}",
   "Recording · {title}": "Se înregistrează · {title}",
@@ -1061,7 +1060,6 @@
   "Hide Yogurt from screen shares during calls": "Ascunde Yogurt din partajarea ecranului în timpul apelurilor",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Funcționează cât timp o aplicație de apeluri folosește microfonul sau Yogurt înregistrează. Pictograma din bara de meniu este ascunsă atunci și ea. În afara apelurilor, Yogurt apare în continuare în capturile și înregistrările de ecran.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Funcționează cât timp o aplicație de apeluri folosește microfonul sau Yogurt înregistrează. Pictograma din zona de notificare este ascunsă atunci și ea. În afara apelurilor, Yogurt apare în continuare în capturile și înregistrările de ecran.",
-  "Upcoming in {time}": "Urmează în {time}",
   "Mute other audio while dictating": "Oprește alte sunete în timpul dictării",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Celelalte aplicații rămân silențioase până te oprești, așa că un apel nu te distrage și nu ajunge în cuvintele tale.",
   "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt are nevoie de acces la sunetul apelului pentru a opri sunetul altor aplicații. Nu se înregistrează nimic.",
@@ -1189,5 +1187,9 @@
   "Couldn't rename this conversation. Try again.": "Nu s-a putut redenumi această conversație. Încearcă din nou.",
   "Couldn't rename this folder. Try again.": "Nu s-a putut redenumi acest dosar. Încearcă din nou.",
   "Couldn't restart the download. Try again.": "Nu s-a putut reporni descărcarea. Încearcă din nou.",
-  "Couldn't restore this meeting. Try again.": "Nu s-a putut restaura această întâlnire. Încearcă din nou."
+  "Couldn't restore this meeting. Try again.": "Nu s-a putut restaura această întâlnire. Încearcă din nou.",
+  "{title} · {time} left": "{title} · Mai sunt {time}",
+  "{time} left": "Mai sunt {time}",
+  "{title} · {time}": "{title} · {time}",
+  "All day · {titles}": "Toată ziua · {titles}"
 }

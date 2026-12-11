@@ -628,7 +628,6 @@
   "Your next recording will use both the microphone and call audio.": "การบันทึกครั้งถัดไปจะใช้ทั้งไมโครโฟนและเสียงการโทร",
   "Your question is waiting for Yogurt's AI to download.": "คำถามของคุณกำลังรอการดาวน์โหลด AI ของ Yogurt",
   "A meeting can be in more than one folder.": "การประชุมหนึ่งอยู่ได้หลายโฟลเดอร์",
-  "Now · {title}": "ขณะนี้ · {title}",
   "{title} · in {time}": "{title} · ในอีก {time}",
   "Paused · {title}": "หยุดชั่วคราว · {title}",
   "Recording · {title}": "กำลังบันทึก · {title}",
@@ -985,7 +984,6 @@
   "Hide Yogurt from screen shares during calls": "ซ่อน Yogurt จากการแชร์หน้าจอระหว่างการโทร",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "ทำงานขณะที่แอปโทรใช้ไมโครโฟนของคุณ หรือขณะที่ Yogurt กำลังบันทึก ไอคอนในแถบเมนูจะซ่อนด้วยในช่วงนั้น นอกการโทร ภาพหน้าจอและการบันทึกหน้าจอยังคงแสดง Yogurt",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "ทำงานขณะที่แอปโทรใช้ไมโครโฟนของคุณ หรือขณะที่ Yogurt กำลังบันทึก ไอคอนในพื้นที่แจ้งเตือนจะซ่อนด้วยในช่วงนั้น นอกการโทร ภาพหน้าจอและการบันทึกหน้าจอยังคงแสดง Yogurt",
-  "Upcoming in {time}": "กำลังจะเริ่มในอีก {time}",
   "Mute other audio while dictating": "ปิดเสียงอื่นขณะป้อนตามคำบอก",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "แอปอื่นจะเงียบจนกว่าคุณจะหยุด เสียงสายจึงไม่รบกวนคุณหรือปนเข้าไปในคำพูดของคุณ",
   "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt ต้องได้รับสิทธิ์เข้าถึงเสียงสายเพื่อปิดเสียงแอปอื่น ไม่มีการบันทึกใดๆ",
@@ -1093,5 +1091,9 @@
   "Couldn't rename this conversation. Try again.": "เปลี่ยนชื่อบทสนทนานี้ไม่ได้ ลองอีกครั้ง",
   "Couldn't rename this folder. Try again.": "เปลี่ยนชื่อโฟลเดอร์นี้ไม่ได้ ลองอีกครั้ง",
   "Couldn't restart the download. Try again.": "เริ่มดาวน์โหลดใหม่ไม่ได้ ลองอีกครั้ง",
-  "Couldn't restore this meeting. Try again.": "กู้คืนการประชุมนี้ไม่ได้ ลองอีกครั้ง"
+  "Couldn't restore this meeting. Try again.": "กู้คืนการประชุมนี้ไม่ได้ ลองอีกครั้ง",
+  "{title} · {time} left": "{title} · เหลือ {time}",
+  "{time} left": "เหลือ {time}",
+  "{title} · {time}": "{title} · {time}",
+  "All day · {titles}": "ทั้งวัน · {titles}"
 }

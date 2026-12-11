@@ -628,7 +628,6 @@
   "Your next recording will use both the microphone and call audio.": "Bản ghi tiếp theo sẽ dùng cả micrô và âm thanh cuộc gọi.",
   "Your question is waiting for Yogurt's AI to download.": "Câu hỏi của bạn đang chờ tải AI của Yogurt.",
   "A meeting can be in more than one folder.": "Một cuộc họp có thể nằm trong nhiều thư mục.",
-  "Now · {title}": "Đang diễn ra · {title}",
   "{title} · in {time}": "{title} · sau {time}",
   "Paused · {title}": "Đã tạm dừng · {title}",
   "Recording · {title}": "Đang ghi · {title}",
@@ -985,7 +984,6 @@
   "Hide Yogurt from screen shares during calls": "Ẩn Yogurt khỏi chia sẻ màn hình trong cuộc gọi",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Hoạt động khi một ứng dụng gọi điện đang dùng micrô của bạn hoặc Yogurt đang ghi âm. Khi đó biểu tượng trên thanh menu cũng được ẩn. Ngoài cuộc gọi, ảnh chụp và bản ghi màn hình vẫn hiện Yogurt.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Hoạt động khi một ứng dụng gọi điện đang dùng micrô của bạn hoặc Yogurt đang ghi âm. Khi đó biểu tượng trong vùng thông báo cũng được ẩn. Ngoài cuộc gọi, ảnh chụp và bản ghi màn hình vẫn hiện Yogurt.",
-  "Upcoming in {time}": "Sắp diễn ra sau {time}",
   "Mute other audio while dictating": "Tắt tiếng âm thanh khác khi đọc chính tả",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Các ứng dụng khác sẽ im lặng cho đến khi bạn dừng, nên cuộc gọi không làm bạn phân tâm hay lẫn vào lời bạn nói.",
   "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt cần quyền truy cập âm thanh cuộc gọi để tắt tiếng các ứng dụng khác. Không có gì được ghi âm.",
@@ -1093,5 +1091,9 @@
   "Couldn't rename this conversation. Try again.": "Không thể đổi tên cuộc trò chuyện này. Hãy thử lại.",
   "Couldn't rename this folder. Try again.": "Không thể đổi tên thư mục này. Hãy thử lại.",
   "Couldn't restart the download. Try again.": "Không thể bắt đầu lại quá trình tải xuống. Hãy thử lại.",
-  "Couldn't restore this meeting. Try again.": "Không thể khôi phục cuộc họp này. Hãy thử lại."
+  "Couldn't restore this meeting. Try again.": "Không thể khôi phục cuộc họp này. Hãy thử lại.",
+  "{title} · {time} left": "{title} · Còn {time}",
+  "{time} left": "Còn {time}",
+  "{title} · {time}": "{title} · {time}",
+  "All day · {titles}": "Cả ngày · {titles}"
 }

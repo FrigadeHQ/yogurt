@@ -698,7 +698,6 @@
   "Your next recording will use both the microphone and call audio.": "Следующая запись будет использовать микрофон и звук звонка.",
   "Your question is waiting for Yogurt's AI to download.": "Ваш вопрос ждёт загрузки ИИ Yogurt.",
   "A meeting can be in more than one folder.": "Встреча может быть в нескольких папках.",
-  "Now · {title}": "Сейчас · {title}",
   "{title} · in {time}": "{title} · через {time}",
   "Paused · {title}": "На паузе · {title}",
   "Recording · {title}": "Идёт запись · {title}",
@@ -1080,7 +1079,6 @@
   "Hide Yogurt from screen shares during calls": "Скрывать Yogurt при демонстрации экрана во время звонков",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Работает, пока приложение для звонков использует ваш микрофон или Yogurt ведёт запись. Значок в строке меню тогда тоже скрывается. Вне звонков Yogurt по-прежнему виден на снимках и записях экрана.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Работает, пока приложение для звонков использует ваш микрофон или Yogurt ведёт запись. Значок в области уведомлений тогда тоже скрывается. Вне звонков Yogurt по-прежнему виден на снимках и записях экрана.",
-  "Upcoming in {time}": "Предстоит через {time}",
   "Mute other audio while dictating": "Выключать другой звук во время диктовки",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Другие приложения молчат, пока вы не закончите, поэтому звонок не отвлекает вас и не попадает в ваши слова.",
   "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt нужен доступ к звуку звонка, чтобы выключать звук других приложений. Ничего не записывается.",
@@ -1209,5 +1207,9 @@
   "Couldn't rename this conversation. Try again.": "Не удалось переименовать этот разговор. Попробуйте ещё раз.",
   "Couldn't rename this folder. Try again.": "Не удалось переименовать эту папку. Попробуйте ещё раз.",
   "Couldn't restart the download. Try again.": "Не удалось перезапустить скачивание. Попробуйте ещё раз.",
-  "Couldn't restore this meeting. Try again.": "Не удалось восстановить эту встречу. Попробуйте ещё раз."
+  "Couldn't restore this meeting. Try again.": "Не удалось восстановить эту встречу. Попробуйте ещё раз.",
+  "{title} · {time} left": "{title} · Осталось {time}",
+  "{time} left": "Осталось {time}",
+  "{title} · {time}": "{title} · {time}",
+  "All day · {titles}": "Весь день · {titles}"
 }

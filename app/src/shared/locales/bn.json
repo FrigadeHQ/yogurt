@@ -655,7 +655,6 @@
   "Your next recording will use both the microphone and call audio.": "পরের রেকর্ডিংয়ে মাইক্রোফোন ও কলের অডিও দুটোই ব্যবহার হবে।",
   "Your question is waiting for Yogurt's AI to download.": "আপনার প্রশ্ন Yogurt-এর AI ডাউনলোডের অপেক্ষায় আছে।",
   "A meeting can be in more than one folder.": "একটি মিটিং একাধিক ফোল্ডারে থাকতে পারে।",
-  "Now · {title}": "এখন · {title}",
   "{title} · in {time}": "{title} · {time} পরে",
   "Paused · {title}": "বিরতিতে · {title}",
   "Recording · {title}": "রেকর্ড হচ্ছে · {title}",
@@ -1015,7 +1014,6 @@
   "Hide Yogurt from screen shares during calls": "কলের সময় স্ক্রিন শেয়ারে Yogurt লুকান",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "কোনো কলের অ্যাপ আপনার মাইক ব্যবহার করলে বা Yogurt রেকর্ড করলে এটি কাজ করে। তখন মেনু বারের আইকনও লুকানো থাকে। কলের বাইরে স্ক্রিনশট আর স্ক্রিন রেকর্ডিংয়ে Yogurt দেখা যায়।",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "কোনো কলের অ্যাপ আপনার মাইক ব্যবহার করলে বা Yogurt রেকর্ড করলে এটি কাজ করে। তখন বিজ্ঞপ্তি এলাকার আইকনও লুকানো থাকে। কলের বাইরে স্ক্রিনশট আর স্ক্রিন রেকর্ডিংয়ে Yogurt দেখা যায়।",
-  "Upcoming in {time}": "{time} পরে আসন্ন মিটিং",
   "Mute other audio while dictating": "ডিকটেশনের সময় অন্য অডিও মিউট করুন",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "আপনি না থামা পর্যন্ত অন্য অ্যাপগুলো চুপ থাকে, তাই কল আপনাকে বিভ্রান্ত করতে বা আপনার কথায় ঢুকে পড়তে পারে না।",
   "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "অন্য অ্যাপ মিউট করতে Yogurt-এর কলের অডিওর অ্যাক্সেস দরকার। কিছুই রেকর্ড করা হয় না।",
@@ -1129,5 +1127,9 @@
   "Couldn't rename this conversation. Try again.": "এই কথোপকথনের নাম বদলানো যায়নি। আবার চেষ্টা করুন।",
   "Couldn't rename this folder. Try again.": "এই ফোল্ডারের নাম বদলানো যায়নি। আবার চেষ্টা করুন।",
   "Couldn't restart the download. Try again.": "ডাউনলোড আবার শুরু করা যায়নি। আবার চেষ্টা করুন।",
-  "Couldn't restore this meeting. Try again.": "এই মিটিং পুনরুদ্ধার করা যায়নি। আবার চেষ্টা করুন।"
+  "Couldn't restore this meeting. Try again.": "এই মিটিং পুনরুদ্ধার করা যায়নি। আবার চেষ্টা করুন।",
+  "{title} · {time} left": "{title} · আর {time} বাকি",
+  "{time} left": "আর {time} বাকি",
+  "{title} · {time}": "{title} · {time}",
+  "All day · {titles}": "সারাদিন · {titles}"
 }

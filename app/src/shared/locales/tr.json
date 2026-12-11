@@ -655,7 +655,6 @@
   "Your next recording will use both the microphone and call audio.": "Sonraki kaydınız mikrofonu ve görüşme sesini kullanacak.",
   "Your question is waiting for Yogurt's AI to download.": "Sorunuz Yogurt’un yapay zekâsının indirilmesini bekliyor.",
   "A meeting can be in more than one folder.": "Bir toplantı birden fazla klasörde olabilir.",
-  "Now · {title}": "Şimdi · {title}",
   "{title} · in {time}": "{title} · {time} sonra",
   "Paused · {title}": "Duraklatıldı · {title}",
   "Recording · {title}": "Kayıt · {title}",
@@ -1015,7 +1014,6 @@
   "Hide Yogurt from screen shares during calls": "Aramalarda ekran paylaşımında Yogurt’u gizle",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Bir arama uygulaması mikrofonunuzu kullanırken veya Yogurt kayıt yaparken çalışır. Bu sırada menü çubuğundaki simge de gizlenir. Aramalar dışında ekran görüntüleri ve ekran kayıtları Yogurt’u göstermeye devam eder.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Bir arama uygulaması mikrofonunuzu kullanırken veya Yogurt kayıt yaparken çalışır. Bu sırada bildirim alanındaki simge de gizlenir. Aramalar dışında ekran görüntüleri ve ekran kayıtları Yogurt’u göstermeye devam eder.",
-  "Upcoming in {time}": "{time} sonra başlayacak",
   "Mute other audio while dictating": "Dikte sırasında diğer sesleri kapat",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Siz bitirene kadar diğer uygulamalar sessiz kalır; böylece bir arama dikkatinizi dağıtmaz ya da sözlerinize karışmaz.",
   "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt’un diğer uygulamaların sesini kapatabilmesi için arama sesine erişmesi gerekir. Hiçbir şey kaydedilmez.",
@@ -1123,5 +1121,9 @@
   "Couldn't rename this conversation. Try again.": "Bu konuşma yeniden adlandırılamadı. Tekrar deneyin.",
   "Couldn't rename this folder. Try again.": "Bu klasör yeniden adlandırılamadı. Tekrar deneyin.",
   "Couldn't restart the download. Try again.": "İndirme yeniden başlatılamadı. Tekrar deneyin.",
-  "Couldn't restore this meeting. Try again.": "Bu toplantı geri yüklenemedi. Tekrar deneyin."
+  "Couldn't restore this meeting. Try again.": "Bu toplantı geri yüklenemedi. Tekrar deneyin.",
+  "{title} · {time} left": "{title} · {time} kaldı",
+  "{time} left": "{time} kaldı",
+  "{title} · {time}": "{title} · {time}",
+  "All day · {titles}": "Tüm gün · {titles}"
 }

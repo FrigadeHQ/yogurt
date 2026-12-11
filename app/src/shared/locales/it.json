@@ -688,7 +688,6 @@
   "Your next recording will use both the microphone and call audio.": "La prossima registrazione userà il microfono e l’audio della chiamata.",
   "Your question is waiting for Yogurt's AI to download.": "La tua domanda attende il download dell’IA di Yogurt.",
   "A meeting can be in more than one folder.": "Una riunione può stare in più cartelle.",
-  "Now · {title}": "Ora · {title}",
   "{title} · in {time}": "{title} · tra {time}",
   "Paused · {title}": "In pausa · {title}",
   "Recording · {title}": "In registrazione · {title}",
@@ -1062,7 +1061,6 @@
   "Hide Yogurt from screen shares during calls": "Nascondi Yogurt dalle condivisioni dello schermo durante le chiamate",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Funziona mentre un’app di chiamata usa il tuo microfono o Yogurt sta registrando. Anche l’icona nella barra dei menu viene nascosta in quei momenti. Fuori dalle chiamate, Yogurt compare ancora negli screenshot e nelle registrazioni dello schermo.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Funziona mentre un’app di chiamata usa il tuo microfono o Yogurt sta registrando. Anche l’icona nell’area di notifica viene nascosta in quei momenti. Fuori dalle chiamate, Yogurt compare ancora negli screenshot e nelle registrazioni dello schermo.",
-  "Upcoming in {time}": "In arrivo tra {time}",
   "Mute other audio while dictating": "Silenzia l’altro audio durante la dettatura",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Le altre app restano in silenzio finché non ti fermi, così una chiamata non ti distrae e non finisce nelle tue parole.",
   "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt ha bisogno dell’accesso all’audio della chiamata per silenziare le altre app. Non viene registrato nulla.",
@@ -1182,5 +1180,9 @@
   "Couldn't rename this conversation. Try again.": "Impossibile rinominare questa conversazione. Riprova.",
   "Couldn't rename this folder. Try again.": "Impossibile rinominare questa cartella. Riprova.",
   "Couldn't restart the download. Try again.": "Impossibile riavviare il download. Riprova.",
-  "Couldn't restore this meeting. Try again.": "Impossibile ripristinare questa riunione. Riprova."
+  "Couldn't restore this meeting. Try again.": "Impossibile ripristinare questa riunione. Riprova.",
+  "{title} · {time} left": "{title} · Mancano {time}",
+  "{time} left": "Mancano {time}",
+  "{title} · {time}": "{title} · {time}",
+  "All day · {titles}": "Tutto il giorno · {titles}"
 }

@@ -676,7 +676,6 @@
   "Your next recording will use both the microphone and call audio.": "Seuraava tallennus käyttää sekä mikrofonia että puhelun ääntä.",
   "Your question is waiting for Yogurt's AI to download.": "Kysymyksesi odottaa Yogurtin tekoälyn latautumista.",
   "A meeting can be in more than one folder.": "Kokous voi olla useammassa kansiossa.",
-  "Now · {title}": "Nyt · {title}",
   "{title} · in {time}": "{title} · {time} kuluttua",
   "Paused · {title}": "Keskeytetty · {title}",
   "Recording · {title}": "Tallennetaan · {title}",
@@ -1048,7 +1047,6 @@
   "Hide Yogurt from screen shares during calls": "Piilota Yogurt näytönjaoista puhelujen aikana",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Toimii, kun puhelusovellus käyttää mikrofoniasi tai Yogurt tallentaa. Valikkorivin kuvake piilotetaan silloin myös. Puhelujen ulkopuolella Yogurt näkyy edelleen kuvakaappauksissa ja näyttötallenteissa.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Toimii, kun puhelusovellus käyttää mikrofoniasi tai Yogurt tallentaa. Ilmaisinalueen kuvake piilotetaan silloin myös. Puhelujen ulkopuolella Yogurt näkyy edelleen kuvakaappauksissa ja näyttötallenteissa.",
-  "Upcoming in {time}": "Seuraava {time} kuluttua",
   "Mute other audio while dictating": "Mykistä muu ääni sanelun ajaksi",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Muut apit pysyvät hiljaa, kunnes lopetat, joten puhelu ei häiritse sinua eikä päädy sanoihisi.",
   "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt tarvitsee puhelun äänen käyttöoikeuden mykistääkseen muut apit. Mitään ei tallenneta.",
@@ -1171,5 +1169,9 @@
   "Couldn't rename this conversation. Try again.": "Tämän keskustelun uudelleennimeäminen epäonnistui. Yritä uudelleen.",
   "Couldn't rename this folder. Try again.": "Tämän kansion uudelleennimeäminen epäonnistui. Yritä uudelleen.",
   "Couldn't restart the download. Try again.": "Latauksen käynnistäminen uudelleen epäonnistui. Yritä uudelleen.",
-  "Couldn't restore this meeting. Try again.": "Tämän kokouksen palauttaminen epäonnistui. Yritä uudelleen."
+  "Couldn't restore this meeting. Try again.": "Tämän kokouksen palauttaminen epäonnistui. Yritä uudelleen.",
+  "{title} · {time} left": "{title} · {time} jäljellä",
+  "{time} left": "{time} jäljellä",
+  "{title} · {time}": "{title} · {time}",
+  "All day · {titles}": "Koko päivä · {titles}"
 }

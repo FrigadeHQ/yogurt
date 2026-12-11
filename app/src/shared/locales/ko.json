@@ -628,7 +628,6 @@
   "Your next recording will use both the microphone and call audio.": "다음 녹음에는 마이크와 통화 오디오를 모두 사용해요.",
   "Your question is waiting for Yogurt's AI to download.": "질문이 Yogurt의 AI 다운로드를 기다리고 있어요.",
   "A meeting can be in more than one folder.": "한 회의를 여러 폴더에 넣을 수도 있어요.",
-  "Now · {title}": "진행 중 · {title}",
   "{title} · in {time}": "{title} · {time} 후",
   "Paused · {title}": "일시 정지됨 · {title}",
   "Recording · {title}": "녹음 중 · {title}",
@@ -985,7 +984,6 @@
   "Hide Yogurt from screen shares during calls": "통화 중 화면 공유에서 Yogurt 숨기기",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "통화 앱이 마이크를 사용하거나 Yogurt가 녹음하는 동안 작동해요. 이때 메뉴 막대 아이콘도 숨겨져요. 통화 중이 아닐 때는 스크린샷과 화면 녹화에 Yogurt가 그대로 나와요.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "통화 앱이 마이크를 사용하거나 Yogurt가 녹음하는 동안 작동해요. 이때 알림 영역 아이콘도 숨겨져요. 통화 중이 아닐 때는 스크린샷과 화면 녹화에 Yogurt가 그대로 나와요.",
-  "Upcoming in {time}": "{time} 후 시작",
   "Mute other audio while dictating": "받아쓰기 중 다른 오디오 음소거",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "멈출 때까지 다른 앱은 소리가 나지 않으므로 통화 소리에 방해받거나 말한 내용에 섞이지 않습니다.",
   "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "다른 앱을 음소거하려면 Yogurt에 통화 오디오 접근 권한이 필요합니다. 아무것도 녹음되지 않습니다.",
@@ -1093,5 +1091,9 @@
   "Couldn't rename this conversation. Try again.": "이 대화의 이름을 변경할 수 없습니다. 다시 시도하세요.",
   "Couldn't rename this folder. Try again.": "이 폴더의 이름을 변경할 수 없습니다. 다시 시도하세요.",
   "Couldn't restart the download. Try again.": "다운로드를 다시 시작할 수 없습니다. 다시 시도하세요.",
-  "Couldn't restore this meeting. Try again.": "이 회의를 복원할 수 없습니다. 다시 시도하세요."
+  "Couldn't restore this meeting. Try again.": "이 회의를 복원할 수 없습니다. 다시 시도하세요.",
+  "{title} · {time} left": "{title} · {time} 남음",
+  "{time} left": "{time} 남음",
+  "{title} · {time}": "{title} · {time}",
+  "All day · {titles}": "종일 · {titles}"
 }

@@ -670,7 +670,6 @@
   "Your next recording will use both the microphone and call audio.": "Gagamitin ng susunod mong recording ang mikropono at audio ng tawag.",
   "Your question is waiting for Yogurt's AI to download.": "Naghihintay ang tanong mo na ma-download ang AI ng Yogurt.",
   "A meeting can be in more than one folder.": "Puwedeng nasa higit sa isang folder ang isang meeting.",
-  "Now · {title}": "Ngayon · {title}",
   "{title} · in {time}": "{title} · makalipas ang {time}",
   "Paused · {title}": "Naka-pause · {title}",
   "Recording · {title}": "Nagre-record · {title}",
@@ -1033,7 +1032,6 @@
   "Hide Yogurt from screen shares during calls": "Itago ang Yogurt sa screen share habang may tawag",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Gumagana habang ginagamit ng isang call app ang mic mo o habang nagre-record ang Yogurt. Nakatago rin noon ang icon sa menu bar. Makikita pa rin ang Yogurt sa mga screenshot at screen recording sa labas ng tawag.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Gumagana habang ginagamit ng isang call app ang mic mo o habang nagre-record ang Yogurt. Nakatago rin noon ang icon sa notification area. Makikita pa rin ang Yogurt sa mga screenshot at screen recording sa labas ng tawag.",
-  "Upcoming in {time}": "Susunod sa loob ng {time}",
   "Mute other audio while dictating": "I-mute ang ibang audio habang nagdidikta",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Tahimik ang ibang app hanggang huminto ka, kaya hindi ka maaabala ng tawag at hindi ito mapapasama sa mga sinabi mo.",
   "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Kailangan ng Yogurt ng access sa audio ng tawag para i-mute ang ibang app. Walang nire-record.",
@@ -1147,5 +1145,9 @@
   "Couldn't rename this conversation. Try again.": "Hindi mapalitan ang pangalan ng pag-uusap na ito. Subukan muli.",
   "Couldn't rename this folder. Try again.": "Hindi mapalitan ang pangalan ng folder na ito. Subukan muli.",
   "Couldn't restart the download. Try again.": "Hindi masimulang muli ang pag-download. Subukan muli.",
-  "Couldn't restore this meeting. Try again.": "Hindi maibalik ang meeting na ito. Subukan muli."
+  "Couldn't restore this meeting. Try again.": "Hindi maibalik ang meeting na ito. Subukan muli.",
+  "{title} · {time} left": "{title} · {time} na lang",
+  "{time} left": "{time} na lang",
+  "{title} · {time}": "{title} · {time}",
+  "All day · {titles}": "Buong araw · {titles}"
 }

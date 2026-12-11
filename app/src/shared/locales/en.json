@@ -176,7 +176,6 @@
   "Connected apps · {apps}": "Connected apps · {apps}",
   "Custom words": "Custom words",
   "Export backup": "Export backup",
-  "Now · {title}": "Now · {title}",
   "{title} · in {time}": "{title} · in {time}",
   "Paused · {title}": "Paused · {title}",
   "Recording is still paused after an interruption.": "Recording is still paused after an interruption.",
@@ -490,7 +489,6 @@
   "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.": "Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.",
   "This shortcut is already in use. Pick a different one.": "This shortcut is already in use. Pick a different one.",
   "Global shortcuts are not available on Linux.": "Global shortcuts are not available on Linux.",
-  "Upcoming in {time}": "Upcoming in {time}",
   "Manage link for {title}": "Manage link for {title}",
   "Couldn't load this link.": "Couldn't load this link.",
   "Couldn't reach the share server. Your note is still saved here.": "Couldn't reach the share server. Your note is still saved here.",
@@ -613,5 +611,9 @@
   "Couldn't rename this folder. Try again.": "Couldn't rename this folder. Try again.",
   "Couldn't restart the download. Try again.": "Couldn't restart the download. Try again.",
   "Couldn't restore this meeting. Try again.": "Couldn't restore this meeting. Try again.",
-  "Summarizing…": "Summarizing…"
+  "Summarizing…": "Summarizing…",
+  "{title} · {time} left": "{title} · {time} left",
+  "{time} left": "{time} left",
+  "{title} · {time}": "{title} · {time}",
+  "All day · {titles}": "All day · {titles}"
 }

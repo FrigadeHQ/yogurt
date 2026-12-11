@@ -673,7 +673,6 @@
   "Your next recording will use both the microphone and call audio.": "Η επόμενη εγγραφή θα χρησιμοποιεί το μικρόφωνο και τον ήχο της κλήσης.",
   "Your question is waiting for Yogurt's AI to download.": "Η ερώτησή σας περιμένει τη λήψη της AI του Yogurt.",
   "A meeting can be in more than one folder.": "Μια σύσκεψη μπορεί να είναι σε περισσότερους από έναν φακέλους.",
-  "Now · {title}": "Τώρα · {title}",
   "{title} · in {time}": "{title} · σε {time}",
   "Paused · {title}": "Σε παύση · {title}",
   "Recording · {title}": "Ηχογράφηση · {title}",
@@ -1045,7 +1044,6 @@
   "Hide Yogurt from screen shares during calls": "Απόκρυψη του Yogurt από την κοινή χρήση οθόνης στις κλήσεις",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Λειτουργεί όσο μια εφαρμογή κλήσεων χρησιμοποιεί το μικρόφωνό σας ή το Yogurt κάνει εγγραφή. Τότε κρύβεται και το εικονίδιο στη γραμμή μενού. Τα στιγμιότυπα και οι εγγραφές οθόνης εκτός κλήσεων δείχνουν κανονικά το Yogurt.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Λειτουργεί όσο μια εφαρμογή κλήσεων χρησιμοποιεί το μικρόφωνό σας ή το Yogurt κάνει εγγραφή. Τότε κρύβεται και το εικονίδιο στην περιοχή ειδοποιήσεων. Τα στιγμιότυπα και οι εγγραφές οθόνης εκτός κλήσεων δείχνουν κανονικά το Yogurt.",
-  "Upcoming in {time}": "Προσεχώς σε {time}",
   "Mute other audio while dictating": "Σίγαση άλλου ήχου κατά την υπαγόρευση",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Οι άλλες εφαρμογές μένουν σιωπηλές μέχρι να σταματήσετε, ώστε μια κλήση να μη σας αποσπά ούτε να μπαίνει στα λόγια σας.",
   "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Το Yogurt χρειάζεται πρόσβαση στον ήχο κλήσης για να κάνει σίγαση στις άλλες εφαρμογές. Δεν καταγράφεται τίποτα.",
@@ -1168,5 +1166,9 @@
   "Couldn't rename this conversation. Try again.": "Δεν ήταν δυνατή η μετονομασία αυτής της συνομιλίας. Δοκιμάστε ξανά.",
   "Couldn't rename this folder. Try again.": "Δεν ήταν δυνατή η μετονομασία αυτού του φακέλου. Δοκιμάστε ξανά.",
   "Couldn't restart the download. Try again.": "Δεν ήταν δυνατή η επανεκκίνηση της λήψης. Δοκιμάστε ξανά.",
-  "Couldn't restore this meeting. Try again.": "Δεν ήταν δυνατή η επαναφορά αυτής της συνάντησης. Δοκιμάστε ξανά."
+  "Couldn't restore this meeting. Try again.": "Δεν ήταν δυνατή η επαναφορά αυτής της συνάντησης. Δοκιμάστε ξανά.",
+  "{title} · {time} left": "{title} · Απομένουν {time}",
+  "{time} left": "Απομένουν {time}",
+  "{title} · {time}": "{title} · {time}",
+  "All day · {titles}": "Όλη μέρα · {titles}"
 }

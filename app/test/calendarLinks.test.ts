@@ -130,3 +130,14 @@ describe('calendar links (Windows and Linux): a private calendar address, kept o
     expect(await r.links.events(...day)).toEqual([])
   })
 })
+
+it('passes the tray’s all-day request through a cached calendar link', async () => {
+  const text = ics('Work').replace('DTSTART:20261117T170000Z', 'DTSTART;VALUE=DATE:20261117').replace('DTEND:20261117T171500Z', 'DTEND;VALUE=DATE:20261118')
+  const r = rig(() => text)
+  await r.links.add('https://example.com/calendar.ics')
+  const from = new Date(2026, 10, 17).getTime(), to = new Date(2026, 10, 18).getTime()
+  expect(await r.links.events(from, to)).toEqual([])
+  expect(await r.links.events(from, to, undefined, [], true)).toEqual([expect.objectContaining({ allDay: true, title: 'Standup' })])
+  expect(await r.links.events(from, to)).toEqual([])
+  expect(r.fetched).toHaveLength(1)
+})

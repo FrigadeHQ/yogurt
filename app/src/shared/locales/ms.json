@@ -628,7 +628,6 @@
   "Your next recording will use both the microphone and call audio.": "Rakaman seterusnya akan menggunakan mikrofon dan audio panggilan.",
   "Your question is waiting for Yogurt's AI to download.": "Soalan anda menunggu muat turun AI Yogurt.",
   "A meeting can be in more than one folder.": "Satu mesyuarat boleh berada dalam lebih daripada satu folder.",
-  "Now · {title}": "Sekarang · {title}",
   "{title} · in {time}": "{title} · dalam {time}",
   "Paused · {title}": "Dijeda · {title}",
   "Recording · {title}": "Merakam · {title}",
@@ -985,7 +984,6 @@
   "Hide Yogurt from screen shares during calls": "Sembunyikan Yogurt daripada perkongsian skrin semasa panggilan",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Berfungsi semasa app panggilan menggunakan mikrofon anda atau Yogurt sedang merakam. Ikon dalam bar menu juga disembunyikan ketika itu. Di luar panggilan, Yogurt masih kelihatan dalam tangkapan skrin dan rakaman skrin.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Berfungsi semasa app panggilan menggunakan mikrofon anda atau Yogurt sedang merakam. Ikon dalam kawasan pemberitahuan juga disembunyikan ketika itu. Di luar panggilan, Yogurt masih kelihatan dalam tangkapan skrin dan rakaman skrin.",
-  "Upcoming in {time}": "Seterusnya dalam {time}",
   "Mute other audio while dictating": "Senyapkan audio lain semasa imlak",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "App lain kekal senyap sehingga anda berhenti, jadi panggilan tidak mengganggu anda atau masuk ke dalam kata-kata anda.",
   "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt memerlukan akses audio panggilan untuk menyenyapkan app lain. Tiada apa-apa yang dirakam.",
@@ -1093,5 +1091,9 @@
   "Couldn't rename this conversation. Try again.": "Tidak dapat menamakan semula perbualan ini. Cuba lagi.",
   "Couldn't rename this folder. Try again.": "Tidak dapat menamakan semula folder ini. Cuba lagi.",
   "Couldn't restart the download. Try again.": "Tidak dapat memulakan semula muat turun. Cuba lagi.",
-  "Couldn't restore this meeting. Try again.": "Tidak dapat memulihkan mesyuarat ini. Cuba lagi."
+  "Couldn't restore this meeting. Try again.": "Tidak dapat memulihkan mesyuarat ini. Cuba lagi.",
+  "{title} · {time} left": "{title} · Baki {time}",
+  "{time} left": "Baki {time}",
+  "{title} · {time}": "{title} · {time}",
+  "All day · {titles}": "Sepanjang hari · {titles}"
 }

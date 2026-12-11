@@ -588,8 +588,6 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     open: (id) => goTo(`/note/${id}`),
     stop: (id) => { stopMeeting(id, 'widget') },
     foreground: () => !!win && !win.isDestroyed() && win.isVisible() && !win.isMinimized() && win.isFocused(),
-    // one live timer on screen: the menu bar drops its time while the pill or notch shows it
-    onScreenChanged: () => menuBar?.indicatorChanged(),
   })
   onMeetingStart(() => { prompts.hide(); watcher.cleared() })
   // Recording needs the mic and the call audio: one never asked is asked now (the Mac's own prompt, as any app does
@@ -685,7 +683,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     mics,
     show: !BACKGROUND, visible: visibility.showInMenuBar, showNextMeeting: preferences.showNextMeeting,
     recordingIndicatorVisible: () => recordingIndicator !== 'off',
-    recordingIndicatorShown: widget.onScreen, namesHidden: shareGuard.wanted,
+    namesHidden: shareGuard.wanted,
     open: () => { presented++; showMain() },
     newNote: () => { if (!activeMeeting()) begin({ title: '', event: null, app: null }) },
     stop: (id) => { stopMeeting(id, 'menu') },
@@ -695,7 +693,8 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     recent: () => storeRef?.meetingCards({ limit: 5 }) ?? [],
     events: () => {
       const at = now()
-      return readCalendar(at, trayWindowEnd(at), undefined, undefined, { fullRange: true })
+      const from = new Date(at); from.setHours(0, 0, 0, 0)
+      return readCalendar(from.getTime(), trayWindowEnd(at), 'tray', undefined, { fullRange: true })
     },
     now,
     elapsed: widget.elapsed,

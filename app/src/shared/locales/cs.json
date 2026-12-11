@@ -701,7 +701,6 @@
   "Your next recording will use both the microphone and call audio.": "Příští nahrávání využije mikrofon i zvuk hovoru.",
   "Your question is waiting for Yogurt's AI to download.": "Váš dotaz čeká na stažení AI Yogurtu.",
   "A meeting can be in more than one folder.": "Schůzka může být ve více složkách.",
-  "Now · {title}": "Právě teď · {title}",
   "{title} · in {time}": "{title} · za {time}",
   "Paused · {title}": "Pozastaveno · {title}",
   "Recording · {title}": "Nahrává se · {title}",
@@ -1083,7 +1082,6 @@
   "Hide Yogurt from screen shares during calls": "Skrýt Yogurt při sdílení obrazovky během hovorů",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Funguje, dokud aplikace pro hovory používá váš mikrofon nebo Yogurt nahrává. Ikona v řádku nabídek se tehdy také skryje. Na snímcích a záznamech obrazovky mimo hovory je Yogurt vidět.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Funguje, dokud aplikace pro hovory používá váš mikrofon nebo Yogurt nahrává. Ikona v oznamovací oblasti se tehdy také skryje. Na snímcích a záznamech obrazovky mimo hovory je Yogurt vidět.",
-  "Upcoming in {time}": "Nadcházející za {time}",
   "Mute other audio while dictating": "Ztlumit ostatní zvuk při diktování",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Ostatní aplikace zůstanou potichu, dokud nepřestanete, takže vás hovor nerozptýlí ani se nedostane do vašich slov.",
   "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt potřebuje přístup ke zvuku hovoru, aby mohl ztlumit ostatní aplikace. Nic se nenahrává.",
@@ -1216,5 +1214,9 @@
   "Couldn't rename this conversation. Try again.": "Tuto konverzaci se nepodařilo přejmenovat. Zkuste to znovu.",
   "Couldn't rename this folder. Try again.": "Tuto složku se nepodařilo přejmenovat. Zkuste to znovu.",
   "Couldn't restart the download. Try again.": "Stahování se nepodařilo restartovat. Zkuste to znovu.",
-  "Couldn't restore this meeting. Try again.": "Tuto schůzku se nepodařilo obnovit. Zkuste to znovu."
+  "Couldn't restore this meeting. Try again.": "Tuto schůzku se nepodařilo obnovit. Zkuste to znovu.",
+  "{title} · {time} left": "{title} · Zbývá {time}",
+  "{time} left": "Zbývá {time}",
+  "{title} · {time}": "{title} · {time}",
+  "All day · {titles}": "Celý den · {titles}"
 }

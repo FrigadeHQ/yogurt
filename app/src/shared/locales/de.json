@@ -670,7 +670,6 @@
   "Your next recording will use both the microphone and call audio.": "Deine nächste Aufnahme nutzt Mikrofon und Anrufton.",
   "Your question is waiting for Yogurt's AI to download.": "Deine Frage wartet auf den Download von Yogurts KI.",
   "A meeting can be in more than one folder.": "Ein Meeting kann in mehreren Ordnern sein.",
-  "Now · {title}": "Jetzt · {title}",
   "{title} · in {time}": "{title} · in {time}",
   "Paused · {title}": "Pausiert · {title}",
   "Recording · {title}": "Aufnahme · {title}",
@@ -1042,7 +1041,6 @@
   "Hide Yogurt from screen shares during calls": "Yogurt bei Bildschirmfreigaben während Anrufen ausblenden",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Funktioniert, solange eine Anruf-App dein Mikrofon nutzt oder Yogurt aufnimmt. Das Symbol in der Menüleiste wird dann ebenfalls ausgeblendet. Bildschirmfotos und Bildschirmaufnahmen außerhalb von Anrufen zeigen Yogurt weiterhin.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Funktioniert, solange eine Anruf-App dein Mikrofon nutzt oder Yogurt aufnimmt. Das Symbol im Infobereich wird dann ebenfalls ausgeblendet. Bildschirmfotos und Bildschirmaufnahmen außerhalb von Anrufen zeigen Yogurt weiterhin.",
-  "Upcoming in {time}": "Anstehend in {time}",
   "Mute other audio while dictating": "Anderes Audio beim Diktieren stummschalten",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Andere Apps bleiben stumm, bis du aufhörst, damit ein Anruf dich nicht ablenkt oder in deine Worte gerät.",
   "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt braucht Zugriff auf Anruf-Audio, um andere Apps stummzuschalten. Es wird nichts aufgenommen.",
@@ -1165,5 +1163,9 @@
   "Couldn't rename this conversation. Try again.": "Diese Unterhaltung konnte nicht umbenannt werden. Versuche es erneut.",
   "Couldn't rename this folder. Try again.": "Dieser Ordner konnte nicht umbenannt werden. Versuche es erneut.",
   "Couldn't restart the download. Try again.": "Der Download konnte nicht neu gestartet werden. Versuche es erneut.",
-  "Couldn't restore this meeting. Try again.": "Dieses Meeting konnte nicht wiederhergestellt werden. Versuche es erneut."
+  "Couldn't restore this meeting. Try again.": "Dieses Meeting konnte nicht wiederhergestellt werden. Versuche es erneut.",
+  "{title} · {time} left": "{title} · Noch {time}",
+  "{time} left": "Noch {time}",
+  "{title} · {time}": "{title} · {time}",
+  "All day · {titles}": "Ganztägig · {titles}"
 }

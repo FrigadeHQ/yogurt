@@ -11,7 +11,7 @@ export type RawEvent = {
   id: string; externalId: string; title: string; start: string; end: string; item?: string; aliases?: string[]
   attendees: Array<{ name: string | null; email: string | null }>
   url: string | null; conference?: string | null; location: string | null; notes: string | null
-  calendarId: string; calendar: string; calendarSource: string; me: string | null; declined?: boolean; solo?: boolean
+  calendarId: string; calendar: string; calendarSource: string; me: string | null; declined?: boolean; solo?: boolean; allDay?: boolean
 }
 
 /** at most this many occurrences of one event are walked, so a feed with a years-long daily event stays quick */
@@ -119,7 +119,6 @@ export function icsFeed(text: string, link: LinkRef) {
     const out: RawEvent[] = []
     /** slot: an occurrence's place in its series (its RECURRENCE-ID), which stays put when it is moved */
     const add = (item: ICAL.Event, start: ICAL.Time, end: ICAL.Time, slot: ICAL.Time | null) => {
-      if (start.isDate) return
       if ((prop(item.component, 'status') ?? '').toUpperCase() === 'CANCELLED') return
       const s = start.toJSDate().getTime(), e = end.toJSDate().getTime()
       if (!(s < toMs && e > fromMs)) return
@@ -132,7 +131,7 @@ export function icsFeed(text: string, link: LinkRef) {
       const at = new Date(s).toISOString(), was = slot && slot.toJSDate().toISOString()
       out.push({
         id: `${uid}|${was || at}`, ...(!was ? { item: uid } : was !== at ? { aliases: [`${uid}|${at}`] } : {}), externalId: uid, title: item.summary ?? '',
-        start: new Date(s).toISOString(), end: new Date(e).toISOString(), attendees: people(item.component, me),
+        start: new Date(s).toISOString(), end: new Date(e).toISOString(), ...(start.isDate ? { allDay: true } : {}), attendees: people(item.component, me),
         url: prop(item.component, 'url'), conference: prop(item.component, 'x-google-conference') ?? prop(item.component, 'conference'), location: item.location || null, notes: item.description || null,
         calendarId: link.id, calendar: link.name, calendarSource: 'Calendar link', me, ...(declined ? { declined: true } : {}), ...(solo ? { solo: true } : {}),
       })
@@ -164,13 +163,13 @@ export function icsFeed(text: string, link: LinkRef) {
   return {
     /** the feed's own name (Google names a person's calendar after them) */
     name,
-    /** Events that overlap [fromMs, toMs), all-day and cancelled ones left out */
-    events(fromMs: number, toMs: number): RawEvent[] {
+    /** Events overlapping the window; only the tray opts into all-day entries. */
+    events(fromMs: number, toMs: number, includeAllDay = false): RawEvent[] {
       if (!kept || fromMs < kept.fromMs || toMs > kept.toMs) {
         const from = fromMs - SPAN_MS, to = toMs + SPAN_MS
         kept = { fromMs: from, toMs: to, events: expand(from, to) }
       }
-      return kept.events.filter((e) => Date.parse(e.start) < toMs && Date.parse(e.end) > fromMs).sort((a, b) => a.start.localeCompare(b.start))
+      return kept.events.filter((e) => (includeAllDay || !e.allDay) && Date.parse(e.start) < toMs && Date.parse(e.end) > fromMs).sort((a, b) => a.start.localeCompare(b.start))
     },
   }
 }

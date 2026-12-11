@@ -685,7 +685,6 @@
   "Your next recording will use both the microphone and call audio.": "Votre prochain enregistrement utilisera le micro et l’audio de l’appel.",
   "Your question is waiting for Yogurt's AI to download.": "Votre question attend le téléchargement de l’IA de Yogurt.",
   "A meeting can be in more than one folder.": "Une réunion peut se trouver dans plusieurs dossiers.",
-  "Now · {title}": "En cours · {title}",
   "{title} · in {time}": "{title} · dans {time}",
   "Paused · {title}": "En pause · {title}",
   "Recording · {title}": "Enregistrement · {title}",
@@ -1059,7 +1058,6 @@
   "Hide Yogurt from screen shares during calls": "Masquer Yogurt du partage d’écran pendant les appels",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Fonctionne tant qu’une app d’appel utilise votre micro ou que Yogurt enregistre. L’icône de la barre des menus est alors masquée elle aussi. En dehors des appels, Yogurt apparaît toujours dans les captures et enregistrements d’écran.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Fonctionne tant qu’une app d’appel utilise votre micro ou que Yogurt enregistre. L’icône de la zone de notification est alors masquée elle aussi. En dehors des appels, Yogurt apparaît toujours dans les captures et enregistrements d’écran.",
-  "Upcoming in {time}": "À venir dans {time}",
   "Mute other audio while dictating": "Couper les autres sons pendant la dictée",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Les autres apps restent silencieuses jusqu’à ce que vous arrêtiez, pour qu’un appel ne vous distraie pas et ne se glisse pas dans vos mots.",
   "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt a besoin d’accéder à l’audio de l’appel pour couper le son des autres apps. Rien n’est enregistré.",
@@ -1182,5 +1180,9 @@
   "Couldn't rename this conversation. Try again.": "Impossible de renommer cette conversation. Réessayez.",
   "Couldn't rename this folder. Try again.": "Impossible de renommer ce dossier. Réessayez.",
   "Couldn't restart the download. Try again.": "Impossible de relancer le téléchargement. Réessayez.",
-  "Couldn't restore this meeting. Try again.": "Impossible de restaurer cette réunion. Réessayez."
+  "Couldn't restore this meeting. Try again.": "Impossible de restaurer cette réunion. Réessayez.",
+  "{title} · {time} left": "{title} · Encore {time}",
+  "{time} left": "Encore {time}",
+  "{title} · {time}": "{title} · {time}",
+  "All day · {titles}": "Toute la journée · {titles}"
 }

@@ -670,7 +670,6 @@
   "Your next recording will use both the microphone and call audio.": "Din næste optagelse bruger både mikrofonen og opkaldets lyd.",
   "Your question is waiting for Yogurt's AI to download.": "Dit spørgsmål venter på, at Yogurts AI bliver hentet.",
   "A meeting can be in more than one folder.": "Et møde kan ligge i flere mapper.",
-  "Now · {title}": "Nu · {title}",
   "{title} · in {time}": "{title} · om {time}",
   "Paused · {title}": "På pause · {title}",
   "Recording · {title}": "Optager · {title}",
@@ -1042,7 +1041,6 @@
   "Hide Yogurt from screen shares during calls": "Skjul Yogurt i skærmdeling under opkald",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Virker, mens en opkaldsapp bruger din mikrofon, eller Yogurt optager. Ikonet på menulinjen skjules så også. Skærmbilleder og skærmoptagelser uden for opkald viser stadig Yogurt.",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "Virker, mens en opkaldsapp bruger din mikrofon, eller Yogurt optager. Ikonet i meddelelsesområdet skjules så også. Skærmbilleder og skærmoptagelser uden for opkald viser stadig Yogurt.",
-  "Upcoming in {time}": "Kommende om {time}",
   "Mute other audio while dictating": "Slå anden lyd fra under diktering",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "Andre apps er tavse, indtil du stopper, så et opkald ikke forstyrrer dig eller kommer med i dine ord.",
   "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "Yogurt skal have adgang til opkaldslyd for at slå lyden fra i andre apps. Intet bliver optaget.",
@@ -1162,5 +1160,9 @@
   "Couldn't rename this conversation. Try again.": "Kunne ikke omdøbe denne samtale. Prøv igen.",
   "Couldn't rename this folder. Try again.": "Kunne ikke omdøbe denne mappe. Prøv igen.",
   "Couldn't restart the download. Try again.": "Kunne ikke genstarte download. Prøv igen.",
-  "Couldn't restore this meeting. Try again.": "Kunne ikke gendanne dette møde. Prøv igen."
+  "Couldn't restore this meeting. Try again.": "Kunne ikke gendanne dette møde. Prøv igen.",
+  "{title} · {time} left": "{title} · {time} tilbage",
+  "{time} left": "{time} tilbage",
+  "{title} · {time}": "{title} · {time}",
+  "All day · {titles}": "Hele dagen · {titles}"
 }

@@ -40,13 +40,12 @@ export const linuxTrayHost = (): Promise<boolean> => new Promise((done) => {
  * The menu says what is recording. Tests run without it on screen (show: false) and read the menu through items().
  */
 export function createTray(d: { show: boolean; visible?: boolean; showNextMeeting?: boolean; recordingIndicatorVisible?(): boolean
-  /** Yogurt's pill or notch is on screen now (widget.onScreen): a Mac's menu bar then leaves the timer to it */
-  recordingIndicatorShown?(): boolean; open(): void; newNote(): void; stop(id: string): void
+  open(): void; newNote(): void; stop(id: string): void
   pause(id: string, paused: boolean): void; ask(): void; settings(): void; openNote(id: string): void
   events(): Promise<CalEvent[]>; event(event: CalEvent, join: boolean): void | Promise<void>
   recent(): { id: string; title: string; startedAt: number }[]; elapsed(): number; now?: () => number
   mics: ReturnType<typeof hookMics>
-  /** the computer: a Mac's template icon and timer title, a colour icon elsewhere */
+  /** the computer: a Mac's template icon and calendar title, a colour icon elsewhere */
   os?: string
   /** Linux: whether a tray host is there to show the icon */
   host?: () => Promise<boolean>
@@ -90,7 +89,7 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
     else if (id === 'quit') quitByUser()
   }
   const look = (m: ReturnType<typeof activeMeeting>, next?: CalEvent, at = now()) =>
-    trayLook(os, m ? { paused: recordingPaused(m.id), indicatorShown: !!d.recordingIndicatorShown?.() } : null, m ? d.elapsed() : 0, next, at, systemTrayTime, !d.namesHidden?.())
+    trayLook(os, m ? { paused: recordingPaused(m.id), eventId: m.eventId } : null, m ? d.elapsed() : 0, next, at, systemTrayTime, !d.namesHidden?.())
   const themedIcon = (name: string) => os !== 'darwin' && nativeTheme.shouldUseDarkColors ? name + '-dark' : name
   const image = (name: string) => {
     const icon = nativeImage.createFromPath(iconPath(name))
@@ -100,7 +99,7 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
   const updateLook = () => {
     if (!tray) return
     const m = activeMeeting(), at = now()
-    const next = !m && showNextMeeting ? nextTrayEvent(events, at) : undefined
+    const next = showNextMeeting ? nextTrayEvent(events, at, m) : undefined
     const l = look(m, next, at)
     const name = themedIcon(l.icon)
     if (name !== iconName) { tray.setImage(image(name)); iconName = name }
@@ -118,7 +117,7 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
     const at = now()
     if (m?.id !== fallingBehindId) fallingBehindId = undefined
     const fallingBehind = !!m && fallingBehindId === m.id && d.recordingIndicatorVisible?.() === false
-    items = trayItems(m ? { id: m.id, eventId: m.eventId, title: m.title, paused, fallingBehind } : null, showNextMeeting ? events : [], d.recent(), at, os, systemTrayTime, mics)
+    items = trayItems(m ? { id: m.id, eventId: m.eventId, title: m.title, elapsedMs: d.elapsed(), paused, fallingBehind } : null, showNextMeeting ? events : undefined, d.recent(), at, os, systemTrayTime, mics)
     if (!tray) return
     tray.setContextMenu(Menu.buildFromTemplate(template(items)))
     updateLook()
@@ -194,9 +193,7 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
   return {
     setVisible, setShowNextMeeting: (on: boolean) => { showNextMeeting = on; refresh() },
     refresh, refreshCalendar, refreshMics, items: () => { refresh(); return items.map((i) => i.label) },
-    /** the pill or notch came on or went off screen: the title and icon only, so an open menu isn't rebuilt */
-    indicatorChanged: updateLook,
-    click: (id: TrayItem['id']) => act(id, items.find(i => i.id === id)?.eventId),
+    click: (id: TrayItem['id']) => act(id, items.flatMap(i => [i, ...(i.submenu ?? [])]).find(i => i.id === id)?.eventId),
     /** hide when sharing, during a call: out of the menu bar, then back if it's on in Settings. Only a change moves it */
     stepAside: (on: boolean) => { if (away !== on) { away = on; setVisible(visible) } },
     /** whether the person can see the icon (on in Settings, not stepped aside, and a tray to show it in): closing hides the window only then */

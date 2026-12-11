@@ -411,3 +411,21 @@ it('diagnoses hidden and visible copies independently while the agenda deduplica
     ])
   } finally { clock.mockRestore(); setCalendarSelection(() => ({})) }
 })
+
+it('opts the tray into all-day entries and no-link blocks without changing the detection read or hidden calendars', async () => {
+  const row = { start: '2026-12-11T00:00:00Z', end: '2026-12-12T00:00:00Z', calendarId: 'visible' }
+  const rows = [{ ...row, id: 'block' }, { ...row, id: 'holiday', allDay: true }, { ...row, id: 'hidden', calendarId: 'hidden' },
+    { ...row, id: 'call', url: 'https://meet.google.com/example', attendees: [{ name: 'Guest', email: 'guest@example.test' }] }]
+  const helper = vi.fn(async (args: string[]) => args[0] === 'calendar-status' ? { status: 'granted' } : rows)
+  const linked = vi.fn(async () => rows.map(row => ({ ...row, id: `link-${row.id}` })))
+  setCalendarSupported(true); setHelper(helper); setCalendarLinkSource({ status: () => 'granted', calendars: async () => [], events: linked }, { alongside: true })
+  setCalendarSelection(() => ({ hideEventsWithoutCallLink: true, hiddenCalendarIds: ['hidden'] }))
+  try {
+    const from = Date.parse(row.start), to = Date.parse(row.end)
+    expect((await upcoming(from, to, 'tray', undefined, { fullRange: true })).map(e => e.id)).toEqual(['link-block', 'link-holiday', 'link-call', 'block', 'holiday', 'call'])
+    expect(helper).toHaveBeenCalledWith(['events', row.start.replace('Z', '.000Z'), row.end.replace('Z', '.000Z'), '--full-range', '--include-all-day'])
+    expect(linked).toHaveBeenLastCalledWith(from, to, undefined, ['hidden'], true)
+    expect((await upcoming(from, to)).map(e => e.id)).toEqual(['link-call', 'call'])
+    expect(linked).toHaveBeenLastCalledWith(from, to, undefined, ['hidden'], false)
+  } finally { setCalendarLinkSource(null); setCalendarSelection(() => ({})) }
+})

@@ -628,7 +628,6 @@
   "Your next recording will use both the microphone and call audio.": "次の録音ではマイクと通話音声の両方を使います。",
   "Your question is waiting for Yogurt's AI to download.": "質問はYogurtのAIのダウンロードを待っています。",
   "A meeting can be in more than one folder.": "1つのミーティングを複数のフォルダに入れることもできます。",
-  "Now · {title}": "開催中 · {title}",
   "{title} · in {time}": "{title} · {time}後",
   "Paused · {title}": "一時停止中 · {title}",
   "Recording · {title}": "録音中 · {title}",
@@ -985,7 +984,6 @@
   "Hide Yogurt from screen shares during calls": "通話中は画面共有で Yogurt を隠す",
   "Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "通話アプリがマイクを使っている間、または Yogurt が録音している間に働きます。その間はメニューバーのアイコンも隠れます。通話以外のときは、スクリーンショットや画面収録に Yogurt が写ります。",
   "Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.": "通話アプリがマイクを使っている間、または Yogurt が録音している間に働きます。その間は通知領域のアイコンも隠れます。通話以外のときは、スクリーンショットや画面収録に Yogurt が写ります。",
-  "Upcoming in {time}": "{time}後に開始",
   "Mute other audio while dictating": "音声入力中はほかの音をミュート",
   "Other apps stay silent until you stop, so a call can't distract you or get into your words.": "入力を終えるまでほかのアプリは無音になるので、通話に気を取られたり、通話の音が話した内容に入り込んだりしません。",
   "Yogurt needs call audio access to mute other apps. Nothing is recorded.": "ほかのアプリをミュートするには、Yogurt に通話の音声へのアクセスが必要です。何も録音されません。",
@@ -1093,5 +1091,9 @@
   "Couldn't rename this conversation. Try again.": "この会話の名前を変更できませんでした。もう一度お試しください。",
   "Couldn't rename this folder. Try again.": "このフォルダーの名前を変更できませんでした。もう一度お試しください。",
   "Couldn't restart the download. Try again.": "ダウンロードを再開できませんでした。もう一度お試しください。",
-  "Couldn't restore this meeting. Try again.": "この会議を復元できませんでした。もう一度お試しください。"
+  "Couldn't restore this meeting. Try again.": "この会議を復元できませんでした。もう一度お試しください。",
+  "{title} · {time} left": "{title} · 残り{time}",
+  "{time} left": "残り{time}",
+  "{title} · {time}": "{title} · {time}",
+  "All day · {titles}": "終日 · {titles}"
 }
