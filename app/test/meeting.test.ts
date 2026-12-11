@@ -3,7 +3,8 @@ import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
 import { Capture, activeCapture, hookCapture, recordingFinished, type CaptureProc } from '../src/main/capture'
 import { openStore, type Store } from '../src/main/store'
-import { activeMeeting, bindMeetingApp, getMeeting, initMeetings, onMeetingChange, onMeetingStart, onMeetingStop, onMeetingStopSaved, prepareMeeting, startPreparedMeeting, resumeMeeting, pauseMeetingClock, renameMeeting, retryStopSave, setAttendees, refreshEventSnapshots, linkEvent, unlinkEvent, startMeeting, stopMeeting, withStopState } from '../src/main/meeting'
+import { matchesEvent, parseEvents } from '../src/main/calendar'
+import { activeMeeting, bindMeetingApp, changeAttendee, getMeeting, initMeetings, onMeetingChange, onMeetingStart, onMeetingStop, onMeetingStopSaved, createFolderNote, prepareMeeting, startPreparedMeeting, resumeMeeting, pauseMeetingClock, renameMeeting, retryStopSave, setAttendees, refreshEventSnapshots, linkEvent, unlinkEvent, startMeeting, stopMeeting, withStopState } from '../src/main/meeting'
 
 let store: Store
 beforeEach(() => { store = openStore(':memory:'); initMeetings(store) })
@@ -11,6 +12,70 @@ beforeEach(() => { store = openStore(':memory:'); initMeetings(store) })
 const event = { id: 'e1', title: 'Design review', start: 1000, end: 2000, attendees: [{ name: 'Ann', email: 'ann@x.com' }], url: null }
 
 describe('meeting lifecycle', () => {
+  it('keeps unfinished after-call audio in the batch when the note is resumed', () => {
+    let live = false
+    initMeetings(store, () => live)
+    const first = startMeeting({ title: 'Review', app: null, event: null })
+    stopMeeting(first.id)
+    live = true
+    expect(resumeMeeting(first.id, { part: 1, startMs: 1000 })?.transcriptionDeferred).toBe(true)
+    stopMeeting(first.id)
+    store.updateMeeting(first.id, { transcriptionPending: false, transcriptionDeferred: false })
+    expect(resumeMeeting(first.id, { part: 2, startMs: 2000 })?.transcriptionDeferred).toBe(false)
+  })
+
+  // #127: a recording ended a second after it started, and nothing in main.log said what ended it
+  it('restores just the removed attendee at their old position and ignores a repeated Undo', () => {
+    const { id } = startMeeting({ title: '', event, app: null })
+    const ann = event.attendees[0], bo = { name: 'Bo', email: null }
+    expect(changeAttendee(id, 'remove', bo, 0)).toBe(false)
+    expect(changeAttendee(id, 'remove', ann, 0)).toBe(true)
+    expect(changeAttendee(id, 'add', bo)).toBe(true)
+    expect(changeAttendee(id, 'add', ann, 0)).toBe(true)
+    expect(changeAttendee(id, 'add', ann, 0)).toBe(true)
+    expect(activeMeeting()?.attendees).toEqual([ann, bo])
+    expect(store.meeting(id)?.attendees).toEqual([ann, bo])
+  })
+  it('says in the log what stopped a recording, and how long after it started', () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    try {
+      const m = startMeeting({ title: '', event: null, app: 'Teams' })
+      stopMeeting(m.id, 'note')
+      expect(info.mock.calls.map((c) => c.join(' ')).join('\n')).toMatch(new RegExp(`CALL stop meeting=${m.id} app=Teams by=note after_ms=\\d+`))
+      info.mockClear()
+      stopMeeting(m.id, 'menu')
+      expect(info).not.toHaveBeenCalled()
+    } finally { info.mockRestore() }
+  })
+  it('files new notes and recordings before their first change, and reuses a written note when recording', () => {
+    const folder = store.createFolder('Reviews')
+    const firstRead: string[][] = []
+    const off = onMeetingChange(m => firstRead.push(store.foldersOf(m.id).map(f => f.id)))
+    try {
+      const draft = createFolderNote(folder.id)
+      expect(draft.state).toBe('prepared')
+      expect(activeMeeting()).toBeNull()
+      store.setNotes(draft.id, { mine: 'First question' })
+      expect(startPreparedMeeting(draft.id)?.id).toBe(draft.id)
+      stopMeeting(draft.id)
+      const recording = startMeeting({ title: event.title, event, app: null, folderId: folder.id })
+      expect(store.folderMeetingIds(folder.id)).toEqual(expect.arrayContaining([draft.id, recording.id]))
+      expect(store.notes(draft.id).mine).toBe('First question')
+      expect(firstRead).toEqual(Array(4).fill([folder.id]))
+    } finally { off() }
+  })
+  it('rolls back a missing destination before recording, and never refiles an existing recording or event', () => {
+    const folder = store.createFolder('Reviews')
+    expect(() => createFolderNote('missing')).toThrow()
+    expect(() => startMeeting({ title: '', event, app: null, folderId: 'missing' })).toThrow()
+    expect(activeMeeting()).toBeNull()
+    expect(store.meetings({ limit: 10 })).toEqual([])
+    const original = startMeeting({ title: '', event, app: null })
+    expect(startMeeting({ title: '', event: null, app: null, folderId: folder.id }).id).toBe(original.id)
+    stopMeeting(original.id)
+    expect(startMeeting({ title: '', event, app: null, folderId: folder.id }).id).toBe(original.id)
+    expect(store.folderMeetingIds(folder.id)).toEqual([])
+  })
   it.each(['stopped', 'done'] as const)('returns the existing %s event note without starting capture before the guarded resume', state => {
     const original = startMeeting({ title: event.title, event, app: null })
     stopMeeting(original.id)
@@ -304,6 +369,37 @@ describe('meeting lifecycle', () => {
     expect(store.meeting(m.id)).toMatchObject({ eventId: 'e1', eventStartedAt: event.start, title: 'Design review' })
     expect(unlinkEvent(m.id)?.eventStartedAt).toBeUndefined()
   })
+  it.each(['generic', 'auto', 'calendar', 'imported'] as const)('adopts the event title on a %s title, including on relink', titleSource => {
+    const m = store.createMeeting({ title: 'Earlier title', titleSource, startedAt: 1, endedAt: 2, eventId: null, app: null, attendees: [], state: 'done' })
+    expect(linkEvent(m.id, { ...event, title: '' })).toMatchObject({ title: m.title, titleSource })
+    expect(linkEvent(m.id, event)).toMatchObject({ title: event.title, titleSource: 'calendar', eventTitle: event.title })
+    const next = { ...event, id: 'new', title: 'New event', attendees: [] }
+    expect(linkEvent(m.id, next)).toMatchObject({ title: next.title, titleSource: 'calendar', eventTitle: next.title, attendees: [] })
+    expect(unlinkEvent(m.id)).toMatchObject({ title: next.title, titleSource: 'calendar' })
+  })
+  it('keeps a manually named note through linking, relinking and unlinking', () => {
+    const m = startMeeting({ title: 'Meeting', event: null, app: null })
+    renameMeeting(m.id, 'Therapy')
+    const title = { title: 'Therapy', titleSource: 'user' }
+    expect(linkEvent(m.id, event)).toMatchObject({ ...title, eventTitle: event.title, eventId: event.id })
+    expect(linkEvent(m.id, { ...event, id: 'busy', title: 'Eric Busy' })).toMatchObject({ ...title, eventTitle: 'Eric Busy', eventId: 'busy' })
+    expect(unlinkEvent(m.id)).toMatchObject({ ...title, eventId: null })
+    expect(store.meeting(m.id)).not.toHaveProperty('eventTitle')
+  })
+  it('keeps a manually edited attendee list, including an intentional empty list', () => {
+    const m = startMeeting({ title: 'Meeting', event: null, app: null })
+    const guests = [{ name: 'Bo', email: null }]
+    setAttendees(m.id, guests)
+    expect(linkEvent(m.id, event)?.attendees).toEqual(guests)
+    setAttendees(m.id, [])
+    expect(unlinkEvent(m.id)?.attendees).toEqual([])
+    expect(linkEvent(m.id, { ...event, id: 'other' })?.attendees).toEqual([])
+  })
+  it.each([null, 'old@example.com'])('preserves a person renamed on this note (%s)', email => {
+    const m = prepareMeeting({ ...event, attendees: [{ name: 'Old', email }] })
+    expect(store.renameAttendee(m.id, 0, 'Preferred name')).toBe(true)
+    expect(linkEvent(m.id, { ...event, id: 'other' })?.attendees).toEqual([{ name: 'Preferred name', email }])
+  })
   it('relinking an empty prepared note uses the new event end for cleanup', () => {
     const day = 86_400_000, now = Date.now()
     const m = prepareMeeting({ ...event, start: now - 3 * day, end: now - 3 * day + 1000 })
@@ -361,4 +457,134 @@ it('calendar reads refresh active snapshots without changing manual edits or not
     try { expect(() => refreshEventSnapshots([event])).not.toThrow(); expect(warn).toHaveBeenCalled() }
     finally { fail.mockRestore(); warn.mockRestore() }
   } finally { off() }
+})
+
+it('links an uploaded note to the event time and people while keeping its title and audio timeline', () => {
+  const startedAt = +new Date(2026, 10, 16, 9, 15), durationMs = 45 * 60_000
+  const imported = store.createMeeting({ source: 'audio-file', title: 'Planning audio', titleSource: 'user', startedAt, endedAt: startedAt + durationMs, durationMs, state: 'done', eventId: null, app: null, attendees: [] })
+  store.setNotes(imported.id, { mine: 'Keep my notes.', enhanced: 'Keep this summary.' })
+  const invite = { id: 'sample-event', title: 'Project planning', start: +new Date(2026, 10, 16, 9), end: +new Date(2026, 10, 16, 10), attendees: [{ name: 'Alex', email: 'alex@example.com' }], url: null }
+  linkEvent(imported.id, invite)
+  expect(store.meeting(imported.id)).toMatchObject({ source: 'audio-file', startedAt, durationMs, endedAt: startedAt + durationMs, eventId: invite.id, eventStartedAt: invite.start, eventEndedAt: invite.end, title: imported.title, titleSource: 'user', eventTitle: invite.title, attendees: invite.attendees })
+  expect(store.notes(imported.id)).toMatchObject({ mine: 'Keep my notes.', enhanced: 'Keep this summary.' })
+})
+
+// Google moved a one-off meeting from 12:30 to 1:00; the Mac helper's id names its start, so the id changed with it
+describe('a calendar event that moved', () => {
+  const at = (h: number, m = 0) => +new Date(2026, 11, 10, h, m)
+  const iso = (ms: number) => new Date(ms).toISOString().replace('.000', '')
+  const oneOff = (start: number, title = 'Weekly sync') => ({ id: `E7:${iso(start)}`, items: ['E7'], title, start, end: start + 30 * 60_000, attendees: [], url: 'https://zoom.us/j/1' })
+  const before = oneOff(at(12, 30)), after = oneOff(at(13), 'Weekly sync (moved)')
+
+  it('event moved, start from the menu bar: it records into the note prepared before the move, with no second note', () => {
+    const prepared = prepareMeeting(before)
+    store.setNotes(prepared.id, { mine: 'My prep' })
+    // the menu bar shows the event where it is now and starts it, as begin() does
+    const started = startMeeting({ title: after.title, event: after, app: null })
+    expect(started).toMatchObject({ id: prepared.id, state: 'recording', eventId: after.id, eventStartedAt: after.start })
+    expect(store.meetings({ limit: 10 })).toHaveLength(1)
+    expect(store.notes(prepared.id).mine).toBe('My prep')
+  })
+
+  it('a calendar read takes the linked note to the event: its id, time and title, as if linked after the move', () => {
+    const note = startMeeting({ title: 'My title', event: before, app: null })
+    stopMeeting(note.id)
+    // another event whose id only starts the same is not this one
+    const other = prepareMeeting({ ...oneOff(at(15), 'Later'), id: `E7x:${iso(at(15))}`, items: ['E7x'] })
+    refreshEventSnapshots([after])
+    expect(store.meeting(note.id)).toMatchObject({ title: 'My title', eventId: after.id, eventStartedAt: after.start, eventEndedAt: after.end, eventTitle: 'Weekly sync (moved)' })
+    expect(store.meeting(other.id)).toMatchObject({ eventId: other.eventId, eventStartedAt: at(15) })
+    // the prepared card and auto-start find the same note again
+    expect(prepareMeeting(after).id).toBe(note.id)
+  })
+
+  it('a prepared note is tidied after the event\'s new end', () => {
+    const prepared = prepareMeeting(before)
+    const later = oneOff(at(13) + 2 * 86_400_000)
+    refreshEventSnapshots([later])
+    expect(store.db.prepare('SELECT prepared_event_end FROM meetings WHERE id = ?').get(prepared.id)).toEqual({ prepared_event_end: later.end })
+  })
+
+  it('a deleted event leaves its note as it was', () => {
+    const note = startMeeting({ title: 'My title', event: before, app: null })
+    stopMeeting(note.id)
+    refreshEventSnapshots([oneOff(at(13), 'Something else')].map(e => ({ ...e, id: `F1:${iso(at(13))}`, items: ['F1'] })))
+    expect(store.meeting(note.id)).toMatchObject({ eventId: before.id, eventStartedAt: before.start, eventTitle: 'Weekly sync' })
+  })
+
+  it('a series later set to not repeat leaves the notes of its past occurrences as they were', () => {
+    // EventKit keeps the series' identifier on the one event that is left, which now reads as a one-off
+    const occurrence = (day: number) => ({ ...oneOff(at(12, 30) + day * 86_400_000, 'Standup'), items: undefined })
+    const mon = prepareMeeting(occurrence(-2)), tue = startMeeting({ title: 'Tuesday', event: occurrence(-1), app: null })
+    stopMeeting(tue.id)
+    const left = oneOff(at(13), 'Standup')
+    refreshEventSnapshots([left])
+    expect(store.meeting(mon.id)).toMatchObject({ eventId: mon.eventId, eventStartedAt: at(12, 30) - 2 * 86_400_000 })
+    expect(store.meeting(tue.id)).toMatchObject({ eventId: tue.eventId, eventStartedAt: at(12, 30) - 86_400_000 })
+    expect(startMeeting({ title: left.title, event: left, app: null }).id).not.toBe(mon.id)
+    expect(store.meetings({ limit: 10 })).toHaveLength(3)
+  })
+
+  it('a moved occurrence keeps its note, and the other occurrences of the series never take it', () => {
+    // as the Mac helper gives them: an occurrence's id is its place in the series, and a moved one also its old id
+    const row = (slot: string, start = slot, aliases?: string[]) => ({ id: `S1:${slot}`, ...(aliases ? { aliases } : {}), title: 'Standup', start, end: new Date(Date.parse(start) + 15 * 60_000).toISOString(), attendees: [] })
+    const [tue, wed, nextWed] = parseEvents([row('2026-12-08T20:30:00Z'), row('2026-12-09T20:30:00Z'), row('2026-12-16T20:30:00Z')])
+    const [movedWed] = parseEvents([row('2026-12-09T20:30:00Z', '2026-12-10T21:00:00Z', ['S1:2026-12-10T21:00:00Z'])])
+    const prepared = prepareMeeting(wed)
+    store.setNotes(prepared.id, { mine: 'Wednesday prep' })
+    refreshEventSnapshots([tue, nextWed, movedWed])
+    expect(store.meeting(prepared.id)).toMatchObject({ eventId: wed.id, eventStartedAt: movedWed.start, eventEndedAt: movedWed.end })
+    expect([tue, nextWed].some(e => matchesEvent(e, prepared.eventId))).toBe(false)
+    // a note linked by an earlier Yogurt after the move, by the moved occurrence's start
+    expect(matchesEvent(movedWed, 'S1:2026-12-10T21:00:00Z')).toBe(true)
+    const next = startMeeting({ title: nextWed.title, event: nextWed, app: null })
+    expect(next.id).not.toBe(prepared.id)
+    expect(store.meeting(prepared.id)).toMatchObject({ state: 'prepared', eventId: wed.id })
+    expect(store.notes(prepared.id).mine).toBe('Wednesday prep')
+  })
+
+  describe('an occurrence moved on the calendar server, which EventKit gives an identifier of its own', () => {
+    // as the Mac helper gives them: the same UID (externalId) and original date (occurrence) for the whole series,
+    // the series' identifier for its unmoved occurrences, another one for the moved occurrence
+    const uid = 'abc_R20260911T193000@google.com', series = `CAL1:${uid}`, detached = `${series}/RID=1`
+    const row = (own: string, slot: string, start = slot) => ({ id: `${own}:${slot}`, ...(start === slot ? {} : { aliases: [`${own}:${start}`] }), externalId: uid, occurrence: slot,
+      title: 'Sync', start, end: new Date(Date.parse(start) + 30 * 60_000).toISOString(), attendees: [] })
+    const [moved] = parseEvents([row(detached, '2026-12-11T20:30:00Z', '2026-12-11T21:15:00Z')])
+    const linked = (eventId: string, start: string, state: 'prepared' | 'done' = 'prepared') => store.createMeeting({ title: 'Sync', startedAt: Date.parse(start), endedAt: null,
+      eventId, eventStartedAt: Date.parse(start), eventEndedAt: Date.parse(start) + 30 * 60_000, app: null, attendees: [], state })
+
+    it('finds the note prepared before the move, takes it to the new time, and starting it records into it', () => {
+      const prepared = prepareMeeting(parseEvents([row(series, '2026-12-11T20:30:00Z')])[0])
+      store.setNotes(prepared.id, { mine: 'My prep' })
+      refreshEventSnapshots([moved])
+      expect(store.meeting(prepared.id)).toMatchObject({ eventId: moved.id, eventStartedAt: moved.start, eventEndedAt: moved.end })
+      expect(startMeeting({ title: moved.title, event: moved, app: null })).toMatchObject({ id: prepared.id, state: 'recording' })
+      expect(store.meetings({ limit: 10 })).toHaveLength(1)
+      expect(store.notes(prepared.id).mine).toBe('My prep')
+    })
+
+    it('finds notes whose ids an older helper wrote: the identifier then, and the start then', () => {
+      const before = linked(`${series}:2026-12-11T20:30:00Z`, '2026-12-11T20:30:00Z')
+      const after = linked(`${detached}:2026-12-11T21:15:00Z`, '2026-12-11T21:15:00Z', 'done')
+      expect([before, after].map(m => matchesEvent(moved, m.eventId))).toEqual([true, true])
+      refreshEventSnapshots([moved])
+      expect(store.meeting(before.id)).toMatchObject({ eventId: moved.id, eventStartedAt: moved.start })
+      expect(store.meeting(after.id)).toMatchObject({ eventStartedAt: moved.start })
+    })
+
+    it('never takes a note of another occurrence of the series, or of another event', () => {
+      const others = [
+        linked(`${series}:2026-12-04T20:30:00Z`, '2026-12-04T20:30:00Z'),
+        linked(`${series}:2026-12-18T20:30:00Z`, '2026-12-18T20:30:00Z'),
+        linked(`CAL1:${uid}/RID=2:2026-12-18T20:30:00Z`, '2026-12-18T21:00:00Z'),
+        linked(`CAL1:x${uid}:2026-12-11T20:30:00Z`, '2026-12-11T20:30:00Z'),
+        linked(`${uid}|2026-12-11T20:30:00.000Z`, '2026-12-11T20:30:00Z'),
+      ]
+      expect(others.some(m => matchesEvent(moved, m.eventId))).toBe(false)
+      refreshEventSnapshots([moved])
+      for (const m of others) expect(store.meeting(m.id)).toMatchObject({ eventId: m.eventId, eventStartedAt: m.eventStartedAt })
+      expect(startMeeting({ title: moved.title, event: moved, app: null }).id).not.toBe(others[0].id)
+      expect(store.meetings({ limit: 10 })).toHaveLength(others.length + 1)
+    })
+  })
 })

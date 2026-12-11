@@ -1,3 +1,12 @@
+import { BETA_FEATURES } from './beta'
+const allSections = ['general', 'notifications', 'recording', 'dictation', 'connections', 'shared-links', 'storage', 'beta'] as const
+export type SettingsSection = typeof allSections[number]
+/** Beta shows only while it has something to try (shared/beta.ts) */
+export const settingsSections: readonly SettingsSection[] = allSections.filter((id) => id !== 'beta' || BETA_FEATURES.length > 0)
+export const settingsRoute = (section: SettingsSection) => section === 'general' ? '/settings' : '/settings/' + section
+export const isSettingsRoute = (route: string) => route === '/settings' || route.startsWith('/settings/')
+
 /** The renderer can navigate only within this workspace. */
 export const isAppRoute = (route: unknown): route is string => typeof route === 'string' &&
-  (['', '/meetings', '/chat', '/trash', '/settings', '/settings/recordings', '/settings/notes-model', '/settings/notes-ai'].includes(route) || /^\/(?:note|chat|folder)\/[\w-]+$/.test(route))
+  (['', '/meetings', '/search', '/chat', '/trash', '/shared-links', '/settings', '/settings/import', '/settings/calendar', '/settings/recordings', '/settings/notes-model', '/settings/notes-ai'].includes(route) || settingsSections.some(section => settingsRoute(section) === route) ||
+    /^\/(?:note|chat|folder)\/[\w-]+$/.test(route))

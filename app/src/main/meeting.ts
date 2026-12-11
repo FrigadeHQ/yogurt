@@ -1,8 +1,10 @@
 import { eventIds, type CalEvent } from './calendar'
-import type { Meeting, Store } from './store'
+import { searchPersonKey } from '../shared/searchPeople'
+import type { Meeting, Person, Store } from './store'
 import type { MeetingView } from '../shared/types'
 import { t } from '../shared/i18n'
 import { sourceOf } from './titles'
+import { transcriptionTimingSetting, summaryTimingSetting, type Settings } from './settings'
 
 /**
  * A meeting's life: optionally prepare a note, start recording, then stop (state stopped, end time).
@@ -35,7 +37,22 @@ function run(list: Hook[], m: RecordingStart) {
   for (const fn of [...list]) { try { fn(m) } catch (e) { console.error('meeting hook failed', e) } }
 }
 
-export function initMeetings(s: Store) { store = s; active = null; clock = null; pendingStops.clear() }
+let timing: () => Settings = () => ({})
+export function initMeetings(s: Store, settings: () => Settings | boolean = () => ({})) {
+  store = s; timing = () => { const value = settings(); return typeof value === 'boolean' ? { liveTranscript: value } : value }
+  active = null; clock = null; pendingStops.clear()
+}
+function recordingMode(previous?: Meeting) {
+  const settings = timing(), transcribe = transcriptionTimingSetting(settings)
+  const pending = previous?.transcriptionDeferred && previous.transcriptionPending
+  // Appending live lines beyond an unfinished batch would skip the earlier audio on its next pass.
+  return {
+    summaryManual: summaryTimingSetting(settings) === 'manual',
+    transcriptionDeferred: transcribe !== 'live' || !!pending,
+    ...(transcribe !== 'live' || pending ? { transcriptionPending: true } : {}),
+    transcriptionState: transcribe === 'manual' || (pending && previous.transcriptionState === 'manual') ? 'manual' as const : null,
+  }
+}
 export const activeMeeting = (): Meeting | null => active
 export const stopSavePending = (id: string): boolean => pendingStops.has(id)
 /** Keep edits made after Stop, but never require a readable database to describe stopped capture. */
@@ -54,11 +71,12 @@ export const withStopState = <T extends Meeting>(m: T): T => {
   return pending ? { ...m, state: 'stopped', endedAt: pending.endedAt, ...(pending.durationMs == null ? {} : { durationMs: pending.durationMs }) } : m
 }
 
-export function startMeeting(p: { title: string; event: CalEvent | null; app: string | null }): Meeting {
+export function startMeeting(p: { title: string; event: CalEvent | null; app: string | null; folderId?: string }): Meeting {
   if (!store) throw new Error('Meetings are not ready yet')
   if (active) return active
+  // first, so a note linked before the event moved is found by its new id
+  if (p.event) refreshEventSnapshots([p.event])
   const existing = p.event && eventIds(p.event).map((id) => store!.meetingForEvent(id)).find(Boolean)
-  if (existing) refreshEventSnapshots([p.event!])
   if (existing?.state === 'prepared') return startPreparedMeeting(existing.id, p.app)!
   // Finished notes open their guarded Resume action before capture can append to them.
   if (existing) return withStopState(store.meeting(existing.id)!)
@@ -67,7 +85,7 @@ export function startMeeting(p: { title: string; event: CalEvent | null; app: st
     title, titleSource: sourceOf(title, p.event?.id ?? null), startedAt: Date.now(), endedAt: null, eventId: p.event?.id ?? null,
     ...(p.event ? { eventStartedAt: p.event.start, eventEndedAt: p.event.end, eventTitle: p.event.title, ownEmail: p.event.ownEmail ?? null,
       ...(p.event.calendar ? { eventCalendarName: p.event.calendar.name, eventCalendarSource: p.event.calendar.source } : {}) } : {}),
-    app: p.app, attendees: p.event?.attendees ?? [], state: 'recording',
+    app: p.app, attendees: p.event?.attendees ?? [], state: 'recording', ...recordingMode(), folderId: p.folderId,
   })
   active = m
   clock = { startedAt: Date.now(), before: 0, pausedAt: null, pausedMs: 0, measured: false }
@@ -83,11 +101,21 @@ export function bindMeetingApp(id: string, app: string): Meeting | undefined {
   return m
 }
 
+/** A hand-written note can start recording later in the same meeting. */
+export function createFolderNote(folderId: string): Meeting {
+  if (!store) throw new Error('Meetings are not ready yet')
+  const m = store.createMeeting({ title: t('Meeting'), startedAt: Date.now(), endedAt: null, eventId: null,
+    app: null, attendees: [], state: 'prepared', folderId })
+  run(changes, m)
+  return m
+}
+
 /** Prepare an agenda without opening the microphone or joining the post-recording recovery queue. */
 export function prepareMeeting(event: CalEvent): Meeting {
   if (!store) throw new Error('Meetings are not ready yet')
+  refreshEventSnapshots([event])
   const existing = eventIds(event).map((id) => store!.meetingForEvent(id)).find(Boolean)
-  if (existing) { refreshEventSnapshots([event]); return store.meeting(existing.id)! }
+  if (existing) return existing
   const m = store.createMeeting({
     title: event.title || t('Meeting'), titleSource: 'calendar', startedAt: event.start, endedAt: null,
     eventId: event.id, eventStartedAt: event.start, eventEndedAt: event.end, eventTitle: event.title, ownEmail: event.ownEmail ?? null,
@@ -105,8 +133,9 @@ export function startPreparedMeeting(id: string, app: string | null = null): Mee
   const prepared = store.meeting(id)
   // a note in the Trash records nothing until it is restored
   if (prepared?.state !== 'prepared' || prepared.trashedAt != null) return undefined
-  const m: Meeting = { ...prepared, state: 'recording', startedAt: Date.now(), endedAt: null, app }
-  store.updateMeeting(id, { state: m.state, startedAt: m.startedAt, endedAt: null, app })
+  const patch = { state: 'recording' as const, startedAt: Date.now(), endedAt: null, app, ...recordingMode() }
+  const m = { ...prepared, ...patch }
+  store.updateMeeting(id, patch)
   active = m
   clock = { startedAt: Date.now(), before: 0, pausedAt: null, pausedMs: 0, measured: false }
   run(starts, m); run(changes, m)
@@ -119,8 +148,9 @@ export function resumeMeeting(id: string, append: { part: number; startMs: numbe
   const previous = store.meeting(id)
   if (!previous || (previous.state !== 'stopped' && previous.state !== 'done')) return undefined
   const now = Date.now(), capturedMs = previous.durationMs ?? append.startMs
-  const m: Meeting = { ...previous, state: 'recording', endedAt: null }
-  store.updateMeeting(id, { state: 'recording', endedAt: null })
+  const patch = { state: 'recording' as const, endedAt: null, ...recordingMode(previous) }
+  const m = { ...previous, ...patch }
+  store.updateMeeting(id, patch)
   active = m
   clock = { startedAt: now, before: capturedMs, pausedAt: null, pausedMs: 0, measured: true }
   run(starts, { ...m, resume: { ...append, startedAt: now, capturedMs } }); run(changes, m)
@@ -135,7 +165,10 @@ export function pauseMeetingClock(id: string, paused: boolean) {
   else if (!paused && clock.pausedAt !== null) { clock.pausedMs += Math.max(0, now - clock.pausedAt); clock.pausedAt = null }
 }
 
-export function stopMeeting(id: string): MeetingView | undefined {
+/** What ended a recording, for main.log: a Stop button (the note, the widget, the menu bar, the stop card), the call
+ *  ending, the recorder giving up, quitting, or an AI app */
+export type StopBy = 'note' | 'widget' | 'menu' | 'card' | 'call-ended' | 'recorder' | 'quit' | 'ai-app' | 'shortcut'
+export function stopMeeting(id: string, by?: StopBy): MeetingView | undefined {
   if (!store) return undefined
   const pending = pendingStops.get(id)
   if (pending) return { ...pending, stopSavePending: true }
@@ -145,6 +178,8 @@ export function stopMeeting(id: string): MeetingView | undefined {
   const endedAt = Date.now()
   const durationMs = active?.id === id && clock?.measured ? Math.max(0, clock.before + (clock.pausedAt ?? endedAt) - clock.startedAt - clock.pausedMs) : undefined
   const m: Meeting = { ...cur, state: 'stopped', endedAt, ...(durationMs == null ? {} : { durationMs }) }
+  // #127: a recording that ended a second in left no trace of what ended it
+  console.info(`CALL stop meeting=${id} app=${cur.app ?? 'none'} by=${by ?? 'unknown'} after_ms=${Math.max(0, endedAt - cur.startedAt)}`)
   pendingStops.set(id, m)
   if (active?.id === id) { active = null; clock = null }
   run(stops, m)
@@ -159,7 +194,7 @@ export function retryStopSave(id: string): boolean {
   const m = latestStopped(pending)
   pendingStops.set(id, m)
   try {
-    store!.updateMeeting(id, { state: 'stopped', endedAt: m.endedAt, ...(m.durationMs == null ? {} : { durationMs: m.durationMs }) })
+    store!.updateMeeting(id, { state: 'stopped', endedAt: m.endedAt, ...(m.transcriptionDeferred ? { transcriptionState: m.transcriptionState === 'manual' ? 'manual' : 'queued' } : {}), ...(m.durationMs == null ? {} : { durationMs: m.durationMs }) })
     pendingStops.delete(id)
   } catch (e) {
     console.error('recording stopped but its end time was not saved', id, e)
@@ -178,25 +213,47 @@ export function renameMeeting(id: string, raw: string): Meeting | undefined {
   if (!store) return undefined
   const title = raw.replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX)
   if (!title || !store.meeting(id)) return undefined
-  store.updateMeeting(id, { title, titleSource: 'user' })
-  const m = store.meeting(id)!
-  if (active?.id === id) active = m
-  run(changes, m)
-  return m
+  return update(id, { title, titleSource: 'user' })
 }
 
 /** At most this many people on one meeting; a pasted list is cut */
 export const PEOPLE_MAX = 100
 const tidy = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '')
 
-/** Who was there, as the person set it: names tidied, rows without a name dropped */
+/** People as given: names tidied, rows without a name dropped, at most PEOPLE_MAX */
+export const tidyPeople = (people: { name?: unknown; email?: unknown }[]) => people.slice(0, PEOPLE_MAX).flatMap(p => {
+  const name = tidy(p?.name, TITLE_MAX)
+  return name ? [{ name, email: tidy(p?.email, TITLE_MAX) || null }] : []
+})
+
+/** Who was there, as the person set it */
 export function setAttendees(id: string, people: unknown): Meeting | undefined {
   if (!store || !store.meeting(id) || !Array.isArray(people)) return undefined
-  const attendees = people.slice(0, PEOPLE_MAX).flatMap((p: { name?: unknown; email?: unknown }) => {
-    const name = tidy(p?.name, TITLE_MAX)
-    return name ? [{ name, email: tidy(p?.email, TITLE_MAX) || null }] : []
-  })
-  return update(id, { attendees })
+  return update(id, { attendees: tidyPeople(people), keepAttendees: true })
+}
+
+/** Change one attendee against the current membership, including Undo after the popover closes. */
+export function changeAttendee(id: string, action: unknown, value: unknown, index?: unknown): boolean {
+  const meeting = store?.meeting(id)
+  if (!meeting || (action !== 'add' && action !== 'remove') || !value || typeof value !== 'object') return false
+  if (index !== undefined && (typeof index !== 'number' || !Number.isSafeInteger(index) || index < 0)) return false
+  if (!('name' in value) || typeof value.name !== 'string' || !value.name.trim() ||
+      !('email' in value) || !(value.email === null || typeof value.email === 'string')) return false
+  const person: Person = index === undefined
+    ? { name: tidy(value.name, TITLE_MAX), email: tidy(value.email, TITLE_MAX) || null }
+    : { name: value.name, email: value.email }
+  const people = meeting.attendees
+  const key = searchPersonKey(person)
+  if (action === 'remove') {
+    if (typeof index !== 'number' || !people[index] || searchPersonKey(people[index]) !== key || people[index].name !== person.name) return false
+    people.splice(index, 1)
+  } else {
+    if (people.some(p => searchPersonKey(p) === key)) return true
+    if (people.length >= PEOPLE_MAX) return false
+    people.splice(typeof index === 'number' ? index : people.length, 0, person)
+  }
+  update(id, { attendees: people, keepAttendees: true })
+  return true
 }
 
 /** The note belongs to this calendar event: its title and people */
@@ -204,7 +261,12 @@ export function linkEvent(id: string, event: CalEvent): Meeting | undefined {
   const meeting = store?.meeting(id)
   if (!store || !meeting) return undefined
   if (meeting.state === 'prepared') store.markPrepared(id, event.end)
-  return update(id, { eventId: event.id, eventStartedAt: event.start, eventEndedAt: event.end, eventTitle: event.title, ownEmail: event.ownEmail ?? null, eventCalendarName: event.calendar?.name ?? null, eventCalendarSource: event.calendar?.source ?? null, title: event.title || meeting.title, ...(event.title ? { titleSource: 'calendar' as const } : {}), attendees: event.attendees })
+  return update(id, {
+    eventId: event.id, eventStartedAt: event.start, eventEndedAt: event.end, eventTitle: event.title,
+    ownEmail: event.ownEmail ?? null, eventCalendarName: event.calendar?.name ?? null, eventCalendarSource: event.calendar?.source ?? null,
+    ...(event.title && meeting.titleSource !== 'user' ? { title: event.title, titleSource: 'calendar' } : {}),
+    ...(meeting.keepAttendees ? {} : { attendees: event.attendees }),
+  })
 }
 
 /** Reading a calendar updates its snapshot, never the person's title, attendees or notes. */
@@ -228,6 +290,10 @@ export function unlinkEvent(id: string): Meeting | undefined {
 
 function update(id: string, patch: Partial<Omit<Meeting, 'id'>>): Meeting {
   store!.updateMeeting(id, patch)
+  return publishMeetingChange(id)
+}
+
+export function publishMeetingChange(id: string): Meeting {
   const m = store!.meeting(id)!
   if (active?.id === id) active = m
   run(changes, m)

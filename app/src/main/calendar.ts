@@ -1,17 +1,19 @@
 import { execFile, type ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { t } from '../shared/i18n'
 import { helperFile } from '../shared/platform'
 import type { Person } from './store'
 import type { Settings } from './settings'
 import { noteOwnEmail } from './vocab'
-import { ownAddress } from '../shared/people'
+import { normalizedEmail } from '../shared/people'
+import { eventIds } from '../shared/calendarIdentity'
+import type { HelperWatchProc } from './micWatch'
 
 /** One meeting on the calendar, times in ms */
-export type CalEvent = { id: string; title: string; start: number; end: number; attendees: Person[]; url: string | null; calendar?: CalendarSource; aliases?: string[]; ownEmail?: string | null }
+export type CalEvent = { id: string; title: string; start: number; end: number; attendees: Person[]; url: string | null; calendar?: CalendarSource; aliases?: string[]; items?: string[]; externalId?: string; occurrence?: string; ownEmail?: string | null; declined?: boolean; solo?: boolean }
 export type CalendarSource = { id: string; name: string; source: string; color?: string }
-export const eventIds = (event: CalEvent): string[] => [event.id, ...(event.aliases ?? [])]
-export const matchesEvent = (event: CalEvent, id: string | null): boolean => !!id && eventIds(event).includes(id)
+export { eventIds, matchesEvent } from '../shared/calendarIdentity'
 /** error: the Mac helper failed, so Yogurt can't tell (not the same as access turned off). unsupported: no calendar on this computer (Windows, Linux) */
 export type CalendarStatus = 'granted' | 'denied' | 'notDetermined' | 'error' | 'unsupported'
 
@@ -51,8 +53,28 @@ const realHelper: Helper = real.run
 export const killAllHelpers = () => real.killAll()
 
 let helper: Helper = realHelper
-/** tests and fake mode: talk to a stand-in instead of the Mac helper */
-export const setHelper = (h: Helper) => { helper = h }
+/**
+ * The Mac helper's calendar answers hold for a minute (#300): a helper started for every read, 4 to 8 times a minute,
+ * left macOS's power manager refusing every request after a day, so the displays would not wake. Asked on purpose
+ * (Settings, access just changed), status is read at once.
+ */
+const FRESH_MS = 60_000
+let statusReadAt = -Infinity
+const eventReads = new Map<string, { at: number; read: Promise<unknown> }>()
+let remember = true
+const forget = () => { statusReadAt = -Infinity; eventReads.clear() }
+/** tests and fake mode: talk to a stand-in instead of the Mac helper; fake mode changes its answers mid-run, so nothing is kept */
+export const setHelper = (h: Helper, o: { remember?: boolean } = {}) => { helper = h; remember = o.remember ?? true; forget() }
+/** the events between two times, from the helper or its answer of the last minute */
+function macEvents(args: string[]): Promise<unknown> {
+  const key = args.join(' '), had = eventReads.get(key), now = Date.now()
+  if (remember && had && now - had.at < FRESH_MS) return had.read
+  const read = helper(args)
+  eventReads.set(key, { at: now, read })
+  // a failed read is not kept
+  read.catch(() => { if (eventReads.get(key)?.read === read) eventReads.delete(key) })
+  return read
+}
 export const runHelper: Helper = (args) => helper(args)
 
 let status: CalendarStatus = 'notDetermined'
@@ -71,7 +93,7 @@ export const setCalendarSupported = (on: boolean) => { supported = on; if (!on) 
  * Windows and Linux: the calendar comes from calendar links (calendarLink/), which answer what the Mac helper answers
  * here (status, calendars, events in its shape), so the rest of Yogurt never knows the difference. null: the helper.
  */
-export type CalendarLinkSource = { status(): 'granted' | 'notDetermined'; calendars(): Promise<CalendarSource[]>; events(fromMs: number, toMs: number): Promise<unknown[]> }
+export type CalendarLinkSource = { status(): 'granted' | 'notDetermined'; calendars(): Promise<CalendarSource[]>; events(fromMs: number, toMs: number, unavailable?: string[], hidden?: string[]): Promise<unknown[]> }
 let links: CalendarLinkSource | null = null
 /** a Mac: links are added next to the Mac's own calendars (Settings), never instead of them */
 let alongside = false
@@ -86,10 +108,37 @@ export const systemCalendarStatus = (): CalendarStatus => (links && !alongside ?
 /** with links alongside, a connected link is a calendar even while the Mac's own one isn't allowed */
 const overall = (mac: CalendarStatus): CalendarStatus => (links && mac !== 'granted' && links.status() === 'granted' ? 'granted' : mac)
 
-export async function refreshCalendarStatus(): Promise<CalendarStatus> {
+/** One native listener for the app's lifetime; link-only calendars use the background poll. */
+export function createCalendarWatch(d: { start: () => HelperWatchProc; changed(): void }) {
+  let proc: HelperWatchProc | undefined, restart: NodeJS.Timeout | undefined
+  let stopped = false, retryMs = 1000
+  const run = () => {
+    if (stopped || proc) return
+    const startedAt = Date.now(), p = d.start()
+    proc = p
+    p.onLine(line => { if (proc === p && line === 'changed') { forget(); d.changed() } })
+    p.onExit(() => {
+      if (proc !== p) return
+      proc = undefined
+      if (stopped) return
+      if (Date.now() - startedAt >= 60_000) retryMs = 1000
+      restart = setTimeout(run, retryMs).unref()
+      retryMs = Math.min(retryMs * 2, 60_000)
+    })
+  }
+  run()
+  return {
+    stop() { stopped = true; clearTimeout(restart); proc?.stop(); proc = undefined },
+  }
+}
+
+export async function refreshCalendarStatus(o: { fresh?: boolean } = {}): Promise<CalendarStatus> {
   if (links && !alongside) return status = links.status()
+  if (o.fresh) forget()
   if (!supported) macStatus = 'unsupported'
-  else try { macStatus = asStatus(await helper(['calendar-status'])) } catch { macStatus = 'error' }
+  else if (!remember || Date.now() - statusReadAt >= FRESH_MS || macStatus === 'error') {
+    try { macStatus = asStatus(await helper(['calendar-status'])); statusReadAt = Date.now() } catch { macStatus = 'error' }
+  }
   return status = overall(macStatus)
 }
 /** Asks once with the system's own prompt */
@@ -97,7 +146,7 @@ export async function requestCalendarAccess(): Promise<CalendarStatus> {
   // a link has no prompt: it is connected when one is pasted (Settings or the first run)
   if (links && !alongside) return status = links.status()
   if (!supported) macStatus = 'unsupported'
-  else try { macStatus = asStatus(await helper(['calendar-auth'])) } catch { macStatus = 'error' }
+  else try { macStatus = asStatus(await helper(['calendar-auth'])); forget(); statusReadAt = Date.now() } catch { macStatus = 'error' }
   return status = overall(macStatus)
 }
 
@@ -130,7 +179,7 @@ export function parseEvents(raw: unknown, hidden: string[] = []): CalEvent[] {
     if (!r || typeof r !== 'object') continue
     const id = str(r.id), start = Date.parse(String(r.start)), end = Date.parse(String(r.end))
     // the helper leaves the person using this Mac out of the attendees, and gives their address on its own
-    const ownEmail = ownAddress(r.me)
+    const ownEmail = normalizedEmail(r.me)
     // a meeting shared onto a second calendar comes twice with the same id; once is enough, and the list needs ids to be unique
     if (!id || Number.isNaN(start) || Number.isNaN(end)) continue
     if (ownEmail) { noteOwnEmail(ownEmail); rememberOwnEmail(ownEmail) }
@@ -139,33 +188,73 @@ export function parseEvents(raw: unknown, hidden: string[] = []): CalEvent[] {
       return name || email ? [{ name: name ?? email!, email }] : []
     }).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }) || (a.email ?? '').localeCompare(b.email ?? ''))
     // Server IDs identify copies across calendars; recurring occurrences must keep their own times.
-    const identity = str(r.externalId), calendarId = str(r.calendarId)
+    const identity = str(r.externalId), calendarId = str(r.calendarId), item = str(r.item), occurrence = str(r.occurrence)
     const key = identity ? JSON.stringify([identity, start, end]) : id
     const copies = groups.get(key) ?? []
+    // a moved occurrence's id before it moved, and what a one-off event is wherever it moves (the helper's main.swift)
+    const aliases = Array.isArray(r.aliases) ? r.aliases.flatMap((a) => str(a) ?? []) : []
     copies.push({
-      id, ...(ownEmail ? { ownEmail } : {}), title: str(r.title) ?? '', start, end, attendees,
-      url: meetingLink(str(r.url)) ?? meetingLink(str(r.location)) ?? meetingLink(str(r.notes)),
+      id, ...(aliases.length ? { aliases } : {}), ...(item ? { items: [item] } : {}), ...(identity ? { externalId: identity } : {}), ...(occurrence ? { occurrence } : {}), ...(ownEmail ? { ownEmail } : {}), ...(r.declined === true ? { declined: true } : {}), ...(r.solo === true ? { solo: true } : {}), title: str(r.title) ?? '', start, end, attendees,
+      url: meetingLink(str(r.url)) ?? meetingLink(str(r.conference)) ?? meetingLink(str(r.location)) ?? meetingLink(str(r.notes)),
       ...(calendarId ? { calendar: { id: calendarId, name: str(r.calendar) ?? '', source: str(r.calendarSource) ?? '' } } : {}),
     })
     groups.set(key, copies)
   }
   return [...groups.values()].flatMap((copies) => {
-    const event = copies.find((e) => !e.calendar || !hidden.includes(e.calendar.id))
+    const visible = copies.filter((e) => !e.calendar || !hidden.includes(e.calendar.id))
+    const [event] = visible
     if (!event) return []
-    const aliases = [...new Set(copies.map((e) => e.id))].filter((id) => id !== event.id)
-    return [{ ...event, ...(aliases.length ? { aliases } : {}) }]
+    const aliases = [...new Set(copies.flatMap(eventIds))].filter((id) => id !== event.id)
+    const items = [...new Set(copies.flatMap((e) => e.items ?? []))]
+    return [{ ...event, ...(aliases.length ? { aliases } : {}), ...(items.length ? { items } : {}), ...(visible.some(copy => copy.declined) ? { declined: true } : {}) }]
   })
 }
 
+/**
+ * main.log's line for a note whose linked event a read can't find: what the calendar has for that series (externalId
+ * in the note's id), or else for that day. Identifiers and times only: no titles, notes or people.
+ */
+export function linkMissLine(linkedId: string, around: CalEvent[], day: CalEvent[]): string {
+  const series = around.filter((e) => e.externalId && linkedId.includes(`:${e.externalId}:`))
+  const rows = (series.length ? series : day).map((e) => ({ id: e.id, items: e.items, aliases: e.aliases, externalId: e.externalId, occurrence: e.occurrence, start: new Date(e.start).toISOString() }))
+  return `CALENDAR linked event not found linked=${linkedId} ${series.length ? 'series' : 'day'}=${JSON.stringify(rows)}`
+}
+
+export type CalendarDiagnostics = {
+  source(source: 'eventkit' | 'links', status: CalendarStatus, inWindow: number): void
+  event(event: CalEvent, source: 'eventkit' | 'links', excluded: 'hidden-calendar' | 'hidden-no-link' | null): void
+}
+
 /** Events between two times. No Calendar access, or a helper that fails: none, never a crash. */
-export async function upcoming(fromMs: number, toMs: number, keep?: (event: CalEvent) => boolean): Promise<CalEvent[]> {
-  if (await refreshCalendarStatus() !== 'granted') return []
+export async function upcoming(fromMs: number, toMs: number, keep?: 'link-event' | ((event: CalEvent) => boolean), unavailable?: string[], { fullRange = false, diagnostics }: { fullRange?: boolean; diagnostics?: CalendarDiagnostics } = {}): Promise<CalEvent[]> {
+  if (await refreshCalendarStatus() !== 'granted') {
+    diagnostics?.source('eventkit', macStatus, 0)
+    diagnostics?.source('links', links?.status() ?? 'notDetermined', 0)
+    return []
+  }
   try {
     const fromMac = !links || (alongside && macStatus === 'granted')
-    const mac = fromMac ? await helper(['events', new Date(fromMs).toISOString(), new Date(toMs).toISOString()]) : []
-    const raw = [...(links ? await links.events(fromMs, toMs) : []), ...(Array.isArray(mac) ? mac : [])]
+    const mac = fromMac ? await macEvents(['events', new Date(fromMs).toISOString(), new Date(toMs).toISOString(), ...(fullRange ? ['--full-range'] : [])]).catch(() => {
+      macStatus = 'error'
+      status = overall(macStatus)
+      return []
+    }) : []
+    if (alongside && macStatus === 'error' && links?.status() === 'granted') unavailable?.push(t('Calendar'))
     const selection = calendarSelection()
-    return parseEvents(raw, selection.hiddenCalendarIds).filter(event =>
-      selection.hideEventsWithoutCallLink !== true || event.url !== null || keep?.(event))
+    const linked = links ? await links.events(fromMs, toMs, unavailable, selection.hiddenCalendarIds) : []
+    const raw = [...linked, ...(Array.isArray(mac) ? mac : [])]
+    if (diagnostics) {
+      const now = Date.now()
+      for (const [source, rows, access] of [['eventkit', mac, macStatus], ['links', linked, links?.status() ?? 'notDetermined']] as const) {
+        const window = (Array.isArray(rows) ? rows : []).flatMap(row => parseEvents([row])).filter(e => now >= e.start - 180_000 && now < e.start)
+        diagnostics.source(source, access, window.length)
+        for (const event of window) diagnostics.event(event, source,
+          event.calendar && selection.hiddenCalendarIds?.includes(event.calendar.id) ? 'hidden-calendar'
+            : selection.hideEventsWithoutCallLink === true && !event.url && keep !== 'link-event' && !keep?.(event) ? 'hidden-no-link' : null)
+      }
+    }
+    const events = parseEvents(raw, selection.hiddenCalendarIds)
+    if (keep === 'link-event' || selection.hideEventsWithoutCallLink !== true) return events
+    return events.filter(event => event.url !== null || keep?.(event))
   } catch { status = 'error'; return [] }
 }

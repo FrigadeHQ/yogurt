@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { NoteDate } from '../src/renderer/src/components/NoteDate'
 import type { Meeting } from '../src/shared/types'
+import { eventTimeRange } from '../src/shared/dates'
 
 // Exercise this component's hooks and effects without mounting a browser or its child components.
 const h = vi.hoisted(() => ({ values: [] as any[], index: 0, dirty: false, pending: [] as any[], effects: new Map<number, any>(), details: undefined as any }))
@@ -36,21 +37,26 @@ function find(node: any, match: (node: any) => boolean): any {
 }
 const byId = (tree: any, id: string) => find(tree, node => node.props?.['data-testid'] === id)
 const picker = (tree: any) => find(tree, node => node.type?.name === 'EventPicker')
+let eventsChanged: () => void
 function setup(day: ReturnType<typeof vi.fn>, onClose = vi.fn()) {
   vi.useFakeTimers()
   vi.setSystemTime(at)
   vi.stubGlobal('requestAnimationFrame', vi.fn())
-  vi.stubGlobal('window', { yogurt: { capabilities: { calendar: true }, calendar: { day, onChange: () => () => {} } }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} })
+  vi.stubGlobal('window', { yogurt: { capabilities: { calendar: true }, calendar: { day, onChange: () => () => {}, onEventsChange: (cb: () => void) => { eventsChanged = cb; return () => {} } } }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} })
   h.details = undefined
-  h.values = ['pointer']; h.index = 0
-  const first = NoteDate({ m: linked }) as any
-  const cardElement = first.props.children[1]
-  h.index = 0
-  expect((NoteDate({ m: unlinked }) as any).props.children[1].key).toBe(cardElement.key)
+  function cardFor(m: Meeting) {
+    const cardState = h.values
+    h.values = ['pointer']; h.index = 0
+    const card = (NoteDate({ m }) as any).props.children[1]
+    h.values = cardState
+    return card
+  }
+  expect(cardFor(unlinked).key).toBe(cardFor(linked).key)
   h.values = []; h.effects.clear()
   return (m: Meeting) => {
+    const card = cardFor(m)
     let tree: any
-    do { h.dirty = false; h.index = 0; h.pending = []; tree = cardElement.type({ ...cardElement.props, m, details: m.eventId ? h.details : undefined, chip: { current: null }, onClose }) } while (h.dirty)
+    do { h.dirty = false; h.index = 0; h.pending = []; tree = card.type({ ...card.props, chip: { current: null }, onClose }) } while (h.dirty)
     for (const effect of h.pending) {
       const old = h.effects.get(effect.index)
       if (!old || !effect.deps || effect.deps.some((dep: unknown, i: number) => !Object.is(dep, old.deps?.[i]))) {
@@ -62,6 +68,23 @@ function setup(day: ReturnType<typeof vi.fn>, onClose = vi.fn()) {
   }
 }
 afterEach(() => { for (const effect of h.effects.values()) effect.cleanup?.(); h.effects.clear(); vi.useRealTimers(); vi.unstubAllGlobals() })
+it('refreshes unlinked event changes in place while keeping the available events', async () => {
+  const value = { status: 'granted', events: [event] }
+  const day = vi.fn().mockResolvedValue(value)
+  const render = setup(day)
+  render(unlinked); await Promise.resolve(); await Promise.resolve()
+  expect(picker(render(unlinked)).props.result).toBe(value)
+  let reply!: (value: unknown) => void
+  day.mockImplementationOnce(() => new Promise(resolve => { reply = resolve }))
+  eventsChanged()
+  const pending = picker(render(unlinked))
+  expect(day).toHaveBeenCalledTimes(2)
+  expect(pending.props.result).toBe(value)
+  expect(pending.props.loading).toBeNull()
+  const updated = { ...value, events: [{ ...event, title: 'Updated meeting' }] }
+  reply(updated); await Promise.resolve(); await Promise.resolve()
+  expect(picker(render(unlinked)).props.result).toBe(updated)
+})
 it('keeps the card and cached results through unlink and selecting the event again without an extra step', async () => {
   const value = { status: 'granted', events: [event] }
   const day = vi.fn().mockResolvedValue(value)
@@ -70,12 +93,14 @@ it('keeps the card and cached results through unlink and selecting the event aga
   let tree = render(linked)
   byId(tree, 'note-date-events-toggle').props.onClick({ detail: 1 })
   tree = render(linked)
-  picker(tree).props.onLinked()
+  picker(tree).props.onLinking(true)
+  picker(tree).props.onLinking(false)
   expect(byId(render(linked), 'note-date-events-toggle').props['aria-expanded']).toBe(true)
   tree = render(unlinked)
   expect(byId(tree, 'note-date-events-toggle')).toBeUndefined()
   expect(picker(tree).props.result).toBe(value)
-  picker(tree).props.onLinked()
+  picker(tree).props.onLinking(true)
+  picker(tree).props.onLinking(false)
   expect(picker(render(unlinked))).toBeDefined()
   tree = render(linked)
   expect(byId(tree, 'note-date-events-toggle').props['aria-expanded']).toBe(false)
@@ -120,7 +145,7 @@ it('dismisses on Escape and restores the date chip for outside dismissal', () =>
   const close = vi.fn()
   const render = setup(vi.fn(() => new Promise(() => {})), close)
   const preventDefault = vi.fn(), stopPropagation = vi.fn()
-  render(unlinked).props.onKeyDown({ key: 'Escape', preventDefault, stopPropagation })
+  byId(render(unlinked), 'note-date-card').props.onKeyDown({ key: 'Escape', preventDefault, stopPropagation })
   expect(close).toHaveBeenCalledOnce()
   expect(preventDefault).toHaveBeenCalledOnce()
   expect(stopPropagation).toHaveBeenCalledOnce()
@@ -144,7 +169,7 @@ it('toggles the linked actions and collapses them on Escape before dismissing th
   expect(picker(tree).props.open).toBe(true)
   expect(picker(tree).props.keyboard).toBe(true)
   const escape = { key: 'Escape', preventDefault: vi.fn(), stopPropagation: vi.fn() }
-  tree.props.onKeyDown(escape)
+  byId(tree, 'note-date-card').props.onKeyDown(escape)
   tree = render(linked)
   expect(picker(tree).props.open).toBe(false)
   expect(focus).toHaveBeenCalledWith({ preventScroll: true })
@@ -154,7 +179,7 @@ it('toggles the linked actions and collapses them on Escape before dismissing th
   byId(tree, 'note-date-events-toggle').props.onClick({ detail: 1 })
   tree = render(linked)
   expect(picker(tree).props.open).toBe(false)
-  tree.props.onKeyDown(escape)
+  byId(tree, 'note-date-card').props.onKeyDown(escape)
   expect(close).toHaveBeenCalledOnce()
 })
 
@@ -180,6 +205,25 @@ it('removes the action row when a slow event has no call link, keeping the calen
   const tree = render(linked)
   expect(find(tree, node => node.props?.className === 'note-date-actions')).toBeUndefined()
   expect(find(tree, node => node.props?.className === 'note-date-calendar note-date-reveal')).toBeDefined()
+  expect(find(tree, node => node.type === 'a')).toBeUndefined()
+})
+
+// The event moved from 12:24 to 12:54 after the note was linked; deleted, it is unavailable as before
+it('finds the linked event after it moved, with its current time and Join meeting; a deleted one is unavailable', () => {
+  const iso = (ms: number) => new Date(ms).toISOString().replace('.000', '')
+  const start = at + 1_800_000, moved = { ...event, id: `E7:${iso(start)}`, items: ['E7'], start, end: start + 1_800_000, url: 'https://zoom.us/j/1' }
+  const was = { ...linked, eventId: `E7:${iso(at)}` }
+  const render = setup(vi.fn())
+  vi.setSystemTime(start - 60_000)
+  const unavailable = (tree: any) => find(tree, node => node.props?.children === 'Calendar event unavailable')
+  h.details = { result: { status: 'granted', events: [moved] }, colors: {} }
+  let tree = render(was)
+  expect(find(tree, node => node.type === 'a')?.props.href).toBe('https://zoom.us/j/1')
+  expect(find(tree, node => node.props?.className === 'note-date-time')?.props.children).toBe(eventTimeRange(start, moved.end))
+  expect(unavailable(tree)).toBeUndefined()
+  h.details = { result: { status: 'granted', events: [] }, colors: {} }
+  tree = render(was)
+  expect(unavailable(tree)).toBeDefined()
   expect(find(tree, node => node.type === 'a')).toBeUndefined()
 })
 
@@ -211,7 +255,7 @@ it('opens choices on the note day, browses another day and keeps empty days navi
   tree = render(unlinked)
   expect(picker(tree).props.day).toBe(nextDay)
   expect(picker(tree).props.result.events).toEqual([other])
-  expect(byId(tree, 'note-date-heading').props['aria-label']).toContain('Nov 11')
+  expect(byId(tree, 'note-date-heading').props['aria-label']).toContain('November 11')
   byId(tree, 'note-date-next').props.onClick({ detail: 1 })
   render(unlinked)
   await Promise.resolve(); await Promise.resolve()
@@ -219,4 +263,17 @@ it('opens choices on the note day, browses another day and keeps empty days navi
   expect(picker(tree).props.result.events).toEqual([])
   expect(byId(tree, 'note-date-previous')).toBeDefined()
   expect(byId(tree, 'note-date-next')).toBeDefined()
+})
+
+it('opens an uploaded note on its inferred start day and offers that day’s calendar events', async () => {
+  const startedAt = +new Date(2026, 10, 15, 22, 30)
+  const dayEvent = { ...event, start: +new Date(2026, 10, 15, 22), end: +new Date(2026, 10, 15, 23) }
+  const result = { status: 'granted', events: [dayEvent] }, day = vi.fn().mockResolvedValue(result)
+  const render = setup(day), imported = { ...unlinked, source: 'audio-file', startedAt }
+  render(imported)
+  await vi.advanceTimersByTimeAsync(0)
+  const choices = picker(render(imported))
+  expect(day).toHaveBeenCalledWith(startedAt, 'link-event')
+  expect(choices.props.day).toBe(startedAt)
+  expect(choices.props.result.events).toEqual([dayEvent])
 })

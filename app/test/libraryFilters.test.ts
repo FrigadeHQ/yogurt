@@ -67,5 +67,25 @@ describe('the kind of question', () => {
     expect(k('Summarize my meetings from yesterday')).toBe('across')
     expect(k('what are my next steps?')).toBe('across')
     expect(k('recap of this week')).toBe('across')
+    // what a meeting was about comes from its notes, not loose lines of transcript
+    expect(k('what was standup about today?')).toBe('across')
+    expect(k("what was today's standup about")).toBe('across')
+  })
+  it('what one meeting was about is "overview", what was said about something stays "find"', () => {
+    expect(k('what was the design review about?')).toBe('overview')
+    expect(k('What was standup about?')).toBe('overview')
+    expect(k('what was the price they talked about?')).toBe('find')
+    expect(k('what was Tarun worried about?')).toBe('find')
+  })
+  it('how a meeting went, or what to make of it, is "overview"', () => {
+    expect(k('how did the call with Tarun go?')).toBe('overview')
+    expect(k('how was the call?')).toBe('overview')
+    expect(k('what happened in the call with Bo?')).toBe('overview')
+    expect(k("that's the call! how did you think it went?")).toBe('overview')
+    expect(k('what did you think of it?')).toBe('overview')
+    // a capital May is a person, not the month
+    expect(questionKind('how did the call with May go?', parseFilters('how did the call with May go?', { now, names: ['May Lin'] }))).toBe('overview')
+    // many meetings at once still gather their notes
+    expect(k('how did my meetings go this week?')).toBe('across')
   })
 })

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { screenCopy } from '../src/renderer/src/permissionCopy'
 import { forOs } from '../src/shared/platform'
 // @ts-expect-error plain JS script
 import { i18nKeys } from '../scripts/i18n-keys.mjs'
@@ -25,19 +26,19 @@ describe('Mac text', () => {
   // or beside its own Windows and Linux sentence. A new one belongs here only if it is Mac only too.
   const MAC = [
     'Apps on this Mac can read your meetings, notes, transcripts and recordings. If an app uses an online AI, what it reads goes to that AI.',
+    "Calendars from the Mac's Calendar app appear above automatically.",
     'Connect the calendars on this Mac to see your upcoming meetings.',
     'Everything stays on your Mac.',
     'Its notes, transcript and recording are removed from this Mac for good.',
+    'Kept on this Mac, even after the meeting is deleted.',
     'Match my Mac',
     'No calendars found on this Mac.',
     'Open Yogurt when your Mac starts',
     'Saved on this Mac',
     'This conversation is removed from this Mac for good. Your meetings stay as they are.',
-    'Try reading the calendars on this Mac again.',
-    'Uses the microphone your Mac is set to',
-    "Yogurt hears you through your microphone, and everyone else through your Mac's sound.",
     'Yogurt needs a Mac with at least 8 GB of memory.',
     "Your Mac's sound",
+    'this Mac',
     '{count} meetings, with their notes, transcripts and recordings, are removed from this Mac for good.',
   ]
   it('uses Mac wording only for Mac-specific features', () => {
@@ -55,4 +56,15 @@ describe('Mac text', () => {
       'Show Yogurt in the notification area', 'Show Yogurt in the tray', 'Show in File Explorer', 'Show in Files',
     ]) expect(keys).toContain(k)
   })
+})
+
+it('names the Accessibility permission only on platforms that request it', () => {
+  try {
+    for (const os of ['darwin', 'win32', 'linux']) {
+      vi.stubGlobal('window', { yogurt: { os } })
+      const text = screenCopy('accessibility').text
+      expect(text).toContain('reads speaker names from supported call windows')
+      expect(text.includes('Accessibility')).toBe(os === 'darwin')
+    }
+  } finally { vi.unstubAllGlobals() }
 })

@@ -48,6 +48,13 @@ function fill(s: Store, title: string, word: string) {
 }
 
 describe('backup merge', () => {
+  it('preserves even an empty attendee list restored from before edit history was recorded', () => {
+    const from = fresh(), into = fresh()
+    const note = from.createMeeting({ ...base, title: 'Old note', startedAt: 1000, attendees: [] })
+    from.db.exec('ALTER TABLE meetings DROP COLUMN keep_attendees')
+    mergeBackup(into.db, from.db)
+    expect(into.meeting(note.id)).toMatchObject({ attendees: [], keepAttendees: true })
+  })
   it('a backup from when voices had letters: its lines of the other side come in as Them', () => {
     const from = fresh(), into = fresh()
     const m = fill(from, 'Old', 'letters')
@@ -55,6 +62,19 @@ describe('backup merge', () => {
     from.db.prepare("UPDATE segments SET speaker = 'A' WHERE track = 'them'").run()
     mergeBackup(into.db, from.db)
     expect(into.segments(m.id).map((s) => s.speaker)).toEqual([null])
+  })
+  it('restores the words of a legacy segment and draft with an invalid speaker', () => {
+    const from = openStore(':memory:'), into = openStore(':memory:')
+    stores.push(from, into)
+    const m = fill(from, 'Old', 'pricing')
+    const [line] = from.segments(m.id)
+    from.db.prepare('UPDATE segments SET speaker = ? WHERE id = ?').run('Is it ready?', line.id)
+    from.db.prepare('INSERT INTO transcription_drafts (meeting_id, payload) VALUES (?, ?)')
+      .run(m.id, JSON.stringify([{ ...line, speaker: 'Is it ready?' }]))
+    mergeBackup(into.db, from.db)
+    expect(into.db.prepare('SELECT speaker, text FROM segments WHERE hidden = 0').get()).toMatchObject({ speaker: null, text: line.text })
+    const payload = into.db.prepare('SELECT payload FROM transcription_drafts').get()?.payload
+    expect(JSON.parse(String(payload))[0]).toMatchObject({ speaker: null, text: line.text })
   })
   it('adds meetings that are not here with every row that belongs to them, and skips the ones that are', () => {
     const from = fresh(), into = fresh()
@@ -140,10 +160,11 @@ describe('backup merge', () => {
 
   it('knows every table that holds a meeting\'s rows, and every table is one of them', () => {
     const s = fresh()
-    expect(meetingTables(s.db).map((t) => t.table).sort()).toEqual(['chat_turns', 'folder_meetings', 'library_chunks', 'library_sources', 'notes', 'segments'])
+    expect(meetingTables(s.db).map((t) => t.table).sort()).toEqual(['chat_turns', 'folder_meetings', 'library_chunks', 'library_sources', 'notes', 'recording_speakers', 'segments', 'transcription_drafts'])
     // a new table that is not tied to a meeting would be left out of backups: decide what a backup does with it, then list it here
     const all = (s.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%_fts%'").all() as Array<{ name: string }>).map((r) => r.name)
-    expect(all.filter((t) => t !== 'meetings' && !meetingTables(s.db).some((m) => m.table === t)).sort()).toEqual(['conversation_turns', 'conversations', 'folders', 'own_emails', 'people'])
+    expect(all.filter((t) => t !== 'meetings' && !meetingTables(s.db).some((m) => m.table === t)).sort()).toEqual(['companion_changes', 'companion_devices', 'companion_meta', 'conversation_turns', 'conversations', 'folders', 'meeting_shares', 'own_emails', 'people'])
+    // The companion's tables are this Mac's own (its paired phone, what that phone has fetched): never carried.
     // Own addresses merge by email, like the people records. The remaining tables are carried on their own: a conversation and every turn of it, and folders (test/folders.test.ts)
     expect(carriedTables(s.db)).toEqual([{ table: 'conversations', column: 'id' }, { table: 'conversation_turns', column: 'conversation_id' }, { table: 'folders', column: 'id' }])
   })
@@ -178,8 +199,8 @@ describe('backup manifest', () => {
   })
 })
 
-// real files and zips: a busy Windows runner can take over the default 5 s
-describe('backup file', { timeout: 20_000 }, () => {
+// real files and zips: a full zip of recordings took 23 s on CI's Windows runner
+describe('backup file', { timeout: 60_000 }, () => {
   it('reports an import preparation failure as a failure result, without adding meetings', async () => {
     const s = fresh()
     vi.mocked(mkdtemp).mockRejectedValueOnce(new Error('ENOSPC'))
@@ -191,6 +212,22 @@ describe('backup file', { timeout: 20_000 }, () => {
     const s = fresh()
     vi.mocked(unpack).mockRejectedValueOnce(new Error('ENOSPC: extraction failed'))
     expect(await importBackup({ db: s.db, meetingsDir: tmp(), zip: '/unreadable.zip' })).toEqual({ ok: false, error: 'failed' })
+  })
+
+  it('leaves the paired phone and the companion change log out of an export: pairing belongs to this Mac', async () => {
+    const s = fresh(), out = join(tmp(), 'backup.zip')
+    const m = fill(s, 'Paired', 'paired')
+    s.trashMeeting(fill(s, 'Binned', 'binned').id)
+    s.db.prepare('INSERT INTO companion_devices (id, name, public_key, paired_at) VALUES (?, ?, ?, ?)').run('phone-1', 'Test iPhone', 'cHVibGlj', 1)
+    await exportBackup({ db: s.db, meetingsDir: tmp(), out, appVersion: '1' })
+    const look = tmp()
+    await unpack(out, look)
+    const db = new DatabaseSync(join(look, 'yogurt.db'))
+    const names = (db.prepare("SELECT name FROM sqlite_master WHERE name LIKE 'companion_%'").all() as Array<{ name: string }>).map((r) => r.name)
+    expect(names).toEqual([])
+    expect(db.prepare("SELECT name FROM sqlite_master WHERE name = 'meeting_shares'").all()).toEqual([])
+    expect(db.prepare('SELECT id FROM meetings').all().map((r) => r.id)).toEqual([m.id])
+    db.close()
   })
 
   it('keeps the successful export result when cleaning its staging directory fails', async () => {
@@ -212,6 +249,14 @@ describe('backup file', { timeout: 20_000 }, () => {
     expect(await importBackup({ db: restored.db, meetingsDir: tmp(), zip: out })).toEqual({ ok: true, added: 0, skipped: 1 })
   })
 
+  it.each(['pill', 'notch', 'off'] as const)('round-trips the %s indicator and gives older readers the matching visibility', async recordingIndicator => {
+    const out = join(tmp(), 'backup.zip')
+    await exportBackup({ db: fresh().db, meetingsDir: tmp(), out, appVersion: '1', recordingIndicator })
+    expect(await importBackup({ db: fresh().db, meetingsDir: tmp(), zip: out })).toMatchObject({
+      ok: true, recordingIndicator, showRecordingPill: recordingIndicator !== 'off',
+    })
+  })
+
   it.each([false, true])('keeps an existing backup and the original export error even if cleanup fails: %s', async (cleanupFails) => {
     const s = fresh(), dest = tmp(), out = join(dest, 'Yogurt backup.zip')
     fill(s, 'New meeting', 'new')
@@ -226,6 +271,13 @@ describe('backup file', { timeout: 20_000 }, () => {
     await expect(exportBackup({ db: s.db, meetingsDir: tmp(), out, appVersion: '1.2.3' })).rejects.toThrow('ENOSPC')
     expect(readFileSync(out)).toEqual(original)
     expect(readdirSync(dest)).toEqual(['Yogurt backup.zip'])
+  })
+
+  it.each([false, true])('round-trips the recording pill preference (%s) in the archive', async showRecordingPill => {
+    const out = join(tmp(), 'backup.zip')
+    await exportBackup({ db: fresh().db, meetingsDir: tmp(), out, appVersion: '1', showRecordingPill })
+    const result = await importBackup({ db: fresh().db, meetingsDir: tmp(), zip: out })
+    expect(result).toEqual({ ok: true, added: 0, skipped: 0, showRecordingPill })
   })
 
   it('successfully replaces the same backup path with a complete, importable archive', async () => {
@@ -363,7 +415,7 @@ it('backs up and restores meetings without audio, retaining text, folders and pe
   const absent = fill(from, 'No audio folder', 'launch'), empty = fill(from, 'Deleted audio', 'design')
   mkdirSync(join(meetingsDir, empty.id), { recursive: true })
   const folder = from.createFolder('Work'); from.addToFolder(folder.id, absent.id)
-  from.updateMeeting(absent.id, { transcriptionPending: true })
+  from.updateMeeting(absent.id, { transcriptionPending: true, transcriptionDeferred: true, transcriptionState: 'manual', summaryManual: true })
   const zip = join(root, 'backup.zip'), restored = join(tmp(), 'meetings')
   await exportBackup({ db: from.db, meetingsDir, out: zip, appVersion: 'test' })
   expect(await importBackup({ db: into.db, meetingsDir: restored, zip })).toEqual({ ok: true, added: 2, skipped: 0 })
@@ -377,7 +429,7 @@ it('backs up and restores meetings without audio, retaining text, folders and pe
     expect(into.notes(m.id)).toEqual(from.notes(m.id))
   }
   expect(into.folders()[0].count).toBe(1)
-  expect(into.meeting(absent.id)?.transcriptionPending).toBe(true)
+  expect(into.meeting(absent.id)).toMatchObject({ transcriptionPending: true, transcriptionDeferred: true, transcriptionState: 'manual', summaryManual: true })
   expect(into.search('launch plan', 10).map(h => h.meetingId)).toContain(absent.id)
 })
 

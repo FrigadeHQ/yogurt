@@ -1,15 +1,16 @@
-# Every push and pull request: typecheck, unit tests, then the end-to-end tests with stand-ins (YOGURT_FAKE), hidden.
-# The Mac job runs everything; Windows and Linux typecheck, unit-test, build their helpers and run the e2e specs that work there.
+# Pull requests: Linux only (typecheck, unit tests, its helpers, the e2e specs that work there), which starts at once.
+# Pushes to main: everything. The Mac job runs all the e2e tests with stand-ins (YOGURT_FAKE); Windows also clicks
+# through the real installer. A release is cut only when main's full run is green.
 name: CI
 
-# Docs, the website and licence text don't run it (site.yml checks the website). A newer push to the same branch
+# Docs, licence text and the iPhone app (ios/, tested with swift test) don't run it. A newer push to the same branch
 # stops the run before it: macOS minutes cost ten times Linux ones.
 on:
   push:
     branches: [main]
-    paths-ignore: ['site/**', 'docs/**', '**/*.md', 'LICENSE', '.github/workflows/site.yml']
+    paths-ignore: ['docs/**', '**/*.md', 'LICENSE', 'ios/**', 'share/**']
   pull_request:
-    paths-ignore: ['site/**', 'docs/**', '**/*.md', 'LICENSE', '.github/workflows/site.yml']
+    paths-ignore: ['docs/**', '**/*.md', 'LICENSE', 'ios/**', 'share/**']
   workflow_dispatch:
 
 concurrency:
@@ -18,21 +19,31 @@ concurrency:
 
 jobs:
   test:
-    # Xcode 26: the helpers use macOS 26's speech APIs
+    # Xcode 26: the helpers use macOS 26's speech APIs. The Mac end-to-end tests are split over 4 machines at once
+    # (about 53 min on one); this is a public repo, so the Mac runners cost nothing. Part 1 also typechecks and unit-tests.
+    name: test (${{ matrix.shard }}/4)
+    # main only: a PR waited an hour for Mac runners
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Xcode
         run: sudo xcode-select -s /Applications/Xcode_26.4.1.app && xcodebuild -version
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Typecheck
+        if: matrix.shard == 1
         run: pnpm -r typecheck
       - name: Unit tests
+        if: matrix.shard == 1
         run: pnpm -r test
       - name: Prepare CI motion capture
         run: pnpm -C app exec playwright install ffmpeg
@@ -40,20 +51,12 @@ jobs:
         # windows are shown on CI (nobody is watching)
         env:
           YOGURT_BACKGROUND: '0'
-        run: pnpm -C app e2e
-      - name: Keep agenda motion review
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: agenda-motion
-          path: app/test-results/**/agenda-motion/*.webm
-          if-no-files-found: ignore
-          retention-days: 7
+        run: pnpm -C app e2e --shard=${{ matrix.shard }}/4
       - name: Keep UI review captures
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ui-review
+          name: ui-review-${{ matrix.shard }}
           path: |
             app/test-results/**/*.png
             app/test-results/**/scrub-motion/**/*.webm
@@ -62,9 +65,9 @@ jobs:
           retention-days: 7
       - name: Keep the test report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: e2e-report
+          name: e2e-report-${{ matrix.shard }}
           path: app/test-results
           if-no-files-found: ignore
 
@@ -73,12 +76,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-latest"]') || fromJSON('["windows-latest", "ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -96,7 +99,7 @@ jobs:
           done
           exit 1
       - name: Rust build cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
@@ -134,9 +137,37 @@ jobs:
         run: |
           cd app
           if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a pnpm exec playwright test --grep @everywhere; else pnpm exec playwright test --grep @everywhere; fi
+      # Windows: the real installer, clicked through page by page (custom install and models folders), then updated
+      # over silently the way the app does it, then with the defaults (scripts/windows-installer-check.py)
+      - name: Package the installer (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          mkdir -p app/resources/vad
+          cd app && pnpm exec electron-builder --win --publish never -c.extraMetadata.yogurtPreview=true
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        if: runner.os == 'Windows'
+        with:
+          python-version: '3.12'
+      - name: Click through the installer (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 25
+        run: |
+          python -m pip install --quiet pywinauto==0.6.9 pillow==11.1.0
+          python app/scripts/windows-installer-check.py app/dist/Yogurt-windows-x64.exe installer-pages
+      - name: Keep the installer's pages
+        if: always() && runner.os == 'Windows'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-installer-pages
+          path: installer-pages
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Keep the test report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: e2e-report-${{ runner.os }}
           path: app/test-results

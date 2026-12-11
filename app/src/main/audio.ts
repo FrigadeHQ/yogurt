@@ -1,6 +1,7 @@
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
+import { CLEAN_MIC } from './asr/cleanMic'
 
 /** yogurt-audio://<meetingId>/<track>: a meeting's recording, for the transcript's player */
 export const AUDIO_SCHEME = 'yogurt-audio'
@@ -30,12 +31,21 @@ const TYPES: Record<AudioExt, string> = { m4a: 'audio/mp4', ogg: 'audio/ogg', wa
  */
 export function audioExts(platform: string, fake: boolean): AudioExt[] {
   if (fake) return ['wav']
-  return platform === 'darwin' ? ['m4a', 'ogg'] : ['ogg', 'm4a']
+  return platform === 'darwin' ? ['m4a', 'ogg', 'wav'] : ['ogg', 'm4a', 'wav']
 }
 /** The file of one track in a meeting's folder: the first of these kinds that exists */
 export function trackFile(dir: string, track: string, exts: readonly AudioExt[]): string | null {
   for (const ext of exts) { const f = join(dir, `${track}.${ext}`); if (existsSync(f)) return f }
   return null
+}
+
+/**
+ * The file to listen to: the mic without the other side's echo where the meeting had one (asr/cleanMic.ts), else the
+ * recording. Transcribing again, AI apps and backups read the recording itself (trackFile).
+ */
+export function playbackFile(dir: string, track: string, exts: readonly AudioExt[]): string | null {
+  const clean = join(dir, CLEAN_MIC)
+  return track === 'me' && existsSync(clean) ? clean : trackFile(dir, track, exts)
 }
 
 /**
@@ -49,7 +59,7 @@ export function createAudioHandler(p: { dirOf: (id: string) => string; known: (i
     const id = url.hostname, track = url.pathname.slice(1)
     if (url.protocol !== `${AUDIO_SCHEME}:` || !UUID.test(id) || !(TRACKS as readonly string[]).includes(track) || !p.known(id)) return notFound()
     await p.ready(id)
-    const file = trackFile(p.dirOf(id), track, p.exts)
+    const file = playbackFile(p.dirOf(id), track, p.exts)
     if (!file) return notFound()
     let size: number
     try { size = statSync(file).size } catch { return notFound() }

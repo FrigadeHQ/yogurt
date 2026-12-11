@@ -1,11 +1,14 @@
+import { transcriptSpeaker } from './transcript'
+import { tidyCitations } from './citations'
 /**
  * Notes out of Yogurt: plain text and simple HTML for the clipboard (Gmail, Docs and Slack paste them cleanly), and a
  * Markdown file with the notes and the transcript. Built from the same document the editor uses (markdown.ts), so
  * what is copied is what is shown. The person's own words keep their text, not their styling.
  */
 import { language, t } from './i18n'
+import { projectWebsite } from './project'
 import { docToMd, escapeText, mdToDoc, type PMNode } from './markdown'
-import { clock, turns } from './transcript'
+import { clock, joinSaid, turns } from './transcript'
 import type { Meeting, NoteStatus, Segment } from './types'
 
 const kids = (n: PMNode) => n.content ?? []
@@ -87,10 +90,25 @@ function docHtml(doc: PMNode): string {
   }).join('')
 }
 
+const recordedWith = (app: string) => t('Recorded with {app}', { app })
+const siteName = new URL(projectWebsite).hostname
+
 /** What goes on the clipboard for these notes: both formats, so the place pasted into takes the one it likes */
-export function toClipboard(md: string): { text: string; html: string } {
+export function toClipboard(md: string, includeCredit = false): { text: string; html: string } {
   const doc = mdToDoc(md)
-  return { text: docText(doc), html: docHtml(doc) }
+  const text = docText(doc), html = docHtml(doc)
+  if (!includeCredit || !text.trim()) return { text, html }
+  const link = `<a href="${projectWebsite}" style="color:inherit">Yogurt</a>`
+  return {
+    text: `${text}\n\n${recordedWith('Yogurt')} · ${siteName}`,
+    html: `${html}<p style="margin:1em 0 0;color:#767676"><small>${recordedWith(link)} · ${siteName}</small></p>`,
+  }
+}
+
+/** The question is literal user text; only the answer is Markdown. Citation numbers stay in Yogurt. */
+export function questionAnswerClipboard(question: string, answer: string): { text: string; html: string } {
+  const body = toClipboard(tidyCitations(answer, []))
+  return { text: `${question}\n\n${body.text}`, html: `<p style="white-space:pre-wrap">${esc(question)}</p>${body.html}` }
 }
 
 /** The same for a transcript */
@@ -102,7 +120,7 @@ export function transcriptClipboard(lines: Segment[]): { text: string; html: str
 // ---------- transcript ----------
 
 /** Who said a line: You on the mic; on the other side the name the call showed, Them when it showed none */
-export const whoSaid = (l: Pick<Segment, 'track' | 'speaker'>): string => (l.track === 'me' ? t('You') : l.speaker || t('Them'))
+export const whoSaid = transcriptSpeaker
 
 const text = (s: string, bold = false): PMNode => (bold ? { type: 'text', text: s, marks: [{ type: 'bold' }] } : { type: 'text', text: s })
 const para = (...content: PMNode[]): PMNode => (content.length ? { type: 'paragraph', content } : { type: 'paragraph' })
@@ -115,25 +133,35 @@ export function transcriptDoc(lines: Segment[], o: { gap?: boolean } = {}): PMNo
     content.push(para(text(whoSaid(turn[0]), true), text(` (${clock(turn[0].startMs)})`)))
     // in the file a blank line keeps viewers from running the name into the words
     if (o.gap) content.push(para())
-    content.push(para(text(turn.map((l) => l.text.trim()).join(' '))))
+    content.push(para(text(joinSaid(turn.map((l) => l.text)))))
   }
   return { type: 'doc', content: content.length ? content : [para()] }
 }
 
 // ---------- file ----------
 
-/** The Markdown file: title, date and a link to Yogurt, people, the notes, then the transcript with names */
-export function toMarkdownFile(meeting: Meeting, notes: string, segments: Segment[]): string {
+/** title, date (with a small credit, so whoever it's shared with can find the app) and people: the top of a file or a copied summary */
+function headLines(meeting: Pick<Meeting, 'title' | 'startedAt' | 'attendees'>, includeCredit: boolean): string[] {
   const when = new Date(meeting.startedAt).toLocaleString(language(), { dateStyle: 'long', timeStyle: 'short' })
   const title = meeting.title.replace(/\s+/g, ' ').trim()
-  // a small credit on the date line: whoever the file is shared with can find the app
-  const credit = t('Recorded with {app}', { app: '[Yogurt](https://yogurt.so)' })
-  const head = [`# ${escapeText(title)}`, '', `${when} · ${credit}`]
+  const dateLine = includeCredit ? `${when} · ${recordedWith(`[Yogurt](${projectWebsite})`)}` : when
+  const head = [`# ${escapeText(title)}`, '', dateLine]
   const people = meeting.attendees.map((a) => a.name.trim()).filter(Boolean)
   if (people.length) head.push('', t('With: {names}', { names: people.join(', ') }))
+  return head
+}
+
+/** A summary to copy, with the meeting's title, date and people on top: pasted elsewhere it still says which meeting */
+export const withHead = (meeting: Pick<Meeting, 'title' | 'startedAt' | 'attendees'>, md: string): string => `${headLines(meeting, false).join('\n')}\n\n${md}`
+
+/** The Markdown file: title, date and a link to Yogurt, people, a line of its own when given (links to the recording), the notes (and the person's own under them when given), then the transcript with names */
+export function toMarkdownFile(meeting: Meeting, notes: string, segments: Segment[], includeCredit = true, myNotes = '', line = ''): string {
+  const head = headLines(meeting, includeCredit)
+  if (line) head.push('', line)
   const body = notes.replace(/<\/?mine>/g, '').trim()
   const out = [head.join('\n')]
   if (body) out.push(body)
+  if (myNotes.trim()) out.push(`## ${t('My notes')}\n\n${myNotes.trim()}`)
   if (segments.length) out.push(`## ${t('Transcript')}\n\n${docToMd(transcriptDoc(segments, { gap: true }))}`)
   return out.join('\n\n') + '\n'
 }
