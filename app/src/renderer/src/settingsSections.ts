@@ -7,7 +7,7 @@ import { AudioLines, Bell, Download, FlaskConical, Link, Mic, Share2, SlidersHor
 export const sections = {
   general: { label: () => t('General'), icon: SlidersHorizontal, synonyms: () => [t('App language'), t('Updates'), t('Tell speakers apart')] },
   notifications: { label: () => t('Notifications'), icon: Bell, synonyms: () => [t('Meeting reminders')] },
-  recording: { label: () => t('Recording & notes'), icon: AudioLines, synonyms: () => [t('Microphone'), t('Language'), t('Custom words')] },
+  recording: { label: () => t('Recording & notes'), icon: AudioLines, synonyms: () => [t('Microphone'), t('Language'), t('Custom words'), t('Notes & AI')] },
   dictation: { label: () => t('Dictation'), icon: Mic, synonyms: () => [t('Shortcut'), t('Type with your voice'), t('Custom words')] },
   connections: { label: () => t('Connections'), icon: Link, synonyms: () => [t('Calendars'), t('AI apps')] },
   'shared-links': { label: () => t('Shared links'), icon: Share2, synonyms: () => [t('Stop sharing'), t('No longer shared')] },
@@ -19,6 +19,6 @@ export const sections = {
 export function sectionFor(focus?: string) {
   if (focus === 'calendar') return 'connections'
   if (focus === 'recordings' || focus === 'import') return 'storage'
-  if (focus === 'notes-model') return 'recording'
+  if (focus === 'notes-model' || focus === 'notes-ai') return 'recording'
   return settingsSections.find(id => id === focus) ?? 'general'
 }

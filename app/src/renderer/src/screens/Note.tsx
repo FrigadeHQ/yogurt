@@ -97,6 +97,8 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const controls = useRecordingControls(id, m?.state === 'recording' && !stopRequested, !!m?.paused)
   const { pausing, pauseFailed } = controls
   const [notes, setNotes] = useState<NoteView>()
+  const [transcriptionOnly, setTranscriptionOnly] = useState(false)
+  useEffect(() => { void window.yogurt.settings.get().then((s) => setTranscriptionOnly(s.transcriptionOnly)).catch(() => {}) }, [])
   const [hasTranscript, setHasTranscript] = useState(false)
   const [setup, setSetup] = useState<SetupState>()
   useEffect(() => {
@@ -503,11 +505,18 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
               onClick={(e) => pickTab('notes', 'enhanced', e.detail > 0)}>
               {t('Summary')}{processing === 'summarizing' && <span className="summary-writing-mark" aria-hidden="true" />}
             </button>}
+            {transcriptionOnly && !hasEnhanced && <button id="note-summary-tab" data-testid="note-summary-tab" role="tab" aria-selected={false} aria-disabled="true" disabled tabIndex={-1}>
+              {t('Summary')}
+            </button>}
             </div>
             {hasEnhanced && processing && <span id="note-summary-phase" hidden>{processing === 'summarizing' ? t('Summarizing…') : t('Transcribing…')}</span>}
             {primary === 'transcript' && <div className="note-primary-tools">{!trashed && <SpokenMenu />}<div ref={setTranscriptToolbar} className="note-transcript-tools" /></div>}
             <span data-testid="note-tab-indicator" className="note-tab-indicator" aria-hidden="true" />
           </div>
+          {transcriptionOnly && primary === 'notes' && <p data-testid="note-summary-off" className="mt-2 text-[13px] leading-relaxed text-muted">
+            {t('Summaries are off — Transcription only mode is on.')}{' '}
+            <button className="ghost-btn" onClick={() => window.yogurt.nav.go('/settings/notes-ai')}>{t('Settings')}</button>
+          </p>}
         </div>
         <div ref={readingScroll} className="note-page-scroll" data-testid="note-page-scroll">
         {readFailed && <InlineError testId="note-read-error" retry={retryRead} />}

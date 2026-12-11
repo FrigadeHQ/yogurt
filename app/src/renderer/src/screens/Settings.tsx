@@ -407,7 +407,12 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
                   }, 'recording-credit-retry')
                 }}><span className="settings-toggle-knob" /></SettingsToggle>
             </div>
-            <NotesModel reveal={focus === 'notes-model'} />
+            {/* transcription only: a bigger-model download makes no sense with no notes model at all */}
+            {!prefs?.transcriptionOnly && <NotesModel reveal={focus === 'notes-model'} />}
+            <NotesAiSetting reveal={focus === 'notes-ai'} on={prefs?.transcriptionOnly ?? false} disabled={!prefs || general.busy('notes-ai-retry')} onChange={on => general.save(async () => {
+              await window.yogurt.settings.setTranscriptionOnly(on)
+              setPrefs(p => p && { ...p, transcriptionOnly: on })
+            }, 'notes-ai-retry')} />
           </div>
         </>)}
         {page('notifications', () => <>
@@ -477,6 +482,25 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
       </div>
     </main>
   )
+}
+
+/** Settings → Notes & AI: run without the notes model (transcription only), or with it. */
+export function NotesAiSetting({ on, disabled = false, reveal = false, onChange }: { on: boolean; disabled?: boolean; reveal?: boolean; onChange: (on: boolean) => void | Promise<void> }) {
+  const row = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!reveal || disabled) return
+    row.current?.scrollIntoView({ block: 'center', behavior: 'instant' })
+    row.current?.querySelector<HTMLButtonElement>('[role="switch"]')?.focus({ preventScroll: true })
+  }, [reveal, disabled])
+  return <div ref={row} className="settings-row" data-testid="settings-notes-ai">
+    <div className="settings-row-copy">
+      <p className="settings-label">{t('Notes & AI')}</p>
+      <p className="settings-description">{on
+        ? t('Transcription only. No notes model is downloaded, and no summaries or Ask answers are made. Transcripts and search keep working. Turning it off downloads the notes model.')
+        : t('Summaries and Ask use a notes model downloaded to this computer.')}</p>
+    </div>
+    <SettingsToggle data-testid="notes-ai-toggle" role="switch" aria-checked={on} aria-label={t('Notes & AI')} disabled={disabled} onClick={() => onChange(!on)} className="settings-toggle"><span className="settings-toggle-knob" /></SettingsToggle>
+  </div>
 }
 
 function NotesModel({ reveal = false }: { reveal?: boolean }) {

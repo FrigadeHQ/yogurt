@@ -377,6 +377,7 @@ const api: YogurtApi = {
     get: () => ipcRenderer.invoke('settings:get'),
     setTheme: (v) => ipcRenderer.invoke('settings:theme', v),
     setShowInMenuBar: (on) => ipcRenderer.invoke('settings:menu-bar', on),
+    setTranscriptionOnly: (on) => ipcRenderer.invoke('settings:transcription-only', on),
     setShowNextMeeting: (on) => ipcRenderer.invoke('settings:next-meeting', on),
     setHideWhenSharing: (on) => ipcRenderer.invoke('settings:hide-when-sharing', on),
     setRecordingIndicator: (value) => ipcRenderer.invoke('settings:recording-indicator', value),
