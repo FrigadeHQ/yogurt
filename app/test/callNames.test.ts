@@ -131,9 +131,10 @@ describe('Zoom tiles', () => {
       expect(readCall('zoom', call('Eric Brownrout, Computer audio unmuted, Video on', 'Ann Lee, Computer audio muted, Video off'), { myNames: ['Christian Mathiesen'] }))
         .toMatchObject({ speaking: ['Eric Brownrout'], participants: ['Christian Mathiesen', 'Eric Brownrout', 'Ann Lee'], me: null, byMute: true })
     })
-    it('two others unmuted, or one whose audio Zoom does not say, name nobody', () => {
+    it('two others unmuted: the last tile is the one talking; one whose audio Zoom does not say names nobody', () => {
       const me = { myNames: ['Christian Mathiesen'] }
-      expect(readCall('zoom', call('Eric Brownrout, Computer audio unmuted, Video on', 'Ann Lee, Computer audio unmuted, Video off'), me).speaking).toEqual([])
+      expect(readCall('zoom', call('Eric Brownrout, Computer audio unmuted, Video on', 'Ann Lee, Computer audio unmuted, Video off'), me).speaking).toEqual(['Ann Lee'])
+      expect(readCall('zoom', call('Ann Lee, Computer audio unmuted, Video off', 'Eric Brownrout, Computer audio unmuted, Video on'), me).speaking).toEqual(['Eric Brownrout'])
       expect(readCall('zoom', call('Eric Brownrout, Computer audio unmuted, Video on', 'Bo Park, No audio connected, Video off'), me).speaking).toEqual([])
     })
     it('without knowing which tile is mine, nobody is named by mute', () => {
@@ -624,8 +625,9 @@ describe('hookCallNames', () => {
     s.start()
     s.audio(0, 1_000_100)
     s.store.addSegments([{ meetingId: s.m.id, track: 'them', startMs: 1000, endMs: 3000, text: 'hello', speaker: null }])
-    // the app was read every time and showed three people, but never marked one of them talking
-    for (let t = 1_000_000; t < 1_005_000; t += 500) s.emit(zoomLine(t, ['Alex Morgan', 'Dana Smith', 'Ann Lee']))
+    // the app was read every time and showed three people, but never showed one of them talking: every tile muted
+    const quiet = (t: number) => { const l = zoomLine(t, ['Alex Morgan', 'Dana Smith', 'Ann Lee']); for (const k of l.windows![0].tree.k!) k.d = k.d!.replace('unmuted', 'muted'); return l }
+    for (let t = 1_000_000; t < 1_005_000; t += 500) s.emit(quiet(t))
     s.stop(); s.transcribed()
     await s.hook.finished(s.m.id)
     expect(s.store.segments(s.m.id)[0].speaker).toBeNull()
