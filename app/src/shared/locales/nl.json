@@ -264,7 +264,8 @@
   "Move down": "Omlaag verplaatsen",
   "Move up": "Omhoog verplaatsen",
   "Move {file} to the Trash?": "{file} naar de prullenmand verplaatsen?",
-  "Moved to the Trash": "Naar de prullenmand verplaatst",
+  "Moved to Trash": "Naar de prullenmand verplaatst",
+  "Moved to Trash.": "Naar de prullenmand verplaatst.",
   "My notes": "Mijn notities",
   "Names from your calls": "Namen uit je gesprekken",
   "Navigate": "Navigeren",
@@ -588,6 +589,10 @@
   "{count} meetings moved to Trash": {
     "one": "{count} meeting naar prullenmand verplaatst",
     "other": "{count} meetings naar prullenmand verplaatst"
+  },
+  "{count} meetings moved to Trash.": {
+    "one": "{count} meeting naar prullenmand verplaatst.",
+    "other": "{count} meetings naar prullenmand verplaatst."
   },
   "Recorded with {app}": "Opgenomen met {app}",
   "Upgrading AI": "AI upgraden",
@@ -1132,33 +1137,31 @@
   "Summary, notes and transcript": "Samenvatting, notities en transcript",
   "Terms": "Voorwaarden",
   "By creating a link, you agree to our {terms} and {privacy}.": "Door een link te maken, aanvaard je onze {terms} en ons {privacy}.",
-  "Move to Trash?": "Naar prullenmand verplaatsen?",
+  "Stop sharing and move to Trash?": "Stoppen met delen en naar prullenmand verplaatsen?",
   "Move {count} meetings to Trash?": {
     "one": "{count} meeting naar prullenmand verplaatsen?",
     "other": "{count} meetings naar prullenmand verplaatsen?"
   },
-  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "De link werkt dan niet meer voor iedereen die hem heeft. Als je de notitie terugzet, komt de link niet terug.",
-  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
-    "one": "{count} link werkt dan niet meer voor iedereen die hem heeft. Terugzetten brengt hem niet terug.",
-    "other": "{count} links werken dan niet meer voor iedereen die ze heeft. Terugzetten brengt ze niet terug."
+  "Anyone with the link will lose access. Restoring the meeting won't share it again.": "Iedereen met de link verliest toegang. Als je de meeting herstelt, wordt deze niet opnieuw gedeeld.",
+  "{links} are shared. Anyone with those links will lose access. Restoring won't share them again.": {
+    "one": "{links} is gedeeld. Iedereen met die link verliest toegang. Herstellen deelt deze niet opnieuw.",
+    "other": "{links} zijn gedeeld. Iedereen met die links verliest toegang. Herstellen deelt ze niet opnieuw."
   },
-  "Its link will stop working for anyone who has it.": "De link werkt dan niet meer voor iedereen die hem heeft.",
-  "{count} links will stop working for anyone who has them.": {
-    "one": "{count} link werkt dan niet meer voor iedereen die hem heeft.",
-    "other": "{count} links werken dan niet meer voor iedereen die ze heeft."
+  "Anyone with the link will lose access.": "Iedereen met de link verliest toegang.",
+  "{links} are shared. Anyone with those links will lose access.": {
+    "one": "{links} is gedeeld. Iedereen met die link verliest toegang.",
+    "other": "{links} zijn gedeeld. Iedereen met die links verliest toegang."
   },
-  "Its link is off.": "De link is uitgeschakeld.",
-  "Its link is still live.": "De link werkt nog.",
-  "{count} links are off.": {
-    "one": "{count} link uitgeschakeld.",
-    "other": "{count} links uitgeschakeld."
-  },
-  "{count} links are still live.": {
-    "one": "{count} link werkt nog.",
-    "other": "{count} links werken nog."
+  "Sharing stopped.": "Delen gestopt.",
+  "The link is still live.": "De link werkt nog.",
+  "Sharing stopped for {off}.": "Delen gestopt voor {off}.",
+  "{live} links are still live.": {
+    "one": "{live} link werkt nog.",
+    "other": "{live} links werken nog."
   },
   "Transcribe again in {language}?": "Opnieuw transcriberen in het {language}?",
   "Transcribe again with Auto?": "Opnieuw transcriberen met automatische taalherkenning?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt kan deze opname opnieuw beluisteren met de nieuwe taalinstelling.",
-  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt transcribeert deze opname opnieuw zodra je stopt. Nieuwe woorden gebruiken nu al de nieuwe taal."
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt transcribeert deze opname opnieuw zodra je stopt. Nieuwe woorden gebruiken nu al de nieuwe taal.",
+  "Link information": "Linkinformatie"
 }

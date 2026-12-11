@@ -267,7 +267,8 @@
   "Move down": "הזזה למטה",
   "Move up": "הזזה למעלה",
   "Move {file} to the Trash?": "להעביר את {file} לפח?",
-  "Moved to the Trash": "הועבר לפח",
+  "Moved to Trash": "הועבר לפח",
+  "Moved to Trash.": "הועבר לפח.",
   "My notes": "ההערות שלי",
   "Names from your calls": "שמות מהשיחות שלך",
   "Navigate": "ניווט",
@@ -598,6 +599,10 @@
   "{count} meetings moved to Trash": {
     "one": "פגישה אחת הועברה לאשפה",
     "other": "{count} פגישות הועברו לאשפה"
+  },
+  "{count} meetings moved to Trash.": {
+    "one": "פגישה אחת הועברה לאשפה.",
+    "other": "{count} פגישות הועברו לאשפה."
   },
   "Recorded with {app}": "הוקלט עם {app}",
   "Upgrading AI": "משדרגים את הבינה המלאכותית",
@@ -1144,33 +1149,31 @@
   "Summary, notes and transcript": "סיכום, הערות ותמלול",
   "Terms": "תנאים",
   "By creating a link, you agree to our {terms} and {privacy}.": "ביצירת קישור אתם מסכימים ל{terms} ול{privacy} שלנו.",
-  "Move to Trash?": "להעביר לאשפה?",
+  "Stop sharing and move to Trash?": "להפסיק את השיתוף ולהעביר לאשפה?",
   "Move {count} meetings to Trash?": {
     "one": "להעביר פגישה אחת לאשפה?",
     "other": "להעביר {count} פגישות לאשפה?"
   },
-  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "הקישור שלה יפסיק לעבוד עבור כל מי שיש לו אותו. שחזור ההערה לא יחזיר את הקישור.",
-  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
-    "one": "קישור אחד יפסיק לעבוד עבור כל מי שיש לו אותו. שחזור לא יחזיר אותו.",
-    "other": "{count} קישורים יפסיקו לעבוד עבור כל מי שיש לו אותם. שחזור לא יחזיר אותם."
+  "Anyone with the link will lose access. Restoring the meeting won't share it again.": "כל מי שיש לו את הקישור יאבד את הגישה. שחזור הפגישה לא ישתף אותה שוב.",
+  "{links} are shared. Anyone with those links will lose access. Restoring won't share them again.": {
+    "one": "פגישה אחת משותפת. כל מי שיש לו את הקישור הזה יאבד את הגישה. השחזור לא ישתף אותה שוב.",
+    "other": "{links} פגישות משותפות. כל מי שיש לו את הקישורים האלה יאבד את הגישה. השחזור לא ישתף אותן שוב."
   },
-  "Its link will stop working for anyone who has it.": "הקישור שלה יפסיק לעבוד עבור כל מי שיש לו אותו.",
-  "{count} links will stop working for anyone who has them.": {
-    "one": "קישור אחד יפסיק לעבוד עבור כל מי שיש לו אותו.",
-    "other": "{count} קישורים יפסיקו לעבוד עבור כל מי שיש לו אותם."
+  "Anyone with the link will lose access.": "כל מי שיש לו את הקישור יאבד את הגישה.",
+  "{links} are shared. Anyone with those links will lose access.": {
+    "one": "פגישה אחת משותפת. כל מי שיש לו את הקישור הזה יאבד את הגישה.",
+    "other": "{links} פגישות משותפות. כל מי שיש לו את הקישורים האלה יאבד את הגישה."
   },
-  "Its link is off.": "הקישור שלה הושבת.",
-  "Its link is still live.": "הקישור שלה עדיין פעיל.",
-  "{count} links are off.": {
-    "one": "קישור אחד הושבת.",
-    "other": "{count} קישורים הושבתו."
-  },
-  "{count} links are still live.": {
+  "Sharing stopped.": "השיתוף הופסק.",
+  "The link is still live.": "הקישור עדיין פעיל.",
+  "Sharing stopped for {off}.": "השיתוף הופסק עבור {off}.",
+  "{live} links are still live.": {
     "one": "קישור אחד עדיין פעיל.",
-    "other": "{count} קישורים עדיין פעילים."
+    "other": "{live} קישורים עדיין פעילים."
   },
   "Transcribe again in {language}?": "לתמלל שוב בשפה {language}?",
   "Transcribe again with Auto?": "לתמלל שוב עם זיהוי שפה אוטומטי?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt יכול להאזין להקלטה הזו שוב עם הגדרת השפה החדשה.",
-  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt יתמלל את ההקלטה שוב לאחר עצירתה. מילים חדשות כבר משתמשות בשפה החדשה."
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt יתמלל את ההקלטה שוב לאחר עצירתה. מילים חדשות כבר משתמשות בשפה החדשה.",
+  "Link information": "מידע על הקישור"
 }

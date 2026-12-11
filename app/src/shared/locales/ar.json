@@ -276,7 +276,8 @@
   "Move down": "تحريك لأسفل",
   "Move up": "تحريك لأعلى",
   "Move {file} to the Trash?": "هل تريد نقل {file} إلى سلة المهملات؟",
-  "Moved to the Trash": "نُقل إلى سلة المهملات",
+  "Moved to Trash": "نُقل إلى سلة المهملات",
+  "Moved to Trash.": "نُقل إلى سلة المهملات.",
   "My notes": "ملاحظاتي",
   "Names from your calls": "أسماء من مكالماتك",
   "Navigate": "التنقل",
@@ -641,6 +642,13 @@
     "few": "تم نقل {count} اجتماعات إلى سلة المهملات",
     "many": "تم نقل {count} اجتماعًا إلى سلة المهملات",
     "other": "تم نقل {count} اجتماع إلى سلة المهملات"
+  },
+  "{count} meetings moved to Trash.": {
+    "one": "تم نقل اجتماع واحد إلى سلة المهملات.",
+    "two": "تم نقل اجتماعين إلى سلة المهملات.",
+    "few": "تم نقل {count} اجتماعات إلى سلة المهملات.",
+    "many": "تم نقل {count} اجتماعًا إلى سلة المهملات.",
+    "other": "تم نقل {count} اجتماع إلى سلة المهملات."
   },
   "Recorded with {app}": "سُجّل باستخدام {app}",
   "Upgrading AI": "جارٍ ترقية الذكاء الاصطناعي",
@@ -1191,7 +1199,7 @@
   "Summary, notes and transcript": "الملخص والملاحظات والنص المكتوب",
   "Terms": "الشروط",
   "By creating a link, you agree to our {terms} and {privacy}.": "بإنشاء رابط، فإنك توافق على {terms} و{privacy} لدينا.",
-  "Move to Trash?": "هل تريد النقل إلى سلة المهملات؟",
+  "Stop sharing and move to Trash?": "إيقاف المشاركة والنقل إلى سلة المهملات؟",
   "Move {count} meetings to Trash?": {
     "one": "هل تريد نقل اجتماع واحد إلى سلة المهملات؟",
     "two": "هل تريد نقل اجتماعين إلى سلة المهملات؟",
@@ -1199,40 +1207,33 @@
     "many": "هل تريد نقل {count} اجتماعًا إلى سلة المهملات؟",
     "other": "هل تريد نقل {count} اجتماع إلى سلة المهملات؟"
   },
-  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "سيتوقف رابطها عن العمل لدى كل من يملكه. ولن تعيد استعادة الملاحظة الرابط.",
-  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
-    "one": "سيتوقف رابط واحد عن العمل لدى كل من يملكه. ولن تعيده الاستعادة.",
-    "two": "سيتوقف رابطان عن العمل لدى كل من يملكهما. ولن تعيدهما الاستعادة.",
-    "few": "ستتوقف {count} روابط عن العمل لدى كل من يملكها. ولن تعيدها الاستعادة.",
-    "many": "سيتوقف {count} رابطًا عن العمل لدى كل من يملكها. ولن تعيدها الاستعادة.",
-    "other": "سيتوقف {count} رابط عن العمل لدى كل من يملكها. ولن تعيدها الاستعادة."
+  "Anyone with the link will lose access. Restoring the meeting won't share it again.": "سيفقد كل من لديه الرابط إمكانية الوصول. لن تؤدي استعادة الاجتماع إلى مشاركته مجددًا.",
+  "{links} are shared. Anyone with those links will lose access. Restoring won't share them again.": {
+    "one": "هناك اجتماع واحد مشترك. سيفقد كل من لديه رابطه إمكانية الوصول. لن تؤدي استعادته إلى مشاركته مجددًا.",
+    "two": "هناك اجتماعان مشتركان. سيفقد كل من لديه رابطاهما إمكانية الوصول. لن تؤدي استعادتهما إلى مشاركتهما مجددًا.",
+    "few": "هناك {links} اجتماعات مشتركة. سيفقد كل من لديه روابطها إمكانية الوصول. لن تؤدي استعادتها إلى مشاركتها مجددًا.",
+    "other": "هناك {links} اجتماعًا مشتركًا. سيفقد كل من لديه روابطها إمكانية الوصول. لن تؤدي استعادتها إلى مشاركتها مجددًا."
   },
-  "Its link will stop working for anyone who has it.": "سيتوقف رابطها عن العمل لدى كل من يملكه.",
-  "{count} links will stop working for anyone who has them.": {
-    "one": "سيتوقف رابط واحد عن العمل لدى كل من يملكه.",
-    "two": "سيتوقف رابطان عن العمل لدى كل من يملكهما.",
-    "few": "ستتوقف {count} روابط عن العمل لدى كل من يملكها.",
-    "many": "سيتوقف {count} رابطًا عن العمل لدى كل من يملكها.",
-    "other": "سيتوقف {count} رابط عن العمل لدى كل من يملكها."
+  "Anyone with the link will lose access.": "سيفقد كل من لديه الرابط إمكانية الوصول.",
+  "{links} are shared. Anyone with those links will lose access.": {
+    "one": "هناك اجتماع واحد مشترك. سيفقد كل من لديه رابطه إمكانية الوصول.",
+    "two": "هناك اجتماعان مشتركان. سيفقد كل من لديه رابطاهما إمكانية الوصول.",
+    "few": "هناك {links} اجتماعات مشتركة. سيفقد كل من لديه روابطها إمكانية الوصول.",
+    "other": "هناك {links} اجتماعًا مشتركًا. سيفقد كل من لديه روابطها إمكانية الوصول."
   },
-  "Its link is off.": "تم إيقاف رابطها.",
-  "Its link is still live.": "لا يزال رابطها يعمل.",
-  "{count} links are off.": {
-    "one": "تم إيقاف رابط واحد.",
-    "two": "تم إيقاف رابطين.",
-    "few": "تم إيقاف {count} روابط.",
-    "many": "تم إيقاف {count} رابطًا.",
-    "other": "تم إيقاف {count} رابط."
-  },
-  "{count} links are still live.": {
+  "Sharing stopped.": "تم إيقاف المشاركة.",
+  "The link is still live.": "لا يزال الرابط نشطًا.",
+  "Sharing stopped for {off}.": "تم إيقاف المشاركة لعدد {off} من الاجتماعات.",
+  "{live} links are still live.": {
     "one": "لا يزال رابط واحد يعمل.",
     "two": "لا يزال رابطان يعملان.",
-    "few": "لا تزال {count} روابط تعمل.",
-    "many": "لا يزال {count} رابطًا يعمل.",
-    "other": "لا يزال {count} رابط يعمل."
+    "few": "لا تزال {live} روابط تعمل.",
+    "many": "لا يزال {live} رابطًا يعمل.",
+    "other": "لا يزال {live} رابط يعمل."
   },
   "Transcribe again in {language}?": "هل تريد إعادة التفريغ باللغة {language}؟",
   "Transcribe again with Auto?": "هل تريد إعادة التفريغ مع الكشف التلقائي عن اللغة؟",
   "Yogurt can listen to this recording again using the new language setting.": "يمكن لـ Yogurt الاستماع إلى هذا التسجيل مجددًا باستخدام إعداد اللغة الجديد.",
-  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "سيعيد Yogurt تفريغ هذا التسجيل بعد إيقافه. تُستخدم اللغة الجديدة للكلام الجديد من الآن."
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "سيعيد Yogurt تفريغ هذا التسجيل بعد إيقافه. تُستخدم اللغة الجديدة للكلام الجديد من الآن.",
+  "Link information": "معلومات الرابط"
 }

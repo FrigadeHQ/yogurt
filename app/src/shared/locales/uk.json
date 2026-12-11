@@ -270,7 +270,8 @@
   "Move down": "Перемістити вниз",
   "Move up": "Перемістити вгору",
   "Move {file} to the Trash?": "Перемістити {file} у Кошик?",
-  "Moved to the Trash": "Переміщено в Кошик",
+  "Moved to Trash": "Переміщено в Кошик",
+  "Moved to Trash.": "Переміщено в Кошик.",
   "My notes": "Мої нотатки",
   "Names from your calls": "Імена з ваших дзвінків",
   "Navigate": "Навігація",
@@ -614,6 +615,12 @@
     "few": "{count} зустрічі переміщено до Кошика",
     "many": "{count} зустрічей переміщено до Кошика",
     "other": "{count} зустрічі переміщено до Кошика"
+  },
+  "{count} meetings moved to Trash.": {
+    "one": "{count} зустріч переміщено до Кошика.",
+    "few": "{count} зустрічі переміщено до Кошика.",
+    "many": "{count} зустрічей переміщено до Кошика.",
+    "other": "{count} зустрічі переміщено до Кошика."
   },
   "Recorded with {app}": "Записано в {app}",
   "Upgrading AI": "Покращення ШІ",
@@ -1172,43 +1179,37 @@
   "Summary, notes and transcript": "Підсумок, нотатки й транскрипція",
   "Terms": "Умови",
   "By creating a link, you agree to our {terms} and {privacy}.": "Створюючи посилання, ви приймаєте «{terms}» і «{privacy}».",
-  "Move to Trash?": "Перемістити до Кошика?",
+  "Stop sharing and move to Trash?": "Припинити спільний доступ і перемістити до Кошика?",
   "Move {count} meetings to Trash?": {
     "one": "Перемістити {count} зустріч до Кошика?",
     "few": "Перемістити {count} зустрічі до Кошика?",
     "many": "Перемістити {count} зустрічей до Кошика?",
     "other": "Перемістити {count} зустрічі до Кошика?"
   },
-  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Посилання перестане працювати для всіх, хто його має. Відновлення нотатки не поверне посилання.",
-  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
-    "one": "{count} посилання перестане працювати для всіх, хто його має. Відновлення його не поверне.",
-    "few": "{count} посилання перестануть працювати для всіх, хто їх має. Відновлення їх не поверне.",
-    "many": "{count} посилань перестануть працювати для всіх, хто їх має. Відновлення їх не поверне.",
-    "other": "{count} посилання перестануть працювати для всіх, хто їх має. Відновлення їх не поверне."
+  "Anyone with the link will lose access. Restoring the meeting won't share it again.": "Усі, хто має посилання, втратять доступ. Відновлення зустрічі не надасть спільний доступ знову.",
+  "{links} are shared. Anyone with those links will lose access. Restoring won't share them again.": {
+    "one": "{links} зустріч має спільний доступ. Усі, хто має це посилання, втратять доступ. Відновлення не надасть спільний доступ знову.",
+    "few": "{links} зустрічі мають спільний доступ. Усі, хто має ці посилання, втратять доступ. Відновлення не надасть спільний доступ знову.",
+    "other": "{links} зустрічей мають спільний доступ. Усі, хто має ці посилання, втратять доступ. Відновлення не надасть спільний доступ знову."
   },
-  "Its link will stop working for anyone who has it.": "Посилання перестане працювати для всіх, хто його має.",
-  "{count} links will stop working for anyone who has them.": {
-    "one": "{count} посилання перестане працювати для всіх, хто його має.",
-    "few": "{count} посилання перестануть працювати для всіх, хто їх має.",
-    "many": "{count} посилань перестануть працювати для всіх, хто їх має.",
-    "other": "{count} посилання перестануть працювати для всіх, хто їх має."
+  "Anyone with the link will lose access.": "Усі, хто має посилання, втратять доступ.",
+  "{links} are shared. Anyone with those links will lose access.": {
+    "one": "{links} зустріч має спільний доступ. Усі, хто має це посилання, втратять доступ.",
+    "few": "{links} зустрічі мають спільний доступ. Усі, хто має ці посилання, втратять доступ.",
+    "other": "{links} зустрічей мають спільний доступ. Усі, хто має ці посилання, втратять доступ."
   },
-  "Its link is off.": "Посилання вимкнено.",
-  "Its link is still live.": "Посилання досі працює.",
-  "{count} links are off.": {
-    "one": "{count} посилання вимкнено.",
-    "few": "{count} посилання вимкнено.",
-    "many": "{count} посилань вимкнено.",
-    "other": "{count} посилання вимкнено."
-  },
-  "{count} links are still live.": {
-    "one": "{count} посилання досі працює.",
-    "few": "{count} посилання досі працюють.",
-    "many": "{count} посилань досі працюють.",
-    "other": "{count} посилання досі працюють."
+  "Sharing stopped.": "Спільний доступ припинено.",
+  "The link is still live.": "Посилання досі працює.",
+  "Sharing stopped for {off}.": "Спільний доступ припинено для {off}.",
+  "{live} links are still live.": {
+    "one": "{live} посилання досі працює.",
+    "few": "{live} посилання досі працюють.",
+    "many": "{live} посилань досі працюють.",
+    "other": "{live} посилання досі працюють."
   },
   "Transcribe again in {language}?": "Повторити розшифрування мовою «{language}»?",
   "Transcribe again with Auto?": "Повторити розшифрування з автовизначенням мови?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt може прослухати цей запис знову з новим налаштуванням мови.",
-  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt повторно розшифрує запис після його зупинки. Нові слова вже розпізнаються новою мовою."
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt повторно розшифрує запис після його зупинки. Нові слова вже розпізнаються новою мовою.",
+  "Link information": "Інформація про посилання"
 }

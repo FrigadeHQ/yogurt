@@ -83,8 +83,8 @@
 .share-actions:has(.share-agreement) .share-primary { margin-inline-start:auto; }
 .share-agreement { grid-area:agreement;flex:1 0 auto;margin:0;color:var(--muted);font-size:12px;line-height:18px;white-space:nowrap; }
 .share-agreement .text-action { display:inline;padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px; }
-.share-link-row { flex-wrap:wrap;gap:0 12px; }
-.share-sync { flex-basis:100%;margin:4px 0 0;color:var(--muted);font-size:12px;line-height:18px; }
+.share-link-info { display:inline-flex;color:var(--muted);border-radius:3px; }
+.share-link-info:focus-visible { outline:2px solid var(--focus);outline-offset:2px; }
 .share-address { flex:0 1 auto;max-inline-size:180px;display:grid;grid-template-columns:13px minmax(0,1fr);padding:0;border:0;border-radius:3px;background:transparent;color:inherit;cursor:pointer; }
 .share-url-preview { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none; }
 /* The short URL stays left-to-right while its value column mirrors with the row. */

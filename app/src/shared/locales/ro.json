@@ -267,7 +267,8 @@
   "Move down": "Mută în jos",
   "Move up": "Mută în sus",
   "Move {file} to the Trash?": "Mutați {file} în Coș?",
-  "Moved to the Trash": "Mutată în Coș",
+  "Moved to Trash": "Mutată în Coș",
+  "Moved to Trash.": "Mutată în Coș.",
   "My notes": "Notițele mele",
   "Names from your calls": "Nume din apelurile dvs.",
   "Navigate": "Navigare",
@@ -604,6 +605,11 @@
     "one": "{count} întâlnire mutată în Coș",
     "few": "{count} întâlniri mutate în Coș",
     "other": "{count} de întâlniri mutate în Coș"
+  },
+  "{count} meetings moved to Trash.": {
+    "one": "{count} întâlnire mutată în Coș.",
+    "few": "{count} întâlniri mutate în Coș.",
+    "other": "{count} de întâlniri mutate în Coș."
   },
   "Recorded with {app}": "Înregistrat cu {app}",
   "Upgrading AI": "Îmbunătățire AI",
@@ -1152,38 +1158,35 @@
   "Summary, notes and transcript": "Rezumat, notițe și transcriere",
   "Terms": "Termeni",
   "By creating a link, you agree to our {terms} and {privacy}.": "Creând un link, accepți documentele {terms} și {privacy}.",
-  "Move to Trash?": "Mutați în Coș?",
+  "Stop sharing and move to Trash?": "Opriți partajarea și mutați în Coș?",
   "Move {count} meetings to Trash?": {
     "one": "Mutați {count} întâlnire în Coș?",
     "few": "Mutați {count} întâlniri în Coș?",
     "other": "Mutați {count} de întâlniri în Coș?"
   },
-  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Linkul nu va mai funcționa pentru nimeni care îl are. Restaurarea notei nu va readuce linkul.",
-  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
-    "one": "{count} link nu va mai funcționa pentru nimeni care îl are. Restaurarea nu îl va readuce.",
-    "few": "{count} linkuri nu vor mai funcționa pentru nimeni care le are. Restaurarea nu le va readuce.",
-    "other": "{count} de linkuri nu vor mai funcționa pentru nimeni care le are. Restaurarea nu le va readuce."
+  "Anyone with the link will lose access. Restoring the meeting won't share it again.": "Oricine are linkul va pierde accesul. Restaurarea întâlnirii nu o va partaja din nou.",
+  "{links} are shared. Anyone with those links will lose access. Restoring won't share them again.": {
+    "one": "{links} este partajată. Oricine are acel link va pierde accesul. Restaurarea nu o va partaja din nou.",
+    "few": "{links} sunt partajate. Oricine are acele linkuri va pierde accesul. Restaurarea nu le va partaja din nou.",
+    "other": "{links} de întâlniri sunt partajate. Oricine are acele linkuri va pierde accesul. Restaurarea nu le va partaja din nou."
   },
-  "Its link will stop working for anyone who has it.": "Linkul nu va mai funcționa pentru nimeni care îl are.",
-  "{count} links will stop working for anyone who has them.": {
-    "one": "{count} link nu va mai funcționa pentru nimeni care îl are.",
-    "few": "{count} linkuri nu vor mai funcționa pentru nimeni care le are.",
-    "other": "{count} de linkuri nu vor mai funcționa pentru nimeni care le are."
+  "Anyone with the link will lose access.": "Oricine are linkul va pierde accesul.",
+  "{links} are shared. Anyone with those links will lose access.": {
+    "one": "{links} este partajată. Oricine are acel link va pierde accesul.",
+    "few": "{links} sunt partajate. Oricine are acele linkuri va pierde accesul.",
+    "other": "{links} de întâlniri sunt partajate. Oricine are acele linkuri va pierde accesul."
   },
-  "Its link is off.": "Linkul este dezactivat.",
-  "Its link is still live.": "Linkul încă funcționează.",
-  "{count} links are off.": {
-    "one": "{count} link dezactivat.",
-    "few": "{count} linkuri dezactivate.",
-    "other": "{count} de linkuri dezactivate."
-  },
-  "{count} links are still live.": {
-    "one": "{count} link încă funcționează.",
-    "few": "{count} linkuri încă funcționează.",
-    "other": "{count} de linkuri încă funcționează."
+  "Sharing stopped.": "Partajarea a fost oprită.",
+  "The link is still live.": "Linkul este încă activ.",
+  "Sharing stopped for {off}.": "Partajarea a fost oprită pentru {off}.",
+  "{live} links are still live.": {
+    "one": "{live} link încă funcționează.",
+    "few": "{live} linkuri încă funcționează.",
+    "other": "{live} de linkuri încă funcționează."
   },
   "Transcribe again in {language}?": "Transcrie din nou în {language}?",
   "Transcribe again with Auto?": "Transcrie din nou cu detectarea automată a limbii?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt poate asculta din nou această înregistrare cu noua setare de limbă.",
-  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt va transcrie din nou această înregistrare după ce o oprești. Cuvintele noi folosesc deja noua limbă."
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt va transcrie din nou această înregistrare după ce o oprești. Cuvintele noi folosesc deja noua limbă.",
+  "Link information": "Informații despre link"
 }

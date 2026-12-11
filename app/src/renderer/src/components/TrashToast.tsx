@@ -121,9 +121,9 @@ export function TrashLinkConfirm() {
     try { moved.current = await asking.yes() } finally { setBusy(false); setClosing(true) }
   }
   return <Modal testId="trash-link-confirm" role="alertdialog" busy={busy} closing={closing}
-    title={asking.bulk ? t('Move {count} meetings to Trash?', { count: asking.count }) : t('Move to Trash?')}
-    description={asking.bulk ? t("{count} links will stop working for anyone who has them. Restoring won't bring them back.", { count: asking.links })
-      : t("Its link will stop working for anyone who has it. Restoring the note won't bring the link back.")}
+    title={asking.bulk ? t('Move {count} meetings to Trash?', { count: asking.count }) : t('Stop sharing and move to Trash?')}
+    description={asking.bulk ? t("{links} are shared. Anyone with those links will lose access. Restoring won't share them again.", { count: asking.links, links: asking.links })
+      : t("Anyone with the link will lose access. Restoring the meeting won't share it again.")}
     onCancel={() => { asking.done(moved.current); setAsking(undefined) }}>
     <div className="modal-actions">
       <button data-testid="trash-link-yes" onClick={() => void yes()} disabled={busy} className="modal-button danger">{t('Move to Trash')}</button>
@@ -132,7 +132,7 @@ export function TrashLinkConfirm() {
   </Modal>
 }
 
-/** "Moved to the Trash" with Undo, for a few seconds; one at a time, the newest wins */
+/** "Moved to Trash" with Undo, for a few seconds; one at a time, the newest wins */
 export function TrashToast({ go, route }: { go: (route: string) => void; route: string }) {
   const [host] = useState(() => document.createElement('div'))
   const preCallFailure = useRef<{ key: string; id: string }>(undefined)
@@ -193,7 +193,6 @@ export function TrashToast({ go, route }: { go: (route: string) => void; route: 
     show = (s) => {
       if (previous.current) toasts.close(previous.current)
       let restoring = false, retrying = false, remaining = s.ids, off = s.off ?? 0, live = s.live ?? []
-      const moved = s.bulk ? t('{count} meetings moved to Trash', { count: s.ids.length }) : t('Moved to the Trash')
       const undo = async () => {
         if (restoring) return
         restoring = true
@@ -217,9 +216,12 @@ export function TrashToast({ go, route }: { go: (route: string) => void; route: 
         } finally { retrying = false }
       }
       const shown = () => {
-        const link = live.length ? s.bulk ? t('{count} links are still live.', { count: live.length }) : t('Its link is still live.')
-          : off ? s.bulk ? t('{count} links are off.', { count: off }) : t('Its link is off.') : undefined
-        return { title: s.ids.length ? [moved, link, s.error].filter(Boolean).join(' · ') : s.error, timeout: s.error || live.length ? 0 : 8000,
+        const link = live.length ? s.bulk ? t('{live} links are still live.', { count: live.length, live: live.length }) : t('The link is still live.')
+          : off ? s.bulk ? t('Sharing stopped for {off}.', { count: off, off }) : t('Sharing stopped.') : undefined
+        const moved = s.bulk
+          ? link || s.error ? t('{count} meetings moved to Trash.', { count: s.ids.length }) : t('{count} meetings moved to Trash', { count: s.ids.length })
+          : link || s.error ? t('Moved to Trash.') : t('Moved to Trash')
+        return { title: s.ids.length ? [moved, link, s.error].filter(Boolean).join(' ') : s.error, timeout: s.error || live.length ? 0 : 8000,
           data: { testId: 'trash-toast', actionTestId: live.length ? 'trash-link-retry' : 'trash-undo' },
           actionProps: live.length ? { children: t('Try again'), onClick: () => void retry() } : s.ids.length ? { children: t('Undo'), onClick: () => void undo() } : undefined }
       }

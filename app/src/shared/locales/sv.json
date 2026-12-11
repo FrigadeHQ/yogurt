@@ -264,7 +264,8 @@
   "Move down": "Flytta ned",
   "Move up": "Flytta upp",
   "Move {file} to the Trash?": "Flytta {file} till papperskorgen?",
-  "Moved to the Trash": "Flyttad till papperskorgen",
+  "Moved to Trash": "Flyttad till papperskorgen",
+  "Moved to Trash.": "Flyttad till papperskorgen.",
   "My notes": "Mina anteckningar",
   "Names from your calls": "Namn från dina samtal",
   "Navigate": "Navigera",
@@ -591,6 +592,10 @@
   "{count} meetings moved to Trash": {
     "one": "{count} möte flyttat till papperskorgen",
     "other": "{count} möten flyttade till papperskorgen"
+  },
+  "{count} meetings moved to Trash.": {
+    "one": "{count} möte flyttat till papperskorgen.",
+    "other": "{count} möten flyttade till papperskorgen."
   },
   "Recorded with {app}": "Inspelat med {app}",
   "Upgrading AI": "Uppgraderar AI",
@@ -1132,33 +1137,31 @@
   "Summary, notes and transcript": "Sammanfattning, anteckningar och transkription",
   "Terms": "Villkor",
   "By creating a link, you agree to our {terms} and {privacy}.": "När du skapar en länk godkänner du våra {terms} och vår {privacy}.",
-  "Move to Trash?": "Flytta till papperskorgen?",
+  "Stop sharing and move to Trash?": "Sluta dela och flytta till papperskorgen?",
   "Move {count} meetings to Trash?": {
     "one": "Flytta {count} möte till papperskorgen?",
     "other": "Flytta {count} möten till papperskorgen?"
   },
-  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Länken slutar fungera för alla som har den. Om du återställer anteckningen kommer länken inte tillbaka.",
-  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
-    "one": "{count} länk slutar fungera för alla som har den. Den kommer inte tillbaka om du återställer.",
-    "other": "{count} länkar slutar fungera för alla som har dem. De kommer inte tillbaka om du återställer."
+  "Anyone with the link will lose access. Restoring the meeting won't share it again.": "Alla med länken förlorar åtkomst. Om du återställer mötet delas det inte igen.",
+  "{links} are shared. Anyone with those links will lose access. Restoring won't share them again.": {
+    "one": "{links} är delat. Alla med den länken förlorar åtkomst. Det delas inte igen om du återställer det.",
+    "other": "{links} är delade. Alla med de länkarna förlorar åtkomst. De delas inte igen om du återställer dem."
   },
-  "Its link will stop working for anyone who has it.": "Länken slutar fungera för alla som har den.",
-  "{count} links will stop working for anyone who has them.": {
-    "one": "{count} länk slutar fungera för alla som har den.",
-    "other": "{count} länkar slutar fungera för alla som har dem."
+  "Anyone with the link will lose access.": "Alla med länken förlorar åtkomst.",
+  "{links} are shared. Anyone with those links will lose access.": {
+    "one": "{links} är delat. Alla med den länken förlorar åtkomst.",
+    "other": "{links} är delade. Alla med de länkarna förlorar åtkomst."
   },
-  "Its link is off.": "Länken är avstängd.",
-  "Its link is still live.": "Länken fungerar fortfarande.",
-  "{count} links are off.": {
-    "one": "{count} länk är avstängd.",
-    "other": "{count} länkar är avstängda."
-  },
-  "{count} links are still live.": {
-    "one": "{count} länk fungerar fortfarande.",
-    "other": "{count} länkar fungerar fortfarande."
+  "Sharing stopped.": "Delningen stoppades.",
+  "The link is still live.": "Länken fungerar fortfarande.",
+  "Sharing stopped for {off}.": "Delningen stoppades för {off}.",
+  "{live} links are still live.": {
+    "one": "{live} länk fungerar fortfarande.",
+    "other": "{live} länkar fungerar fortfarande."
   },
   "Transcribe again in {language}?": "Transkribera igen på {language}?",
   "Transcribe again with Auto?": "Transkribera igen med automatisk språkidentifiering?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt kan lyssna på inspelningen igen med den nya språkinställningen.",
-  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt transkriberar inspelningen igen när du stoppar den. Nya ord använder redan det nya språket."
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt transkriberar inspelningen igen när du stoppar den. Nya ord använder redan det nya språket.",
+  "Link information": "Länkinformation"
 }

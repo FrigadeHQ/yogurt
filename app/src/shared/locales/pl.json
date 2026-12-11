@@ -270,7 +270,8 @@
   "Move down": "Przenieś w dół",
   "Move up": "Przenieś w górę",
   "Move {file} to the Trash?": "Przenieść {file} do Kosza?",
-  "Moved to the Trash": "Przeniesiono do Kosza",
+  "Moved to Trash": "Przeniesiono do Kosza",
+  "Moved to Trash.": "Przeniesiono do Kosza.",
   "My notes": "Moje notatki",
   "Names from your calls": "Imiona z Twoich rozmów",
   "Navigate": "Nawiguj",
@@ -617,6 +618,12 @@
     "few": "Przeniesiono {count} spotkania do kosza",
     "many": "Przeniesiono {count} spotkań do kosza",
     "other": "Przeniesiono {count} spotkania do kosza"
+  },
+  "{count} meetings moved to Trash.": {
+    "one": "Przeniesiono {count} spotkanie do kosza.",
+    "few": "Przeniesiono {count} spotkania do kosza.",
+    "many": "Przeniesiono {count} spotkań do kosza.",
+    "other": "Przeniesiono {count} spotkania do kosza."
   },
   "Recorded with {app}": "Nagrano w {app}",
   "Upgrading AI": "Ulepszanie AI",
@@ -1180,43 +1187,39 @@
   "Summary, notes and transcript": "Podsumowanie, notatki i transkrypcja",
   "Terms": "Warunki",
   "By creating a link, you agree to our {terms} and {privacy}.": "Tworząc link, akceptujesz dokumenty: {terms} i {privacy}.",
-  "Move to Trash?": "Przenieść do kosza?",
+  "Stop sharing and move to Trash?": "Zatrzymać udostępnianie i przenieść do kosza?",
   "Move {count} meetings to Trash?": {
     "one": "Przenieść {count} spotkanie do kosza?",
     "few": "Przenieść {count} spotkania do kosza?",
     "many": "Przenieść {count} spotkań do kosza?",
     "other": "Przenieść {count} spotkania do kosza?"
   },
-  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Link przestanie działać dla wszystkich, którzy go mają. Po przywróceniu notatki link nie wróci.",
-  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
-    "one": "{count} link przestanie działać dla wszystkich, którzy go mają. Po przywróceniu nie wróci.",
-    "few": "{count} linki przestaną działać dla wszystkich, którzy je mają. Po przywróceniu nie wrócą.",
-    "many": "{count} linków przestanie działać dla wszystkich, którzy je mają. Po przywróceniu nie wrócą.",
-    "other": "{count} linku przestanie działać dla wszystkich, którzy je mają. Po przywróceniu nie wrócą."
+  "Anyone with the link will lose access. Restoring the meeting won't share it again.": "Każdy, kto ma link, straci dostęp. Przywrócenie spotkania nie udostępni go ponownie.",
+  "{links} are shared. Anyone with those links will lose access. Restoring won't share them again.": {
+    "one": "{links} jest udostępnione. Każdy, kto ma ten link, straci dostęp. Przywrócenie nie udostępni go ponownie.",
+    "few": "{links} są udostępnione. Każdy, kto ma te linki, straci dostęp. Przywrócenie nie udostępni ich ponownie.",
+    "many": "{links} jest udostępnionych. Każdy, kto ma te linki, straci dostęp. Przywrócenie nie udostępni ich ponownie.",
+    "other": "{links} jest udostępnionych. Każdy, kto ma te linki, straci dostęp. Przywrócenie nie udostępni ich ponownie."
   },
-  "Its link will stop working for anyone who has it.": "Link przestanie działać dla wszystkich, którzy go mają.",
-  "{count} links will stop working for anyone who has them.": {
-    "one": "{count} link przestanie działać dla wszystkich, którzy go mają.",
-    "few": "{count} linki przestaną działać dla wszystkich, którzy je mają.",
-    "many": "{count} linków przestanie działać dla wszystkich, którzy je mają.",
-    "other": "{count} linku przestanie działać dla wszystkich, którzy je mają."
+  "Anyone with the link will lose access.": "Każdy, kto ma link, straci dostęp.",
+  "{links} are shared. Anyone with those links will lose access.": {
+    "one": "{links} jest udostępnione. Każdy, kto ma ten link, straci dostęp.",
+    "few": "{links} są udostępnione. Każdy, kto ma te linki, straci dostęp.",
+    "many": "{links} jest udostępnionych. Każdy, kto ma te linki, straci dostęp.",
+    "other": "{links} jest udostępnionych. Każdy, kto ma te linki, straci dostęp."
   },
-  "Its link is off.": "Link jest wyłączony.",
-  "Its link is still live.": "Link nadal działa.",
-  "{count} links are off.": {
-    "one": "{count} link wyłączony.",
-    "few": "{count} linki wyłączone.",
-    "many": "{count} linków wyłączonych.",
-    "other": "{count} linku wyłączone."
-  },
-  "{count} links are still live.": {
-    "one": "{count} link nadal działa.",
-    "few": "{count} linki nadal działają.",
-    "many": "{count} linków nadal działa.",
-    "other": "{count} linku nadal działa."
+  "Sharing stopped.": "Udostępnianie zatrzymane.",
+  "The link is still live.": "Link nadal działa.",
+  "Sharing stopped for {off}.": "Udostępnianie zatrzymane dla {off}.",
+  "{live} links are still live.": {
+    "one": "{live} link nadal działa.",
+    "few": "{live} linki nadal działają.",
+    "many": "{live} linków nadal działa.",
+    "other": "{live} linku nadal działa."
   },
   "Transcribe again in {language}?": "Transkrybować ponownie w języku: {language}?",
   "Transcribe again with Auto?": "Transkrybować ponownie z automatycznym wykrywaniem języka?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt może ponownie odsłuchać to nagranie z nowym ustawieniem języka.",
-  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt ponownie przetranskrybuje nagranie po jego zatrzymaniu. Nowe słowa już korzystają z nowego języka."
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt ponownie przetranskrybuje nagranie po jego zatrzymaniu. Nowe słowa już korzystają z nowego języka.",
+  "Link information": "Informacje o linku"
 }

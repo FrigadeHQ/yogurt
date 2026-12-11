@@ -270,7 +270,8 @@
   "Move down": "Переместить вниз",
   "Move up": "Переместить вверх",
   "Move {file} to the Trash?": "Переместить {file} в Корзину?",
-  "Moved to the Trash": "Перемещено в Корзину",
+  "Moved to Trash": "Перемещено в Корзину",
+  "Moved to Trash.": "Перемещено в Корзину.",
   "My notes": "Мои заметки",
   "Names from your calls": "Имена из ваших звонков",
   "Navigate": "Навигация",
@@ -614,6 +615,12 @@
     "few": "{count} встречи перемещены в Корзину",
     "many": "{count} встреч перемещено в Корзину",
     "other": "{count} встречи перемещены в Корзину"
+  },
+  "{count} meetings moved to Trash.": {
+    "one": "{count} встреча перемещена в Корзину.",
+    "few": "{count} встречи перемещены в Корзину.",
+    "many": "{count} встреч перемещено в Корзину.",
+    "other": "{count} встречи перемещены в Корзину."
   },
   "Recorded with {app}": "Записано в {app}",
   "Upgrading AI": "Улучшение ИИ",
@@ -1172,43 +1179,35 @@
   "By creating a link, you agree to our {terms} and {privacy}.": "Создавая ссылку, вы принимаете «{terms}» и «{privacy}».",
   "Save as Markdown…": "Сохранить как Markdown…",
   "Summary, notes and transcript": "Сводка, заметки и расшифровка",
-  "Move to Trash?": "Переместить в Корзину?",
+  "Stop sharing and move to Trash?": "Прекратить общий доступ и переместить в Корзину?",
   "Move {count} meetings to Trash?": {
     "one": "Переместить {count} встречу в Корзину?",
     "few": "Переместить {count} встречи в Корзину?",
     "many": "Переместить {count} встреч в Корзину?",
     "other": "Переместить {count} встречи в Корзину?"
   },
-  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Ссылка перестанет работать у всех, у кого она есть. Если восстановить заметку, ссылка не вернётся.",
-  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
-    "one": "{count} ссылка перестанет работать у всех, у кого она есть. После восстановления она не вернётся.",
-    "few": "{count} ссылки перестанут работать у всех, у кого они есть. После восстановления они не вернутся.",
-    "many": "{count} ссылок перестанут работать у всех, у кого они есть. После восстановления они не вернутся.",
-    "other": "{count} ссылки перестанут работать у всех, у кого они есть. После восстановления они не вернутся."
+  "Anyone with the link will lose access. Restoring the meeting won't share it again.": "Все, у кого есть ссылка, потеряют доступ. Восстановление встречи не включит общий доступ снова.",
+  "{links} are shared. Anyone with those links will lose access. Restoring won't share them again.": {
+    "one": "Общий доступ открыт к {links} встрече. Все, у кого есть ссылка, потеряют доступ. Восстановление не включит общий доступ снова.",
+    "other": "Общий доступ открыт к {links} встречам. Все, у кого есть эти ссылки, потеряют доступ. Восстановление не включит общий доступ снова."
   },
-  "Its link will stop working for anyone who has it.": "Ссылка перестанет работать у всех, у кого она есть.",
-  "{count} links will stop working for anyone who has them.": {
-    "one": "{count} ссылка перестанет работать у всех, у кого она есть.",
-    "few": "{count} ссылки перестанут работать у всех, у кого они есть.",
-    "many": "{count} ссылок перестанут работать у всех, у кого они есть.",
-    "other": "{count} ссылки перестанут работать у всех, у кого они есть."
+  "Anyone with the link will lose access.": "Все, у кого есть ссылка, потеряют доступ.",
+  "{links} are shared. Anyone with those links will lose access.": {
+    "one": "Общий доступ открыт к {links} встрече. Все, у кого есть ссылка, потеряют доступ.",
+    "other": "Общий доступ открыт к {links} встречам. Все, у кого есть эти ссылки, потеряют доступ."
   },
-  "Its link is off.": "Ссылка отключена.",
-  "Its link is still live.": "Ссылка всё ещё работает.",
-  "{count} links are off.": {
-    "one": "{count} ссылка отключена.",
-    "few": "{count} ссылки отключены.",
-    "many": "{count} ссылок отключено.",
-    "other": "{count} ссылки отключены."
-  },
-  "{count} links are still live.": {
-    "one": "{count} ссылка всё ещё работает.",
-    "few": "{count} ссылки всё ещё работают.",
-    "many": "{count} ссылок всё ещё работают.",
-    "other": "{count} ссылки всё ещё работают."
+  "Sharing stopped.": "Общий доступ прекращён.",
+  "The link is still live.": "Ссылка всё ещё работает.",
+  "Sharing stopped for {off}.": "Общий доступ прекращён для {off}.",
+  "{live} links are still live.": {
+    "one": "{live} ссылка всё ещё работает.",
+    "few": "{live} ссылки всё ещё работают.",
+    "many": "{live} ссылок всё ещё работают.",
+    "other": "{live} ссылки всё ещё работают."
   },
   "Transcribe again in {language}?": "Повторить расшифровку на языке «{language}»?",
   "Transcribe again with Auto?": "Повторить расшифровку с автоопределением языка?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt может прослушать эту запись ещё раз с новой настройкой языка.",
-  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt повторно расшифрует запись после её остановки. Новые слова уже распознаются на новом языке."
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt повторно расшифрует запись после её остановки. Новые слова уже распознаются на новом языке.",
+  "Link information": "Информация о ссылке"
 }

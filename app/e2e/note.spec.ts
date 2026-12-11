@@ -462,7 +462,7 @@ test('move a note to Trash after recording, undo the move, then delete it foreve
     await page.getByRole('menuitem', { name: 'Move to Trash', exact: true }).click()
     await expect(page.getByTestId('home')).toBeVisible()
     await expect(page.getByTestId('past-note')).toHaveCount(0)
-    await expect(page.getByTestId('trash-toast')).toContainText('Moved to the Trash')
+    await expect(page.getByTestId('trash-toast')).toContainText('Moved to Trash')
     expect(existsSync(dir)).toBe(true)
     // Undo: back in its note
     await page.getByTestId('trash-undo').click()
@@ -509,7 +509,7 @@ test('delete from a card on home moves it to the Trash at once; Undo brings it b
     await expect(page.getByTestId('delete-confirm')).toHaveCount(0)
     await expect(page.getByTestId('past-note')).toHaveCount(2)
     await expect(page.getByTestId('past-note').filter({ hasText: title })).toHaveCount(0)
-    await expect(page.getByTestId('trash-toast')).toContainText('Moved to the Trash')
+    await expect(page.getByTestId('trash-toast')).toContainText('Moved to Trash')
     await page.getByTestId('trash-undo').click()
     await expect(page.getByTestId('trash-toast')).toHaveCount(0)
     await expect(page.getByTestId('past-note')).toHaveCount(3)

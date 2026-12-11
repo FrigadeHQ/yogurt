@@ -126,6 +126,10 @@
     "one": "{count} meeting moved to Trash",
     "other": "{count} meetings moved to Trash"
   },
+  "{count} meetings moved to Trash.": {
+    "one": "{count} meeting moved to Trash.",
+    "other": "{count} meetings moved to Trash."
+  },
   "Upgrading AI": "Upgrading AI",
   "Upgrading AI · {percent}": "Upgrading AI · {percent}",
   "AI upgrade paused": "AI upgrade paused",
@@ -577,24 +581,29 @@
     "one": "Move {count} meeting to Trash?",
     "other": "Move {count} meetings to Trash?"
   },
-  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
-    "one": "{count} link will stop working for anyone who has it. Restoring won't bring it back.",
-    "other": "{count} links will stop working for anyone who has them. Restoring won't bring them back."
+  "{links} are shared. Anyone with those links will lose access. Restoring won't share them again.": {
+    "one": "{links} is shared. Anyone with that link will lose access. Restoring won't share it again.",
+    "other": "{links} are shared. Anyone with those links will lose access. Restoring won't share them again."
   },
-  "{count} links will stop working for anyone who has them.": {
-    "one": "{count} link will stop working for anyone who has it.",
-    "other": "{count} links will stop working for anyone who has them."
+  "{links} are shared. Anyone with those links will lose access.": {
+    "one": "{links} is shared. Anyone with that link will lose access.",
+    "other": "{links} are shared. Anyone with those links will lose access."
   },
-  "{count} links are off.": {
-    "one": "{count} link is off.",
-    "other": "{count} links are off."
-  },
-  "{count} links are still live.": {
-    "one": "{count} link is still live.",
-    "other": "{count} links are still live."
+  "Sharing stopped for {off}.": "Sharing stopped for {off}.",
+  "{live} links are still live.": {
+    "one": "{live} link is still live.",
+    "other": "{live} links are still live."
   },
   "Transcribe again in {language}?": "Transcribe again in {language}?",
   "Transcribe again with Auto?": "Transcribe again with Auto?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt can listen to this recording again using the new language setting.",
-  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt will transcribe this recording again after you stop. New words use the new language now."
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt will transcribe this recording again after you stop. New words use the new language now.",
+  "Stop sharing and move to Trash?": "Stop sharing and move to Trash?",
+  "Anyone with the link will lose access. Restoring the meeting won't share it again.": "Anyone with the link will lose access. Restoring the meeting won't share it again.",
+  "Moved to Trash": "Moved to Trash",
+  "Moved to Trash.": "Moved to Trash.",
+  "Sharing stopped.": "Sharing stopped.",
+  "The link is still live.": "The link is still live.",
+  "Anyone with the link will lose access.": "Anyone with the link will lose access.",
+  "Link information": "Link information"
 }

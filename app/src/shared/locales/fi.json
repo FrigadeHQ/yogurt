@@ -264,7 +264,8 @@
   "Move down": "Siirrä alas",
   "Move up": "Siirrä ylös",
   "Move {file} to the Trash?": "Siirretäänkö {file} roskakoriin?",
-  "Moved to the Trash": "Siirretty roskakoriin",
+  "Moved to Trash": "Siirretty roskakoriin",
+  "Moved to Trash.": "Siirretty roskakoriin.",
   "My notes": "Omat muistiinpanot",
   "Names from your calls": "Nimet puheluistasi",
   "Navigate": "Siirry",
@@ -591,6 +592,10 @@
   "{count} meetings moved to Trash": {
     "one": "{count} kokous siirretty roskakoriin",
     "other": "{count} kokousta siirretty roskakoriin"
+  },
+  "{count} meetings moved to Trash.": {
+    "one": "{count} kokous siirretty roskakoriin.",
+    "other": "{count} kokousta siirretty roskakoriin."
   },
   "Recorded with {app}": "Tallennettu sovelluksella {app}",
   "Upgrading AI": "Päivitetään tekoälyä",
@@ -1138,33 +1143,31 @@
   "Summary, notes and transcript": "Yhteenveto, muistiinpanot ja litterointi",
   "Terms": "Ehdot",
   "By creating a link, you agree to our {terms} and {privacy}.": "Luomalla linkin hyväksyt asiakirjat {terms} ja {privacy}.",
-  "Move to Trash?": "Siirretäänkö roskakoriin?",
+  "Stop sharing and move to Trash?": "Lopetetaanko jakaminen ja siirretäänkö roskakoriin?",
   "Move {count} meetings to Trash?": {
     "one": "Siirretäänkö {count} kokous roskakoriin?",
     "other": "Siirretäänkö {count} kokousta roskakoriin?"
   },
-  "Its link will stop working for anyone who has it. Restoring the note won't bring the link back.": "Linkki lakkaa toimimasta kaikilta, joilla se on. Muistiinpanon palauttaminen ei palauta linkkiä.",
-  "{count} links will stop working for anyone who has them. Restoring won't bring them back.": {
-    "one": "{count} linkki lakkaa toimimasta kaikilta, joilla se on. Palauttaminen ei tuo sitä takaisin.",
-    "other": "{count} linkkiä lakkaa toimimasta kaikilta, joilla ne ovat. Palauttaminen ei tuo niitä takaisin."
+  "Anyone with the link will lose access. Restoring the meeting won't share it again.": "Kaikki linkin saaneet menettävät pääsyn. Kokouksen palauttaminen ei jaa sitä uudelleen.",
+  "{links} are shared. Anyone with those links will lose access. Restoring won't share them again.": {
+    "one": "{links} on jaettu. Kaikki kyseisen linkin saaneet menettävät pääsyn. Palauttaminen ei jaa sitä uudelleen.",
+    "other": "{links} on jaettu. Kaikki kyseiset linkit saaneet menettävät pääsyn. Palauttaminen ei jaa niitä uudelleen."
   },
-  "Its link will stop working for anyone who has it.": "Linkki lakkaa toimimasta kaikilta, joilla se on.",
-  "{count} links will stop working for anyone who has them.": {
-    "one": "{count} linkki lakkaa toimimasta kaikilta, joilla se on.",
-    "other": "{count} linkkiä lakkaa toimimasta kaikilta, joilla ne ovat."
+  "Anyone with the link will lose access.": "Kaikki linkin saaneet menettävät pääsyn.",
+  "{links} are shared. Anyone with those links will lose access.": {
+    "one": "{links} on jaettu. Kaikki kyseisen linkin saaneet menettävät pääsyn.",
+    "other": "{links} on jaettu. Kaikki kyseiset linkit saaneet menettävät pääsyn."
   },
-  "Its link is off.": "Linkki on poistettu käytöstä.",
-  "Its link is still live.": "Linkki toimii yhä.",
-  "{count} links are off.": {
-    "one": "{count} linkki poistettu käytöstä.",
-    "other": "{count} linkkiä poistettu käytöstä."
-  },
-  "{count} links are still live.": {
-    "one": "{count} linkki toimii yhä.",
-    "other": "{count} linkkiä toimii yhä."
+  "Sharing stopped.": "Jakaminen lopetettu.",
+  "The link is still live.": "Linkki toimii yhä.",
+  "Sharing stopped for {off}.": "Jakaminen lopetettu {off} kokouksen osalta.",
+  "{live} links are still live.": {
+    "one": "{live} linkki toimii yhä.",
+    "other": "{live} linkkiä toimii yhä."
   },
   "Transcribe again in {language}?": "Litteroidaanko uudelleen kielellä {language}?",
   "Transcribe again with Auto?": "Litteroidaanko uudelleen automaattisella kielentunnistuksella?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt voi kuunnella tämän tallenteen uudelleen uudella kieliasetuksella.",
-  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt litteroi tallenteen uudelleen, kun lopetat tallennuksen. Uudet sanat käyttävät jo uutta kieltä."
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt litteroi tallenteen uudelleen, kun lopetat tallennuksen. Uudet sanat käyttävät jo uutta kieltä.",
+  "Link information": "Linkin tiedot"
 }
