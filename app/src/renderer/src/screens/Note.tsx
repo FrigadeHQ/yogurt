@@ -325,6 +325,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const resumeBusy = starting || !!m?.stopSavePending
   const recording = m?.state === 'recording'
   const transcribing = transcriptionBusy(m?.transcriptionState)
+  const transcriptWorking = m?.trashedAt == null && !recording && (transcribing || finishingTranscript)
   const processing: TranscriptionState | 'summarizing' | null = m?.trashedAt == null && (transcribing || finishingTranscript || finishing || stoppedHere && (recording || m?.stopSavePending) || summaryRunning)
     ? transcribing ? m!.transcriptionState! : !finishingTranscript && !finishing && !recording && summaryRunning ? 'summarizing' : 'transcribing' : null
   const summaryState = useSummaryPresentation(notes, reducedMotion, !!processing && processing !== 'summarizing')
@@ -498,21 +499,23 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
           <div ref={primaryTabs} className="note-primary-tabs" data-summary-arriving={finishRequested && hasEnhanced && !reducedMotion}>
             <div role="tablist" aria-label={t('Meeting view')} className="contents">
             <button ref={transcriptButton} id="note-transcript-tab" data-testid="note-transcript-toggle" role="tab" aria-selected={primary === 'transcript'} aria-controls="note-transcript-panel"
+              aria-describedby={transcriptWorking ? 'note-transcript-phase' : undefined}
               tabIndex={primary === 'transcript' ? 0 : -1} onKeyDown={primaryKey} onClick={(e) => pickTab('transcript', undefined, e.detail > 0)}>
-              {t('Transcript')}
+              <span className="note-tab-label">{t('Transcript')}{transcriptWorking && <span className="note-tab-working-mark" aria-hidden="true" />}</span>
             </button>
             <button ref={notesButton} id="note-notes-tab" data-testid="note-notes-tab" role="tab" aria-selected={primary === 'notes' && shown === 'mine'} aria-controls="note-notes-panel"
               data-version={shown} tabIndex={primary === 'notes' && shown === 'mine' ? 0 : -1} onKeyDown={primaryKey}
               onClick={(e) => pickTab('notes', 'mine', e.detail > 0)}>
-              {t('My notes')}
+              <span className="note-tab-label">{t('My notes')}</span>
             </button>
             {hasEnhanced && <button ref={summaryButton} id="note-summary-tab" data-testid="note-summary-tab" role="tab" aria-selected={primary === 'notes' && shown === 'enhanced'} aria-controls="note-notes-panel"
               aria-describedby={processing ? 'note-summary-phase' : undefined}
               tabIndex={primary === 'notes' && shown === 'enhanced' ? 0 : -1} onKeyDown={primaryKey}
               onClick={(e) => pickTab('notes', 'enhanced', e.detail > 0)}>
-              {t('Summary')}{processing === 'summarizing' && <span className="summary-writing-mark" aria-hidden="true" />}
+              <span className="note-tab-label">{t('Summary')}{processing === 'summarizing' && <span className="note-tab-working-mark" aria-hidden="true" />}</span>
             </button>}
             </div>
+            {transcriptWorking && <span id="note-transcript-phase" hidden>{t('Transcribing…')}</span>}
             {hasEnhanced && processing && <span id="note-summary-phase" hidden>{processing === 'summarizing' ? t('Summarizing…') : t('Transcribing…')}</span>}
             {primary === 'transcript' && <div className="note-primary-tools">{!trashed && <SpokenMenu id={id} recording={recording} transcribe={spoken => runTranscript(true,spoken)} />}<div ref={setTranscriptToolbar} className="note-transcript-tools" /></div>}
             <span data-testid="note-tab-indicator" className="note-tab-indicator" aria-hidden="true" />

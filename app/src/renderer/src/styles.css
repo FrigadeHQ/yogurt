@@ -740,8 +740,9 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-primary-tabs { position:relative;display:flex;gap:24px;border-bottom:1px solid var(--line); }
 .note-primary-tabs [role=tab] { display:flex;align-items:center;gap:4px;height:40px;padding:0 0 2px;border-bottom:2px solid transparent;color:var(--note-secondary);font-size:13px;font-weight:400; }
 .note-primary-tabs [role=tab][aria-selected=true] { color:var(--note-name); }
-.summary-writing-mark { flex:none;width:9px;height:9px;margin-inline-start:2px;border:1.5px solid var(--muted);border-inline-end-color:transparent;border-radius:50%; }
-@media (prefers-reduced-motion:no-preference) { .summary-writing-mark { animation:icon-spin 1.3s linear infinite; } }
+.note-tab-label { position:relative;text-box:trim-both cap alphabetic; }
+.note-tab-working-mark { position:absolute;inset-inline-start:calc(100% + 6px);top:50%;translate:0 -50%;width:9px;height:9px;border:1.5px solid var(--muted);border-inline-end-color:transparent;border-radius:50%;pointer-events:none; }
+@media (prefers-reduced-motion:no-preference) { .note-tab-working-mark { animation:icon-spin 1.3s linear infinite; } }
 .note-primary-tabs [role=tab]:hover { color:var(--note-name); }
 .note-primary-tabs[data-summary-arriving=true] #note-summary-tab { animation:summary-tab-arrive var(--dur-micro) var(--ease-out) both; }
 @keyframes summary-tab-arrive { from { opacity:0; } }
