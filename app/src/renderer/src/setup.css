@@ -1,6 +1,8 @@
 /* Settings, first run and the call prompt use the same quiet control surfaces. */
 .settings-screen { display:flex;flex-direction:column;height:100%;min-height:0;container-type:inline-size; }
 .settings-titlebar-space { height:52px;flex:none; }
+.settings-screen>.native-folder { height:auto;flex:1;padding-top:0; }
+.settings-description.settings-legal { margin-block-start:20px; }
 .settings-scroll { flex:1;min-height:0;overflow-y:auto;scrollbar-gutter:stable;background:var(--bg); }
 .settings-content { width:100%;max-width:800px;margin-inline:auto;padding:24px clamp(12px,3cqw,32px) 40px; }
 .settings-heading { font-size:26px;line-height:32px;font-weight:600;letter-spacing:-.7px; }

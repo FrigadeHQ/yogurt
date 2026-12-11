@@ -10,6 +10,7 @@ import { sectionFor, sections } from '../settingsSections'
 import { BETA_FEATURES } from '../../../shared/beta'
 import { ImportSettings } from '../components/GranolaImport'
 import { AboutYogurt } from '../components/AboutYogurt'
+import { SharedLinks } from './SharedLinks'
 import { retryToast, toasts } from '../components/TrashToast'
 import { LoadingContent } from '../components/LoadingContent'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -192,7 +193,8 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
   return (
     <main data-testid="settings" className="settings-screen">
       <div className="settings-titlebar-space" />
-      <div className="settings-scroll" ref={scroll}>
+      {section === 'shared-links' && <SharedLinks />}
+      <div className="settings-scroll" ref={scroll} hidden={section === 'shared-links'}>
         {page('general', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading">
             <div className="settings-row">
@@ -314,6 +316,10 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
           </button>
           <Updates />
           <AboutYogurt />
+          <p className="settings-description settings-legal">
+            <a data-settings-item className="text-action" href="https://yogurt.so/terms" target="_blank" rel="noopener noreferrer">{t('Terms of Service')}</a>{' · '}
+            <a data-settings-item className="text-action" href="https://yogurt.so/privacy" target="_blank" rel="noopener noreferrer">{t('Privacy Policy')}</a>
+          </p>
         </>)}
         {page('recording', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading">

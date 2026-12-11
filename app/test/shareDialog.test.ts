@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
+import { LOCALES, setLanguage } from '../src/shared/i18n'
 import { SharePreview } from '../src/renderer/src/components/SharePreview'
 import { ShareDialog, shareDate } from '../src/renderer/src/components/ShareDialog'
 import { motion } from '../src/renderer/src/motion'
@@ -262,4 +263,48 @@ it('waits for the summary for create and live updates, handles races and failure
     expect(race.share.create).toHaveBeenCalledOnce()
     expect(race.listeners.size).toBe(0)
   } finally { race.cleanup() }
+})
+
+
+it('shows linked terms for every new or repeated creation, and sync copy only for live links', async () => {
+  for (const state of ['new', 'ended', 'expired', 'live'] as const) {
+    const value = state === 'new' ? view(false) : { ...view(true), share: { ...view(true).share!, status: state } }
+    const c = await dialog(value)
+    try {
+      const tree = c.draw(), links = elements(tree).filter(el => el.type === 'a' && el.props.href !== 'https://yogurt.so/sharing')
+      expect(links.map(link => link.props.href)).toEqual(state === 'live' ? [] : ['https://yogurt.so/terms', 'https://yogurt.so/privacy'])
+      for (const link of links) expect(link.props).toMatchObject({ target: '_blank', rel: 'noopener noreferrer' })
+      expect(elements(tree).some(el => el.props.className === 'share-sync')).toBe(state === 'live')
+      expect(find(tree, 'share-action').props.disabled).toBe(false)
+      if (state !== 'live') {
+        for (const locale of LOCALES) {
+          setLanguage(locale.id)
+          const agreement = elements(c.draw()).find(el => el.props.className === 'share-agreement')!
+          expect(elements(agreement).filter(el => el.type === 'a')).toHaveLength(2)
+          expect(JSON.stringify(agreement)).not.toMatch(/\{terms\}|\{privacy\}/)
+        }
+      }
+    } finally { setLanguage('en'); c.cleanup() }
+  }
+})
+
+it('updates the footer overflow cue when the body resizes and disconnects on unmount', async () => {
+  let resize!: () => void
+  const observe = vi.fn(), disconnect = vi.fn()
+  vi.stubGlobal('ResizeObserver', class { constructor(callback: () => void) { resize = callback } observe = observe; disconnect = disconnect })
+  const c = await dialog(view(false))
+  let stop: (() => void) | void = undefined
+  try {
+    const tree = c.draw(), child = {}, body = { clientHeight: 200, scrollHeight: 200, children: [child] }
+    elements(tree).find(el => el.props.className === 'share-body')!.props.ref.current = body
+    stop = vi.mocked(useEffect).mock.calls[2][0]()
+    const overflow = () => elements(c.draw()).find(el => el.type === 'footer')!.props['data-overflow']
+    expect(overflow()).toBe(false)
+    expect(observe.mock.calls).toEqual([[body], [child]])
+    body.scrollHeight = 300; resize()
+    expect(overflow()).toBe(true)
+    body.clientHeight = 300; resize()
+    expect(overflow()).toBe(false)
+  } finally { stop?.(); c.cleanup() }
+  expect(disconnect).toHaveBeenCalledOnce()
 })

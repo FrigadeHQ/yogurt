@@ -130,7 +130,7 @@ it.each(['waiting', 'writing'] as const)('keeps Create link available while summ
   expect(find('share-copy-transcript').props.disabled).toBe(false)
   expect(copy).not.toHaveBeenCalled(); expect(save).not.toHaveBeenCalled()
   props = { ...props, shown: 'mine' }; draw()
-  expect(find('share-export').props.disabled).toBe(false)
+  expect(find('share-export').props.disabled).toBe(true)
   await choose('share-create-link')
   expect(beforeUse).toHaveBeenCalledOnce()
   expect(elements(tree).some(el => typeof el.type === 'function' && el.type.name === 'ShareDialog')).toBe(true)
@@ -214,4 +214,14 @@ it('translates both new link actions in every locale', async () => {
     if (locale.id !== 'en') expect(find('share-link-settings').props.label).not.toBe('Link settings…')
     list.mockResolvedValue([]); changed(); await settle()
   }
+})
+
+
+it('explains Save as file and substitutes the writing reason while disabled', async () => {
+  await open()
+  expect(find('share-export').props).toMatchObject({ label: 'Save as file…', 'aria-description': 'Summary, notes and transcript (.md)', disabled: false })
+  expect(JSON.stringify(find('share-export').props.children)).toContain('Summary, notes and transcript (.md)')
+  props = { ...props, status: 'writing' }; draw()
+  expect(find('share-export').props).toMatchObject({ label: 'Save as file…', 'aria-description': 'Writing the summary', disabled: true })
+  expect(JSON.stringify(find('share-export').props.children)).not.toContain('Summary, notes and transcript (.md)')
 })
