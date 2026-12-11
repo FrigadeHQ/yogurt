@@ -570,14 +570,21 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 [data-folder-color=rose] { --folder-ink:light-dark(#BE4675,#E99DBB); }
 [data-folder-color]:not([data-folder-color=default]) { --folder-tint:color-mix(in srgb,var(--folder-ink) 12%,var(--bg)); }
 .folder-glyph { display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--folder-ink); }
-.folder-preview-tile,.folder-heading-icon { background:var(--folder-tint);color:var(--folder-ink); }
+.folder-preview-tile { background:var(--folder-tint);color:var(--folder-ink); }
 .library-page-heading { display:flex;align-items:center;gap:12px;margin-bottom:9px; }
 .native-home .library-page-heading { height:var(--button-height); }
 .workspace:not(.sidebar-collapsed) .home-search { display:none; }
 .library-page-heading h1 { min-width:0;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-.55px; }
 .library-page-heading h1 input { font:inherit;letter-spacing:inherit; }
-.folder-heading-icon { display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:10px;border:1px solid color-mix(in srgb,var(--folder-ink) 15%,transparent); }
-.folder-heading-icon:hover { filter:brightness(.96); }
+.folder-heading { display:flex;align-items:baseline;flex:1 1 12rem;min-width:0;gap:6px;font-size:20px;line-height:26px;font-weight:600; }
+/* A block button exposes the wrapped title's first baseline. */
+.folder-heading .note-title-btn { display:block;text-align:start; }
+.folder-heading-icon { position:relative;display:flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;margin-inline-start:-5px;border:0;border-radius:6px;background:transparent;color:var(--folder-ink);font:inherit; }
+/* A cap-height baseline strut centers the glyph on the title's first line, even when the name wraps. */
+.folder-heading-icon::before { content:"";width:0;height:1cap; }
+.folder-heading-icon>.folder-glyph { position:absolute;inset:0; }
+.folder-heading-icon:hover { background:var(--row-hover); }
+.folder-heading-icon:active { background:var(--control-pressed); }
 .folder-appearance-preview { display:flex;align-items:center;gap:12px;margin:0 20px 22px;min-width:0; }
 .folder-appearance-preview strong { font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
 .folder-preview-tile { display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:11px; }
