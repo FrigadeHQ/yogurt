@@ -339,7 +339,7 @@
         "properties": {
           "folder": {
             "type": "string",
-            "description": "The folder: its id or name, from list_folders"
+            "description": "Only meetings in this folder: its id or name, from list_folders"
           },
           "name": {
             "type": "string",
@@ -366,7 +366,7 @@
         "properties": {
           "folder": {
             "type": "string",
-            "description": "The folder: its id or name, from list_folders"
+            "description": "Only meetings in this folder: its id or name, from list_folders"
           }
         },
         "required": [
@@ -388,7 +388,7 @@
         "properties": {
           "folder": {
             "type": "string",
-            "description": "The folder: its id or name, from list_folders"
+            "description": "Only meetings in this folder: its id or name, from list_folders"
           },
           "id": {
             "type": "string",
@@ -415,7 +415,7 @@
         "properties": {
           "folder": {
             "type": "string",
-            "description": "The folder: its id or name, from list_folders"
+            "description": "Only meetings in this folder: its id or name, from list_folders"
           },
           "id": {
             "type": "string",
