@@ -849,7 +849,6 @@
   "Closing the window keeps Yogurt running.": "O Yogurt continua em execução quando você fecha a janela.",
   "Automatic meeting detection is off.": "A detecção automática de reuniões está desativada.",
   "Recording & notes": "Gravação e notas",
-  "Back to app": "Voltar ao aplicativo",
   "Search settings": "Buscar nas configurações",
   "No settings match": "Nenhuma configuração correspondente",
   "Remind me to tell others I’m recording": "Lembrar de avisar aos outros que estou gravando",
@@ -1052,7 +1051,6 @@
   "Clear {filter}": "Limpar {filter}",
   "{label}: {value}": "{label}: {value}",
   "Right {key}": "{key} direito",
-  "Define your own…": "Defina seu próprio atalho…",
   "Hold to talk, or tap to start and stop.": "Segure para falar, ou pressione para começar e parar.",
   "The same list is used for meeting transcripts.": "Esta lista também é usada nas transcrições de reuniões.",
   "The same language is used for meeting transcripts.": "Este idioma também é usado nas transcrições de reuniões.",
@@ -1181,5 +1179,6 @@
   "Transcribe again with Auto?": "Transcrever novamente com detecção automática?",
   "Yogurt can listen to this recording again using the new language setting.": "O Yogurt pode ouvir esta gravação novamente usando a nova configuração de idioma.",
   "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "O Yogurt transcreverá esta gravação novamente quando você parar. As novas palavras já usam o novo idioma.",
-  "Link information": "Informações do link"
+  "Link information": "Informações do link",
+  "Custom shortcut…": "Atalho personalizado…"
 }

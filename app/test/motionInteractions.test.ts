@@ -1,3 +1,4 @@
+import { SettingsSelect } from '../src/renderer/src/components/SettingsKit'
 import { Menu } from '@base-ui/react/menu'
 import { Check, ICON_STROKE_WIDTH } from '../src/renderer/src/components/Icons'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -534,10 +535,10 @@ it.each([
   vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.includes(17))![0]()
   await Promise.resolve()
   const tree = draw(), select = find(tree, 'recording-indicator')
-  const options = select.props.children.filter(Boolean)
-  expect(options.map((o: any) => o.props.value)).toEqual(notchAvailable ? ['pill', 'notch', 'off'] : ['pill', 'off'])
+  const options = select.props.items
+  expect(options.map((o: any) => o.value)).toEqual(notchAvailable ? ['pill', 'notch', 'off'] : ['pill', 'off'])
   expect(select.props.value).toBe(recordingIndicator === 'notch' && !notchAvailable ? 'pill' : recordingIndicator)
-  expect(options.at(-1).props.disabled).toBe(os === 'darwin' && !showInMenuBar)
+  expect(options.at(-1).disabled).toBe(os === 'darwin' && !showInMenuBar)
   const hint = renderToStaticMarkup(find(tree, select.props['aria-describedby']))
   expect(hint).toContain(os === 'darwin' && !showInMenuBar
     ? 'Show Yogurt in the menu bar to turn this off.' : 'Appears while you record with Yogurt in the background.')
@@ -587,7 +588,7 @@ it('keeps a failed preference actionable when another preference saves', async (
     const failed = toast.mock.lastCall![0]
     close.mockClear()
     focus = 'general'
-    find(draw(), 'settings-theme').props.onChange({ target: { value: 'light' } })
+    find(draw(), 'settings-theme').props.onValueChange('light')
     await vi.waitFor(() => expect(settings.setTheme).toHaveBeenCalledWith('light'))
     expect(close).not.toHaveBeenCalledWith(failed.id)
     await (failed.actionProps!.onClick as Function)()
@@ -726,11 +727,11 @@ it.each([false, true])('keeps the empty Beta section out of search (inside Setti
 })
 
 it.each([
-  { q: 'Tell speakers apart', inSettings: false, id: 'general', group: 'Settings' },
+  { q: 'Tell speakers apart', inSettings: false, id: 'recording', group: 'Settings' },
   { q: 'dictation', inSettings: false, id: 'dictation', group: 'Settings' },
   { q: 'Notifications', inSettings: false, id: 'notifications', group: 'Settings' },
-  { q: 'granola', inSettings: false, id: 'storage', group: 'Settings' },
-  { q: 'import', inSettings: false, id: 'storage', group: 'Settings' },
+  { q: 'granola', inSettings: false, id: 'import', group: 'Settings' },
+  { q: 'import', inSettings: false, id: 'import', group: 'Settings' },
   { q: 'calendar', inSettings: false, id: 'connections', group: 'Settings' },
   { q: 'ai apps', inSettings: false, id: 'connections', group: 'Settings' },
   { q: 'dictation', inSettings: true, id: 'dictation', group: 'Go to' },
@@ -2157,7 +2158,7 @@ it('hands the same shell from the Mac launch to a read error, checking and the r
   expect(workspace.props.route).toBe('')
 })
 
-it.each([false, true])('Back from a Settings detail restores the note and its sidebar (collapsed: %s)', async collapsed => {
+it.each([false, true])('Settings preserves its note, history and sidebar (collapsed: %s)', async collapsed => {
   vi.useFakeTimers()
   const go = vi.fn()
   vi.stubGlobal('window', { innerWidth: collapsed ? 800 : 1100, yogurt: {
@@ -2167,28 +2168,24 @@ it.each([false, true])('Back from a Settings detail restores the note and its si
   const draw = renderer(App)
   draw()
   const [setup, plan] = vi.mocked(useEffect).mock.calls.slice(2, 4)
-  setup[0](); plan[0]()
-  await Promise.resolve()
-  draw()
-  vi.mocked(useEffect).mock.calls[4][0]()
-  vi.runAllTimers()
+  setup[0](); plan[0](); await Promise.resolve()
+  draw(); vi.mocked(useEffect).mock.calls[4][0](); vi.runAllTimers()
   const workspace = () => find(draw(), 'Workspace').props
   workspace().go('/note/standup')
+  go.mockClear()
   workspace().go('/settings/calendar')
-  const shell = workspace()
-  expect(shell.collapsed).toBe(false)
-  const layout = renderer(() => Workspace(shell))()
-  const sidebar = find(find(layout, 'workspace-sidebar'), 'SettingsSidebar')
-  expect(renderToStaticMarkup(sidebar)).toContain('data-testid="settings-nav-connections" aria-current="page"')
-  expect(() => find(layout, 'nav-home')).toThrow()
-  shell.toggleSidebar()
-  sidebar.props.go('/settings/notifications')
-  workspace().go('/settings/recordings')
-  workspace().settingsSidebar.props.back()
-  expect(go).toHaveBeenLastCalledWith('/note/standup')
+  expect(workspace().route).toBe('/note/standup')
   expect(workspace().collapsed).toBe(collapsed)
+  expect(find(draw(), 'SettingsModal').props.focus).toBe('calendar')
+  workspace().go('/settings/recordings')
+  expect(find(draw(), 'SettingsModal').props.focus).toBe('recordings')
+  find(draw(), 'SettingsModal').props.onClose()
+  expect(() => find(draw(), 'SettingsModal')).toThrow()
+  expect(go).not.toHaveBeenCalled()
+  workspace().back()
+  expect(workspace().route).toBe('')
   workspace().forward()
-  expect(workspace().route).toBe('/settings/recordings')
+  expect(workspace().route).toBe('/note/standup')
 })
 
 it('indexes the Markdown folder setting in Storage & backup in every language', async () => {
@@ -2232,37 +2229,6 @@ it('indexes transcription timing in Recording & notes in every language', async 
   } finally { setLanguage('en') }
 })
 
-it('keeps Settings open when Escape dismisses a native select, then allows Back outside the select', async () => {
-  vi.useFakeTimers()
-  const go = vi.fn(), addEventListener = vi.fn(), removeEventListener = vi.fn()
-  const doc = { activeElement: { tagName: 'SELECT' }, querySelector: () => null }
-  vi.stubGlobal('document', doc)
-  vi.stubGlobal('window', { innerWidth: 1100, addEventListener, removeEventListener, yogurt: {
-    nav: { go }, setup: { state: async () => ({ phase: 'ready' }), onState: vi.fn() },
-    onboarding: { plan: async () => ({ steps: [], intro: false }) },
-  } })
-  const draw = renderer(App)
-  draw()
-  const [setup, plan] = vi.mocked(useEffect).mock.calls.slice(2, 4)
-  setup[0](); plan[0](); await Promise.resolve()
-  draw();vi.mocked(useEffect).mock.calls[4][0]();vi.runAllTimers()
-  find(draw(), 'Workspace').props.go('/settings/recording')
-  draw()
-  const cleanup = vi.mocked(useEffect).mock.calls.filter(([, deps]) => deps?.length === 2 && deps[0] === true && deps[1] === false).at(-1)![0]()
-  const escape = addEventListener.mock.calls.find(([name, , capture]) => name === 'keydown' && !capture)![1]
-  go.mockClear()
-  const event = { key: 'Escape', preventDefault: vi.fn() }
-  escape(event)
-  expect(go).not.toHaveBeenCalled()
-  expect(event.preventDefault).not.toHaveBeenCalled()
-  expect(find(draw(), 'Workspace').props.route).toBe('/settings/recording')
-  doc.activeElement = { tagName: 'BUTTON' }
-  escape(event)
-  expect(go).toHaveBeenCalledExactlyOnceWith('')
-  expect(event.preventDefault).toHaveBeenCalledOnce()
-  if (cleanup) cleanup()
-})
-
 it('associates both timing selects with their exact visible names before and after clearing Settings search', async () => {
   const { Settings } = await import('../src/renderer/src/screens/Settings')
   vi.stubGlobal('window', { yogurt: { capabilities: {} } })
@@ -2282,7 +2248,7 @@ it('associates both timing selects with their exact visible names before and aft
     visit(page)
     for (const [id, name] of [['settings-transcription-timing', 'Transcribe'], ['settings-summary-timing', 'Summary']]) {
       const control = find(page, id)
-      expect(control.type).toBe('select')
+      expect(control.type).toBe(SettingsSelect)
       expect(labels.filter(label => label.props.htmlFor === control.props.id).map(label => label.props.children)).toEqual([name])
     }
   }
@@ -2477,14 +2443,30 @@ it('focuses the committed calendar card after link and unlink, independent of th
 })
 
 
-it('opens the existing Shared links screen from its Settings section', async () => {
+it('opens Shared links from the Settings navigation and focuses its heading', async () => {
   const { Settings } = await import('../src/renderer/src/screens/Settings')
+  const { SettingsSidebar } = await import('../src/renderer/src/components/SettingsSidebar')
+  const { SharedLinks } = await import('../src/renderer/src/screens/SharedLinks')
   const { sectionFor } = await import('../src/renderer/src/settingsSections')
   const { isAppRoute } = await import('../src/shared/routes')
   vi.stubGlobal('window', { yogurt: { capabilities: {} } })
   expect(isAppRoute('/settings/shared-links')).toBe(true)
   expect(sectionFor('shared-links')).toBe('shared-links')
-  expect(find(renderer(() => Settings({ focus: 'shared-links' }))(), 'SharedLinks')).toBeDefined()
+  const go = vi.fn()
+  const sidebar = renderer(() => SettingsSidebar({ focus: 'general', go, onFilter() {} }))
+  find(sidebar(), 'settings-nav-shared-links').props.onClick()
+  expect(go).toHaveBeenCalledExactlyOnceWith('/settings/shared-links')
+  let focus = 'general'
+  const settings = renderer(() => Settings({ focus }))
+  settings()
+  focus = 'shared-links'
+  const { headingRef } = find(settings(), 'SharedLinks').props
+  headingRef.current = { focus: vi.fn() }
+  vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 1 && deps[0] === focus)![0]()
+  expect(headingRef.current.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true })
+  const heading = find(renderer(() => SharedLinks({ headingRef }))(), 'native-library links-library').props.children[0]
+  expect(heading.props.ref).toBe(headingRef)
+  expect(heading.props.tabIndex).toBe(-1)
 })
 
 it('appends Shared links as the end approaches, searches all records, and opens surviving ended meetings', async () => {

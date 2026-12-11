@@ -784,7 +784,6 @@
   "Closing the window keeps Yogurt running.": "關閉視窗後，Yogurt 會繼續執行。",
   "Automatic meeting detection is off.": "會議自動偵測已關閉。",
   "Recording & notes": "錄音與筆記",
-  "Back to app": "返回應用程式",
   "Search settings": "搜尋設定",
   "No settings match": "沒有相符的設定",
   "Remind me to tell others I’m recording": "提醒我告知其他人正在錄音",
@@ -974,7 +973,6 @@
   "Clear {filter}": "清除{filter}",
   "{label}: {value}": "{label}：{value}",
   "Right {key}": "右{key}",
-  "Define your own…": "自訂快捷鍵…",
   "Hold to talk, or tap to start and stop.": "按住說話，或按一下開始、再按一下停止。",
   "The same list is used for meeting transcripts.": "此列表也用於會議逐字稿。",
   "The same language is used for meeting transcripts.": "會議逐字稿也使用相同語言。",
@@ -1088,5 +1086,6 @@
   "Transcribe again with Auto?": "使用自動偵測重新轉錄？",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt 可以使用新的語言設定重新聆聽這段錄音。",
   "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "停止錄音後，Yogurt 會重新轉錄這段錄音。接下來的內容會立即使用新語言。",
-  "Link information": "連結資訊"
+  "Link information": "連結資訊",
+  "Custom shortcut…": "自訂快速鍵…"
 }

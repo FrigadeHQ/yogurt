@@ -814,7 +814,6 @@
   "Closing the window keeps Yogurt running.": "Az ablak bezárása után a Yogurt tovább fut.",
   "Automatic meeting detection is off.": "Az értekezletek automatikus észlelése ki van kapcsolva.",
   "Recording & notes": "Felvétel és jegyzetek",
-  "Back to app": "Vissza az alkalmazásba",
   "Search settings": "Keresés a beállításokban",
   "No settings match": "Nincs egyező beállítás",
   "Remind me to tell others I’m recording": "Emlékeztessen, hogy szóljak a többieknek a felvételről",
@@ -1007,7 +1006,6 @@
   "Clear {filter}": "{filter} törlése",
   "{label}: {value}": "{label}: {value}",
   "Right {key}": "Jobb {key}",
-  "Define your own…": "Saját megadása…",
   "Hold to talk, or tap to start and stop.": "Beszédhez tartsd lenyomva, vagy nyomd meg egyszer az indításhoz és a leállításhoz.",
   "The same list is used for meeting transcripts.": "A lista a megbeszélések átirataira is érvényes.",
   "The same language is used for meeting transcripts.": "Ez a nyelv a megbeszélések átirataira is érvényes.",
@@ -1121,5 +1119,6 @@
   "Transcribe again with Auto?": "Újra átírja automatikus nyelvfelismeréssel?",
   "Yogurt can listen to this recording again using the new language setting.": "A Yogurt újra meghallgathatja ezt a felvételt az új nyelvi beállítással.",
   "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "A Yogurt a felvétel leállítása után újra átírja azt. Az új szavakhoz már az új nyelvet használja.",
-  "Link information": "Linkinformáció"
+  "Link information": "Linkinformáció",
+  "Custom shortcut…": "Egyéni billentyűparancs…"
 }

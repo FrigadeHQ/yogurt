@@ -6,6 +6,7 @@ import { language, t } from '../../../shared/i18n'
 import { PopupLayer } from './PopupLayer'
 import { Modal, ModalClose } from './Modal'
 import { toasts } from './TrashToast'
+import { SettingsSelect } from './SettingsKit'
 
 /** the spoken language picked (none until it is read), and how to pick another: saved, and heard from the next words on */
 export function useSpoken(): readonly [Spoken | undefined, (v: Spoken) => Promise<boolean>] {
@@ -117,13 +118,19 @@ export function SpokenPicker({ state: [spoken, pick], settings = false, disabled
   if (!spoken) return null
   const picked = spoken === 'multi' ? t('Auto') : spokenLanguageName(spoken, ui)
   const name = spoken === 'en' ? (settings ? t('English only') : t('English')) : picked
+  if (settings) return <SettingsSelect id="settings-spoken" data-testid="settings-spoken" aria-describedby="settings-spoken-description"
+    value={spoken} disabled={disabled} display={name} onValueChange={value => pick(value as Spoken)} items={[
+      { value: 'en', label: t('English only') },
+      { value: 'multi', label: t('Auto'), divider: true },
+      ...languages.filter(l => l.code !== 'en').map(l => ({ value: l.code, label: l.name })),
+    ]} />
   const row = 'workspace-menu-row'
   const tick = (on: boolean) => <Check size={15} aria-hidden="true" className={`ms-auto shrink-0 ${on ? '' : 'invisible'}`} />
   const about = t('Yogurt listens for the language being spoken. Pick it for meetings that are not in English.')
   const toggle = (e: React.MouseEvent) => { setListing(false); setOpen((o) => o ? false : e.detail > 0 ? 'pointer' : 'keyboard') }
   const anchor = 'end'
   return (
-    <div ref={root} className={settings ? 'settings-select-wrap' : 'relative flex min-w-0 items-center'}>
+    <div ref={root} className="relative flex min-w-0 items-center">
       {confirm && <Modal testId="spoken-confirm" role="alertdialog"
         title={confirm === 'multi' ? t('Transcribe again with Auto?') : t('Transcribe again in {language}?', { language: spokenLanguageName(confirm, ui) })}
         description={meeting?.recording
@@ -135,17 +142,11 @@ export function SpokenPicker({ state: [spoken, pick], settings = false, disabled
           <ModalClose data-dialog-cancel data-testid="spoken-confirm-no" className="workspace-button" disabled={busy}>{t('Not now')}</ModalClose>
         </div>
       </Modal>}
-      {settings
-        ? <>
-          <button ref={button} id="settings-spoken" data-testid="settings-spoken" aria-haspopup="menu" aria-expanded={!!open} aria-describedby="settings-spoken-description"
-            onClick={toggle} disabled={disabled} className="settings-select truncate text-start">{name}</button>
-          <ChevronDown size={14} aria-hidden="true" />
-        </>
-        : <button ref={button} data-testid="spoken-chip" aria-haspopup="menu" aria-expanded={!!open} title={t('Spoken language')}
-          onClick={toggle} className="bar-btn flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs leading-5 text-muted hover:text-ink aria-expanded:text-ink">
-          <span data-testid="spoken-name" className="truncate">{name}</span>
-          <ChevronDown size={11} aria-hidden="true" className="shrink-0" />
-        </button>}
+      <button ref={button} data-testid="spoken-chip" aria-haspopup="menu" aria-expanded={!!open} title={t('Spoken language')}
+        onClick={toggle} className="bar-btn flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs leading-5 text-muted hover:text-ink aria-expanded:text-ink">
+        <span data-testid="spoken-name" className="truncate">{name}</span>
+        <ChevronDown size={11} aria-hidden="true" className="shrink-0" />
+      </button>
       {presence.value && !listing && (
         <PopupLayer anchor={button} offset={4}>
         <div ref={mountMenu} data-testid="spoken-menu" {...presence.props} data-anchor={anchor} role="menu" aria-label={t('Spoken language')} onKeyDown={onKey}

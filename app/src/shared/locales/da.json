@@ -832,7 +832,6 @@
   "Closing the window keeps Yogurt running.": "Yogurt kører videre, når du lukker vinduet.",
   "Automatic meeting detection is off.": "Automatisk registrering af møder er slået fra.",
   "Recording & notes": "Optagelse og noter",
-  "Back to app": "Tilbage til appen",
   "Search settings": "Søg i indstillinger",
   "No settings match": "Ingen indstillinger matcher",
   "Remind me to tell others I’m recording": "Mind mig om at fortælle de andre, at jeg optager",
@@ -1034,7 +1033,6 @@
   "Clear {filter}": "Ryd {filter}",
   "{label}: {value}": "{label}: {value}",
   "Right {key}": "Højre {key}",
-  "Define your own…": "Vælg din egen…",
   "Hold to talk, or tap to start and stop.": "Hold nede for at tale, eller tryk for at starte og stoppe.",
   "The same list is used for meeting transcripts.": "Listen bruges også til mødetransskriptioner.",
   "The same language is used for meeting transcripts.": "Sproget bruges også til mødetransskriptioner.",
@@ -1160,5 +1158,6 @@
   "Transcribe again with Auto?": "Transskriber igen med automatisk sprogvalg?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt kan lytte til optagelsen igen med den nye sprogindstilling.",
   "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt transskriberer optagelsen igen, når du stopper. Nye ord bruger det nye sprog allerede nu.",
-  "Link information": "Linkoplysninger"
+  "Link information": "Linkoplysninger",
+  "Custom shortcut…": "Brugerdefineret genvej…"
 }

@@ -838,7 +838,6 @@
   "Closing the window keeps Yogurt running.": "Yogurt jää käyntiin, kun suljet ikkunan.",
   "Automatic meeting detection is off.": "Automaattinen kokousten tunnistus on pois käytöstä.",
   "Recording & notes": "Tallennus ja muistiinpanot",
-  "Back to app": "Takaisin sovellukseen",
   "Search settings": "Hae asetuksista",
   "No settings match": "Vastaavia asetuksia ei löytynyt",
   "Remind me to tell others I’m recording": "Muistuta kertomaan muille tallennuksesta",
@@ -1040,7 +1039,6 @@
   "Clear {filter}": "Tyhjennä {filter}",
   "{label}: {value}": "{label}: {value}",
   "Right {key}": "Oikea {key}",
-  "Define your own…": "Määritä oma…",
   "Hold to talk, or tap to start and stop.": "Pidä pohjassa ja puhu, tai paina kerran aloittaaksesi ja lopettaaksesi.",
   "The same list is used for meeting transcripts.": "Samaa luetteloa käytetään myös kokouslitteroinneissa.",
   "The same language is used for meeting transcripts.": "Samaa kieltä käytetään myös kokouslitteroinneissa.",
@@ -1169,5 +1167,6 @@
   "Transcribe again with Auto?": "Litteroidaanko uudelleen automaattisella kielentunnistuksella?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt voi kuunnella tämän tallenteen uudelleen uudella kieliasetuksella.",
   "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt litteroi tallenteen uudelleen, kun lopetat tallennuksen. Uudet sanat käyttävät jo uutta kieltä.",
-  "Link information": "Linkin tiedot"
+  "Link information": "Linkin tiedot",
+  "Custom shortcut…": "Mukautettu pikanäppäin…"
 }

@@ -107,27 +107,22 @@ test('the spoken language picker: English only by default, another language or A
     await page.keyboard.press('Escape')
     await expect(menu).toHaveCount(0)
 
-    // Settings shows the same choice in the same menu, and changes it back
+    // Settings shows the same choice in its shared dropdown, and changes it back
     await page.getByTestId('note-stop').click()
     await openFromCorner(page, 'settings-open', 'recording')
     const picker = page.getByTestId('settings-spoken')
     await expect(picker).toHaveText('German')
     await picker.click()
-    await page.getByTestId('spoken-multi').click()
-    await expect(german).toBeInViewport()
-    await page.getByTestId('spoken-back').click()
-    await page.getByTestId('spoken-en').click()
+    await page.getByRole('option', { name: 'English only', exact: true }).click()
     await expect(picker).toHaveText('English only')
     // English only is the default, so it is not written down
     await expect.poll(() => saved(a.userData)).toBeUndefined()
     await picker.click()
-    await page.getByTestId('spoken-multi').click()
-    await page.locator('[data-testid="spoken-language"][data-code="es"]').click()
+    await page.getByRole('option', { name: 'Spanish', exact: true }).click()
     await expect(picker).toHaveText('Spanish')
     await expect.poll(() => saved(a.userData)).toBe('es')
     await picker.click()
-    await page.getByTestId('spoken-multi').click()
-    await page.getByTestId('spoken-auto').click()
+    await page.getByRole('option', { name: 'Auto', exact: true }).click()
     await expect(picker).toHaveText('Auto')
     await expect.poll(() => saved(a.userData)).toBe('multi')
   } finally { await app.close() }

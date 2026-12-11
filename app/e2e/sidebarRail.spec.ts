@@ -69,7 +69,7 @@ test('the hidden sidebar peeks over a full-width page and keeps folder actions a
     await page.keyboard.press('Escape')
     await openFromCorner(page, 'settings-open')
     await expect(page.getByTestId('settings')).toBeVisible()
-    await page.getByTestId('settings-back').click()
+    await page.getByTestId('settings-close').click()
     await openFromCorner(page, 'nav-trash')
     await expect(page.getByTestId('trash-page').getByRole('heading', { level: 1 })).toHaveText('Trash')
     await page.emulateMedia({ reducedMotion: 'reduce' })

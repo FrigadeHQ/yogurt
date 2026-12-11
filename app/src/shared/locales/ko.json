@@ -784,7 +784,6 @@
   "Closing the window keeps Yogurt running.": "창을 닫아도 Yogurt는 계속 실행됩니다.",
   "Automatic meeting detection is off.": "회의 자동 감지가 꺼져 있습니다.",
   "Recording & notes": "녹음 및 메모",
-  "Back to app": "앱으로 돌아가기",
   "Search settings": "설정 검색",
   "No settings match": "일치하는 설정이 없습니다",
   "Remind me to tell others I’m recording": "녹음 중임을 다른 사람에게 알리도록 미리 알림",
@@ -974,7 +973,6 @@
   "Clear {filter}": "{filter} 지우기",
   "{label}: {value}": "{label}: {value}",
   "Right {key}": "오른쪽 {key}",
-  "Define your own…": "직접 단축키 설정…",
   "Hold to talk, or tap to start and stop.": "누른 채로 말하거나, 눌러서 시작하고 멈추세요.",
   "The same list is used for meeting transcripts.": "회의 전사에도 같은 목록을 사용합니다.",
   "The same language is used for meeting transcripts.": "회의 전사에도 같은 언어를 사용합니다.",
@@ -1088,5 +1086,6 @@
   "Transcribe again with Auto?": "언어를 자동 감지하여 다시 받아쓸까요?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt가 새 언어 설정으로 이 녹음을 다시 들을 수 있어요.",
   "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "녹음을 중지하면 Yogurt가 다시 받아써요. 지금부터 새로 말하는 내용에는 새 언어가 적용돼요.",
-  "Link information": "링크 정보"
+  "Link information": "링크 정보",
+  "Custom shortcut…": "사용자 지정 단축키…"
 }

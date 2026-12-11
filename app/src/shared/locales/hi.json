@@ -817,7 +817,6 @@
   "Closing the window keeps Yogurt running.": "विंडो बंद करने पर भी Yogurt चलता रहता है।",
   "Automatic meeting detection is off.": "मीटिंग का अपने आप पता लगाना बंद है।",
   "Recording & notes": "रिकॉर्डिंग और नोट्स",
-  "Back to app": "ऐप पर वापस जाएँ",
   "Search settings": "सेटिंग खोजें",
   "No settings match": "कोई सेटिंग मेल नहीं खाती",
   "Remind me to tell others I’m recording": "दूसरों को बताने की याद दिलाएँ कि रिकॉर्डिंग हो रही है",
@@ -1019,7 +1018,6 @@
   "Clear {filter}": "{filter} साफ़ करें",
   "{label}: {value}": "{label}: {value}",
   "Right {key}": "दायाँ {key}",
-  "Define your own…": "अपना शॉर्टकट तय करें…",
   "Hold to talk, or tap to start and stop.": "बोलने के लिए दबाकर रखें, या शुरू और बंद करने के लिए एक बार दबाएँ।",
   "The same list is used for meeting transcripts.": "यह सूची मीटिंग के ट्रांसक्रिप्ट में भी इस्तेमाल होती है।",
   "The same language is used for meeting transcripts.": "यही भाषा मीटिंग के ट्रांसक्रिप्ट में भी इस्तेमाल होती है।",
@@ -1142,5 +1140,6 @@
   "Transcribe again with Auto?": "अपने-आप भाषा पहचानकर फिर से ट्रांसक्राइब करें?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt नई भाषा सेटिंग के साथ इस रिकॉर्डिंग को फिर से सुन सकता है।",
   "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "रिकॉर्डिंग रोकने के बाद Yogurt इसे फिर से ट्रांसक्राइब करेगा। नए शब्दों के लिए नई भाषा अभी से इस्तेमाल होगी।",
-  "Link information": "लिंक की जानकारी"
+  "Link information": "लिंक की जानकारी",
+  "Custom shortcut…": "कस्टम शॉर्टकट…"
 }

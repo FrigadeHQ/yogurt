@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Search, X } from '../components/Icons'
 import { ShareDialog, shareDate } from '../components/ShareDialog'
 import { openWithLinkDialog } from '../components/ShareMenu'
@@ -13,7 +13,7 @@ import type { SharedLink } from '../../../shared/sharing'
 
 const BATCH_SIZE = 40
 
-export function SharedLinks() {
+export function SharedLinks({ headingRef }: { headingRef?: RefObject<HTMLHeadingElement | null> } = {}) {
   const [records, setRecords] = useState<SharedLink[]>(), [failed, setFailed] = useState(false)
   const [scope, setScope] = useState<'open' | 'ended'>('open'), [query, setQuery] = useState(''), [shown, setShown] = useState(BATCH_SIZE)
   const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null)
@@ -50,7 +50,7 @@ export function SharedLinks() {
     {row.problem && row.status === 'live' && <span className="link-attention">{t('Changes not shared. Open the link to retry.')}</span>}
   </span></span><span className="link-end">{row.status === 'live' ? t('Ends {date}', { date: shareDate(row.expiresAt) }) : row.status === 'expired' ? t('Expired {date}', { date: shareDate(row.endedAt ?? row.expiresAt) }) : t('Stopped {date}', { date: shareDate(row.endedAt ?? row.expiresAt) })}</span></>
   return <div className="native-folder" data-testid="shared-links-page"><div className="native-library links-library" ref={scroll}>
-    <h1>{t('Shared links')}</h1><p className="trash-note">{scope === 'open' ? t('Open links can still be read. Stop sharing to remove access.') : osWords({ mac: t('Kept on this Mac, even after the meeting is deleted.'), other: t('Kept on this computer, even after the meeting is deleted.') })}</p>
+    <h1 ref={headingRef} tabIndex={headingRef ? -1 : undefined}>{t('Shared links')}</h1><p className="trash-note">{scope === 'open' ? t('Open links can still be read. Stop sharing to remove access.') : osWords({ mac: t('Kept on this Mac, even after the meeting is deleted.'), other: t('Kept on this computer, even after the meeting is deleted.') })}</p>
     {failed && <InlineError testId="shared-links-error" retry={reload} />}
     <LoadingContent pending={!records && !failed} testId="shared-links-loading" skeleton={<MeetingListLoading grouped={false} />}>
       <div className="links-tools"><div className="links-controls"><div className="citation-tabs links-tabs" role="tablist" aria-label={t('Sharing status')} onKeyDown={event => {

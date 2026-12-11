@@ -832,7 +832,6 @@
   "Closing the window keeps Yogurt running.": "Yogurt blijft actief als je het venster sluit.",
   "Automatic meeting detection is off.": "Automatische vergaderdetectie staat uit.",
   "Recording & notes": "Opname en notities",
-  "Back to app": "Terug naar de app",
   "Search settings": "Zoeken in instellingen",
   "No settings match": "Geen overeenkomende instellingen",
   "Remind me to tell others I’m recording": "Herinner me eraan anderen te vertellen dat ik opneem",
@@ -1034,7 +1033,6 @@
   "Clear {filter}": "{filter} wissen",
   "{label}: {value}": "{label}: {value}",
   "Right {key}": "Rechter {key}",
-  "Define your own…": "Eigen sneltoets instellen…",
   "Hold to talk, or tap to start and stop.": "Houd ingedrukt om te praten, of druk om te starten en te stoppen.",
   "The same list is used for meeting transcripts.": "Deze lijst wordt ook gebruikt voor transcripties van vergaderingen.",
   "The same language is used for meeting transcripts.": "Deze taal wordt ook gebruikt voor transcripties van vergaderingen.",
@@ -1163,5 +1161,6 @@
   "Transcribe again with Auto?": "Opnieuw transcriberen met automatische taalherkenning?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt kan deze opname opnieuw beluisteren met de nieuwe taalinstelling.",
   "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt transcribeert deze opname opnieuw zodra je stopt. Nieuwe woorden gebruiken nu al de nieuwe taal.",
-  "Link information": "Linkinformatie"
+  "Link information": "Linkinformatie",
+  "Custom shortcut…": "Aangepaste sneltoets…"
 }
