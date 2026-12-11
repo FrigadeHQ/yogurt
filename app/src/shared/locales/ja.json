@@ -454,6 +454,7 @@
   "Workspace": "ワークスペース",
   "Yesterday": "昨日",
   "Yogurt can't hear the call audio. Allow it in System Settings.": "Yogurtに通話の音声が聞こえません。システム設定で許可してください。",
+  "Yogurt hears nothing from your microphone. Check which mic is selected.": "Yogurtにマイクの音がまったく届いていません。選択中のマイクを確認してください。",
   "Yogurt can't hear your mic. Allow it in System Settings.": "Yogurtにマイクの音が聞こえません。システム設定で許可してください。",
   "Yogurt can't hear your microphone or the call. Turn on microphone and call audio in System Settings.": "Yogurtにマイクも通話も聞こえません。システム設定でマイクと通話の音声をオンにしてください。",
   "Yogurt couldn't add this note to the folder. Try again.": "Yogurtはこのノートをフォルダに追加できませんでした。もう一度お試しください。",

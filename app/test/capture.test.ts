@@ -384,6 +384,53 @@ describe('restart after a crash', () => {
     return { starts, procs, joined, stopped, begin: (id: string) => startFn({ id }), stop: (id: string) => stopFn({ id }) }
   }
 
+  it('says when the mic hears nothing for 30 s, clears when it hears again, and stays quiet while muted', async () => {
+    const r = rig(), signals: boolean[] = []
+    const off = onRecordingEvent(e => { if (e.t === 'mic-signal') signals.push(e.silent) })
+    /** n frames of 100 ms from fromMs, each all zeros or one loud sample; them: the other side, as loud as this */
+    const audio = (fromMs: number, n: number, peak = 0, them?: number) => {
+      for (let i = 0; i < n; i++) {
+        r.procs[0].out.write(encodeFrame(pcm('me', fromMs + i * 100, new Array(1600).fill(peak))))
+        if (them !== undefined) r.procs[0].out.write(encodeFrame(pcm('them', fromMs + i * 100, new Array(1600).fill(them))))
+      }
+    }
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    try {
+      r.begin('meeting')
+      // the other side is loud throughout the silence: call audio is not the mic and must not count as signal
+      audio(0, 300, 0, 0.5); await tick()
+      expect(signals).toEqual([])
+      audio(30_000, 1); await tick()
+      expect(signals).toEqual([true])
+      expect(info).toHaveBeenCalledWith('MIC nothing heard from the microphone meeting=meeting')
+      audio(30_100, 1, 0.4); await tick()
+      expect(signals).toEqual([true, false])
+      // muted, nothing is expected: 30 s of zeros says nothing
+      setMicMuted('meeting', true)
+      r.procs[0].out.write(encodeFrame({ t: 'mic-muted', id: 1, ms: 30_200, muted: true }))
+      audio(30_200, 300); await tick()
+      expect(signals).toEqual([true, false])
+      // unmuted again: the next 30 s of silence counts
+      setMicMuted('meeting', false)
+      r.procs[0].out.write(encodeFrame({ t: 'mic-muted', id: 2, ms: 60_300, muted: false }))
+      audio(60_300, 300); await tick()
+      expect(signals).toEqual([true, false])
+      audio(90_300, 1); await tick()
+      expect(signals).toEqual([true, false, true])
+      // muting while the hint is up clears it at once; unmuting a still-dead mic starts the 30 s over
+      setMicMuted('meeting', true)
+      r.procs[0].out.write(encodeFrame({ t: 'mic-muted', id: 3, ms: 90_400, muted: true }))
+      audio(90_400, 1); await tick()
+      expect(signals).toEqual([true, false, true, false])
+      setMicMuted('meeting', false)
+      r.procs[0].out.write(encodeFrame({ t: 'mic-muted', id: 4, ms: 90_500, muted: false }))
+      audio(90_500, 300); await tick()
+      expect(signals).toEqual([true, false, true, false])
+      audio(120_500, 1); await tick()
+      expect(signals).toEqual([true, false, true, false, true])
+    } finally { off(); info.mockRestore(); r.stop('meeting'); r.procs[0].exit(0); await recordingFinished('meeting') }
+  })
+
   it('sends one command per transition when both controls repeat clicks, including during the pending notification', async () => {
     const r = rig(), states: string[] = []
     const info = vi.spyOn(console, 'info').mockImplementation(() => {})

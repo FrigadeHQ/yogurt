@@ -8,6 +8,7 @@ import { fakeAudioDuration, fakeCaptureProc, joinFakeParts } from './fakeCapture
 import type { RecordingStart } from './meeting'
 import { createCrashPolicy } from './crashPolicy'
 import { createLevelLog } from './levelLog'
+import { createMicSignal } from './micSignal'
 import { micIsOff, type MicState } from '../shared/types'
 import { helperFile } from '../shared/platform'
 
@@ -254,6 +255,8 @@ export const activeCapture = (): Capture | null => active
 export type RecordingEvent =
   | { t: 'level'; me: number; them: number }
   | { t: 'warn'; code: WarnCode | TranscribeWarn }
+  /** the mic delivers nothing at all (silent), or signal came back */
+  | { t: 'mic-signal'; silent: boolean }
   | { t: 'hiccup' }
   | { t: 'gave-up' }
   | { t: 'mic-state'; meetingId: string; state: MicState }
@@ -455,6 +458,17 @@ export function hookCapture(p: {
         micState(!matched ? 'still-off' : ack.muted ? 'off' : 'on')
       })
       c.on('warn', (code) => { console.warn('capture warning', code); tell({ t: 'warn', code }) })
+      // a mic that is on but delivers nothing at all (#169): 30 s of pure silence says so, and signal coming back
+      // clears it. Muted or paused, nothing is expected, so the window starts over instead.
+      const micSignal = createMicSignal()
+      c.on('pcm', (track, ms, samples) => {
+        if (track !== 'me') return
+        if (s.paused || micIsOff(s.micState)) { if (micSignal.reset()) tell({ t: 'mic-signal', silent: false }); return }
+        const change = micSignal.frame(samples, ms)
+        if (!change) return
+        console.info(`MIC ${change === 'silent' ? 'nothing heard from the microphone' : 'the microphone is heard again'} meeting=${m.id}`)
+        tell({ t: 'mic-signal', silent: change === 'silent' })
+      })
       c.on('level', (lv) => {
         tell({ t: 'level', me: s.paused ? 0 : lv.me, them: s.paused ? 0 : lv.them })
         const line = s.paused ? undefined : levels(lv, Date.now())

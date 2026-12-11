@@ -4,7 +4,7 @@ import type { PermissionKind, PermissionStatus, WidgetView } from '../../../shar
 import { TurnOn } from './TurnOn'
 import { t } from '../../../shared/i18n'
 
-const KIND: Record<'no-mic' | 'no-system-audio', PermissionKind> = { 'no-mic': 'mic', 'no-system-audio': 'systemAudio' }
+const KIND: Record<'no-mic' | 'no-system-audio' | 'no-signal', PermissionKind> = { 'no-mic': 'mic', 'no-system-audio': 'systemAudio', 'no-signal': 'mic' }
 
 /**
  * What the recorder has to say under the note. A missing mic or call audio says so plainly, with a button that turns it

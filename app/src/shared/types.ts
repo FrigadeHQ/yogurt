@@ -603,7 +603,7 @@ export type WidgetView = {
   /** time recorded as of `at` (main's clock); the page counts on from there while recording */
   elapsedMs: number
   at: number
-  note: { tone: 'hint' | 'hiccup'; text: string; /** which warning a hint is for */ code?: 'no-mic' | 'no-system-audio'; missingAudio?: ('mic' | 'systemAudio')[]; /** it has been shown long enough: the recorder may close, and shows it again when pointed at */ passed?: true } | null
+  note: { tone: 'hint' | 'hiccup'; text: string; /** which warning a hint is for */ code?: 'no-mic' | 'no-system-audio' | 'no-signal'; missingAudio?: ('mic' | 'systemAudio')[]; /** it has been shown long enough: the recorder may close, and shows it again when pointed at */ passed?: true } | null
   /** the recording stopped because the audio helper kept failing */
   crashed: boolean
   /** the recording stopped by itself because the call ended */

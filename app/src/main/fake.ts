@@ -147,6 +147,7 @@ export const fakeNow = () => Date.now() + skew
  *   go(route)                     show a page, as the card or widget would (e.g. /note/<id>)
  *   main()                        whether the main window was brought forward, is visible, and its route
  *   warn(code)                    the audio helper warns (no-mic, no-system-audio)
+ *   micSilent(on)                 the mic delivers nothing at all (or is heard again), as the recorder finds it
  *   crashCapture()                kill the audio helper as if it crashed
  *   manyMeetings(n)               n finished meetings over the past months, with notes (home and search)
  *   calendarEvents(list | null)   the calendar has these events (null: the usual two)
@@ -162,7 +163,7 @@ export const fakeNow = () => Date.now() + skew
  *   messyMeeting()                a finished meeting said the way people talk: um, uh, stutters, an mm-hmm mid-sentence (its id)
  *   prompts()                     what whisper and the notes model were given so far
  */
-export function installFakeHooks(h: { silence(ms: number | null): Promise<void>; signals(r: Reading): Promise<void>; advance(ms: number): Promise<void>; widget(): unknown; main(): unknown; go(route: string): void; crashCapture(): void; warn(code: string): void; bigMeeting(n: number): string; manyMeetings(o: number | { n: number; clean?: boolean }): void; calendarChanged(): void; tray(): string[]; trayClick(id: string): void; trayAccelerators(): Record<string, string | undefined>; permissions(): Promise<unknown>; notice(): unknown; noticeClick(): void; chatMeetings(): Promise<string[]>; messyMeeting(): string }) {
+export function installFakeHooks(h: { silence(ms: number | null): Promise<void>; signals(r: Reading): Promise<void>; advance(ms: number): Promise<void>; widget(): unknown; main(): unknown; go(route: string): void; crashCapture(): void; warn(code: string): void; micSilent(silent: boolean): void; bigMeeting(n: number): string; manyMeetings(o: number | { n: number; clean?: boolean }): void; calendarChanged(): void; tray(): string[]; trayClick(id: string): void; trayAccelerators(): Record<string, string | undefined>; permissions(): Promise<unknown>; notice(): unknown; noticeClick(): void; chatMeetings(): Promise<string[]>; messyMeeting(): string }) {
   // kept: hooks other modules added before these
   ;(globalThis as Record<string, unknown>).__fake__ = {
     ...((globalThis as Record<string, unknown>).__fake__ as object | undefined),
@@ -175,6 +176,7 @@ export function installFakeHooks(h: { silence(ms: number | null): Promise<void>;
     go: h.go,
     crashCapture: h.crashCapture,
     warn: h.warn,
+    micSilent: h.micSilent,
     bigMeeting: h.bigMeeting,
     manyMeetings: h.manyMeetings,
     tray: h.tray,

@@ -213,6 +213,11 @@ it('offers Settings only for missing microphone or call audio', () => {
   expect(widgetSettings(model.view(0)!.note)).toBeNull()
   model.warn('falling-behind')
   expect(widgetSettings(model.view(0)!.note)).toBeNull()
+  // #169: the mic is allowed, it just hears nothing; no permission pane fixes that
+  model.micSignal(true)
+  expect(widgetSettings(model.view(0)!.note)).toBeNull()
+  model.micSignal(false)
+  expect(widgetSettings(model.view(0)!.note)).toBeNull()
   model.warn('no-system-audio')
   expect(widgetSettings(model.view(0)!.note)).toBe('systemAudio')
   model.warn('no-mic')
