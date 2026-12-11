@@ -14,7 +14,7 @@ import { Shortcuts } from './components/Shortcuts'
 import { Search } from './components/Search'
 import { MeetingSearch } from './screens/MeetingSearch'
 import { Workspace } from './components/Workspace'
-import { command, onMac } from './keys'
+import { command, onMac, pressed } from './keys'
 import { TrashToast } from './components/TrashToast'
 import { Trash } from './screens/Trash'
 import { SharedLinks } from './screens/SharedLinks'
@@ -175,35 +175,36 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       // a Mac's ⌃⌘S is Ctrl+Shift+S on Windows and Linux
       const mac = onMac()
+      const key = pressed(e)
       if (e.isComposing || !command(e) || e.altKey || (mac && e.shiftKey) || document.querySelector('dialog:modal, .app-modal[aria-modal="true"]')) return
       if (mac ? e.ctrlKey : e.shiftKey) {
         if (document.querySelector('[aria-modal="true"]')) return
-        const agenda = e.code === 'KeyA' && document.getElementById('home-agenda-toggle')
+        const agenda = key === 'KeyA' && document.getElementById('home-agenda-toggle')
         if (agenda) {
           e.preventDefault(); e.stopPropagation(); if (!e.repeat) agenda.click()
           return
         }
-        if (e.code === 'KeyS') {
+        if (key === 'KeyS') {
           e.preventDefault(); e.stopPropagation(); if (!e.repeat) toggleSidebar()
         }
         return
       }
-      if (e.code === 'KeyK') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) setSearching((s) => s ? undefined : { from: routeRef.current }); return }
-      if (e.code === 'Slash') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) openShortcuts(); return }
+      if (key === 'KeyK') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) setSearching((s) => s ? undefined : { from: routeRef.current }); return }
+      if (key === 'Slash') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) openShortcuts(); return }
       const destinations: Record<string, string> = { Digit1: '', Digit2: '/chat', Digit3: '/trash', Comma: '/settings' }
-      if (e.code in destinations && !document.querySelector('[aria-modal="true"]:not([data-testid="search"])')) {
+      if (key in destinations && !document.querySelector('[aria-modal="true"]:not([data-testid="search"])')) {
         e.preventDefault(); e.stopPropagation()
-        if (!e.repeat) { setSearching(undefined); go(destinations[e.code]) }
+        if (!e.repeat) { setSearching(undefined); go(destinations[key]) }
         return
       }
       if (document.querySelector('[aria-modal="true"]')) return
-      if (e.code === 'KeyN') {
+      if (key === 'KeyN') {
         const button = document.getElementById('folder-new-note')
         if (button) { e.preventDefault(); if (!e.repeat) button.click() }
         return
       }
-      if (e.code === 'BracketLeft') { e.preventDefault(); back() }
-      if (e.code === 'BracketRight') { e.preventDefault(); forward() }
+      if (key === 'BracketLeft') { e.preventDefault(); back() }
+      if (key === 'BracketRight') { e.preventDefault(); forward() }
     }
     // a mouse's side buttons (a Logitech's back and forward) are buttons 3 and 4, and do what ⌘[ and ⌘] do
     const onMouse = (e: MouseEvent) => {
