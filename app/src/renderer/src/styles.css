@@ -3,6 +3,7 @@
 
 :root {
   --button-height: 30px;
+  --column-box-inset: 12px;
   --dur-micro: 120ms;
   --dur-base: 180ms;
   --dur-surface: 240ms;
@@ -1306,12 +1307,14 @@ button.primary:disabled { background:var(--control);border-color:transparent;box
 
 .app-modal[data-testid=folder-add-meetings] { width:min(440px,calc(100vw - 40px));display:flex;flex-direction:column;overscroll-behavior:contain; }
 .app-modal[data-testid=folder-add-meetings] .modal-copy h2 { display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere; }
-.folder-meeting-choices { min-height:0;max-height:42vh;overflow-y:auto;scroll-padding-block:20px;overscroll-behavior:contain;margin:0 12px 12px;padding:2px 0; }
+.app-modal[data-testid=folder-add-meetings] .shortcuts-search { margin-inline:calc(20px - var(--column-box-inset)); }
+.folder-meeting-choices { min-height:0;max-height:42vh;overflow-y:auto;scroll-padding-block:20px;overscroll-behavior:contain;margin-block:0 12px;margin-inline:calc(20px - var(--column-box-inset));padding:2px 0; }
 .folder-meeting-choices>p { padding:8px 12px;color:var(--muted);font-size:13px; }
-.folder-meeting-choice { cursor:pointer;display:flex;align-items:center;gap:10px;border-radius:6px;min-height:36px;padding:6px 12px;font-size:13px;line-height:18px; }
+.folder-meeting-choice { cursor:pointer;display:flex;align-items:center;gap:10px;border-radius:6px;min-height:36px;padding-block:6px;padding-inline:var(--column-box-inset);font-size:13px;line-height:18px; }
 .folder-meeting-choice small { color:var(--muted);font-size:11px; }
 .folder-meeting-choice:has(:disabled) { cursor:default; }
 .folder-meeting-choice:focus-within { background:var(--selected); }
+.folder-meeting-choice:has([data-focus-ring]) { outline:2px solid var(--focus);outline-offset:-2px; }
 @media (hover:hover) { .folder-meeting-choice:hover:has(:enabled) { background:var(--control-hover); } }
 
 /* Settings → Beta: the line that says what the section is, above its switches */
