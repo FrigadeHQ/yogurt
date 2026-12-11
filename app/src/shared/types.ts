@@ -20,7 +20,7 @@ export type { Access, PermissionKind, PermissionStatus }
 /** one first-run question: a permission, or open at login last */
 export type OnboardingStep = { kind: PermissionKind; status: Access }
 /** the first run: the intro screens (once), then one step per permission still open */
-export type OnboardingPlan = { granola?: boolean; intro: boolean; steps: OnboardingStep[] }
+export type OnboardingPlan = { granola?: boolean; /** another Mac shares its settings in iCloud Drive: the first run asks whether to use them */ icloud?: boolean; intro: boolean; steps: OnboardingStep[] }
 /** a permission still off after the first run, for home's Finish setup */
 export type MissingPermission = { kind: PermissionKind; status: Access; essential: boolean }
 export type DeleteRecordingResult = 'deleted' | 'missing' | 'recording' | 'not-transcribed' | 'kept' | 'failed'
@@ -403,13 +403,21 @@ export type YogurtApi = {
     /** myName: what the person is called in meetings (their Mac's full name, macName, when they never changed it) */
     setMeetingReminders(value: MeetingReminders): Promise<void>
     setDetectMeetingsAutomatically(on: boolean): Promise<void>
-    get(): Promise<{ meetingReminders: MeetingReminders; detectMeetingsAutomatically: boolean; theme: Theme; openAtLogin: boolean; showInMenuBar: boolean; showNextMeeting: boolean; tellSpeakersApart: boolean; hideWhenSharing: boolean; recordingIndicator: RecordingIndicator; notchAvailable: boolean; appVisibility: AppVisibility; /** the language picked; '' follows the Mac */ language: string; /** the language in use */ locale: string; /** the Mac's language, among Yogurt's */ systemLocale: string; myName: string; macName: string; /** a recording stops by itself when its call ends (off: ask first) */ stopWhenCallEnds: boolean; recordingReminder: boolean; liveTranscript: boolean; transcriptionTiming: TranscriptionTiming; summaryTiming: SummaryTiming; includeRecordingCredit: boolean; /** Settings → Beta: which of the things still being worked on are switched on */ beta: Record<import('./beta').BetaKey, boolean>; keepRecordings: boolean; /** personal jargon, spelled as typed */ jargon: string[]; /** the language people speak in meetings */ spoken: import('./spoken').Spoken; /** default summary language; '' follows the meeting */ summaryLanguage: string }>
+    get(): Promise<{ meetingReminders: MeetingReminders; detectMeetingsAutomatically: boolean; theme: Theme; openAtLogin: boolean; showInMenuBar: boolean; showNextMeeting: boolean; tellSpeakersApart: boolean; hideWhenSharing: boolean; recordingIndicator: RecordingIndicator; notchAvailable: boolean; appVisibility: AppVisibility; /** the language picked; '' follows the Mac */ language: string; /** the language in use */ locale: string; /** the Mac's language, among Yogurt's */ systemLocale: string; myName: string; macName: string; /** a recording stops by itself when its call ends (off: ask first) */ stopWhenCallEnds: boolean; recordingReminder: boolean; liveTranscript: boolean; transcriptionTiming: TranscriptionTiming; summaryTiming: SummaryTiming; includeRecordingCredit: boolean; /** Settings → Beta: which of the things still being worked on are switched on */ beta: Record<import('./beta').BetaKey, boolean>; keepRecordings: boolean; /** personal jargon, spelled as typed */ jargon: string[]; /** the language people speak in meetings */ spoken: import('./spoken').Spoken; /** default summary language; '' follows the meeting */ summaryLanguage: string; /** Sync settings with iCloud; null where this computer has no iCloud Drive */ iCloudSync: boolean | null }>
     /** blank goes back to the Mac's full name */
     setName(name: string): Promise<void>
     setTheme(v: Theme): Promise<void>
     setOpenAtLogin(on: boolean): Promise<void>
     setShowInMenuBar(on: boolean): Promise<void>
     setShowNextMeeting(on: boolean): Promise<void>
+    /** on with settings already in iCloud: take them (the default) or replace them with this Mac's */
+    setICloudSync(on: boolean, mode?: 'take' | 'replace'): Promise<void>
+    /** another Mac already saved settings in iCloud Drive */
+    iCloudHasShared(): Promise<boolean>
+    /** the first run's iCloud question (OnboardingPlan.icloud): yes uses the settings another Mac shares */
+    answerICloudOffer(yes: boolean): Promise<void>
+    /** settings another Mac changed came in through iCloud */
+    onSynced(cb: () => void): () => void
     setHideWhenSharing(on: boolean): Promise<void>
     setRecordingIndicator(value: RecordingIndicator): Promise<void>
     onNotchAvailable(cb: (available: boolean) => void): () => void

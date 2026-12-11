@@ -378,6 +378,10 @@ const api: YogurtApi = {
     setTheme: (v) => ipcRenderer.invoke('settings:theme', v),
     setShowInMenuBar: (on) => ipcRenderer.invoke('settings:menu-bar', on),
     setShowNextMeeting: (on) => ipcRenderer.invoke('settings:next-meeting', on),
+    setICloudSync: (on, mode) => ipcRenderer.invoke('settings:icloud-sync', on, mode),
+    iCloudHasShared: () => ipcRenderer.invoke('settings:icloud-has-shared'),
+    answerICloudOffer: (yes) => ipcRenderer.invoke('settings:icloud-offer-answer', yes),
+    onSynced: (cb) => { const f = () => cb(); ipcRenderer.on('settings:synced', f); return () => { ipcRenderer.off('settings:synced', f) } },
     setHideWhenSharing: (on) => ipcRenderer.invoke('settings:hide-when-sharing', on),
     setRecordingIndicator: (value) => ipcRenderer.invoke('settings:recording-indicator', value),
     onNotchAvailable: (cb) => {

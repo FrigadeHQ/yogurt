@@ -94,6 +94,16 @@ function CalendarArt() {
   )
 }
 
+/** The settings another Mac shares in iCloud Drive (settingsSync.ts) */
+export function ICloudArt() {
+  return <div className="ob-scene"><div className="ob-card ob-import-list">
+    <div className="ob-card-head"><Logo size={16} />{t('Sync settings with iCloud')}</div>
+    <ul>{[t('Appearance'), t('App language'), t('Custom words'), t('Recording & notes')].map(label => <li key={label} className="ob-import-row">
+      <Check size={15} aria-hidden="true" /><span>{label}</span>
+    </li>)}</ul>
+  </div></div>
+}
+
 export function GranolaArt({ status }: { status?: GranolaStatus }) {
   const result = status?.result
   const progress = result ? result.added + result.skipped + result.failures.length : 0

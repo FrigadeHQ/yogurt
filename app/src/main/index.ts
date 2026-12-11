@@ -51,6 +51,7 @@ import { wavOf } from './fakeCapture'
 import { askFakeNotifications, chatMeetings, fakeAccess, fakeDownloadDeps, fakeHardware, fakeHelper, fakeNow, installFakeHooks, manyMeetings, messyMeeting, mediaCalls, waitForFakeAudioMetadata } from './fake'
 import { createPermissions } from './permissions'
 import { hookPreferences, onboardingShowing } from './preferences'
+import { createSettingsSync, iCloudDrive, type SyncedKey } from './settingsSync'
 import { BOOT } from '../shared/onboarding'
 import { loginItemOn, openedAtLogin, setLoginItem, syncLoginItem } from './loginItem'
 import { createMedia } from './media'
@@ -783,6 +784,17 @@ app.whenReady().then(() => {
   }
   const askOnboarding = !isFake() || !!process.env.YOGURT_FAKE_PERMISSIONS
   if (askOnboarding) beginReminderOnboarding(join(userDataDir(), 'settings.json'))
+  // Settings → Sync settings with iCloud: another Mac's changes come in before anything below reads the settings.
+  // Fake mode uses a test's folder, never the real iCloud Drive.
+  let applySynced: ((keys: SyncedKey[]) => void) | undefined
+  const settingsSync = createSettingsSync({
+    file: join(userDataDir(), 'settings.json'),
+    drive: platform !== 'darwin' ? null : isFake() ? process.env.YOGURT_FAKE_ICLOUD || null : iCloudDrive(),
+    changed: keys => applySynced?.(keys),
+    log: (msg, e) => console.warn('SETTINGS', msg, e),
+  })
+  app.on('browser-window-focus', () => settingsSync.check())
+  app.on('will-quit', () => settingsSync.stop())
   const settings = loadSettings(join(userDataDir(), 'settings.json'))
   // Repair conflicting saved choices before the first window or recording.
   const visible = migrateVisibility(join(userDataDir(), 'settings.json'), settings, platform)
@@ -851,7 +863,9 @@ app.whenReady().then(() => {
     },
     slowStartMs: isFake() ? Number(process.env.YOGURT_FAKE_BOOT_MS ?? 0) : 0,
     onSpoken: () => { spokenChanged(); if (wantsWhisper()) setup.wantWhisper() },
+    settingsSync,
   })
+  applySynced = preferences.applySynced
   // Music and Spotify pause while a meeting records, and play again after
   const media = createMedia({ helper: runHelper })
   // Windows and Linux: no player is paused yet (capabilities.mediaPause); resume() then has nothing to do

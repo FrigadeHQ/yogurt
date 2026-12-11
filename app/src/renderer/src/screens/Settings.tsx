@@ -27,6 +27,7 @@ import { SpokenSetting } from '../components/SpokenSetting'
 import { rememberedScroll, useScrollMemory } from '../useScrollMemory'
 import { MicMenu } from '../components/MicMenu'
 import { SettingsToggle } from '../components/SettingsToggle'
+import { ICloudChoice } from '../components/ICloudSync'
 import { VoiceModelStatus } from '../components/VoiceModelStatus'
 import { CalendarSettings } from '../components/CalendarSettings'
 import { PhoneSettings } from '../components/PhoneSettings'
@@ -115,6 +116,10 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
     window.addEventListener('focus', reload)
     return () => window.removeEventListener('focus', reload)
   }, [reload])
+  // turning on the iCloud sync while settings are already there asks first which ones to keep
+  const [iCloudChoice, setICloudChoice] = useState(false)
+  // another Mac's settings came in through iCloud
+  useEffect(() => window.yogurt.settings.onSynced(() => { void window.yogurt.settings.get().then(setPrefs) }), [])
   useEffect(() => window.yogurt.settings.onNotchAvailable(available => {
     setPrefs(p => p && { ...p, notchAvailable: available })
   }), [])
@@ -122,6 +127,10 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
     void window.yogurt.settings.get().then(p => { setPrefs(p); setName(p.myName) })
   }, [])
   const general = useSettingSave('settings-save-retry', refreshGeneral)
+  const setICloudSync = (on: boolean, mode?: 'take' | 'replace') => general.save(async () => {
+    await window.yogurt.settings.setICloudSync(on, mode)
+    setPrefs(await window.yogurt.settings.get())
+  }, 'icloud-sync-retry')
   const theme = (v: Theme) => general.save(async () => {
     await window.yogurt.settings.setTheme(v)
     setPrefs(p => p && { ...p, theme: v })
@@ -309,6 +318,20 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
                   }, 'hide-when-sharing-retry')
                 }}><span className="settings-toggle-knob" /></SettingsToggle>
             </div>}
+            {/* Mac with iCloud Drive only (settingsSync.ts) */}
+            {prefs && prefs.iCloudSync !== null && <div className="settings-row" data-testid="settings-icloud-sync">
+              <div className="settings-row-copy">
+                <label htmlFor="icloud-sync" className="settings-label">{t('Sync settings with iCloud')}</label>
+                <p id="icloud-sync-description" className="settings-description">{t('Shares your appearance, languages, custom words and recording preferences with your other Macs through iCloud Drive. Meetings, notes and recordings stay on this Mac.')}</p>
+              </div>
+              <SettingsToggle id="icloud-sync" data-testid="icloud-sync-toggle" role="switch" aria-checked={prefs.iCloudSync} aria-describedby="icloud-sync-description"
+                className="settings-toggle" onClick={async () => {
+                  const on = !prefs.iCloudSync
+                  if (on && await window.yogurt.settings.iCloudHasShared()) { setICloudChoice(true); return }
+                  return setICloudSync(on)
+                }}><span className="settings-toggle-knob" /></SettingsToggle>
+            </div>}
+            {iCloudChoice && <ICloudChoice onChoose={mode => setICloudSync(true, mode)} onDone={() => setICloudChoice(false)} />}
           </LoadingContent></div>
           <button data-testid="settings-shortcuts" className="settings-row settings-group" onClick={shortcuts}>
             <span className="settings-label settings-row-copy">{t('Keyboard shortcuts')}</span>

@@ -103,6 +103,12 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   autoExportAudio?: boolean
   /** new versions download by themselves; on unless turned off */
   autoUpdate?: boolean
+  /** Mac: a few settings are shared with the person's other Macs through iCloud Drive (settingsSync.ts); off unless turned on */
+  iCloudSync?: boolean
+  /** when the shared file last changed, as this Mac last read or wrote it (ms) */
+  iCloudSyncedAt?: number
+  /** the switch was used, or the launch question about settings already in iCloud was answered: not asked again */
+  iCloudSyncAsked?: boolean
   /** when the updater last fetched latest*.yml (ms): checks happen about once a day (updates.ts) */
   lastUpdateCheck?: number }
 
@@ -168,10 +174,19 @@ export function saveSettings(path: string, s: Settings) {
   renameSync(path + '.tmp', path)
 }
 
+type Updated = (path: string, keys: string[]) => void
+const updated = new Set<Updated>()
+/** told after each updateSettings, with the keys it set or removed (settingsSync.ts) */
+export function onSettingsUpdated(fn: Updated): () => void {
+  updated.add(fn)
+  return () => { updated.delete(fn) }
+}
+
 /** Merge a patch into the saved settings; undefined values remove a key. */
 export function updateSettings(path: string, patch: Partial<Settings>): Settings {
   const next = { ...loadSettings(path), ...patch }
   saveSettings(path, next)
+  for (const fn of updated) try { fn(path, Object.keys(patch)) } catch (e) { console.warn('settings listener failed', e) }
   return next
 }
 

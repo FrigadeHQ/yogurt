@@ -9,6 +9,7 @@ import type { OnboardingPlan } from '../shared/types'
 import { cleanJargon } from '../shared/jargon'
 import { isLocale, setLanguage } from '../shared/i18n'
 import { isSpoken, type Spoken } from '../shared/spoken'
+import type { SettingsSync, SyncedKey } from './settingsSync'
 
 const isKind = (k: unknown): k is PermissionKind => PERMISSION_KINDS.includes(k as PermissionKind)
 
@@ -41,7 +42,9 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
   /** Windows and Linux: whether a calendar link is connected (the first run asks for one while none is) */
   calendarLinked?: () => boolean
   /** Any usable calendar, including a link on Mac; permission alone does not mean one is connected. */
-  calendarConnected?: () => Promise<boolean> }) {
+  calendarConnected?: () => Promise<boolean>
+  /** Mac with iCloud Drive: Sync settings with iCloud (settingsSync.ts) */
+  settingsSync?: Pick<SettingsSync, 'available' | 'on' | 'set' | 'hasShared' | 'offered' | 'decline'> }) {
   const kinds = d.kinds ?? PERMISSION_KINDS
   const os = d.os ?? process.platform
   const shareProtectionAvailable = os === 'darwin' || os === 'win32'
@@ -51,8 +54,8 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     if (d.slowStartMs) await new Promise((r) => setTimeout(r, d.slowStartMs))
     const s = loadSettings(d.file)
     if (!d.ask || s.welcomed) return { intro: false, steps: [] }
-    const p = await firstRunPlan({ granola: d.usedGranola && !s.granolaPromptHidden, ask: d.ask, welcomed: !!s.welcomed, introSeen: !!s.introSeen, status: await d.permissions.status(), kinds, ...(d.calendarLinked ? { calendarLink: { linked: d.calendarLinked() } } : {}) })
-    firstRunShowing = p.intro || p.steps.length > 0 || !!p.granola
+    const p = await firstRunPlan({ granola: d.usedGranola && !s.granolaPromptHidden, icloud: d.settingsSync?.offered(), ask: d.ask, welcomed: !!s.welcomed, introSeen: !!s.introSeen, status: await d.permissions.status(), kinds, ...(d.calendarLinked ? { calendarLink: { linked: d.calendarLinked() } } : {}) })
+    firstRunShowing = p.intro || p.steps.length > 0 || !!p.granola || !!p.icloud
     if (!firstRunShowing && s.reminderOnboarding) await finishOnboarding()
     return p
   })()))
@@ -97,7 +100,7 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     // what the Mac says, so a change in System Settings shows here
     // locale: every window (main, card, widget) shows the interface language
     // language: the one picked ('' is the Mac's); locale: the one in use; systemLocale: the Mac's, for the picker
-    return { meetingReminders: meetingRemindersSetting(s), detectMeetingsAutomatically: detectsMeetings(s), theme: s.theme ?? 'system', openAtLogin: d.loginOn(s.openAtLogin), showInMenuBar: visible.showInMenuBar, showNextMeeting: s.showNextMeeting !== false, tellSpeakersApart: tellsSpeakersApart(s), hideWhenSharing: shareProtectionAvailable && s.hideWhenSharing === true, recordingIndicator: visible.recordingIndicator, notchAvailable: os === 'darwin' && !!d.notchAvailable?.(), appVisibility: visible.showInMenuBar ? (visible.showInDock ? 'both' : 'menu-bar') : visible.showInDock ? 'dock' : 'none', language: isLocale(s.language) ? s.language : '', locale: localeOf(s, systemLocale()), systemLocale: systemLocale(), myName: s.myName?.trim() || d.macName(), macName: d.macName(), stopWhenCallEnds: stopsWhenCallEnds(s), recordingReminder: recordingReminderOn(s), liveTranscript: transcriptionTimingSetting(s) === 'live', transcriptionTiming: transcriptionTimingSetting(s), summaryTiming: summaryTimingSetting(s), includeRecordingCredit: includesRecordingCredit(s), beta: Object.fromEntries(BETA_FEATURES.map((f) => [f.key, betaOn(s, f.key)])) as Record<BetaKey, boolean>, keepRecordings: s.keepRecordings !== false, jargon: cleanJargon(s.jargon), spoken: spokenSetting(s), summaryLanguage: summaryLanguageSetting(s) }
+    return { meetingReminders: meetingRemindersSetting(s), detectMeetingsAutomatically: detectsMeetings(s), theme: s.theme ?? 'system', openAtLogin: d.loginOn(s.openAtLogin), showInMenuBar: visible.showInMenuBar, showNextMeeting: s.showNextMeeting !== false, tellSpeakersApart: tellsSpeakersApart(s), hideWhenSharing: shareProtectionAvailable && s.hideWhenSharing === true, recordingIndicator: visible.recordingIndicator, notchAvailable: os === 'darwin' && !!d.notchAvailable?.(), appVisibility: visible.showInMenuBar ? (visible.showInDock ? 'both' : 'menu-bar') : visible.showInDock ? 'dock' : 'none', language: isLocale(s.language) ? s.language : '', locale: localeOf(s, systemLocale()), systemLocale: systemLocale(), myName: s.myName?.trim() || d.macName(), macName: d.macName(), stopWhenCallEnds: stopsWhenCallEnds(s), recordingReminder: recordingReminderOn(s), liveTranscript: transcriptionTimingSetting(s) === 'live', transcriptionTiming: transcriptionTimingSetting(s), summaryTiming: summaryTimingSetting(s), includeRecordingCredit: includesRecordingCredit(s), beta: Object.fromEntries(BETA_FEATURES.map((f) => [f.key, betaOn(s, f.key)])) as Record<BetaKey, boolean>, keepRecordings: s.keepRecordings !== false, jargon: cleanJargon(s.jargon), spoken: spokenSetting(s), summaryLanguage: summaryLanguageSetting(s), iCloudSync: d.settingsSync?.available ? d.settingsSync.on() : null }
   }
   ipcMain.handle('settings:get', read)
   let reminderChange = 0
@@ -251,12 +254,38 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     }
     if (!dock) d.setDockVisible(false)
   })
+  // turning it on with settings already in iCloud: take them, or replace them with this Mac's (the page asks first)
+  ipcMain.handle('settings:icloud-sync', (_e, on: unknown, mode: unknown) => {
+    if (typeof on === 'boolean' && (mode === undefined || mode === 'take' || mode === 'replace')) d.settingsSync?.set(on, mode)
+  })
+  ipcMain.handle('settings:icloud-has-shared', () => d.settingsSync?.hasShared() ?? false)
+  // the first run's iCloud question: another Mac's settings are in iCloud Drive; nothing is taken until the person says yes
+  ipcMain.handle('settings:icloud-offer-answer', (_e, yes: unknown) => {
+    if (typeof yes !== 'boolean' || !d.settingsSync?.offered()) return
+    if (yes) d.settingsSync.set(true)
+    else d.settingsSync.decline()
+  })
+  // settings another Mac changed came in through iCloud: show them here as if picked on this Mac
+  const applySynced = (keys: readonly SyncedKey[]) => {
+    const s = loadSettings(d.file)
+    const windows = BrowserWindow.getAllWindows().filter(w => !w.isDestroyed())
+    if (keys.includes('theme')) nativeTheme.themeSource = s.theme ?? 'system'
+    if (keys.includes('language')) {
+      const locale = localeOf(s, systemLocale())
+      setLanguage(locale)
+      for (const w of windows) w.webContents.send('settings:language', locale)
+    }
+    if (keys.includes('jargon')) for (const w of windows) w.webContents.send('settings:jargon-changed', cleanJargon(s.jargon))
+    if (keys.includes('spoken')) d.onSpoken?.(spokenSetting(s))
+    if (keys.includes('showNextMeeting')) d.setShowNextMeeting(s.showNextMeeting !== false)
+    for (const w of windows) w.webContents.send('settings:synced')
+  }
   ipcMain.handle('settings:login', (_e, on: unknown) => {
     const yes = on === true
     updateSettings(d.file, { openAtLogin: yes })
     d.setLogin(yes)
   })
   // AI apps (MCP) read and change these the same way Settings does
-  return { setRecordingIndicator, read, setJargon, setSpoken, setSummaryLanguage, setTranscriptionTiming, setSummaryTiming }
+  return { setRecordingIndicator, read, setJargon, setSpoken, setSummaryLanguage, setTranscriptionTiming, setSummaryTiming, applySynced }
 }
 

@@ -25,6 +25,7 @@ describe('Mac text', () => {
   // every key that names the Mac, exactly as it was before Windows and Linux: each is shown only on a Mac,
   // or beside its own Windows and Linux sentence. A new one belongs here only if it is Mac only too.
   const MAC = [
+    'Another Mac saved its appearance, languages, custom words and recording preferences there. Use them on this Mac, or replace them with this Mac’s settings?',
     'Apps on this Mac can read your meetings, notes, transcripts and recordings. If an app uses an online AI, what it reads goes to that AI.',
     "Calendars from the Mac's Calendar app appear above automatically.",
     'Connect the calendars on this Mac to see your upcoming meetings.',
@@ -34,9 +35,12 @@ describe('Mac text', () => {
     'Match my Mac',
     'No calendars found on this Mac.',
     'Open Yogurt when your Mac starts',
+    'Replace with this Mac’s settings',
     'Saved on this Mac',
+    'Shares your appearance, languages, custom words and recording preferences with your other Macs through iCloud Drive. Meetings, notes and recordings stay on this Mac.',
     'This conversation is removed from this Mac for good. Your meetings stay as they are.',
     'Yogurt needs a Mac with at least 8 GB of memory.',
+    'Yogurt on another Mac shares its appearance, languages, custom words and recording preferences through iCloud Drive. Use them on this Mac too and keep them in sync? Meetings, notes and recordings stay on this Mac.',
     "Your Mac's sound",
     'this Mac',
     '{count} meetings, with their notes, transcripts and recordings, are removed from this Mac for good.',

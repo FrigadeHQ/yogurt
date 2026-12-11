@@ -572,5 +572,13 @@
   "Terms": "Terms",
   "By creating a link, you agree to our {terms} and {privacy}.": "By creating a link, you agree to our {terms} and {privacy}.",
   "Save as Markdown…": "Save as Markdown…",
-  "Summary, notes and transcript": "Summary, notes and transcript"
+  "Summary, notes and transcript": "Summary, notes and transcript",
+  "Sync settings with iCloud": "Sync settings with iCloud",
+  "Shares your appearance, languages, custom words and recording preferences with your other Macs through iCloud Drive. Meetings, notes and recordings stay on this Mac.": "Shares your appearance, languages, custom words and recording preferences with your other Macs through iCloud Drive. Meetings, notes and recordings stay on this Mac.",
+  "Use your settings from iCloud?": "Use your settings from iCloud?",
+  "Yogurt on another Mac shares its appearance, languages, custom words and recording preferences through iCloud Drive. Use them on this Mac too and keep them in sync? Meetings, notes and recordings stay on this Mac.": "Yogurt on another Mac shares its appearance, languages, custom words and recording preferences through iCloud Drive. Use them on this Mac too and keep them in sync? Meetings, notes and recordings stay on this Mac.",
+  "Use iCloud settings": "Use iCloud settings",
+  "iCloud already has Yogurt settings": "iCloud already has Yogurt settings",
+  "Another Mac saved its appearance, languages, custom words and recording preferences there. Use them on this Mac, or replace them with this Mac’s settings?": "Another Mac saved its appearance, languages, custom words and recording preferences there. Use them on this Mac, or replace them with this Mac’s settings?",
+  "Replace with this Mac’s settings": "Replace with this Mac’s settings"
 }
