@@ -67,7 +67,7 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh }: {
     } catch {
       if (current !== session.current) return
       if (picking.current) { setInvalid('save'); suspendShortcuts(true) }
-      else toasts.add({ title: t("Couldn't save your changes") })
+      else toasts.add({ type: 'error', title: t("Couldn't save your changes") })
     } finally { saving.current = false }
   }, [cancel, onChange])
   useEffect(() => {

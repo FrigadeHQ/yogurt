@@ -33,7 +33,7 @@ export function WorkspaceAgenda({ open, agendaJump, makeRoomForAgenda, revision 
     const r = await window.yogurt.meetings.start(eventId).catch(() => ({ error: 'failed' as const }))
     if (!('error' in r)) return
     if (r.error === 'gone') setCalendarRevision((revision) => revision + 1)
-    toasts.add({ id: 'home-message', data: { testId: 'home-message' }, title: r.error === 'gone' ? t('That meeting is no longer on your calendar.') : t("Yogurt couldn't start the notes. Try again in a moment.") })
+    toasts.add({ type: r.error === 'gone' ? 'warning' : 'error', id: 'home-message', data: { testId: 'home-message' }, title: r.error === 'gone' ? t('That meeting is no longer on your calendar.') : t("Yogurt couldn't start the notes. Try again in a moment.") })
   }
   const calendar = offered && window.yogurt.capabilities.calendar
   const [agendaOpen, setAgendaOpen] = useState(readAgendaOpen)

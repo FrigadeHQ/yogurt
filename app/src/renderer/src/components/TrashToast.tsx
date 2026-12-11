@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Toast } from '@animate-ui/react/primitives/base-ui/toast'
-import { X } from './Icons'
+import { Check, CircleAlert, Info, X } from './Icons'
 import { Modal, ModalClose } from './Modal'
-import { t } from '../../../shared/i18n'
+import { language, t } from '../../../shared/i18n'
 import type { SetupState } from '../../../shared/types'
 import type { PreCallState } from '../../../shared/preCall'
 import { motion, useReducedMotion } from '../motion'
@@ -41,7 +41,7 @@ export const toasts = Toast.createToastManager<{ testId?: string; actionTestId?:
 
 /** A failed action can be retried or dismissed without obscuring the working screen. */
 export function retryToast(id: string, title: string, actionTestId: string, retry: () => Promise<void>, testId = id) {
-  toasts.add({ id, title, timeout: 0, data: { testId, actionTestId },
+  toasts.add({ type: 'error', id, title, timeout: 0, data: { testId, actionTestId },
     actionProps: { children: t('Try again'), onClick: retry },
   })
 }
@@ -49,7 +49,7 @@ export function retryToast(id: string, title: string, actionTestId: string, retr
 /** Confirm manual audio deletion without changing the retention preference. */
 export async function recordingDeletedToast() {
   const prefs = await window.yogurt.settings.get().catch(() => undefined)
-  const id = toasts.add({ title: t('Recording deleted'), timeout: 8000,
+  const id = toasts.add({ type: 'success', title: t('Recording deleted'), timeout: 8000,
     data: { testId: 'recording-deleted-toast', actionTestId: 'recording-settings' },
     actionProps: prefs?.keepRecordings ? { children: t('Settings'), onClick: () => {
       window.yogurt.nav.go('/settings/recordings')
@@ -146,7 +146,7 @@ export function TrashToast({ go, route }: { go: (route: string) => void; route: 
       if (preCallFailure.current) toasts.close(preCallFailure.current.id)
       preCallFailure.current = undefined
       if (failed && key) {
-        const id = toasts.add({ title: state.phase === 'changed' ? t('Calendar changed. Start manually.') : t("Couldn't start automatically."), timeout: 0,
+        const id = toasts.add({ type: state.phase === 'changed' ? 'warning' : 'error', title: state.phase === 'changed' ? t('Calendar changed. Start manually.') : t("Couldn't start automatically."), timeout: 0,
           data: { testId: `pre-call-${state.phase}`, actionTestId: 'pre-call-open-note', noteRoute: `/note/${state.meetingId}` },
           actionProps: { children: t('Open note'), onClick: () => window.yogurt.nav.go(`/note/${state.meetingId}`) },
         })
@@ -164,7 +164,7 @@ export function TrashToast({ go, route }: { go: (route: string) => void; route: 
     const update = (state: SetupState) => {
       current = state
       if (notice.current!(state, document.visibilityState === 'visible', Date.now())) {
-        toasts.add({ title: t("Summaries and Ask are ready."), data: { testId: 'notes-ready-toast' } })
+        toasts.add({ type: 'success', title: t("Summaries and Ask are ready."), data: { testId: 'notes-ready-toast' } })
       }
     }
     const off = window.yogurt.setup.onState(update)
@@ -181,7 +181,7 @@ export function TrashToast({ go, route }: { go: (route: string) => void; route: 
   useEffect(() => {
     const remind = () => {
       void window.yogurt.meetings.takeRecordingReminder().then(id => {
-        if (id) toasts.add({ id: `recording-reminder-${id}`, title: t("Let everyone know you're recording."), timeout: 4000, data: { testId: 'recording-reminder' } })
+        if (id) toasts.add({ type: 'info', id: `recording-reminder-${id}`, title: t("Let everyone know you're recording."), timeout: 4000, data: { testId: 'recording-reminder' } })
       })
     }
     const off = window.yogurt.meetings.onChange(remind)
@@ -198,10 +198,10 @@ export function TrashToast({ go, route }: { go: (route: string) => void; route: 
         restoring = true
         try {
           remaining = await changeMeetingRows('restore', remaining, () => restoreMeetings(remaining, id => window.yogurt.meetings.restore(id)), failed => remaining.filter(id => !failed.includes(id)))
-          if (remaining.length) { toasts.update(id, { title: t("Yogurt couldn't make that change."), timeout: 0 }); return }
+          if (remaining.length) { toasts.update(id, { type: 'error', title: t("Yogurt couldn't make that change."), timeout: 0 }); return }
           toasts.close(id)
           if (s.from) go(s.from)
-        } catch { toasts.update(id, { title: t("Yogurt couldn't make that change."), timeout: 0 }) }
+        } catch { toasts.update(id, { type: 'error', title: t("Yogurt couldn't make that change."), timeout: 0 }) }
         finally { restoring = false }
       }
       // A stop the share server didn't confirm (offline): the link is still live, and Try again stops it, as Stop sharing's Retry does
@@ -221,7 +221,7 @@ export function TrashToast({ go, route }: { go: (route: string) => void; route: 
         const moved = s.bulk
           ? link || s.error ? t('{count} meetings moved to Trash.', { count: s.ids.length }) : t('{count} meetings moved to Trash', { count: s.ids.length })
           : link || s.error ? t('Moved to Trash.') : t('Moved to Trash')
-        return { title: s.ids.length ? [moved, link, s.error].filter(Boolean).join(' ') : s.error, timeout: s.error || live.length ? 0 : 8000,
+        return { type: s.error ? 'error' : live.length ? 'warning' : 'success', title: s.ids.length ? [moved, link, s.error].filter(Boolean).join(' ') : s.error, timeout: s.error || live.length ? 0 : 8000,
           data: { testId: 'trash-toast', actionTestId: live.length ? 'trash-link-retry' : 'trash-undo' },
           actionProps: live.length ? { children: t('Try again'), onClick: () => void retry() } : s.ids.length ? { children: t('Undo'), onClick: () => void undo() } : undefined }
       }
@@ -239,12 +239,23 @@ function ToastList({ route }: { route: string }) {
   const reduced = useReducedMotion()
   const { toasts: shown } = Toast.useToastManager<{ testId?: string; actionTestId?: string; noteRoute?: string }>()
   const front = shown.find(item => item.transitionStatus !== 'ending')
-  return shown.map(item => <Toast.Root key={item.id} toast={item} className="app-toast" transition={{ duration: (reduced ? motion.micro : motion.surface) / 1000, ease: motion.softCurve }} exitTransition={{ duration: (reduced ? motion.micro : motion.base) / 1000, ease: motion.out }} swipeDirection={['down', 'right']}
-    data-kind={item.data?.testId} data-testid={item.transitionStatus === 'ending' ? undefined : item.data?.testId ?? 'app-toast'}>
-    <Toast.Content className="app-toast-content" transition={{ duration: motion.micro / 1000, ease: motion.out }}>
-      <Toast.Title className="app-toast-title" />
-      {item.actionProps && item.data?.noteRoute !== route && <Toast.Action className="workspace-button" data-testid={item.data?.actionTestId} />}
-      <Toast.Close {...(item === front && { 'aria-hidden': false })} className="ghost-btn workspace-icon" aria-label={t('Close')}><X size={14} aria-hidden="true" /></Toast.Close>
-    </Toast.Content>
-  </Toast.Root>)
+  const segmenter = new Intl.Segmenter(language(), { granularity: 'sentence' })
+  return shown.map(item => {
+    const sentences = typeof item.title === 'string' && !item.description ? Array.from(segmenter.segment(item.title), part => part.segment) : []
+    const heading = sentences.length > 1 ? sentences[0].trimEnd() : item.title
+    const description = sentences.length > 1 ? sentences.slice(1).join('').trimStart() : item.description
+    const StatusIcon = item.type === 'success' ? Check : item.type === 'warning' || item.type === 'error' ? CircleAlert : Info
+    return <Toast.Root key={item.id} toast={item} className="app-toast" transition={{ duration: (reduced ? motion.micro : motion.surface) / 1000, ease: motion.softCurve }} exitTransition={{ duration: (reduced ? motion.micro : motion.base) / 1000, ease: motion.out }} swipeDirection={['down', 'right']}
+      data-kind={item.data?.testId} data-testid={item.transitionStatus === 'ending' ? undefined : item.data?.testId ?? 'app-toast'}>
+      <Toast.Content className="app-toast-content" transition={{ duration: motion.micro / 1000, ease: motion.out }}>
+        <StatusIcon className="app-toast-status" size={16} aria-hidden="true" />
+        <div className="app-toast-message">
+          <Toast.Title className="app-toast-title">{heading}</Toast.Title>
+          {description && <Toast.Description className="app-toast-description">{description}</Toast.Description>}
+        </div>
+        {item.actionProps && item.data?.noteRoute !== route && <Toast.Action className="workspace-button" data-testid={item.data?.actionTestId} />}
+        <Toast.Close {...(item === front && { 'aria-hidden': false })} className="ghost-btn workspace-icon" aria-label={t('Close')}><X size={14} aria-hidden="true" /></Toast.Close>
+      </Toast.Content>
+    </Toast.Root>
+  })
 }

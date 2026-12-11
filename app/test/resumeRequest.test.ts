@@ -123,7 +123,7 @@ it('reports a rejected cancellation as a failed action without claiming recordin
   await render(); await render()
   ;(find(tree, 'PreparedRecording')!.props.onCancel as () => void)()
   await render(); await render()
-  expect(toast).toHaveBeenCalledExactlyOnceWith({ title: "Yogurt couldn't make that change. Try again." })
+  expect(toast).toHaveBeenCalledExactlyOnceWith({ type: 'error', title: "Yogurt couldn't make that change. Try again." })
 })
 
 it('waits for the recording note to be visible before mounting the Ask dialog into it', async () => {

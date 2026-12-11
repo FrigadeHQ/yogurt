@@ -404,9 +404,9 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
     try {
       const started=await window.yogurt.transcript.run(id,again,spoken)
       if(started)setPrimary('transcript')
-      else if(spoken!==undefined)toasts.add({title:t("Yogurt couldn't transcribe this file.")})
+      else if(spoken!==undefined)toasts.add({ type: 'error',title:t("Yogurt couldn't transcribe this file.")})
       return started
-    } catch {toasts.add({title:t("Yogurt couldn't transcribe this file.")});return false}
+    } catch {toasts.add({ type: 'error',title:t("Yogurt couldn't transcribe this file.")});return false}
   }
   const transcriptReason=recording||m.stopSavePending?t('Available after recording'):transcribing||finishingTranscript?t('Transcribing…'):summarizing?summaryLabel ?? t('Transcribing…'):!hasAudio?t('Audio is unavailable.'):undefined
   const generation = summaryAction({ hasSummary, hasContent: hasTranscript || !!notes.mine.trim(), recording, busy: summarizing, downloading: !!(setup?.notesDownloading || setup?.notesError), trashed })
@@ -438,7 +438,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
         {!modelWaiting && status.value && <TranscriptionControl
           state={status.value === 'summarizing' ? undefined : status.value} summarizing={status.value === 'summarizing'}
           arriving={statusArrived.current && !reducedMotion} leaving={!processing}
-          onStop={() => void (transcribing ? window.yogurt.transcript.stop(id) : window.yogurt.notes.stop(id)).catch(() => toasts.add({ title: t("Yogurt couldn't make that change. Try again.") }))} />}
+          onStop={() => void (transcribing ? window.yogurt.transcript.stop(id) : window.yogurt.notes.stop(id)).catch(() => toasts.add({ type: 'error', title: t("Yogurt couldn't make that change. Try again.") }))} />}
         <ShareMenu id={id} shown={shown} status={notes.status} summaryLabel={summaryLabel} hasEnhanced={hasSummary} hasNotes={!!notes.mine.trim()} hasTranscript={hasTranscript} trashed={trashed} beforeUse={saveAll} />
           <NoteMenu key={id} recordingActions={recording && !stoppedHere && !session?.recording ? { paused: !!m.paused, busy: pausing, pause: () => { void togglePause() }, stop: stopRecording } : undefined} onResume={resumable && !headerResume && !m.stopSavePending ? () => void resumeRecording() : undefined} resumeDisabled={resumeBusy}
             transcription={{reason:transcriptReason,run:()=>void runTranscript(true)}} generation={generation} hasSummary={hasSummary} edited={notes.edited || editedHere} rewriteOpen={rewriteOpen} setRewriteOpen={setRewriteOpen}
@@ -448,7 +448,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
       {headerResume ? <StartRecording testId="note-resume" primaryBusy={resumeBusy} primaryLabel={t('Resume recording')}
         primaryTitle={t('Resume recording in this note')} onPrimary={() => { void resumeRecording() }} />
         : m.state === 'prepared' && !trashed ? <PreparedRecording state={preCall} starting={starting} onStart={() => { void startPrepared() }}
-        onCancel={() => { void window.yogurt.preCall.cancel(id).then(() => toasts.add({ title: t('Recording won’t start automatically.'), data: { testId: 'pre-call-cancelled' } })).catch(() => toasts.add({ title: t("Yogurt couldn't make that change. Try again.") })) }} />
+        onCancel={() => { void window.yogurt.preCall.cancel(id).then(() => toasts.add({ type: 'info', title: t('Recording won’t start automatically.'), data: { testId: 'pre-call-cancelled' } })).catch(() => toasts.add({ type: 'error', title: t("Yogurt couldn't make that change. Try again.") })) }} />
         : <StartRecording newNote />}
       <div data-testid="note-state" data-state={m.state} data-paused={!!m.paused} className="note-layout relative flex min-w-0 flex-1 flex-col" data-tab-pointer={tabPointer}>
         <div ref={readingArea} className="note-reading-area">
@@ -535,7 +535,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
               </div>
               <button type="button" className="ghost-btn workspace-icon shrink-0" aria-label={t('Close')} title={t('Close')} onClick={() => {
                 void window.yogurt.notes.dismissPeopleChange(id, attendeeMembership(m.attendees)).catch(() => {
-                  toasts.add({ title: t("Yogurt couldn't make that change. Try again.") })
+                  toasts.add({ type: 'error', title: t("Yogurt couldn't make that change. Try again.") })
                 })
               }}><X size={14} aria-hidden="true" /></button>
             </div>
@@ -588,7 +588,7 @@ export function Title({ meeting, editing, onEdit, pageUndo }: { meeting: Pick<Me
     void window.yogurt.meetings.rename(id, value).catch(() => {
       if (request.current !== revision) return
       writes.current.clear(); saved.current = acknowledged.current
-      toasts.add({ title: t("Yogurt couldn't make that change. Try again.") })
+      toasts.add({ type: 'error', title: t("Yogurt couldn't make that change. Try again.") })
     })
   }
   useEffect(() => pageUndo.register('title', {

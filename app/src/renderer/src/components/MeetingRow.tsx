@@ -28,7 +28,7 @@ export function MeetingRow({ id, recording, paused = false, children, selected, 
   const folderTargets = suggestedId ? [id] : targets
   const controls = useRecordingControls(id, recording, paused)
   useEffect(() => {
-    if (controls.pauseFailed) toasts.add({ title: controls.pauseFailed === 'pause' ? t("Couldn't pause the recording. Try again.") : t("Couldn't resume the recording. Try again.") })
+    if (controls.pauseFailed) toasts.add({ type: 'error', title: controls.pauseFailed === 'pause' ? t("Couldn't pause the recording. Try again.") : t("Couldn't resume the recording. Try again.") })
   }, [controls.pauseFailed])
   const menuId = useId()
   const focusRow = () => row.current?.querySelector<HTMLButtonElement>('.native-meeting-link')?.focus({ preventScroll: true })
@@ -87,7 +87,7 @@ export function MeetingRow({ id, recording, paused = false, children, selected, 
     </div>, document.body)}
     {namingFolder && <FolderName onDone={(made) => {
       setNamingFolder(false); focusRow()
-      if (made) void addMeetingsToFolder(made.id, folderTargets).catch(() => toasts.add({ title: t("Yogurt couldn't make that change. Try again.") }))
+      if (made) void addMeetingsToFolder(made.id, folderTargets).catch(() => toasts.add({ type: 'error', title: t("Yogurt couldn't make that change. Try again.") }))
     }} />}
   </li>
 }

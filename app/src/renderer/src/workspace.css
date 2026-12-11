@@ -455,18 +455,28 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .trash-actions { display:flex;gap:4px; }
 /* A docked control raises the stack by its actual footprint, including wrapped text and warnings. */
 .app-toast-viewport {
-  position:fixed;inset-inline-end:20px;
+  position:fixed;inset-inline-end:24px;
   bottom:max(20px,12px + max(anchor(--note-footer top,0px),anchor(--note-ask top,0px),anchor(--ask-composer top,0px),anchor(--transcript-player top,0px)));
-  width:340px;max-width:calc(100% - 40px);z-index:102;outline:none;pointer-events:none;
+  width:420px;max-width:calc(100% - 48px);z-index:102;outline:none;pointer-events:none;
 }
 .chat-panel:not([aria-modal=true]) .app-toast-viewport { z-index:0; }
 [data-beside-ask] .app-toast-viewport { inset-inline-end:calc(anchor(--docked-ask start) + 12px);bottom:anchor(--docked-ask bottom); }
-.app-toast { position:absolute;inset-block-end:0;inset-inline:0;width:100%;height:var(--toast-frontmost-height,var(--toast-height));border:1px solid var(--line);border-radius:12px;background:var(--float);color:var(--ink);box-shadow:var(--shadow);pointer-events:auto;outline:none;--gap:12px;z-index:calc(100 - var(--toast-index,0)); }
+.app-toast { position:absolute;inset-block-end:0;inset-inline-end:0;width:364px;max-width:100%;height:var(--toast-frontmost-height,var(--toast-height));border:1px solid var(--line);border-radius:12px;background:var(--float);color:var(--ink);box-shadow:var(--shadow);pointer-events:auto;outline:none;--gap:12px;z-index:calc(100 - var(--toast-index,0)); }
 .app-toast[data-expanded] { height:var(--toast-height); }
 .app-toast[data-limited] { opacity:0; }
-.app-toast-content { display:flex;align-items:center;gap:12px;padding-block:12px;padding-inline:16px 10px;overflow:hidden; }
+/* The icon adds 24px to the short card; descriptions get enough width for long locale titles. */
+.app-toast:has(.app-toast-description) { width:420px; }
+.app-toast-content { display:flex;flex-wrap:wrap;align-items:center;column-gap:12px;row-gap:8px;min-height:54px;padding-block:12px;padding-inline:40px 50px;overflow:hidden; }
 .app-toast-content[data-behind]:not([data-expanded]) { opacity:0; }
-.app-toast-title { min-width:0;flex:1;font-size:13px;line-height:19px;font-weight:500; }
+/* Intrinsic text width moves the action below a wrapped message without measuring the card. */
+.app-toast-message { min-width:0;flex:1 1 auto;width:max-content;max-width:100%; }
+.app-toast-message:has(.app-toast-description) { flex-basis:100%; }
+.app-toast-title { min-width:0;font-size:13px;line-height:19px;font-weight:500;overflow-wrap:anywhere; }
+.app-toast-description { margin-block-start:4px;font-size:13px;line-height:19px;font-weight:400;color:var(--muted);overflow-wrap:anywhere; }
+.app-toast-status { position:absolute;inset-inline-start:16px;inset-block-start:19px;color:var(--ink); }
+.app-toast-content:has(.app-toast-description)>.app-toast-status { inset-block-start:14px; }
+.app-toast-content>.workspace-button { flex:none;margin-inline-start:auto;border-color:transparent;background:transparent; }
+.app-toast-content>.workspace-icon { position:absolute;inset-block-start:12px;inset-inline-end:10px; }
 .app-toast button:focus-visible { outline:2px solid var(--focus);outline-offset:2px; }
 
 /* The cited passage remains selectable text and keeps the same line boxes in every state. */

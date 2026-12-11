@@ -120,7 +120,7 @@ function Card({ m, me, motionProps, chip, onClose }: { m: Meeting; me: string; m
   useEffect(() => { if (adding) input.current?.focus({ preventScroll: true }) }, [adding])
   const change = async (action: 'add' | 'remove', p: Person, index?: number) => {
     try { if (await window.yogurt.meetings.changeAttendee(m.id, action, p, index)) return true } catch { /* show the same retry message */ }
-    toasts.add({ title: t("Yogurt couldn't make that change. Try again.") })
+    toasts.add({ type: 'error', title: t("Yogurt couldn't make that change. Try again.") })
     return false
   }
   const add = async (p = parsePerson(text)) => {
@@ -140,7 +140,7 @@ function Card({ m, me, motionProps, chip, onClose }: { m: Meeting; me: string; m
   const remove = async (p: Person, i: number) => {
     if (!await change('remove', p, i)) return
     addButton.current?.focus({ preventScroll: true })
-    const id = toasts.add({ title: t('{name} removed from meeting', { name: personName(p.name) }), timeout: 8000,
+    const id = toasts.add({ type: 'success', title: t('{name} removed from meeting', { name: personName(p.name) }), timeout: 8000,
       actionProps: { children: t('Undo'), onClick: async () => { if (await change('add', p, i)) toasts.close(id) } },
     })
   }
@@ -235,7 +235,7 @@ function AttendeeEditor({ person, onSave, onCancel }: { person: Person; onSave: 
     const data = new FormData(e.currentTarget)
     setBusy(true)
     try { await onSave({ name: String(data.get('name')).trim(), email: String(data.get('email')).trim() || null }) }
-    catch { toasts.add({ title: t("Yogurt couldn't make that change. Try again.") }) }
+    catch { toasts.add({ type: 'error', title: t("Yogurt couldn't make that change. Try again.") }) }
     finally { setBusy(false) }
   }}
     onInput={e => { if (invalid && !e.currentTarget.querySelector('[aria-invalid="true"]:invalid')) setInvalid(null) }}

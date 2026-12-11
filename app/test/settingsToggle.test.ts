@@ -296,7 +296,7 @@ it('keeps save failure feedback when choosing a recommended shortcut', async () 
   const ui = shortcutHost('dictation')
   ui.onChange.mockRejectedValueOnce(new Error('disk unavailable'))
   await ui.select('Fn')
-  expect(toasts.add).toHaveBeenCalledWith({ title: "Couldn't save your changes" })
+  expect(toasts.add).toHaveBeenCalledWith({ type: 'error', title: "Couldn't save your changes" })
   expect(ui.find('shortcut').props.children.props.value).toBe('⌘⇧ Space')
 })
 
