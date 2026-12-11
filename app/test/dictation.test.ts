@@ -514,6 +514,43 @@ describe('a dictation', () => {
     } finally { match.mockRestore() }
   })
 
+  // other apps play into the mic until they're muted: the TV's last words opened each take (12-10)
+  it('never reads what the mic heard before other apps went quiet, and keeps every word after', async () => {
+    const tv = (s = 1) => new Float32Array(16000 * s).fill(0.9)
+    const { d, s } = make()
+    const signal = s.press()!
+    s.release()
+    s.keepFrom(Infinity, signal) // muting
+    s.audio(tv(), 5000)
+    s.keepFrom(6250, signal) // silent from here: this packet straddles it
+    s.audio(second(), 6000)
+    s.audio(second(), 7000)
+    s.press(); await vi.runAllTimersAsync()
+    expect(d.read.mock.calls[0][0]).toEqual(second(1.75))
+    expect(d.hasSpeech.mock.calls[0][0]).toEqual(second(1.75))
+
+    // finished before other apps went quiet: nothing of theirs is read or typed
+    const early = make()
+    const held = early.s.press()!
+    early.s.keepFrom(Infinity, held)
+    early.s.audio(tv(), 5000)
+    await vi.advanceTimersByTimeAsync(HOLD_MS + 100)
+    early.s.release(); await vi.runAllTimersAsync()
+    expect(early.d.read).not.toHaveBeenCalled()
+    expect(early.d.type).not.toHaveBeenCalled()
+
+    // they couldn't be muted: everything is read, as with muting off
+    const unmuted = make()
+    const open = unmuted.s.press()!
+    unmuted.s.release()
+    unmuted.s.keepFrom(Infinity, open)
+    unmuted.s.audio(tv(), 5000)
+    unmuted.s.keepFrom(undefined, open)
+    unmuted.s.audio(second(), 6000)
+    unmuted.s.press(); await vi.runAllTimersAsync()
+    expect(unmuted.d.read.mock.calls[0][0]).toEqual(Float32Array.of(...tv(), ...second()))
+  })
+
   it('includes speech from the beginning after a quiet tail longer than 15 seconds', async () => {
     const { d, s } = make({ hasSpeech: async samples => samples[0] > 0.05 })
     s.press(); s.release(); s.audio(second())
