@@ -10,6 +10,7 @@ export function PopupLayer({ anchor, side = 'bottom', align = 'end', offset = 8,
   return <DirectionProvider direction={dirOf(language())}><Popover.Root open modal={false}>
     <Popover.Portal>
       <Popover.Positioner anchor={anchor} side={side} align={align} sideOffset={offset} collisionPadding={12}
+        collisionAvoidance={{ fallbackAxisSide: 'none' }}
         positionMethod="fixed" className={`popup-layer ${anchor.current?.closest('[aria-modal="true"]') ? 'z-[110]' : 'z-[80]'} no-drag data-[anchor-hidden]:invisible`}>
         {children}
       </Popover.Positioner>

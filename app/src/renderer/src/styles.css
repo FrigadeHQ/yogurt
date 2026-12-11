@@ -334,6 +334,12 @@ html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--
 .workspace-menu kbd { margin-inline-start:auto;font:inherit;color:var(--muted);white-space:nowrap; }
 .workspace-menu .text-danger:not(:disabled,[aria-disabled=true]),.workspace-menu .text-danger:not(:disabled,[aria-disabled=true]) svg { color:var(--danger); }
 .workspace-menu-divider { height:1px;margin:4px 0;background:var(--line); }
+/* Keep creation visible while only the folder choices scroll. */
+.menu-entry:has(>.folder-picker) { display:flex;flex-direction:column;overflow:hidden; }
+.folder-picker { display:flex;flex-direction:column;min-height:0; }
+.folder-picker-list { min-height:0;overflow-y:auto;overscroll-behavior:contain; }
+.folder-picker>[data-testid=folder-new] { flex:none; }
+.folder-chip-menu { width:240px;max-width:var(--available-width,calc(100vw - 24px));max-height:var(--available-height,calc(100dvh - 24px));border:1px solid var(--line); }
 .workspace-menu-back { border-bottom:1px solid var(--line);margin-bottom:4px; }
 .workspace-menu-options { overflow-y:auto;overscroll-behavior:contain; }
 .workspace-menu-options .workspace-menu-row { justify-content:space-between; }
@@ -707,7 +713,6 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-properties .note-chip[data-pills]:hover .meeting-folder-pill { border-color:var(--control-border);background:var(--control);color:var(--ink); }
 .note-properties .meeting-folder-pill { font-size:13px;font-weight:500;color:var(--note-name); }
 .note-properties .note-chip[data-empty] { color:var(--note-label); }
-.note-properties [data-testid=note-folders][data-empty]>svg { display:none; }
 .note-properties .note-chip svg { width:14px;height:14px;flex:none; }
 .note-properties .note-chip svg:not(:where(.folder-glyph *)) { color:var(--muted); }
 .note-properties .meeting-folder-pill svg { width:12px;height:12px; }
@@ -1010,7 +1015,6 @@ html:not(.widget) button:focus-visible, html:not(.widget) input:focus-visible { 
 .note-date-motion[data-open=true]>* { transition:opacity var(--note-date-ms) var(--note-date-ease),visibility 0s; }
 /* Cancel the parent's row gap as the compact switcher replaces the details. */
 .note-date-details-motion[data-open=false] { margin-top:-16px; }
-.note-date-linked .note-date-link { gap:6px; }
 .note-date-details { display:flex;flex-direction:column;gap:16px; }
 .note-date-event-toggle[aria-expanded=true]>svg { transform:rotate(180deg); }
 .note-date-event-toggle { display:flex;align-items:flex-start;gap:10px;width:calc(100% + 16px);margin:-8px;padding-block:3px 5px;padding-inline:8px 5px;border-radius:6px;text-align:start; }
@@ -1033,12 +1037,12 @@ html:not(.widget) button:focus-visible, html:not(.widget) input:focus-visible { 
 .note-date-linked :is(.note-date-event-toggle,.note-date-link):active:not(:disabled) { background:var(--control-pressed); }
 .note-date-linked :is(.note-date-event-toggle,.note-date-link):focus-visible { outline:2px solid var(--focus);outline-offset:-2px; }
 @media (prefers-reduced-motion:reduce) { .note-date-motion,.note-date-motion[data-open=true],.note-date-motion>*,.note-date-motion[data-open=true]>*,.note-date-event-toggle>svg { transition:none; } }
-.note-date-link { display:flex;align-items:center;gap:8px;width:100%;padding:8px;border-radius:6px;text-align:start;font-size:12px;color:var(--muted); }
+.note-date-link { display:grid;grid-template-columns:10px minmax(0,1fr);align-items:start;gap:10px;width:100%;padding:8px;border-radius:6px;text-align:start;font-size:12px;line-height:18px;color:var(--ink); }
 .note-date-link:hover,.note-date-event:hover { background:var(--card);color:var(--ink); }
 .note-date-card .note-date-picker button:focus-visible { outline-offset:-2px; }
 .note-date-link>span { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
-.note-date-link>svg { flex:none; }
-.note-date-link small { display:block;margin-top:3px;font-size:11px;overflow:hidden;text-overflow:ellipsis; }
+.note-date-link>svg { justify-self:center;margin-top:2px;color:var(--muted); }
+.note-date-link small { display:block;margin-top:3px;font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis; }
 .note-date-events { max-height:240px;overflow-y:auto;overscroll-behavior:contain; }
 .note-date-events:has(>.note-date-event) { margin:-8px; }
 .note-date-events>p { font-size:12px;color:var(--muted); }

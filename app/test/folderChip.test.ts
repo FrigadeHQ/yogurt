@@ -21,6 +21,8 @@ const chip = (row = false) => renderToStaticMarkup(createElement(FolderChip, { m
 it('keeps empty People and Folder values as named, keyboard-accessible picker buttons', () => {
   const people = renderToStaticMarkup(createElement(People, { m: { id: 'meeting', attendees: [] } as unknown as Meeting }))
   const folders = renderToStaticMarkup(createElement(FolderChip, { meetingId: 'meeting' }))
+  expect(folders).toMatch(/<svg[^>]*aria-hidden="true"[^>]*data-icon="Folder"/)
+  expect(folders).not.toContain('data-folder-color=')
   for (const [html, label, popup] of [[people, 'Add attendees', 'dialog'], [folders, 'Add to folder', 'menu']]) {
     expect(html.replace(/<[^>]*>/g, '')).toBe(label)
     const buttons = html.match(/<button\b[^>]*>/g) ?? []

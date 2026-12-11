@@ -2,7 +2,7 @@ import { PopupLayer } from './PopupLayer'
 import { usePopoverPresence } from '../motion'
 import { Component, createRef, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { ScrollFade } from './ScrollFade'
-import { Plus, ChevronDown, ChevronLeft, ChevronRight, Clock, ExternalLink, Link2Off } from './Icons'
+import { Plus, ChevronDown, ChevronLeft, ChevronRight, Clock, ExternalLink, Unlink } from './Icons'
 import type { CalEvent, CalendarStatus, Meeting } from '../../../shared/types'
 import { language, t } from '../../../shared/i18n'
 import { timeOf } from '../dates'
@@ -31,7 +31,7 @@ export function NoteDate({ m }: { m: Meeting }) {
   return <div className="relative note-date-anchor">
     <button ref={chip} title={eventTitle} data-testid="note-date" aria-label={eventTitle ? `${eventTitle}, ${when}` : undefined} aria-haspopup="dialog" aria-expanded={!!open} onClick={e => setOpen(o => o ? false : e.detail > 0 ? 'pointer' : 'keyboard')}
       className="note-chip note-date-chip flex items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] text-muted">
-      {eventTitle && <span className="note-date-chip-icon" aria-hidden="true">{color && <span className="note-date-chip-dot" style={{ backgroundColor: color }} />}</span>}
+      <span className="note-date-chip-icon" aria-hidden="true">{eventTitle ? color && <span className="note-date-chip-dot" style={{ backgroundColor: color }} /> : <Clock size={14} aria-hidden="true" />}</span>
       <span className="note-date-chip-label">
         <span className="note-date-chip-name" dir="auto">{eventTitle ?? when}</span>
         {eventTitle && <span className="note-date-chip-time">, {when}</span>}
@@ -228,7 +228,7 @@ function EventPicker({ open = true, keyboard, m, day, result, loading, previous,
           <Plus size={15} aria-hidden="true" className="shrink-0 text-muted" />
         </button>)}
     </div></ScrollFade>}
-    {m.eventId && <button ref={unlink} data-testid="note-date-unlink" className="note-date-link" disabled={linking} onClick={() => void link(null)}><Link2Off size={14} aria-hidden="true" /><span>{t('Unlink calendar event')}<small>{t('Keep the title, attendees and notes.')}</small></span></button>}
+    {m.eventId && <button ref={unlink} data-testid="note-date-unlink" className="note-date-link" disabled={linking} onClick={() => void link(null)}><Unlink size={14} aria-hidden="true" /><span>{t('Unlink calendar event')}<small>{t('Keep the title, attendees and notes.')}</small></span></button>}
     {linkError && <p role="alert" className="text-xs text-danger">{t("Yogurt couldn't update the calendar link. Try again.")}</p>}
   </div>
 }

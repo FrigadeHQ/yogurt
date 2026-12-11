@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
+import { Clock } from '../src/renderer/src/components/Icons'
 import { NoteDate } from '../src/renderer/src/components/NoteDate'
 import type { Meeting } from '../src/shared/types'
 import { eventTimeRange } from '../src/shared/dates'
@@ -316,4 +317,19 @@ it('opens an uploaded note on its inferred start day and offers that day’s cal
   expect(day).toHaveBeenCalledWith(startedAt, 'link-event')
   expect(choices.props.day).toBe(startedAt)
   expect(choices.props.result.events).toEqual([dayEvent])
+})
+
+it('identifies recording time with a neutral clock while linked events keep their calendar marker', () => {
+  setup(vi.fn())
+  const header = (m: Meeting) => {
+    h.values = []; h.index = 0
+    return byId(NoteDate({ m }), 'note-date')
+  }
+  expect(find(header(unlinked), node => node.type === Clock)?.props['aria-hidden']).toBe('true')
+  expect(find(header(linked), node => node.type === Clock)).toBeUndefined()
+  h.details = { result: { status: 'granted', events: [{ ...event, calendar: { id: 'work' } }] }, colors: { work: '#438879' } }
+  const ready = header(linked)
+  expect(find(ready, node => node.props?.className === 'note-date-chip-dot').props.style.backgroundColor).toBe('#438879')
+  expect(find(ready, node => node.type === Clock)).toBeUndefined()
+  expect(find(header(unlinked), node => node.type === Clock)).toBeDefined()
 })
