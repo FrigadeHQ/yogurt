@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, isNotNull, lte, sql } from 'drizzle-orm'
 import type { Sealed } from './client.ts'
 import type { Db } from './db.ts'
-import { shares } from './schema.ts'
+import { shareStats, shares } from './schema.ts'
 
 /** what the app sends: sealed parts (client.ts) and an optional expiry */
 export type ShareInput = { summary: Sealed; transcript: Sealed | null; expiresAt: number }
@@ -21,7 +21,16 @@ export function createStore(db: Db) {
     /** whether this token owns the share, before anything it sent is read */
     owns: owner,
     async create(s: ShareInput, id: string, ownerHash: string, now: number, createdByIpHash: string | null = null) {
-      await db.insert(shares).values({ id, ownerHash, ...s, createdAt: now, updatedAt: now, createdByIpHash })
+      // the share and its day's count go in together, or neither does
+      await db.transaction(async (tx) => {
+        await tx.insert(shares).values({ id, ownerHash, ...s, createdAt: now, updatedAt: now, createdByIpHash })
+        await tx.insert(shareStats).values({ day: new Date(now).toISOString().slice(0, 10), created: 1 })
+          .onConflictDoUpdate({ target: shareStats.day, set: { created: sql`${shareStats.created} + 1` } })
+      })
+    },
+    /** links made per UTC day, oldest first: what is left once shares themselves are gone (admin) */
+    async stats(): Promise<Array<{ day: string; created: number }>> {
+      return db.select({ day: shareStats.day, created: shareStats.created }).from(shareStats).orderBy(shareStats.day)
     },
     /** the addresses (hashed) that made the most shares since a time, for spotting one that makes too many (admin) */
     async topCreators(since: number, limit: number): Promise<Array<{ ipHash: string; n: number }>> {
