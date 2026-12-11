@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Search, X } from '../components/Icons'
 import { ShareDialog, shareDate } from '../components/ShareDialog'
+import { openWithLinkDialog } from '../components/ShareMenu'
 import { InlineError } from '../components/InlineError'
 import { LoadingContent } from '../components/LoadingContent'
 import { MeetingListLoading } from './Home'
@@ -65,6 +66,8 @@ export function SharedLinks() {
         {scope === 'open' && rows.length > 0 && <div ref={installSharedLinkHover} className="links-hover" aria-hidden="true" data-paused={!!manage} />}
         {rows.length ? <ul>{rows.map((row, index) => <li key={row.id} data-testid="shared-row" data-deleted={row.meetingDeleted} className="native-meeting-row">
           {scope === 'ended' ? row.meetingDeleted ? <div className="native-meeting-link">{content(row)}</div> : <button className="native-meeting-link" aria-label={`${t('Open note')}: ${row.title}`} onClick={() => window.yogurt.nav.go(`/note/${row.meetingId}`)}>{content(row)}</button> : <button className="native-meeting-link" data-testid="manage-link" aria-label={t('Manage link for {title}', { title: row.title })} onClick={event => {
+            // the meeting opens with this dialog over it; a deleted meeting's link is managed here
+            if (!row.meetingDeleted) { openWithLinkDialog(row.meetingId); return }
             returnFocus.current = event.currentTarget; rowIndex.current = index; setManage(row.meetingId)
           }}>{content(row)}</button>}
         </li>)}</ul> : <p className="links-empty">{term ? t('No links match “{query}”.', { query: term }) : scope === 'ended' ? t('No past links yet.') : t('No open links. None of your shared links can be read.')}</p>}

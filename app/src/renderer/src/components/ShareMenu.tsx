@@ -15,9 +15,13 @@ import { PopupLayer } from './PopupLayer'
 
 type Feedback = { text: string; kind: 'copied' | 'saved' | 'notice' | 'error' }
 
+/** Shared links opens a meeting with its link dialog already up: the meeting's Share menu shows it from its first frame, until it closes */
+let linkDialogFor: string | undefined
+export function openWithLinkDialog(id: string) { linkDialogFor = id; window.yogurt.nav.go(`/note/${id}`) }
+
 /** Link, copy and export share one entry. Saving before use protects the latest edits. */
 export function ShareMenu({ id, shown, status, hasEnhanced, hasNotes, hasTranscript, trashed, beforeUse }: { id: string; shown: 'mine' | 'enhanced'; status: NoteStatus; hasEnhanced: boolean; hasNotes: boolean; hasTranscript: boolean; trashed: boolean; beforeUse: () => Promise<boolean> }) {
-  const [sharing, setSharing] = useState(false)
+  const [sharing, setSharing] = useState(() => linkDialogFor === id)
   const [open, setOpen] = useState(false)
   const [said, setSaid] = useState<Feedback>()
   const button = useRef<HTMLButtonElement>(null)
@@ -50,7 +54,11 @@ export function ShareMenu({ id, shown, status, hasEnhanced, hasNotes, hasTranscr
     timer.current = setTimeout(() => setSaid(undefined), 2000)
   }, [])
   // a message belongs to the note it was said in
-  useEffect(() => { destination.current = false; setSaid(undefined); setOpen(false); setSharing(false); return () => clearTimeout(timer.current) }, [id])
+  useEffect(() => {
+    destination.current = false; setSaid(undefined); setOpen(false); setSharing(linkDialogFor === id)
+    if (linkDialogFor !== id) linkDialogFor = undefined
+    return () => clearTimeout(timer.current)
+  }, [id])
 
   const { side, fellBack } = target
   const summaryWriting = shareTarget('enhanced', status, hasEnhanced).writing
@@ -173,7 +181,7 @@ export function ShareMenu({ id, shown, status, hasEnhanced, hasNotes, hasTranscr
         </Menu.Positioner>
       </Menu.Portal>
       </Menu.Root>
-      {sharing && <ShareDialog id={id} onClose={() => { setSharing(false); button.current?.focus() }} />}
+      {sharing && <ShareDialog id={id} onClose={() => { linkDialogFor = undefined; setSharing(false); button.current?.focus() }} />}
     </div></DirectionProvider>
   )
 }
