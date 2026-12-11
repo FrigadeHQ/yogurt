@@ -527,11 +527,10 @@ function muteFixture(dictation: Record<string, unknown>) {
   return { service, call, read, tap, speak, escapeTwice, press: () => ipc.keys.get('F8')!(), fn: () => ipc.watchFn.mock.calls.at(-1)![0] }
 }
 
-it('mutes other apps from the press until capture stops, however it stops', async () => {
+it('mutes other apps from the start sound until capture stops, however it stops', async () => {
   const { service, call, read, tap, speak, escapeTwice, press } = muteFixture({ shortcut: 'F8', muteOthers: true })
-  press()
-  expect(mutes()).toEqual([false]) // at the press itself
-  await vi.advanceTimersByTimeAsync(0)
+  press(); await vi.advanceTimersByTimeAsync(0)
+  expect(mutes()).toEqual([false])
   speak(); await tap() // tapped again
   expect(mutes()).toEqual([true])
   await tap(); escapeTwice()
@@ -564,14 +563,42 @@ it('mutes other apps from the press until capture stops, however it stops', asyn
   expect(mutes().every(Boolean)).toBe(true)
 })
 
+// muting built its device on the speakers alongside the start sound, and the beep came after the pill (12-10)
+it('mutes other apps once the start sound is over, never during it', async () => {
+  const { service, call, tap, press, speak } = muteFixture({ shortcut: 'F8', muteOthers: true })
+  let over!: () => void
+  ipc.sound.mockImplementationOnce(() => new Promise(resolve => { over = resolve }))
+  press(); await vi.advanceTimersByTimeAsync(0)
+  expect(ipc.sound.mock.calls.map(([cue]) => cue)).toEqual(['start'])
+  expect(ipc.mute).not.toHaveBeenCalled()
+  over(); await vi.advanceTimersByTimeAsync(0)
+  expect(mutes()).toEqual([false])
+  speak(); await tap()
+  expect(mutes()).toEqual([true])
+
+  // stopped while the start sound still plays: other apps were never muted
+  ipc.sound.mockImplementationOnce((_cue, signal) => new Promise(resolve => signal.addEventListener('abort', () => resolve())))
+  await tap(); await tap()
+  expect(ipc.sound.mock.calls.map(([cue]) => cue)).toEqual(['start', 'done', 'start', 'done'])
+  expect(ipc.mute).toHaveBeenCalledOnce()
+
+  // no start sound: muted from the press
+  await call('set', {}, { playSounds: false })
+  await tap()
+  expect(mutes()).toEqual([true, false])
+  service.stop()
+})
+
 it('unmutes when a held Fn is let go or an Fn chord cancels', async () => {
   const { service, speak, fn } = muteFixture({ shortcut: 'Fn', muteOthers: true })
-  fn()('ready'); fn()('down')
+  fn()('ready'); fn()('down'); await vi.advanceTimersByTimeAsync(0)
   expect(mutes()).toEqual([false])
   speak()
   await vi.advanceTimersByTimeAsync(450); fn()('up'); await vi.advanceTimersByTimeAsync(0)
   expect(mutes()).toEqual([true])
-  fn()('down'); fn()('cancel')
+  fn()('down'); await vi.advanceTimersByTimeAsync(0)
+  expect(mutes()).toEqual([true, false])
+  fn()('cancel')
   expect(mutes()).toEqual([true, true])
   service.stop()
 })
