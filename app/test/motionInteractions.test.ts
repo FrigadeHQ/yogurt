@@ -522,13 +522,15 @@ function watchRetryToast() {
 }
 
 it.each([
-  ['darwin', true, true, 'pill'], ['darwin', false, true, 'notch'], ['darwin', true, false, 'notch'],
-  ['darwin', true, false, 'pill'], ['darwin', false, false, 'pill'],
-  ['win32', true, false, 'pill'], ['win32', false, false, 'off'],
-  ['linux', true, false, 'off'], ['linux', false, false, 'pill'],
-] as const)('offers the supported recording indicators on %s (menu bar %s, notch %s, setting %s)', async (os, showInMenuBar, notchAvailable, recordingIndicator) => {
+  ['darwin', true, true, 'pill', 'both'], ['darwin', false, true, 'notch', 'dock'], ['darwin', true, false, 'notch', 'both'],
+  ['darwin', true, false, 'pill', 'both'], ['darwin', false, false, 'pill', 'dock'],
+  ['darwin', false, false, 'off', 'dock'], ['darwin', true, false, 'off', 'both'], ['darwin', true, false, 'off', 'menu-bar'],
+  ['darwin', false, false, 'off', 'none'], ['darwin', false, true, 'notch', 'none'],
+  ['win32', true, false, 'pill', 'both'], ['win32', false, false, 'off', 'dock'],
+  ['linux', true, false, 'off', 'both'], ['linux', false, false, 'pill', 'dock'],
+] as const)('offers the supported recording indicators on %s (menu bar %s, notch %s, setting %s, visibility %s)', async (os, showInMenuBar, notchAvailable, recordingIndicator, appVisibility) => {
   const { Settings } = await import('../src/renderer/src/screens/Settings')
-  const settings = { get: async () => ({ showInMenuBar, notchAvailable, recordingIndicator }) }
+  const settings = { get: async () => ({ showInMenuBar, notchAvailable, recordingIndicator, appVisibility }) }
   vi.stubGlobal('window', { yogurt: { os, settings, capabilities: {} } })
   const draw = renderer(() => Settings({ revision: 17 }))
   draw()
@@ -538,10 +540,10 @@ it.each([
   const options = select.props.items
   expect(options.map((o: any) => o.value)).toEqual(notchAvailable ? ['pill', 'notch', 'off'] : ['pill', 'off'])
   expect(select.props.value).toBe(recordingIndicator === 'notch' && !notchAvailable ? 'pill' : recordingIndicator)
-  expect(options.at(-1).disabled).toBe(os === 'darwin' && !showInMenuBar)
+  expect(options.at(-1).disabled).not.toBe(true)
   const hint = renderToStaticMarkup(find(tree, select.props['aria-describedby']))
-  expect(hint).toContain(os === 'darwin' && !showInMenuBar
-    ? 'Show Yogurt in the menu bar to turn this off.' : 'Appears while you record with Yogurt in the background.')
+  expect(hint).toContain(os === 'darwin' && (appVisibility === 'both' || appVisibility === 'dock') ? 'When off, the Dock icon shows you’re recording.'
+    : os === 'win32' ? 'When off, the taskbar icon shows you’re recording.' : 'Appears while you record with Yogurt in the background.')
   expect(hint.includes('The Notch option uses your MacBook’s built-in screen.')).toBe(os === 'darwin' && (notchAvailable || recordingIndicator === 'notch'))
 })
 

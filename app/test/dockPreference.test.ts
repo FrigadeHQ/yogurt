@@ -6,7 +6,7 @@ import { join } from 'node:path'
 const handlers = vi.hoisted(() => new Map<string, (...args: any[]) => any>())
 vi.mock('electron', () => ({ app: { getPreferredSystemLanguages: () => ['en-US'] }, ipcMain: { handle: (name: string, fn: (...args: any[]) => any) => handlers.set(name, fn) }, BrowserWindow: {}, nativeTheme: {} }))
 import { hookPreferences } from '../src/main/preferences'
-import { indicatorWith, loadSettings, migrateVisibility, updateSettings, visibilityOf } from '../src/main/settings'
+import { loadSettings, migrateVisibility, updateSettings, visibilityOf } from '../src/main/settings'
 
 const dirs: string[] = []
 afterEach(() => { dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true })); handlers.clear(); vi.restoreAllMocks() })
@@ -38,6 +38,24 @@ it('defaults to both and persists each choice as the existing two booleans', () 
   set('both')
   expect(loadSettings(file)).toEqual({ openAtLogin: true })
   expect(get().appVisibility).toBe('both')
+})
+
+it('allows Off with Dock only and Neither and preserves it across all Mac visibility choices', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'recording-dock-off-')); dirs.push(dir)
+  const file = join(dir, 'settings.json')
+  const changed = vi.fn()
+  const prefs = hookPreferences({ ...hook(file, vi.fn(), vi.fn()), recordingIndicatorChanged: changed })
+  const visibility = (value: string) => handlers.get('settings:visibility')!(null, value)
+  visibility('dock')
+  handlers.get('settings:recording-indicator')!(null, 'off')
+  expect(prefs.read().recordingIndicator).toBe('off')
+  expect(loadSettings(file)).toEqual({ showInMenuBar: false, recordingIndicator: 'off' })
+  for (const choice of ['both', 'menu-bar', 'dock', 'none']) {
+    visibility(choice)
+    expect(prefs.read().recordingIndicator).toBe('off')
+  }
+  expect(changed.mock.calls).toEqual([['off']])
+  expect(migrateVisibility(file, loadSettings(file), 'darwin').recordingIndicator).toBe('off')
 })
 
 it('rejects invalid choices without persisting or touching either icon', () => {
@@ -126,7 +144,7 @@ it('reads the saved booleans as they are: both off is Neither, kept through a re
   expect(loadSettings(file)).toEqual({ showInMenuBar: false, showInDock: false })
 })
 
-it('Neither keeps a recording visible: an Off indicator comes back as the pill, the notch stays', () => {
+it('Neither preserves Off and a chosen notch without restoring the pill', () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-dock-neither-')); dirs.push(dir)
   const file = join(dir, 'settings.json')
   const changes: string[] = []
@@ -135,21 +153,22 @@ it('Neither keeps a recording visible: an Off indicator comes back as the pill, 
   handlers.get('settings:recording-indicator')!(null, 'off')
   changes.length = 0
   handlers.get('settings:visibility')!(null, 'none')
-  expect(changes).toEqual(['pill', 'tray:false', 'dock:false'])
-  expect(prefs.read()).toMatchObject({ appVisibility: 'none', showInMenuBar: false, recordingIndicator: 'pill' })
+  expect(changes).toEqual(['tray:false', 'dock:false'])
+  expect(prefs.read()).toMatchObject({ appVisibility: 'none', showInMenuBar: false, recordingIndicator: 'off' })
   handlers.get('settings:recording-indicator')!(null, 'off')
-  expect(prefs.read().recordingIndicator).toBe('pill')
+  expect(prefs.read().recordingIndicator).toBe('off')
   handlers.get('settings:recording-indicator')!(null, 'notch')
   expect(prefs.read().recordingIndicator).toBe('notch')
 })
 
-it('shows the pill while the menu bar icon steps aside for a call, on a Mac only', () => {
-  expect(indicatorWith('off', true, 'darwin')).toBe('off')
-  expect(indicatorWith('off', false, 'darwin')).toBe('pill')
-  expect(indicatorWith('notch', false, 'darwin')).toBe('notch')
-  expect(indicatorWith('pill', false, 'darwin')).toBe('pill')
-  // Windows and Linux keep the window in the taskbar instead
-  for (const os of ['win32', 'linux']) expect(indicatorWith('off', false, os)).toBe('off')
+it.each(['dock', 'none'])('honors saved Off on a Mac restart with %s and retains unrelated settings', choice => {
+  const dir = mkdtempSync(join(tmpdir(), 'recording-off-restart-')); dirs.push(dir)
+  const file = join(dir, 'settings.json')
+  const settings = updateSettings(file, { showInMenuBar: false, showInDock: choice === 'dock', recordingIndicator: 'off', openAtLogin: true })
+  expect(migrateVisibility(file, settings, 'darwin')).toEqual({ showInMenuBar: false, showInDock: choice === 'dock', recordingIndicator: 'off' })
+  expect(loadSettings(file)).toEqual(settings)
+  hook(file, vi.fn(), vi.fn())
+  expect(handlers.get('settings:get')!()).toMatchObject({ appVisibility: choice, recordingIndicator: 'off' })
 })
 
 it.each(['darwin', 'win32', 'linux'].flatMap(os => [true, false].map(old => [os, old] as const)))('migrates the old recording switch on %s (%s) once and retains unrelated preferences', (os, old) => {
@@ -162,7 +181,7 @@ it.each(['darwin', 'win32', 'linux'].flatMap(os => [true, false].map(old => [os,
   expect(migrateVisibility(file, loadSettings(file), os).recordingIndicator).toBe(choice)
 })
 
-it('keeps a recording indicator when the menu bar goes away and preserves a chosen notch', () => {
+it('keeps Off when the menu bar goes away and preserves a chosen notch', () => {
   const dir = mkdtempSync(join(tmpdir(), 'recording-indicators-')); dirs.push(dir)
   const file = join(dir, 'settings.json')
   const changes: string[] = []
@@ -178,10 +197,10 @@ it('keeps a recording indicator when the menu bar goes away and preserves a chos
   for (const bad of [null, false, 0, 'false']) set(bad)
   expect(changes).toEqual(['off'])
   handlers.get('settings:visibility')!(null, 'dock')
-  expect(changes.slice(-2)).toEqual(['pill', 'tray:false'])
+  expect(changes).toEqual(['off', 'tray:false'])
   set('off')
   prefs.setRecordingIndicator('off') // Imported choices respect Dock only.
-  expect(get()).toBe('pill')
+  expect(get()).toBe('off')
   set('notch')
   handlers.get('settings:visibility')!(null, 'dock')
   expect(get()).toBe('notch')
@@ -206,27 +225,26 @@ it.each(['win32', 'linux'])('lets the pill be turned off on %s: the window in th
   prefs.setRecordingIndicator('off')
   expect(loadSettings(file).recordingIndicator).toBe('off')
   expect(indicatorChanged).toHaveBeenCalledWith('off')
-  expect(visibilityOf({ showInMenuBar: false, showRecordingPill: false }, 'darwin').recordingIndicator).toBe('pill')
+  expect(visibilityOf({ showInMenuBar: false, showRecordingPill: false }, 'darwin').recordingIndicator).toBe('off')
   expect(visibilityOf({ showInMenuBar: false, showRecordingPill: false }, os).recordingIndicator).toBe('off')
 })
 
-it.each([['darwin', false], ['win32', true], ['linux', true]] as const)('on %s, the pill can be hidden with the tray off: %s', (os, hidesWithTrayOff) => {
+it.each(['darwin', 'win32', 'linux'])('on %s, the pill can be hidden with or without the tray', os => {
   for (const tray of [true, false]) {
     const dir = mkdtempSync(join(tmpdir(), 'recording-pill-rule-')); dirs.push(dir)
     const file = join(dir, 'settings.json')
     updateSettings(file, { showInMenuBar: tray ? undefined : false })
     const indicatorChanged = vi.fn()
     const prefs = hookPreferences({ ...hook(file, vi.fn(), vi.fn(), os), recordingIndicatorChanged: indicatorChanged })
-    const hides = tray || hidesWithTrayOff
     const set = (value: 'pill' | 'off') => handlers.get('settings:recording-indicator')!(null, value)
     set('off')
-    expect(prefs.read().recordingIndicator).toBe(hides ? 'off' : 'pill')
-    expect(loadSettings(file).recordingIndicator).toBe(hides ? 'off' : undefined)
+    expect(prefs.read().recordingIndicator).toBe('off')
+    expect(loadSettings(file).recordingIndicator).toBe('off')
     set('pill')
     expect(loadSettings(file).recordingIndicator).toBeUndefined()
     prefs.setRecordingIndicator('off') // Imported choices follow the same entry-point rule.
-    expect(prefs.read().recordingIndicator).toBe(hides ? 'off' : 'pill')
-    expect(indicatorChanged.mock.calls).toEqual(hides ? [['off'], ['pill'], ['off']] : [])
+    expect(prefs.read().recordingIndicator).toBe('off')
+    expect(indicatorChanged.mock.calls).toEqual([['off'], ['pill'], ['off']])
   }
 })
 
@@ -242,5 +260,5 @@ it.each(['win32', 'linux'])('allows Off without a tray and falls back to Pill fo
   expect(prefs.read().recordingIndicator).toBe('pill')
   handlers.get('settings:recording-indicator')!(null, 'off')
   expect(prefs.read().recordingIndicator).toBe('off')
-  expect(visibilityOf({ showInMenuBar: false, showRecordingPill: false }, 'darwin').recordingIndicator).toBe('pill')
+  expect(visibilityOf({ showInMenuBar: false, showRecordingPill: false }, 'darwin').recordingIndicator).toBe('off')
 })

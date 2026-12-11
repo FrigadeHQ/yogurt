@@ -50,6 +50,22 @@ it('translates the app location choice and removes the old Mac toggle labels', (
   }
 })
 
+it('explains the recording icon with Off in every locale and retires the menu-bar restriction', () => {
+  const old = 'Show Yogurt in the menu bar to turn this off.'
+  expect(keys).not.toContain(old)
+  for (const { id } of LOCALES) {
+    const table = load(id)
+    expect(table).not.toHaveProperty(old)
+    for (const key of ['When off, the Dock icon shows you’re recording.', 'When off, the taskbar icon shows you’re recording.', 'Yogurt is recording']) {
+      expect(keys).toContain(key)
+      if (id === 'en' && key === 'Yogurt is recording') continue // The existing English label uses the key fallback.
+      expect(table[key]).toBeTypeOf('string')
+      expect(table[key]).not.toBe('')
+      if (id !== 'en') expect(table[key]).not.toBe(key)
+    }
+  }
+})
+
 it.each(['Summarizing…', 'Summary starts after the transcript'])('translates the summary waiting label in every locale (%s)', key => {
   expect(keys).toContain(key)
   for (const { id } of LOCALES) {

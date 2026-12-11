@@ -24,6 +24,7 @@ import { createNotificationPermission } from './notificationPermission'
 import { createRecordingReminder } from './recordingReminder'
 import { closeAction, keepMainWindow } from './mainWindow'
 import { setDockVisible } from './dock'
+import { hookRecordingIcon } from './recordingIcon'
 import { titleBarOverlay, windowChrome } from './windowChrome'
 import { x11Relaunch } from './display'
 import { isAppRoute } from '../shared/routes'
@@ -38,7 +39,7 @@ import { pathToFileURL } from 'node:url'
 import { isFake, modelsFolder, userDataDir } from './paths'
 import { ensureDesktopEntry } from './linuxDesktopEntry'
 import { logToFile } from './log'
-import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, visibilityOf, indicatorWith, summaryLanguageSetting } from './settings'
+import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, visibilityOf, summaryLanguageSetting } from './settings'
 import { CALL_GONE_MS, callOnMic, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
 import { systemLocale } from './locale'
 import { onLanguage, setLanguage, t } from '../shared/i18n'
@@ -197,6 +198,7 @@ function openExternally(url: string) {
 }
 
 let updateWidgetVisibility = () => {}
+let updateRecordingIcon = () => {}
 /** the recording pill: whether it would show in the background, and its window (set once it exists) */
 let pillInBackground = () => false
 let isPillWindow = (_w: BrowserWindow) => false
@@ -256,7 +258,7 @@ function createWindow() {
   })
   if (process.env.ELECTRON_RENDERER_URL) win.loadURL(process.env.ELECTRON_RENDERER_URL)
   else win.loadFile(join(__dirname, '../renderer/index.html'))
-  const visibilityChanged = () => { updateWidgetVisibility(); updateMainMenu() }
+  const visibilityChanged = () => { updateWidgetVisibility(); updateMainMenu(); updateRecordingIcon() }
   win.on('focus', visibilityChanged)
   win.on('blur', visibilityChanged)
   win.on('show', visibilityChanged)
@@ -578,9 +580,9 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   if (!isFake() && process.platform === 'darwin' && meetingRemindersSetting(preferences) === 'before-calendar') void notificationPermission.status()
   const visibility = visibilityOf(preferences, platform)
   let recordingIndicator = visibility.recordingIndicator
+  updateRecordingIcon = hookRecordingIcon({ show: !BACKGROUND, indicator: () => recordingIndicator, window: () => win, os: process.platform })
   const widget = createWidget({
-    // with the menu bar icon stepped aside for a call, a recording still shows (the pill is kept out of the share too)
-    recordingIndicator: () => indicatorWith(recordingIndicator, menuBar?.shown() ?? true, platform),
+    recordingIndicator: () => recordingIndicator,
     notch: () => displayNotch,
     os: platform, windowOs: process.platform,
     open: (id) => goTo(`/note/${id}`),
@@ -710,6 +712,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   tray.stepAside(hiddenWhenSharing())
   recordingIndicatorChanged = (value) => {
     recordingIndicator = value
+    updateRecordingIcon()
     widget.visibilityChanged()
     tray.refresh()
   }

@@ -240,7 +240,11 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
               <div className="settings-row-copy">
                 <label htmlFor="recording-indicator" className="settings-label">{t('Background recording indicator')}</label>
                 <p id="recording-indicator-description" className="settings-description">
-                  {onMac() && prefs?.showInMenuBar === false ? t('Show Yogurt in the menu bar to turn this off.') : t('Appears while you record with Yogurt in the background.')}
+                  {osWords({
+                    mac: prefs?.appVisibility === 'menu-bar' || prefs?.appVisibility === 'none' ? t('Appears while you record with Yogurt in the background.') : t('When off, the Dock icon shows you’re recording.'),
+                    windows: t('When off, the taskbar icon shows you’re recording.'),
+                    linux: t('Appears while you record with Yogurt in the background.'),
+                  })}
                   {onMac() && (prefs?.notchAvailable || prefs?.recordingIndicator === 'notch') && ` ${t('The Notch option uses your MacBook’s built-in screen.')}`}
                 </p>
               </div>
@@ -252,7 +256,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
                       await window.yogurt.settings.setRecordingIndicator(value)
                       setPrefs(await window.yogurt.settings.get())
                     }, 'recording-indicator-retry')
-                  }} items={[{ value: 'pill', label: t('Pill') }, ...(onMac() && prefs?.notchAvailable ? [{ value: 'notch', label: t('Notch') }] : []), { value: 'off', label: t('Off'), disabled: onMac() && !prefs?.showInMenuBar }]} />
+                  }} items={[{ value: 'pill', label: t('Pill') }, ...(onMac() && prefs?.notchAvailable ? [{ value: 'notch', label: t('Notch') }] : []), { value: 'off', label: t('Off') }]} />
             </div>
             {/* Linux has no way to keep a window out of a capture */}
             {(window.yogurt.platform === 'darwin' || window.yogurt.platform === 'win32') && <div className="settings-row">

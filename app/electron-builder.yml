@@ -62,6 +62,9 @@ asarUnpack:
   - "**/node_modules/sherpa-onnx-node/**"
   - "**/node_modules/sherpa-onnx-*/**"
 mac:
+  extraResources:
+    - { from: build/icons/512x512.png, to: dock.png }
+    - { from: resources/dock-recording.png, to: dock-recording.png }
   # a platform's files list replaces the one above, so it repeats it
   files:
     - out/**
@@ -118,6 +121,7 @@ win:
   # added to the extra resources above (unlike files, these merge): the word list for lowercase respelling (scripts/native.mjs; a Mac has its own)
   extraResources:
     - { from: resources/dict, to: dict }
+    - { from: resources, to: ., filter: ["recording-overlay*.png"] }
     # the tray's colour icons (tray.ts; @2x next to them), a Mac uses its template tray.png
     - { from: resources, to: ., filter: ["tray-color*.png", "tray-recording*.png"] }
   artifactName: Yogurt-windows-${arch}.${ext}
