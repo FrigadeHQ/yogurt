@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { createApi } from '../src/api.ts'
 import { newShareKey, open, parseLink, seal, shareLink, type SharedSummary, type SharedTranscript } from '../src/client.ts'
 import { openDb, type Db } from '../src/db.ts'
-import { shares } from '../src/schema.ts'
+import { shareStats, shares } from '../src/schema.ts'
 import { createStore, type Store } from '../src/store.ts'
 
 const summary: SharedSummary = { v: 1, title: 'Weekly sync with Acme', startedAt: 1_794_000_000_000, durationMs: 34 * 60_000, people: ['Corinna Weber', 'Jonas Braun'], summary: '## Decisions\n- Ship the pilot on Thursday' }
@@ -27,6 +27,7 @@ beforeEach(async () => {
   // PGlite in memory; CI also runs these against a real Postgres (SHARE_TEST_DATABASE_URL)
   db = await openDb(process.env.SHARE_TEST_DATABASE_URL, undefined)
   await db.delete(shares)
+  await db.delete(shareStats)
   store = createStore(db)
   app = createApi(store, { maxSummary: 50_000, maxTranscript: 200_000, maxDays: 30, now: () => clock })
 })
@@ -172,6 +173,23 @@ describe('share API', () => {
     expect(tooLong.status).toBe(400)
   })
 
+  it('counts links made per day, and the count stays when a link is stopped or expires', async () => {
+    // clock is 2027-01-15 08:00 UTC
+    const a = await share(), b = await share()
+    expect(await store.stats()).toEqual([{ day: '2027-01-15', created: 2 }])
+    expect((await req('DELETE', `/v1/shares/${a.id}`, undefined, owner(a.ownerToken))).status).toBe(204)
+    clock += 31 * 86_400_000
+    expect(await store.sweep(clock)).toBe(1)
+    expect((await db.select().from(shares)).length).toBe(0)
+    expect(await store.stats()).toEqual([{ day: '2027-01-15', created: 2 }])
+    void b
+    await share()
+    expect(await store.stats()).toEqual([{ day: '2027-01-15', created: 2 }, { day: '2027-02-15', created: 1 }])
+  })
+  it('the count holds a day and a number, nothing about a link or who made it', async () => {
+    await share()
+    expect(Object.keys((await db.select().from(shareStats))[0]).sort()).toEqual(['created', 'day'])
+  })
   it('answers health checks', async () => {
     expect(await (await req('GET', '/health')).json()).toEqual({ ok: true })
   })
