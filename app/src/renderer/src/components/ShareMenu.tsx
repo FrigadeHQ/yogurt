@@ -52,7 +52,7 @@ export function ShareMenu({ id, shown, status, hasEnhanced, hasNotes, hasTranscr
   // a message belongs to the note it was said in
   useEffect(() => { destination.current = false; setSaid(undefined); setOpen(false); setSharing(false); return () => clearTimeout(timer.current) }, [id])
 
-  const { side, writing, fellBack } = target
+  const { side, fellBack } = target
   const summaryWriting = shareTarget('enhanced', status, hasEnhanced).writing
   const summaryReason = summaryWriting ? t('Writing the summary') : !hasEnhanced ? t('No summary yet.') : undefined
   const createReason = !currentLink ? t('Loading…') : trashed ? t('This note is no longer available to share.') : undefined
@@ -73,13 +73,13 @@ export function ShareMenu({ id, shown, status, hasEnhanced, hasNotes, hasTranscr
     toasts.close(toastId)
     const failed = (message: string) => retryToast(toastId, message, 'share-export-retry', () => save(true), 'share-export-error')
     setSaid(undefined)
-    if (writing) { say(t('Writing the summary')); return }
+    if (summaryWriting) { say(t('Writing the summary')); return }
     exporting.current = true
     try {
       if (!await beforeUse() || (retry && !await flushOpenNotes())) { failed(t("Couldn't save your latest changes. Try again before exporting.")); return }
-      if (retry && side === 'enhanced') {
+      if (retry) {
         const current = await window.yogurt.notes.get(id)
-        if (shareTarget(side, current.status, current.enhanced != null).writing) {
+        if (shareTarget('enhanced', current.status, current.enhanced != null).writing) {
           say(t('Writing the summary'))
           return
         }
@@ -119,7 +119,7 @@ export function ShareMenu({ id, shown, status, hasEnhanced, hasNotes, hasTranscr
   }, [copy])
 
   const copied = said?.kind === 'copied'
-  const label = (text: string, reason?: string) => <span className="flex flex-col"><span>{text}</span>{reason && <small aria-hidden="true" className="text-[11px] leading-4">{reason}</small>}</span>
+  const label = (text: string, reason?: string) => <span className="flex flex-col"><span>{text}</span>{reason && <small aria-hidden="true" className="text-[11px] leading-4 text-muted">{reason}</small>}</span>
   return (
     <DirectionProvider direction={dirOf(language())}><div data-testid="share-group" className="share-group relative flex items-center gap-0.5">
       {/* Feedback does not resize the titlebar controls or compete with the centered wordmark. */}
@@ -166,8 +166,8 @@ export function ShareMenu({ id, shown, status, hasEnhanced, hasNotes, hasTranscr
             <Copy size={15} aria-hidden="true" />{label(t('Copy transcript'), !hasTranscript ? t('Nothing to copy yet') : undefined)}
           </Menu.Item>
           <Menu.Separator className="workspace-menu-divider" />
-          <Menu.Item data-testid="share-export" label={t('Save Markdown…')} disabled={writing} aria-description={writing ? t('Writing the summary') : undefined} onClick={() => void save()}>
-            <FileDown size={15} aria-hidden="true" />{label(t('Save Markdown…'), writing ? t('Writing the summary') : undefined)}
+          <Menu.Item data-testid="share-export" label={t('Save as file…')} disabled={summaryWriting} aria-description={summaryWriting ? t('Writing the summary') : t('Summary, notes and transcript (.md)')} onClick={() => void save()}>
+            <FileDown size={15} aria-hidden="true" />{label(t('Save as file…'), summaryWriting ? t('Writing the summary') : t('Summary, notes and transcript (.md)'))}
           </Menu.Item>
         </Menu.Popup>
         </Menu.Positioner>

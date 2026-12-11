@@ -157,7 +157,6 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
   }[] = [
     { id: 'meetings', label: t('Meetings'), group: t('Go to'), run: () => navigate(''), shortcut: keys('⌘1') },
     { id: 'chat', synonyms: ['chat'], label: t('Ask'), group: t('Go to'), run: () => navigate('/chat'), shortcut: keys('⌘2') },
-    { id: 'shared-links', label: t('Shared links'), group: t('Go to'), run: () => navigate('/shared-links') },
     { id: 'trash', label: t('Trash'), group: t('Go to'), run: () => navigate('/trash'), shortcut: keys('⌘3') },
     { id: 'settings', synonyms: ['preferences', 'prefs'], label: t('Settings'), group: t('Go to'), run: () => navigate('/settings'), shortcut: keys('⌘,') },
     ...inSettings ? sectionCommands : [],

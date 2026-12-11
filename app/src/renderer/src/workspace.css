@@ -269,7 +269,8 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 #workspace-note-actions[data-toolbar-swap] { flex:none;justify-content:flex-end;overflow:clip;transition:inline-size var(--dur-micro) var(--ease-out) 60ms,margin-inline-start var(--dur-micro) var(--ease-out) 60ms; }
 #workspace-note-actions[data-toolbar-swap]>.note-header-actions { flex:none; }
 #workspace-note-actions>.toolbar-leaving { position:absolute;inset-inline-end:0;pointer-events:none; }
-#workspace-note-actions .note-header-actions { flex-wrap:nowrap;gap:8px; }
+/* Share's 12px text inset balances the 12px gap before Record; keep every hit area. */
+#workspace-note-actions .note-header-actions { flex-wrap:nowrap;gap:0; }
 #workspace-note-actions:has(>[data-testid=trash-empty]) { flex:0 1 auto;min-width:44px; }
 #workspace-note-actions>[data-testid=trash-empty] { flex:0 1 auto;min-width:44px; }
 .workspace-recorder { min-width:0;padding:0;gap:0;cursor:default;transition:none; }

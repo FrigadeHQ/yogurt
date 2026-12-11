@@ -4,7 +4,7 @@
    Space: 20px text and artwork inset.
    Motion: the app's own durations and curves. */
 .app-modal[data-testid=share-modal] { --dur-micro:calc(120ms*var(--k,1));--dur-base:calc(180ms*var(--k,1));--dur-surface:calc(240ms*var(--k,1));--inset:20px;--cap:12px;--row:var(--button-height);--primary-width:96px;
-  display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;grid-template-areas:"title" "about" "preview" "settings" "footer";
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"title" "body" "settings" "footer";overflow:hidden;
   width:min(460px,calc(100vw - 40px));font-size:13px;line-height:20px;overscroll-behavior:contain; }
 
 /* Title, with the close button on its line. The button's X ends on the content's edge. */
@@ -12,15 +12,16 @@
 [data-testid=share-modal] .modal-copy h2 { font-size:17px;line-height:24px;letter-spacing:-.3px; }
 .share-close { grid-area:title;position:absolute;inset-block-start:calc(var(--inset) - 2px);inset-inline-end:calc(var(--inset) - 6px); }
 
-.share-body { display:contents; }
-.share-about { grid-area:about;margin:8px var(--inset) 0;color:var(--muted);text-wrap:pretty; }
+/* Scroll the description and preview, keeping settings, terms and actions together in short windows. */
+.share-body { grid-area:body;min-height:0;overflow:auto;overscroll-behavior:contain; }
+.share-about { margin:8px var(--inset) 0;color:var(--muted);text-wrap:pretty; }
 /* The one link in the paragraph: ink and an underline, as in Settings descriptions. Set inline with no
    padding and a tighter ring, so its focus ring stays clear of the line above. */
 .share-about .text-action { display:inline;padding-block:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px; }
 .share-about .text-action:focus-visible { outline-offset:1px; }
 
 /* Show the lamp render without the bottom fade inside the rounded inset. */
-.share-preview { grid-area:preview;position:relative;isolation:isolate;display:grid;place-items:center;min-height:176px;padding-block:16px;margin:16px var(--inset) 0;overflow:hidden;border-radius:12px;background:var(--card); }
+.share-preview { position:relative;isolation:isolate;display:grid;place-items:center;min-height:176px;padding-block:16px;margin:16px var(--inset) 0;overflow:hidden;border-radius:12px;background:var(--card); }
 .share-sky { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;opacity:.77; }
 .share-stack { position:relative;z-index:1;display:grid;width:min(256px,calc(100% - 32px)); }
 /* Paper and cipher inherit the app's theme, including its Appearance setting. */
@@ -75,8 +76,14 @@
 /* The buttons sit on the modal surface below the group. */
 .share-actions { grid-area:footer;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"stop primary";
   align-items:center;gap:8px;padding:20px var(--inset);border:0;background:transparent;box-shadow:none; }
+.share-actions[data-overflow=true] { margin-block-start:10px;padding-block-start:9px;border-block-start:1px solid var(--line); }
 .share-actions .share-primary { grid-area:primary;justify-self:end; }
 .share-actions .share-stop { grid-area:stop;justify-self:start; }
+.share-actions:has(.share-agreement) { grid-template-areas:"agreement agreement" "stop primary"; }
+.share-agreement { grid-area:agreement;margin:0 0 4px;min-width:0;color:var(--ink);font-size:12px;line-height:18px; }
+.share-agreement .text-action { display:inline;padding:0;white-space:normal;color:inherit;text-decoration:underline;text-underline-offset:3px; }
+.share-link-row { flex-wrap:wrap;gap:0 12px; }
+.share-sync { flex-basis:100%;margin:4px 0 0;color:var(--muted);font-size:12px;line-height:18px; }
 .share-address { flex:0 1 auto;max-inline-size:180px;display:grid;grid-template-columns:13px minmax(0,1fr);padding:0;border:0;border-radius:3px;background:transparent;color:inherit;cursor:pointer; }
 .share-url-preview { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none; }
 /* The short URL stays left-to-right while its value column mirrors with the row. */
@@ -114,29 +121,25 @@
 .links-hover { --dur-hover:150ms;position:absolute;inset:0 -8px;z-index:-1;pointer-events:none;background:var(--row-hover);opacity:0;clip-path:inset(0 0 100% 0 round 7px);transition:clip-path var(--dur-hover) var(--ease-out),opacity var(--dur-micro) var(--ease-out); }
 @media (prefers-reduced-motion:reduce) { .links-hover { transition:none; } }
 .link-end { font-size:12px;line-height:18px;color:var(--written);white-space:nowrap;text-align:end; }
-.ended .meeting-description strong,.ended .link-end { color:var(--muted); }
 .links-empty { margin:16px 0;color:var(--muted);font-size:13px; }
 .native-library>h1:focus { outline:none; }
 .links-nav { margin-bottom:6px; }
 
 .links-library { scroll-padding-block:144px 8px; }
-.links-tools { position:sticky;top:-29px;z-index:4;padding-block:12px;background:var(--bg);border-bottom:1px solid var(--line); }
-.links-controls,.links-results { display:flex;align-items:center;justify-content:space-between;gap:16px; }
+.links-tools { position:sticky;top:-29px;z-index:4;padding-block:12px;background:var(--bg); }
+.links-controls { display:flex;align-items:center;justify-content:space-between;gap:16px; }
 .links-tabs { margin:0;flex:none;width:max-content; }
 .links-tabs button { display:flex;align-items:center;gap:7px;flex:none;padding-inline:10px;font-weight:500; }
 .links-tabs button>span { color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums; }
-.links-search { width:260px;height:32px;padding-inline:9px;border-radius:6px; }
-.links-search input { padding-block:6px;font-size:13px; }
-.links-results { min-height:30px;margin-top:12px;color:var(--written);font-size:12px; }
-.links-page-buttons { margin:0;gap:6px; }
-.links-group>.links-page-buttons { margin-top:20px;justify-content:flex-end; }
-.tombstone-note { color:var(--muted);font-size:12px;line-height:18px;margin-bottom:14px; }
-.link-status>span,.link-status>small { display:block; }
-.link-status>small { margin-top:2px;font-size:11px;color:var(--muted); }
+.links-search { width:220px;margin-inline-start:auto;border-color:var(--line);background:var(--card);cursor:text; }
+.links-search:focus-within { border-color:var(--accent); }
+.links-search>svg,.links-search>button { flex:none; }
+.links-search input { flex:1;min-width:0;background:transparent;color:var(--ink);font:inherit;outline:none; }
+.links-search button { display:grid;place-items:center;width:26px;height:26px; }
 .link-attention,.meeting-description>.link-attention { color:var(--danger); }
 
-.ended .native-meeting-link { cursor:default; }
-.links-group.ended .native-meeting-row:hover { background:transparent; }
+.ended div.native-meeting-link { cursor:default; }
+.links-group.ended .native-meeting-row[data-deleted=true]:hover { background:transparent; }
 
 .share-sky-dark { display:none; }
 .share-working { display:grid;align-content:center;gap:10px;min-height:96px; }
