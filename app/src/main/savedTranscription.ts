@@ -3,6 +3,7 @@ import { isPhoneDraft, phoneDraftReplaced, phoneLanguage } from './companion/pho
 import type { Track } from './capture'
 import type { RecordedOptions } from './asr'
 import type { TranscriptionState } from '../shared/transcription'
+import { whisperLanguage, type Spoken } from '../shared/spoken'
 
 /** One queue for uploaded audio and saved recordings. Stopping never deletes either. */
 export function createSavedTranscriptions(d: {
@@ -26,6 +27,13 @@ export function createSavedTranscriptions(d: {
     /** a meeting held back only by its live transcript: waiting for it is not progress to reschedule on */
     let heldByLive=false
     try {
+      // Keep live writes untouched until the recorder and its last words have settled.
+      for (const meeting of d.store.languageRereads()) {
+        if (d.live?.(meeting.id)) { heldByLive=true; continue }
+        d.store.beginTranscriptionReplacement(meeting.id)
+        d.store.updateMeeting(meeting.id,{transcriptionPending:true,transcriptionState:'queued'})
+        d.changed(meeting.id)
+      }
       // a waiting label on a meeting whose transcript got done some other way would stay up for good (#127)
       for(const id of d.store.clearFinishedTranscriptionStates())d.changed(id)
       for(const meeting of d.store.untranscribedMeetings()) {
@@ -43,9 +51,9 @@ export function createSavedTranscriptions(d: {
           const segments=meeting.transcriptionAgain?d.store.transcriptionDraft(id):d.store.segments(id,{hidden:true})
           const fromMs:Partial<Record<Track,number>>={}
           for(const segment of segments)fromMs[segment.track]=Math.max(fromMs[segment.track]??0,segment.endMs)
-          // a phone recording is heard in the language the phone said; everything else follows the spoken setting
-          const language=phoneLanguage(current)
-          const complete=await d.transcribe(id,tracks,{signal:job.abort.signal,fromMs,...(language?{language}:{}),...(meeting.transcriptionAgain?{save:segs=>{d.store.addTranscriptionDraft(id,segs);d.draft?.(id)}}:{})})
+          // An explicit re-read keeps its chosen language, including Auto, across waits and restarts.
+          const language=current.transcriptionSpoken ? whisperLanguage(current.transcriptionSpoken) ?? null : phoneLanguage(current)
+          const complete=await d.transcribe(id,tracks,{signal:job.abort.signal,fromMs,...(language!==undefined?{language}:{}),...(meeting.transcriptionAgain?{save:segs=>{d.store.addTranscriptionDraft(id,segs);d.draft?.(id)}}:{})})
           if(!d.store.meeting(id)||d.store.meeting(id)?.trashedAt!=null)continue
           if(job.abort.signal.aborted){if(job.stopped)stopped(id);else set(id,d.recording()?'waiting-recording':'queued');continue}
           if(!complete)throw new Error('Saved transcription incomplete')
@@ -67,9 +75,14 @@ export function createSavedTranscriptions(d: {
     } finally {draining=false;if(!quitting&&!heldByLive&&!d.recording()&&d.ready()&&d.store.untranscribedMeetings().some(m=>m.transcriptionState==='queued'))queueMicrotask(()=>void pump())}
   }
   return {
-    async start(id:string,again=false) {
+    async start(id:string,again=false,spoken?:Spoken) {
       const meeting=d.store.meeting(id)
-      if(!meeting||meeting.trashedAt!=null||meeting.state==='recording'||running?.id===id)return false
+      if(!meeting||meeting.trashedAt!=null||running?.id===id||meeting.state==='prepared')return false
+      if(spoken!==undefined) {
+        if(!again)return false
+        d.store.updateMeeting(id,{transcriptionSpoken:spoken})
+        if(meeting.state==='recording'||d.live?.(id)){d.changed(id);void pump();return true}
+      } else if(meeting.state==='recording')return false
       if(again)d.store.beginTranscriptionReplacement(id)
       d.store.updateMeeting(id,{transcriptionPending:true,transcriptionState:'queued'});d.changed(id);void pump();return true
     },

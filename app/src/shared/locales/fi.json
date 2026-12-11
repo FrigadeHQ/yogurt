@@ -1162,5 +1162,9 @@
   "{count} links are still live.": {
     "one": "{count} linkki toimii yhä.",
     "other": "{count} linkkiä toimii yhä."
-  }
+  },
+  "Transcribe again in {language}?": "Litteroidaanko uudelleen kielellä {language}?",
+  "Transcribe again with Auto?": "Litteroidaanko uudelleen automaattisella kielentunnistuksella?",
+  "Yogurt can listen to this recording again using the new language setting.": "Yogurt voi kuunnella tämän tallenteen uudelleen uudella kieliasetuksella.",
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt litteroi tallenteen uudelleen, kun lopetat tallennuksen. Uudet sanat käyttävät jo uutta kieltä."
 }

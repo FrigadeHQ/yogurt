@@ -1081,5 +1081,9 @@
   "Its link is off.": "ปิดลิงก์แล้ว",
   "Its link is still live.": "ลิงก์ยังใช้งานได้อยู่",
   "{count} links are off.": "ปิด {count} ลิงก์แล้ว",
-  "{count} links are still live.": "{count} ลิงก์ยังใช้งานได้อยู่"
+  "{count} links are still live.": "{count} ลิงก์ยังใช้งานได้อยู่",
+  "Transcribe again in {language}?": "ถอดเสียงอีกครั้งเป็น{language}ไหม?",
+  "Transcribe again with Auto?": "ถอดเสียงอีกครั้งโดยตรวจจับภาษาอัตโนมัติไหม?",
+  "Yogurt can listen to this recording again using the new language setting.": "Yogurt สามารถฟังเสียงบันทึกนี้อีกครั้งโดยใช้การตั้งค่าภาษาใหม่",
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt จะถอดเสียงบันทึกนี้อีกครั้งหลังจากคุณหยุดบันทึก คำพูดใหม่จะใช้ภาษาใหม่ตั้งแต่ตอนนี้"
 }

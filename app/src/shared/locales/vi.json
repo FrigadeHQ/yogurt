@@ -1081,5 +1081,9 @@
   "Its link is off.": "Liên kết đã tắt.",
   "Its link is still live.": "Liên kết vẫn đang hoạt động.",
   "{count} links are off.": "Đã tắt {count} liên kết.",
-  "{count} links are still live.": "{count} liên kết vẫn đang hoạt động."
+  "{count} links are still live.": "{count} liên kết vẫn đang hoạt động.",
+  "Transcribe again in {language}?": "Chép lại bằng {language}?",
+  "Transcribe again with Auto?": "Chép lại với tính năng tự động nhận diện ngôn ngữ?",
+  "Yogurt can listen to this recording again using the new language setting.": "Yogurt có thể nghe lại bản ghi này bằng cài đặt ngôn ngữ mới.",
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt sẽ chép lại bản ghi này sau khi bạn dừng. Các lời nói mới đã sử dụng ngôn ngữ mới."
 }

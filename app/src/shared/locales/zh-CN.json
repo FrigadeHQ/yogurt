@@ -1081,5 +1081,9 @@
   "Its link is off.": "其链接已停用。",
   "Its link is still live.": "其链接仍然有效。",
   "{count} links are off.": "{count} 个链接已停用。",
-  "{count} links are still live.": "{count} 个链接仍然有效。"
+  "{count} links are still live.": "{count} 个链接仍然有效。",
+  "Transcribe again in {language}?": "用{language}重新转写？",
+  "Transcribe again with Auto?": "使用自动识别重新转写？",
+  "Yogurt can listen to this recording again using the new language setting.": "Yogurt 可以使用新的语言设置重新听取这段录音。",
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "停止录音后，Yogurt 会重新转写这段录音。接下来的内容会立即使用新语言。"
 }

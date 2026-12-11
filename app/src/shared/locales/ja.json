@@ -1081,5 +1081,9 @@
   "Its link is off.": "リンクを無効にしました。",
   "Its link is still live.": "リンクはまだ有効です。",
   "{count} links are off.": "{count}件のリンクを無効にしました。",
-  "{count} links are still live.": "{count}件のリンクはまだ有効です。"
+  "{count} links are still live.": "{count}件のリンクはまだ有効です。",
+  "Transcribe again in {language}?": "{language}でもう一度文字起こししますか？",
+  "Transcribe again with Auto?": "言語を自動検出してもう一度文字起こししますか？",
+  "Yogurt can listen to this recording again using the new language setting.": "Yogurt は新しい言語設定でこの録音をもう一度聞き直せます。",
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "録音を停止すると、Yogurt がもう一度文字起こしします。これから話す内容には、すでに新しい言語が使われます。"
 }

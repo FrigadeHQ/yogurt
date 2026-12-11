@@ -592,5 +592,9 @@
   "{count} links are still live.": {
     "one": "{count} link is still live.",
     "other": "{count} links are still live."
-  }
+  },
+  "Transcribe again in {language}?": "Transcribe again in {language}?",
+  "Transcribe again with Auto?": "Transcribe again with Auto?",
+  "Yogurt can listen to this recording again using the new language setting.": "Yogurt can listen to this recording again using the new language setting.",
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt will transcribe this recording again after you stop. New words use the new language now."
 }

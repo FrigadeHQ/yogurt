@@ -1208,5 +1208,9 @@
     "few": "{count} odkazy stále fungují.",
     "many": "{count} odkazu stále funguje.",
     "other": "{count} odkazů stále funguje."
-  }
+  },
+  "Transcribe again in {language}?": "Přepsat znovu v jazyce {language}?",
+  "Transcribe again with Auto?": "Přepsat znovu s automatickým rozpoznáním jazyka?",
+  "Yogurt can listen to this recording again using the new language setting.": "Yogurt si může nahrávku znovu poslechnout s novým nastavením jazyka.",
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt nahrávku znovu přepíše, až nahrávání zastavíte. Nová slova už používají nový jazyk."
 }

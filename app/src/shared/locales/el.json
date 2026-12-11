@@ -1159,5 +1159,9 @@
   "{count} links are still live.": {
     "one": "{count} σύνδεσμος είναι ακόμη ενεργός.",
     "other": "{count} σύνδεσμοι είναι ακόμη ενεργοί."
-  }
+  },
+  "Transcribe again in {language}?": "Νέα απομαγνητοφώνηση στα {language};",
+  "Transcribe again with Auto?": "Νέα απομαγνητοφώνηση με αυτόματη ανίχνευση γλώσσας;",
+  "Yogurt can listen to this recording again using the new language setting.": "Το Yogurt μπορεί να ακούσει ξανά αυτή την ηχογράφηση με τη νέα ρύθμιση γλώσσας.",
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Το Yogurt θα απομαγνητοφωνήσει ξανά την ηχογράφηση όταν τη σταματήσετε. Οι νέες λέξεις χρησιμοποιούν ήδη τη νέα γλώσσα."
 }

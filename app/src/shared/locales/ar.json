@@ -1230,5 +1230,9 @@
     "few": "لا تزال {count} روابط تعمل.",
     "many": "لا يزال {count} رابطًا يعمل.",
     "other": "لا يزال {count} رابط يعمل."
-  }
+  },
+  "Transcribe again in {language}?": "هل تريد إعادة التفريغ باللغة {language}؟",
+  "Transcribe again with Auto?": "هل تريد إعادة التفريغ مع الكشف التلقائي عن اللغة؟",
+  "Yogurt can listen to this recording again using the new language setting.": "يمكن لـ Yogurt الاستماع إلى هذا التسجيل مجددًا باستخدام إعداد اللغة الجديد.",
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "سيعيد Yogurt تفريغ هذا التسجيل بعد إيقافه. تُستخدم اللغة الجديدة للكلام الجديد من الآن."
 }

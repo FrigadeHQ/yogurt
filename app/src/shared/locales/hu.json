@@ -1114,5 +1114,9 @@
   "Its link is off.": "A linkje ki van kapcsolva.",
   "Its link is still live.": "A linkje még működik.",
   "{count} links are off.": "{count} link kikapcsolva.",
-  "{count} links are still live.": "{count} link még működik."
+  "{count} links are still live.": "{count} link még működik.",
+  "Transcribe again in {language}?": "Újra átírja ezen a nyelven: {language}?",
+  "Transcribe again with Auto?": "Újra átírja automatikus nyelvfelismeréssel?",
+  "Yogurt can listen to this recording again using the new language setting.": "A Yogurt újra meghallgathatja ezt a felvételt az új nyelvi beállítással.",
+  "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "A Yogurt a felvétel leállítása után újra átírja azt. Az új szavakhoz már az új nyelvet használja."
 }
