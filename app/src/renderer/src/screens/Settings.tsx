@@ -347,7 +347,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
             <div className="settings-row">
               <div className="settings-row-copy">
                 <label htmlFor="settings-name" className="settings-label">{t('Your name')}</label>
-                <p className="settings-description">{t('Yogurt uses your name to identify you in calls.')}</p>
+                <p className="settings-description">{t('Helps Yogurt tell which speaker is you and spell your name right.')}</p>
               </div>
               <input id="settings-name" data-testid="settings-name" disabled={general.busy('settings-name-retry')} value={name} maxLength={80} autoComplete="name" spellCheck={false}
                 onChange={(e) => setName(e.target.value)} onBlur={saveName} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
@@ -408,7 +408,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
 
           {onMac() && <PhoneSettings />}
         </>)}
-        {page('import', () => <ImportSettings reveal={section === 'import'} />)}
+        {page('import', () => <ImportSettings />)}
         {page('storage', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading" onReady={() => setStorageReady(true)}>
             <RecordingSetting reveal={focus === 'recordings' && storageReady && !!perms} on={prefs?.keepRecordings ?? true} disabled={!prefs} onChange={async on => {

@@ -45,8 +45,10 @@ describe('permission action hierarchy', () => {
     }
   })
   it('does not offer an action the organization prohibits', () => {
-    expect(row('mic', 'restricted')).toContain('Managed by your organization')
-    expect(action(row('mic', 'restricted'))).toBe('')
+    for (const kind of ['mic', 'systemAudio', 'calendar', 'notifications', 'accessibility'] as const) {
+      expect(row(kind, 'restricted')).toContain('Managed by your organization')
+      expect(action(row(kind, 'restricted'))).toBe('')
+    }
   })
 })
 

@@ -1,4 +1,4 @@
-import { openFromCorner } from './cornerNavigation'
+import { closeSettings, openFromCorner } from './cornerNavigation'
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test'
 import { existsSync, mkdtempSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -36,7 +36,7 @@ test('every meeting goes to one file and into a fresh Yogurt, with notes, transc
     await openFromCorner(b.page, 'settings-open', 'storage')
     await b.page.getByTestId('backup-import').click()
     await expect(b.page.getByTestId('backup-said')).toHaveText('Added 4 meetings.')
-    await b.page.getByTestId('settings-close').click()
+    await closeSettings(b.page)
     // home heard about it without a reload
     await expect(b.page.getByTestId('past-note')).toHaveCount(4)
     expect(existsSync(join(b.userData, 'meetings', id, 'me.wav'))).toBe(true)
@@ -63,6 +63,8 @@ test('every meeting goes to one file and into a fresh Yogurt, with notes, transc
     await fake(b.app, 'go', '/settings/storage')
     await b.page.getByTestId('backup-import').click()
     await expect(b.page.getByTestId('backup-said')).toHaveText('Nothing new in this backup. 4 were already here.')
+    await closeSettings(b.page)
+    await expect(b.page.getByTestId('note')).toBeVisible()
     await b.page.keyboard.press('ControlOrMeta+1')
     await expect(b.page.getByTestId('past-note')).toHaveCount(4)
   } finally { await b.app.close() }

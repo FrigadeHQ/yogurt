@@ -1,19 +1,15 @@
-import { useEffect } from 'react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 import { ImportSettings } from '../src/renderer/src/components/GranolaImport'
-vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useState: vi.fn(value => [value,vi.fn()]), useEffect: vi.fn() }))
-afterEach(() => vi.clearAllMocks())
+import { SettingsSelect } from '../src/renderer/src/components/SettingsKit'
 
-it('opens Granola for the Import destination', () => {
-  const tree = ImportSettings({ reveal:true })
-  const [disclosure,panel] = tree.props.children.props.children
-  expect(disclosure.props['aria-expanded']).toBe(true)
-  expect(panel.props.hidden).toBe(false)
-})
-it('keeps a hidden search index closed without moving focus', () => {
-  const tree = ImportSettings({ reveal:false })
-  vi.mocked(useEffect).mock.calls.forEach(([effect]) => effect())
-  const [disclosure,panel] = tree.props.children.props.children
-  expect(disclosure.props['aria-expanded']).toBe(false)
-  expect(panel.props.hidden).toBe(true)
+it('lands directly on the import methods, with an accessible source selector', () => {
+  const [source, methods] = ImportSettings().props.children.props.children
+  const [label, select] = source.props.children
+  expect(label.props['data-settings-keywords']).toBe('Granola Import CSV API key')
+  expect(select.type).toBe(SettingsSelect)
+  expect(label.props.htmlFor).toBe(select.props.id)
+  expect(select.props.value).toBe('granola')
+  expect(select.props.items).toEqual([{ value: 'granola', label: 'Granola' }])
+  expect(methods).toBeTruthy()
+  expect(methods.props.hidden).not.toBe(true)
 })

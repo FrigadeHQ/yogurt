@@ -1256,7 +1256,7 @@ html:not(.widget) button:focus-visible, html:not(.widget) input:focus-visible { 
     :root.main-window :is(
       .search-panel,.menu-entry,.ask-picker,.app-modal,.editor-toolbar,.transcript-player,
       .meeting-selection-bar,.app-toast,.finish-setup,.settings-jargon-suggest,.chat-morph-surface,
-      .citation-mass,[role=tooltip],aside[data-testid=transcript-panel],.notes-download-menu,
+      .citation-mass,[role=tooltip],aside[data-testid=transcript-panel],.notes-download-menu,.settings-shortcut-popover,
       .note-floating-ask>.chat-trigger,[data-testid=transcript-latest],[data-testid=transcript-follow],.note-latest
     ) {
       background:var(--floating-fill);

@@ -1,3 +1,4 @@
+import { closeSettings } from './cornerNavigation'
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -31,10 +32,18 @@ async function setSetup(app: ElectronApplication, state: SetupState) {
 }
 
 async function go(page: Page, route: string) {
+  if (route.startsWith('/settings')) {
+    const behind = await page.evaluate(() => window.yogurt.nav.current())
+    await page.evaluate(route => window.yogurt.nav.go(route), route)
+    await expect(page.getByTestId('settings-dialog')).toBeVisible()
+    await expect.poll(() => page.evaluate(() => window.yogurt.nav.current())).toBe(behind)
+    return
+  }
+  if (await page.getByTestId('settings-dialog').count()) await closeSettings(page)
   await page.evaluate(route => window.yogurt.nav.go(route), route)
   await expect.poll(() => page.evaluate(() => window.yogurt.nav.current())).toBe(route)
   const screen = route.startsWith('/note/') ? 'note-menu-button' : route.startsWith('/folder/') ? 'folder-page'
-    : route.startsWith('/chat') ? 'chat-page' : route === '/trash' ? 'trash-empty' : route.startsWith('/settings') ? 'settings' : 'home'
+    : route.startsWith('/chat') ? 'chat-page' : route === '/trash' ? 'trash-empty' : 'home'
   await expect(page.getByTestId(screen)).toBeVisible()
 }
 
@@ -185,6 +194,10 @@ test('AI status stays on every workspace page and clears recording and More in n
     const trigger = page.getByTestId('notes-setup-open')
     for (const route of ['', '/chat', `/chat/${chat}`, '/trash', '/settings', `/folder/${folder!.id}`, `/note/${other}`]) {
       await go(page, route)
+      if (route === '/settings') {
+        await closeSettings(page)
+        await expect(page.getByTestId('trash-page')).toBeVisible()
+      }
       await expect(trigger).toHaveCount(1)
       await expect(page.locator('.workspace-toolbar').getByTestId('notes-setup-open')).toBeVisible()
       await expect(page.locator('.note-footer').getByTestId('notes-setup-open')).toHaveCount(0)
@@ -439,8 +452,12 @@ test('Settings download, Skip, restart and Remove use the real setup controller'
     const restarted = page.getByTestId('settings-notes-model-action')
     await expect(restarted).toHaveText(/^Download \([\d.]+ GB\)$/)
     await restarted.click()
+    await closeSettings(page)
+    await expect(page.getByTestId('home')).toBeVisible()
     await expect(page.getByTestId('notes-setup-open')).toBeVisible()
-    await expect(restarted).toHaveText('Remove', { timeout: 10_000 })
+    await expect(page.getByTestId('notes-setup-open')).toHaveCount(0, { timeout: 10_000 })
+    await go(page, '/settings/recording')
+    await expect(restarted).toHaveText('Remove')
     await restarted.click()
     await expect(restarted).toHaveText(/^Download \([\d.]+ GB\)$/)
     expect(await page.evaluate(async () => (await window.yogurt.setup.state()).notesUpgradeSkipped)).toBe(true)

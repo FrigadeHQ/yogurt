@@ -28,7 +28,7 @@ export function DictationSettings() {
   /** Mac: call audio access, which muting other apps needs */
   const [callAudio, setCallAudio] = useState<Access>()
   const refresh = useCallback(() => { void window.yogurt.dictation.history().then(setItems) }, [])
-  const changeShortcut = useCallback((shortcut: string) => { void window.yogurt.dictation.set({ shortcut }).then(setS) }, [])
+  const changeShortcut = useCallback((shortcut: string) => window.yogurt.dictation.set({ shortcut }).then(next => { setS(next); return next }), [])
   const refreshSettings = useCallback(() => {
     void window.yogurt.dictation.settings().then(setS)
     if (mac()) void window.yogurt.permissions.status().then(p => setCallAudio(p.systemAudio), () => {})

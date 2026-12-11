@@ -1,4 +1,4 @@
-import { openFromCorner } from './cornerNavigation'
+import { closeSettings, openFromCorner } from './cornerNavigation'
 import { _electron as electron, expect, test } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -500,7 +500,7 @@ test('bracket history works in both directions, branches correctly, and keeps a 
     expect((await page.evaluate(id => window.yogurt.notes.get(id), id)).mine).toContain('Keep this draft through navigation.')
     await page.keyboard.press('Meta+,')
     await expect(page.getByTestId('settings')).toBeVisible()
-    await page.keyboard.press('Meta+[')
+    await closeSettings(page)
     await expect(page.getByTestId('note')).toBeVisible()
     await page.getByTestId('nav-chat').click()
     await expect(page.getByTestId('chat-page')).toBeVisible()
@@ -602,7 +602,7 @@ test('shortcut help opens from the palette and its footer, is searchable, and cl
   } finally { await app.close() }
 })
 
-test('back and forward restore Settings and a paged meeting list to the same scroll positions', async () => {
+test('closing Settings preserves a paged meeting list and history restores its scroll position', async () => {
   const { app, page } = await launch()
   try {
     await app.evaluate(() => (globalThis as unknown as { __fake__: { manyMeetings(n: number): void } }).__fake__.manyMeetings(180))
@@ -615,15 +615,18 @@ test('back and forward restore Settings and a paged meeting list to the same scr
     await library.evaluate(el => el.scrollTop = 2700)
     const homeTop = await library.evaluate(el => el.scrollTop)
     await page.keyboard.press('Meta+,')
-    const settings = page.locator('.settings-scroll')
     await expect(page.getByTestId('settings')).toBeVisible()
     await page.getByRole('link', { name: 'View on GitHub' }).scrollIntoViewIfNeeded()
-    const settingsTop = await settings.evaluate(el => el.scrollTop)
-    expect(settingsTop).toBeGreaterThan(0)
+    await closeSettings(page)
+    await expect(page.getByTestId('home')).toBeVisible()
+    await expect.poll(() => library.evaluate(el => el.scrollTop)).toBeCloseTo(homeTop, 0)
+    await page.getByTestId('nav-chat').click()
+    await expect(page.getByTestId('chat-page')).toBeVisible()
     await page.keyboard.press('Meta+[')
+    await expect(page.getByTestId('home')).toBeVisible()
     await expect.poll(() => library.evaluate(el => el.scrollTop)).toBeCloseTo(homeTop, 0)
     await page.keyboard.press('Meta+]')
-    await expect.poll(() => settings.evaluate(el => el.scrollTop)).toBeCloseTo(settingsTop, 0)
+    await expect(page.getByTestId('chat-page')).toBeVisible()
   } finally { await app.close() }
 })
 
@@ -641,7 +644,7 @@ test('returning to a note keeps its reading tab and scroll position', async () =
     await expect.poll(() => pane.evaluate(el => el.scrollTop)).toBe(640)
     await page.keyboard.press('Meta+,')
     await expect(page.getByTestId('settings')).toBeVisible()
-    await page.keyboard.press('Meta+[')
+    await closeSettings(page)
     await expect(page.getByTestId('note-notes-tab')).toHaveAttribute('aria-selected', 'true')
     await expect.poll(() => pane.evaluate(el => el.scrollTop)).toBe(640)
     await expect(page.getByTestId('note-mine')).toContainText('Discussion point 70.')

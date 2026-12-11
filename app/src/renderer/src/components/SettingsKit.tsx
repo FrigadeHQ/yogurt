@@ -19,18 +19,19 @@ export function SettingsDisclosure({ children, className = '', ...props }: Compo
   </button>
 }
 
-export function SettingsSelect({ value, items, onValueChange, display, triggerRef, onClosed, finalFocus, ...props }: {
+export function SettingsSelect({ value, items, onValueChange, display, triggerRef, onOpenChange, onClosed, finalFocus, ...props }: {
   value: string
   items: { value: string; label: ReactNode; disabled?: boolean; lang?: string; divider?: boolean }[]
   onValueChange(value: string): void
   display?: ReactNode
   triggerRef?: RefObject<HTMLButtonElement | null>
+  onOpenChange?(open: boolean): void
   onClosed?(): void
   finalFocus?: ComponentProps<typeof Select.Popup>['finalFocus']
 } & Omit<ComponentProps<'button'>, 'value' | 'onChange' | 'children'>) {
   return <DirectionProvider direction={dirOf(language())}>
     <Select.Root value={items.some(item => item.value === value) ? value : null} items={items} disabled={props.disabled}
-      onValueChange={next => { if (next !== null) onValueChange(next) }} onOpenChangeComplete={open => { if (!open) onClosed?.() }}>
+      onValueChange={next => { if (next !== null) onValueChange(next) }} onOpenChange={onOpenChange} onOpenChangeComplete={open => { if (!open) onClosed?.() }}>
       <span className="settings-select-wrap">
         <Select.Trigger {...props} ref={triggerRef} className="settings-select">
           <Select.Value>{display}</Select.Value><ChevronDown size={14} aria-hidden="true" />

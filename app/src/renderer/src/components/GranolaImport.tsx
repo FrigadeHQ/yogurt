@@ -1,20 +1,16 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { GRANOLA_CSV_BYTES, type GranolaMethod, type GranolaStatus } from '../../../shared/granola'
 import { language, t } from '../../../shared/i18n'
-import { Check } from './Icons'
-import { SettingsActions, SettingsDisclosure, SettingsStatus } from './SettingsKit'
+import { SettingsActions, SettingsSelect, SettingsStatus } from './SettingsKit'
 
-export function ImportSettings({ reveal }: { reveal: boolean }) {
-  const [open, setOpen] = useState(reveal)
-  useEffect(() => {
-    if (reveal) setOpen(true)
-  }, [reveal])
+export function ImportSettings() {
   return <section data-testid="import-settings">
     <div className="settings-group settings-import">
-      <SettingsDisclosure className="settings-label granola-source" data-settings-keywords={[t('Import'), 'CSV', t('API key')].join(' ')} aria-expanded={open} aria-controls="granola-methods" onClick={() => setOpen(!open)}>
-        <span className="settings-row-copy">Granola</span>
-      </SettingsDisclosure>
-      <div id="granola-methods" hidden={!open}>{open && <GranolaMethods />}</div>
+      <div className="settings-row">
+        <label htmlFor="import-source" className="settings-label settings-row-copy" data-settings-keywords={['Granola', t('Import'), 'CSV', t('API key')].join(' ')}>{t('Import from')}</label>
+        <SettingsSelect id="import-source" value="granola" items={[{ value: 'granola', label: 'Granola' }]} onValueChange={() => {}} />
+      </div>
+      <GranolaMethods />
     </div>
   </section>
 }
@@ -130,9 +126,7 @@ function GranolaMethods() {
     onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrag(false) }}
     onDrop={e => { e.preventDefault(); setDrag(false); if (method === 'csv') pick(e.dataTransfer.files) }}>
     <GranolaMethodPicker method={method} disabled={busy} onChange={value => { setMethod(value); setKey(''); clearError() }} />
-    {!active && !result && !problem && (method === 'connect' && status?.connected
-      ? <SettingsStatus id="granola-method-description"><Check size={14} aria-hidden="true" />{description}</SettingsStatus>
-      : <p className="settings-description" id="granola-method-description">{description}</p>)}
+    {!active && !result && !problem && !(method === 'connect' && status?.connected) && <p className="settings-description" id="granola-method-description">{description}</p>}
     {feedback && <GranolaFeedback status={matching ? status : undefined} error={error} />}
     {method === 'connect' && status?.notice && <p className="settings-description" role="status">{status.notice}</p>}
     {!active && method === 'key' && found != null && !result && <p className="settings-description" role="status">{found ? t('{count} meetings', { count: found }) : t('No meetings found in Granola.')}</p>}
@@ -142,6 +136,7 @@ function GranolaMethods() {
         <input type="password" className="settings-name-field" value={key} onChange={e => setKey(e.target.value)} autoComplete="off" spellCheck={false} disabled={busy} />
       </label>}
       <SettingsActions>
+        {!active && method === 'connect' && status?.connected && <SettingsStatus>{t('Connected')}</SettingsStatus>}
         {active ? <button type="button" className="workspace-button" onClick={() => void (status.phase === 'connecting' ? window.yogurt.granola.cancelConnect() : window.yogurt.granola.cancel())}>{t('Cancel')}</button>
           : <button className="workspace-button" disabled={status ? busy || (method === 'key' && !status.hasKey && !key.trim()) : !error}>{label}</button>}
         {!active && method === 'connect' && status?.connected && <button type="button" className="ghost-btn" disabled={busy} onClick={() => void act(() => window.yogurt.granola.disconnect())}>{t('Disconnect')}</button>}

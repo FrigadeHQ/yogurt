@@ -189,6 +189,7 @@ test('backup refuses unsaved text without replacing the previous archive; retry 
     await expect(page.getByTestId('backup-said')).toContainText('Save your latest note changes before exporting a backup.')
     expect(readFileSync(out)).toEqual(original)
     await page.getByTestId('backup-open-note').click()
+    await expect(page.getByTestId('settings-dialog')).toHaveCount(0)
     // The failed side is visible immediately; no need to discover it behind Enhanced.
     await expect(page.getByTestId('note-mine')).toHaveText(latest)
     recoverWrites(db)

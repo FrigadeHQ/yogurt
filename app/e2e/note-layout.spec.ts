@@ -1,3 +1,4 @@
+import { closeSettings } from './cornerNavigation'
 import { selectNoteVersion } from './noteVersion'
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
@@ -76,7 +77,7 @@ test('the workspace keeps Meetings and Back navigation, including a return from 
     await expect(page.getByTestId('nav-back')).toBeVisible()
     await page.keyboard.press('Meta+,')
     await expect(page.getByTestId('settings')).toBeVisible()
-    await page.getByTestId('nav-back').click()
+    await closeSettings(page)
     await expect(page.getByTestId('note-title')).toBeVisible()
     await expect(page.getByTestId('nav-back')).toBeVisible()
     await page.getByTestId('nav-home').click()

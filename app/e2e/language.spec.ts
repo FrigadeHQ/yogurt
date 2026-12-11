@@ -1,4 +1,4 @@
-import { openFromCorner } from './cornerNavigation'
+import { closeSettings, openFromCorner } from './cornerNavigation'
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -47,7 +47,7 @@ test('picking a language in Settings changes everything at once, menus too, and 
     // no reload: the same page, now in German
     await expect(page.getByTestId('settings-heading')).toHaveText('Einstellungen')
     await expect(page.locator('html')).toHaveAttribute('lang', 'de')
-    await page.getByTestId('settings-close').click()
+    await closeSettings(page)
     await expect(page.getByRole('navigation', { name: 'Arbeitsbereich' })).toBeVisible()
     await openFromCorner(page, 'settings-open')
     await expect.poll(() => tray(app)).toContain('Yogurt öffnen')
@@ -58,10 +58,12 @@ test('picking a language in Settings changes everything at once, menus too, and 
     await page.getByRole('option', { name: 'العربية', exact: true }).click()
     await expect(page.getByTestId('settings-heading')).toHaveText('الإعدادات')
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+    expect(await page.getByTestId('settings-heading').evaluate((h) => getComputedStyle(h).direction)).toBe('rtl')
+    await closeSettings(page)
+    await expect(page.getByTestId('home')).toBeVisible()
     const width = await page.evaluate(() => window.innerWidth)
     const side = (await page.locator('#workspace-sidebar').boundingBox())!
     expect(side.x + side.width / 2).toBeGreaterThan(width / 2)
-    expect(await page.getByTestId('settings-heading').evaluate((h) => getComputedStyle(h).direction)).toBe('rtl')
 
     await app.close()
     ;({ app, page } = await launch('en-US', a.userData))

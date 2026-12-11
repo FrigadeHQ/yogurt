@@ -1,4 +1,4 @@
-import { openFromCorner } from './cornerNavigation'
+import { closeSettings, openFromCorner } from './cornerNavigation'
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -130,7 +130,7 @@ test('settings: granted permissions offer Manage, with open at login and theme c
     await page.getByTestId('settings-theme').click()
     await page.getByRole('option', { name: 'Match my Mac', exact: true }).click()
     await expect.poll(() => settingsOf(dir).theme).toBeUndefined()
-    await page.getByTestId('settings-close').click()
+    await closeSettings(page)
     await expect(page.getByTestId('home')).toBeVisible()
   } finally { await app.close() }
 })
@@ -450,6 +450,7 @@ test('menu bar: the meeting heading is informational, Join records its prepared 
     await fake(app, 'trayClick', 'settings')
     await expect(page.getByTestId('settings')).toBeVisible()
     await fake(app, 'trayClick', `note:${route.slice(6)}`)
+    await expect(page.getByTestId('settings-dialog')).toHaveCount(0)
     await expect(page.getByTestId('note-title')).toHaveText('Launch planning')
     await fake(app, 'trayClick', 'join')
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
