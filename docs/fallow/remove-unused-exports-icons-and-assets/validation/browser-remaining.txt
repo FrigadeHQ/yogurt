@@ -1,0 +1,227 @@
+
+Running 39 tests using 3 workers
+
+  ✘   2 e2e/windowChrome.spec.ts:8:1 › native glass stays in the window chrome, with solid reading surfaces and a reduced-transparency fallback (2.0s)
+  ✓   1 e2e/widget.spec.ts:50:1 › the widget is a compact horizontal recorder with one live wave and no external shadow (11.4s)
+  ✓   4 e2e/widget.spec.ts:132:1 › the pill follows its row when an item widens (8.1s)
+  ✓   3 e2e/transcript.spec.ts:30:1 › live, each turn says who: You on the mic, and the name the call app shows talking on the other side (24.5s)
+  ✓   6 e2e/transcript.spec.ts:61:1 › while someone talks, a quick lighter reading shows first; the final line replaces it (15.3s)
+  ✓   7 e2e/transcript.spec.ts:81:1 › with Apple's on-device speech (macOS 26), its words show as they are said and the final line replaces them (15.6s)
+  ✓   8 e2e/transcript.spec.ts:101:1 › opening the note mid-meeting shows the lines already heard (18.0s)
+  ✘   5 e2e/widget.spec.ts:167:1 › the header and expanded card share confirmed mute, across collapse, reload and pause (1.0m)
+  ✓   9 e2e/transcript.spec.ts:115:1 › Transcript is a primary page: Escape keeps it open and Notes switches away (14.8s)
+  ✓  11 e2e/transcript.spec.ts:153:1 › transcription trouble shows in the widget in plain words (6.5s)
+  ✓  10 e2e/widget.spec.ts:255:1 › one card click changes the mic icon once in each window, after confirmation (20.5s)
+  ✓  13 e2e/widget.spec.ts:311:1 › a failed unmute keeps the mic off and the separate call audio warning visible (10.6s)
+  ✓  12 e2e/transcript.spec.ts:169:1 › without Accessibility the other side is Them, live and after; nothing is guessed (25.1s)
+  ✓  14 e2e/widget.spec.ts:327:1 › a lost mute reply closes the recording and explains the failure in the note (11.7s)
+  ✘  16 e2e/widget.spec.ts:339:1 › Stop closes the floating recorder and prepares a completion notification (11.2s)
+  ✓  15 e2e/transcript.spec.ts:197:1 › each line shows when it was said, from the start of the meeting; no player while recording (14.9s)
+  ✘  18 e2e/widget.spec.ts:357:1 › Pause hides the recorder and preview; Resume in the meeting restores its placed position (20.4s)
+  ✓  17 e2e/transcript.spec.ts:225:1 › the transcript follows new lines, unless the person scrolled up to read (21.2s)
+  ✓  20 e2e/widget.spec.ts:387:1 › a failed Resume stays paused and hidden until a successful retry in the meeting (11.5s)
+  ✓  21 e2e/widget.spec.ts:417:1 › clicking the widget opens the note (5.3s)
+  ✓  22 e2e/widget.spec.ts:433:1 › closing the foreground window reveals the recorder and its click reopens that meeting (4.2s)
+  ✓  23 e2e/widget.spec.ts:461:1 › the recorder hides when the main window is foregrounded and returns when it is backgrounded (6.3s)
+  ✘  19 e2e/transcript.spec.ts:256:1 › after the meeting, clicking a line plays both sides from a second before it, with pause and speed (39.0s)
+  ✓  24 e2e/widget.spec.ts:486:1 › live transcription pausing opens the recorder to say so, then lets it close again (#217) (13.3s)
+  ✘  26 e2e/widget.spec.ts:500:1 › a helper that dies is restarted with a hiccup note; a crash loop (a third crash within two minutes) stops the meeting and keeps the notes (14.3s)
+  ✘  27 e2e/widget.spec.ts:524:1 › hints retain both unavailable recording inputs (10.4s)
+  ✓  28 e2e/widget.spec.ts:548:1 › the card and the widget speak the interface language, like the main window (5.3s)
+  ✓  29 e2e/widget.spec.ts:566:1 › keyboard Enter and Space open the meeting from the widget (5.3s)
+  ✓  30 e2e/widget.spec.ts:578:1 › pointer movement below the drag threshold still opens the note without moving the recorder (5.3s)
+  ✓  31 e2e/widget.spec.ts:594:1 › holding the pill does not open the note and a held press can still drag (6.5s)
+  ✓  25 e2e/transcript.spec.ts:330:1 › a side that ends early, is missing, or cannot be read: the other still plays (50.6s)
+  ✓  32 e2e/widget.spec.ts:617:1 › hover transcript shows a readable conversation and keeps your place when new speech arrives (17.9s)
+  ✓  33 e2e/transcript.spec.ts:369:1 › the play button follows the audio, and lines are one tab stop moved with the arrow keys (30.2s)
+3000 lines open in 3158 ms
+  ✘  34 e2e/transcript.spec.ts:393:1 › a long meeting opens fast, and playing redraws only the line that changes (6.1s)
+  ✓  35 e2e/transcript.spec.ts:450:67 › scrubbing follows the playhead while paused and after scrolling away (no-preference) (39.0s)
+  ✓  36 e2e/transcript.spec.ts:450:67 › scrubbing follows the playhead while paused and after scrolling away (reduce) (30.8s)
+  ✓  37 e2e/transcript.spec.ts:493:1 › playing follows along: the line being played moves down the list and stays in view; scrolling away stops it until Back to playing (32.7s)
+  ✘  38 e2e/transcript.spec.ts:533:1 › paused, the mark stays and nothing scrolls; clicking a line follows again; a search that leaves the line out jumps nowhere (18.5s)
+  ✓  39 e2e/transcript.spec.ts:580:1 › find navigates a long transcript without filtering or redrawing its rows (13.5s)
+
+
+  1) e2e/transcript.spec.ts:256:1 › after the meeting, clicking a line plays both sides from a second before it, with pause and speed 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      280 |     await expect(playingLine).toContainText('She will send a draft')
+      281 |     await page.getByTestId('player-toggle').click()
+    > 282 |     await expect.poll(async () => (await audioState(page)).every((a) => a.paused)).toBe(true)
+          |                                                                                    ^
+      283 |     // paused, the mark stays where it stopped
+      284 |     await expect(playingLine).toContainText('She will send a draft')
+      285 |     // the scrubber moves both, and the mark jumps with it at once, while paused too
+        at /home/sprite/fallow/remove-unused-exports-icons-and-assets/repo/app/e2e/transcript.spec.ts:282:84
+
+    Error Context: test-results/transcript-after-the-meeti-e4375-ore-it-with-pause-and-speed/error-context.md
+
+  2) e2e/transcript.spec.ts:393:1 › a long meeting opens fast, and playing redraws only the line that changes 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 3000
+    Received:   3158
+
+      403 |     const opened = Date.now() - t0
+      404 |     console.log(`${n} lines open in ${opened} ms`)
+    > 405 |     expect(opened).toBeLessThan(3000)
+          |                    ^
+      406 |     // lines already said do not animate in
+      407 |     await expect(page.locator('.line-in')).toHaveCount(0)
+      408 |     await expect(page.getByTestId('player')).toBeVisible()
+        at /home/sprite/fallow/remove-unused-exports-icons-and-assets/repo/app/e2e/transcript.spec.ts:405:20
+
+    Error Context: test-results/transcript-a-long-meeting--60f3b--only-the-line-that-changes/error-context.md
+
+  3) e2e/transcript.spec.ts:533:1 › paused, the mark stays and nothing scrolls; clicking a line follows again; a search that leaves the line out jumps nowhere 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1262
+    Received: 1342
+
+      550 |     await page.waitForTimeout(1200)
+      551 |     expect(await playingNo()).toBe(stoppedAt)
+    > 552 |     expect(await scrollTop()).toBe(top)
+          |                               ^
+      553 |
+      554 |     // scrolled away, then playing again: it doesn't pull them back; clicking a line plays from it and follows again
+      555 |     await scrollUp()
+        at /home/sprite/fallow/remove-unused-exports-icons-and-assets/repo/app/e2e/transcript.spec.ts:552:31
+
+    Error Context: test-results/transcript-paused-the-mark-ecdf9--the-line-out-jumps-nowhere/error-context.md
+
+  4) e2e/widget.spec.ts:167:1 › the header and expanded card share confirmed mute, across collapse, reload and pause 
+
+    Test timeout of 60000ms exceeded.
+
+    Error Context: test-results/widget-the-header-and-expa-e774c-s-collapse-reload-and-pause/error-context.md
+
+  5) e2e/widget.spec.ts:339:1 › Stop closes the floating recorder and prepares a completion notification 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      347 |     await page.getByTestId('note-stop').click()
+      348 |     expect((await fake<{ presented: number }>(app, 'main')).presented).toBe(before.presented)
+    > 349 |     await expect.poll(() => w.isClosed()).toBe(true)
+          |                                           ^
+      350 |     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', /^(stopped|done)$/)
+      351 |     expect((await snap(app)).visible).toBe(false)
+      352 |     expect((await snap(app)).bounds).toBeNull()
+        at /home/sprite/fallow/remove-unused-exports-icons-and-assets/repo/app/e2e/widget.spec.ts:349:43
+
+    Error Context: test-results/widget-Stop-closes-the-flo-b8026-s-a-completion-notification/error-context.md
+
+  6) e2e/widget.spec.ts:357:1 › Pause hides the recorder and preview; Resume in the meeting restores its placed position 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      380 |     await expect(w.getByTestId('widget')).toHaveCount(0)
+      381 |     await page.getByTestId('note-stop').click()
+    > 382 |     await expect.poll(() => w.isClosed()).toBe(true)
+          |                                           ^
+      383 |     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', /^(stopped|done)$/)
+      384 |   } finally { await app.close() }
+      385 | })
+        at /home/sprite/fallow/remove-unused-exports-icons-and-assets/repo/app/e2e/widget.spec.ts:382:43
+
+    Error Context: test-results/widget-Pause-hides-the-rec-835c1-estores-its-placed-position/error-context.md
+
+  7) e2e/widget.spec.ts:500:1 › a helper that dies is restarted with a hiccup note; a crash loop (a third crash within two minutes) stops the meeting and keeps the notes 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      515 |     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
+      516 |     await fake(app, 'crashCapture')
+    > 517 |     await expect.poll(() => w.isClosed()).toBe(true)
+          |                                           ^
+      518 |     expect((await snap(app)).visible).toBe(false)
+      519 |     expect((await snap(app)).notice?.title).toBe('Recording stopped. Your notes are safe.')
+      520 |     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', /^(stopped|done)$/)
+        at /home/sprite/fallow/remove-unused-exports-icons-and-assets/repo/app/e2e/widget.spec.ts:517:43
+
+    Error Context: test-results/widget-a-helper-that-dies--398ed-meeting-and-keeps-the-notes/error-context.md
+
+  8) e2e/widget.spec.ts:524:1 › hints retain both unavailable recording inputs ─────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByTestId('widget-note')
+    Expected: "Yogurt can't hear the call audio. Allow it in System Settings."
+    Received: "Yogurt can't hear the call audio on this computer."
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" getByTestId('widget-note') with timeout 5000ms
+      - waiting for getByTestId('widget-note')
+        14 × locator resolved to <p data-tone="hint" data-testid="widget-note">…</p>
+           - unexpected value "Yogurt can't hear the call audio on this computer."
+
+
+      529 |     await fake(app, 'warn', 'no-system-audio')
+      530 |     const preview = await windowOf(app, '#widget')
+    > 531 |     await expect(preview.getByTestId('widget-note')).toHaveText("Yogurt can't hear the call audio. Allow it in System Settings.")
+          |                                                      ^
+      532 |     await fake(app, 'warn', 'no-mic')
+      533 |     await expect(preview.getByTestId('widget-note')).toContainText("Yogurt can't hear your microphone or the call.")
+      534 |     // Warnings expand the recorder without changing its saved pill bounds.
+        at /home/sprite/fallow/remove-unused-exports-icons-and-assets/repo/app/e2e/widget.spec.ts:531:54
+
+    Error Context: test-results/widget-hints-retain-both-unavailable-recording-inputs/error-context.md
+
+  9) e2e/windowChrome.spec.ts:8:1 › native glass stays in the window chrome, with solid reading surfaces and a reduced-transparency fallback 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "#000000"
+    Received: "#F3F3F3"
+
+      13 |     const page = await app.firstWindow()
+      14 |     await expect(page.getByTestId('home')).toBeVisible()
+    > 15 |     expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBackgroundColor())).toBe('#000000')
+         |                                                                                                              ^
+      16 |     const cdp = await page.context().newCDPSession(page)
+      17 |     for (const colorScheme of ['light', 'dark'] as const) {
+      18 |       // CI may have Reduce Transparency on; exercise both modes explicitly.
+        at /home/sprite/fallow/remove-unused-exports-icons-and-assets/repo/app/e2e/windowChrome.spec.ts:15:110
+
+    Error Context: test-results/windowChrome-native-glass--28d58-duced-transparency-fallback/error-context.md
+
+  9 failed
+    e2e/transcript.spec.ts:256:1 › after the meeting, clicking a line plays both sides from a second before it, with pause and speed 
+    e2e/transcript.spec.ts:393:1 › a long meeting opens fast, and playing redraws only the line that changes 
+    e2e/transcript.spec.ts:533:1 › paused, the mark stays and nothing scrolls; clicking a line follows again; a search that leaves the line out jumps nowhere 
+    e2e/widget.spec.ts:167:1 › the header and expanded card share confirmed mute, across collapse, reload and pause 
+    e2e/widget.spec.ts:339:1 › Stop closes the floating recorder and prepares a completion notification 
+    e2e/widget.spec.ts:357:1 › Pause hides the recorder and preview; Resume in the meeting restores its placed position 
+    e2e/widget.spec.ts:500:1 › a helper that dies is restarted with a hiccup note; a crash loop (a third crash within two minutes) stops the meeting and keeps the notes 
+    e2e/widget.spec.ts:524:1 › hints retain both unavailable recording inputs ──────────────────────
+    e2e/windowChrome.spec.ts:8:1 › native glass stays in the window chrome, with solid reading surfaces and a reduced-transparency fallback 
+  30 passed (7.0m)
