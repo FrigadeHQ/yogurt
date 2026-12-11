@@ -2,7 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { language, t } from '../../../shared/i18n'
 import { settingsRoute, settingsSections, type SettingsSection } from '../../../shared/routes'
-import { command, keys, onMac } from '../keys'
+import { command, keys, onMac, pressed } from '../keys'
 import { sectionFor, sections } from '../settingsSections'
 import { ArrowLeft, Search, X } from './Icons'
 
@@ -69,7 +69,7 @@ export function SettingsSidebar({ focus, go, back, onFilter }: {
     const key = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing || document.querySelector(overlay)) return
       if (e.key === 'Escape' && query) { e.preventDefault(); clear() }
-      else if (command(e) && e.code === 'KeyF' && !e.shiftKey && !e.altKey && !(onMac() && e.ctrlKey)) {
+      else if (command(e) && pressed(e) === 'KeyF' && !e.shiftKey && !e.altKey && !(onMac() && e.ctrlKey)) {
         e.preventDefault(); input.current?.focus(); input.current?.select()
       }
     }
