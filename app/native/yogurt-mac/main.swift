@@ -27,6 +27,7 @@
 //   yogurt-mac mic-devices           → {"devices":[{"uid","name","default":bool}]}: every microphone, and which one the Mac uses now
 //   yogurt-mac ax-auth               → asks for Accessibility once (the system's own prompt), then {"trusted":bool}
 //   yogurt-mac fn-watch [KEY]        → standalone Fn (or right-shift, right-option, right-command, right-control) down/up/cancel until stdin closes; requires Accessibility
+//   yogurt-mac escape-watch          → "escape" at each Escape key-down (not its repeats) until stdin closes; the key still reaches the app in front; requires Accessibility
 //   yogurt-mac held cmd,shift        → returns once one of those keys is let go (dictation's push to talk)
 //   yogurt-mac call-watch MS [--pid N]... ID...
 //                                    → one JSON line every MS ms until stdin closes: the call app's meeting windows as
@@ -731,6 +732,31 @@ func watchFn(_ name: String) {
   withExtendedLifetime(watch) { CFRunLoopRun() }
 }
 
+// Dictation's Escape, only while it listens: each press is told, and the key goes on unchanged to the app in front (Yogurt's
+// own windows too). Two quickly throw the dictation away. A default tap like fn-watch's, so it needs only the Accessibility
+// grant paste uses (a listen-only tap needs Input Monitoring, a second permission); it never asks for either.
+private final class EscapeWatch { var tap: CFMachPort? }
+func watchEscape() {
+  guard AXIsProcessTrusted() else { exit(2) }
+  let watch = EscapeWatch()
+  let mask = CGEventMask(1) << CGEventType.keyDown.rawValue
+  guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .tailAppendEventTap, options: .defaultTap,
+    eventsOfInterest: mask, callback: { _, type, event, context in
+      if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+        if let context, let tap = Unmanaged<EscapeWatch>.fromOpaque(context).takeUnretainedValue().tap { CGEvent.tapEnable(tap: tap, enable: true) }
+      } else if type == .keyDown, event.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_Escape),
+        event.getIntegerValueField(.keyboardEventAutorepeat) == 0 {
+        FileHandle.standardOutput.write(Data("escape\n".utf8))
+      }
+      return Unmanaged.passUnretained(event)
+    }, userInfo: Unmanaged.passUnretained(watch).toOpaque()) else { exit(1) }
+  watch.tap = tap
+  CFRunLoopAddSource(CFRunLoopGetCurrent(), CFMachPortCreateRunLoopSource(nil, tap, 0), .commonModes)
+  CGEvent.tapEnable(tap: tap, enable: true)
+  DispatchQueue.global().async { while readLine() != nil {}; exit(0) }
+  withExtendedLifetime(watch) { CFRunLoopRun() }
+}
+
 func displayNotch() -> [String: Any] {
   let power = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
   if power != IO_OBJECT_NULL {
@@ -872,6 +898,8 @@ case "dictation-deliver":
   exit(dictationClipboard(.general, automatic: args[1] != "copy", pasteAutomatically: args[1] == "paste", restoreClipboard: args.count == 3).rawValue)
 case "fn-watch":
   watchFn(args.count >= 2 ? args[1] : "fn")
+case "escape-watch":
+  watchEscape()
 case "held":
   // push to talk: ends once any of the shortcut's modifier keys (cmd, ctrl, alt, shift) is let go, at most 10 minutes
   guard args.count >= 2 else { fail("held KEYS") }
@@ -888,5 +916,5 @@ case "call-watch":
 case "mic-devices":
   out(["devices": inputDevices()])
 default:
-  fail("usage: yogurt-mac display-notch | computer-name | calendar-status | calendar-auth | calendar-watch | calendars | events FROM TO | mic-apps | mic-watch | running-apps ID... | browser-title ID | permissions | media-auth | mic-auth | audio-auth | media-pause | media-resume ID... | mic-devices | ax-auth | dictation-deliver paste|copy|copy-only [restore] | dictation-sound start|done | fn-watch | held KEYS | call-watch MS [--pid N]... ID...")
+  fail("usage: yogurt-mac display-notch | computer-name | calendar-status | calendar-auth | calendar-watch | calendars | events FROM TO | mic-apps | mic-watch | running-apps ID... | browser-title ID | permissions | media-auth | mic-auth | audio-auth | media-pause | media-resume ID... | mic-devices | ax-auth | dictation-deliver paste|copy|copy-only [restore] | dictation-sound start|done | fn-watch | escape-watch | held KEYS | call-watch MS [--pid N]... ID...")
 }

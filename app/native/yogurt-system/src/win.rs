@@ -268,6 +268,34 @@ pub fn paste() -> bool {
     unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) as usize == inputs.len() }
 }
 
+/// Dictation's Escape, only while it listens: "escape" each time the key goes down, until stdin closes. The key is read, not
+/// taken (a hotkey would keep it from the app in front), and two quickly throw the dictation away. Read as `held` reads keys.
+pub fn escape_watch() {
+    use std::io::Write;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_ESCAPE};
+    std::thread::spawn(|| {
+        let mut line = String::new();
+        while std::io::stdin().read_line(&mut line).is_ok_and(|n| n > 0) {
+            line.clear();
+        }
+        std::process::exit(0)
+    });
+    let down = || unsafe { GetAsyncKeyState(VK_ESCAPE.0 as i32) } as u16 & 0x8000 != 0;
+    // a press already down when it starts is not a new one
+    let mut was = down();
+    loop {
+        let now = down();
+        if now && !was {
+            let mut stdout = std::io::stdout().lock();
+            if writeln!(stdout, "escape").and_then(|_| stdout.flush()).is_err() {
+                std::process::exit(0)
+            }
+        }
+        was = now;
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+}
+
 /// Push to talk: returns once any of the shortcut's modifier keys ("ctrl,alt,shift,win") is let go, at most 10 minutes.
 pub fn held(keys: &str) {
     use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VIRTUAL_KEY, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT};

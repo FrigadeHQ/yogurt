@@ -10,6 +10,7 @@ import { DEFAULT_SHORTCUT } from '../src/shared/dictation'
 const ipc = vi.hoisted(() => ({
   handlers: new Map<string, (...args: any[]) => any>(), keys: new Map<string, () => void>(),
   send: vi.fn(), float: vi.fn(), paste: vi.fn(), copy: vi.fn(), watchFn: vi.fn<(event: (edge: FnEvent) => void) => () => void>(),
+  watchEscape: vi.fn<(pressed: () => void) => () => void>(),
   power: (() => {
     const fns = new Map<string, Set<() => void>>()
     const of = (e: string) => fns.get(e) ?? fns.set(e, new Set()).get(e)!
@@ -35,7 +36,7 @@ vi.mock('electron', () => ({
 vi.mock('../src/main/dictation/speech', async original => ({ ...await original<object>(), hasDictationSpeech: async () => true }))
 vi.mock('../src/main/dictation/sound', () => ({ playDictationSound: ipc.sound }))
 vi.mock('../src/main/dictation/mute', () => ({ muteOtherAudio: ipc.mute }))
-vi.mock('../src/main/dictation/fn', () => ({ watchFn: ipc.watchFn, fnSystemAction: async () => true }))
+vi.mock('../src/main/dictation/fn', () => ({ watchFn: ipc.watchFn, watchEscape: ipc.watchEscape, fnSystemAction: async () => true }))
 vi.mock('../src/main/float', () => ({ floatingType: vi.fn(), floatOverFullScreen: ipc.float }))
 vi.mock('../src/main/dictation/clipboard', () => ({ createDictationClipboard: () => ({ paste: ipc.paste, copy: ipc.copy }) }))
 vi.mock('../src/main/dictation/paste', () => ({ untilReleased: async () => {} }))
@@ -47,6 +48,7 @@ beforeEach(() => {
   vi.stubGlobal('process', new Proxy(actual, { get: (obj, key) => key === 'platform' ? 'darwin' : Reflect.get(obj, key) }))
   ipc.sound.mockReset().mockResolvedValue(undefined)
   ipc.mute.mockReset().mockImplementation(() => vi.fn())
+  ipc.watchEscape.mockReset().mockImplementation(() => vi.fn())
 })
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); ipc.keys.clear(); ipc.handlers.clear(); vi.clearAllMocks() })
 
@@ -155,6 +157,42 @@ it.each(['micShortcut', 'recordingShortcut', 'openShortcut'])('refuses the saved
     expect(await call('set', {}, { shortcut: 'F10' })).toMatchObject({ shortcut: 'F10', taken: false })
     expect([...ipc.keys.keys()]).toEqual(['F10'])
   } finally { service.stop() }
+})
+
+/** each Escape watch, in order: true once it stopped */
+const escapeWatches = () => ipc.watchEscape.mock.results.map(r => (r.value as Mock).mock.calls.length > 0)
+it.each(['darwin', 'win32'])('leaves Escape to the app in front, watches it only while listening, and cancels on two on %s', async platform => {
+  const actual = process
+  vi.stubGlobal('process', new Proxy(actual, { get: (obj, key) => key === 'platform' ? platform : Reflect.get(obj, key) }))
+  ipc.paste.mockResolvedValue('pasted')
+  const { service, press, audio } = soundFixture()
+  expect(ipc.watchEscape).not.toHaveBeenCalled()
+  const escape = () => ipc.watchEscape.mock.calls.at(-1)![0]()
+
+  // one Escape is the app's: never a global shortcut, and the dictation goes on
+  press(); await vi.advanceTimersByTimeAsync(0); audio(0.05)
+  expect(ipc.keys.has('Escape')).toBe(false)
+  expect(escapeWatches()).toEqual([false])
+  escape()
+  await vi.advanceTimersByTimeAsync(2000)
+  press(); await vi.advanceTimersByTimeAsync(0)
+  expect(ipc.paste).toHaveBeenCalledOnce()
+  expect(escapeWatches()).toEqual([true])
+
+  // two within the window throw it away
+  press(); await vi.advanceTimersByTimeAsync(0); audio(0.05)
+  expect(escapeWatches()).toEqual([true, false])
+  escape(); escape()
+  await vi.advanceTimersByTimeAsync(2000)
+  expect(ipc.paste).toHaveBeenCalledOnce()
+  expect(ipc.send).toHaveBeenCalledWith('dictation:stop-listening', undefined)
+  expect(escapeWatches()).toEqual([true, true])
+
+  // nothing watches Escape between dictations, or once Yogurt stops
+  press(); await vi.advanceTimersByTimeAsync(0)
+  service.stop()
+  expect(escapeWatches()).toEqual([true, true, true])
+  expect(ipc.keys.has('Escape')).toBe(false)
 })
 
 it('lets clicks pass through the overlay except when it offers a recovery action', async () => {
@@ -485,7 +523,7 @@ function muteFixture(dictation: Record<string, unknown>) {
   /** F8 pressed and let go at once: a tap */
   const tap = async () => { ipc.keys.get('F8')!(); await vi.advanceTimersByTimeAsync(0) }
   const speak = () => call('audio', contents, new Float32Array(16000).fill(0.05))
-  const escapeTwice = () => { ipc.keys.get('Escape')!(); ipc.keys.get('Escape')!() }
+  const escapeTwice = () => { const escape = ipc.watchEscape.mock.calls.at(-1)![0]; escape(); escape() }
   return { service, call, read, tap, speak, escapeTwice, press: () => ipc.keys.get('F8')!(), fn: () => ipc.watchFn.mock.calls.at(-1)![0] }
 }
 

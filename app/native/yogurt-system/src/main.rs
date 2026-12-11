@@ -36,7 +36,7 @@ use win as os;
 use serde_json::{json, Value};
 use std::io::Write;
 
-const USAGE: &str = "yogurt-system mic-apps | running-apps APP_ID... | browser-title APP_ID | call-watch MS APP_ID... | held KEYS";
+const USAGE: &str = "yogurt-system mic-apps | running-apps APP_ID... | browser-title APP_ID | call-watch MS APP_ID... | held KEYS | escape-watch";
 
 fn out(v: Value) {
     let mut stdout = std::io::stdout().lock();
@@ -77,6 +77,12 @@ fn main() {
             win::held(args.get(1).map(String::as_str).unwrap_or(""));
             #[cfg(not(windows))]
             fail("held: Windows only")
+        }
+        Some("escape-watch") => {
+            #[cfg(windows)]
+            win::escape_watch();
+            #[cfg(not(windows))]
+            fail("escape-watch: Windows only")
         }
         Some("dictation-sound") => {
             #[cfg(windows)]

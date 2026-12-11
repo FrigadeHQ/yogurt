@@ -8,7 +8,7 @@ import { isFake } from '../paths'
 import { createHistory } from './history'
 import { untilReleased } from './paste'
 import { createDictationClipboard } from './clipboard'
-import { fnSystemAction, watchFn, type FnEvent } from './fn'
+import { fnSystemAction, watchEscape, watchFn, type FnEvent } from './fn'
 import { createDictation } from './session'
 import { hasDictationSpeech } from './speech'
 import { playDictationSound } from './sound'
@@ -47,6 +47,9 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
   let quiet: Promise<void> | undefined
   /** other apps are muted while the mic listens: this brings their sound back */
   let unmute: (() => void) | undefined
+  /** Escape is watched while the mic listens, never taken (a global shortcut would keep it from the app in front) */
+  let unwatchEscape: (() => void) | undefined
+  const stopEscape = () => { unwatchEscape?.(); unwatchEscape = undefined }
 
   const conf = () => {
     const s = loadSettings(d.settingsFile)
@@ -129,7 +132,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
         win.webContents.send('dictation:view', { state: 'hidden' })
         fit(W, H)
       }
-      globalShortcut.unregister('Escape')
+      stopEscape()
     },
     doneSound() { void play('done') },
     listen(signal) {
@@ -148,7 +151,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
         unmute?.()
         unmute = conf().muteOthers && !isFake() ? muteOtherAudio() : undefined
       }
-      if (!globalShortcut.isRegistered('Escape')) globalShortcut.register('Escape', () => session.escape())
+      if (!isFake()) unwatchEscape ??= watchEscape(() => session.escape())
       const status = process.platform === 'darwin' ? systemPreferences.getMediaAccessStatus('microphone') : 'granted'
       if (status === 'not-determined') {
         void systemPreferences.askForMediaAccess('microphone').then(startMic, () => startMic(false))
@@ -160,7 +163,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
       cue?.abort()
       unmute?.(); unmute = undefined
       listening = false
-      send('dictation:stop-listening'); globalShortcut.unregister('Escape')
+      send('dictation:stop-listening'); stopEscape()
     },
     send(view) {
       if (win && !win.isDestroyed()) {
