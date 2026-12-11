@@ -723,6 +723,29 @@ describe('auto end by the call window on Windows (#83)', () => {
   })
 })
 
+describe('callWindow: another meeting\'s window takes the place of the recorded one', () => {
+  const other = (t: number): WatchLine => { const l = zoomLine(t, ['Sam Lee', 'Dana Smith']); l.windows![0].id = 'zm.meeting.window.second'; return l }
+  it('says replaced once a different call window with people shows for three readings, and not before', () => {
+    const s = setup({ app: null })
+    s.start(); s.bind('Zoom')
+    for (let t = 1_000_000; t <= 1_005_000; t += 500) { s.at(t); s.emit(zoomLine(t, ['Alex Morgan', 'Dana Smith'])) }
+    expect(s.hook.callWindow(s.m.id)).toEqual({ goneMs: 0 })
+    for (const t of [1_005_500, 1_006_000]) { s.at(t); s.emit(other(t)) }
+    expect(s.hook.callWindow(s.m.id)?.replaced).toBeUndefined()
+    s.at(1_006_500); s.emit(other(1_006_500))
+    expect(s.hook.callWindow(s.m.id)?.replaced).toBe(true)
+  })
+  it('the recorded window showing again in between is no switch', () => {
+    const s = setup({ app: null })
+    s.start(); s.bind('Zoom')
+    for (let t = 1_000_000; t <= 1_002_000; t += 500) { s.at(t); s.emit(zoomLine(t, ['Alex Morgan', 'Dana Smith'])) }
+    for (const t of [1_002_500, 1_003_000]) { s.at(t); s.emit(other(t)) }
+    s.at(1_003_500); s.emit(zoomLine(1_003_500, ['Alex Morgan', 'Dana Smith']))
+    for (const t of [1_004_000, 1_004_500]) { s.at(t); s.emit(other(t)) }
+    expect(s.hook.callWindow(s.m.id)?.replaced).toBeUndefined()
+  })
+})
+
 describe('callWindow: the call window seen, then gone', () => {
   const gone = (t: number, extra: Partial<WatchLine> = {}): WatchLine => ({ t, app: 'us.zoom.xos', error: 'no-call-window', ...extra })
   it('a Zoom meeting window with people that goes away counts how long it has been gone, and says so in the log', () => {
