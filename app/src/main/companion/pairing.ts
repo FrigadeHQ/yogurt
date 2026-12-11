@@ -61,7 +61,7 @@ async function message(io: PairIo, type: string): Promise<Record<string, unknown
 }
 
 /** A pairHello that is well formed, or throws */
-export function readHello(v: Record<string, unknown>): { phoneSession: Uint8Array; phoneName: string } {
+function readHello(v: Record<string, unknown>): { phoneSession: Uint8Array; phoneName: string } {
   if (v.type !== 'pairHello' || v.v !== 1) throw new Error('pairing: bad hello')
   return { phoneSession: bytes(v.phoneSession, 16), phoneName: name(v.phoneName) }
 }

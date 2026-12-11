@@ -112,7 +112,7 @@ export const tabTitleApp = (bundleId: string): string | null => {
 const WEB_CALL = /\b(meet|teams|zoom)\b/i
 
 /** the event this moment belongs to: starts within 10 minutes either way, not over; one with a call link first */
-export function matchEvent(events: CalEvent[], now: number): CalEvent | null {
+function matchEvent(events: CalEvent[], now: number): CalEvent | null {
   const near = events.filter((e) => Math.abs(e.start - now) <= 10 * MIN && e.end > now)
   near.sort((a, b) => Number(!!b.url) - Number(!!a.url) || Math.abs(a.start - now) - Math.abs(b.start - now))
   return near[0] ?? null

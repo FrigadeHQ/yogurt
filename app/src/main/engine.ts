@@ -23,7 +23,7 @@ export const WATCH = { probeMs: 90_000, loadMs: 5 * 60_000, firstTokenMs: 5 * 60
 type Limits = typeof WATCH
 
 /** Vulkan's "the graphics card was reset" (a driver hang): the process that saw it can never use the card again */
-export const deviceLost = (message: string): boolean => /ErrorDeviceLost|VK_ERROR_DEVICE_LOST/i.test(message)
+const deviceLost = (message: string): boolean => /ErrorDeviceLost|VK_ERROR_DEVICE_LOST/i.test(message)
 
 /**
  * Linux (#32): Electron's own allocator traps (SIGILL, code 132) on one allocation over 2 GiB, and llama.cpp makes one
