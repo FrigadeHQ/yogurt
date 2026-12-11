@@ -983,7 +983,7 @@
   "Tell speakers apart": "التمييز بين المتحدثين",
   "Beta": "تجريبي",
   "Try things we’re still working on. They may change or have rough edges.": "جرّب أشياء ما زلنا نعمل عليها. قد تتغير أو تكون فيها بعض العيوب.",
-  "For in-person meetings recorded on one microphone: after the meeting, Yogurt tells people apart by their voices and labels them Speaker 1, Speaker 2 and so on. On calls, names come from the call app. It all happens on this computer. Turning this on downloads a small model, about 100 MB.": "للاجتماعات الحضورية المسجّلة بميكروفون واحد: بعد الاجتماع، يميّز Yogurt بين الأشخاص من أصواتهم ويسمّيهم Speaker 1 و Speaker 2 وهكذا. في المكالمات، تأتي الأسماء من تطبيق المكالمات. كل ذلك يحدث على هذا الحاسوب. تشغيل هذا الخيار ينزّل نموذجًا صغيرًا، نحو 100 ميغابايت.",
+  "For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them. Turning this on downloads a small model, about 100 MB.": "للاجتماعات الحضورية المسجّلة بميكروفون واحد. بعد الاجتماع، يميّز Yogurt بين الأشخاص من أصواتهم ويسمّيهم. تشغيل هذا الخيار ينزّل نموذجًا صغيرًا، نحو 100 ميغابايت.",
   "The voice model is downloading ({percent}).": "جارٍ تنزيل نموذج الصوت ({percent}).",
   "Waiting to download": "بانتظار التنزيل",
   "Ready": "جاهز",

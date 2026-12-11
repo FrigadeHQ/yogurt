@@ -934,7 +934,7 @@
   "Tell speakers apart": "Distinguir a quienes hablan",
   "Beta": "Beta",
   "Try things we’re still working on. They may change or have rough edges.": "Prueba cosas en las que todavía estamos trabajando. Pueden cambiar o tener detalles por pulir.",
-  "For in-person meetings recorded on one microphone: after the meeting, Yogurt tells people apart by their voices and labels them Speaker 1, Speaker 2 and so on. On calls, names come from the call app. It all happens on this computer. Turning this on downloads a small model, about 100 MB.": "Para reuniones presenciales grabadas con un solo micrófono: después de la reunión, Yogurt distingue a las personas por su voz y las etiqueta como Speaker 1, Speaker 2, etc. En las llamadas, los nombres vienen de la app de llamadas. Todo ocurre en este ordenador. Al activarlo se descarga un modelo pequeño, de unos 100 MB.",
+  "For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them. Turning this on downloads a small model, about 100 MB.": "Para reuniones presenciales grabadas con un solo micrófono. Después de la reunión, Yogurt distingue a las personas por su voz y las etiqueta. Al activarlo se descarga un modelo pequeño, de unos 100 MB.",
   "The voice model is downloading ({percent}).": "El modelo de voz se está descargando ({percent}).",
   "Waiting to download": "Esperando la descarga",
   "Ready": "Listo",

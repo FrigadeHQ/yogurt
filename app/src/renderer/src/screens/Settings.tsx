@@ -224,7 +224,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
             <div className="settings-row" data-testid="settings-speakers-apart">
               <div className="settings-row-copy">
                 <label htmlFor="speakers-apart" className="settings-label">{t('Tell speakers apart')}</label>
-                <p id="speakers-apart-description" className="settings-description">{t('For in-person meetings recorded on one microphone: after the meeting, Yogurt tells people apart by their voices and labels them Speaker 1, Speaker 2 and so on. On calls, names come from the call app. It all happens on this computer. Turning this on downloads a small model, about 100 MB.')}</p>
+                <p id="speakers-apart-description" className="settings-description">{t('For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them. Turning this on downloads a small model, about 100 MB.')}</p>
                 {prefs?.tellSpeakersApart && <VoiceModelStatus />}
               </div>
               <SettingsToggle id="speakers-apart" data-testid="settings-speakers-apart-toggle" role="switch" aria-checked={!!prefs?.tellSpeakersApart} aria-describedby="speakers-apart-description"

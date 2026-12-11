@@ -871,7 +871,7 @@
   "Tell speakers apart": "話者を区別する",
   "Beta": "ベータ",
   "Try things we’re still working on. They may change or have rough edges.": "まだ開発中の機能を試せます。変更されたり、粗い部分があったりすることがあります。",
-  "For in-person meetings recorded on one microphone: after the meeting, Yogurt tells people apart by their voices and labels them Speaker 1, Speaker 2 and so on. On calls, names come from the call app. It all happens on this computer. Turning this on downloads a small model, about 100 MB.": "1 つのマイクで録音した対面の会議向けです。会議のあと、Yogurt が声で人を聞き分けて、Speaker 1、Speaker 2 のようにラベルを付けます。通話では、名前は通話アプリから取得します。すべてこのコンピュータ上で行われます。オンにすると、約 100 MB の小さなモデルをダウンロードします。",
+  "For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them. Turning this on downloads a small model, about 100 MB.": "1 つのマイクで録音した対面の会議向けです。会議のあと、Yogurt が声で人を聞き分けて、ラベルを付けます。オンにすると、約 100 MB の小さなモデルをダウンロードします。",
   "The voice model is downloading ({percent}).": "音声モデルをダウンロードしています（{percent}）。",
   "Waiting to download": "ダウンロード待ち",
   "Ready": "準備完了",

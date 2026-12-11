@@ -919,7 +919,7 @@
   "Tell speakers apart": "Skill mellom de som snakker",
   "Beta": "Beta",
   "Try things we’re still working on. They may change or have rough edges.": "Prøv ting vi fortsatt jobber med. De kan endre seg eller ha noen skavanker.",
-  "For in-person meetings recorded on one microphone: after the meeting, Yogurt tells people apart by their voices and labels them Speaker 1, Speaker 2 and so on. On calls, names come from the call app. It all happens on this computer. Turning this on downloads a small model, about 100 MB.": "For fysiske møter tatt opp med én mikrofon: Etter møtet skiller Yogurt mellom folk ut fra stemmene deres og kaller dem Speaker 1, Speaker 2 og så videre. I samtaler kommer navnene fra samtaleappen. Alt skjer på denne datamaskinen. Når du slår det på, lastes en liten modell ned, omtrent 100 MB.",
+  "For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them. Turning this on downloads a small model, about 100 MB.": "For fysiske møter tatt opp med én mikrofon. Etter møtet skiller Yogurt mellom folk ut fra stemmene deres og gir dem hver sin merkelapp. Når du slår det på, lastes en liten modell ned, omtrent 100 MB.",
   "The voice model is downloading ({percent}).": "Stemmemodellen lastes ned ({percent}).",
   "Waiting to download": "Venter på nedlasting",
   "Ready": "Klar",
