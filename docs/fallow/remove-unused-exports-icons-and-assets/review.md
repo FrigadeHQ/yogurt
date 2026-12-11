@@ -1,6 +1,57 @@
-# Implementation review: unused exports, icons and assets
+# Review: unused exports, icons and assets
 
-## Outcome and decisions
+## Latest review against origin/HEAD
+
+Fetched origin and merged `origin/HEAD` (`origin/main`, `d2683aadef4936f2fadcc58efa400b38fbeeecb5`) into `fallow/remove-unused-exports-icons-and-assets`. The working tree started clean. Merge commit `3ff0baec` completed without conflicts; the automatic merge of `Icons.tsx` preserves upstream's new sharing icons and this branch's Globe removal. Re-ran unit tests after merging, then reviewed the complete branch diff against the fetched upstream and `plan.md`/`design.md`.
+
+### What I checked
+
+- Refreshed whole-word symbol searches across tracked files and inspected module import/export/dynamic-import consumers, including tests, E2E, scripts and workspace integrations. The reference table below remains valid after the merge: no runtime outside consumers of the thirteen narrowed helpers, `Globe` or `folderArg` were found.
+- Verified that the thirteen helper-file diffs contain only removal of `export`; no bodies, signatures or callers changed. Every other icon, including upstream's additions, remains intact.
+- Checked deleted image paths/basenames and all 13 root READMEs: both active banners are still referenced, with no obsolete-image consumers outside planning prose. No README, dependency/lockfile, native/iOS or package-API change is introduced relative to fetched upstream.
+- Reviewed the import-free shared `args.ts`, type-only `changes.ts -> server.ts` edge, normal `tools/list` and fresh changes-first regressions. Tool order, required fields, annotations, specialized restore/ask schemas, validation, handlers and permissions are preserved. The generated launcher schema diff still changes exactly the four intended folder descriptions.
+- Opened the existing review and validation evidence. No `../attachments/` directory exists. Existing dependencies were usable, so no new `pnpm install` was necessary; Chromium installation was explicitly re-run successfully.
+
+### What I changed
+
+1. **Strengthened regression coverage:** the normal change-schema assertions previously tested properties only if those properties existed, so accidentally omitting an expected `id` or `folder` could evade the assertions. Assertions now select expected properties by tool name. The fresh changes-first test additionally asserts explicit folder literals for all four affected tools, independently of the server's copy. No assertion was relaxed or test skipped.
+2. **Corrected the follow-up artifact:** moved the existing root launcher suggestion to [`suggestions.json`](suggestions.json) in this review directory, using the requested `{ title, description, rationale }` format. Preserved the independent project and refreshed its evidence by reproducing the same failure directly from fetched upstream; did not expand this cleanup into launcher error handling.
+3. **Corrected evidence hygiene:** removed trailing whitespace from two historical browser logs. `git diff --check origin/HEAD` now passes; the old review's whitespace-pass statement had not covered these added log lines.
+4. Added current validation logs and this review update. No additional production-code repair was needed.
+
+### Current validation
+
+Environment: headless Linux, Node `v24.22.1`, pnpm `10.7.0`. The runner's elevated Linux capabilities bypass chmod-based non-writable-folder checks; using `setpriv --bounding-set=-all --inh-caps=-all --ambient-caps=-all` corrects the environment without changing tests.
+
+| Command | Current result |
+| --- | --- |
+| `pnpm exec playwright install chromium` | **Pass**, Chromium already available |
+| `pnpm check` | **Cannot run**, exit 254: no `check` script/command exists; no artificial script added |
+| Plain `pnpm test` immediately after merge | **Fail**, one `autoExport.test.ts` non-writable-folder assertion due to runner capabilities |
+| Capability-dropped `pnpm test` after merge and again after review fixes | **Pass**, picker 82; app 5,573 passed, 30 existing skips; 407 app files passed, 4 skipped. [Final log](validation/workspace-current.txt) |
+| `pnpm -r typecheck`, including after test changes | **Pass**, picker and app. [Log](validation/typecheck-current.txt) |
+| Six focused MCP/launcher-schema Vitest files | **Pass**, 102 tests. [Log](validation/mcp-current.txt) |
+| `YOGURT_NO_WHISPER=1 setpriv --bounding-set=-all --inh-caps=-all --ambient-caps=-all xvfb-run -a pnpm -C app e2e` | **Build passes; browser suite fails**, completed all 426 registered tests in 35.0 minutes: **272 passed / 153 failed / 1 existing skip**, exit 1. [Complete current build/browser log](validation/browser-current.txt) |
+| MCP Electron/helper E2E within that full run | **Pass**, 35.8 seconds; isolated profile, fake application data and real MCP helper |
+| `pnpm -C integrations/mcp test` | **9 pass / 1 fail**; identical invalid-executable fallback failure reproduced from an isolated `git archive origin/HEAD`. [Upstream reproduction](validation/launcher-upstream.txt) |
+| `git diff --check origin/HEAD` | **Pass** after log cleanup |
+
+The current browser run is complete, unlike the historical timed-out run below, but **is not green**. Failures include Mac-specific text/permission expectations on Linux (for example “this Mac” versus “this computer”), native window appearance, widget state, and UI/shortcut/transcript timing assertions. Not every failure has been baseline-attributed; do not claim that all are pre-existing or that this branch is fully regression-free. The full log contains every failure and stack trace. No browser tests, expectations, retries, timeouts or configuration were changed. The build uses the existing CI optimization omitting whisper-server and is not real transcription validation.
+
+## Before merging
+
+- Obtain the existing Linux PR checks/build/helper smoke/platform-E2E results and normal macOS full-E2E / Windows installer-platform results. Reproduce and resolve the **153 current browser failures** on supported infrastructure; this unattended headless Linux run cannot establish macOS behavior or remote CI status. Do not treat the passing MCP spec as a substitute for the full suite.
+- A maintainer must decide how to satisfy the requested `pnpm check` gate, since the repository defines no such script. Workspace typechecks passed, but are reported separately rather than silently substituted.
+- The invalid-executable launcher failure also occurs on fetched upstream. Its repair is the independent project in `suggestions.json`; a maintainer should account for that known red gate rather than attributing it to this schema-copy change.
+- Complete the plan's genuine manual smoke test on a supported computer using an isolated `YOGURT_USER_DATA` profile: launch, record/stop, inspect notes/shortcuts, connect an external MCP client, list tools and perform a permitted folder operation. No real microphone/model or manual desktop validation was possible here; all current browser evidence uses fake-mode fixtures.
+- Confirm the documented compatibility assumption if any out-of-tree consumer is known: private app exports and obsolete raw image URLs are not supported APIs. Review the intentional four folder-description changes read by external models.
+- **No new deployment secret, environment variable, feature switch, migration or rollout order is required.** Existing MCP opt-in and changes permissions remain unchanged. No application-data or settings rollback is needed.
+
+## Historical implementation evidence
+
+The sections below retain the earlier implementation evidence and older run results. The current results above supersede them where counts or run status differ.
+
+### Outcome and decisions
 
 Implemented the bounded private-app cleanup from `plan.md`. Commits:
 
@@ -14,7 +65,7 @@ The generated `integrations/mcp/tools.json` was an additional necessary file: th
 
 `args.ts` remains import-free. Both consumers import the shared constants; `changes.ts` still imports server types only, avoiding eager initialization cycles. Added regressions assert serialized advertised values, complete annotations, required fields and changes-first fresh module initialization. The new regression failed on the old folder wording before implementation and passed afterward.
 
-No relevant attachment directory/files were found during repository inspection. No screenshots are needed for this nonvisual cleanup. Existing suggestions were absent; one concrete independent launcher follow-up was added to root `suggestions.json` after reproducing its failure on the baseline.
+No relevant attachment directory/files were found during repository inspection. No screenshots are needed for this nonvisual cleanup. Existing suggestions were absent at implementation time; one concrete independent launcher follow-up was originally added at the root after reproducing its failure on the baseline, and has now been moved to this review directory as described above.
 
 ## Reference evidence
 

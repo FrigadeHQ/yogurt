@@ -43,7 +43,7 @@ Running 39 tests using 3 workers
   ✓  39 e2e/transcript.spec.ts:580:1 › find navigates a long transcript without filtering or redrawing its rows (13.5s)
 
 
-  1) e2e/transcript.spec.ts:256:1 › after the meeting, clicking a line plays both sides from a second before it, with pause and speed 
+  1) e2e/transcript.spec.ts:256:1 › after the meeting, clicking a line plays both sides from a second before it, with pause and speed
 
     Error: expect(received).toBe(expected) // Object.is equality
 
@@ -64,7 +64,7 @@ Running 39 tests using 3 workers
 
     Error Context: test-results/transcript-after-the-meeti-e4375-ore-it-with-pause-and-speed/error-context.md
 
-  2) e2e/transcript.spec.ts:393:1 › a long meeting opens fast, and playing redraws only the line that changes 
+  2) e2e/transcript.spec.ts:393:1 › a long meeting opens fast, and playing redraws only the line that changes
 
     Error: expect(received).toBeLessThan(expected)
 
@@ -82,7 +82,7 @@ Running 39 tests using 3 workers
 
     Error Context: test-results/transcript-a-long-meeting--60f3b--only-the-line-that-changes/error-context.md
 
-  3) e2e/transcript.spec.ts:533:1 › paused, the mark stays and nothing scrolls; clicking a line follows again; a search that leaves the line out jumps nowhere 
+  3) e2e/transcript.spec.ts:533:1 › paused, the mark stays and nothing scrolls; clicking a line follows again; a search that leaves the line out jumps nowhere
 
     Error: expect(received).toBe(expected) // Object.is equality
 
@@ -100,13 +100,13 @@ Running 39 tests using 3 workers
 
     Error Context: test-results/transcript-paused-the-mark-ecdf9--the-line-out-jumps-nowhere/error-context.md
 
-  4) e2e/widget.spec.ts:167:1 › the header and expanded card share confirmed mute, across collapse, reload and pause 
+  4) e2e/widget.spec.ts:167:1 › the header and expanded card share confirmed mute, across collapse, reload and pause
 
     Test timeout of 60000ms exceeded.
 
     Error Context: test-results/widget-the-header-and-expa-e774c-s-collapse-reload-and-pause/error-context.md
 
-  5) e2e/widget.spec.ts:339:1 › Stop closes the floating recorder and prepares a completion notification 
+  5) e2e/widget.spec.ts:339:1 › Stop closes the floating recorder and prepares a completion notification
 
     Error: expect(received).toBe(expected) // Object.is equality
 
@@ -127,7 +127,7 @@ Running 39 tests using 3 workers
 
     Error Context: test-results/widget-Stop-closes-the-flo-b8026-s-a-completion-notification/error-context.md
 
-  6) e2e/widget.spec.ts:357:1 › Pause hides the recorder and preview; Resume in the meeting restores its placed position 
+  6) e2e/widget.spec.ts:357:1 › Pause hides the recorder and preview; Resume in the meeting restores its placed position
 
     Error: expect(received).toBe(expected) // Object.is equality
 
@@ -148,7 +148,7 @@ Running 39 tests using 3 workers
 
     Error Context: test-results/widget-Pause-hides-the-rec-835c1-estores-its-placed-position/error-context.md
 
-  7) e2e/widget.spec.ts:500:1 › a helper that dies is restarted with a hiccup note; a crash loop (a third crash within two minutes) stops the meeting and keeps the notes 
+  7) e2e/widget.spec.ts:500:1 › a helper that dies is restarted with a hiccup note; a crash loop (a third crash within two minutes) stops the meeting and keeps the notes
 
     Error: expect(received).toBe(expected) // Object.is equality
 
@@ -196,7 +196,7 @@ Running 39 tests using 3 workers
 
     Error Context: test-results/widget-hints-retain-both-unavailable-recording-inputs/error-context.md
 
-  9) e2e/windowChrome.spec.ts:8:1 › native glass stays in the window chrome, with solid reading surfaces and a reduced-transparency fallback 
+  9) e2e/windowChrome.spec.ts:8:1 › native glass stays in the window chrome, with solid reading surfaces and a reduced-transparency fallback
 
     Error: expect(received).toBe(expected) // Object.is equality
 
@@ -215,13 +215,13 @@ Running 39 tests using 3 workers
     Error Context: test-results/windowChrome-native-glass--28d58-duced-transparency-fallback/error-context.md
 
   9 failed
-    e2e/transcript.spec.ts:256:1 › after the meeting, clicking a line plays both sides from a second before it, with pause and speed 
-    e2e/transcript.spec.ts:393:1 › a long meeting opens fast, and playing redraws only the line that changes 
-    e2e/transcript.spec.ts:533:1 › paused, the mark stays and nothing scrolls; clicking a line follows again; a search that leaves the line out jumps nowhere 
-    e2e/widget.spec.ts:167:1 › the header and expanded card share confirmed mute, across collapse, reload and pause 
-    e2e/widget.spec.ts:339:1 › Stop closes the floating recorder and prepares a completion notification 
-    e2e/widget.spec.ts:357:1 › Pause hides the recorder and preview; Resume in the meeting restores its placed position 
-    e2e/widget.spec.ts:500:1 › a helper that dies is restarted with a hiccup note; a crash loop (a third crash within two minutes) stops the meeting and keeps the notes 
+    e2e/transcript.spec.ts:256:1 › after the meeting, clicking a line plays both sides from a second before it, with pause and speed
+    e2e/transcript.spec.ts:393:1 › a long meeting opens fast, and playing redraws only the line that changes
+    e2e/transcript.spec.ts:533:1 › paused, the mark stays and nothing scrolls; clicking a line follows again; a search that leaves the line out jumps nowhere
+    e2e/widget.spec.ts:167:1 › the header and expanded card share confirmed mute, across collapse, reload and pause
+    e2e/widget.spec.ts:339:1 › Stop closes the floating recorder and prepares a completion notification
+    e2e/widget.spec.ts:357:1 › Pause hides the recorder and preview; Resume in the meeting restores its placed position
+    e2e/widget.spec.ts:500:1 › a helper that dies is restarted with a hiccup note; a crash loop (a third crash within two minutes) stops the meeting and keeps the notes
     e2e/widget.spec.ts:524:1 › hints retain both unavailable recording inputs ──────────────────────
-    e2e/windowChrome.spec.ts:8:1 › native glass stays in the window chrome, with solid reading surfaces and a reduced-transparency fallback 
+    e2e/windowChrome.spec.ts:8:1 › native glass stays in the window chrome, with solid reading surfaces and a reduced-transparency fallback
   30 passed (7.0m)

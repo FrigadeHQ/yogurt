@@ -5,7 +5,7 @@ Running 2 tests using 1 worker
   ✘  2 e2e/trash.spec.ts:257:1 › Empty Trash asks first, then deletes every meeting in it for good, recordings too (16.9s)
 
 
-  1) e2e/trash.spec.ts:257:1 › Empty Trash asks first, then deletes every meeting in it for good, recordings too 
+  1) e2e/trash.spec.ts:257:1 › Empty Trash asks first, then deletes every meeting in it for good, recordings too
 
     Error: expect(locator).toContainText(expected) failed
 
@@ -33,5 +33,5 @@ Running 2 tests using 1 worker
     Error Context: test-results/trash-Empty-Trash-asks-fir-7e7c9--it-for-good-recordings-too/error-context.md
 
   1 failed
-    e2e/trash.spec.ts:257:1 › Empty Trash asks first, then deletes every meeting in it for good, recordings too 
+    e2e/trash.spec.ts:257:1 › Empty Trash asks first, then deletes every meeting in it for good, recordings too
   1 passed (1.3m)

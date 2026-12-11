@@ -26,10 +26,10 @@ it('advertises canonical change arguments without changing required fields or an
     expect(tool.inputSchema.required, name).toEqual(required)
     if (required === undefined) expect(tool.inputSchema, name).not.toHaveProperty('required')
     expect(tool.annotations, name).toEqual({ readOnlyHint: false, destructiveHint, idempotentHint: false, openWorldHint: false })
-    if ('id' in tool.inputSchema.properties) expect(tool.inputSchema.properties.id, name).toEqual({
+    if (name !== 'rename_folder' && name !== 'delete_folder') expect(tool.inputSchema.properties.id, name).toEqual({
       type: 'string', description: name === 'restore_meeting' ? 'The meeting id, from list_trash' : 'The meeting id, from list_meetings or search',
     })
-    if ('folder' in tool.inputSchema.properties) expect(tool.inputSchema.properties.folder, name).toEqual({
+    if (['rename_folder', 'delete_folder', 'add_to_folder', 'remove_from_folder'].includes(name)) expect(tool.inputSchema.properties.folder, name).toEqual({
       type: 'string', description: 'Only meetings in this folder: its id or name, from list_folders',
     })
   }
@@ -44,6 +44,11 @@ it('initializes complete schemas when changes is the first imported MCP entrypoi
     expect(serialized).toHaveLength(26)
     expect(JSON.parse(JSON.stringify(freshTools)).filter((t: { name: string }) => changeTools.some((c) => c.name === t.name))).toEqual(serialized)
     expect(freshTools).toHaveLength(42)
+    for (const name of ['rename_folder', 'delete_folder', 'add_to_folder', 'remove_from_folder']) {
+      expect(serialized.find((t: { name: string }) => t.name === name).inputSchema.properties.folder, name).toEqual({
+        type: 'string', description: 'Only meetings in this folder: its id or name, from list_folders',
+      })
+    }
     for (const tool of serialized) {
       expect(tool.inputSchema.type).toBe('object')
       expect(tool.inputSchema.properties).toBeDefined()

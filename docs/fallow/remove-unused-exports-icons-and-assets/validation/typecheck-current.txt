@@ -1,0 +1,5 @@
+Scope: 2 of 3 workspace projects
+packages/picker typecheck$ tsc -p .
+packages/picker typecheck: Done
+app typecheck$ tsc -p .
+app typecheck: Done

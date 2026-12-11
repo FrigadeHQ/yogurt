@@ -1,0 +1,12 @@
+
+> @yogurt/app@0.3.117 test /home/sprite/fallow/remove-unused-exports-icons-and-assets/repo/app
+> vitest run test/mcp.test.ts test/mcpChanges.test.ts test/mcpRead.test.ts test/mcpImport.test.ts test/mcpPaths.test.ts test/mcpLauncherTools.test.ts
+
+
+ RUN  v5.0.4 /home/sprite/fallow/remove-unused-exports-icons-and-assets/repo/app
+
+
+ Test Files  6 passed (6)
+      Tests  102 passed (102)
+   Start at  06:10:55
+   Duration  11.53s (tests 79%, import 11%, transform 9%)
