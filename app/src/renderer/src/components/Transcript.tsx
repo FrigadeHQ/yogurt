@@ -428,7 +428,7 @@ export function Transcript({ id, notice, processing=false, replacing=false, reco
   const Surface = inline ? 'section' : 'aside'
   const latest = <>
     {active && recording && behind && !finding && <button data-testid="transcript-latest" onClick={toLatest} className="workspace-button absolute bottom-3 start-1/2 -translate-x-1/2 rtl:translate-x-1/2"><ArrowDown size={12} aria-hidden="true" />{t('Latest')}</button>}
-    {active && !recording && audioOn && away && shownKey && !finding && <button data-testid="transcript-follow" onClick={backToPlaying} style={floating ? { bottom: playbackInset + 8 } : undefined} className="workspace-button absolute bottom-3 start-1/2 -translate-x-1/2 rtl:translate-x-1/2"><ArrowDown size={12} aria-hidden="true" className="follow-arrow" data-up={away === 'up'} />{t('Back to playing')}</button>}
+    {active && !recording && audioOn && away && shownKey && !finding && <button data-testid="transcript-follow" onClick={backToPlaying} style={floating ? { bottom: playbackInset - 4 } : undefined} className="workspace-button absolute bottom-3 start-1/2 -translate-x-1/2 rtl:translate-x-1/2"><ArrowDown size={12} aria-hidden="true" className="follow-arrow" data-up={away === 'up'} />{t('Back to playing')}</button>}
   </>
   const playback = active && playable && <div ref={playbackDock} className="transcript-player-dock"><Player ref={player} id={id} tracks={tracks} openTranscript={drawn.runs.length ? () => {
     const row = rowOf(drawn.runs[0].k)

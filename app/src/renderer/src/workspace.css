@@ -204,7 +204,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .native-home { height:100%;padding-top:52px;display:flex;flex-direction:column; }
 .native-home>.native-library { flex:1;min-height:0; }
 .home-note { position:relative;container-type:inline-size;height:calc(100% - 52px);top:52px; }
-.workspace-agenda[data-agenda-open=true] .note-footer>[data-testid=transcript-latest] { bottom:64px; }
+.workspace-agenda[data-agenda-open=true] .note-footer>[data-testid=transcript-latest] { bottom:70px; }
 .home-agenda-panel { grid-column:2;grid-row:1 / -1;justify-self:end;inline-size:var(--agenda-size);min-width:0;min-height:0;overflow:clip;background:var(--bg);border-inline-start:1px solid var(--line); }
 .workspace-agenda[data-agenda-open=false]>.home-agenda-panel { transform:translateX(100%);visibility:hidden;pointer-events:none; }
 .workspace-agenda:dir(rtl)[data-agenda-open=false]>.home-agenda-panel { transform:translateX(-100%); }
@@ -461,7 +461,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 }
 .chat-panel:not([aria-modal=true]) .app-toast-viewport { z-index:0; }
 [data-beside-ask] .app-toast-viewport { inset-inline-end:calc(anchor(--docked-ask start) + 12px);bottom:anchor(--docked-ask bottom); }
-.app-toast { position:absolute;inset-block-end:0;inset-inline:0;width:100%;height:var(--toast-frontmost-height,var(--toast-height));border:1px solid var(--line);border-radius:11px;background:var(--float);color:var(--ink);box-shadow:0 8px 24px #0000001F,0 1px 3px #00000014;pointer-events:auto;outline:none;--gap:10px;z-index:calc(100 - var(--toast-index,0)); }
+.app-toast { position:absolute;inset-block-end:0;inset-inline:0;width:100%;height:var(--toast-frontmost-height,var(--toast-height));border:1px solid var(--line);border-radius:12px;background:var(--float);color:var(--ink);box-shadow:var(--shadow);pointer-events:auto;outline:none;--gap:12px;z-index:calc(100 - var(--toast-index,0)); }
 .app-toast[data-expanded] { height:var(--toast-height); }
 .app-toast[data-limited] { opacity:0; }
 .app-toast-content { display:flex;align-items:center;gap:12px;padding-block:12px;padding-inline:16px 10px;overflow:hidden; }
@@ -671,6 +671,9 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .ask-box textarea { display:block;width:100%;field-sizing:content;min-height:38px;max-height:160px;resize:none;background:transparent;outline:none;color:var(--ink);font-size:14px;line-height:22px; }
 .ask-box textarea:focus-visible { outline:none; }
 .ask-box textarea::placeholder { color:var(--muted); }
+.ask-box,.ask-starters { user-select:none;-webkit-user-select:none; }
+/* Document-wide selection can still reach Chromium's empty internal editor. */
+.ask-box textarea:placeholder-shown::selection { background:transparent;color:var(--muted); }
 .ask-box-actions { display:flex;align-items:center;justify-content:space-between;margin-top:8px; }
 .ask-toolbar-button { display:grid;place-items:center;width:28px;height:28px;flex:none;border:1px solid transparent;border-radius:50%;color:var(--muted);transition:background-color var(--dur-micro) ease,color var(--dur-micro) ease; }
 .ask-box:has(textarea[aria-disabled=true]) { background:var(--card); }
@@ -823,7 +826,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .native-library:has([data-selecting=true]) { padding-bottom:100px; }
 .native-library:focus-visible { outline:2px solid var(--focus);outline-offset:-2px; }
 .meeting-menu-divider { height:1px;margin:4px 0;background:var(--line); }
-.meeting-selection-bar { position:fixed;transform:translateX(-50%);display:flex;align-items:center;flex-wrap:wrap;gap:10px;width:max-content;padding:9px 10px 9px 16px;border:1px solid var(--line);border-radius:11px;background:var(--float);color:var(--ink);box-shadow:0 8px 24px #0000001F,0 1px 3px #00000014;z-index:60; }
+.meeting-selection-bar { position:fixed;transform:translateX(-50%);display:flex;align-items:center;flex-wrap:wrap;gap:10px;width:max-content;min-height:40px;padding:4px 10px 4px 16px;border:1px solid var(--line);border-radius:12px;background:var(--float);color:var(--ink);box-shadow:var(--shadow);z-index:60; }
 .meeting-selection-count { margin-inline-end:8px;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums; }
 .meeting-selection-count small { display:block;color:var(--muted);font-size:11px;line-height:14px;font-weight:400; }
 .meeting-selection-delete { color:var(--danger); }

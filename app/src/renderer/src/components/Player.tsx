@@ -169,10 +169,10 @@ function MeetingPlayer({ id, tracks, openTranscript, ref, onTime, onPlaying, onB
           className="player-btn flex size-[26px] shrink-0 items-center justify-center rounded-full bg-primary text-primary-ink">
           <Swap show={playing ? 'pause' : 'play'} options={{ play: <Play size={13} fill="currentColor" strokeWidth={0} className="ms-0.5" />, pause: <Pause size={13} fill="currentColor" strokeWidth={0} /> }} />
         </button>
-        <span className="w-9 shrink-0 text-end tabular-nums">{clock(time * 1000)}</span>
+        <span className="min-w-9 shrink-0 whitespace-nowrap text-end tabular-nums">{clock(time * 1000)}</span>
         <input data-testid="player-scrubber" type="range" min={0} max={duration || 0} step={0.1} value={Math.min(time, duration || 0)} aria-label={t('Position')}
           onChange={(e) => seek(Number(e.target.value))} className="scrubber min-w-0 flex-1" style={{ ['--fill' as string]: `${fill}%` }} />
-        <span className="w-9 shrink-0 tabular-nums">{clock(duration * 1000)}</span>
+        <span className="min-w-9 shrink-0 whitespace-nowrap tabular-nums">{clock(duration * 1000)}</span>
         <button data-testid="player-speed" aria-label={t('Playback speed {rate}', { rate: rateText })}
           onClick={() => setRate((r) => RATES[(RATES.indexOf(r) + 1) % RATES.length])}
           className="ghost-btn tabular-nums">

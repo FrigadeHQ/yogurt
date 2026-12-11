@@ -1460,7 +1460,7 @@ it.each(['darwin', 'win32'])('toggles the meeting panel once per shortcut press 
   expect(find(tree, 'chat-open').props['aria-expanded']).toBe(false)
 })
 
-it.each([[false, false], [true, false], [false, true], [true, true]])('clips the suggestions and composer with the moving surface (narrow %s, reduced motion %s)', async (narrow, reduced) => {
+it.each([6, 999].flatMap(radius => [[false, false, radius], [true, false, radius], [false, true, radius], [true, true, radius]] as const))('clips the suggestions and composer with the moving surface (narrow %s, reduced motion %s, radius %s)', async (narrow, reduced, radius) => {
   const rect = (x: number, y: number, width: number, height: number) => ({ x, y, width, height, top: y, left: x, right: x + width, bottom: y + height })
   const to = narrow ? rect(16, 16, 328, 640) : rect(760, 200, 420, 440)
   // Exercise a button outside the final panel, anchored on either side.
@@ -1473,7 +1473,7 @@ it.each([[false, false], [true, false], [false, true], [true, true]])('clips the
       return { playState: 'running', cancel() { this.playState = 'idle' }, finished, finish }
     }),
   })
-  const button = { ...node(from, { opacity: '1', borderRadius: '6px' }), focus: vi.fn() }
+  const button = { ...node(from, { opacity: '1', borderRadius: `${radius}px` }), focus: vi.fn() }
   const shell = node(to, { left: '-1px', top: '-1px', width: `${to.width}px`, height: `${to.height}px`, borderRadius: '12px', opacity: '1' })
   const body = node(to, { opacity: '1' })
   const input = { focus: vi.fn() }
@@ -1525,7 +1525,7 @@ it.each([[false, false], [true, false], [false, true], [true, true]])('clips the
     expect(button.focus).toHaveBeenCalledWith({ preventScroll: true })
     return
   }
-  const collapsed = { '--ask-left': `${from.left - to.left - 1}px`, '--ask-top': `${from.top - to.top - 1}px`, width: `${from.width}px`, height: `${from.height}px`, borderRadius: '6px' }
+  const collapsed = { '--ask-left': `${from.left - to.left - 1}px`, '--ask-top': `${from.top - to.top - 1}px`, width: `${from.width}px`, height: `${from.height}px`, borderRadius: radius === 999 ? '15px' : '6px' }
   const expanded = { '--ask-left': '-1px', '--ask-top': '-1px', width: 'calc(100% + 2px)', height: 'calc(100% + 2px)', borderRadius: '12px' }
   const shape = () => shell.animate.mock.calls.at(-2)!
   expect(shape()[0]).toEqual([collapsed, expanded])
@@ -1535,10 +1535,10 @@ it.each([[false, false], [true, false], [false, true], [true, true]])('clips the
   const first = shell.animate.mock.results.at(-2)!.value
 
   // Reverse from the painted bounds. A late completion from the first opening cannot release the new clip.
-  const midway = { left: '40px', top: '80px', width: '210px', height: '140px', borderRadius: '8px' }
+  const midway = { left: '40px', top: '80px', width: narrow ? '100px' : '210px', height: '140px', borderRadius: radius === 999 ? '999px' : '8px' }
   Object.assign(shell.computed, midway)
   toggle()
-  const resumed = { '--ask-left': midway.left, '--ask-top': midway.top, width: midway.width, height: midway.height, borderRadius: midway.borderRadius }
+  const resumed = { '--ask-left': midway.left, '--ask-top': midway.top, width: midway.width, height: midway.height, borderRadius: radius === 999 ? narrow ? '50px' : '70px' : '8px' }
   expect(shape()[0]).toEqual([resumed, collapsed])
   expect(shape()[1].duration).toBe(150)
   toggle()

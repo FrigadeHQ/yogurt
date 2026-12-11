@@ -22,7 +22,7 @@ export function MeetingSelectionBar({ ids, memberships, list, busy, clear, trash
     if (!pane || !el) return
     return autoUpdate(pane, el, () => {
       const box = pane.getBoundingClientRect()
-      Object.assign(el.style, { left: `${box.left + box.width / 2}px`, bottom: `${innerHeight - box.bottom + 20}px`, maxWidth: `${box.width - 32}px` })
+      Object.assign(el.style, { left: `${box.left + box.width / 2}px`, bottom: `${innerHeight - box.bottom + 18}px`, maxWidth: `${box.width - 32}px` })
     })
   }, [list])
   useLayoutEffect(() => {
