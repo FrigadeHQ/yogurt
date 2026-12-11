@@ -15,7 +15,8 @@
 .workspace:dir(rtl) .workspace-window-bar { width:var(--window-bar-min); }
 .workspace:dir(rtl).sidebar-collapsed .workspace-toolbar { left:0;right:0;padding-left:var(--window-bar-min);padding-right:24px; }
 .workspace [hidden] { display:none!important; }
-.workspace-sidebar { --sidebar-hover:color-mix(in srgb,var(--ink) 4%,transparent);--sidebar-pressed:color-mix(in srgb,var(--ink) 6%,transparent);--sidebar-selected:color-mix(in srgb,var(--ink) 8%,transparent);--sidebar-resize-line:color-mix(in srgb,var(--line) 84%,black);z-index:2;position:absolute;inset-block:0;inset-inline-start:0;display:flex;flex-direction:column;background:transparent;border-inline-end:1px solid transparent; }
+.workspace-sidebar,.settings-nav { --sidebar-hover:color-mix(in srgb,var(--ink) 4%,transparent);--sidebar-pressed:color-mix(in srgb,var(--ink) 6%,transparent);--sidebar-selected:color-mix(in srgb,var(--ink) 8%,transparent);--sidebar-resize-line:color-mix(in srgb,var(--line) 84%,black); }
+.workspace-sidebar { z-index:2;position:absolute;inset-block:0;inset-inline-start:0;display:flex;flex-direction:column;background:transparent;border-inline-end:1px solid transparent; }
 .workspace-sidebar::after { content:"";position:absolute;inset-block:0;inset-inline-end:-1px;width:1px;background:var(--line);pointer-events:none; }
 /* The width lives on the gap so the reading pane reflows without inheriting it. */
 .workspace-sidebar,.workspace-sidebar-gap { width:var(--sidebar-width,208px); }

@@ -1,5 +1,6 @@
 import { createElement, useEffect, useState } from 'react'
-import { Smartphone, TriangleAlert } from './Icons'
+import { Check, Smartphone, TriangleAlert } from './Icons'
+import { SettingsActions, SettingsStatus } from './SettingsKit'
 import type { CompanionStatus } from '../../../shared/companion'
 import { language, t } from '../../../shared/i18n'
 
@@ -101,16 +102,16 @@ function PhoneSection() {
           <p className="settings-label truncate">{paired.name}</p>
           {confirming
             ? <p className="settings-description">{t('Unpair your iPhone? It keeps its copy until you pair again.')}</p>
-            : <p className="settings-description flex items-center gap-1.5">
-              {status.connected && <span data-testid="phone-live-dot" aria-hidden="true" className="phone-live-dot inline-block size-2 shrink-0 rounded-full" style={{ backgroundColor: 'var(--status-live)' }} />}
+            : <SettingsStatus>
+              {status.connected && <Check data-testid="phone-live-dot" size={14} aria-hidden="true" />}
               {status.connected ? t('Connected') : paired.lastSeen == null ? t('Not connected yet') : lastSeen(paired.lastSeen, now)}
-            </p>}
+            </SettingsStatus>}
           {status.error === 'listen' && <p role="alert" data-testid="phone-notice" className="settings-description text-danger">{t("Your iPhone can't reach this computer right now. Try restarting Yogurt.")}</p>}
         </div>
-        {confirming ? <div className="flex shrink-0 gap-2">
+        {confirming ? <SettingsActions className="settings-row-actions">
           <button type="button" data-testid="phone-unpair-cancel" disabled={busy} onClick={() => setConfirming(false)} className="workspace-button">{t('Cancel')}</button>
           <button type="button" data-testid="phone-unpair-confirm" disabled={busy} onClick={() => void unpair()} className="workspace-button text-danger">{t('Unpair')}</button>
-        </div>
+        </SettingsActions>
           : <button type="button" data-settings-item data-testid="phone-unpair" disabled={busy} onClick={() => setConfirming(true)} className="workspace-button settings-action">{t('Unpair')}</button>}
       </div>
       : <div data-testid="phone-unpaired" className="settings-row">

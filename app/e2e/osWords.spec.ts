@@ -30,7 +30,7 @@ for (const platform of ['win32', 'linux', 'darwin'] as const) {
       await openFromCorner(page, 'settings-open')
       const settings = page.getByTestId('settings')
       const w = WORDS[platform]
-      await expect(page.getByTestId('settings-theme').locator('option[value="system"]')).toHaveText(w.theme)
+      await expect(page.getByTestId('settings-theme')).toHaveText(w.theme)
       await expect(page.getByTestId(mac ? 'settings-visibility' : 'menu-bar-toggle')).toHaveAccessibleName(w.tray)
       await expect(page.getByTestId(mac ? 'menu-bar-toggle' : 'settings-visibility')).toHaveCount(0)
       await expect(page.getByTestId('login-toggle')).toHaveAccessibleName(w.login)

@@ -1,3 +1,4 @@
+import { ShortcutKeys } from './ShortcutKeys'
 import { settingsRoute, settingsSections } from '../../../shared/routes'
 import { sections } from '../settingsSections'
 import { useDialogFocus } from '../useDialogFocus'
@@ -26,12 +27,6 @@ export function Marked({ parts }: { parts: SnippetPart[] }) {
   return <>{parts.map((p, i) => (p.hit ? <mark key={i} className="search-mark">{p.text}</mark> : <span key={i}>{p.text}</span>))}</>
 }
 
-function Shortcut({ value }: { value: string }) {
-  return <span className="search-shortcut">
-    <span className="sr-only">{value}</span>
-    <span className="search-keys" aria-hidden="true">{value.match(/[⌃⇧⌥⌘]|[^⌃⇧⌥⌘+]+/g)?.map((key, i) => <kbd className="search-key" key={i}>{key}</kbd>)}</span>
-  </span>
-}
 
 type GroupHint = { key: string; label: string }
 function MeetingGroupRow({ name, email, count, hint }: { name: string; email?: string | null; count: number; hint?: GroupHint }) {
@@ -336,7 +331,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
         {folder ? <MeetingGroupRow name={c.label} count={folder.count} hint={activeIndex === i ? groupHint : undefined} />
           : <span className="command-label">{c.label}{current && <span aria-hidden="true"> ✓</span>}</span>}
         {!folder && activeIndex === i && (c.shortcut
-          ? <Shortcut value={c.shortcut} /> : returnKey)}
+          ? <ShortcutKeys value={c.shortcut} /> : returnKey)}
       </div>
     </li>
   }
@@ -408,7 +403,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
               <span className="search-group-compact" data-testid="search-primary-hint"><kbd className="search-key">{groupHint.key}</kbd>{groupHint.label}</span>
             </> : primaryHint && <span data-testid="search-primary-hint"><kbd className="search-key">↵</kbd>{primaryHint}</span>}
           {!!typed && primaryHint !== t('Ask')
-            ? <button className="search-ask-hint" data-testid="search-secondary-hint" onClick={() => void ask(q.trim())}><Shortcut value={keys('⌘↵')} />{t('Ask')}</button>
+            ? <button className="search-ask-hint" data-testid="search-secondary-hint" onClick={() => void ask(q.trim())}><ShortcutKeys value={keys('⌘↵')} />{t('Ask')}</button>
             : count > 1 && <span><kbd className="search-key">↑↓</kbd>{t('Navigate')}</span>}
           <span><kbd className="search-key">esc</kbd>{t('Close')}</span>
           <button className="ghost-btn workspace-icon" data-testid="search-shortcuts" onClick={onShortcuts} aria-label={t('Keyboard shortcuts')} title={`${t('Keyboard shortcuts')} ${keys('⌘/')}`}><Keyboard size={15} aria-hidden="true" /></button>

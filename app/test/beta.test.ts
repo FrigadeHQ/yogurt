@@ -16,7 +16,7 @@ describe('Settings → Beta', () => {
   })
 })
 
-describe('Tell speakers apart, in Settings → General', () => {
+describe('Tell speakers apart, in Settings → Recording & notes', () => {
   const profile = () => mkdtempSync(join(tmpdir(), 'yogurt-speakers-'))
   it('is on for a new install', () => {
     const file = join(profile(), 'settings.json')
@@ -35,10 +35,10 @@ describe('Tell speakers apart, in Settings → General', () => {
     expect(tellsSpeakersApart(loadSettings(file2))).toBe(false)
     expect(tellsSpeakersApart({ tellSpeakersApart: true })).toBe(true)
   })
-  it('has a switch in General, saved through its own handler', () => {
+  it('has a switch in Recording & notes, saved through its own handler', () => {
     const page = readFileSync(join(__dirname, '../src/renderer/src/screens/Settings.tsx'), 'utf8')
-    const general = page.slice(page.indexOf("page('general'"), page.indexOf("page('notifications'"))
-    expect(general).toContain('data-testid="settings-speakers-apart-toggle"')
+    const recording = page.slice(page.indexOf("page('recording'"), page.indexOf("page('dictation'"))
+    expect(recording).toContain('data-testid="settings-speakers-apart-toggle"')
     const prefs = readFileSync(join(__dirname, '../src/main/preferences.ts'), 'utf8')
     expect(prefs).toMatch(/ipcMain\.handle\('settings:speakers-apart'[^\n]*\n\s*if \(typeof on !== 'boolean'\) return/)
   })

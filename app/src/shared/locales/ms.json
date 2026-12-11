@@ -784,7 +784,6 @@
   "Closing the window keeps Yogurt running.": "Yogurt terus berjalan apabila tetingkap ditutup.",
   "Automatic meeting detection is off.": "Pengesanan mesyuarat automatik dimatikan.",
   "Recording & notes": "Rakaman dan nota",
-  "Back to app": "Kembali ke aplikasi",
   "Search settings": "Cari tetapan",
   "No settings match": "Tiada tetapan yang sepadan",
   "Remind me to tell others I’m recording": "Ingatkan saya untuk memberitahu orang lain bahawa saya sedang merakam",
@@ -974,7 +973,6 @@
   "Clear {filter}": "Kosongkan {filter}",
   "{label}: {value}": "{label}: {value}",
   "Right {key}": "{key} kanan",
-  "Define your own…": "Tetapkan pintasan sendiri…",
   "Hold to talk, or tap to start and stop.": "Tahan untuk bercakap, atau tekan untuk mula dan berhenti.",
   "The same list is used for meeting transcripts.": "Senarai ini turut digunakan untuk transkrip mesyuarat.",
   "The same language is used for meeting transcripts.": "Bahasa ini turut digunakan untuk transkrip mesyuarat.",
@@ -1088,5 +1086,6 @@
   "Transcribe again with Auto?": "Transkripsikan semula dengan pengesanan bahasa automatik?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt boleh mendengar rakaman ini semula menggunakan tetapan bahasa baharu.",
   "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt akan mentranskripsikan semula rakaman ini selepas anda berhenti. Perkataan baharu sudah menggunakan bahasa baharu.",
-  "Link information": "Maklumat pautan"
+  "Link information": "Maklumat pautan",
+  "Custom shortcut…": "Pintasan tersuai…"
 }

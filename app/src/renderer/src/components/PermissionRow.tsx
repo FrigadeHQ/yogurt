@@ -3,7 +3,8 @@ import { settingsPage } from '../../../shared/platform'
 import { t } from '../../../shared/i18n'
 import { osWords } from '../keys'
 import { permissionCopy } from '../permissionCopy'
-import { ExternalLink } from './Icons'
+import { Check, ExternalLink } from './Icons'
+import { SettingsStatus } from './SettingsKit'
 
 export function PermissionRow({ kind, status, onAsk }: { kind: PermissionKind; status?: Access; onAsk(): void }) {
   const c = permissionCopy(kind)
@@ -17,12 +18,13 @@ export function PermissionRow({ kind, status, onAsk }: { kind: PermissionKind; s
       <div className="settings-row-copy">
         <p className="settings-permission-label">
           <span className="settings-label">{kind === 'calendar' ? t('Calendar access') : kind === 'mic' ? t('Microphone access') : c.name}</span>
-          {status && !(status === 'unknown' && turnOn) && <span data-testid="permission-status" className="settings-permission-status">
-            {status === 'granted' ? t('On') : status === 'denied' ? t('Off') : status === 'unknown' ? t('Not set up')
-              : status === 'asked' ? t('Check in Settings') : t('Managed by your organization')}
-          </span>}
         </p>
         <p className="settings-description">{c.reason}</p>
+        {status && !(status === 'unknown' && turnOn) && <SettingsStatus data-testid="permission-status">
+            {granted && <Check size={14} aria-hidden="true" />}
+            {status === 'granted' ? t('On') : status === 'denied' ? t('Off') : status === 'unknown' ? t('Not set up')
+              : status === 'asked' ? t('Check in Settings') : t('Managed by your organization')}
+        </SettingsStatus>}
       </div>
       {status !== 'restricted' && (ask || settingsPage(globalThis.window?.yogurt?.os ?? 'darwin', kind)) ? (
         <button data-testid={ask ? 'permission-ask' : 'permission-open'} onClick={ask ? onAsk : () => void window.yogurt.permissions.open(kind)}

@@ -832,7 +832,6 @@
   "Closing the window keeps Yogurt running.": "Yogurt fortsätter att köras när du stänger fönstret.",
   "Automatic meeting detection is off.": "Automatisk mötesidentifiering är avstängd.",
   "Recording & notes": "Inspelning och anteckningar",
-  "Back to app": "Tillbaka till appen",
   "Search settings": "Sök i inställningarna",
   "No settings match": "Inga matchande inställningar",
   "Remind me to tell others I’m recording": "Påminn mig om att berätta för andra att jag spelar in",
@@ -1034,7 +1033,6 @@
   "Clear {filter}": "Rensa {filter}",
   "{label}: {value}": "{label}: {value}",
   "Right {key}": "Höger {key}",
-  "Define your own…": "Ange ett eget…",
   "Hold to talk, or tap to start and stop.": "Håll ned för att prata, eller tryck för att starta och stoppa.",
   "The same list is used for meeting transcripts.": "Listan används även för mötesutskrifter.",
   "The same language is used for meeting transcripts.": "Språket används även för mötesutskrifter.",
@@ -1163,5 +1161,6 @@
   "Transcribe again with Auto?": "Transkribera igen med automatisk språkidentifiering?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt kan lyssna på inspelningen igen med den nya språkinställningen.",
   "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt transkriberar inspelningen igen när du stoppar den. Nya ord använder redan det nya språket.",
-  "Link information": "Länkinformation"
+  "Link information": "Länkinformation",
+  "Custom shortcut…": "Eget kortkommando…"
 }

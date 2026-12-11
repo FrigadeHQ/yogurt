@@ -333,7 +333,8 @@ test('skipping from the popover confirms only success, opens Settings, and dismi
       if (dismiss === 'settings') {
         await toast.getByRole('button', { name: 'Settings', exact: true }).click()
         await expect(page.getByTestId('settings')).toBeVisible()
-        await expect.poll(() => page.evaluate(() => window.yogurt.nav.current())).toBe('/settings/notes-model')
+        await expect(page.getByTestId('settings-page-recording')).toBeVisible()
+        await expect(page.getByTestId('settings-notes-model')).toBeVisible()
       } else if (dismiss === 'close') {
         await toast.hover()
         await toast.getByRole('button', { name: 'Close', exact: true }).click()

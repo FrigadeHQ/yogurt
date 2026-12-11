@@ -1,24 +1,19 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { GRANOLA_CSV_BYTES, type GranolaMethod, type GranolaStatus } from '../../../shared/granola'
 import { language, t } from '../../../shared/i18n'
-import { ChevronDown } from './Icons'
+import { Check } from './Icons'
+import { SettingsActions, SettingsDisclosure, SettingsStatus } from './SettingsKit'
 
 export function ImportSettings({ reveal }: { reveal: boolean }) {
-  const section = useRef<HTMLElement>(null)
-  const heading = useRef<HTMLHeadingElement>(null)
   const [open, setOpen] = useState(reveal)
   useEffect(() => {
     if (reveal) setOpen(true)
   }, [reveal])
-  useEffect(() => {
-    if (reveal && open) { heading.current?.focus({ preventScroll: true }); section.current?.scrollIntoView({ block: 'center', behavior: 'instant' }) }
-  }, [reveal, open])
-  return <section ref={section} data-testid="import-settings">
-    <h2 ref={heading} tabIndex={-1} className="settings-section-heading" data-settings-skip>{t('Import')}</h2>
+  return <section data-testid="import-settings">
     <div className="settings-group settings-import">
-      <button type="button" className="settings-row settings-disclosure settings-label granola-source" data-settings-keywords={[t('Import'), 'CSV', t('API key')].join(' ')} aria-expanded={open} aria-controls="granola-methods" onClick={() => setOpen(!open)}>
-        <span className="settings-row-copy">Granola</span><span className="settings-row-arrow"><ChevronDown size={16} aria-hidden="true" /></span>
-      </button>
+      <SettingsDisclosure className="settings-label granola-source" data-settings-keywords={[t('Import'), 'CSV', t('API key')].join(' ')} aria-expanded={open} aria-controls="granola-methods" onClick={() => setOpen(!open)}>
+        <span className="settings-row-copy">Granola</span>
+      </SettingsDisclosure>
       <div id="granola-methods" hidden={!open}>{open && <GranolaMethods />}</div>
     </div>
   </section>
@@ -135,7 +130,9 @@ function GranolaMethods() {
     onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrag(false) }}
     onDrop={e => { e.preventDefault(); setDrag(false); if (method === 'csv') pick(e.dataTransfer.files) }}>
     <GranolaMethodPicker method={method} disabled={busy} onChange={value => { setMethod(value); setKey(''); clearError() }} />
-    {!active && !result && !problem && <p className="settings-description" id="granola-method-description">{description}</p>}
+    {!active && !result && !problem && (method === 'connect' && status?.connected
+      ? <SettingsStatus id="granola-method-description"><Check size={14} aria-hidden="true" />{description}</SettingsStatus>
+      : <p className="settings-description" id="granola-method-description">{description}</p>)}
     {feedback && <GranolaFeedback status={matching ? status : undefined} error={error} />}
     {method === 'connect' && status?.notice && <p className="settings-description" role="status">{status.notice}</p>}
     {!active && method === 'key' && found != null && !result && <p className="settings-description" role="status">{found ? t('{count} meetings', { count: found }) : t('No meetings found in Granola.')}</p>}
@@ -144,12 +141,12 @@ function GranolaMethods() {
       {!active && method === 'key' && !status?.hasKey && <label className="settings-label">{t('API key')}
         <input type="password" className="settings-name-field" value={key} onChange={e => setKey(e.target.value)} autoComplete="off" spellCheck={false} disabled={busy} />
       </label>}
-      <div className="settings-backup-actions">
+      <SettingsActions>
         {active ? <button type="button" className="workspace-button" onClick={() => void (status.phase === 'connecting' ? window.yogurt.granola.cancelConnect() : window.yogurt.granola.cancel())}>{t('Cancel')}</button>
           : <button className="workspace-button" disabled={status ? busy || (method === 'key' && !status.hasKey && !key.trim()) : !error}>{label}</button>}
         {!active && method === 'connect' && status?.connected && <button type="button" className="ghost-btn" disabled={busy} onClick={() => void act(() => window.yogurt.granola.disconnect())}>{t('Disconnect')}</button>}
         {!active && method === 'key' && status?.hasKey && <button type="button" className="ghost-btn" disabled={busy} aria-label={t('Remove {name}', { name: t('API key') })} onClick={() => void act(() => window.yogurt.granola.remove())}>{t('Remove')}</button>}
-      </div>
+      </SettingsActions>
     </form>
   </div>
 }

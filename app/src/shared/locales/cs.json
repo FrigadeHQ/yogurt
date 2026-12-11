@@ -867,7 +867,6 @@
   "Closing the window keeps Yogurt running.": "Po zavření okna zůstane Yogurt spuštěný.",
   "Automatic meeting detection is off.": "Automatické rozpoznávání schůzek je vypnuté.",
   "Recording & notes": "Nahrávání a poznámky",
-  "Back to app": "Zpět do aplikace",
   "Search settings": "Hledat v nastavení",
   "No settings match": "Žádná odpovídající nastavení",
   "Remind me to tell others I’m recording": "Připomenout mi, ať ostatním řeknu, že nahrávám",
@@ -1077,7 +1076,6 @@
   "Clear {filter}": "Vymazat {filter}",
   "{label}: {value}": "{label}: {value}",
   "Right {key}": "Pravý {key}",
-  "Define your own…": "Nastavit vlastní…",
   "Hold to talk, or tap to start and stop.": "Podržte a mluvte, nebo stisknutím spusťte a zastavte.",
   "The same list is used for meeting transcripts.": "Společný seznam pro diktování i přepisy schůzek.",
   "The same language is used for meeting transcripts.": "Stejný jazyk se používá i pro přepisy schůzek.",
@@ -1216,5 +1214,6 @@
   "Transcribe again with Auto?": "Přepsat znovu s automatickým rozpoznáním jazyka?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt si může nahrávku znovu poslechnout s novým nastavením jazyka.",
   "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt nahrávku znovu přepíše, až nahrávání zastavíte. Nová slova už používají nový jazyk.",
-  "Link information": "Informace o odkazu"
+  "Link information": "Informace o odkazu",
+  "Custom shortcut…": "Vlastní zkratka…"
 }

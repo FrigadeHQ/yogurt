@@ -327,7 +327,6 @@
   "Closing the window keeps Yogurt running.": "Closing the window keeps Yogurt running.",
   "Automatic meeting detection is off.": "Automatic meeting detection is off.",
   "Recording & notes": "Recording & notes",
-  "Back to app": "Back to app",
   "Search settings": "Search settings",
   "No settings match": "No settings match",
   "Remind me to tell others I’m recording": "Remind me to tell others I’m recording",
@@ -484,7 +483,6 @@
   "Next page": "Next page",
   "Clear {filter}": "Clear {filter}",
   "{label}: {value}": "{label}: {value}",
-  "Define your own…": "Define your own…",
   "Hold to talk, or tap to start and stop.": "Hold to talk, or tap to start and stop.",
   "The same list is used for meeting transcripts.": "The same list is used for meeting transcripts.",
   "The same language is used for meeting transcripts.": "The same language is used for meeting transcripts.",
@@ -605,5 +603,6 @@
   "Sharing stopped.": "Sharing stopped.",
   "The link is still live.": "The link is still live.",
   "Anyone with the link will lose access.": "Anyone with the link will lose access.",
-  "Link information": "Link information"
+  "Link information": "Link information",
+  "Custom shortcut…": "Custom shortcut…"
 }

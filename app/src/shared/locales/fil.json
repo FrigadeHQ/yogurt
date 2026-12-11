@@ -832,7 +832,6 @@
   "Closing the window keeps Yogurt running.": "Patuloy na gagana ang Yogurt kapag isinara mo ang window.",
   "Automatic meeting detection is off.": "Naka-off ang awtomatikong pagtukoy ng mga meeting.",
   "Recording & notes": "Pagre-record at mga tala",
-  "Back to app": "Bumalik sa app",
   "Search settings": "Maghanap sa mga setting",
   "No settings match": "Walang tumutugmang setting",
   "Remind me to tell others I’m recording": "Ipaalala sa aking sabihing nagre-record ako",
@@ -1025,7 +1024,6 @@
   "Clear {filter}": "I-clear ang {filter}",
   "{label}: {value}": "{label}: {value}",
   "Right {key}": "Kanang {key}",
-  "Define your own…": "Magtakda ng sariling shortcut…",
   "Hold to talk, or tap to start and stop.": "Pindutin nang matagal para magsalita, o pindutin para magsimula at huminto.",
   "The same list is used for meeting transcripts.": "Ginagamit din ang listahang ito sa mga transcript ng pulong.",
   "The same language is used for meeting transcripts.": "Ginagamit din ang wikang ito sa mga transcript ng pulong.",
@@ -1145,5 +1143,6 @@
   "Transcribe again with Auto?": "Muling i-transcribe gamit ang awtomatikong pagtukoy ng wika?",
   "Yogurt can listen to this recording again using the new language setting.": "Maaaring pakinggan muli ng Yogurt ang recording na ito gamit ang bagong setting ng wika.",
   "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Muling ita-transcribe ng Yogurt ang recording pagkatapos mong huminto. Ginagamit na ang bagong wika para sa mga bagong salita.",
-  "Link information": "Impormasyon ng link"
+  "Link information": "Impormasyon ng link",
+  "Custom shortcut…": "Custom na shortcut…"
 }

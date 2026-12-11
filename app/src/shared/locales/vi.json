@@ -784,7 +784,6 @@
   "Closing the window keeps Yogurt running.": "Yogurt vẫn chạy khi bạn đóng cửa sổ.",
   "Automatic meeting detection is off.": "Tính năng tự động phát hiện cuộc họp đang tắt.",
   "Recording & notes": "Ghi âm và ghi chú",
-  "Back to app": "Quay lại ứng dụng",
   "Search settings": "Tìm trong cài đặt",
   "No settings match": "Không có cài đặt phù hợp",
   "Remind me to tell others I’m recording": "Nhắc tôi cho mọi người biết tôi đang ghi âm",
@@ -974,7 +973,6 @@
   "Clear {filter}": "Xóa {filter}",
   "{label}: {value}": "{label}: {value}",
   "Right {key}": "{key} phải",
-  "Define your own…": "Tự đặt phím tắt…",
   "Hold to talk, or tap to start and stop.": "Giữ để nói, hoặc nhấn để bắt đầu và dừng.",
   "The same list is used for meeting transcripts.": "Danh sách này cũng được dùng cho bản chép lời cuộc họp.",
   "The same language is used for meeting transcripts.": "Ngôn ngữ này cũng được dùng cho bản chép lời cuộc họp.",
@@ -1088,5 +1086,6 @@
   "Transcribe again with Auto?": "Chép lại với tính năng tự động nhận diện ngôn ngữ?",
   "Yogurt can listen to this recording again using the new language setting.": "Yogurt có thể nghe lại bản ghi này bằng cài đặt ngôn ngữ mới.",
   "Yogurt will transcribe this recording again after you stop. New words use the new language now.": "Yogurt sẽ chép lại bản ghi này sau khi bạn dừng. Các lời nói mới đã sử dụng ngôn ngữ mới.",
-  "Link information": "Thông tin liên kết"
+  "Link information": "Thông tin liên kết",
+  "Custom shortcut…": "Phím tắt tùy chỉnh…"
 }

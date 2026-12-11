@@ -73,11 +73,11 @@ test('the mic\'s own turns are always You, and no name can be clicked to change 
   } finally { await app.close() }
 })
 
-test('Tell speakers apart is a switch in General, and Settings has no Beta section while it has nothing to try', async () => {
+test('Tell speakers apart is a switch in Recording & notes, and Settings has no Beta section while it has nothing to try', async () => {
   const { app, page } = await launch()
   try {
-    await fake(app, 'go', '/settings')
-    const panel = page.getByTestId('settings-page-general')
+    await fake(app, 'go', '/settings/recording')
+    const panel = page.getByTestId('settings-page-recording')
     await expect(panel).toBeVisible()
     await expect(page.getByTestId('settings-nav-beta')).toHaveCount(0)
     const toggle = panel.getByTestId('settings-speakers-apart-toggle')

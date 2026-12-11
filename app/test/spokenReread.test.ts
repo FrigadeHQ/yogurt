@@ -27,7 +27,7 @@ function find(node: ReactNode, id: unknown): ReactElement<Record<string, any>> |
 function draw({ recording = false, settings = false, inMeeting = true } = {}) {
   hooks.state = 0; hooks.ref = 0
   const tree = SpokenPicker({ state: [spoken, pick], settings, ...(inMeeting ? { meeting: { id: 'note', recording, transcribe } } : {}) })
-  find(tree, settings ? 'settings-spoken' : 'spoken-chip')!.props.ref.current = { focus }
+  if (!settings) find(tree, 'spoken-chip')!.props.ref.current = { focus }
   return tree
 }
 async function choose(code: Spoken, options = {}) {
@@ -38,7 +38,9 @@ async function choose(code: Spoken, options = {}) {
     if (!isValidElement<Record<string, any>>(node)) return
     return node.props['data-code'] === code ? node : walk(node.props.children)
   }
-  await (code === 'en' ? find(tree, 'spoken-en') : walk(tree))!.props.onClick()
+  const setting = find(tree, 'settings-spoken')
+  if (setting) await setting.props.onValueChange(code)
+  else await (code === 'en' ? find(tree, 'spoken-en') : walk(tree))!.props.onClick()
   return draw(options)
 }
 beforeEach(() => {

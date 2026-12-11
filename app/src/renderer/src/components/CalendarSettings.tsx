@@ -3,7 +3,7 @@ import { PermissionRow } from './PermissionRow'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { SettingsToggle } from './SettingsToggle'
 import { Checkbox } from './Checkbox'
-import { ChevronDown } from './Icons'
+import { SettingsDisclosure } from './SettingsKit'
 import { Loading } from './Loading'
 import { LoadingContent } from './LoadingContent'
 import { CalendarLinkForm } from './CalendarLinkForm'
@@ -98,13 +98,12 @@ export function CalendarSettings({ connect = false, access, onAccessChanged }: {
       {!link && <LoadingContent pending={!access}><ul><PermissionRow kind="calendar" status={access} onAsk={() => {
         void window.yogurt.permissions.request('calendar').then(() => { reload(); onAccessChanged?.() })
       }} /></ul></LoadingContent>}
-      <button type="button" data-testid="calendar-settings-toggle" aria-expanded={open} aria-controls="settings-calendar-list" onClick={() => { expanded = !open; setOpen(expanded) }} className="settings-row settings-disclosure">
+      <SettingsDisclosure data-testid="calendar-settings-toggle" aria-expanded={open} aria-controls="settings-calendar-list" onClick={() => { expanded = !open; setOpen(expanded) }}>
         <span className="settings-row-copy">
           <LoadingContent pending={!view} skeleton={<span className="settings-label settings-calendar-summary"><span className="loading-bar" style={{ width: 150 }} /></span>}><span data-testid="calendar-settings-summary" className="settings-label settings-calendar-summary" title={summary}>{summary}</span></LoadingContent>
           <span className="settings-description block">{t('Yogurt reads these calendars and never changes them.')}</span>
         </span>
-        <span className="settings-row-arrow"><ChevronDown size={16} aria-hidden="true" /></span>
-      </button>
+      </SettingsDisclosure>
       <CalendarDisclosure id="settings-calendar-list" open={open}><div className="settings-calendar-list">
         <LoadingContent pending={!view} skeleton={<Loading layout="calendars" />}>{view && <>{readFailed && <div className="settings-row">
             <p className="settings-description settings-row-copy">{t("Yogurt couldn't read your calendars.")}</p>
@@ -118,13 +117,13 @@ export function CalendarSettings({ connect = false, access, onAccessChanged }: {
             {c.link && <button type="button" data-testid="calendar-link-remove" className="workspace-button shrink-0" disabled={busy || saving.has(c.id)} onClick={(e) => { e.preventDefault(); void removeLink(c.id) }}>{t('Remove')}</button>}
           </label>)}</>}</LoadingContent>
         {view && view.status !== 'error' && <>
-          <button ref={addButton} type="button" data-testid="calendar-link-add" className="settings-row settings-disclosure"
+          <SettingsDisclosure ref={addButton} data-testid="calendar-link-add"
             aria-expanded={adding} aria-controls="settings-calendar-add" disabled={busy}
             onClick={() => { if (adding) closeForm(); else setForm('requested') }}>
             <span className="settings-row-copy"><span className="settings-label">{t('Add a calendar by link')}</span>
               {!link && <span className="settings-description block">{t("Calendars from the Mac's Calendar app appear above automatically.")}</span>}
-            </span><span className="settings-row-arrow"><ChevronDown size={16} aria-hidden="true" /></span>
-          </button>
+            </span>
+          </SettingsDisclosure>
           <CalendarDisclosure id="settings-calendar-add" open={adding}>
             <div className="settings-calendar-link">
               <CalendarLinkForm only={link ? undefined : 'other'} autoFocus={form === 'requested'} onCancel={closeForm} onBusyChange={setBusy}
