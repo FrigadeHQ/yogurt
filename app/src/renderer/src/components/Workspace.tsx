@@ -12,7 +12,7 @@ import { SIDEBAR_WIDTH, useSidebarWidth } from '../sidebarWidth'
 import { ChevronLeft, ChevronRight, MeetingFile, AskBubble, Search, SidebarToggle, Link, Trash2 } from './Icons'
 import type { MeetingView, Folder } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
-import { command, keys, onMac } from '../keys'
+import { command, keys, onMac, pressed } from '../keys'
 import { RecordingReturn } from './RecordingReturn'
 import { RecordingProvider, StartRecording, WorkspaceRecorder } from './StartRecording'
 import { RecorderContext, useRecorder } from '../recorder'
@@ -76,7 +76,7 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
       })
     }
     const key = (e: KeyboardEvent) => {
-      if (!command(e) || (onMac() && e.ctrlKey) || e.altKey || e.shiftKey || e.code !== 'KeyJ' || e.defaultPrevented) return
+      if (!command(e) || (onMac() && e.ctrlKey) || e.altKey || e.shiftKey || pressed(e) !== 'KeyJ' || e.defaultPrevented) return
       e.preventDefault()
       if (!e.repeat && !e.isComposing) ask()
     }

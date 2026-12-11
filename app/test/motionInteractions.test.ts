@@ -1455,6 +1455,13 @@ it.each(['darwin', 'win32'])('toggles the meeting panel once per shortcut press 
   frames.shift()!()
   expect(click).toHaveBeenCalledTimes(4)
   expect(find(tree, 'chat-open').props['aria-expanded']).toBe(false)
+  // Dvorak: J is where QWERTY has C, and H where QWERTY has J (#330)
+  open = []
+  press({ key: 'h', code: 'KeyJ' })
+  expect(click).toHaveBeenCalledTimes(4)
+  press({ key: 'j', code: 'KeyC' })
+  expect(click).toHaveBeenCalledTimes(5)
+  expect(find(tree, 'chat-open').props['aria-expanded']).toBe(true)
 })
 
 it.each([[false, false], [true, false], [false, true], [true, true]])('clips the suggestions and composer with the moving surface (narrow %s, reduced motion %s)', async (narrow, reduced) => {
