@@ -79,12 +79,15 @@ export function hookVoices(p: {
     // a call whose app names people is left to those names: on call audio one voice can sound like two, and a number
     // beside the real names (the same person as Speaker 1 and Speaker 2) is worse than no name
     const named = !room && lines.some(s => !unnamed(s.speaker) && !LABEL.test(s.speaker!))
-    return { room, track, open: room ? micBlank : unnamed, fill, named, lines }
+    // an uploaded recording is one file with no call behind it (a voice memo of a room), kept on the other side's track:
+    // it is numbered like a room (#328)
+    const numbers = room || p.store.meeting(id)?.source === 'audio-file'
+    return { room, track, open: room ? micBlank : unnamed, fill, named, lines, numbers }
   }
   /** who Zoom showed unmuted through the call, the only thing voices are used for on a call (#230) */
   const unmuted = (id: string) => unmutedPoints(p.store.recordingSpeakers(id), p.myNames?.() ?? [])
   /**
-   * A finished meeting with lines still to name. A room on one microphone always; a call only when Zoom showed who was
+   * A finished meeting with lines still to name. A room on one microphone or an uploaded file always; a call only when Zoom showed who was
    * unmuted: the call already splits the person from the other side, and numbering its voices got people wrong.
    */
   const due = (id: string) => {
@@ -92,7 +95,7 @@ export function hookVoices(p: {
     if (!m || m.state === 'recording') return false
     const side = sideOf(id)
     if (side.named || !side.lines.some(s => side.open(s.speaker))) return false
-    return side.room || unmuted(id).some(u => u.open?.length)
+    return side.numbers || unmuted(id).some(u => u.open?.length)
   }
 
   const pass = async (id: string, signal: AbortSignal) => {
@@ -114,7 +117,7 @@ export function hookVoices(p: {
     if (p.store.meeting(id)?.state === 'recording' || now.track !== track || now.named) return
     // on a call, who the app showed unmuted names voices it never marked talking (#230)
     const known = room ? undefined : namesByUnmuted(turns, unmuted(id))
-    const named = nameVoices(lines, turns, voices, { open: now.open, fill: now.fill, known, numbers: room })
+    const named = nameVoices(lines, turns, voices, { open: now.open, fill: now.fill, known, numbers: now.numbers })
     if (named.length) {
       p.store.setSegmentSpeakers(named)
       for (const name of new Set(named.map(n => n.speaker))) p.store.speakerOrder(id, name)
