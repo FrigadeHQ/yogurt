@@ -38,7 +38,10 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
   let taken = false
   let latest: DictationView | undefined
   let listening = false
-  /** the start sound is still playing: the pill says it's listening once it's over, so nobody talks over it */
+  /**
+   * the start sound is still playing, or other apps are still being muted: the pill says it's listening once that's
+   * over, so nobody talks over the beep or into other apps' sound
+   */
   let cueing = false
   /** The cue keeps listening bars at rest; a loading speech model still shows the spinner. */
   const onCue = (view: DictationView): DictationView => cueing && view.state === 'listening' ? { state: 'starting' } : view
@@ -158,15 +161,25 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
           if (helperAt !== undefined && process.platform === 'darwin') console.info(`DICTATION start sound after the press: pill ${after(pillAt)}, `
             + `helper ${after(helperAt)}, ` + (times ? `up ${after(times.up)}, playing ${after(times.play)}, heard ${after(times.heard)}` : 'no times'))
           if (micRequest !== signal) return
-          // Other apps go quiet once the start sound is over, as the pill says it's listening. Muting starts a helper that
-          // builds a device on the same speakers through Core Audio: alongside the start sound, it held the beep back
-          // behind the pill (12-10).
+          // Other apps go quiet once the start sound is over. Muting starts a helper that builds a device on the same
+          // speakers through Core Audio: alongside the start sound, it held the beep back behind the pill (12-10).
+          // The pill says it's listening once they're silent, and the read starts there. Muting unavailable or slow, the
+          // pill says it then and the read keeps everything, as with muting off.
+          const hear = (at?: number) => {
+            if (micRequest !== signal) return
+            session.keepFrom(at, signal)
+            if (!cueing) return
+            cueing = false
+            if (latest) send('dictation:view', latest)
+          }
           unmute?.()
-          unmute = conf().muteOthers && !isFake() ? muteOtherAudio() : undefined
-          if (!cueing) return
-          cueing = false
-          if (latest) send('dictation:view', latest)
+          unmute = muting() ? muteOtherAudio(muted => hear(muted ? performance.timeOrigin + performance.now() : undefined)) : undefined
+          if (!unmute) hear()
         })
+        // Other apps play into the mic until they're muted: none of that is read (the TV's last words opened each take,
+        // 12-10). Asked after the start sound, which nothing may hold back.
+        const muting = () => conf().muteOthers && !isFake()
+        if (muting()) session.keepFrom(Infinity, signal)
       }
       if (!isFake()) unwatchEscape ??= watchEscape(() => session.escape())
       const status = process.platform === 'darwin' ? systemPreferences.getMediaAccessStatus('microphone') : 'granted'
