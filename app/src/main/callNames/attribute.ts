@@ -143,3 +143,13 @@ export function othersIn(samples: CallSample[], o: Opts = {}): string[] {
   const me = new Set(samples.flatMap((s) => (s.me ? [norm(s.me)] : [])))
   return [...out].filter(([k]) => !me.has(k)).map(([, v]) => v)
 }
+
+/**
+ * A call whose app showed who is in it has no Them. A line the app named no one for (two people at once, a word
+ * said over someone else) is given to the last person who spoke, or to the first one when nobody has yet. With
+ * no line named at all there is no one to give them to, and they stay as they are.
+ */
+export function fillFromLast(speakers: Array<string | null>): Array<string | null> {
+  let last = speakers.find((x) => x) ?? null
+  return speakers.map((x) => (x ? (last = x) : last))
+}

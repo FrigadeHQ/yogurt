@@ -62,6 +62,8 @@ export function hookVoices(p: {
   tellApart: TellApart
   /** lines got their names: the window reads them again, and the summary may be due */
   changed: (id: string) => void
+  /** the voices had their say on a meeting, or have none to give (off, nothing due, gave up): the call's names take their last step */
+  after?: (id: string) => void
   /** off: nothing runs (fake mode, unless a test asks for voices) */
   off?: boolean
   /** a test's stand-in for the model: no download, no worker; each line of the other side another voice, in turn,
@@ -171,7 +173,7 @@ export function hookVoices(p: {
 
   /** tells the voices of a finished meeting apart (once at a time); resolves when its lines have their names, or it gave up. Never rejects */
   const run = (id: string, low = false): Promise<void> => {
-    if (p.off || !p.on()) return Promise.resolve()
+    if (p.off || !p.on()) { p.after?.(id); return Promise.resolve() }
     const pending = runs.get(id)
     if (pending) return pending
     const job = Promise.resolve().then(() => {
@@ -182,7 +184,7 @@ export function hookVoices(p: {
         return queued
       })
       .catch(e => console.error('voices: telling the voices apart failed', e))
-      .finally(() => { runs.delete(id) })
+      .finally(() => { runs.delete(id); p.after?.(id) })
     runs.set(id, job)
     return job
   }
@@ -196,7 +198,9 @@ export function hookVoices(p: {
     for (const id of p.meetings()) {
       if ((p.passed.version(id) ?? 0) >= VOICES_VERSION || runs.has(id)) continue
       const m = p.store.meeting(id)
-      if (!m || m.state === 'recording' || !due(id) || !p.trackFile(id, sideOf(id).track)) continue
+      // a call's names are checked against its voices when the call ends, never later by itself: a meeting from
+      // before keeps the names it has
+      if (!m || m.state === 'recording' || !due(id) || learns(id) || !p.trackFile(id, sideOf(id).track)) continue
       log(p.passed.version(id) === undefined ? 'voices: a meeting recorded earlier is told apart now' : 'voices: a meeting told apart by an older grouping is done again')
       void run(id, true)
     }

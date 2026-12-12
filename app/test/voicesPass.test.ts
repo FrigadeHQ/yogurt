@@ -38,7 +38,7 @@ function setup(o: { source?: string; tellApart?: TellApart; on?: () => boolean; 
     ...(o.room ? [] : speakers).map((speaker, i) => ({ meetingId: m.id, track: 'them' as const, startMs: 1000 + i * 2000, endMs: 2800 + i * 2000, text: `Line ${i + 1}.`, speaker })),
   ])
   const queue = createQueue({ recording: o.recording ?? (() => false), smallMac: o.smallMac ?? false })
-  const changed: string[] = [], logs: string[] = []
+  const changed: string[] = [], logs: string[] = [], after: string[] = []
   const passed = o.passed ?? new Map<string, number>()
   const asked: Array<Parameters<TellApart>[0]> = []
   const tellApart: TellApart = (request, signal) => { asked.push(request); return (o.tellApart ?? twoVoices)(request, signal) }
@@ -46,11 +46,11 @@ function setup(o: { source?: string; tellApart?: TellApart; on?: () => boolean; 
     store, queue, on: o.on ?? (() => true), model: o.model ?? (() => '/models/voices/voice.onnx'),
     trackFile: (_id, track) => (o.audio ? o.audio(track) : `/meetings/${track}.ogg`), helper: () => '/bin/yogurt-audio', tellApart,
     passed: { version: (id) => passed.get(id), add: (id, version) => { passed.set(id, version) } }, meetings: () => store.meetings({ limit: 50 }).map((x) => x.id),
-    changed: (id) => changed.push(id), log: (s) => logs.push(s), summaryWaitMs: o.summaryWaitMs,
+    changed: (id) => changed.push(id), log: (s) => logs.push(s), summaryWaitMs: o.summaryWaitMs, after: (id) => after.push(id),
   })
   const them = () => store.segments(m.id).filter((s) => s.track === 'them').map((s) => s.speaker)
   const mic = () => store.segments(m.id).filter((s) => s.track === 'me').map((s) => s.speaker)
-  return { store, m, queue, voices, changed, logs, asked, them, mic, passed }
+  return { store, m, queue, voices, changed, logs, asked, them, mic, passed, after }
 }
 
 describe('telling the voices of a finished meeting apart', () => {
@@ -81,6 +81,22 @@ describe('telling the voices of a finished meeting apart', () => {
     // once: asked again, nothing is listened to
     await s.voices.run(s.m.id)
     expect(s.asked).toHaveLength(1)
+  })
+  it("the call's names take their last step once the voices are done, and when the voices are off", async () => {
+    const s = setup({ speakers: ['Priya Nair', 'Dana Lund', null, null], tellApart: async () => { expect(s.after).toEqual([]); return { turns: [], voices: 0, named: [] } } })
+    await s.voices.run(s.m.id)
+    expect(s.asked).toHaveLength(1)
+    expect(s.after).toEqual([s.m.id])
+    const off = setup({ speakers: ['Priya Nair', null], on: () => false })
+    await off.voices.run(off.m.id)
+    expect(off.asked).toHaveLength(0)
+    expect(off.after).toEqual([off.m.id])
+  })
+  it('a call from before is never checked by itself: it keeps the names it has', async () => {
+    const s = setup({ speakers: ['Priya Nair', 'Dana Lund', 'Priya Nair', null] })
+    s.voices.catchUp(); await wait(20)
+    expect(s.asked).toHaveLength(0)
+    expect(s.them()).toEqual(['Priya Nair', 'Dana Lund', 'Priya Nair', null])
   })
   it('a name that changed while the voices were listened to stands', async () => {
     let late!: () => void

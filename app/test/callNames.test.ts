@@ -857,3 +857,30 @@ describe('callWindow: the call window seen, then gone', () => {
     expect(s.hook.callWindow(s.m.id)).toBeNull()
   })
 })
+
+describe('the last step of a call\'s names', () => {
+  const lines = (s: ReturnType<typeof setup>, speakers: Array<string | null>) => {
+    s.store.addSegments(speakers.map((speaker, i) => ({ meetingId: s.m.id, track: 'them' as const, startMs: i * 2000, endMs: i * 2000 + 1800, text: `Line ${i + 1}.`, speaker })))
+    return () => s.store.segments(s.m.id).filter((x) => x.track === 'them').map((x) => x.speaker)
+  }
+  it('lines with no name take the last speaker where the call app showed who was in the call; named lines stay', () => {
+    const s = setup()
+    const them = lines(s, [null, 'Bo Park', null, 'Dana Smith', null])
+    s.store.saveRecordingSpeakers(s.m.id, [{ ms: 0, speaking: [], participants: ['Alex Morgan', 'Bo Park', 'Dana Smith'], me: 'Alex Morgan' }])
+    s.hook.fill(s.m.id)
+    expect(them()).toEqual(['Bo Park', 'Bo Park', 'Bo Park', 'Dana Smith', 'Dana Smith'])
+    expect(s.changed).toEqual([s.m.id])
+    expect(s.logs.at(-1)).toBe("call names: 3 of 5 lines of the other side had no name and took the last speaker's")
+    // again: nothing left to give
+    s.hook.fill(s.m.id)
+    expect(s.changed).toEqual([s.m.id])
+  })
+  it('a call the app was never read on stays Them', () => {
+    const s = setup()
+    const them = lines(s, [null, 'Bo Park', null])
+    s.hook.fill(s.m.id)
+    expect(them()).toEqual([null, 'Bo Park', null])
+    expect(s.changed).toEqual([])
+  })
+})
+

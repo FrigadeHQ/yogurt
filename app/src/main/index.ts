@@ -1085,6 +1085,7 @@ app.whenReady().then(() => {
     meetings: () => store.meetings({ limit: 1000 }).filter(m => m.state === 'stopped' || m.state === 'done').map(m => m.id),
     helper: audioHelperPath, tellApart: voicesProcess(join(__dirname, 'voices.js')),
     changed: (id) => { win?.webContents.send('transcript:speakers', id); sendWidgetTranscript('transcript:speakers', id); win?.webContents.send('meetings:changed'); notes.applyPeople(id) },
+    after: (id) => callNames.fill(id),
   })
   // every finished meeting, whenever its summary is written (or never): once its transcript and the call's names are in.
   // One transcribed later from its recording gets its turn then (savedTranscriptions)
