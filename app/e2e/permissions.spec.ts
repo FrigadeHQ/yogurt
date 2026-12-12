@@ -175,16 +175,16 @@ test('menu bar: shows recording, and Yogurt keeps running with its window closed
     const page = await app.firstWindow()
     await expect(page.getByTestId('home')).toBeVisible()
     await fake(app, 'calendarEvents', [])
-    await expect.poll(() => fake(app, 'tray')).toEqual(['New recording', 'Ask Yogurt', 'Recent', 'Microphone', '', 'Open Yogurt', 'Settings…', '', 'Quit Yogurt'])
+    await expect.poll(() => fake(app, 'tray')).toEqual(['Today', 'No events', '', 'New recording', 'Ask Yogurt', 'Recent', 'Microphone', '', 'Open Yogurt', 'Settings…', '', 'Quit Yogurt'])
     await fake(app, 'trayClick', 'new')
     await expect(page.getByTestId('note')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => fake(app, 'tray')).toEqual([expect.stringMatching(/^Recording · /), 'Pause recording', 'Stop recording', '', 'Ask Yogurt', 'Recent', 'Microphone', '', 'Open Yogurt', 'Settings…', '', 'Quit Yogurt'])
+    await expect.poll(() => fake(app, 'tray')).toEqual([expect.stringMatching(/^Recording · /), 'Pause recording', 'Stop recording', '', 'Today', 'No events', '', 'Ask Yogurt', 'Recent', 'Microphone', '', 'Open Yogurt', 'Settings…', '', 'Quit Yogurt'])
     await fake(app, 'trayClick', 'pause')
     await expect.poll(() => fake(app, 'tray')).toContain('Resume recording')
     await fake(app, 'trayClick', 'pause')
     await expect.poll(() => fake(app, 'tray')).toContain('Pause recording')
     await fake(app, 'trayClick', 'stop')
-    await expect.poll(() => fake(app, 'tray')).toEqual(['New recording', 'Ask Yogurt', 'Recent', 'Microphone', '', 'Open Yogurt', 'Settings…', '', 'Quit Yogurt'])
+    await expect.poll(() => fake(app, 'tray')).toEqual(['Today', 'No events', '', 'New recording', 'Ask Yogurt', 'Recent', 'Microphone', '', 'Open Yogurt', 'Settings…', '', 'Quit Yogurt'])
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach((w) => w.close()))
     await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter(w => w.isVisible()).length)).toBe(0)
     // the main window again (not the widget or the card)
@@ -364,6 +364,8 @@ test('appearance: one compact select changes and saves all three choices', async
     await select.focus()
     await expect(select).toBeFocused()
     await page.reload()
+    // the shortcut is only listened for once the page is back
+    await expect(page.getByTestId('home')).toBeVisible()
     await page.keyboard.press('Meta+Comma')
     await expect(select).toHaveText('Match my Mac')
   } finally { await app.close() }
@@ -436,8 +438,8 @@ test('menu bar: the meeting heading is informational, Join records its prepared 
     const now = Date.now()
     const event = { id: 'tray-event', title: 'Launch planning', start: new Date(now - 60000).toISOString(), end: new Date(now + 3600000).toISOString(), attendees: [{ name: 'Organizer', email: null }] }
     await fake(app, 'calendarEvents', [{ ...event, url: 'https://meet.google.com/abc-defg-hij' }])
-    await expect.poll(() => fake(app, 'tray')).toEqual(expect.arrayContaining(['Now', expect.stringMatching(/ · Launch planning$/)]))
-    await expect.poll(() => fake(app, 'tray')).toContain('Join and record')
+    await expect.poll(() => fake(app, 'tray')).toEqual(expect.arrayContaining(['Today', expect.stringMatching(/ · Launch planning · .+ left$/)]))
+    // Join and record now sit in the event's submenu, which the hook doesn't list: clicking Join below proves it is there.
     await fake(app, 'trayClick', 'next')
     await expect(page.getByTestId('home')).toBeVisible()
     await page.evaluate(day => window.yogurt.meetings.prepare('tray-event', day), now)
@@ -457,8 +459,8 @@ test('menu bar: the meeting heading is informational, Join records its prepared 
     expect(await page.evaluate(() => window.yogurt.nav.current())).toBe(route)
     await fake(app, 'trayClick', 'stop')
     await fake(app, 'calendarEvents', [{ ...event, id: 'review', title: 'Design review' }])
-    // the menu has read the new meeting: a Record on the menu from before the change would be for the meeting that's gone
-    await expect.poll(() => fake(app, 'tray')).toEqual(expect.arrayContaining([expect.stringMatching(/ · Design review$/), 'Record']))
+    // the menu has read the new meeting: a Record in the submenu from before the change would be for the meeting that's gone
+    await expect.poll(() => fake(app, 'tray')).toEqual(expect.arrayContaining([expect.stringMatching(/ · Design review · .+ left$/)]))
     await fake(app, 'trayClick', 'record')
     await expect(page.getByTestId('note-title')).toHaveText('Design review')
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')

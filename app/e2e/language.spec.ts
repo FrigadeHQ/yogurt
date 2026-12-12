@@ -25,10 +25,12 @@ test('the interface follows the Mac’s language until one is picked', async () 
     await openFromCorner(page, 'settings-open')
     await expect(page.getByTestId('settings-heading')).toHaveText('設定')
     const picker = page.getByTestId('settings-app-language')
-    await expect(picker).toHaveValue('')
-    // the first choice says which language the Mac has, in that language's own name
-    await expect(picker.locator('option').first()).toContainText('日本語')
-    await expect(picker.locator('option')).toHaveCount(33)
+    // nothing is picked yet: the first choice is the selected one, and it says which language the Mac has, in that language's own name
+    await expect(picker).toContainText('日本語')
+    await picker.click()
+    await expect(page.getByRole('option').first()).toContainText('日本語')
+    await expect(page.getByRole('option').first()).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('option')).toHaveCount(33)
   } finally { await app.close() }
 })
 

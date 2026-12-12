@@ -75,20 +75,33 @@ test('The corner button opens the approved menu by keyboard and offers a ready u
   } finally { await app.close() }
 })
 
-test('a row moving beneath the pointer stays neutral and the keyboard can highlight immediately', async () => {
+test('a row appearing beneath the pointer stays neutral and the keyboard can highlight immediately', async () => {
   const { app, page } = await launch(undefined, '')
   try {
-    // Stretch the real entrance so Trash passes through the click position at a repeatable speed.
+    // Stretch the real entrance so the menu is still arriving for the whole test.
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.addStyleTag({ content: '.menu-entry.corner-menu { transition-duration: 40s; transition-timing-function: linear; clip-path: none; }' })
     const button = page.getByTestId('corner-menu-button'), menu = page.getByTestId('corner-menu')
-    const point = await button.evaluate(el => {
+    const trash = menu.getByTestId('nav-trash')
+    // The menu now opens in place above its button, so rest the pointer where Trash will appear, then open it without moving.
+    await button.click()
+    await expect(page.getByTestId('corner-notice-dot')).toHaveCount(0)
+    const point = await trash.evaluate(el => {
       const box = el.getBoundingClientRect()
       return { x: Math.floor(box.x + box.width / 2), y: Math.floor(box.y + box.height / 2) }
     })
-    await page.mouse.click(point.x, point.y)
-    await expect(page.getByTestId('corner-notice-dot')).toHaveCount(0)
-    const trash = menu.getByTestId('nav-trash')
+    await page.keyboard.press('Escape')
+    await expect(menu).toHaveCount(0)
+    await page.mouse.move(point.x, point.y)
+    await button.evaluate(el => {
+      const { x, y, width, height } = el.getBoundingClientRect()
+      const at = { bubbles: true, cancelable: true, composed: true, button: 0, detail: 1, clientX: x + width / 2, clientY: y + height / 2 }
+      el.dispatchEvent(new PointerEvent('pointerdown', { ...at, pointerType: 'mouse', isPrimary: true }))
+      el.dispatchEvent(new MouseEvent('mousedown', at))
+      el.dispatchEvent(new PointerEvent('pointerup', { ...at, pointerType: 'mouse', isPrimary: true }))
+      el.dispatchEvent(new MouseEvent('mouseup', at))
+      el.dispatchEvent(new MouseEvent('click', at))
+    })
     await expect.poll(() => trash.evaluate((el, p) => el.contains(document.elementFromPoint(p.x, p.y)), point)).toBe(true)
     await expect(trash).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     await expect(trash).not.toHaveAttribute('data-highlighted', '')
@@ -116,7 +129,7 @@ test('unseen updates are badged during recording and ending recording only enabl
     await expect(button.getByTestId('corner-notice-dot')).toBeVisible()
     await expect(page.getByTestId('note-menu-button')).toBeVisible()
     await button.click()
-    await expect(page.getByTestId('update-restart')).toContainText('You can restart after recording')
+    await expect(page.getByTestId('update-restart')).toHaveAccessibleDescription('You can restart after recording')
     await expect(page.getByTestId('update-restart')).toBeDisabled()
     await page.keyboard.press('Escape')
     await page.getByTestId('note-pause').click()

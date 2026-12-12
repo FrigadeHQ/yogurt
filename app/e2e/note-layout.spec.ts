@@ -131,7 +131,8 @@ test('people added and removed by hand are saved, and the notes are written agai
   try {
     const id = await finished(app, page)
     const editor = page.getByTestId('note-enhanced-editor')
-    await expect(page.getByTestId('note-date')).toContainText('Today')
+    // With no calendar event linked, the value is the recording's own date and time, today included.
+    await expect(page.getByTestId('note-date')).toContainText(new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date()) + ', ')
     await expect(page.getByTestId('note-attendees-summary')).toHaveText('Add attendees')
     await page.getByTestId('note-attendees').click()
     const card = page.getByTestId('people-card')

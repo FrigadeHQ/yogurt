@@ -33,8 +33,13 @@ test('Ask shares meeting history and drafts, and Command-J starts the right cont
     await input.fill('Keep this question for later')
     await input.press('Escape')
     await page.getByTestId('nav-chat').click()
+    // The note's toolbar buttons slide away first, moving Recent with them: a click during that lands elsewhere.
+    await expect(page.locator('.toolbar-leaving')).toHaveCount(0)
     await page.getByTestId('chat-recent').click()
     await page.getByTestId('chat-history-item').filter({ hasText: 'What was decided?' }).click()
+    // The list hands focus back to its button as it closes; opening the picker before that would send Escape's focus there.
+    await expect(page.getByTestId('chat-recent-list')).toHaveCount(0)
+    await expect(page.getByTestId('chat-recent')).toBeFocused()
     await expect(page.getByTestId('chat-page-turn')).toHaveCount(1)
     await expect(page.getByTestId('chat-page-input')).toHaveValue('Keep this question for later')
     await expect(page.getByTestId('ask-scope')).toHaveCount(1)
@@ -155,6 +160,8 @@ test('the note panel and full conversation expose Rename and a single Delete con
     await expect(page.getByTestId('chat-panel')).toHaveCount(0)
     await page.getByTestId('sidebar-expand').press('ArrowDown')
     await page.getByTestId('nav-chat').click()
+    // The note's toolbar buttons slide away first, moving Recent with them: a click during that lands elsewhere.
+    await expect(page.locator('.toolbar-leaving')).toHaveCount(0)
     await page.getByTestId('chat-recent').click()
     await page.getByTestId('chat-history-item').filter({ hasText: 'Decisions' }).click()
     await expect(page.locator('.ask-conversation-head h2')).toHaveText('Decisions')
@@ -221,10 +228,10 @@ test('Ask anchors context growth and retains picker results between searches', a
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
       const dark = colorScheme === 'dark'
-      const ink = dark ? 'rgb(231, 230, 235)' : 'rgb(41, 41, 44)'
-      const muted = dark ? 'rgb(167, 164, 173)' : 'rgb(96, 96, 102)'
+      const ink = dark ? 'rgb(231, 230, 235)' : 'rgb(41, 41, 41)'
+      const muted = dark ? 'rgb(167, 164, 173)' : 'rgb(81, 81, 81)'
       await input.hover()
-      await expect(group).toHaveCSS('background-color', dark ? 'rgb(59, 59, 62)' : 'rgb(228, 228, 231)')
+      await expect(group).toHaveCSS('background-color', dark ? 'rgb(59, 59, 62)' : 'rgb(228, 228, 228)')
       await expect(scope).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
       await expect(clear).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
       await expect(scope).toHaveCSS('color', ink)

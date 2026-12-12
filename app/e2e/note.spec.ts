@@ -61,7 +61,7 @@ test('Stop ends recording when its metadata cannot save, and Retry saves without
     expect(await fake<Snap>(app, 'widget')).toMatchObject({ visible: false, notice: { title: 'Recording stopped. Open Yogurt to finish saving.', meetingId: id } })
     await page.getByTestId('note-menu-button').click()
     await expect(page.getByTestId('note-delete')).toBeDisabled()
-    await expect(page.getByTestId('note-delete')).toContainText('Finish saving first')
+    await expect(page.getByTestId('note-delete')).toHaveAccessibleDescription('Finish saving first')
     await page.keyboard.press('Escape')
     expect(await page.evaluate((id) => window.yogurt.meetings.delete(id), id)).toBe('save-pending')
     expect(await page.evaluate((id) => window.yogurt.meetings.trash(id), id)).toBe('save-pending')
@@ -73,6 +73,8 @@ test('Stop ends recording when its metadata cannot save, and Retry saves without
     await expect(page.getByTestId('trash-undo')).toHaveCount(0)
     await expect(page.getByTestId('past-note')).toHaveCount(1)
     await page.getByTestId('past-note').click()
+    // The toast outlives the page change, so wait for the note's footer before measuring against it.
+    await expect(page.locator('.note-footer')).toBeAttached()
     await expect.poll(() => page.getByTestId('trash-toast').evaluate((toast) => {
       const footer = document.querySelector('.note-footer')!.getBoundingClientRect()
       return footer.top - toast.getBoundingClientRect().bottom
