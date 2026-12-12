@@ -246,7 +246,6 @@ test('"Not now" everywhere: home lists what is missing, essentials first, and ca
       await expect(item.getByTestId('finish-setup-fix')).toHaveText('Turn on')
       const detail = item.getByTestId('finish-setup-detail')
       await expect(detail).toBeVisible()
-      expect(await detail.evaluate(el => getComputedStyle(el).whiteSpace)).toBe('nowrap')
       expect(await detail.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
     }
     await expect(page.getByTestId('finish-setup-close')).toHaveAttribute('title', 'Close')

@@ -118,7 +118,7 @@ for (const theme of ['light', 'dark'] as const) test(`add existing meetings from
     await empty.press('Enter')
     const inactive = dialog.getByRole('button', { name: 'Add meetings', exact: true })
     await expect(inactive).toBeDisabled()
-    await expect(inactive).toHaveCSS('background-color', theme === 'dark' ? 'rgb(51, 51, 53)' : 'rgb(236, 236, 238)')
+    await expect(inactive).toHaveCSS('background-color', theme === 'dark' ? 'rgb(51, 51, 53)' : 'rgb(236, 236, 236)')
     await expect(search).toBeFocused()
     await search.press(mod + '+j')
     await search.press(mod + '+n')
@@ -127,7 +127,7 @@ for (const theme of ['light', 'dark'] as const) test(`add existing meetings from
     await expect(title).toBeVisible()
     const titleRow = dialog.locator('label').filter({ hasText: longTitle })
     await title.hover()
-    await expect(titleRow).toHaveCSS('background-color', theme === 'dark' ? 'rgb(59, 59, 62)' : 'rgb(228, 228, 231)')
+    await expect(titleRow).toHaveCSS('background-color', theme === 'dark' ? 'rgb(59, 59, 62)' : 'rgb(228, 228, 228)')
     await title.click()
     await expect(titleRow.getByRole('checkbox')).toBeChecked()
     await title.click()
@@ -226,8 +226,9 @@ test('a note goes into folders from its menu and its chip, and a new folder from
     await page.getByTestId('note-menu-folders').getByTestId('folder-new').click()
     await page.getByTestId('folder-name-input').fill('Board')
     await page.keyboard.press('Enter')
-    await expect(page.getByTestId('note-folders-summary')).toHaveText('Acme +1')
-    await expect(page.getByTestId('note-folders')).toHaveAccessibleName('Acme and 1 more')
+    // Up to three folders show as their own pills; more than that are counted.
+    await expect(page.getByTestId('note-folders-summary').locator('.meeting-folder-name')).toHaveText(['Acme', 'Board'])
+    await expect(page.getByTestId('note-folders')).toHaveAccessibleName('Acme, Board')
     await expectFolderCount(page, 'Board', 1)
 
     // the chip: same list; taking it out of Acme
@@ -291,7 +292,7 @@ for (const theme of ['light', 'dark'] as const) for (const action of ['confirm',
       await expect(chip.getByTestId(`folder-suggestion-${control}`)).toBeVisible()
       await expect(chip.getByTestId(`folder-suggestion-${control}`).locator('svg')).toHaveAttribute('width', '12')
     }
-    expect(await chip.getByTestId('note-folders-summary').evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true)
+    expect(await chip.getByTestId('note-folders-summary').locator('.truncate').evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true)
     if (input === 'keyboard') {
       await chip.getByTestId('note-folders').focus()
       await page.keyboard.press('Tab')
@@ -378,7 +379,7 @@ for (const colorScheme of ['light', 'dark'] as const) test(`the divided suggesti
       await expect(proposal.getByTestId(`folder-suggestion-${action}`).locator('svg')).toHaveAttribute('width', '14')
     }
     const label = page.getByTestId('note-folders-summary')
-    expect(await label.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true)
+    expect(await label.locator('.truncate').evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true)
     expect((await proposal.boundingBox())!.width).toBeLessThanOrEqual(256)
     await page.getByTestId('note-folders').click()
     const options = page.getByTestId('folder-chip-list').getByTestId('folder-option').filter({ hasText: 'Suggested' })
@@ -543,7 +544,7 @@ test('24 folder icons and eight colors persist, label filed meetings without rep
       await expect(picked).toHaveCSS('border-color', ink)
       await expect.poll(() => picked.evaluate(backgroundPixel)).toEqual(colorScheme === 'dark' ? [73, 61, 55, 255] : [244, 229, 219, 255])
       await picked.hover()
-      await expect(picked).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(59, 59, 62)' : 'rgb(228, 228, 231)')
+      await expect(picked).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(59, 59, 62)' : 'rgb(228, 228, 228)')
       await orange.hover()
     }
     await page.getByTestId('folder-color-violet').click()

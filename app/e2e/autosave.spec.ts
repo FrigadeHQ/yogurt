@@ -1,3 +1,4 @@
+import { closeSettings } from './cornerNavigation'
 import { selectNoteVersion } from './noteVersion'
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test'
 import { mkdtempSync, readFileSync } from 'node:fs'
@@ -186,10 +187,10 @@ test('backup refuses unsaved text without replacing the previous archive; retry 
     await page.keyboard.press('Meta+,')
     await page.getByTestId('settings-nav-storage').click()
     await page.getByTestId('backup-export').click()
-    await expect(page.getByTestId('backup-said')).toContainText('Save your latest note changes before exporting a backup.')
+    // Settings opens over the note, which is still holding the failed text: the export stops there and points back to it.
+    await expect(page.getByTestId('backup-said')).toHaveText("Couldn't save your latest changes. Return to your note.")
     expect(readFileSync(out)).toEqual(original)
-    await page.getByTestId('backup-open-note').click()
-    await expect(page.getByTestId('settings-dialog')).toHaveCount(0)
+    await closeSettings(page)
     // The failed side is visible immediately; no need to discover it behind Enhanced.
     await expect(page.getByTestId('note-mine')).toHaveText(latest)
     recoverWrites(db)

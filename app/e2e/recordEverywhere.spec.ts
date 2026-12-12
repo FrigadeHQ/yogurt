@@ -103,7 +103,7 @@ test('a Mac waiting for the notes model says it is still downloading, and how fa
     await record(page)
     await page.getByTestId('note-stop').click()
     const wait = page.getByTestId('note-enhanced-model-download')
-    await expect(wait).toHaveText(/^Waiting for Yogurt AI to download \d+%$/)
+    await expect(wait).toHaveText(/^Waiting for Yogurt AI to download · \d+%$/)
     await expect(page.getByText('Generating notes')).toHaveCount(0)
   } finally { await app.close() }
 })

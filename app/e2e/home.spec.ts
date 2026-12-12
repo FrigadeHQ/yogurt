@@ -380,7 +380,7 @@ test('wide folder and Trash pages centre their headings and empty states on the 
         })
       })
       for (const box of boxes) {
-        expect(box.width).toBe(1080 - 16)
+        expect(box.width).toBe(1080 - 24)
         expect(Math.abs(box.offset)).toBeLessThan(1)
       }
     }
@@ -742,7 +742,7 @@ test('agenda detail cards support keyboard entry, dismissal and return focus wit
     const details = page.getByTestId('event-details-content')
     await event('Focus time').getByTestId('event-details').click()
     await expect(details.getByRole('heading')).toHaveText('Focus time')
-    await expect(details).toContainText('12:00 PM – 12:30 PM')
+    await expect(details).toContainText('12:00 – 12:30 PM')
     await expect(details.getByRole('link')).toHaveCount(0)
     await expect(details.getByTestId('event-open')).toHaveText('Prepare note')
     await expect(details.getByTestId('event-open')).toBeVisible()

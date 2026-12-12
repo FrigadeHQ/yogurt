@@ -277,7 +277,8 @@ test('command ranking controls visible order, selection and Enter alongside matc
     for (const [query, expected] of [
       ['', `search-${id}`], ['dark', 'command-theme-dark'], ['light', 'command-theme-light'],
       ['set', 'command-settings'], ['trash', 'command-trash'], ['budget review', `search-${id}`],
-      ['theme', 'command-theme-light'], ['mode', 'command-theme-light'],
+      // "mode" is a word in the meeting's title but only another name for the appearance commands, so the meeting leads
+      ['theme', 'command-theme-light'], ['mode', `search-${id}`],
     ]) {
       await input.fill(query)
       await expect(results).toHaveAttribute('aria-busy', 'false')
@@ -330,11 +331,13 @@ test('Enter during a pending search follows command ranking', async () => {
     expect((await page.evaluate(() => window.yogurt.settings.get())).theme).toBe('dark')
     await expect(page.getByTestId('home')).toBeVisible()
     await page.keyboard.press('Meta+k')
+    // "mode" is in the meeting's title and only another name for the appearance commands: the meeting ranks first
     await page.getByTestId('search-input').fill('mode')
     await page.keyboard.press('Enter')
     await expect(page.getByTestId('search')).toHaveCount(0)
-    expect((await page.evaluate(() => window.yogurt.settings.get())).theme).toBe('light')
-    await expect(page.getByTestId('home')).toBeVisible()
+    await expect(page.getByTestId('note-title')).toHaveText('Dark mode planning')
+    expect(await page.evaluate(() => window.yogurt.nav.current())).toBe(`/note/${id}`)
+    expect((await page.evaluate(() => window.yogurt.settings.get())).theme).toBe('dark')
   } finally { await app.close() }
 })
 

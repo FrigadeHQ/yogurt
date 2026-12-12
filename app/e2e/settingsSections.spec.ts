@@ -27,7 +27,8 @@ test('Settings keeps the page, traps focus, closes and returns focus', async () 
     expect(await page.evaluate(() => window.yogurt.nav.current())).toBe('/trash')
     for (let i = 0; i < 20; i++) {
       await page.keyboard.press('Tab')
-      expect(await modal.evaluate(el => el.contains(document.activeElement))).toBe(true)
+      // At either end the trap takes a moment to bring focus back round.
+      await expect.poll(() => modal.evaluate(el => el.contains(document.activeElement))).toBe(true)
     }
     await page.keyboard.press('Escape')
     await expect(modal).toHaveCount(0)
