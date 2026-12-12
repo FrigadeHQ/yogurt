@@ -133,8 +133,8 @@ describe('Zoom tiles', () => {
     })
     it('two others unmuted: the last tile is the one talking; one whose audio Zoom does not say names nobody', () => {
       const me = { myNames: ['Christian Mathiesen'] }
-      expect(readCall('zoom', call('Eric Brownrout, Computer audio unmuted, Video on', 'Ann Lee, Computer audio unmuted, Video off'), me).speaking).toEqual(['Ann Lee'])
-      expect(readCall('zoom', call('Ann Lee, Computer audio unmuted, Video off', 'Eric Brownrout, Computer audio unmuted, Video on'), me).speaking).toEqual(['Eric Brownrout'])
+      expect(readCall('zoom', call('Bo Park, Computer audio unmuted, Video on', 'Ann Lee, Computer audio unmuted, Video off'), me).speaking).toEqual(['Ann Lee'])
+      expect(readCall('zoom', call('Ann Lee, Computer audio unmuted, Video off', 'Bo Park, Computer audio unmuted, Video on'), me).speaking).toEqual(['Bo Park'])
       expect(readCall('zoom', call('Eric Brownrout, Computer audio unmuted, Video on', 'Bo Park, No audio connected, Video off'), me).speaking).toEqual([])
     })
     it('without knowing which tile is mine, nobody is named by mute', () => {
