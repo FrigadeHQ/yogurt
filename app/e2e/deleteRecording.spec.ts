@@ -52,7 +52,8 @@ test('deleting audio asks first, preserves the note and search, and survives Tra
       const row = el.getBoundingClientRect(), viewport = el.closest('.settings-scroll')!.getBoundingClientRect()
       return row.top >= viewport.top && row.bottom <= viewport.bottom
     })).toBe(true)
-    expect(await page.getByTestId('recording-setting').locator('.settings-description').evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(18)
+    // one line of text. Its height as laid out: the box on screen is a hair taller while Settings is still scaling open
+    expect(await page.getByTestId('recording-setting').locator('.settings-description').evaluate(el => (el as HTMLElement).offsetHeight)).toBeLessThanOrEqual(18)
     const after = await page.evaluate(async id => ({ meeting: await window.yogurt.meetings.get(id), notes: await window.yogurt.notes.get(id), lines: await window.yogurt.transcript.get(id) }), id)
     expect(after).toEqual(before)
     await page.evaluate(async id => { await window.yogurt.meetings.trash(id); await window.yogurt.meetings.restore(id) }, id)
