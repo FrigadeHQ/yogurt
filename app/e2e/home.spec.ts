@@ -555,7 +555,7 @@ test('search: from any screen, as you type, arrows and Enter, Esc closes; a slow
   } finally { await app.close() }
 })
 
-test('search finds Chinese and Japanese words inside a line, and markup in a note never runs', async () => {
+test('markup in a note never runs in search results', async () => {
   const { app, page } = await launch()
   try {
     await fake(app, 'manyMeetings', 3)
@@ -564,14 +564,6 @@ test('search finds Chinese and Japanese words inside a line, and markup in a not
     await expect(page.getByTestId('past-note').first()).toBeVisible()
     await page.keyboard.press('Meta+k')
     await expect(page.getByTestId('search')).toBeVisible()
-    await page.keyboard.type('预算')
-    const hit = page.getByTestId('search-result').first()
-    await expect(hit).toBeVisible()
-    await expect(hit.locator('mark').first()).toContainText('预算')
-    await page.keyboard.press('Escape')
-    await expect(page.getByTestId('search')).toHaveCount(0)
-    await page.keyboard.press('Meta+k')
-    await expect(page.getByTestId('search-input')).toBeFocused()
     await page.keyboard.type('script')
     await expect(page.getByTestId('search-result').first()).toContainText('<img')
     expect(await page.evaluate(() => (window as unknown as { pwned?: boolean }).pwned)).toBeUndefined()

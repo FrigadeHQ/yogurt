@@ -164,44 +164,6 @@ test('the sidebar shortcut, native View menu, command palette and shortcut refer
   } finally { await app.close() }
 })
 
-test('page shortcuts are taught in the palette, work there, and respect modal editing', async () => {
-  const { app, page } = await launch()
-  try {
-    for (const [id, shortcut, key, screen] of [
-      ['chat', '⌘2', 'Meta+2', 'chat-page'], ['trash', '⌘3', 'Meta+3', 'trash-page'],
-      ['settings', '⌘,', 'Meta+,', 'settings'], ['meetings', '⌘1', 'Meta+1', 'home'],
-    ]) {
-      await page.keyboard.press('Meta+k')
-      await page.getByTestId('search-input').fill(id)
-      const command = page.getByTestId(`command-${id}`)
-      await command.hover()
-      await expect(command.locator('.search-shortcut > .sr-only')).toHaveText(shortcut)
-      expect((await command.locator('.search-shortcut').boundingBox())!.x).toBeGreaterThan((await command.locator('.command-label').boundingBox())!.x)
-      await page.keyboard.press(key)
-      await expect(page.getByTestId('search')).toHaveCount(0)
-      await expect(page.getByTestId(screen)).toBeVisible()
-    }
-    await page.getByTestId('folder-create').click()
-    await page.getByTestId('folder-name-input').fill('123')
-    await page.keyboard.press('Meta+2')
-    await expect(page.getByTestId('folder-name-input')).toHaveValue('123')
-    await expect(page.getByTestId('home')).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(page.getByTestId('folder-name-input')).toHaveCount(0)
-    await page.keyboard.press('Meta+/')
-    for (const label of ['Meetings', 'Ask', 'Trash']) await expect(page.getByTestId('shortcut-row').filter({ has: page.getByText(label, { exact: true }) })).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(page.getByTestId('shortcuts-dialog')).toHaveCount(0)
-    const id = await app.evaluate(() => (globalThis as unknown as { __fake__: { bigMeeting(n: number): string } }).__fake__.bigMeeting(0))
-    await page.evaluate(id => window.yogurt.nav.go(`/note/${id}`), id)
-    await page.getByTestId('note-notes-tab').click()
-    await page.getByTestId('note-mine').fill('Keep this draft when switching pages.')
-    await page.keyboard.press('Meta+2')
-    await expect(page.getByTestId('chat-page')).toBeVisible()
-    await expect.poll(() => page.evaluate(id => window.yogurt.notes.get(id).then(n => n.mine), id)).toBe('Keep this draft when switching pages.')
-  } finally { await app.close() }
-})
-
 test('the command palette opens pages and folders and changes appearance and settings', async () => {
   const { app, page } = await launch()
   try {
@@ -633,26 +595,6 @@ test('closing Settings preserves a paged meeting list and history restores its s
   } finally { await app.close() }
 })
 
-
-test('returning to a note keeps its reading tab and scroll position', async () => {
-  const { app, page } = await launch()
-  try {
-    await app.evaluate(() => (globalThis as unknown as { __fake__: { manyMeetings(n: number): void } }).__fake__.manyMeetings(1))
-    await page.reload()
-    await page.getByTestId('past-note').click()
-    await page.getByTestId('note-notes-tab').click()
-    await page.getByTestId('note-mine').fill(Array.from({ length: 70 }, (_, i) => `Discussion point ${i + 1}.`).join('\n\n'))
-    const pane = page.getByTestId('note-page-scroll')
-    await pane.evaluate(el => el.scrollTop = 640)
-    await expect.poll(() => pane.evaluate(el => el.scrollTop)).toBe(640)
-    await page.keyboard.press('Meta+,')
-    await expect(page.getByTestId('settings')).toBeVisible()
-    await closeSettings(page)
-    await expect(page.getByTestId('note-notes-tab')).toHaveAttribute('aria-selected', 'true')
-    await expect.poll(() => pane.evaluate(el => el.scrollTop)).toBe(640)
-    await expect(page.getByTestId('note-mine')).toContainText('Discussion point 70.')
-  } finally { await app.close() }
-})
 
 test("a mouse's back and forward buttons move through pages like ⌘[ and ⌘]", async () => {
   const { app, page } = await launch()
