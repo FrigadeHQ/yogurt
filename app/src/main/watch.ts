@@ -43,7 +43,7 @@ export class Watcher {
   private busy = false
   private enabled = true
   private generation = 0
-  private rec: { id: string; lastMic: number; snoozeUntil: number; /** the call app was on the mic during this recording */ seen: boolean; stopped: boolean; /** started without a call app (New note, the agenda): stopped by itself only once its call window is gone */ byHand: boolean; /** when the window-gone line last went to the log */ windowLogAt?: number } | null = null
+  private rec: { id: string; lastMic: number; snoozeUntil: number; /** the call app was on the mic during this recording */ seen: boolean; stopped: boolean; /** started without a call app (New note, the agenda): stopped by itself only once its call window is gone */ byHand: boolean; /** when the window-gone line last went to the log */ windowLogAt?: number; /** the app was off the mic at the last look */ offMic?: boolean; /** how long the window has been gone and the app off the mic at once */ bothMs?: number } | null = null
 
   /** call apps on the mic at the last look before recording: a recording started from the card belongs to that call */
   private idleMic = new Set<string>()
@@ -180,6 +180,9 @@ export class Watcher {
     const r = this.rec!
     if (r.stopped) return
     const onMic = !!m.app && s.micApps.some((a) => { const n = callAppName(a.bundleId, s.runningApps); return n && n === m.app })
+    // how often and how long the app lets go of the mic in a call that goes on, for the log
+    if (onMic && r.offMic && r.seen) console.info(`CALL mic-back meeting=${m.id} app=${m.app} off_ms=${now - r.lastMic}`)
+    r.offMic = !!m.app && !onMic
     if (onMic) r.seen = true
     // Without a bound call app there is no mic-loss evidence to ask about.
     const using = !m.app || onMic
@@ -197,6 +200,11 @@ export class Watcher {
       r.windowLogAt = now
       console.info(`CALL window-gone meeting=${m.id} app=${m.app} window_ms=${goneMs} on_mic=${onMic} mic=${mic} silent_ms=${silentMs}`)
     } else if (goneMs === 0) r.windowLogAt = undefined
+    // The window gone and the app off the mic at once, then one of them back while the recording goes on: that was no
+    // hang-up. How long both lasted (as the looks saw it) says whether a shorter wait would have cut the call off.
+    const bothMs = Math.min(goneMs, now - r.lastMic)
+    if (!bothMs && r.bothMs) console.info(`CALL went-on meeting=${m.id} app=${m.app} both_ms=${r.bothMs} on_mic=${onMic} window_ms=${goneMs}`)
+    r.bothMs = bothMs
     const byWindow = windowGone(goneMs)
     // a window that looks gone while the app holds the mic and people still talk is no hang-up (a stalled reader read it
     // gone mid-call, 12-03): that only asks. A call that ended goes quiet, and then the window ends it.

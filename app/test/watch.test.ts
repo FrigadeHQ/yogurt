@@ -576,6 +576,67 @@ describe('the call window going away ends the call', () => {
     win = { goneMs: 0 }; clock += 1_500; await w.tick()
     expect(log).toEqual([])
   })
+  // The window gone and the app off the mic together look like a hang-up, yet the window reader has read a window gone
+  // mid-call and Zoom lets go of the mic for a moment: the log says how long both lasted in a call that went on, so
+  // the wait can be shortened only once real calls show that is safe.
+  describe('the log of a call that went on', () => {
+    const lines = (info: { mock: { calls: unknown[][] } }, start: string) => info.mock.calls.map(([l]) => String(l)).filter((l) => l.startsWith(start))
+    const onCall = async () => { active = meeting(); reading = { micApps: [zoom], events: [] }; win = { goneMs: 0 }; await w.tick() }
+    it('says how long the window was gone and the app off the mic at once', async () => {
+      const info = vi.spyOn(console, 'info')
+      await onCall()
+      reading = { micApps: [], events: [] }
+      clock += 1_500; win = { goneMs: 1_000 }; await w.tick()
+      clock += 1_500; win = { goneMs: 2_500 }; await w.tick()
+      expect(lines(info, 'CALL went-on')).toEqual([])
+      clock += 1_500; win = { goneMs: 0 }; await w.tick()
+      expect(lines(info, 'CALL went-on')).toEqual(['CALL went-on meeting=m1 app=Zoom both_ms=2500 on_mic=false window_ms=0'])
+      // once per time, and the recording goes on
+      clock += 1_500; await w.tick()
+      expect(lines(info, 'CALL went-on')).toHaveLength(1)
+      expect(log).toEqual([])
+      info.mockRestore()
+    })
+    it('says so too when the mic is what comes back', async () => {
+      const info = vi.spyOn(console, 'info')
+      await onCall()
+      reading = { micApps: [], events: [] }
+      clock += 3_000; win = { goneMs: 4_000 }; await w.tick()
+      reading = { micApps: [zoom], events: [] }
+      clock += 1_500; win = { goneMs: 5_500 }; await w.tick()
+      expect(lines(info, 'CALL went-on')).toEqual(['CALL went-on meeting=m1 app=Zoom both_ms=3000 on_mic=true window_ms=5500'])
+      info.mockRestore()
+    })
+    it('says nothing when only one of the two went away, or when the recording stopped', async () => {
+      const info = vi.spyOn(console, 'info')
+      await onCall()
+      clock += 1_500; win = { goneMs: 1_500 }; await w.tick()
+      clock += 1_500; win = { goneMs: 0 }; await w.tick()
+      reading = { micApps: [], events: [] }; clock += 1_500; await w.tick()
+      reading = { micApps: [zoom], events: [] }; clock += 1_500; await w.tick()
+      reading = { micApps: [], events: [] }; clock += 8_000; win = { goneMs: 8_000 }; await w.tick()
+      expect(log).toEqual(['auto:m1'])
+      expect(lines(info, 'CALL went-on')).toEqual([])
+      info.mockRestore()
+    })
+    it('says how long the app was off the mic each time it takes it again', async () => {
+      const info = vi.spyOn(console, 'info')
+      await onCall()
+      clock += 1_500; await w.tick()
+      reading = { micApps: [], events: [] }; clock += 1_500; await w.tick(); clock += 1_500; await w.tick()
+      reading = { micApps: [zoom], events: [] }; clock += 1_500; await w.tick()
+      clock += 1_500; await w.tick()
+      expect(lines(info, 'CALL mic-back')).toEqual(['CALL mic-back meeting=m1 app=Zoom off_ms=4500'])
+      info.mockRestore()
+    })
+    it('joining late is no mic coming back: the app was never on it in this recording', async () => {
+      const info = vi.spyOn(console, 'info')
+      active = meeting(); reading = { micApps: [], events: [] }; await w.tick()
+      reading = { micApps: [zoom], events: [] }; clock += 20_000; await w.tick()
+      expect(lines(info, 'CALL mic-back')).toEqual([])
+      info.mockRestore()
+    })
+  })
   // #138 11-25: a Teams popup hid the call for 10 s, the recording stopped as call-ended, and the call went on 7 more
   // minutes with Teams on the mic. A recording ending dismisses its call until the app lets go of the mic, so no offer came.
   it('a call that ended by its window but comes back while the app still holds the mic is offered again', async () => {
