@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Meeting } from './store'
+import { replaceHeard, type HeardAs } from '../shared/jargon'
 
 /**
  * The words a meeting's transcript is likely to get wrong: the names of the people in it and of their companies
  * (from their email addresses), which speech to text can mishear as a similar word.
  * Whisper gets them as its prompt, and the notes and answers are told how they are spelled.
  */
-export type MeetingWords = { title: string; names: string[]; companies: string[]; /** the person's own list from Settings, spelled as they typed it */ jargon?: string[] }
+export type MeetingWords = { title: string; names: string[]; companies: string[]; /** the person's own list from Settings, spelled as they typed it */ jargon?: string[]; /** what the person's words are heard as instead, put back before anything else */ heard?: HeardAs }
 
 /** mail providers: their address says nothing about anyone's company */
 const PROVIDERS = new Set(['gmail', 'googlemail', 'outlook', 'hotmail', 'live', 'msn', 'yahoo', 'ymail', 'icloud', 'me', 'mac', 'aol', 'proton', 'protonmail', 'pm', 'gmx', 'yandex', 'mail', 'fastmail', 'hey', 'zoho', 'qq', '163', '126', 'comcast', 'att', 'verizon'])
@@ -37,6 +38,9 @@ export function noteOwnEmail(email: string | null | undefined): void { if (email
 /** the person's jargon (Settings → Language), read each time so a change counts from the next line on */
 let jargonOf = (): string[] => []
 export const setJargon = (f: () => string[]): void => { jargonOf = f }
+/** what each of those words is heard as instead (Settings → Language: "Ximena = jimena"), read each time too */
+let heardOf = (): HeardAs => ({})
+export const setHeardAs = (f: () => HeardAs): void => { heardOf = f }
 /** for tests */
 export const forgetOwnEmails = (): void => ownEmails.clear()
 
@@ -54,7 +58,8 @@ export function meetingWords(m: Pick<Meeting, 'title' | 'titleSource' | 'attende
   const companies = unique(emails.filter(Boolean).map((e) => companyOf(e) ?? ''))
   const title = m.titleSource === 'calendar' || m.titleSource === 'user' ? m.title.trim() : ''
   const jargon = unique(jargonOf())
-  return { title, names, companies, ...(jargon.length ? { jargon } : {}) }
+  const heardAs = heardOf()
+  return { title, names, companies, ...(jargon.length ? { jargon } : {}), ...(Object.keys(heardAs).length ? { heard: heardAs } : {}) }
 }
 
 const and = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
@@ -199,8 +204,9 @@ function nearness(heard: string, sound: () => string, t: Term): number | null {
  * inside a word, and nothing at all when two terms fit equally well.
  */
 export function respell(text: string, w: MeetingWords): string {
-  let out = text
-  for (const e of respellEdits(text, w).reverse()) out = out.slice(0, e.at) + e.to + out.slice(e.end)
+  // a word the person said is always heard one wrong way is put back first, whatever the guards below would say
+  let out = replaceHeard(text, w.heard ?? {})
+  for (const e of respellEdits(out, w).reverse()) out = out.slice(0, e.at) + e.to + out.slice(e.end)
   return out
 }
 

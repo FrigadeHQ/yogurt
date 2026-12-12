@@ -610,6 +610,7 @@
   "Yogurt transcribes the call audio without joining the call.": "Yogurt ถอดเสียงการโทรโดยไม่เข้าร่วมสาย",
   "Yogurt transcribes your voice.": "Yogurt ถอดเสียงของคุณเป็นข้อความ",
   "Yogurt uses these words to spell names and terms in your transcripts and notes.": "Yogurt ใช้คำเหล่านี้สะกดชื่อและคำศัพท์ในข้อความถอดเสียงและโน้ต",
+  "If a word is always heard as another word, add it like this: Ximena = jimena, himena": "ถ้าคำใดถูกได้ยินเป็นคำอื่นเสมอ ให้เพิ่มแบบนี้: Ximena = jimena, himena",
   "Your summary appears after you stop recording.": "สรุปของคุณจะปรากฏหลังจากหยุดบันทึกเสียง",
   "Add notes to guide the summary": "เพิ่มโน้ตเพื่อเป็นแนวทางให้สรุป",
   "You can back up meetings, notes, transcripts and saved audio in one file.": "คุณสำรองการประชุม โน้ต ข้อความถอดเสียง และเสียงที่เก็บไว้ในไฟล์เดียวได้",

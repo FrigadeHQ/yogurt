@@ -88,6 +88,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   hideEventsWithoutCallLink?: boolean
   /** names, products and acronyms to spell right in transcripts and notes (shared/jargon.ts) */
   jargon?: string[]
+  /** what some of those words are heard as instead, by the word as spelled there (shared/jargon.ts) */
+  heardAs?: Record<string, string[]>
   /** Settings → Dictation: off until turned on; the shortcut as an Electron accelerator (shared/dictation.ts) */
   dictation?: { on?: boolean; shortcut?: string; pasteDeferred?: boolean; playSounds?: boolean; pasteAutomatically?: boolean; restoreClipboard?: boolean; muteOthers?: boolean }
   /** the language people speak in meetings: English only unless 'multi' or another language's code (shared/spoken.ts) */

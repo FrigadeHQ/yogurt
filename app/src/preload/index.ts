@@ -3,6 +3,7 @@ import type { MeterPacket } from '../shared/speechWave'
 import type { VoiceModelState } from '../shared/beta'
 import { audioUpload } from './audioUpload'
 import type { DictationView } from '../shared/dictation'
+import type { HeardAs } from '../shared/jargon'
 import type { WidgetLayout } from '../shared/widgetMorph'
 import { contextBridge, ipcRenderer } from 'electron'
 import { capabilities, platformOf } from '../shared/platform'
@@ -399,8 +400,8 @@ const api: YogurtApi = {
     setSummaryTiming: value => ipcRenderer.invoke('settings:summary-timing', value),
     setRecordingReminder: (on) => ipcRenderer.invoke('settings:recording-reminder', on),
     setKeepRecordings: (on) => ipcRenderer.invoke('settings:keep-recordings', on),
-    setJargon: (terms) => ipcRenderer.invoke('settings:jargon', terms),
-    onJargon: (cb) => { const f = (_e: unknown, terms: string[]) => cb(terms); ipcRenderer.on('settings:jargon-changed', f); return () => { ipcRenderer.off('settings:jargon-changed', f) } },
+    setJargon: (terms, heardAs) => ipcRenderer.invoke('settings:jargon', terms, heardAs),
+    onJargon: (cb) => { const f = (_e: unknown, terms: string[], heardAs?: HeardAs) => cb(terms, heardAs ?? {}); ipcRenderer.on('settings:jargon-changed', f); return () => { ipcRenderer.off('settings:jargon-changed', f) } },
     setLanguage: (id) => ipcRenderer.invoke('settings:language', id),
     setSummaryLanguage: (id) => ipcRenderer.invoke('settings:summary-language', id),
     onLanguage: (cb) => { const f = (_e: unknown, locale: string) => cb(locale); ipcRenderer.on('settings:language', f); return () => { ipcRenderer.off('settings:language', f) } },

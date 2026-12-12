@@ -82,8 +82,8 @@ import { liveSilentMs, hookTranscription, transcribing, transcribeRecorded, onWh
 import { hookCallNames, type Watch } from './callNames'
 import { helperWatch, killAllWatches } from './callNames/watch'
 import { macFullName } from './user'
-import { setJargon, setOwnerName } from './vocab'
-import { cleanJargon } from '../shared/jargon'
+import { setHeardAs, setJargon, setOwnerName } from './vocab'
+import { cleanHeardAs, cleanJargon } from '../shared/jargon'
 import { hookDictation } from './dictation'
 import { hookMicShortcut } from './micShortcut'
 import { hookRecordingShortcut } from './recordingShortcut'
@@ -883,6 +883,8 @@ app.whenReady().then(() => {
   const me = () => loadSettings(settingsFile).myName?.trim() || macName()
   setOwnerName(me)
   setJargon(() => cleanJargon(loadSettings(settingsFile).jargon))
+  const heardAs = () => { const s = loadSettings(settingsFile); return cleanHeardAs(s.heardAs, cleanJargon(s.jargon)) }
+  setHeardAs(heardAs)
   // Settings → Dictation: the same speech models type into any app (Mac and Windows)
   // a dictation pauses model work (a summary, Ask) so it reads at once; on a small Mac the notes model is let go for it
   let dictating = false, onDictation: (() => void) | undefined
@@ -891,6 +893,7 @@ app.whenReady().then(() => {
     canPaste: async () => (await permissions.status()).accessibility === 'granted',
     allowPaste: () => permissions.openSettings('accessibility'),
     words: () => cleanJargon(loadSettings(settingsFile).jargon),
+    heardAs,
     read: (samples, signal, words) => readDictation(samples, { signal, words }), warm: warmDictation })
   app.on('will-quit', () => dictation.stop())
   const micShortcut = hookMicShortcut(settingsFile)

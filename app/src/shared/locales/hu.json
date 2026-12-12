@@ -637,6 +637,7 @@
   "Yogurt transcribes the call audio without joining the call.": "A Yogurt a híváshoz csatlakozás nélkül írja át annak hangját.",
   "Yogurt transcribes your voice.": "A Yogurt átírja a hangodat.",
   "Yogurt uses these words to spell names and terms in your transcripts and notes.": "A Yogurt ezekkel a szavakkal írja helyesen a neveket és kifejezéseket az átiratokban és jegyzetekben.",
+  "If a word is always heard as another word, add it like this: Ximena = jimena, himena": "Ha egy szót mindig más szónak hall, add hozzá így: Ximena = jimena, himena",
   "Your summary appears after you stop recording.": "Az összefoglalód a felvétel leállítása után jelenik meg.",
   "Add notes to guide the summary": "Adj hozzá jegyzeteket az összefoglalóhoz",
   "You can back up meetings, notes, transcripts and saved audio in one file.": "Egy fájlba mentheted a megbeszéléseket, jegyzeteket, átiratokat és megőrzött hangot.",

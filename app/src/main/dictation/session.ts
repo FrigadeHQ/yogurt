@@ -3,6 +3,7 @@ import { cleanSpoken } from '../../shared/cleanRead'
 import { pcmLevel, micFloor, silentSpeech, speechSample, type MeterPacket, type SpeechAnchor } from '../../shared/speechWave'
 import type { DictationDelivery } from './clipboard'
 import { spellWords } from './words'
+import type { HeardAs } from '../../shared/jargon'
 import { duckPurr, findPurr, outsidePurr } from './purr'
 import { removeStartCue, startCueMs } from './startCue'
 
@@ -28,6 +29,8 @@ export function createDictation(d: {
   read(samples: Float32Array, signal: AbortSignal): Promise<string>
   /** the person's own words, spelled as typed (Settings → Language) */
   words(): string[]
+  /** what those words are heard as instead ("Ximena = jimena") */
+  heardAs?(): HeardAs
   /** the spoken language is English only: its fillers come out of every dictation, however short */
   english?(): boolean
   /** puts the text into the app in front */
@@ -98,7 +101,7 @@ export function createDictation(d: {
     d.send({ state: 'finishing' })
     let text: string
     const readFrom = Date.now()
-    try { text = spellWords(cleanSpoken((await read(r)).trim(), d.english?.()), d.words()) } catch (error) {
+    try { text = spellWords(cleanSpoken((await read(r)).trim(), d.english?.()), d.words(), d.heardAs?.()) } catch (error) {
       if (run !== r) return
       const problem = error instanceof MissingDictationModel ? 'model' : 'read'
       console.warn(problem === 'model' ? 'DICTATION model-missing' : 'DICTATION read-failed')

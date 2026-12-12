@@ -610,6 +610,7 @@
   "Yogurt transcribes the call audio without joining the call.": "Yogurtは通話に参加せずに通話音声を文字起こしします。",
   "Yogurt transcribes your voice.": "Yogurtはあなたの声を文字起こしします。",
   "Yogurt uses these words to spell names and terms in your transcripts and notes.": "Yogurtはこれらの単語を使い、文字起こしやノートの名前と用語を表記します。",
+  "If a word is always heard as another word, add it like this: Ximena = jimena, himena": "いつも別の単語として聞き取られる単語は、次のように追加します: Ximena = jimena, himena",
   "Your summary appears after you stop recording.": "録音を停止すると要約が表示されます。",
   "Add notes to guide the summary": "要約の参考にするメモを追加",
   "You can back up meetings, notes, transcripts and saved audio in one file.": "会議、ノート、文字起こし、保存済み音声を1つのファイルにバックアップできます。",

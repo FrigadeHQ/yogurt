@@ -29,6 +29,11 @@ describe('custom words in a dictation', () => {
     expect(spellWords('ask sal', ['Sam'])).toBe('ask sal')
     expect(spellWords('a big brigade', ['Frigade'])).toBe('a big brigade')
   })
+  it('puts back a name the model always hears as another word, as the person said it is heard', () => {
+    // too far off for the one-letter rule, and a different first letter
+    expect(spellWords('ask jimena and Chevonne', ['Ximena', 'Siobhan'])).toBe('ask jimena and Chevonne')
+    expect(spellWords('ask jimena and Chevonne', ['Ximena', 'Siobhan'], { Ximena: ['jimena'], Siobhan: ['shivon', 'chevonne'] })).toBe('ask Ximena and Siobhan')
+  })
   it('keeps the text when there are no words', () => {
     expect(spellWords('hello there', [])).toBe('hello there')
   })

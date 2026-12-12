@@ -637,6 +637,7 @@
   "Yogurt transcribes the call audio without joining the call.": "Yogurt কলে যোগ না দিয়েই কলের অডিও লিখে রাখে।",
   "Yogurt transcribes your voice.": "Yogurt আপনার কণ্ঠ লিখে রাখে।",
   "Yogurt uses these words to spell names and terms in your transcripts and notes.": "Yogurt প্রতিলিপি ও নোটে নাম ও পরিভাষা বানান করতে এই শব্দগুলো ব্যবহার করে।",
+  "If a word is always heard as another word, add it like this: Ximena = jimena, himena": "কোনো শব্দ সবসময় অন্য শব্দ হিসেবে শোনা গেলে, এভাবে যোগ করুন: Ximena = jimena, himena",
   "Your summary appears after you stop recording.": "রেকর্ডিং থামানোর পর আপনার সারাংশ দেখা যাবে।",
   "Add notes to guide the summary": "সারাংশকে দিকনির্দেশ দিতে নোট যোগ করুন",
   "You can back up meetings, notes, transcripts and saved audio in one file.": "মিটিং, নোট, প্রতিলিপি ও রাখা অডিও একটি ফাইলে ব্যাকআপ নিতে পারেন।",

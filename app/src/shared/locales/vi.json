@@ -610,6 +610,7 @@
   "Yogurt transcribes the call audio without joining the call.": "Yogurt chép âm thanh cuộc gọi thành văn bản mà không tham gia cuộc gọi.",
   "Yogurt transcribes your voice.": "Yogurt chép giọng nói của bạn thành văn bản.",
   "Yogurt uses these words to spell names and terms in your transcripts and notes.": "Yogurt dùng những từ này để viết tên và thuật ngữ trong bản chép lời và ghi chú.",
+  "If a word is always heard as another word, add it like this: Ximena = jimena, himena": "Nếu một từ luôn bị nghe thành từ khác, hãy thêm như sau: Ximena = jimena, himena",
   "Your summary appears after you stop recording.": "Bản tóm tắt sẽ xuất hiện sau khi bạn dừng ghi âm.",
   "Add notes to guide the summary": "Thêm ghi chú để định hướng tóm tắt",
   "You can back up meetings, notes, transcripts and saved audio in one file.": "Bạn có thể sao lưu cuộc họp, ghi chú, bản chép lời và âm thanh đã lưu vào một tệp.",

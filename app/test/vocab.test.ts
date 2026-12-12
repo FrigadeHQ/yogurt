@@ -1,13 +1,13 @@
 import { existsSync } from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
-import { companyOf, forgetOwnEmails, meetingWords, noteOwnEmail, dictionaryFiles, respell, setJargon, setOwnerName, spellingLine, whisperPrompt } from '../src/main/vocab'
+import { companyOf, forgetOwnEmails, meetingWords, noteOwnEmail, dictionaryFiles, respell, setHeardAs, setJargon, setOwnerName, spellingLine, whisperPrompt } from '../src/main/vocab'
 import { enhancePrompt } from '../src/main/notes/enhance'
 import { contextTail } from '../src/main/chat'
 import { parseEvents } from '../src/main/calendar'
 
 const noDictionary = !existsSync('/usr/share/dict/words')
 
-afterEach(() => { setOwnerName(() => ''); setJargon(() => []); forgetOwnEmails() })
+afterEach(() => { setOwnerName(() => ''); setJargon(() => []); setHeardAs(() => ({})); forgetOwnEmails() })
 
 const robin = { title: 'Northwind Integration and Zentrik Data with Robin', titleSource: 'calendar' as const, attendees: [{ name: 'Robin Smith', email: 'robin@northwind.com' }, { name: 'Tarun Mehra', email: 'tarun@gmail.com' }] }
 
@@ -168,6 +168,21 @@ describe('personal jargon', () => {
   })
   it('is left out of a meeting\'s words when there is none', () => {
     expect(meetingWords({ title: '', titleSource: 'user', attendees: [] })).not.toHaveProperty('jargon')
+    expect(meetingWords({ title: '', titleSource: 'user', attendees: [] })).not.toHaveProperty('heard')
+  })
+  it('puts back what a word is always heard as in a meeting transcript, before the other fixes', () => {
+    setJargon(() => ['Ximena'])
+    setHeardAs(() => ({ Ximena: ['jimena', 'himena'] }))
+    const w = meetingWords({ title: '', titleSource: 'user', attendees: [] })
+    expect(w.heard).toEqual({ Ximena: ['jimena', 'himena'] })
+    expect(respell('Jimena will send it. Ask himena too.', w)).toBe('Ximena will send it. Ask Ximena too.')
+    // not heard as a part of a longer word
+    expect(respell('Jimenas', w)).toBe('Jimenas')
+  })
+  it('is not in whisper\'s prompt or the spelling line: only the right spelling is', () => {
+    const w = { ...none, jargon: ['Ximena'], heard: { Ximena: ['jimena'] } }
+    expect(whisperPrompt(w)).toBe('We talk about Ximena.')
+    expect(spellingLine(w)).not.toContain('jimena')
   })
   it('goes to whisper as a sentence of its own, after the people, without repeating them', () => {
     expect(whisperPrompt({ title: 'Launch', names: ['Ann Lee'], companies: ['Zentrik'], jargon: ['PostHog', 'zentrik', 'SOC 2'] }))

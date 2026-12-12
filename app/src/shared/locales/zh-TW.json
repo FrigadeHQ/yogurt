@@ -610,6 +610,7 @@
   "Yogurt transcribes the call audio without joining the call.": "Yogurt 無須加入通話即可轉錄通話音訊。",
   "Yogurt transcribes your voice.": "Yogurt 將你的語音轉成文字。",
   "Yogurt uses these words to spell names and terms in your transcripts and notes.": "Yogurt 使用這些詞語在逐字稿和筆記中拼寫姓名和術語。",
+  "If a word is always heard as another word, add it like this: Ximena = jimena, himena": "如果某個詞總被聽成另一個詞，請這樣新增：Ximena = jimena, himena",
   "Your summary appears after you stop recording.": "停止錄音後即可看到摘要。",
   "Add notes to guide the summary": "新增筆記，為摘要提供參考",
   "You can back up meetings, notes, transcripts and saved audio in one file.": "你可以將會議、筆記、逐字稿和已儲存的音訊備份到一個檔案中。",

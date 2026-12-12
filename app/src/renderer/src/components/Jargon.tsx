@@ -2,28 +2,36 @@ import { LoadingContent } from './LoadingContent'
 import { useEffect, useId, useRef, useState } from 'react'
 import { BookA, Plus, X } from './Icons'
 import { t } from '../../../shared/i18n'
-import { addTerm, MAX_TERM, MAX_TERMS } from '../../../shared/jargon'
+import { addEntry, cleanHeardAs, splitTerm, MAX_TERM, MAX_TERMS, type HeardAs } from '../../../shared/jargon'
 
-/** Settings → Language: names, products and acronyms the person wants spelled right. Enter adds, Backspace in the empty field takes the last one off */
+/**
+ * Settings → Language: names, products and acronyms the person wants spelled right. Enter adds, Backspace in the empty
+ * field takes the last one off. "Ximena = jimena, himena" adds a word with what it is always heard as instead
+ */
 export function Jargon({ description, icon = true, disabled = false }: { description?: string; icon?: boolean; disabled?: boolean }) {
   const [loaded, setLoaded] = useState(false)
   const [terms, setTerms] = useState<string[]>([])
+  const [heardAs, setHeardAs] = useState<HeardAs>({})
   const [text, setText] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const id = useId()
   useEffect(() => {
     let current = true
-    const off = window.yogurt.settings.onJargon((jargon) => { current = false; setTerms(jargon); setLoaded(true) })
-    void window.yogurt.settings.get().then((p) => { if (current) { setTerms(p.jargon); setLoaded(true) } })
+    const off = window.yogurt.settings.onJargon((jargon, heard) => { current = false; setTerms(jargon); setHeardAs(heard); setLoaded(true) })
+    void window.yogurt.settings.get().then((p) => { if (current) { setTerms(p.jargon); setHeardAs(p.heardAs); setLoaded(true) } })
     return () => { current = false; off() }
   }, [])
   // main cleans the list the same way, so what is shown is what is saved
-  const save = (next: string[]) => { setTerms(next); void window.yogurt.settings.setJargon(next) }
-  const next = addTerm(terms, text)
-  const fresh = next !== terms
+  const save = (next: string[], heard: HeardAs = heardAs) => {
+    const kept = cleanHeardAs(heard, next)
+    setTerms(next); setHeardAs(kept); void window.yogurt.settings.setJargon(next, kept)
+  }
+  const next = addEntry(terms, heardAs, text)
+  const fresh = next.list !== terms || next.heardAs !== heardAs
+  const typed = splitTerm(text)
   const full = terms.length >= MAX_TERMS
   const add = () => {
-    if (fresh) save(next)
+    if (fresh) save(next.list, next.heardAs)
     // a term already there is let go (its chip is right there); with the list full, what was typed stays
     if (fresh || (text.trim() && !full)) setText('')
     input.current?.focus()
@@ -39,10 +47,12 @@ export function Jargon({ description, icon = true, disabled = false }: { descrip
       <div className="settings-row-copy">
         <label htmlFor={id} className="settings-label">{t('Custom words')}</label>
         <p className="settings-description">{description ?? t('Yogurt uses these words to spell names and terms in your transcripts and notes.')}</p>
+        <p className="settings-description">{t('If a word is always heard as another word, add it like this: Ximena = jimena, himena')}</p>
         <div data-testid="jargon-field" className="settings-jargon-field" data-disabled={disabled || undefined} inert={disabled || undefined} onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); input.current?.focus() } }}>
           {terms.map((term) => (
             <span key={term.toLowerCase()} data-testid="jargon-chip" className="settings-jargon-chip">
               <span dir="auto">{term}</span>
+              {!!heardAs[term]?.length && <span dir="auto" data-testid="jargon-heard" className="ms-1 text-muted">= {heardAs[term].join(', ')}</span>}
               <button type="button" aria-label={t('Remove {name}', { name: term })} onClick={() => { save(terms.filter((x) => x !== term)); input.current?.focus() }} className="settings-jargon-remove">
                 <X size={12} aria-hidden="true" />
               </button>
@@ -57,7 +67,7 @@ export function Jargon({ description, icon = true, disabled = false }: { descrip
               // keeps the field focused, so the next term can be typed straight away
               <li id={`${id}-option`} data-testid="jargon-suggest" role="option" aria-selected="true" onMouseDown={(e) => e.preventDefault()} onClick={add} className="settings-jargon-option">
                 <Plus size={14} aria-hidden="true" className="shrink-0 text-muted" />
-                <span dir="auto" className="truncate">{t('Add "{term}"', { term: next.at(-1)! })}</span>
+                <span dir="auto" className="truncate">{t('Add "{term}"', { term: typed.heard.length ? `${typed.term} = ${typed.heard.join(', ')}` : typed.term })}</span>
               </li>
             )}
           </ul>

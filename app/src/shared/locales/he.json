@@ -661,6 +661,7 @@
   "Yogurt transcribes the call audio without joining the call.": "Yogurt מתמלל את שמע השיחה בלי להצטרף אליה.",
   "Yogurt transcribes your voice.": "Yogurt מתמלל את הקול שלך.",
   "Yogurt uses these words to spell names and terms in your transcripts and notes.": "Yogurt משתמש במילים האלה לאיות שמות ומונחים בתמלילים ובהערות.",
+  "If a word is always heard as another word, add it like this: Ximena = jimena, himena": "אם מילה נשמעת תמיד כמילה אחרת, הוסיפו אותה כך: Ximena = jimena, himena",
   "Your summary appears after you stop recording.": "הסיכום יופיע לאחר עצירת ההקלטה.",
   "Add notes to guide the summary": "הוסיפו הערות כדי להנחות את הסיכום",
   "You can back up meetings, notes, transcripts and saved audio in one file.": "אפשר לגבות פגישות, הערות, תמלילים ושמע שנשמר בקובץ אחד.",

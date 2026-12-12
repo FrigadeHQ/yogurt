@@ -3,6 +3,7 @@
  * Parakeet takes no prompt, so they are put right afterwards: any case, a word heard as two ("post hog", "open-ai"),
  * and for longer words one letter off ("post hoc", "Frigate"), as long as it starts with the same letter.
  */
+import { replaceHeard, type HeardAs } from '../../shared/jargon'
 const escape = (c: string) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 /** a word this long may be heard one letter off; a shorter one ("Sam", "AI") must match exactly */
@@ -17,8 +18,9 @@ function oneOff(a: string, b: string): boolean {
   return rest(a, b)
 }
 
-export function spellWords(text: string, words: string[]): string {
-  let out = text
+/** what those words are heard as instead ("jimena" for Ximena) is put back first, as whole words */
+export function spellWords(text: string, words: string[], heardAs: HeardAs = {}): string {
+  let out = replaceHeard(text, heardAs)
   for (const word of words) {
     const letters = [...word.replace(/[\s-]+/g, '')]
     if (!letters.length) continue

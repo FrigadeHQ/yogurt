@@ -640,6 +640,7 @@
   "Yogurt transcribes the call audio without joining the call.": "Yogurt कॉल में शामिल हुए बिना उसके ऑडियो को लिखता है।",
   "Yogurt transcribes your voice.": "Yogurt आपकी आवाज़ को लिखता है।",
   "Yogurt uses these words to spell names and terms in your transcripts and notes.": "Yogurt इन शब्दों से ट्रांसक्रिप्ट और नोट्स में नाम और शब्द सही लिखता है।",
+  "If a word is always heard as another word, add it like this: Ximena = jimena, himena": "अगर कोई शब्द हमेशा किसी दूसरे शब्द की तरह सुना जाता है, तो उसे ऐसे जोड़ें: Ximena = jimena, himena",
   "Your summary appears after you stop recording.": "रिकॉर्डिंग रोकने के बाद आपका सारांश दिखाई देगा।",
   "Add notes to guide the summary": "सारांश को दिशा देने के लिए नोट्स जोड़ें",
   "You can back up meetings, notes, transcripts and saved audio in one file.": "आप मीटिंग, नोट्स, ट्रांसक्रिप्ट और सहेजे ऑडियो का एक फ़ाइल में बैकअप ले सकते हैं।",

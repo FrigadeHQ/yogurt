@@ -63,6 +63,36 @@ test('personal jargon: added with Enter or the suggestion, removed with × or Ba
   } finally { await b.app.close() }
 })
 
+test('personal jargon: a word added with what it is heard as, kept after relaunch, gone with its word', async () => {
+  const a = await launch()
+  const { page } = a
+  const saved = () => JSON.parse(readFileSync(join(a.userData, 'settings.json'), 'utf8'))
+  try {
+    await openFromCorner(page, 'settings-open', 'recording')
+    const input = page.getByTestId('jargon-input')
+    await input.fill('Ximena = jimena, himena')
+    await expect(page.getByTestId('jargon-suggest')).toHaveText('Add "Ximena = jimena, himena"')
+    await input.press('Enter')
+    await expect(page.getByTestId('jargon-chip')).toHaveCount(1)
+    await expect(page.getByTestId('jargon-heard')).toHaveText('= jimena, himena')
+    // the word again with one more way it is heard: no second chip
+    await input.fill('ximena = shimena')
+    await input.press('Enter')
+    await expect(page.getByTestId('jargon-chip')).toHaveCount(1)
+    await expect(page.getByTestId('jargon-heard')).toHaveText('= jimena, himena, shimena')
+    await expect.poll(() => saved()).toMatchObject({ jargon: ['Ximena'], heardAs: { Ximena: ['jimena', 'himena', 'shimena'] } })
+  } finally { await a.app.close() }
+
+  const b = await launch(a.userData)
+  try {
+    await openFromCorner(b.page, 'settings-open', 'recording')
+    await expect(b.page.getByTestId('jargon-heard')).toHaveText('= jimena, himena, shimena')
+    await b.page.getByRole('button', { name: 'Remove Ximena' }).click()
+    await expect(b.page.getByTestId('jargon-chip')).toHaveCount(0)
+    await expect.poll(() => saved().heardAs).toBeUndefined()
+  } finally { await b.app.close() }
+})
+
 // whisper takes the meeting's words as its prompt; Parakeet takes none (its lines are respelled after), so this one
 // runs with whisper reading everything (YOGURT_ASR=whisper)
 test('personal jargon reaches whisper and the notes', async () => {
