@@ -22,13 +22,16 @@ export function hookRecordingIcon(d: { show: boolean; indicator(): RecordingIndi
     images.set(name, icon)
     return icon
   }
+  // null gives the Dock back the app's own icon, so it keeps the look macOS draws for it (light, dark or tinted).
+  // A run from source has no app icon of its own (index.ts sets one at start), so it gets the PNG again.
+  const appIcon = () => app.isPackaged ? null as unknown as NativeImage : image('dock')
   const update = () => {
     const meeting = activeMeeting()
     const recording = d.indicator() === 'off' && !!meeting && !recordingPaused(meeting.id)
     try {
       if (os === 'darwin') {
         if (!app.dock || recording === dockRecording) return
-        app.dock.setIcon(image(recording ? 'dock-recording' : 'dock'))
+        app.dock.setIcon(recording ? image('dock-recording') : appIcon())
         dockRecording = recording
       } else {
         const window = d.window()

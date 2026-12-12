@@ -63,7 +63,7 @@ asarUnpack:
   - "**/node_modules/sherpa-onnx-*/**"
 mac:
   extraResources:
-    - { from: build/icons/512x512.png, to: dock.png }
+    # the Dock while recording with no indicator (recordingIcon.ts); after it, the Dock gets the app's own icon back
     - { from: resources/dock-recording.png, to: dock-recording.png }
   # a platform's files list replaces the one above, so it repeats it
   files:

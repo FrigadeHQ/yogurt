@@ -69,15 +69,19 @@ it('does not mark an already paused recording on startup', () => {
   expect(state.app.dock.setIcon).toHaveBeenCalledOnce()
 })
 
-it('uses the packaged assets for both recording and restoring the Dock icon', () => {
+it('marks the packaged Dock from Resources and hands it back to the app icon on stop', () => {
   const previous = Object.getOwnPropertyDescriptor(process, 'resourcesPath')
   Object.defineProperty(process, 'resourcesPath', { value: '/yogurt/Resources', configurable: true })
   try {
     state.app.isPackaged = true; state.meeting = { id: 'meeting' }
     hook()
     expect(state.createImage).toHaveBeenLastCalledWith(expect.stringMatching(/Resources[\\/]dock-recording\.png$/))
+    // null, not a copy of the icon: macOS keeps drawing the app icon in the person's light, dark or tinted style
     state.meeting = null; state.change()
-    expect(state.createImage).toHaveBeenLastCalledWith(expect.stringMatching(/Resources[\\/]dock\.png$/))
+    expect(state.app.dock.setIcon).toHaveBeenLastCalledWith(null)
+    expect(state.createImage).toHaveBeenCalledOnce()
+    state.meeting = { id: 'meeting' }; state.change()
+    expect(basename(state.app.dock.setIcon.mock.lastCall![0].path)).toBe('dock-recording.png')
   } finally {
     if (previous) Object.defineProperty(process, 'resourcesPath', previous)
     else Reflect.deleteProperty(process, 'resourcesPath')
