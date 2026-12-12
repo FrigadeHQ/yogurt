@@ -81,6 +81,11 @@ describe('keepFrontMatter', () => {
     expect(kept).toBe('---\nyogurt-id: m1\nfolders:\n  - "New"\nstatus: draft\n---\n\n# Roadmap\n')
     expect(keepFrontMatter('---\nfolders: [Old]\nyogurt-id: m1\ntags:\n  - work\n---\n\n# Old\n', generated)).toBe('---\nyogurt-id: m1\ntags:\n  - work\n---\n\n# Roadmap\n')
   })
+  it('the times, the event’s title and the people are Yogurt’s too: never there twice after a rewrite', () => {
+    const old = '---\nyogurt-id: m1\nstart: 2026-03-07T09:05\nend: 2026-03-07T09:06\nproject: Atlas\nevent-title: "Old"\nattendees:\n  - name: "Ada"\n    email: null\nstatus: draft\n---\n\n# Old\n'
+    const fresh = '---\nyogurt-id: m1\nstart: 2026-03-07T09:05\nend: 2026-03-07T09:40\nattendees:\n  - name: "Ada"\n    email: "ada@acme.com"\n---\n\n# Roadmap\n'
+    expect(keepFrontMatter(old, fresh)).toBe('---\nyogurt-id: m1\nstart: 2026-03-07T09:05\nend: 2026-03-07T09:40\nattendees:\n  - name: "Ada"\n    email: "ada@acme.com"\nproject: Atlas\nstatus: draft\n---\n\n# Roadmap\n')
+  })
   it('takes the generated body and the generated id when the file had none', () => {
     expect(keepFrontMatter('# Notes\n', generated)).toBe(generated)
     expect(keepFrontMatter('---\nproject: Atlas\n---\n\n# Old\n', generated)).toBe(generated)
@@ -89,13 +94,15 @@ describe('keepFrontMatter', () => {
 
 const meeting = (over: Partial<Meeting> = {}): Meeting => ({ id: 'm1', title: 'Roadmap', startedAt: at, endedAt: at + 60_000, eventId: null, app: 'Zoom',
   attendees: [{ name: 'Ada', email: null }, { name: 'Lin', email: null }], state: 'done', language: null, titleSource: 'manual', ...over } as Meeting)
+/** the fixture meeting's front matter up to its folders: started 9:05, ended a minute later, two people with no email */
+const front = '---\nyogurt-id: m1\nstart: 2026-03-07T09:05\nend: 2026-03-07T09:06\nattendees:\n  - name: "Ada"\n    email: null\n  - name: "Lin"\n    email: null\n'
 const seg = (startMs: number, track: 'me' | 'them', text: string, speaker: string | null = null): Segment => ({ id: startMs, meetingId: 'm1', track, startMs, endMs: startMs + 1000, text, speaker })
 
 describe('exportMarkdown', () => {
   const segments = [seg(0, 'me', 'Hello there.'), seg(65_000, 'them', 'Hi!', 'Ada')]
   it('has the id up front, then title, date, people, summary, own notes and the transcript with names and times', () => {
     const out = exportMarkdown(meeting(), { mine: 'call the bank', enhanced: '## Summary\n- ship it', edited: false }, segments, false)
-    expect(out.startsWith('---\nyogurt-id: m1\n---\n\n# Roadmap\n')).toBe(true)
+    expect(out.startsWith(`${front}---\n\n# Roadmap\n`)).toBe(true)
     expect(out).toContain('With: Ada, Lin')
     expect(out.indexOf('## Summary')).toBeLessThan(out.indexOf('## My notes'))
     expect(out.indexOf('call the bank')).toBeGreaterThan(out.indexOf('## My notes'))
@@ -110,10 +117,20 @@ describe('exportMarkdown', () => {
     expect(out).not.toContain('## My notes')
     expect(out).not.toContain('## Transcript')
   })
-  it('names the meeting’s folders under the id, each as text whatever it holds, and has no such lines without any', () => {
+  it('names the meeting’s folders last, each as text whatever it holds, and has no such lines without any', () => {
     const out = exportMarkdown(meeting(), { mine: 'x', enhanced: null, edited: false }, [], false, {}, ['Client work', 'a: "b"\n---'])
-    expect(out.startsWith('---\nyogurt-id: m1\nfolders:\n  - "Client work"\n  - "a: \\"b\\"\\n---"\n---\n\n# Roadmap\n')).toBe(true)
-    expect(exportMarkdown(meeting(), { mine: 'x', enhanced: null, edited: false }, [], false).startsWith('---\nyogurt-id: m1\n---\n\n# Roadmap\n')).toBe(true)
+    expect(out.startsWith(`${front}folders:\n  - "Client work"\n  - "a: \\"b\\"\\n---"\n---\n\n# Roadmap\n`)).toBe(true)
+    expect(exportMarkdown(meeting(), { mine: 'x', enhanced: null, edited: false }, [], false).startsWith(`${front}---\n\n# Roadmap\n`)).toBe(true)
+  })
+  it('lists each person with their email, quoted whatever it holds, and leaves out people with neither', () => {
+    const out = exportMarkdown(meeting({ attendees: [{ name: ' Smith, Jane ', email: 'jane@acme.com' }, { name: '', email: 'x@y.z' }, { name: '  ', email: null }, { name: 'a: "b"\n---', email: ' ' }] }), { mine: 'x', enhanced: null, edited: false }, [], false)
+    expect(out.split('\n---\n')[0]).toContain('attendees:\n  - name: "Smith, Jane"\n    email: "jane@acme.com"\n  - name: null\n    email: "x@y.z"\n  - name: "a: \\"b\\"\\n---"\n    email: null')
+    expect(exportMarkdown(meeting({ attendees: [] }), { mine: 'x', enhanced: null, edited: false }, [], false)).not.toContain('attendees:')
+  })
+  it('has the calendar event’s title when the meeting is linked to one, and no end while it has none', () => {
+    const out = exportMarkdown(meeting({ eventTitle: 'Q3 "planning"', endedAt: null, attendees: [] }), { mine: 'x', enhanced: null, edited: false }, [], false)
+    expect(out.startsWith('---\nyogurt-id: m1\nstart: 2026-03-07T09:05\nevent-title: "Q3 \\"planning\\""\n---\n')).toBe(true)
+    expect(exportMarkdown(meeting(), { mine: 'x', enhanced: null, edited: false }, [], false)).not.toContain('event-title')
   })
   it('adds the credit when the setting is on, like Export Markdown', () => {
     expect(exportMarkdown(meeting(), { mine: '', enhanced: null, edited: false }, [], true)).toContain('Recorded with')
@@ -233,6 +250,20 @@ describe('createAutoExporter', () => {
     expect(after).toContain('status: draft')
     expect(after).toContain('later')
     expect(after.match(/^yogurt-id:/gm)).toHaveLength(1)
+  })
+
+  it('keeps the people in the file up as they change, each key once, beside the person’s own properties', async () => {
+    const x = make(); x.start()
+    const m = add('Standup', { attendees: [{ name: 'Ada', email: null }] })
+    await settle(x)
+    const file = join(folder, files()[0])
+    writeFileSync(file, readFileSync(file, 'utf8').replace(`yogurt-id: ${m.id}`, `project: Atlas\nyogurt-id: ${m.id}`))
+    store.updateMeeting(m.id, { attendees: [{ name: 'Ada', email: 'ada@acme.com' }, { name: 'Lin', email: null }] }); await settle(x)
+    const head = readFileSync(file, 'utf8').split('\n---\n')[0]
+    expect(head).toContain('attendees:\n  - name: "Ada"\n    email: "ada@acme.com"\n  - name: "Lin"\n    email: null')
+    expect(head).toContain('project: Atlas')
+    for (const key of ['yogurt-id', 'start', 'end', 'attendees']) expect(head.match(new RegExp(`^${key}:`, 'gm'))).toHaveLength(1)
+    expect(head.match(/name: "Ada"/g)).toHaveLength(1)
   })
 
   it('leaves a file whose front matter never closes as it is, and writes beside it', async () => {

@@ -55,14 +55,17 @@ function frontMatter(text: string): string | undefined {
   return /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)?.[1]
 }
 
+/** the front matter keys Yogurt writes: on a rewrite they are replaced, and every other key is the person's */
+const OWN_KEYS = /^(yogurt-id|start|end|event-title|attendees|folders):/
+
 /** The generated text, keeping the properties the person added to the file of ours it replaces */
 export function keepFrontMatter(previous: string, generated: string): string {
   const old = frontMatter(previous)
   const fresh = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)$/.exec(generated)
   if (old === undefined || !fresh || !/^yogurt-id:/m.test(old)) return generated
-  // ours: the id, and the folders with the list under them
+  // ours: the keys exportMarkdown writes, with the lists under them
   let ours = false
-  const kept = old.split(/\r?\n/).filter((line) => !(ours = /^(yogurt-id|folders):/.test(line) || (ours && /^[\s-]/.test(line))))
+  const kept = old.split(/\r?\n/).filter((line) => !(ours = OWN_KEYS.test(line) || (ours && /^[\s-]/.test(line))))
   return ['---', fresh[1], ...kept, '---', fresh[2]].join('\n')
 }
 
@@ -86,13 +89,32 @@ export function recordingLine(audio: AudioCopies): string {
   return links.length ? `${t('Recording')}: ${links.join(' · ')}` : ''
 }
 
-/** Export Markdown's file, with the meeting's id and its folders' names up front (Obsidian shows them as properties) and the person's own notes under the summary */
+/** "YYYY-MM-DDTHH:mm" in this computer's time, unquoted: Obsidian's own date-and-time property format, as in its plugin */
+const localTime = (ms: number) => {
+  const d = new Date(ms)
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+/**
+ * Export Markdown's file. Up front, as properties Obsidian and Dataview read: the meeting's id, its start and end, the
+ * calendar event's title, each person with their email (null when not known) and its folders' names. Then the text,
+ * with the person's own notes under the summary.
+ */
 export function exportMarkdown(m: Meeting, notes: Notes, segments: Segment[], credit: boolean, audio: AudioCopies = {}, folders: string[] = []): string {
   const summary = notes.enhanced != null
   const body = toMarkdownFile(m, summary ? notes.enhanced! : notes.mine, segments, credit, summary ? notes.mine : '', recordingLine(audio))
-  // quoted the JSON way, which YAML reads too: no name can end the front matter
-  const inFolders = folders.length ? `folders:\n${folders.map((f) => `  - ${JSON.stringify(f)}\n`).join('')}` : ''
-  return `---\nyogurt-id: ${m.id}\n${inFolders}---\n\n${body}`
+  // text is quoted the JSON way, which YAML reads too: no name can end the front matter
+  const q = (s: string | null) => (s ? JSON.stringify(s) : 'null')
+  const people = m.attendees.map((a) => ({ name: a.name.trim(), email: a.email?.trim() || null })).filter((a) => a.name || a.email)
+  const lines = [
+    `yogurt-id: ${m.id}`,
+    `start: ${localTime(m.startedAt)}`,
+    ...(m.endedAt != null ? [`end: ${localTime(m.endedAt)}`] : []),
+    ...(m.eventTitle?.trim() ? [`event-title: ${q(m.eventTitle.trim())}`] : []),
+    ...(people.length ? ['attendees:', ...people.flatMap((a) => [`  - name: ${q(a.name)}`, `    email: ${q(a.email)}`])] : []),
+    ...(folders.length ? ['folders:', ...folders.map((f) => `  - ${JSON.stringify(f)}`)] : []),
+  ]
+  return `---\n${lines.join('\n')}\n---\n\n${body}`
 }
 
 /** Write once a meeting has been quiet for quietMs, but at least every maxMs while it keeps changing */
