@@ -13,7 +13,7 @@ MCP server `yogurt`, started through `npx yogurt-mcp`. The server is inside the 
 1. Find the meeting: `search` for words in titles, notes and transcripts, or `list_meetings` for the newest (optional `person`, `folder`, `before`). `list_people` and `list_folders` give the names to pass.
 2. Read it: `get_meeting` for the user's notes and the summary, `get_transcript` for what was said and by whom.
 3. For a question that needs several meetings read and put together, `ask` has Yogurt answer it on the computer with numbered sources. It is slower than `search`.
-4. Answer with the meeting's title and date, and quote the transcript when exact words matter.
+4. Answer with the meeting's title and date, and quote the transcript when exact words matter. Each meeting has a `link` (`yogurt://meeting/<id>`): include it so the user can open the meeting in Yogurt.
 
 ## When a tool says something is off or missing
 

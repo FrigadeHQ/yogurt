@@ -68,6 +68,12 @@ In **Settings → AI apps**, turn on access, copy the helper command, and add it
 
 Access is off by default. A connected AI app may send what it reads to its own online model. Turn access off in Yogurt to stop further reads.
 
+## Link to a meeting
+
+`yogurt://meeting/<id>` opens that meeting in Yogurt, and starts Yogurt if it's closed. You can keep one in a task, a note or a wiki page. The id is the one a connected AI app sees for the meeting, and the `yogurt-id` property of a copy Yogurt saves to a folder or a note the Obsidian plugin imports. AI apps get the whole link with each meeting, so they can give you one to click.
+
+A link only opens a meeting: it can't record, change or delete anything. If the meeting is gone, the link opens your meeting list.
+
 ## Dictation
 
 Mac and Windows. Turn on **Settings → Dictation**, then press the shortcut (⌘⇧Space on a Mac, Ctrl+Shift+Space on Windows) in any app and hold it while you talk, or tap it to start and again to stop. Yogurt types what you said where you were typing, with the same speech model your meetings use, and keeps a list of what you dictated in Settings. Press Escape twice to cancel. Names and words you added in Language settings are spelled your way. On a Mac, Yogurt needs Accessibility to paste for you; until it has it, you can copy your words from Recent dictations. Nothing you say leaves your computer. Not available on Linux.

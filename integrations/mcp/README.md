@@ -33,6 +33,10 @@ It looks here:
 
 Set `YOGURT_MCP_HELPER` to the helper's full path to use another copy.
 
+## Links to meetings
+
+Every meeting the tools return has a `link`, `yogurt://meeting/<id>`. Opening it brings Yogurt forward on that meeting (or on the meeting list if the meeting is gone), so an AI app can hand you a clickable way back to what it read. A link only opens a meeting; it can't change anything.
+
 ## Without Yogurt
 
 The server still starts and lists Yogurt's tools, so an AI app or a directory can see what it offers. Every tool call answers that Yogurt needs to be installed, with the download link. Install Yogurt, then restart your AI app.

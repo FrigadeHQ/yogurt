@@ -11,6 +11,10 @@ it('declares the companion Bonjour service alongside its Local Network explanati
   expect(config).toMatch(/NSBonjourServices:\n      - _yogurt\._tcp\n/)
 })
 
+it('registers yogurt:// links for the Mac app and the Linux AppImage', () => {
+  expect(config).toMatch(/^protocols:\n  - name: Yogurt\n    schemes: \[yogurt\]$/m)
+})
+
 it('uninstalling on Windows never deletes the profile: it holds every meeting', () => {
   expect(config).toMatch(/^nsis:\n(?:  .*\n)*  deleteAppDataOnUninstall: false$/m)
   expect(config).not.toMatch(/deleteAppDataOnUninstall: true/)

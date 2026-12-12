@@ -105,6 +105,15 @@ describe('the MCP server', () => {
     expect(hits[0]).toMatchObject({ meeting_id: older.id, title: 'Budget review' })
     expect(hits[0].snippet).toMatch(/\*\*travel\*\*/i)
   })
+  it('gives each meeting a link that opens it in Yogurt, wherever it names one', async () => {
+    const { mcp, older } = setup()
+    const link = `yogurt://meeting/${older.id}`
+    expect((await json(mcp, 'list_meetings', { query: 'travel' }))[0].link).toBe(link)
+    expect((await json(mcp, 'get_meeting', { id: older.id })).link).toBe(link)
+    expect((await json(mcp, 'search', { query: 'travel' }))[0].link).toBe(link)
+    const said = await mcp.handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }) as { result: { instructions: string } }
+    expect(said.result.instructions).toContain('yogurt://meeting/')
+  })
   it("gives the audio files' paths on this Mac", async () => {
     const { mcp, older, dir } = setup()
     expect(await json(mcp, 'get_audio', { id: older.id })).toEqual({ files: [
