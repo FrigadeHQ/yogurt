@@ -45,6 +45,19 @@ it('ships the recording Dock image and Windows overlays at both display scales',
   }
 })
 
+it("gives the Mac app Icon Composer's icon, so macOS 26 can draw it dark or tinted, and the disk image the .icns", () => {
+  const block = (name: string) => config.match(new RegExp(`^${name}:\\n((?:  .*\\n|\\n)*)`, 'm'))?.[1] ?? ''
+  expect(block('mac')).toMatch(/^  icon: build\/icon\.icon$/m)
+  expect(block('dmg')).toMatch(/^  icon: build\/icon\.icns$/m)
+  const icon = JSON.parse(readFileSync(join(__dirname, '../build/icon.icon/icon.json'), 'utf8'))
+  // Icon Composer takes exactly two colours: the face's first and last (build/icon.svg)
+  expect(icon.fill['linear-gradient']).toEqual(['srgb:0.56078,0.21961,1.00000,1.00000', 'srgb:0.35686,0.00000,0.81961,1.00000'])
+  expect(icon['supported-platforms'].squares).toEqual(['macOS'])
+  for (const group of icon.groups) for (const layer of group.layers) {
+    expect(readFileSync(join(__dirname, '../build/icon.icon/Assets', layer['image-name']), 'utf8')).toContain('<svg')
+  }
+})
+
 it("only Windows and Linux carry the colour tray icons (the Mac's package keeps its own files)", () => {
   const block = (name: string) => config.match(new RegExp(`^${name}:\\n((?:  .*\\n|\\n)*)`, 'm'))?.[1] ?? ''
   for (const os of ['win', 'linux']) expect(block(os)).toContain('filter: ["tray-color*.png", "tray-recording*.png"]')

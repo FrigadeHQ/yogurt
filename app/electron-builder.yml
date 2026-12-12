@@ -81,7 +81,9 @@ mac:
     # what an installed Yogurt downloads to update itself (src/main/updates.ts)
     - target: zip
       arch: [arm64]
-  icon: build/icon.icns
+  # Icon Composer's file (build/icon.icon): macOS 26 draws it light, dark, clear or tinted as the person chose.
+  # electron-builder compiles it with Xcode's actool into Assets.car, and an icon.icns from it for macOS 14 and 15
+  icon: build/icon.icon
   category: public.app-category.productivity
   # Core Audio process taps (the call's sound) and their permission prompt arrived in 14.4
   minimumSystemVersion: "14.4"
@@ -172,6 +174,8 @@ linux:
   category: Office
 dmg:
   title: Yogurt
+  # the disk image's own icon in Finder (a .icon is for the app only)
+  icon: build/icon.icns
   # build/background.png (+ @2x), from build/dmg-background.svg
   background: build/background.png
   iconSize: 128
