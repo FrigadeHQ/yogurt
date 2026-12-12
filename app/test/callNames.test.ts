@@ -865,12 +865,12 @@ describe('the last step of a call\'s names', () => {
   }
   it('lines with no name take the last speaker where the call app showed who was in the call; named lines stay', () => {
     const s = setup()
-    const them = lines(s, [null, 'Bo Park', null, 'Dana Smith', null])
+    const them = lines(s, [null, 'Bo Park', 'Bo Park', 'Dana Smith', null, 'Dana Smith'])
     s.store.saveRecordingSpeakers(s.m.id, [{ ms: 0, speaking: [], participants: ['Alex Morgan', 'Bo Park', 'Dana Smith'], me: 'Alex Morgan' }])
     s.hook.fill(s.m.id)
-    expect(them()).toEqual(['Bo Park', 'Bo Park', 'Bo Park', 'Dana Smith', 'Dana Smith'])
+    expect(them()).toEqual(['Bo Park', 'Bo Park', 'Bo Park', 'Dana Smith', 'Dana Smith', 'Dana Smith'])
     expect(s.changed).toEqual([s.m.id])
-    expect(s.logs.at(-1)).toBe("call names: 3 of 5 lines of the other side had no name and took the last speaker's")
+    expect(s.logs.at(-1)).toBe("call names: 2 of 6 lines of the other side had no name and took the last speaker's")
     // again: nothing left to give
     s.hook.fill(s.m.id)
     expect(s.changed).toEqual([s.m.id])

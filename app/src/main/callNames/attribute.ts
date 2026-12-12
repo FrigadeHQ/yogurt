@@ -144,12 +144,17 @@ export function othersIn(samples: CallSample[], o: Opts = {}): string[] {
   return [...out].filter(([k]) => !me.has(k)).map(([, v]) => v)
 }
 
+/** the call app named at least this share of the other side's lines: what is left are the gaps between people */
+const MOSTLY_NAMED = 2 / 3
+
 /**
- * A call whose app showed who is in it has no Them. A line the app named no one for (two people at once, a word
- * said over someone else) is given to the last person who spoke, or to the first one when nobody has yet. With
- * no line named at all there is no one to give them to, and they stay as they are.
+ * A call whose app showed who is in it, and named most of what was said, has no Them. A line the app named no one
+ * for (two people at once, a word said over someone else) is given to the last person who spoke, or to the first
+ * one when nobody has yet. Where the app named only a few lines (it could not tell who was talking for long
+ * stretches), the last speaker is no guide to the rest, and they stay Them.
  */
 export function fillFromLast(speakers: Array<string | null>): Array<string | null> {
+  if (speakers.filter((x) => x).length < MOSTLY_NAMED * speakers.length) return speakers
   let last = speakers.find((x) => x) ?? null
   return speakers.map((x) => (x ? (last = x) : last))
 }
