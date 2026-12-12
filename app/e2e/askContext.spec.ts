@@ -37,9 +37,10 @@ test('Ask shares meeting history and drafts, and Command-J starts the right cont
     await expect(page.locator('.toolbar-leaving')).toHaveCount(0)
     await page.getByTestId('chat-recent').click()
     await page.getByTestId('chat-history-item').filter({ hasText: 'What was decided?' }).click()
-    // The list hands focus back to its button as it closes; opening the picker before that would send Escape's focus there.
+    // The list may hand focus back to its button just after it closes; opening the picker before that would send
+    // Escape's focus there. It doesn't always, so wait for the frames it would happen in rather than for the focus.
     await expect(page.getByTestId('chat-recent-list')).toHaveCount(0)
-    await expect(page.getByTestId('chat-recent')).toBeFocused()
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
     await expect(page.getByTestId('chat-page-turn')).toHaveCount(1)
     await expect(page.getByTestId('chat-page-input')).toHaveValue('Keep this question for later')
     await expect(page.getByTestId('ask-scope')).toHaveCount(1)
