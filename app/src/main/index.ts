@@ -122,6 +122,7 @@ import { hookMcp } from './mcp'
 import { createQuietStart } from './quietStart'
 import { startArgs, startReason, type StartReason } from './startReason'
 import { quitCalledOff, quitting, recordingQuitGuard, started as startedAfterQuit } from './quitByUser'
+import { createQuitCleanups } from './quitCleanups'
 import { deleteRecording } from './deleteRecording'
 import { AUDIO_SCHEME, audioExts, createAudioHandler, playbackFile, trackFile, hasRecordedAudio, type AudioExt } from './audio'
 import { helperDecode, wavDecode } from './asr/backfill'
@@ -141,6 +142,8 @@ app.setName('Yogurt')
 // Windows shows notifications only for an app with this id (the installer's shortcut carries the same one, electron-builder appId)
 if (process.platform === 'win32') app.setAppUserModelId('so.yogurt.app')
 app.setPath('userData', userDataDir())
+// one will-quit listener for everything that stops at quit: one each went past the ten Node allows before it warns
+const onQuit = createQuitCleanups(app)
 // before anything goes online: a company's own HTTPS certificate, installed in the system, is trusted too (#115)
 const systemCerts = trustSystemCertificates()
 // HTTPS_PROXY and the like, which the system's network reads by itself only on Linux (before ready; #199)
@@ -466,7 +469,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     } : undefined,
   })
   let signals = makeSignals()
-  app.on('will-quit', () => micWatch?.stop())
+  onQuit(() => micWatch?.stop())
   refreshCalendarConsumers = () => signals.invalidateCalendar()
   let lastReading: { micApps: MicApp[]; runningApps?: string[] } | undefined, readings = 0
   // yogurt-system (Windows, Linux) reads no single process yet; the Mac helper does
@@ -561,7 +564,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   const keepAwake = createKeepAwake(powerSaveBlocker)
   onMeetingStart(() => keepAwake.started())
   onMeetingStop(() => keepAwake.stopped())
-  app.on('will-quit', () => preCall.clear())
+  onQuit(() => preCall.clear())
   const preferences = loadSettings(join(userDataDir(), 'settings.json'))
   let detecting = false
   // the mic watch stays while call detection or hide when sharing needs it
@@ -725,7 +728,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   }
   const watchLoop = () => { timer = setTimeout(() => { void watchRound().catch((e) => console.error('detect failed', e)).finally(watchLoop) }, watchEveryMs(!!activeMeeting())) }
   watchLoop()
-  app.on('will-quit', () => clearTimeout(timer))
+  onQuit(() => clearTimeout(timer))
   if (isFake()) {
     installFakeHooks({
       silence: async (ms) => { fakeSilence = ms ?? undefined; await watcher.tick() },
@@ -772,7 +775,7 @@ app.whenReady().then(() => {
   console.info('APP', `started by=${started} args=${startArgs(process.argv)}`)
   // #147: the person quit Yogurt, so an AI app (an older yogurt-mcp) doesn't start it until they open it themselves
   if (startedAfterQuit(userDataDir(), started)) { console.info('APP the person quit Yogurt: not starting for an AI app'); app.quit(); return }
-  app.on('will-quit', () => quitting(userDataDir()))
+  onQuit(() => quitting(userDataDir()))
   quietStart = createQuietStart({ reason: started, quit: () => app.quit(), busy: () => busyNow() })
   // Local Electron launches need the same Dock icon as the packaged application.
   if (!app.isPackaged && process.platform === 'darwin') app.dock?.setIcon(join(__dirname, '../../build/icon.png'))
@@ -892,11 +895,11 @@ app.whenReady().then(() => {
     allowPaste: () => permissions.openSettings('accessibility'),
     words: () => cleanJargon(loadSettings(settingsFile).jargon),
     read: (samples, signal, words) => readDictation(samples, { signal, words }), warm: warmDictation })
-  app.on('will-quit', () => dictation.stop())
+  onQuit(() => dictation.stop())
   const micShortcut = hookMicShortcut(settingsFile)
-  app.on('will-quit', () => micShortcut.stop())
+  onQuit(() => micShortcut.stop())
   const openShortcut = hookOpenShortcut({ settingsFile, open: showMain })
-  app.on('will-quit', () => openShortcut.stop())
+  onQuit(() => openShortcut.stop())
   // names from the call: the call app is read while a meeting records, and each line of the other side gets the name talking then
   const callNames = hookCallNames({
     store, watch: !caps.callNames ? () => ({ stop() {} }) : isFake() ? fakeCallWatch : helperWatch(helperPath), myNames: () => [me(), macName()],
@@ -1357,7 +1360,7 @@ app.whenReady().then(() => {
   }
   const recordingShortcut = hookRecordingShortcut({ settingsFile, recording: meetingActions.recording,
     start: () => meetingActions.startRecording({}), stop: id => stopMeeting(id, 'shortcut') })
-  app.on('will-quit', () => recordingShortcut.stop())
+  onQuit(() => recordingShortcut.stop())
   const importer = meetingImporter({ store, me, app: meetingActions }, () => undefined, () => {})
   const granolaRows = () => store.db.prepare("SELECT source_id, attendees FROM meetings WHERE source = 'import' AND source_id GLOB 'granola:*'").all() as { source_id: string; attendees: string }[]
   hookGranola({
@@ -1398,7 +1401,7 @@ app.whenReady().then(() => {
     return true
   }
   ipcMain.handle('notes:write-again', (_e, id: unknown, note: unknown) => { writeAgain(id, note) })
-  app.on('will-quit', () => engine.dispose())
+  onQuit(() => engine.dispose())
   // an earlier quit or crash may have left parts unjoined: try again now
   const rejoined = rejoinInterrupted(join(userDataDir(), 'meetings'), async dir => {
     const id = basename(dir), meeting = store.meeting(id)
@@ -1422,8 +1425,8 @@ app.whenReady().then(() => {
     transcribeWaiting: () => transcribeWaiting(),
   })
   onMeetingStopSaved(() => void transcribeWaiting())
-  app.on('will-quit', killAllWatches)
-  app.on('will-quit', killAllHelpers)
+  onQuit(killAllWatches)
+  onQuit(killAllHelpers)
   let flushToken = 0
   const flushRenderer = (): Promise<boolean> => {
     const window = win
@@ -1500,8 +1503,8 @@ app.whenReady().then(() => {
       if (!allowQuit) resumeEditing()
     })
   })
-  app.on('will-quit', stopTranscriptionServer)
-  app.on('will-quit', stopTiming)
+  onQuit(stopTranscriptionServer)
+  onQuit(stopTiming)
   const reminder = createRecordingReminder(() => recordingReminderOn(loadSettings(settingsFile)))
   onMeetingStart(reminder.started)
   onMeetingStop(reminder.stopped)
@@ -1611,7 +1614,7 @@ app.whenReady().then(() => {
   }
   tidyPrepared(); setInterval(tidyPrepared, 60_000).unref()
   // The companion starts listening only when a phone is paired or Settings starts pairing.
-  app.on('will-quit', () => { void companion?.stop() })
+  onQuit(() => { void companion?.stop() })
   const meetingsChanged = () => { win?.webContents.send('meetings:changed'); win?.webContents.send('folders:changed') }
   const companionOn = companionWanted(process.env, isFake())
   // Linux without a secret service: the key is only scrambled on disk (the file is the person's own, mode 600)
@@ -1669,7 +1672,7 @@ app.whenReady().then(() => {
       start: spawnHelperWatch(helperPath, 'calendar-watch'),
       changed: () => { refreshCalendarConsumers(); win?.webContents.send('calendar:events-changed') },
     })
-    app.on('will-quit', () => calendarWatch.stop())
+    onQuit(() => calendarWatch.stop())
   }
   ipcMain.handle('calendar:set-enabled', async (_e, id: unknown, enabled: unknown) => {
     if (typeof id !== 'string' || id.length > 1024 || typeof enabled !== 'boolean') return false
