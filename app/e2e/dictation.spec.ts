@@ -144,6 +144,8 @@ test('"Show what you\'re saying" is off until turned on, then the pill shows the
     await expect(option).toHaveAttribute('aria-checked', 'false')
     await expect.poll(() => app.windows().some(w => w.url().endsWith('#dictation'))).toBe(true)
     const pill = app.windows().find(w => w.url().endsWith('#dictation'))!
+    // only the made-up speech below: a noisy room at the real microphone would keep the dots on
+    await pill.evaluate(() => { navigator.mediaDevices.getUserMedia = () => new Promise(() => {}) })
     const say = async () => {
       await fake(app, 'dictationTap')
       await expect(pill.getByTestId('dictation-pill')).toHaveAttribute('data-state', 'listening')
