@@ -21,6 +21,7 @@ mod join;
 mod micback;
 mod ogg;
 mod oggopus;
+mod open;
 mod opus;
 mod out;
 #[cfg(windows)]
