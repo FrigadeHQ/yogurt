@@ -26,6 +26,8 @@ export function SettingsInfo({ children, id }: { children: string; id?: string }
   const descriptionId = id ?? `${triggerId}-description`
   return <><Tooltip.Root open={open} triggerId={triggerId} onOpenChange={(next, event) => {
     if (!next && clicked.current && event.reason === 'trigger-focus') { event.cancel(); return }
+    // Escape also reaches Settings, which closes on the same press.
+    if (event.reason === 'escape-key') event.allowPropagation()
     if (!next) clicked.current = false
     setOpen(next)
   }}>

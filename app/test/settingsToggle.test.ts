@@ -685,7 +685,10 @@ it('opens shared info on click without toggling closed, and dismisses on leave o
   expect(root().props.open).toBe(true)
   trigger().props.onMouseLeave(); expect(root().props.open).toBe(false)
   root().props.onOpenChange(true, { reason: 'trigger-focus' }); expect(root().props.open).toBe(true)
-  root().props.onOpenChange(false, { reason: 'escape-key' }); expect(root().props.open).toBe(false)
+  // Escape is passed on, so the same press closes Settings too.
+  const allowPropagation = vi.fn()
+  root().props.onOpenChange(false, { reason: 'escape-key', allowPropagation }); expect(root().props.open).toBe(false)
+  expect(allowPropagation).toHaveBeenCalledOnce()
   expect(elements(draw()).find(e => e.props.id === 'info-description')?.props.children).toBe('Details')
 })
 
