@@ -91,6 +91,8 @@ export function App() {
       told = true
       // Main echoes our moves for persistence; delayed echoes must not create new history entries.
       if (echoes.current[0] === r) { echoes.current.shift(); return }
+      // A question about deleting for good keeps its answer: Settings from the menu waits, and main gets its route back.
+      if (isSettingsRoute(r) && document.querySelector('[role="alertdialog"]')) { rememberRoute(routeRef.current); return }
       setRoute(r)
       if (isSettingsRoute(r)) rememberRoute(routeRef.current)
       else setResumeRequested(!!resume)

@@ -1,4 +1,4 @@
-import { openTrash } from './cornerNavigation'
+import { openTrash, pressSettingsShortcut } from './cornerNavigation'
 import { motion } from '../src/renderer/src/motion'
 import { _electron as electron, expect, test } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
@@ -46,9 +46,12 @@ test('delete is centered over the whole workspace, traps focus safely and restor
       await expect(cancel).toBeFocused()
       await page.keyboard.press('Meta+k')
       await expect(page.getByTestId('search')).toHaveCount(0)
-      await page.keyboard.press('Meta+,')
-      await expect(page.getByTestId('trash-page')).toBeVisible()
+      await pressSettingsShortcut(app, page)
+      // A round trip to main and a moment to draw: the request to open Settings has reached the window by now.
+      await page.evaluate(async () => { await window.yogurt.nav.current(); await new Promise(done => setTimeout(done, 100)) })
+      await expect(page.getByTestId('settings-dialog')).toHaveCount(0)
       await expect(modal).toBeVisible()
+      await expect(cancel).toBeFocused()
       await page.keyboard.press('Escape')
       await expect(modal).toHaveCount(0)
       await expect(opener).toBeFocused()

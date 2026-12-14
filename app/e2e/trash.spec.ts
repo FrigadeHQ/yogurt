@@ -1,5 +1,5 @@
 import { expectFolderCount } from './folderCount'
-import { openTrash } from './cornerNavigation'
+import { openTrash, pressSettingsShortcut } from './cornerNavigation'
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { existsSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -267,6 +267,11 @@ test('Empty Trash asks first, then deletes every meeting in it for good, recordi
     const confirm = page.getByTestId('trash-empty-confirm')
     await expect(confirm).toContainText('2 meetings, with their notes, transcripts and recordings, are removed from this Mac for good.')
     await expect(page.getByTestId('trash-empty-cancel')).toBeFocused()
+    // Settings does not open over the question, nor answer it (the request has reached the window after a round trip to main)
+    await pressSettingsShortcut(app, page)
+    await page.evaluate(async () => { await window.yogurt.nav.current(); await new Promise(done => setTimeout(done, 100)) })
+    await expect(page.getByTestId('settings-dialog')).toHaveCount(0)
+    await expect(confirm).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(confirm).toHaveCount(0)
     await expect(page.getByTestId('trash-row')).toHaveCount(2)
