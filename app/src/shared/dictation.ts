@@ -35,18 +35,42 @@ export type DictationSettings = {
 }
 
 /**
+ * A speech model writes the same audio a little differently from one reading to the next ("report", then "Report."):
+ * a word is the same word whatever its capitals and punctuation.
+ */
+const said = (text: string) => text.split(' ').map(word => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''))
+
+/**
  * How much of a new reading was on screen already, in characters: those words stay as they are and the rest comes in.
- * A long take is read from a later start each time, so the old words are looked for from every word on.
+ * The words both readings have in common, in order, are found wherever each starts (a long take is read from a later
+ * or an earlier start each time). Up to the last of them nothing comes in, and a word heard differently after it
+ * changes in its place: only words that make the line longer come in.
  */
 export function heldWords(shown: string, next: string): number {
-  const a = shown.split(' '), b = next.split(' ')
-  let best = 0
-  for (let from = 0; from < a.length - best; from++) {
-    let n = 0
-    while (n < b.length && a[from + n] === b[n]) n++
-    best = Math.max(best, n)
+  if (!shown) return 0
+  const a = said(shown), b = said(next)
+  // common[i][j]: how many words a from its word i and b from its word j have in common, in order
+  const common = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0))
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--)
+    common[i][j] = a[i] === b[j] ? common[i + 1][j + 1] + 1 : Math.max(common[i + 1][j], common[i][j + 1])
+  let i = 0, j = 0, lastA = -1, lastB = -1
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { lastA = i++; lastB = j++ }
+    else if (common[i + 1][j] >= common[i][j + 1]) i++
+    else j++
   }
-  return shown ? b.slice(0, best).join(' ').length : 0
+  const held = lastB + 1 + Math.min(a.length - 1 - lastA, b.length - 1 - lastB)
+  return next.split(' ').slice(0, held).join(' ').length
+}
+
+/**
+ * A new reading says nothing new: all its words are on screen already, in order. Written differently, without the
+ * last word, or from a later start, it would only make the words on the pill flash, so the pill keeps what it shows.
+ */
+export function sameWords(shown: string, next: string): boolean {
+  const a = said(shown)
+  let i = 0
+  return said(next).every((word) => { while (i < a.length && a[i] !== word) i++; return i++ < a.length })
 }
 
 /**
