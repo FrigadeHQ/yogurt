@@ -32,7 +32,7 @@ Yogurt è gratuito per [Mac](https://github.com/FrigadeHQ/yogurt/releases/latest
 Su Mac puoi usare anche [Homebrew](https://brew.sh).
 
 ```sh
-brew install --cask frigadehq/yogurt/yogurt
+brew install --cask yogurt
 ```
 
 ## Cosa fa
