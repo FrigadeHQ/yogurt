@@ -219,7 +219,7 @@ describe('prepare_meeting: notes for a meeting that has not happened yet', () =>
   it('makes the note for a calendar event, which set_my_notes then fills in', async () => {
     const { mcp, store, calls } = setup({ changes: true })
     const got = await json(mcp, 'prepare_meeting', { event_id: EVENT.id, date: '2026-11-21' })
-    expect(got).toMatchObject({ id: expect.any(String), title: 'Pricing sync', start: '2026-11-21T15:00:00.000Z', attendees: [{ name: 'Dana Smith', email: 'dana@acme.com' }] })
+    expect(got).toMatchObject({ id: expect.any(String), link: `yogurt://meeting/${got.id}`, title: 'Pricing sync', start: '2026-11-21T15:00:00.000Z', attendees: [{ name: 'Dana Smith', email: 'dana@acme.com' }] })
     expect(store.meeting(got.id)?.state).toBe('prepared')
     expect(calls.find((c) => c[0] === 'prepare')?.[1]).toBe(EVENT.id)
     await json(mcp, 'set_my_notes', { id: got.id, markdown: '## Agenda\n- New tiers' })

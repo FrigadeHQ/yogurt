@@ -171,7 +171,7 @@ Meeting data stays local unless you share a note; Yogurt goes online for model d
 
 <br>
 
-> In **Settings → AI apps**, turn on access, copy the helper command, and add it as a local MCP server in your assistant app. Access is off by default. The app can read your meetings (including their calendar details: the event, and attendees' names and emails), notes and transcripts. It can only make changes (filing, renaming, notes, recording) if you also turn on **Let AI apps make changes**, which is off by default. It may send what it reads to its own online model. Turn access off in Yogurt to stop further reads.
+> In **Settings → AI apps**, turn on access, copy the helper command, and add it as a local MCP server in your assistant app. Access is off by default. The app can read your meetings (including their calendar details: the event, and attendees' names and emails), notes and transcripts. It can only make changes (filing, renaming, notes, recording) if you also turn on **Let AI apps make changes**, which is off by default. It may send what it reads to its own online model. Turn access off in Yogurt to stop further reads. Each meeting comes with a `yogurt://meeting/<id>` link the app can give you: clicking it opens that meeting in Yogurt.
 
 </details>
 

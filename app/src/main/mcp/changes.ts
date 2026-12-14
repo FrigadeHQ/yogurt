@@ -4,6 +4,7 @@ import { WHISPER_CODES, spokenLanguageName } from '../../shared/spoken'
 import { REWRITE_NOTE_MAX } from '../../shared/rewriteNote'
 import { NOTES_MAX } from '../notes'
 import { TITLE_MAX, PEOPLE_MAX } from '../meeting'
+import { meetingLink } from '../meetingLink'
 import { Refusal, day, list, oneOf, people, str, idArg, inFolder, type Args } from './args'
 import type { Ctx, SaveOutcome, Tool } from './server'
 
@@ -165,7 +166,7 @@ export function changeHandlers({ d, meetingOf, folderOf, summary, log }: Ctx): R
       const id = await d.app.prepare(eventId, day(a, 'date'))
       if (!id) throw new Refusal('That event is not on the calendar. upcoming_meetings or calendar_day gives the event ids.')
       const m = s.meeting(id)!
-      return ok({ id: m.id, title: m.title, start: new Date(m.startedAt).toISOString(), attendees: m.attendees.map((p) => ({ name: p.name, email: p.email ?? null })), myNotes: s.notes(m.id).mine })
+      return ok({ id: m.id, link: meetingLink(m.id), title: m.title, start: new Date(m.startedAt).toISOString(), attendees: m.attendees.map((p) => ({ name: p.name, email: p.email ?? null })), myNotes: s.notes(m.id).mine })
     },
     async set_my_notes(a) {
       const m = meetingOf(a.id)

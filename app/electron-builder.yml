@@ -12,6 +12,11 @@ publish:
   releaseType: release
 extraMetadata:
   name: yogurt
+# yogurt://meeting/<id> opens a meeting (src/main/meetingLink.ts): the Mac's Info.plist and the AppImage's desktop file
+# say so from here; the Windows app registers itself when it starts (the installer has no setting for it)
+protocols:
+  - name: Yogurt
+    schemes: [yogurt]
 directories:
   # dist/ only: with another output folder electron-builder packs the whole project
   output: dist

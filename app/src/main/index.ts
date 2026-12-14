@@ -39,6 +39,7 @@ import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isFake, modelsFolder, userDataDir } from './paths'
 import { ensureDesktopEntry } from './linuxDesktopEntry'
+import { linkInArgs, linkRoute, registersLinks } from './meetingLink'
 import { logToFile } from './log'
 import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, visibilityOf, summaryLanguageSetting } from './settings'
 import { CALL_GONE_MS, callOnMic, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
@@ -186,12 +187,19 @@ let busyNow = () => !!activeMeeting()
 const parentName = () => { if (process.platform !== 'linux') return undefined; try { return readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim() } catch { return undefined } }
 // an AI app's yogurt-mcp or the login item starting Yogurt while it was still opening (--hidden) brings no window forward
 app.on('second-instance', (_e, argv) => {
-  if (!app.isReady()) return
+  const link = linkInArgs(argv)
+  if (!app.isReady()) { if (link) openLink(link); return }
   const why: StartReason = startReason({ argv, env: {} })
   console.info('APP', `started again by=${why} args=${startArgs(argv)}`)
-  if (why === 'ai-app' || why === 'login') quietStart?.startedAgain(why)
+  if (link) openLink(link)
+  else if (why === 'ai-app' || why === 'login') quietStart?.startedAgain(why)
   else showMain()
 })
+/** A yogurt:// link was opened (meetingLink.ts); one that arrives before Yogurt has started waits here until it has */
+let firstLink: string | undefined
+let openLink = (link: string) => { firstLink = link }
+// a Mac sends the link as an event, to a running Yogurt or one it has just started; Windows and Linux pass an argument
+app.on('open-url', (e, url) => { e.preventDefault(); openLink(url) })
 
 /** Links open in the user's browser, never inside the app window. */
 function openExternally(url: string) {
@@ -796,6 +804,8 @@ app.whenReady().then(() => {
       console.info('APP', `desktop file: ${ensureDesktopEntry({ dataHome, dataDirs, icon: linuxWindowIcon(), appImage: process.env.APPIMAGE, execPath: process.execPath })}`)
     } catch (e) { console.warn('APP', 'desktop file not written', e) }
   }
+  // Windows and the Linux AppImage (whose desktop file is written just above) say each start that yogurt:// links are theirs
+  if (registersLinks({ platform: process.platform, packaged: app.isPackaged, fake: isFake(), profile: !!process.env.YOGURT_USER_DATA, appImage: !!process.env.APPIMAGE })) app.setAsDefaultProtocolClient('yogurt')
   const askOnboarding = !isFake() || !!process.env.YOGURT_FAKE_PERMISSIONS
   if (askOnboarding) beginReminderOnboarding(join(userDataDir(), 'settings.json'))
   const settings = loadSettings(join(userDataDir(), 'settings.json'))
@@ -1752,7 +1762,15 @@ app.whenReady().then(() => {
   ipcMain.handle('nav:take-ask', () => { const pending = pendingAsk; pendingAsk = false; return pending })
   // opened at login: just the menu bar, until a call or a click
   // opened by an AI app's yogurt-mcp: the same, so no window jumps in front of it, and no call watching either (#147)
-  if (quietStart!.window()) createWindow()
+  // a yogurt:// link only ever moves the window: to its meeting, or to the meeting list when there is no such meeting
+  openLink = (link) => {
+    const to = linkRoute(link, (id) => { const m = store.meeting(id); return !!m && m.trashedAt == null })
+    console.info('APP', `link opened: ${to ? 'a meeting' : 'the meeting list'}`)
+    goTo(to)
+  }
+  firstLink ??= linkInArgs(process.argv)
+  if (firstLink) openLink(firstLink)
+  else if (quietStart!.window()) createWindow()
   startDetection(() => calendarLinks?.invalidate(), mics, settingsFile)
   void setup.start()
   // new versions from GitHub Releases, downloaded in the background and installed on quit
