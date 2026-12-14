@@ -286,6 +286,26 @@ describe('hookCallNames', () => {
     expect(s.store.segments(s.m.id).map((line) => line.speaker)).toEqual(['Ann Lee', 'Bo Park'])
   })
 
+  // During a call too: a quick word said while the person recording talks has nobody marked, and stayed Them until the
+  // call ended. It takes the last speaker's name as it is heard, where the app has named most of what was said so far.
+  it('during the call, a line the app marks no one for takes the last speaker; not where it has named only a few', () => {
+    const s = setup()
+    s.start()
+    s.audio(0, 1_005_100)
+    const who = (t: number) => (t < 1_010_000 ? 'Dana Smith' : t < 1_014_000 ? 'Ann Lee' : undefined)
+    // with no one marked, Zoom keeps the last tile for the person recording: they are the one talking
+    for (let t = 1_006_000; t < 1_030_000; t += 500) s.emit(zoomLine(t, who(t) ? ['Alex Morgan', 'Dana Smith', 'Ann Lee'] : ['Dana Smith', 'Ann Lee', 'Alex Morgan'], who(t)))
+    expect(s.hook.nameFor(s.m.id, 1500, 4000)).toBe('Dana Smith')
+    expect(s.hook.nameFor(s.m.id, 6000, 8000)).toBe('Ann Lee')
+    // nobody marked from here on
+    expect(s.hook.nameFor(s.m.id, 12_000, 12_500)).toBe('Ann Lee')
+    // asked again for the same line (a longer hearing of it): the same answer, counted once
+    expect(s.hook.nameFor(s.m.id, 12_000, 13_000)).toBe('Ann Lee')
+    // more and more lines with no one marked: once the named ones are under two thirds, the last name is no guide
+    expect(s.hook.nameFor(s.m.id, 14_000, 14_500)).toBeNull()
+    expect(s.hook.nameFor(s.m.id, 16_000, 16_500)).toBeNull()
+  })
+
   it('reads the meeting\'s app while it records, and a line of the other side gets the name talking then', () => {
     const s = setup()
     s.start()

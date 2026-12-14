@@ -269,8 +269,11 @@ describe('fake capture', () => {
     expect(mics.at(-1)).toEqual({ uid: null, name: 'MacBook Pro Microphone' })
     // the recording went on
     expect(frames.length).toBeGreaterThan(before)
-    await c.stop()
+    // plugged in again: back to the chosen mic
     setFakeMics(null)
+    await new Promise((r) => setTimeout(r, 200))
+    expect(mics.at(-1)).toEqual({ uid: 'fake-yeti', name: 'Yeti Stereo Microphone' })
+    await c.stop()
   })
 
   it('a remembered fake mic that is not here records with Auto, quietly', async () => {

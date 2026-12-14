@@ -33,7 +33,7 @@ Yogurt’u [Mac](https://github.com/FrigadeHQ/yogurt/releases/latest/download/Yo
 Mac’te kurulum için [Homebrew](https://brew.sh) da kullanabilirsiniz.
 
 ```sh
-brew install --cask frigadehq/yogurt/yogurt
+brew install yogurt
 ```
 
 ## Özellikler

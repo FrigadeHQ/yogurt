@@ -33,7 +33,7 @@ Yogurt miễn phí trên [Mac](https://github.com/FrigadeHQ/yogurt/releases/late
 Trên Mac, bạn cũng có thể cài bằng [Homebrew](https://brew.sh).
 
 ```sh
-brew install --cask frigadehq/yogurt/yogurt
+brew install yogurt
 ```
 
 ## Tính năng

@@ -210,7 +210,9 @@ const NOT_A_NAME = /^\d{1,2}[:.]\d{2}(\s?[AP]M)?$|^[a-z]{3}-[a-z]{4}-[a-z]{3}$|s
 /** Meet's own words that stand alone like a name. The People panel's section headings are written in capitals ("IN THE
  * MEETING"), so every word starts with one; any case of these is never a person. English only, like the rest of the reader. */
 const MEET_WORDS = new Set(['meet', 'reframe', 'captions', 'chat', 'people', 'activities', 'host controls', 'present', 'raise hand', 'reactions', 'recaptcha', 'upgrade',
-  'in the meeting', 'contributors', 'waiting to join', 'raised hands', 'hands raised', 'viewers', 'meeting host', 'host', 'co-host', 'admit', 'deny'])
+  'in the meeting', 'contributors', 'waiting to join', 'raised hands', 'hands raised', 'viewers', 'meeting host', 'host', 'co-host', 'admit', 'deny',
+  // the words on a tile's own controls (#355: "Mute" was given lines of the transcript)
+  'mute', 'unmute', 'muted', 'unpin', 'remove'])
 /** the chat panel: its messages stand alone like names (a one-word message, "lightsage", was taken for a person) */
 const MEET_CHAT = /\b(chat|messages?)\b/i
 /** the window and the page carry the meeting's name ("Weekly chat"): only what's inside them is checked for the chat panel */

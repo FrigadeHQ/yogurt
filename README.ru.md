@@ -32,7 +32,7 @@ Yogurt можно бесплатно скачать для [Mac](https://github.
 На Mac приложение также можно установить через [Homebrew](https://brew.sh).
 
 ```sh
-brew install --cask frigadehq/yogurt/yogurt
+brew install yogurt
 ```
 
 ## Возможности

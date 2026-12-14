@@ -14,7 +14,7 @@
 
 ## Introduction
 
-Yogurt records your microphone and call audio, then transcribes and summarizes on your Mac, Windows or Linux computer. It names speakers from Zoom, Teams and Meet and answers questions across meetings with sources.
+Yogurt records your microphone and call audio, then transcribes and summarizes on your Mac, Windows or Linux computer. It also supports dictation into any input as well as naming speakers from Zoom, Teams and Google Meet.
 
 ## Why
 
@@ -31,12 +31,13 @@ Yogurt is free for [Mac](https://github.com/FrigadeHQ/yogurt/releases/latest/dow
 On a Mac you can also use [Homebrew](https://brew.sh).
 
 ```sh
-brew install --cask frigadehq/yogurt/yogurt
+brew install yogurt
 ```
 
 ## What it does
 
 - **Live transcripts.** Yogurt records calls and turns speech into text as you talk.
+- **Speak wherever you type.** Press a shortcut, talk, then press again. Yogurt will type your words in any app.
 - **Meeting summaries.** Yogurt writes up the conversation and any notes you add.
 - **Private by default.** Your audio, transcripts and AI processing stay on your computer.
 - **Free and open source.** You can use Yogurt without an account.
