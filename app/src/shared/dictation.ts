@@ -8,7 +8,9 @@ export type DictationProblem = 'microphone-blocked' | 'microphone-device' | 'mod
 
 export type DictationView =
   /** starting: the capsule with its bars at rest while the start sound plays: not listening yet */
-  | { state: 'hidden' | 'starting' | 'loading' | 'listening' | 'finishing' | 'pasting' }
+  | { state: 'hidden' | 'starting' | 'loading' | 'finishing' | 'pasting' }
+  /** words: what has been heard so far, with "Show what you're saying" on (shown, never typed); held: how much of it was there before */
+  | { state: 'listening'; words?: string; held?: number }
   | { state: 'error'; problem: DictationProblem; /** available width on the active display, in CSS pixels */ maxWidth?: number }
 
 export type DictationSettings = {
@@ -18,6 +20,8 @@ export type DictationSettings = {
   restoreClipboard: boolean
   /** Mac: other apps are muted while the mic listens (needs call audio access) */
   muteOthers: boolean
+  /** the pill shows the words while they are said */
+  showWords: boolean
   /** An Electron accelerator, standalone Mac Fn, or the empty string for an explicitly cleared binding. */
   shortcut: string
   /** the shortcut could not be claimed: another app has it */
@@ -28,6 +32,21 @@ export type DictationSettings = {
   pasteDeferred: boolean
   /** this computer can dictate (Mac and Windows) */
   available: boolean
+}
+
+/**
+ * How much of a new reading was on screen already, in characters: those words stay as they are and the rest comes in.
+ * A long take is read from a later start each time, so the old words are looked for from every word on.
+ */
+export function heldWords(shown: string, next: string): number {
+  const a = shown.split(' '), b = next.split(' ')
+  let best = 0
+  for (let from = 0; from < a.length - best; from++) {
+    let n = 0
+    while (n < b.length && a[from + n] === b[n]) n++
+    best = Math.max(best, n)
+  }
+  return shown ? b.slice(0, best).join(' ').length : 0
 }
 
 export const DEFAULT_SHORTCUT = 'CommandOrControl+Shift+Space'

@@ -102,6 +102,17 @@ export function DictationSettings({ page = 'main' }: { page?: 'main' | 'options'
           <span className="settings-toggle-knob" />
         </SettingsToggle>
       </div>
+      <div className="settings-row">
+        <div className="settings-row-copy">
+          <span className="settings-label" id="dictation-words-label">{t("Show what you're saying")}</span>
+          <SettingsInfo id="dictation-words-description">{t('Your words appear in a small bar while you dictate.')}</SettingsInfo>
+        </div>
+        <SettingsToggle data-testid="dictation-show-words" disabled={!s.on} role="switch" aria-checked={s.showWords}
+          aria-labelledby="dictation-words-label" aria-describedby="dictation-words-description" className="settings-toggle"
+          onClick={() => window.yogurt.dictation.set({ showWords: !s.showWords }).then(setS)}>
+          <span className="settings-toggle-knob" />
+        </SettingsToggle>
+      </div>
       {mac() && <div className="settings-row">
         <div className="settings-row-copy">
           <span className="settings-label" id="dictation-mute-label">{t('Mute other audio while dictating')}</span>

@@ -1251,5 +1251,7 @@
   "Upcoming in {time}": "הפגישה הבאה בעוד {time}",
   "Join {provider} meeting": "הצטרפות לפגישת {provider}",
   "Join {title}": "הצטרפות אל {title}",
-  "Join and record {title}": "הצטרפות אל {title} והקלטה"
+  "Join and record {title}": "הצטרפות אל {title} והקלטה",
+  "Show what you're saying": "הצגת מה שאומרים",
+  "Your words appear in a small bar while you dictate.": "המילים שלך מופיעות בסרגל קטן בזמן ההכתבה."
 }

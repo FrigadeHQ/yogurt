@@ -128,3 +128,54 @@ test('dictation is off until turned on, keeps the shortcut picked, and lists wha
     await expect(page.getByTestId('dictation-shortcut')).toHaveAccessibleName(mac ? 'Shortcut: ⌘⌥K' : 'Shortcut: Ctrl+Alt+K')
   } finally { await app.close() }
 })
+
+test('"Show what you\'re saying" is off until turned on, then the pill shows the words while they are said', async () => {
+  const userData = mkdtempSync(join(tmpdir(), 'yogurt-dictation-words-'))
+  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData } })
+  const page = await app.firstWindow()
+  try {
+    await expect(page.getByTestId('home')).toBeVisible()
+    await openFromCorner(page, 'settings-open', 'dictation')
+    await page.getByTestId('dictation-toggle').click()
+    await openDetail(page, 'dictation', 'dictation-options')
+    const option = page.getByTestId('dictation-show-words')
+    await expect(option).toHaveAccessibleName("Show what you're saying")
+    await expect(option).toHaveAccessibleDescription('Your words appear in a small bar while you dictate.')
+    await expect(option).toHaveAttribute('aria-checked', 'false')
+    await expect.poll(() => app.windows().some(w => w.url().endsWith('#dictation'))).toBe(true)
+    const pill = app.windows().find(w => w.url().endsWith('#dictation'))!
+    const say = async () => {
+      await fake(app, 'dictationTap')
+      await expect(pill.getByTestId('dictation-pill')).toHaveAttribute('data-state', 'listening')
+      await fake(app, 'dictationSay', 2)
+    }
+    const stop = async (items: number) => {
+      // the second tap finishes it: the cleaned-up final words are what is kept
+      await fake(app, 'dictationTap')
+      await expect.poll(() => fake<boolean>(app, 'dictationWindow')).toBe(false)
+      await page.getByTestId('settings-back').click()
+      await expect(page.getByTestId('dictation-item')).toHaveCount(items)
+      await expect(page.getByTestId('dictation-item').first()).toHaveText(/^please send the quarterly report to/)
+      await openDetail(page, 'dictation', 'dictation-options')
+    }
+
+    // off: the pill as it was, with no words
+    await say()
+    await expect(pill.getByTestId('dictation-wave')).toBeVisible()
+    await page.waitForTimeout(300)
+    await expect(pill.getByTestId('dictation-words')).toHaveCount(0)
+    await stop(1)
+
+    await option.click()
+    await expect(option).toHaveAttribute('aria-checked', 'true')
+    expect(JSON.parse(readFileSync(join(userData, 'settings.json'), 'utf8')).dictation.showWords).toBe(true)
+    await say()
+    await expect(pill.getByTestId('dictation-words')).toHaveText(/^please send the quarterly report to/)
+    await fake(app, 'dictationSay', 1)
+    // (the test computer's own microphone may add to the take, so more words may follow)
+    await expect(pill.getByTestId('dictation-words')).toHaveText(/^please send the quarterly report to frigade before thursday/)
+    await expect(pill.getByTestId('dictation-wave')).toBeVisible()
+    await stop(2)
+    await expect(pill.getByTestId('dictation-words')).toHaveCount(0)
+  } finally { await app.close() }
+})

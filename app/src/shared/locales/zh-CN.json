@@ -1161,5 +1161,7 @@
   "Upcoming in {time}": "{time}后开始",
   "Join {provider} meeting": "加入{provider}会议",
   "Join {title}": "加入{title}",
-  "Join and record {title}": "加入{title}并录音"
+  "Join and record {title}": "加入{title}并录音",
+  "Show what you're saying": "显示你正在说的话",
+  "Your words appear in a small bar while you dictate.": "听写时，你说的话会显示在一个小横条中。"
 }

@@ -1212,5 +1212,7 @@
   "Upcoming in {time}": "अगली मीटिंग {time} में",
   "Join {provider} meeting": "{provider} मीटिंग में शामिल हों",
   "Join {title}": "{title} में शामिल हों",
-  "Join and record {title}": "{title} में शामिल हों और रिकॉर्ड करें"
+  "Join and record {title}": "{title} में शामिल हों और रिकॉर्ड करें",
+  "Show what you're saying": "आप जो बोल रहे हैं वह दिखाएँ",
+  "Your words appear in a small bar while you dictate.": "डिक्टेशन के दौरान आपके शब्द एक छोटी पट्टी में दिखते हैं।"
 }

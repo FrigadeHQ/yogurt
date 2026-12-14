@@ -178,6 +178,22 @@ html.dictation #root { display:grid;grid-template-columns:minmax(0,1fr);place-it
 .dictation-capsule:not([data-state=listening],[data-state=starting]) .recording-wave { opacity:0; }
 /* the spinner fades in over the bars it takes over from; a pill whose speech model loads has it from its first frame */
 @starting-style { .dictation-meter:has(.recording-wave) [data-icon=LoaderCircle] { opacity:0; } }
+/* "Show what you're saying": the sizes, colours and timings of the website's dictation demo. The capsule grows with the words to 360px. */
+.dictation-capsule[data-live] { justify-content:flex-start;width:41px;overflow:hidden;transition:width var(--dur-micro) var(--ease-out); }
+/* finishing: the words fade, then the capsule shrinks back to the meter alone */
+.dictation-capsule[data-live]:not([data-state=listening]) { transition:width var(--dur-surface) var(--ease-out) var(--dur-micro); }
+.dictation-live { flex:1;min-width:0;display:flex;align-items:baseline;line-height:18px;transition:opacity var(--dur-micro) linear; }
+.dictation-capsule:not([data-state=listening]) .dictation-live { opacity:0; }
+.dictation-line { flex:1;min-width:0;position:relative;overflow:hidden; }
+.dictation-track { display:block;width:max-content;white-space:pre;transition:transform var(--dur-base) var(--ease-out); }
+.dictation-burst,.dictation-live .live-dots { animation:motion-fade var(--dur-base) var(--ease-out) backwards; }
+/* a long sentence: the oldest words fade out at the start */
+.dictation-line::before { content:'';position:absolute;z-index:1;inset-block:0;inset-inline-start:0;width:12px;background:linear-gradient(to right,var(--pill),transparent);opacity:0;transition:opacity var(--dur-base) linear; }
+.dictation-line:dir(rtl)::before { background:linear-gradient(to left,var(--pill),transparent); }
+.dictation-line[data-over=true]::before { opacity:1; }
+.dictation-live .live-dots { flex:none;transform:translateY(-.26em); }
+.dictation-live .live-dots i { background:#C3C3CA; }
+@media (prefers-reduced-motion:reduce) { .dictation-capsule[data-live],.dictation-live,.dictation-track,.dictation-line::before { transition:none!important; } .dictation-burst,.dictation-live .live-dots { animation:none; } }
 .settings-row.dictation-permission { flex-flow:column nowrap;align-items:stretch;gap:10px; }
 .dictation-permission .settings-row-copy { flex:none; }
 .dictation-permission-actions { display:flex;align-items:center;gap:14px; }

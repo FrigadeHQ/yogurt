@@ -1314,5 +1314,7 @@
   "Upcoming in {time}": "القادم بعد {time}",
   "Join {provider} meeting": "الانضمام إلى اجتماع {provider}",
   "Join {title}": "الانضمام إلى {title}",
-  "Join and record {title}": "الانضمام إلى {title} والتسجيل"
+  "Join and record {title}": "الانضمام إلى {title} والتسجيل",
+  "Show what you're saying": "إظهار ما تقوله",
+  "Your words appear in a small bar while you dictate.": "تظهر كلماتك في شريط صغير أثناء الإملاء."
 }

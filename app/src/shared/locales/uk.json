@@ -1289,5 +1289,7 @@
   "Upcoming in {time}": "Наступна через {time}",
   "Join {provider} meeting": "Приєднатися до зустрічі в {provider}",
   "Join {title}": "Приєднатися до {title}",
-  "Join and record {title}": "Приєднатися до {title} і записати"
+  "Join and record {title}": "Приєднатися до {title} і записати",
+  "Show what you're saying": "Показувати, що ви говорите",
+  "Your words appear in a small bar while you dictate.": "Під час диктування ваші слова з’являються на невеликій панелі."
 }

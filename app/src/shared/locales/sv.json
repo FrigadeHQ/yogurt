@@ -1239,5 +1239,7 @@
   "Upcoming in {time}": "Nästa om {time}",
   "Join {provider} meeting": "Anslut till {provider}-möte",
   "Join {title}": "Anslut till {title}",
-  "Join and record {title}": "Anslut till {title} och spela in"
+  "Join and record {title}": "Anslut till {title} och spela in",
+  "Show what you're saying": "Visa det du säger",
+  "Your words appear in a small bar while you dictate.": "Dina ord visas i ett litet fält medan du dikterar."
 }

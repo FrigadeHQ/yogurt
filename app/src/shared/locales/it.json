@@ -1257,5 +1257,7 @@
   "Upcoming in {time}": "Prossima tra {time}",
   "Join {provider} meeting": "Partecipa alla riunione {provider}",
   "Join {title}": "Partecipa a {title}",
-  "Join and record {title}": "Partecipa a {title} e registra"
+  "Join and record {title}": "Partecipa a {title} e registra",
+  "Show what you're saying": "Mostra quello che dici",
+  "Your words appear in a small bar while you dictate.": "Le tue parole appaiono in una piccola barra mentre detti."
 }

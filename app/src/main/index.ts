@@ -915,7 +915,8 @@ app.whenReady().then(() => {
     canPaste: async () => (await permissions.status()).accessibility === 'granted',
     allowPaste: () => permissions.openSettings('accessibility'),
     words: () => cleanJargon(loadSettings(settingsFile).jargon),
-    read: (samples, signal, words) => readDictation(samples, { signal, words }), warm: warmDictation })
+    read: (samples, signal, words) => readDictation(samples, { signal, words }), warm: warmDictation,
+    quick: (samples, signal) => readDictation(samples, { signal, words: [], quick: true }) })
   app.on('will-quit', () => dictation.stop())
   const micShortcut = hookMicShortcut(settingsFile)
   app.on('will-quit', () => micShortcut.stop())

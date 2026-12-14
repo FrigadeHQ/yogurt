@@ -1197,5 +1197,7 @@
   "Upcoming in {time}": "পরবর্তী মিটিং {time} পরে",
   "Join {provider} meeting": "{provider} মিটিংয়ে যোগ দিন",
   "Join {title}": "{title}-এ যোগ দিন",
-  "Join and record {title}": "{title}-এ যোগ দিন ও রেকর্ড করুন"
+  "Join and record {title}": "{title}-এ যোগ দিন ও রেকর্ড করুন",
+  "Show what you're saying": "আপনি যা বলছেন তা দেখান",
+  "Your words appear in a small bar while you dictate.": "ডিকটেশনের সময় আপনার কথা একটি ছোট বারে দেখা যায়।"
 }

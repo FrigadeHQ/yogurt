@@ -1239,5 +1239,7 @@
   "Upcoming in {time}": "Volgende over {time}",
   "Join {provider} meeting": "Deelnemen aan {provider}-vergadering",
   "Join {title}": "Deelnemen aan {title}",
-  "Join and record {title}": "Deelnemen aan {title} en opnemen"
+  "Join and record {title}": "Deelnemen aan {title} en opnemen",
+  "Show what you're saying": "Tonen wat je zegt",
+  "Your words appear in a small bar while you dictate.": "Je woorden verschijnen in een kleine balk terwijl je dicteert."
 }

@@ -1242,5 +1242,7 @@
   "Upcoming in {time}": "Seuraava {time} kuluttua",
   "Join {provider} meeting": "Liity {provider}-kokoukseen",
   "Join {title}": "Liity kokoukseen {title}",
-  "Join and record {title}": "Liity kokoukseen {title} ja tallenna"
+  "Join and record {title}": "Liity kokoukseen {title} ja tallenna",
+  "Show what you're saying": "Näytä, mitä sanot",
+  "Your words appear in a small bar while you dictate.": "Sanasi näkyvät pienessä palkissa sanelun aikana."
 }

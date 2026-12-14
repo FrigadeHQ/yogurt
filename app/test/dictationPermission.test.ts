@@ -839,3 +839,14 @@ it('never mutes other apps with the setting off, or off a Mac', async () => {
   expect(ipc.paste).toHaveBeenCalledTimes(2) // both dictations did run
   expect(ipc.mute).not.toHaveBeenCalled()
 })
+
+it('keeps "Show what you\'re saying" off until it is turned on', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dictation-words-')), settingsFile = join(dir, 'settings.json')
+  updateSettings(settingsFile, { dictation: { on: true } })
+  const service = hookDictation({ profile: dir, settingsFile, words: () => [], read: async () => '', canPaste: async () => true, allowPaste: async () => {} })
+  try {
+    expect(await ipc.handlers.get('dictation:settings')!()).toMatchObject({ showWords: false })
+    expect(await ipc.handlers.get('dictation:set')!({}, { showWords: true })).toMatchObject({ showWords: true })
+    expect(loadSettings(settingsFile).dictation).toMatchObject({ on: true, showWords: true })
+  } finally { service.stop(); rmSync(dir, { recursive: true, force: true }) }
+})

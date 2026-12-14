@@ -1191,5 +1191,7 @@
   "Upcoming in {time}": "Sonraki toplantı {time} sonra",
   "Join {provider} meeting": "{provider} toplantısına katıl",
   "Join {title}": "{title} toplantısına katıl",
-  "Join and record {title}": "{title} toplantısına katıl ve kaydet"
+  "Join and record {title}": "{title} toplantısına katıl ve kaydet",
+  "Show what you're saying": "Söylediklerinizi göster",
+  "Your words appear in a small bar while you dictate.": "Dikte sırasında sözleriniz küçük bir çubukta görünür."
 }

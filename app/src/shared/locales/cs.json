@@ -1294,5 +1294,7 @@
   "Upcoming in {time}": "Za {time}",
   "Join {provider} meeting": "Připojit se ke schůzce přes {provider}",
   "Join {title}": "Připojit se k {title}",
-  "Join and record {title}": "Připojit se k {title} a nahrávat"
+  "Join and record {title}": "Připojit se k {title} a nahrávat",
+  "Show what you're saying": "Zobrazovat, co říkáte",
+  "Your words appear in a small bar while you dictate.": "Při diktování se vaše slova zobrazují v malém pruhu."
 }

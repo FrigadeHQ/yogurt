@@ -1161,5 +1161,7 @@
   "Upcoming in {time}": "Sắp tới sau {time}",
   "Join {provider} meeting": "Tham gia cuộc họp {provider}",
   "Join {title}": "Tham gia {title}",
-  "Join and record {title}": "Tham gia {title} và ghi âm"
+  "Join and record {title}": "Tham gia {title} và ghi âm",
+  "Show what you're saying": "Hiển thị nội dung bạn đang nói",
+  "Your words appear in a small bar while you dictate.": "Lời bạn nói xuất hiện trong một thanh nhỏ khi đọc chính tả."
 }

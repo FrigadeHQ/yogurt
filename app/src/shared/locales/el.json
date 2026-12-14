@@ -1242,5 +1242,7 @@
   "Upcoming in {time}": "Επόμενη σε {time}",
   "Join {provider} meeting": "Συμμετοχή στη σύσκεψη {provider}",
   "Join {title}": "Συμμετοχή στο {title}",
-  "Join and record {title}": "Συμμετοχή στο {title} και εγγραφή"
+  "Join and record {title}": "Συμμετοχή στο {title} και εγγραφή",
+  "Show what you're saying": "Εμφάνιση όσων λέτε",
+  "Your words appear in a small bar while you dictate.": "Τα λόγια σας εμφανίζονται σε μια μικρή γραμμή κατά την υπαγόρευση."
 }

@@ -1,0 +1,166 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createDictation, type DictationView } from '../src/main/dictation/session'
+import { DictationPill } from '../src/renderer/src/windows/Dictation'
+import { heldWords } from '../src/shared/dictation'
+
+describe('which words stay as a new reading comes in', () => {
+  it('holds what was there and brings in only what is new', () => {
+    expect(heldWords('', 'please send')).toBe(0)
+    expect(heldWords('please send', 'please send the report')).toBe('please send'.length)
+    expect(heldWords('please send the report', 'please send the report')).toBe('please send the report'.length)
+  })
+  it('brings a word heard differently in again, with everything after it', () => {
+    expect(heldWords('please sand the', 'please send the report')).toBe('please'.length)
+    expect(heldWords('hello', 'please send')).toBe(0)
+  })
+  // a long take is read from a later start: the words still on screen stay as they are
+  it('holds the words a reading from a later start says again', () => {
+    expect(heldWords('please send the quarterly report', 'quarterly report to frigade')).toBe('quarterly report'.length)
+  })
+})
+
+describe('showing what is being said', () => {
+  const second = (s = 1) => new Float32Array(16000 * s).fill(0.1)
+  let views: DictationView[]
+  const make = (o: { live?: boolean; quick?: (samples: Float32Array, signal: AbortSignal) => Promise<string>; warm?: () => Promise<void> | undefined } = {}) => {
+    views = []
+    const d = {
+      hasSpeech: async () => true,
+      read: vi.fn(async () => 'Um, the final words.'),
+      words: () => [],
+      type: vi.fn(async (_text: string, _signal: AbortSignal, beforePaste: () => void) => { beforePaste(); return 'pasted' as const }),
+      show: vi.fn(), hide: vi.fn(), doneSound: vi.fn(), listen: vi.fn(), stopListening: vi.fn(), level: vi.fn(),
+      send: (v: DictationView) => { views.push(v) },
+      save: vi.fn(),
+      warm: o.warm,
+      live: () => o.live !== false,
+      quick: vi.fn(o.quick ?? (async (s: Float32Array) => `heard ${Math.round(s.length / 16000)} s`)),
+    }
+    return { d, s: createDictation(d) }
+  }
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('off: nothing is read while listening and the pill is told nothing new', async () => {
+    const { d, s } = make({ live: false })
+    s.press(); s.release()
+    for (let i = 0; i < 5; i++) s.audio(second())
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(d.quick).not.toHaveBeenCalled()
+    expect(views).toEqual([{ state: 'listening' }])
+    s.press()
+    await vi.runAllTimersAsync()
+    expect(views).toEqual([{ state: 'listening' }, { state: 'finishing' }, { state: 'pasting' }])
+    expect(d.type.mock.calls.map(([text]) => text)).toEqual(['The final words.'])
+  })
+
+  it('shows each quick reading as it comes, one at a time, and types only the final reading', async () => {
+    const reads: Array<(text: string) => void> = []
+    const { d, s } = make({ quick: () => new Promise(resolve => { reads.push(resolve) }) })
+    s.press(); s.release()
+    expect(views).toEqual([{ state: 'listening', words: '', held: 0 }])
+    // too little to read yet
+    s.audio(second(0.5))
+    expect(d.quick).not.toHaveBeenCalled()
+    s.audio(second(0.5))
+    expect(d.quick).toHaveBeenCalledOnce()
+    // one reading at a time: more audio waits for the answer
+    s.audio(second(2))
+    expect(d.quick).toHaveBeenCalledOnce()
+    reads[0]('please  send\n')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(views.at(-1)).toEqual({ state: 'listening', words: 'please send', held: 0 })
+    s.audio(second(0.1))
+    expect(d.quick).toHaveBeenCalledTimes(2)
+    expect(d.quick.mock.calls[1][0]).toHaveLength(16000 * 3.1)
+    reads[1]('please send the report')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(views.at(-1)).toEqual({ state: 'listening', words: 'please send the report', held: 'please send'.length })
+    // the same words again, or none: nothing to tell the pill
+    const told = views.length
+    s.audio(second())
+    reads[2]('please send the report')
+    await vi.advanceTimersByTimeAsync(0)
+    s.audio(second())
+    reads[3]('')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(views).toHaveLength(told)
+
+    s.press()
+    await vi.runAllTimersAsync()
+    expect(d.read).toHaveBeenCalledOnce()
+    expect(d.type.mock.calls.map(([text]) => text)).toEqual(['The final words.'])
+    expect(d.save).toHaveBeenCalledWith('The final words.', expect.any(Number))
+  })
+
+  it('reads only the newest 15 seconds of a long take', async () => {
+    const { d, s } = make()
+    s.press(); s.release()
+    const chunk = () => { const c = new Float32Array(16000); c.fill(0.1); c.fill(0, 8000, 9600); return c }
+    for (let i = 0; i < 40; i++) { s.audio(chunk()); await vi.advanceTimersByTimeAsync(0) }
+    const last = d.quick.mock.calls.at(-1)![0]
+    expect(last.length).toBeLessThanOrEqual(16000 * 15)
+    expect(last.length).toBeGreaterThanOrEqual(16000 * 6.5)
+  })
+
+  it('a reading still on its way when the person stops is given up, and never shown', async () => {
+    let signal: AbortSignal | undefined, answer: ((text: string) => void) | undefined
+    const { d, s } = make({ quick: (_s, sig) => new Promise(resolve => { signal = sig; answer = resolve }) })
+    s.press(); s.release(); s.audio(second(2))
+    s.press()
+    expect(signal!.aborted).toBe(true)
+    answer!('late words')
+    await vi.runAllTimersAsync()
+    expect(views.some(v => 'words' in v && v.words === 'late words')).toBe(false)
+    expect(d.type.mock.calls.map(([text]) => text)).toEqual(['The final words.'])
+  })
+
+  it('waits for a speech model that is still loading, and a failed reading shows nothing', async () => {
+    let loaded: (() => void) | undefined
+    const { d, s } = make({ warm: () => new Promise<void>(resolve => { loaded = resolve }), quick: async () => { throw new Error('server gone') } })
+    s.press(); s.release(); s.audio(second(2))
+    expect(d.quick).not.toHaveBeenCalled()
+    loaded!()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(views.at(-1)).toEqual({ state: 'listening', words: '', held: 0 })
+    s.audio(second())
+    await vi.advanceTimersByTimeAsync(0)
+    expect(d.quick).toHaveBeenCalledOnce()
+    expect(views.at(-1)).toEqual({ state: 'listening', words: '', held: 0 })
+  })
+
+  it('rests after a slow reading: the computer is busy', async () => {
+    const { d, s } = make({ quick: () => new Promise(resolve => { setTimeout(() => resolve('slow words'), 900) }) })
+    s.press(); s.release(); s.audio(second())
+    s.audio(second(3))
+    await vi.advanceTimersByTimeAsync(900)
+    s.audio(second(0.5))
+    expect(d.quick).toHaveBeenCalledOnce()
+    s.audio(second(0.5))
+    expect(d.quick).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('the pill with words', () => {
+  const pill = (view: DictationView) => renderToStaticMarkup(createElement(DictationPill, { view }))
+  it('is today\'s pill with the option off', () => {
+    const html = pill({ state: 'listening' })
+    expect(html).not.toContain('dictation-live')
+    expect(html).not.toContain('data-live')
+  })
+  it('is the meter alone until the first words, then the words and the dots', () => {
+    const empty = pill({ state: 'listening', words: '', held: 0 })
+    expect(empty).toContain('data-live')
+    expect(empty).not.toContain('live-dots')
+    expect(empty.replace(/<[^>]*>/g, '')).toBe('')
+    const html = pill({ state: 'listening', words: 'please send the report', held: 11 })
+    expect(html).toContain('data-testid="dictation-words"')
+    expect(html).toContain('dir="auto"')
+    expect(html).toContain('<span>please send</span><span class="dictation-burst"> the report</span>')
+    expect(html).toContain('live-dots')
+    // read out by the pill's own label, not word by word
+    expect(html).toContain('aria-label="Listening…"')
+  })
+})

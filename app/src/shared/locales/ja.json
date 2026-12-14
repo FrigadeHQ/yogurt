@@ -1161,5 +1161,7 @@
   "Upcoming in {time}": "{time}後に開始",
   "Join {provider} meeting": "{provider}の会議に参加",
   "Join {title}": "{title}に参加",
-  "Join and record {title}": "{title}に参加して録音"
+  "Join and record {title}": "{title}に参加して録音",
+  "Show what you're saying": "話している内容を表示",
+  "Your words appear in a small bar while you dictate.": "音声入力中、話した言葉が小さなバーに表示されます。"
 }
