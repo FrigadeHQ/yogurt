@@ -262,6 +262,8 @@ test('the suggestions can be reached and picked with the keyboard', async () => 
     await page.getByTestId('chat-open').click()
     await expect(page.locator('[data-testid=chat-suggestion]:visible')).toHaveCount(3)
     await expect(page.getByTestId('chat-input')).toBeFocused()
+    // the suggestions are disabled for a moment as the panel opens, and Shift+Tab passes over a disabled one
+    for (const s of await page.locator('[data-testid=chat-suggestion]:visible').all()) await expect(s).toBeEnabled()
     // Suggestions sit above the composer; the scope pill comes after the text.
     await page.keyboard.press('Shift+Tab') // third suggestion
     await page.keyboard.press('Shift+Tab') // second suggestion
