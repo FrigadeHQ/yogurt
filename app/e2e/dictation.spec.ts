@@ -175,6 +175,15 @@ test('"Show what you\'re saying" is off until turned on, then the pill shows the
     // (the test computer's own microphone may add to the take, so more words may follow)
     await expect(pill.getByTestId('dictation-words')).toHaveText(/^please send the quarterly report to frigade before thursday/)
     await expect(pill.getByTestId('dictation-wave')).toBeVisible()
+    // a pause with dictation still on: the dots that say more is coming fade and the words rest; going on brings them back
+    await expect(pill.locator('.live-dots')).toHaveCSS('opacity', '1')
+    await fake(app, 'dictationQuiet', 2)
+    await expect(pill.getByTestId('dictation-pill')).toHaveAttribute('data-paused', '')
+    await expect(pill.locator('.live-dots')).toHaveCSS('opacity', '0')
+    await expect(pill.getByTestId('dictation-words')).toHaveText(/^please send the quarterly report to frigade before thursday/)
+    await fake(app, 'dictationSay', 1)
+    await expect(pill.getByTestId('dictation-pill')).not.toHaveAttribute('data-paused')
+    await expect(pill.locator('.live-dots')).toHaveCSS('opacity', '1')
     await stop(2)
     await expect(pill.getByTestId('dictation-words')).toHaveCount(0)
   } finally { await app.close() }

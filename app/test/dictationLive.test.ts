@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDictation, type DictationView } from '../src/main/dictation/session'
 import { DictationPill } from '../src/renderer/src/windows/Dictation'
-import { heldWords } from '../src/shared/dictation'
+import { heldWords, wordsPaused } from '../src/shared/dictation'
 
 describe('which words stay as a new reading comes in', () => {
   it('holds what was there and brings in only what is new', () => {
@@ -18,6 +18,18 @@ describe('which words stay as a new reading comes in', () => {
   // a long take is read from a later start: the words still on screen stay as they are
   it('holds the words a reading from a later start says again', () => {
     expect(heldWords('please send the quarterly report', 'quarterly report to frigade')).toBe('quarterly report'.length)
+  })
+})
+
+describe('when the dots after the words rest', () => {
+  const s = 16000
+  it('shows them while the person talks, and until what they said has been read', () => {
+    expect(wordsPaused(3 * s, 3 * s, 2 * s)).toBe(false)
+    expect(wordsPaused(5 * s, 3 * s, 2 * s)).toBe(false)
+  })
+  it('rests them after a second of quiet with everything read, not in the gap between two words', () => {
+    expect(wordsPaused(3.5 * s, 3 * s, 3 * s)).toBe(false)
+    expect(wordsPaused(4 * s, 3 * s, 3 * s)).toBe(true)
   })
 })
 
@@ -95,6 +107,32 @@ describe('showing what is being said', () => {
     expect(d.save).toHaveBeenCalledWith('The final words.', expect.any(Number))
   })
 
+  it('a pause rests the dots once what was said has been read, and going on brings them back', async () => {
+    const reads: Array<(text: string) => void> = []
+    const { s } = make({ quick: () => new Promise(resolve => { reads.push(resolve) }) })
+    const quiet = (seconds: number) => new Float32Array(16000 * seconds)
+    s.press(); s.release()
+    s.audio(second())
+    s.audio(second())
+    reads[0]('please send')
+    await vi.advanceTimersByTimeAsync(0)
+    // quiet for a second, but the last of the speech has not been read yet: more words may come
+    s.audio(quiet(1))
+    expect(views.at(-1)).toEqual({ state: 'listening', words: 'please send', held: 0 })
+    reads[1]('please send the report')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(views.at(-1)).toEqual({ state: 'listening', words: 'please send the report', held: 'please send'.length, paused: true })
+    // still quiet: nothing new to tell the pill
+    const told = views.length
+    s.audio(quiet(1))
+    reads[2]('please send the report')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(views).toHaveLength(told)
+    s.audio(second(0.1))
+    expect(views.at(-1)).toEqual({ state: 'listening', words: 'please send the report', held: 'please send'.length })
+    expect(views).toHaveLength(told + 1)
+  })
+
   it('reads only the newest 15 seconds of a long take', async () => {
     const { d, s } = make()
     s.press(); s.release()
@@ -162,5 +200,12 @@ describe('the pill with words', () => {
     expect(html).toContain('live-dots')
     // read out by the pill's own label, not word by word
     expect(html).toContain('aria-label="Listening…"')
+    expect(html).not.toContain('data-paused')
+  })
+  it('marks a pause, for the dots to fade and the pill to close over their place', () => {
+    const html = pill({ state: 'listening', words: 'please send the report', held: 22, paused: true })
+    expect(html).toContain('data-paused')
+    expect(html).toContain('please send the report')
+    expect(pill({ state: 'listening', words: '', held: 0, paused: true })).not.toContain('data-paused')
   })
 })

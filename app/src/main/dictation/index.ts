@@ -382,6 +382,8 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
     // the shortcut tapped, and so much said without stopping: the pill stays up for a test to look at
     dictationTap: () => { session.press(); session.release() },
     dictationSay: (seconds: number) => session.audio(new Float32Array(16000 * seconds).fill(0.05)),
+    // so much silence with the microphone still open: a pause
+    dictationQuiet: (seconds: number) => session.audio(new Float32Array(16000 * seconds)),
     dictationWindow: () => !!win && !win.isDestroyed() && win.isVisible(),
   })
 

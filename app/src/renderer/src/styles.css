@@ -191,9 +191,12 @@ html.dictation #root { display:grid;grid-template-columns:minmax(0,1fr);place-it
 .dictation-line::before { content:'';position:absolute;z-index:1;inset-block:0;inset-inline-start:0;width:12px;background:linear-gradient(to right,var(--pill),transparent);opacity:0;transition:opacity var(--dur-base) linear; }
 .dictation-line:dir(rtl)::before { background:linear-gradient(to left,var(--pill),transparent); }
 .dictation-line[data-over=true]::before { opacity:1; }
-.dictation-live .live-dots { flex:none;transform:translateY(-.26em); }
+.dictation-live .live-dots { flex:none;width:18px;transform:translateY(-.26em);transition:opacity var(--dur-micro) linear var(--dur-micro),width var(--dur-micro) var(--ease-out),margin var(--dur-micro) var(--ease-out); }
+/* A pause: no more words are coming, so the dots fade and then the capsule closes over their place. They come back the other way round. */
+.dictation-capsule[data-paused][data-state=listening] { transition-delay:var(--dur-micro); }
+.dictation-capsule[data-paused] .live-dots { opacity:0;width:0;margin:0;transition-delay:0s,var(--dur-micro),var(--dur-micro); }
 .dictation-live .live-dots i { background:#C3C3CA; }
-@media (prefers-reduced-motion:reduce) { .dictation-capsule[data-live],.dictation-live,.dictation-track,.dictation-line::before { transition:none!important; } .dictation-burst,.dictation-live .live-dots { animation:none; } }
+@media (prefers-reduced-motion:reduce) { .dictation-capsule[data-live],.dictation-live,.dictation-live .live-dots,.dictation-track,.dictation-line::before { transition:none!important; } .dictation-burst,.dictation-live .live-dots { animation:none; } }
 .settings-row.dictation-permission { flex-flow:column nowrap;align-items:stretch;gap:10px; }
 .dictation-permission .settings-row-copy { flex:none; }
 .dictation-permission-actions { display:flex;align-items:center;gap:14px; }

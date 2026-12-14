@@ -1,4 +1,4 @@
-import { heldWords, MissingDictationModel, type DictationProblem, type DictationView } from '../../shared/dictation'
+import { heldWords, wordsPaused, MissingDictationModel, type DictationProblem, type DictationView } from '../../shared/dictation'
 import { cleanSpoken } from '../../shared/cleanRead'
 import { pcmLevel, micFloor, silentSpeech, speechSample, type MeterPacket, type SpeechAnchor } from '../../shared/speechWave'
 import type { DictationDelivery } from './clipboard'
@@ -68,6 +68,8 @@ export function createDictation(d: {
     words?: string; held: number
     /** quick readings: none before the speech model is loaded, one at a time, the next once there is audio past quickFrom */
     ready: boolean; quickFrom: number; quick: AbortController; reading: boolean
+    /** how much had been heard when the person last spoke, how far the newest finished quick reading reached, and whether the pill's dots rest */
+    spokeAt: number; readTo: number; paused: boolean
     /** how many quick readings came back, and the slowest (ms): what the live words cost, for the log */
     quickReads: number; quickSlowest: number
   }
@@ -91,7 +93,7 @@ export function createDictation(d: {
     if (onset !== undefined) duckPurr(samples, onset)
     return d.read(samples, r.abort.signal)
   }
-  const listening = (r: Run): DictationView => ({ state: 'listening', ...(r.words === undefined ? {} : { words: r.words, held: r.held }) })
+  const listening = (r: Run): DictationView => ({ state: 'listening', ...(r.words === undefined ? {} : { words: r.words, held: r.held, ...(r.paused ? { paused: true } : {}) }) })
   /**
    * The newest audio read quickly for the pill: 15 s at most, from a quiet moment, so a long take costs no more than a
    * short one. The server reads one thing at a time, so a reading on its way when the person stops is given up.
@@ -105,12 +107,17 @@ export function createDictation(d: {
       const chunk = r.chunks[i].subarray(Math.max(0, r.chunks[i].length - at))
       tail.set(chunk, at -= chunk.length)
     }
-    const from = Date.now()
+    const from = Date.now(), upTo = r.length
     d.quick!(parakeetPasses(tail).at(-1)!.samples, r.quick.signal).then((text) => {
       const words = text.replace(/\s+/g, ' ').trim()
-      if (run !== r || r.finishing || r.quick.signal.aborted || !words || words === r.words) return
-      r.held = heldWords(r.words!, words); r.words = words
-      d.send(listening(r))
+      if (run !== r || r.finishing || r.quick.signal.aborted) return
+      r.readTo = upTo
+      const paused = wordsPaused(r.length, r.spokeAt, r.readTo)
+      const fresh = !!words && words !== r.words
+      if (!fresh && paused === r.paused) return
+      if (fresh) { r.held = heldWords(r.words!, words); r.words = words }
+      r.paused = paused
+      if (r.words) d.send(listening(r))
     }, () => { /* the pill stays as it is */ }).finally(() => {
       const ms = Date.now() - from
       r.reading = false
@@ -210,7 +217,7 @@ export function createDictation(d: {
       pressedAt = Date.now()
       clearTimeout(noteTimer)
       const r: Run = { chunks: [], length: 0, floor: [], speech: silentSpeech, abort: new AbortController(), escapeAt: 0, finishing: false,
-        words: d.quick && d.live?.() ? '' : undefined, held: 0, ready: false, quickFrom: LIVE_EVERY, quick: new AbortController(), reading: false, quickReads: 0, quickSlowest: 0 }
+        words: d.quick && d.live?.() ? '' : undefined, held: 0, ready: false, spokeAt: 0, readTo: 0, paused: false, quickFrom: LIVE_EVERY, quick: new AbortController(), reading: false, quickReads: 0, quickSlowest: 0 }
       run = r
       d.show()
       d.listen(r.abort.signal)
@@ -251,6 +258,10 @@ export function createDictation(d: {
       const levels = { me: cue !== undefined && end > cue && startedAt < cue + startCueMs() ? 0 : pcmLevel(samples), them: 0 }
       run.speech = speechSample(run.speech, levels, performance.timeOrigin + performance.now(), micFloor(run.floor, levels))
       d.level({ ...levels, speech: run.speech })
+      // the pill's dots rest in a pause and come back as the person goes on
+      if (run.speech.speaking) run.spokeAt = run.length
+      const paused = wordsPaused(run.length, run.spokeAt, run.readTo)
+      if (paused !== run.paused) { run.paused = paused; if (run.words) d.send(listening(run)) }
       if (run.words !== undefined && run.ready && !run.reading && run.length >= run.quickFrom) readLive(run)
     },
     escape() {

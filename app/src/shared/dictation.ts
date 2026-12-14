@@ -10,7 +10,7 @@ export type DictationView =
   /** starting: the capsule with its bars at rest while the start sound plays: not listening yet */
   | { state: 'hidden' | 'starting' | 'loading' | 'finishing' | 'pasting' }
   /** words: what has been heard so far, with "Show what you're saying" on (shown, never typed); held: how much of it was there before */
-  | { state: 'listening'; words?: string; held?: number }
+  | { state: 'listening'; words?: string; held?: number; /** the person has stopped talking for now: no more words are on their way */ paused?: boolean }
   | { state: 'error'; problem: DictationProblem; /** available width on the active display, in CSS pixels */ maxWidth?: number }
 
 export type DictationSettings = {
@@ -48,6 +48,13 @@ export function heldWords(shown: string, next: string): number {
   }
   return shown ? b.slice(0, best).join(' ').length : 0
 }
+
+/**
+ * The dots after the words say more are coming. They rest once the person has been quiet for a second and all they
+ * said has been read, so a gap between two words doesn't count. In samples at 16 kHz: so much heard, speech last heard
+ * at spokeAt, and the newest finished quick reading reached readTo.
+ */
+export const wordsPaused = (heard: number, spokeAt: number, readTo: number) => heard - spokeAt >= 16000 && readTo >= spokeAt
 
 export const DEFAULT_SHORTCUT = 'CommandOrControl+Shift+Space'
 
