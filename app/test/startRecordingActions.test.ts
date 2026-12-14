@@ -33,6 +33,8 @@ vi.mock('../src/renderer/src/components/TrashToast', () => ({ retryToast: vi.fn(
 const now = new Date(2026, 10, 13, 12).getTime()
 const event = (id: string, start = now - 60_000, end = now + 30 * 60_000): AgendaEvent => ({ id, title: `Planning ${id}`, start, end, url: null, attendees: [{ name: 'Robin Vale', email: null }] })
 const start = vi.fn()
+const createFolderNote = vi.fn()
+const navigate = vi.fn()
 const day = vi.fn()
 const uploaded = vi.fn()
 const gone = vi.fn()
@@ -66,12 +68,14 @@ beforeEach(async () => {
   vi.useFakeTimers(); vi.setSystemTime(now); vi.clearAllMocks()
   hooks.values = []; hooks.refs = []; cleanups = []; widgetChanged(null)
   start.mockResolvedValue({ id: 'note' }); day.mockResolvedValue({ status: 'granted', events: [] })
+  createFolderNote.mockResolvedValue('written-note')
   vi.stubGlobal('document', { getElementById: () => ({ nodeType: 1 }) })
   vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn(), yogurt: {
     capabilities: { calendar: true },
     widget: { state: async () => null, onState: () => vi.fn() },
     calendar: { day, onChange: (cb: () => void) => { calendarChanged = cb; return vi.fn() }, onEventsChange: (cb: () => void) => { calendarEventsChanged = cb; return vi.fn() } },
-    meetings: { start, onChange: (cb: () => void) => { meetingsChanged = cb; return vi.fn() } },
+    meetings: { start, createFolderNote, onChange: (cb: () => void) => { meetingsChanged = cb; return vi.fn() } },
+    nav: { go: navigate },
   } })
   render(); await flush()
 })
@@ -82,6 +86,19 @@ it('mounts Resume into an existing toolbar on its first render, before layout ef
   const tree = render(undefined, undefined, { busy: false, run: vi.fn() })
   expect(find(tree, 'note-resume')).toBeDefined()
   expect(find(tree, 'recording-choices')).toBeDefined()
+})
+
+it.each([undefined, 'reviews'])('creates an unfiled note from the Record menu even on folder %s', async folderId => {
+  const tree = render(undefined, folderId)
+  ;(menuRoot(tree).props.onOpenChange as (open: boolean) => void)(true)
+  const item = find(render(undefined, folderId), 'recording-new-note')
+  expect(item.props['aria-keyshortcuts']).toBe('Meta+N')
+  expect(renderToStaticMarkup(item.props.children as ReactNode)).toContain('<kbd>⌘N</kbd>')
+  await click(item)
+  expect(createFolderNote).toHaveBeenCalledExactlyOnceWith()
+  expect(navigate).toHaveBeenCalledExactlyOnceWith('/note/written-note')
+  expect(start).not.toHaveBeenCalled()
+  expect(menuRoot(render()).props.open).toBe(false)
 })
 
 it.each(['home', 'folder', 'workspace', 'resume'])('ends the %s Record menu with the shared microphone picker after a divider', async destination => {
@@ -282,7 +299,7 @@ it('keeps Record as an action with multiple live meetings and puts every choice 
   expect(menuRoot(render()).props.open).toBe(true)
   expect(start).not.toHaveBeenCalled()
   const items = elements(tree).filter(el => el.type === Menu.Item)
-  expect(items.map(item => item.props.label)).toEqual(['Planning first', 'Planning second', 'Planning soon', undefined, undefined])
+  expect(items.map(item => item.props.label)).toEqual(['Planning first', 'Planning second', 'Planning soon', undefined, 'New note', undefined])
   expect(renderToStaticMarkup(items[0].props.children as ReactNode)).toContain('Now')
   const soon = renderToStaticMarkup(items[2].props.children as ReactNode)
   expect(soon).toContain('in 8 min'); expect(soon).not.toContain('Robin Vale')

@@ -1,12 +1,13 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { language, t } from '../../../shared/i18n'
-import { settingsRoute, settingsSections, type SettingsSection } from '../../../shared/routes'
+import { settingsRoute, settingsDetailRoute, settingsSections, type SettingsSection, type SettingsDetail } from '../../../shared/routes'
 import { command, keys, onMac, pressed } from '../keys'
 import { sectionFor, sections, settingsGroups } from '../settingsSections'
 import { Search, X } from './Icons'
+import { titleOnOverflow } from './SettingsKit'
 
-type Hit = { section: SettingsSection; label: string; words: string; target: HTMLElement }
+type Hit = { detail?: SettingsDetail; section: SettingsSection; label: string; words: string; target: HTMLElement }
 const normalize = (text: string) => text.toLocaleLowerCase(language()).normalize('NFC').trim()
 const overlay = 'dialog[open], [aria-modal="true"]:not(.settings-modal), [role="menu"], [role="dialog"]:not(.settings-modal)'
 
@@ -18,7 +19,7 @@ function indexSettings(screen: HTMLElement): Hit[] {
     for (const target of labels) {
       if (target.closest('.loading-mask, [data-settings-skip], .settings-calendar-summary')) continue
       const label = (target.getAttribute('aria-label') || target.textContent)?.trim()
-      if (label) hits.push({ section, label, words: normalize(label + ' ' + (target.dataset.settingsKeywords ?? '')), target })
+      if (label) hits.push({ section, detail: page.dataset.settingsDetail as SettingsDetail | undefined, label, words: normalize(label + ' ' + (target.dataset.settingsKeywords ?? '')), target })
     }
   }
   return hits
@@ -39,7 +40,8 @@ function reveal(target: HTMLElement) {
   }
   if (target.matches('button.settings-disclosure[aria-expanded="false"]')) flushSync(() => target.click())
   const row = target.closest<HTMLElement>('.settings-row') ?? target
-  const control = target instanceof HTMLLabelElement && target.control instanceof HTMLElement ? target.control : target
+  const control = target.dataset.settingsControl ? document.getElementById(target.dataset.settingsControl) ?? target
+    : target instanceof HTMLLabelElement && target.control instanceof HTMLElement ? target.control : target
   if (!control.matches('input, select, button, a[href], [tabindex]')) control.tabIndex = -1
   control.focus({ preventScroll: true })
   row.scrollIntoView({ block: 'center', behavior: 'instant' })
@@ -79,7 +81,7 @@ export function SettingsSidebar({ focus, go, onFilter }: {
     id, items: searching ? index.filter(hit => hit.section === id && hit.words.includes(term)) : [],
   })).filter(({ id, items }) => !searching || items.length || normalize(sections[id].label()).includes(term))
   const pick = (hit: Hit) => {
-    flushSync(() => go(settingsRoute(hit.section)))
+    flushSync(() => go(hit.detail ? settingsDetailRoute(hit.section, hit.detail) : settingsRoute(hit.section)))
     if (hit.target.isConnected) reveal(hit.target)
   }
   return <nav className="settings-nav" aria-label={t('Settings')}>
@@ -105,10 +107,11 @@ export function SettingsSidebar({ focus, go, onFilter }: {
           {shown.map(({ id, items }) => {
             const { icon: Icon, label } = sections[id]
             return <Fragment key={id}>
-              <button className="workspace-nav" data-testid={`settings-nav-${id}`} aria-current={id === section ? 'page' : undefined} onClick={() => go(settingsRoute(id))}>
-                <Icon size={16} aria-hidden="true" />{label()}
+              <button className="workspace-nav" data-testid={`settings-nav-${id}`} aria-label={label()} aria-current={id === section ? 'page' : undefined} onClick={() => go(settingsRoute(id))}>
+                <Icon size={16} aria-hidden="true" />
+                <span onMouseEnter={titleOnOverflow}>{label()}</span>
               </button>
-              {items.map((item, i) => <button className="settings-nav-result" key={item.label + i} onClick={() => pick(item)}>{item.label}</button>)}
+              {items.map((item, i) => <button className="settings-nav-result" key={item.label + i} onMouseEnter={titleOnOverflow} aria-label={item.label} onClick={() => pick(item)}>{item.label}</button>)}
             </Fragment>
           })}
         </section>

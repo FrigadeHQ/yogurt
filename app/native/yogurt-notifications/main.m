@@ -1,4 +1,4 @@
-#import <Foundation/Foundation.h>
+#import <AppKit/AppKit.h>
 #import <UserNotifications/UserNotifications.h>
 #include <node_api.h>
 #include <stdlib.h>
@@ -88,9 +88,55 @@ static napi_value Settings(napi_env env, napi_callback_info info) {
   return promise;
 }
 
+// Keep the bundle icon's native representations; a PNG override would flatten Clear/Tinted.
+@interface RecordingDockView : NSView
+@end
+@implementation RecordingDockView
+- (void)drawRect:(NSRect)dirtyRect {
+  NSRect bounds = self.bounds;
+  [NSApp.applicationIconImage drawInRect:bounds fromRect:NSZeroRect operation:NSCompositingOperationSourceOver fraction:1];
+  CGFloat scale = bounds.size.width / 512.0;
+  [[NSColor whiteColor] setFill];
+  [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(360*scale, 32*scale, 128*scale, 128*scale)] fill];
+  [[NSColor colorWithSRGBRed:229.0/255 green:72.0/255 blue:77.0/255 alpha:1] setFill];
+  [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(376*scale, 48*scale, 96*scale, 96*scale)] fill];
+}
+- (void)viewDidChangeEffectiveAppearance {
+  [super viewDidChangeEffectiveAppearance];
+  [NSApp.dockTile display];
+}
+@end
+static RecordingDockView *recordingView;
+static NSView *previousDockView;
+static id appearanceObserver;
+static napi_value DockRecording(napi_env env, napi_callback_info info) {
+  size_t count = 1;
+  napi_value arg, result;
+  bool on;
+  if (napi_get_cb_info(env, info, &count, &arg, NULL, NULL) != napi_ok || count != 1 || napi_get_value_bool(env, arg, &on) != napi_ok) {
+    napi_throw_type_error(env, NULL, "Expected a recording boolean"); return NULL;
+  }
+  if (![NSThread isMainThread]) { napi_throw_error(env, NULL, "Dock updates need the main thread"); return NULL; }
+  NSDockTile *tile = NSApp.dockTile;
+  if (on && !recordingView) {
+    previousDockView = tile.contentView;
+    recordingView = [[RecordingDockView alloc] initWithFrame:NSMakeRect(0, 0, tile.size.width, tile.size.height)];
+    recordingView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    tile.contentView = recordingView;
+    appearanceObserver = [NSDistributedNotificationCenter.defaultCenter addObserverForName:@"AppleInterfaceThemeChangedNotification" object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) { [NSApp.dockTile display]; }];
+  } else if (!on && recordingView) {
+    if (tile.contentView == recordingView) tile.contentView = previousDockView;
+    recordingView = nil; previousDockView = nil;
+    [NSDistributedNotificationCenter.defaultCenter removeObserver:appearanceObserver]; appearanceObserver = nil;
+  }
+  [tile display];
+  napi_get_undefined(env, &result); return result;
+}
+
 static napi_value Init(napi_env env, napi_value exports) {
   napi_value fn;
   if (napi_create_function(env, "settings", NAPI_AUTO_LENGTH, Settings, NULL, &fn) != napi_ok || napi_set_named_property(env, exports, "settings", fn) != napi_ok) return NULL;
+  if (napi_create_function(env, "dockRecording", NAPI_AUTO_LENGTH, DockRecording, NULL, &fn) != napi_ok || napi_set_named_property(env, exports, "dockRecording", fn) != napi_ok) return NULL;
   return exports;
 }
 NAPI_MODULE(NODE_GYP_MODULE_NAME, Init)

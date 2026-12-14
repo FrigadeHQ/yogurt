@@ -133,6 +133,9 @@ public struct LocalRecording: Sendable, Codable, Identifiable, Hashable {
     /// the spoken language (BCP-47) it was transcribed in, for its notes and the computer; nil from an older build
     public var language: String?
 
+    /// From the Watch, and the phone hasn't transcribed its audio yet: one it has is given its language, words or none.
+    public var needsPhoneTranscript: Bool { source == .watch && language == nil && uploadedAt == nil }
+
     enum CodingKeys: String, CodingKey { case id, title, titleSource, source, startedAt, endedAt, attendees, audioPath, myNotes, transcript, summary, uploadedAt, language }
 
     /// The app container's path changes with updates and restores, so the audio is kept relative to it.

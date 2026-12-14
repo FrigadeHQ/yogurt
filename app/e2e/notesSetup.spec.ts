@@ -314,9 +314,12 @@ test('skipping from the popover confirms only success, opens Settings, and dismi
       ipcMain.removeHandler('setup:skip-upgrade')
       ipcMain.handle('setup:skip-upgrade', () => {
         if (rejectOnce) { rejectOnce = false; throw new Error('skip transport failed') }
+        // Like the real controller: a skipped upgrade is still on offer, for windows open now and for Settings opened later.
+        ipcMain.removeHandler('setup:state')
+        ipcMain.handle('setup:state', () => state)
         for (const win of BrowserWindow.getAllWindows()) win.webContents.send('setup:state', state)
       })
-    }, { ...ready, notesUpgradeSkipped: true })
+    }, { ...ready, notesUpgradeBytes: 14e9, notesUpgradeSkipped: true })
     const toast = page.getByTestId('notes-skipped-toast')
     await setSetup(app, upgrade)
     await page.getByTestId('notes-setup-open').click()

@@ -363,6 +363,40 @@ final class RecognizerTranscriber: LiveTranscriber, @unchecked Sendable {
     }
 }
 
+// MARK: - A saved recording
+
+enum FileTranscription {
+    /// The transcript of a recording that arrived as audio (from Apple Watch), in the lines a live one settles into.
+    /// nil when this iPhone doesn't transcribe the language, or speech recognition is turned off for Yogurt.
+    static func lines(of audio: URL, locale: Locale) async throws -> [LocalRecording.Line]? {
+        let status = SFSpeechRecognizer.authorizationStatus()
+        guard status != .denied, status != .restricted, SpeechTranscriber.isAvailable,
+              let supported = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else { return nil }
+        let transcriber = SpeechTranscriber(locale: supported, transcriptionOptions: [], reportingOptions: [], attributeOptions: [.audioTimeRange])
+        if await AssetInventory.status(forModules: [transcriber]) != .installed,
+           let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
+            try await request.downloadAndInstall()
+        }
+        let file = try AVAudioFile(forReading: audio)
+        let analyzer = SpeechAnalyzer(modules: [transcriber])
+        async let heard = transcriber.results.reduce(into: LiveTranscript()) { transcript, r in
+            transcript.update(String(r.text.characters), startMs: ms(r.range.start), endMs: ms(r.range.end), isFinal: true)
+        }
+        do {
+            if let end = try await analyzer.analyzeSequence(from: file) {
+                try await analyzer.finalizeAndFinish(through: end)
+            } else {
+                await analyzer.cancelAndFinishNow()
+            }
+        } catch {
+            // the results end, so nothing waits on them
+            await analyzer.cancelAndFinishNow()
+            throw error
+        }
+        return try await heard.lines
+    }
+}
+
 // MARK: - Helpers
 
 private func ms(_ t: CMTime) -> Int {

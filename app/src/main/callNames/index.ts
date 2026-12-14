@@ -1,6 +1,6 @@
 import type { RecordingStart } from '../meeting'
 import type { Meeting, Store } from '../store'
-import { markedOther, nameFor, norm, othersIn, type CallSample } from './attribute'
+import { fillFromLast, markedOther, nameFor, norm, othersIn, type CallSample } from './attribute'
 import { readCall, summarize, type AxWindow, type CallKind } from './parse'
 
 /**
@@ -339,6 +339,22 @@ export function hookCallNames(p: {
     },
     /** resolves when the names after the meeting are in */
     finished: (id: string): Promise<void> => finals.get(id) ?? Promise.resolve(),
+    /**
+     * The last step of a call's names, after the voices had their say (voices/index.ts): the lines of the other side
+     * still with no name take the last speaker's (attribute.ts fillFromLast). Only where the call app showed who was
+     * in the call; a line that has a name keeps it.
+     */
+    fill(id: string) {
+      if (!othersIn(p.store.recordingSpeakers(id), { myNames: p.myNames() }).length) return
+      const lines = p.store.segments(id, { hidden: true }).filter((x) => x.track === 'them')
+      const names = fillFromLast(lines.map((x) => x.speaker))
+      const moved = lines.flatMap((x, i) => (x.speaker === null && names[i] ? [{ id: x.id, speaker: names[i]! }] : []))
+      if (!moved.length) return
+      p.store.setSegmentSpeakers(moved)
+      // counts only: main.log is pasted into public issues
+      log(`call names: ${moved.length} of ${lines.length} lines of the other side had no name and took the last speaker's`)
+      p.changed(id)
+    },
   }
 }
 export type CallNames = ReturnType<typeof hookCallNames>

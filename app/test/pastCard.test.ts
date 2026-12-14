@@ -3,6 +3,7 @@ import { createElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { MeetingCard } from '../src/shared/types'
 import { PastCard } from '../src/renderer/src/screens/Home'
+import { meetingStatus } from '../src/shared/meetingStatus'
 
 vi.mock('../src/renderer/src/components/FolderPicker', () => ({
   FolderPicker: () => null,
@@ -10,6 +11,14 @@ vi.mock('../src/renderer/src/components/FolderPicker', () => ({
 }))
 const meeting: MeetingCard = { id: 'meeting', title: 'Planning', state: 'done', startedAt: 1, endedAt: 60001, attendees: [], folders: [], preview: '', eventId: null, app: null, language: null, titleSource: 'user' }
 const render = (props: Partial<Parameters<typeof PastCard>[0]> = {}) => renderToStaticMarkup(createElement(PastCard, { c: meeting, me: '', onOpen() {}, ...props }))
+
+it('shows an empty prepared note with Personal notes and no recording duration', () => {
+  const html = render({ c: { ...meeting, state: 'prepared', endedAt: null } })
+  expect(html).toContain('data-meeting-id="meeting"')
+  expect(html).toContain('>Planning</strong>')
+  expect(html).toContain('>Personal notes</span>')
+  expect(html).not.toContain('past-note-duration')
+})
 
 it('places the suggestion beside the meeting button without nesting interactive controls', () => {
   const html = render()
@@ -29,4 +38,30 @@ it('does not offer suggestions for filed meetings, trash, loading rows or lists 
     expect(render(props)).not.toContain('data-testid="row-suggestion"')
   }
   expect(render({ c: { ...meeting, folders: [folder] } })).toContain('data-testid="past-note-folder"')
+})
+
+it('keeps people before every status in the accessible reading order, replacing time and duration', () => {
+  const variants: Partial<MeetingCard>[] = [
+    { state: 'recording' }, { state: 'recording', paused: true },
+    ...(['preparing', 'queued', 'transcribing', 'waiting-model', 'waiting-recording', 'manual', 'stopped', 'error'] as const).map(transcriptionState => ({ transcriptionState })),
+    ...(['transcribing', 'waiting', 'writing', 'failed'] as const).map(summaryStatus => ({ summaryStatus })),
+  ]
+  for (const attendees of [[], [{ name: 'Mina Park', email: null }]]) for (const variant of variants) {
+    const c = { ...meeting, ...variant, attendees }
+    const html = render({ c, showFolders: false })
+    const label = renderToStaticMarkup(createElement('span', null, meetingStatus(c)!.label))
+    const people = attendees.length ? 'Mina' : 'Personal notes'
+    expect(html.indexOf('>Planning<')).toBeLessThan(html.indexOf(`>${people}`))
+    expect(html.indexOf(`>${people}`)).toBeLessThan(html.indexOf(label.slice(6, -7)))
+    expect(html).not.toContain('<time>')
+    expect(html).not.toContain('past-note-duration')
+    expect(html).toContain('meeting-meta row-swap-meta')
+    if (meetingStatus(c)!.kind === 'needs-you') expect(html.match(/meeting-meta[\s\S]*$/)?.[0]).not.toContain('<svg')
+  }
+})
+
+it('keeps time and duration for normal rows, and statuses out of loading placeholders', () => {
+  expect(render()).toContain('<time>')
+  expect(render()).toContain('past-note-duration')
+  expect(render({ loading: true, c: { ...meeting, transcriptionState: 'manual' } })).not.toContain('Not transcribed')
 })

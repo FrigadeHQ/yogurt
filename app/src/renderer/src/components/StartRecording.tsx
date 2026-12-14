@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { createPortal } from 'react-dom'
 import { Menu } from '@base-ui/react/menu'
 import { DirectionProvider } from '@base-ui/react/direction-provider'
-import { ChevronDown, Upload, Mic, X } from './Icons'
+import { ChevronDown, Upload, Mic, X, FileText } from './Icons'
 import { toasts } from './TrashToast'
 import { dirOf, language, t } from '../../../shared/i18n'
 import { resumesNote } from '../../../shared/agendaNote'
@@ -12,6 +12,8 @@ import { eventPhase, recordingChoices } from '../agenda'
 import { useDay } from '../dates'
 import { MicrophoneSubmenu } from './MicMenu'
 import { RecorderContext } from '../recorder'
+import { createNote } from '../createNote'
+import { keys, onMac } from '../keys'
 
 type RecordingConfig = { folderId?: string; emptyActions?: HTMLElement | null; onUploaded?: (id: string) => void; onGone?: () => void; testId?: string; newNote?: boolean; onPrimary?: () => void; primaryLabel?: string; primaryBusy?: boolean; primaryTitle?: string; primaryAccessibleLabel?: string; onCancelAutomatic?: () => void }
 const RecordingConfig = createContext<RecordingConfig>({})
@@ -120,6 +122,7 @@ export function RecordingButton({ folderId, onUploaded, onGone, emptyActions, te
           })}
           {choices.length > 0 && <Menu.Separator className="workspace-menu-divider" />}
           <Menu.Item data-testid="recording-unattached" disabled={busy} onClick={() => void start(null)}><Mic className="flex-none" size={14} aria-hidden="true" />{t('New recording')}</Menu.Item>
+          <Menu.Item data-testid="recording-new-note" label={t('New note')} disabled={busy} aria-keyshortcuts={onMac() ? 'Meta+N' : 'Control+N'} onClick={() => { setOpen(false); void createNote() }}><FileText size={14} aria-hidden="true" />{t('New note')}<kbd>{keys('⌘N')}</kbd></Menu.Item>
           <Menu.Item data-testid="recording-upload" disabled={busy} onClick={() => { setOpen(false); void openAudioUpload(onUploaded) }}><Upload size={14} aria-hidden="true" />{t('Upload a file')}</Menu.Item>
           <Menu.Separator className="workspace-menu-divider" />
           <MicrophoneSubmenu />

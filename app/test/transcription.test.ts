@@ -7,7 +7,7 @@ import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Capture, encodeFrame, hookCapture, setMicMuted, setRecordingPaused, recordingFinished, type CaptureProc } from '../src/main/capture'
-import { liveSilentMs, hookTranscription, transcribeRecorded, settleTranscription, transcriptPartials, speechLocaleFor, spokenChanged, stopTranscriptionServer, transcribing, releaseIdleSpeech, transcriptFinished } from '../src/main/asr'
+import { liveSilentMs, hookTranscription, transcribeRecorded, settleTranscription, transcriptPartials, speechLocaleFor, spokenChanged, stopTranscriptionServer, transcribing, releaseIdleSpeech, transcriptFinished, cancelTranscript } from '../src/main/asr'
 import { noteTranscriptNotice } from '../src/renderer/src/components/Transcription'
 import type { Spoken } from '../src/shared/spoken'
 import type { TranscriptPartial } from '../src/shared/types'
@@ -54,14 +54,14 @@ const disposers: Array<() => void> = []
 afterEach(async () => { disposers.splice(0).forEach((d) => d()); await settleTranscription(2000); stopTranscriptionServer() })
 
 /** both hooks over one shared start/stop fan-out, registered in the order asked for */
-function rig(order: 'capture-first' | 'transcription-first', t: { transcriber?: (c: Chunk, heard?: (language: string, chars: number) => void, opts?: { partial?: boolean }) => Promise<Line[]> | Line[]; sendPartial?: (p: TranscriptPartial) => void; modelPath?: () => string | undefined; refresh?: (id: string) => void; holdMs?: number; queued?: (id: string) => void } = {}) {
+function rig(order: 'capture-first' | 'transcription-first', t: { dictionary?: () => import('../src/shared/dictionary').DictionaryEntry[]; transcriber?: (c: Chunk, heard?: (language: string, chars: number) => void, opts?: { partial?: boolean }) => Promise<Line[]> | Line[]; sendPartial?: (p: TranscriptPartial) => void; modelPath?: () => string | undefined; refresh?: (id: string) => void; holdMs?: number; queued?: (id: string) => void } = {}) {
   const starts: Array<(m: Meeting) => void> = [], stops: Array<(m: Meeting) => void> = []
   const onStart = (fn: (m: Meeting) => void) => { starts.push(fn); return () => {} }
   const onStop = (fn: (m: Meeting) => void) => { stops.push(fn); return () => {} }
   const procs: ReturnType<typeof fakeProc>[] = []
   const sent: string[] = [], warns: string[] = []
   const hookT = () => disposers.push(hookTranscription({
-    store, modelPath: t.modelPath ?? (() => '/model.bin'), send: (s) => sent.push(`${s.track}:${s.text}`), warn: (c) => warns.push(c),
+    dictionary: t.dictionary, store, modelPath: t.modelPath ?? (() => '/model.bin'), send: (s) => sent.push(`${s.track}:${s.text}`), warn: (c) => warns.push(c),
     sendPartial: t.sendPartial, refresh: t.refresh, holdMs: t.holdMs, queued: t.queued, transcriber: 'transcriber' in t ? t.transcriber : async (c) => says(c), onStart, onStop, pidFile: undefined,
   }))
   const hookC = () => hookCapture({
@@ -79,6 +79,44 @@ function rig(order: 'capture-first' | 'transcription-first', t: { transcriber?: 
 }
 
 describe('live transcription of a meeting', () => {
+  it('applies current aliases on both tracks while leaving previously stored transcript lines untouched', async () => {
+    let entries = [{ word: 'Zimora', heardAs: ['simora'] }]
+    const r = rig('transcription-first', { dictionary: () => entries, holdMs: 0, transcriber: c => [{ track: c.track, startMs: c.startMs, endMs: c.startMs + 1000, text: 'SIMORA, simora and simoras.' }] })
+    const m = meeting()
+    store.addSegments([{ meetingId: m.id, track: 'them', startMs: 0, endMs: 500, text: 'simora was here.', speaker: null }])
+    r.begin(m)
+    r.procs[0].say('me', 2000)
+    await vi.waitFor(() => expect(r.sent).toContain('me:Zimora, Zimora and simoras.'))
+    entries = [{ word: 'Zimora Revised', heardAs: ['simora'] }]
+    r.procs[0].say('them', 5000)
+    await r.stop(m)
+    expect(r.sent).toContain('them:Zimora Revised, Zimora Revised and simoras.')
+    const texts = store.segments(m.id).map(s => s.text)
+    expect(texts).toContain('simora was here.')
+    expect(texts).toContain('Zimora, Zimora and simoras.')
+  })
+
+  it('cancels a finishing live transcript without waiting for the old read or accepting its late words', async () => {
+    let release!: () => void
+    const read = vi.fn((c: Chunk) => new Promise<Line[]>(resolve => { release = () => resolve(says(c)) }))
+    const r = rig('transcription-first', { transcriber: read }), m = meeting()
+    store.addSegments([{ meetingId: m.id, track: 'them', startMs: 0, endMs: 1000, text: 'Keep the saved words.', speaker: null }])
+    const before = store.segments(m.id)
+    r.begin(m); r.procs[0].say('them', 2000)
+    await vi.waitFor(() => expect(read).toHaveBeenCalled())
+    const stopping = r.stop(m)
+    await recordingFinished(m.id)
+    try {
+      await cancelTranscript(m.id)
+      expect(transcribing()).toBe(false)
+      expect(store.meeting(m.id)?.transcriptionPending).toBe(true)
+      expect(store.segments(m.id)).toEqual(before)
+      release(); await stopping
+      expect(store.segments(m.id)).toEqual(before)
+      expect(transcriptPartials()).toEqual([])
+    } finally { release(); await stopping }
+  })
+
   it('keeps the visible mic words until a delayed final replaces them while muted', async () => {
     const shown: string[] = []
     let finish!: (lines: Line[]) => void
@@ -759,6 +797,24 @@ describe('a meeting recorded before the speech model was in (#30)', () => {
     expect(store.segments(m.id).map(line => line.speaker)).toEqual(source ? [AUDIO_SPEAKER, AUDIO_SPEAKER] : [null, null])
     expect(progress).toHaveBeenCalled()
     expect(store.meeting(m.id)?.transcriptionPending).not.toBe(true)
+  })
+  it('aborting a saved read releases its session while a model response is still pending', async () => {
+    let release!: () => void
+    const abort = new AbortController(), progress = vi.fn()
+    const read = vi.fn((c: Chunk) => new Promise<Line[]>(resolve => { release = () => resolve(says(c)) }))
+    rig('transcription-first', { transcriber: read })
+    const m = meeting()
+    store.updateMeeting(m.id, { state: 'stopped', transcriptionPending: true })
+    const pending = transcribeRecorded(m.id, { them: track(1) }, undefined, { signal: abort.signal, progress })
+    await vi.waitFor(() => expect(read).toHaveBeenCalled())
+    try {
+      abort.abort()
+      expect(await pending).toBe(false)
+      expect(transcribing()).toBe(false)
+      release(); await Promise.resolve()
+      expect(store.segments(m.id)).toEqual([])
+      expect(progress).not.toHaveBeenCalled()
+    } finally { release(); await pending }
   })
   it('retains an interrupted uploaded transcript for restart recovery, but never calls it complete', async () => {
     const abort = new AbortController(), progress = vi.fn()

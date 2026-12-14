@@ -285,7 +285,7 @@ for (const theme of ['light', 'dark'] as const) test(`a failed export can be ret
     await expect.poll(() => toast.evaluate(el => {
       const box = el.getBoundingClientRect(), footer = document.querySelector('.note-floating-ask')!.getBoundingClientRect()
       return [Math.round(innerWidth - box.right), Math.round(footer.top - box.bottom)]
-    })).toEqual([20, 12])
+    })).toEqual([24, 12])
     const normal = (await toast.boundingBox())!
     await page.screenshot({ path: info.outputPath(`toast-no-player-${theme}.png`) })
 

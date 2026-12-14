@@ -31,7 +31,9 @@ export const VOICES_VERSION = 2
 /** The summary waits this long for the voices, so it is written with them; past it the summary goes first and the labels land after it */
 export const VOICES_WAIT_MS = 2 * 60_000
 
-type Told = { turns: Array<{ startMs: number; endMs: number; voice: number }>; voices: number; short?: { byVoice: number; byNeighbour: number }; windows?: { embedded: number; known: number } }
+type Told = { turns: Array<{ startMs: number; endMs: number; voice: number }>; voices: number; short?: { byVoice: number; byNeighbour: number }; windows?: { embedded: number; known: number }
+  /** a call asked with names: the lines whose voice gives them another name */
+  named?: Array<{ startMs: number; endMs: number; name: string; was: string | null }> }
 /** One recording's voices told apart (process.ts runs the worker); rejects when stopped through the signal */
 export type TellApart = (request: VoicesRequest, signal: AbortSignal) => Promise<Told>
 
@@ -60,6 +62,8 @@ export function hookVoices(p: {
   tellApart: TellApart
   /** lines got their names: the window reads them again, and the summary may be due */
   changed: (id: string) => void
+  /** the voices had their say on a meeting, or have none to give (off, nothing due, gave up): the call's names take their last step */
+  after?: (id: string) => void
   /** off: nothing runs (fake mode, unless a test asks for voices) */
   off?: boolean
   /** a test's stand-in for the model: no download, no worker; each line of the other side another voice, in turn,
@@ -84,6 +88,17 @@ export function hookVoices(p: {
     const numbers = room || p.store.meeting(id)?.source === 'audio-file'
     return { room, track, open: room ? micBlank : unnamed, fill, named, lines, numbers }
   }
+  /** the name the call app gave a line; none for a line with no name, or a number from an older pass */
+  const given = (speaker: string | null) => (unnamed(speaker) || LABEL.test(speaker!) ? null : speaker)
+  /**
+   * A call the call app named people on: its names are checked against its voices, once (learned.ts). The app names
+   * one person at a time, so a word said over someone else has the wrong name and some lines have none.
+   */
+  const learns = (id: string) => {
+    const side = sideOf(id)
+    // with one person named there is no one to tell their voice apart from
+    return side.named && !side.numbers && p.passed?.version(id) === undefined && new Set(side.lines.map(s => given(s.speaker)).filter(Boolean)).size >= 2
+  }
   /** who Zoom showed unmuted through the call, the only thing voices are used for on a call (#230) */
   const unmuted = (id: string) => unmutedPoints(p.store.recordingSpeakers(id), p.myNames?.() ?? [])
   /**
@@ -93,6 +108,7 @@ export function hookVoices(p: {
   const due = (id: string) => {
     const m = p.store.meeting(id)
     if (!m || m.state === 'recording') return false
+    if (learns(id)) return true
     const side = sideOf(id)
     if (side.named || !side.lines.some(s => side.open(s.speaker))) return false
     return side.numbers || unmuted(id).some(u => u.open?.length)
@@ -106,6 +122,31 @@ export function hookVoices(p: {
     const file = p.trackFile(id, track)
     if (!file) { log(`voices: no recording of ${room ? 'the microphone' : 'the other side'}`); return }
     const started = Date.now()
+    if (learns(id)) {
+      const before = sideOf(id).lines
+      const spans = before.map(s => ({ startMs: s.startMs, endMs: s.endMs }))
+      const pre = p.early?.ready(id, track, spans)
+      const told: Told = p.fake ? { turns: [], voices: 0, named: [] } : await p.tellApart({ file, helper: p.helper(), embedding, spans, names: before.map(s => given(s.speaker)), ...(pre ? { known: pre.known, clips: pre.clips } : {}) }, signal)
+      signal.throwIfAborted()
+      if (p.store.meeting(id)?.state === 'recording') return
+      // read again: a name that came or changed while this ran stands
+      const now = sideOf(id).lines
+      const named = (told.named ?? []).flatMap(n => {
+        const line = now.find(l => l.startMs === n.startMs && l.endMs === n.endMs)
+        return line && given(line.speaker) === n.was ? [{ id: line.id, speaker: n.name, filled: n.was === null }] : []
+      })
+      if (named.length) {
+        p.store.setSegmentSpeakers(named.map(({ id, speaker }) => ({ id, speaker })))
+        for (const name of new Set(named.map(n => n.speaker))) p.store.speakerOrder(id, name)
+        p.changed(id)
+      }
+      p.passed?.add(id, VOICES_VERSION)
+      p.early?.done(id)
+      const filled = named.filter(n => n.filled).length, total = (told.windows?.embedded ?? 0) + (told.windows?.known ?? 0)
+      // counts only: main.log is pasted into public issues
+      log(`voices: a call's names checked against its voices in ${Math.round((Date.now() - started) / 1000)} s: ${named.length - filled} of ${now.length} lines given another name, ${filled} with no name given one${told.windows ? `; ${told.windows.known} of ${total} windows were listened to while the meeting was recorded` : ''}`)
+      return
+    }
     // every line of that side, named or not: names already there carry over to the rest of their voice
     const spans = sideOf(id).lines.map(s => ({ startMs: s.startMs, endMs: s.endMs }))
     const pre = p.early?.ready(id, track, spans)
@@ -132,7 +173,7 @@ export function hookVoices(p: {
 
   /** tells the voices of a finished meeting apart (once at a time); resolves when its lines have their names, or it gave up. Never rejects */
   const run = (id: string, low = false): Promise<void> => {
-    if (p.off || !p.on()) return Promise.resolve()
+    if (p.off || !p.on()) { p.after?.(id); return Promise.resolve() }
     const pending = runs.get(id)
     if (pending) return pending
     const job = Promise.resolve().then(() => {
@@ -143,7 +184,7 @@ export function hookVoices(p: {
         return queued
       })
       .catch(e => console.error('voices: telling the voices apart failed', e))
-      .finally(() => { runs.delete(id) })
+      .finally(() => { runs.delete(id); p.after?.(id) })
     runs.set(id, job)
     return job
   }
@@ -157,7 +198,9 @@ export function hookVoices(p: {
     for (const id of p.meetings()) {
       if ((p.passed.version(id) ?? 0) >= VOICES_VERSION || runs.has(id)) continue
       const m = p.store.meeting(id)
-      if (!m || m.state === 'recording' || !due(id) || !p.trackFile(id, sideOf(id).track)) continue
+      // a call's names are checked against its voices when the call ends, never later by itself: a meeting from
+      // before keeps the names it has
+      if (!m || m.state === 'recording' || !due(id) || learns(id) || !p.trackFile(id, sideOf(id).track)) continue
       log(p.passed.version(id) === undefined ? 'voices: a meeting recorded earlier is told apart now' : 'voices: a meeting told apart by an older grouping is done again')
       void run(id, true)
     }

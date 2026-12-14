@@ -131,9 +131,10 @@ describe('Zoom tiles', () => {
       expect(readCall('zoom', call('Eric Brownrout, Computer audio unmuted, Video on', 'Ann Lee, Computer audio muted, Video off'), { myNames: ['Christian Mathiesen'] }))
         .toMatchObject({ speaking: ['Eric Brownrout'], participants: ['Christian Mathiesen', 'Eric Brownrout', 'Ann Lee'], me: null, byMute: true })
     })
-    it('two others unmuted, or one whose audio Zoom does not say, name nobody', () => {
+    it('two others unmuted: the last tile is the one talking; one whose audio Zoom does not say names nobody', () => {
       const me = { myNames: ['Christian Mathiesen'] }
-      expect(readCall('zoom', call('Eric Brownrout, Computer audio unmuted, Video on', 'Ann Lee, Computer audio unmuted, Video off'), me).speaking).toEqual([])
+      expect(readCall('zoom', call('Bo Park, Computer audio unmuted, Video on', 'Ann Lee, Computer audio unmuted, Video off'), me).speaking).toEqual(['Ann Lee'])
+      expect(readCall('zoom', call('Ann Lee, Computer audio unmuted, Video off', 'Bo Park, Computer audio unmuted, Video on'), me).speaking).toEqual(['Bo Park'])
       expect(readCall('zoom', call('Eric Brownrout, Computer audio unmuted, Video on', 'Bo Park, No audio connected, Video off'), me).speaking).toEqual([])
     })
     it('without knowing which tile is mine, nobody is named by mute', () => {
@@ -624,8 +625,9 @@ describe('hookCallNames', () => {
     s.start()
     s.audio(0, 1_000_100)
     s.store.addSegments([{ meetingId: s.m.id, track: 'them', startMs: 1000, endMs: 3000, text: 'hello', speaker: null }])
-    // the app was read every time and showed three people, but never marked one of them talking
-    for (let t = 1_000_000; t < 1_005_000; t += 500) s.emit(zoomLine(t, ['Alex Morgan', 'Dana Smith', 'Ann Lee']))
+    // the app was read every time and showed three people, but never showed one of them talking: every tile muted
+    const quiet = (t: number) => { const l = zoomLine(t, ['Alex Morgan', 'Dana Smith', 'Ann Lee']); for (const k of l.windows![0].tree.k!) k.d = k.d!.replace('unmuted', 'muted'); return l }
+    for (let t = 1_000_000; t < 1_005_000; t += 500) s.emit(quiet(t))
     s.stop(); s.transcribed()
     await s.hook.finished(s.m.id)
     expect(s.store.segments(s.m.id)[0].speaker).toBeNull()
@@ -855,3 +857,30 @@ describe('callWindow: the call window seen, then gone', () => {
     expect(s.hook.callWindow(s.m.id)).toBeNull()
   })
 })
+
+describe('the last step of a call\'s names', () => {
+  const lines = (s: ReturnType<typeof setup>, speakers: Array<string | null>) => {
+    s.store.addSegments(speakers.map((speaker, i) => ({ meetingId: s.m.id, track: 'them' as const, startMs: i * 2000, endMs: i * 2000 + 1800, text: `Line ${i + 1}.`, speaker })))
+    return () => s.store.segments(s.m.id).filter((x) => x.track === 'them').map((x) => x.speaker)
+  }
+  it('lines with no name take the last speaker where the call app showed who was in the call; named lines stay', () => {
+    const s = setup()
+    const them = lines(s, [null, 'Bo Park', 'Bo Park', 'Dana Smith', null, 'Dana Smith'])
+    s.store.saveRecordingSpeakers(s.m.id, [{ ms: 0, speaking: [], participants: ['Alex Morgan', 'Bo Park', 'Dana Smith'], me: 'Alex Morgan' }])
+    s.hook.fill(s.m.id)
+    expect(them()).toEqual(['Bo Park', 'Bo Park', 'Bo Park', 'Dana Smith', 'Dana Smith', 'Dana Smith'])
+    expect(s.changed).toEqual([s.m.id])
+    expect(s.logs.at(-1)).toBe("call names: 2 of 6 lines of the other side had no name and took the last speaker's")
+    // again: nothing left to give
+    s.hook.fill(s.m.id)
+    expect(s.changed).toEqual([s.m.id])
+  })
+  it('a call the app was never read on stays Them', () => {
+    const s = setup()
+    const them = lines(s, [null, 'Bo Park', null])
+    s.hook.fill(s.m.id)
+    expect(them()).toEqual([null, 'Bo Park', null])
+    expect(s.changed).toEqual([])
+  })
+})
+

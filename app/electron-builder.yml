@@ -33,6 +33,8 @@ extraResources:
   # whisper-server's headers, animate-ui, the CUDA runtime and the echo canceller (webrtcaec3.js)
   - from: resources/licenses
     to: licenses
+  # Runtime window and Dock choices on every platform.
+  - { from: resources/app-icons, to: app-icons }
   # the speed check's clip (src/main/asr/speedCheck.ts): Windows and Linux time their speech models on it, and every
   # system tries Parakeet on it before using it
   - { from: resources/speed, to: speed }
@@ -62,9 +64,6 @@ asarUnpack:
   - "**/node_modules/sherpa-onnx-node/**"
   - "**/node_modules/sherpa-onnx-*/**"
 mac:
-  extraResources:
-    - { from: build/icons/512x512.png, to: dock.png }
-    - { from: resources/dock-recording.png, to: dock-recording.png }
   # a platform's files list replaces the one above, so it repeats it
   files:
     - out/**
@@ -81,7 +80,7 @@ mac:
     # what an installed Yogurt downloads to update itself (src/main/updates.ts)
     - target: zip
       arch: [arm64]
-  icon: build/icon.icns
+  icon: build/AppIcon.icon
   category: public.app-category.productivity
   # Core Audio process taps (the call's sound) and their permission prompt arrived in 14.4
   minimumSystemVersion: "14.4"

@@ -18,6 +18,7 @@ import { MissingDictationModel } from '../../shared/dictation'
 import { createParakeetReader, createTranscriber, type Line, type Target, type Transcribe } from './transcribe'
 import { engineFor, parakeetCovers } from './parakeet'
 import { meetingWords, respell, whisperPrompt } from '../vocab'
+import { applyDictionary, type DictionaryEntry } from '../../shared/dictionary'
 import type { TranscriptPartial } from '../../shared/types'
 import { hasVoice, type Chunk } from './chunker'
 import { MicInput } from './micInput'
@@ -27,7 +28,7 @@ import { MicInput } from './micInput'
  * echo check) that saves lines to the store and tells the window. A meeting's session is found by its id, whichever of
  * "meeting started" and "capture started" comes first, so the order the hooks were registered in does not matter.
  */
-type Session = { complete?: () => boolean; pipeline: Pipeline | null; priorLines: Set<number>; done?: Promise<void>; store?: SessionStore; refresh?: (id: string) => void
+type Session = { abort: AbortController; complete?: () => boolean; pipeline: Pipeline | null; priorLines: Set<number>; done?: Promise<void>; store?: SessionStore; refresh?: (id: string) => void
   /** a saved recording that could not be read to the end (transcribeRecorded): the meeting keeps waiting */
   failed?: boolean
   /** a live meeting whose speech engine was there: a transcript left incomplete is queued for its saved recording */
@@ -255,6 +256,7 @@ function armServerIdle() {
 const NO_MODEL_NOTE_DELAY_MS = 400
 
 export function hookTranscription(p: {
+  dictionary?(): DictionaryEntry[]
   store: Pick<Store, 'addSegments' | 'updateMeeting'> & Partial<Pick<Store, 'segments' | 'hideSegments' | 'meeting' | 'deleteSegments'>>
   /** the speech model, once setup has it */
   modelPath: (language?: string | null) => string | undefined
@@ -328,6 +330,8 @@ export function hookTranscription(p: {
     const language = () => options?.language === null ? undefined : options?.language ?? whisperLanguage(spokenNow())
     const have = sessions.get(id)
     if (have) return have
+    const abort = new AbortController()
+    const signal = options?.signal ? AbortSignal.any([abort.signal, options.signal]) : abort.signal
     const ready = later ? undefined : p.beforeLoad?.()
     const url = (srv: WhisperServer) => ready ? ready.then(() => srv.url()) : srv.url()
     // A later live session cannot finish audio awaiting deferred transcription; the recording itself can.
@@ -448,7 +452,7 @@ export function hookTranscription(p: {
           timeoutMs: (n) => (later && srv.cpuOnly ? Math.max(srv.timeoutMs(n), Math.round((n / 16) * 10)) : srv.timeoutMs(n)),
           onTimed: (n, ms, used) => { srv.timed(n, ms, used); tooSlow() },
           onLanguage: (_t, lang, chars, locked) => hear(lang, chars, locked), prompt: promptOf,
-          language, signal: options?.signal })
+          language, signal })
       } else {
         console.warn('no speech model yet: this meeting is recorded but not transcribed')
         setTimeout(() => warnOnce('no-speech-model'), NO_MODEL_NOTE_DELAY_MS)
@@ -467,24 +471,31 @@ export function hookTranscription(p: {
         return lines
       }
     }
-    if (transcribe && options) {
+    if (transcribe) {
       const read = transcribe
       transcribe = async (chunk, opts) => {
-        if (options.signal?.aborted) return []
+        if (signal.aborted) return []
+        let stop!: () => void
         try {
-          const lines = await read(chunk, opts)
-          if (options.signal?.aborted) return []
-          options.progress?.(chunk.startMs + chunk.samples.length / 16)
+          // Model startup may still be pending; a cancelled session must release its pipeline now.
+          const lines = await new Promise<Line[]>((resolve, reject) => {
+            stop = () => resolve([])
+            signal.addEventListener('abort', stop, { once: true })
+            Promise.resolve(read(chunk, opts)).then(resolve, reject)
+          })
+          if (signal.aborted) return []
+          options?.progress?.(chunk.startMs + chunk.samples.length / 16)
           return lines
-        } catch (error) { if (options.signal?.aborted) return []; throw error }
+        } catch (error) { if (signal.aborted) return []; throw error }
+        finally { signal.removeEventListener('abort', stop) }
       }
     }
     // a reading of part of a saved recording (from a gap) would make a copy with holes: the one there stays
     const whole = !later || !Object.values(options?.fromMs ?? {}).some((ms) => (ms ?? 0) > 0)
     const cleanMic = transcribe && whole && p.meetingDir ? createCleanMic(p.meetingDir(id)) : undefined
     const s: Session = {
-      cleanMic, aborted: () => !!options?.signal?.aborted,
-      complete: () => !!transcribe && !pendingBefore && !saveFailed && !warned.has('transcribe-failed') && !s.failed && !options?.signal?.aborted && !s.pipeline?.paused() && !Object.keys(s.pipeline?.gaps() ?? {}).length,
+      abort, cleanMic, aborted: () => signal.aborted,
+      complete: () => !!transcribe && !pendingBefore && !saveFailed && !warned.has('transcribe-failed') && !s.failed && !signal.aborted && !s.pipeline?.paused() && !Object.keys(s.pipeline?.gaps() ?? {}).length,
       replacement: !!options?.save, liveEngine: !later && !!transcribe, store: p.store, refresh: p.refresh, speech: later ? null : speechLocaleFor(id), priorLines: new Set(p.store.segments?.(id).map((s) => s.id) ?? []),
       pipeline: transcribe ? createPipeline({ meetingId: id, transcribe, save: (segs) => {
         try { if(options?.save) options.save(segs); else p.store.addSegments(segs) } catch (e) { saveFailed = true; throw e }
@@ -498,7 +509,7 @@ export function hookTranscription(p: {
         if (part.track === 'me' && s.micQuickAfterFinal !== undefined && !part.words?.length) micQuickReads(s, s.micQuickAfterFinal)
       }, holdMs: p.holdMs, extraWaitMs: p.extraWaitMs, onWarn: warnOnce,
         nameOf: (a, b) => p.store.meeting?.(id)?.source === 'audio-file' ? AUDIO_SPEAKER : options?.nameOf?.(a, b) ?? p.nameOf?.(id, a, b) ?? previousSpeaker(priorSegments,'them',a,b),
-        respell: (t) => { const m = p.store.meeting?.(id); return m ? respell(t, meetingWords(m)) : t },
+        respell: (t) => { const m = p.store.meeting?.(id); return applyDictionary(t, p.dictionary?.() ?? [], text => m ? respell(text, meetingWords(m)) : text) },
         cleanMic: cleanMic && ((ms, x) => cleanMic.push(ms, x)) }) : null,
     }
     if (s.speech) s.pipeline?.setQuickReads(false)
@@ -673,6 +684,15 @@ function finishSession(id: string, s: Session, audioDone: () => Promise<void> = 
 
 /** The meeting's live transcript is still being worked on or finished: its saved recording must wait */
 export const transcriptOpen = (id: string): boolean => sessions.has(id)
+
+/** After capture has settled, leave unfinished audio for the next Stop instead of draining obsolete work. */
+export async function cancelTranscript(id: string): Promise<void> {
+  const s = sessions.get(id)
+  if (!s) return
+  s.abort.abort()
+  s.pipeline?.pause()
+  await finishSession(id, s)
+}
 
 /** Resolves when the meeting's transcript is all saved (after it stops); at once when there is nothing left to do */
 export const transcriptFinished = (id: string): Promise<void> => sessions.get(id)?.done ?? Promise.resolve()

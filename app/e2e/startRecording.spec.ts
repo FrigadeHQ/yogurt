@@ -266,7 +266,7 @@ test('two live meetings open the title-bar menu; arrows, Enter and Escape choose
     await page.getByTestId('recording-choices').click()
     await expect(menu).toBeVisible()
     await expect(page.getByTestId('note-state')).toHaveCount(0)
-    await expect(menu.getByTestId('recording-meeting')).toHaveText(['Planning reviewRobin ValeNow', 'Project reviewNow', 'Release reviewin 8 min'])
+    await expect(menu.getByTestId('recording-meeting')).toHaveText(['Planning reviewNow', 'Project reviewNow', 'Release reviewin 8 min'])
     await page.keyboard.press('Escape')
     await expect(menu).toHaveCount(0)
     await expect(page.getByTestId('recording-choices')).toBeFocused()

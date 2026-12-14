@@ -4,7 +4,7 @@ import { t } from '../../../shared/i18n'
 import { osWords } from '../keys'
 import { permissionCopy } from '../permissionCopy'
 import { ExternalLink } from './Icons'
-import { SettingsActions, SettingsStatus } from './SettingsKit'
+import { SettingsActions, SettingsInfo, SettingsStatus } from './SettingsKit'
 
 export function PermissionRow({ kind, status, onAsk }: { kind: PermissionKind; status?: Access; onAsk(): void }) {
   const c = permissionCopy(kind)
@@ -14,8 +14,8 @@ export function PermissionRow({ kind, status, onAsk }: { kind: PermissionKind; s
   return (
     <li data-testid="permission-row" data-kind={kind} data-status={status ?? ''} className="settings-row">
       <div className="settings-row-copy">
-        <p className="settings-label">{kind === 'calendar' ? t('Calendar access') : kind === 'mic' ? t('Microphone access') : kind === 'notifications' ? t('Allow notifications') : c.name}</p>
-        <p className="settings-description">{c.reason}</p>
+        <span className="settings-label">{kind === 'calendar' ? t('Calendar access') : kind === 'notifications' ? t('Allow notifications') : c.name}</span>
+        {kind === 'notifications' ? <p className="settings-description">{c.reason}</p> : <SettingsInfo>{kind === 'systemAudio' ? t('The permission may mention your screen. Only sound is recorded to transcribe the other speakers.') : c.reason}</SettingsInfo>}
       </div>
       <SettingsActions className="settings-row-actions">
         {status && !(status === 'unknown' && turnOn) && <SettingsStatus data-testid="permission-status">

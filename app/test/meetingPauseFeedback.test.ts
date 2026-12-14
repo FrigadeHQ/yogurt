@@ -6,6 +6,7 @@ import { useRecordingControls } from '../src/renderer/src/useRecordingControls'
 import { changeMeetingPause, readMeetingRows } from '../src/renderer/src/meetingRowMotion'
 import { setLanguage, t, LOCALES } from '../src/shared/i18n'
 import type { MeetingCard } from '../src/shared/types'
+import { meetingStatus } from '../src/shared/meetingStatus'
 import { readFileSync } from 'node:fs'
 
 const hooks = vi.hoisted(() => ({ values: [] as unknown[], refs: [] as { current: unknown }[], callbacks: [] as { value: unknown; deps: unknown[] }[], effects: [] as { run: () => void | (() => void); deps?: unknown[]; cleanup?: () => void; pending: boolean }[], state: 0, ref: 0, callback: 0, effect: 0, statuses: [] as boolean[] }))
@@ -48,6 +49,21 @@ beforeEach(async () => {
   render(); await settle(); render()
 })
 afterEach(() => { hooks.effects.forEach(e => e.cleanup?.()); vi.useRealTimers(); vi.unstubAllGlobals(); setLanguage('en') })
+
+it('refreshes an open list through transcription, summary and completion on meeting changes', async () => {
+  for (const [patch, label] of [
+    [{ state: 'done', summaryStatus: undefined }, undefined],
+    [{ summaryStatus: 'transcribing' }, 'Transcribing…'],
+    [{ summaryStatus: 'waiting' }, 'Summarizing…'],
+    [{ summaryStatus: 'writing' }, 'Summarizing…'],
+    [{ summaryStatus: undefined, transcriptionState: 'transcribing' }, 'Transcribing…'],
+    [{ transcriptionState: 'done' }, undefined],
+  ] as [Partial<MeetingCard>, string | undefined][]) {
+    card = { ...card, ...patch }
+    changed(); await vi.runOnlyPendingTimersAsync(); await settle()
+    expect(meetingStatus(render().past.cards![0])?.label).toBe(label)
+  }
+})
 
 it.each([false, true])('never renders the old status after a local action, through pending IPC and debounced refresh (paused=%s)', async paused => {
   if (paused) { card = { ...card, paused: true }; changed(); vi.advanceTimersByTime(150); await settle() }
@@ -98,15 +114,17 @@ it('does not revive a finished recording when a pending pause is refused', async
   confirm(false); await action
   expect(render().past.cards?.[0]).toMatchObject({ state: 'stopped', paused: undefined })
 })
-it('keeps both translated status widths in the same grid cell, exposing only the current label', () => {
+it('keeps both translated dot-label pairs in the same grid cell, exposing only the current pair', () => {
   for (const locale of LOCALES) for (const paused of [false, true]) {
     setLanguage(locale.id)
     const html = renderToStaticMarkup(createElement(PastCard, { c: { ...card, paused: paused || undefined }, onOpen: () => {}, me: '', showFolders: false }))
     const escaped = (text: string) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll("'", '&#x27;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-    expect(html).toContain(`<span aria-hidden="${paused}">${escaped(t('Recording'))}</span><span aria-hidden="${!paused}">${escaped(t('Paused'))}</span>`)
+    const pairs = [...html.matchAll(/<span class="meeting-live" aria-hidden="(true|false)">(<svg.*?<\/svg>)(.*?)<\/span>/g)]
+    expect(pairs.map(([, hidden, , label]) => [hidden, label])).toEqual([[String(paused), escaped(t('Recording'))], [String(!paused), escaped(t('Paused'))]])
+    expect(pairs.every(([, , dot]) => dot.includes('aria-hidden="true"'))).toBe(true)
   }
   const css = readFileSync(new URL('../src/renderer/src/workspace.css', import.meta.url), 'utf8')
-  expect(css).toContain('.meeting-live-label { display:grid;text-align:start; }')
+  expect(css).toContain('.meeting-live-label { display:grid; }')
   expect(css).toContain('.meeting-live-label>span { grid-area:1/1; }')
   expect(css).toContain('.meeting-live-label>[aria-hidden=true] { visibility:hidden; }')
 })

@@ -70,6 +70,8 @@ import YogurtKit
                             title: S.meetingAt(Format.time(recording.startedAt)), startedAt: recording.startedAt,
                             endedAt: recording.endedAt, attendees: [], audioURL: url, myNotes: "", transcript: [], summary: nil)
                         try model.library.store.importWatchRecording(rec, fingerprint: fingerprint)
+                        // before anything else runs, so the upload waits for the phone's transcript and notes
+                        PhoneDrafts.shared.transcribeWatch(rec.id, model: model)
                     }
                     guard WCSession.default.activationState == .activated else { continue }
                     let payload = try JSONEncoder().encode(receipt)

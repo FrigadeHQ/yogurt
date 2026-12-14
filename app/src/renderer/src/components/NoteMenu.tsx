@@ -7,7 +7,6 @@ import { t } from '../../../shared/i18n'
 import { summaryActivityLabel } from '../summaryPresentation'
 import { RecordingMenuItems, type RecordingMenuActions } from './RecordingMenuItems'
 import { PopupLayer } from './PopupLayer'
-import { MicrophoneSubmenu } from './MicMenu'
 
 /** Only show generation when it can produce a summary; explain temporary waits. */
 export function summaryAction({ hasSummary, hasContent, recording, busy, downloading, trashed }: {
@@ -108,7 +107,6 @@ export function NoteMenu({ recordingActions, onResume, resumeDisabled, transcrip
             <Trash2 size={15} aria-hidden="true" />
             <span>{trashed ? t('Delete forever') : t('Move to Trash')}</span>
           </button>
-          {(recordingActions || onResume) && <><div role="separator" className="workspace-menu-divider" /><MicrophoneSubmenu onClose={close} /></>}
           </>}
         </div>
         </PopupLayer>

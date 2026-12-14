@@ -138,6 +138,8 @@
 
 /* the window never scrolls as a page; panels scroll inside */
 html, body, #root { height: 100%; overflow: hidden; }
+/* Interface images (icons, art, previews) are not files to drag out. */
+img { -webkit-user-drag: none; }
 /* The workspace supplies chrome and reading surfaces; setup keeps its own opaque shell. */
 html.main-window, html.main-window body, html.main-window #root { background: transparent; }
 body {
@@ -206,7 +208,7 @@ html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--
 .widget-pill[data-open=true] .widget-brand svg { transform:scale(.75); }
 .widget-readout>:not(:first-child):not(.widget-time):not(.widget-mic-status) { margin-left:12px; }
 /* The first-run recorder uses the fixed-size recording row. */
-.widget-pill[data-illustration] { width:max-content;border-radius:10px;color:var(--pill-ink);direction:ltr; }
+.widget-pill[data-illustration]:not(.dictation-capsule) { width:max-content;border-radius:10px;color:var(--pill-ink);direction:ltr; }
 .widget-pill[data-illustration] .widget-details { position:static;height:40px;padding:0 13.5px 0 12px; }
 .widget-pill[data-illustration] .widget-details>* { position:static;height:100%; }
 /* Match the half-pixel flex space in the native 79px pill. */
@@ -753,9 +755,7 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-primary-tabs { position:relative;display:flex;gap:24px;border-bottom:1px solid var(--line); }
 .note-primary-tabs [role=tab] { display:flex;align-items:center;gap:4px;height:40px;padding:0 0 2px;border-bottom:2px solid transparent;color:var(--note-secondary);font-size:13px;font-weight:400; }
 .note-primary-tabs [role=tab][aria-selected=true] { color:var(--note-name); }
-.note-tab-label { position:relative;text-box:trim-both cap alphabetic; }
-.note-tab-working-mark { position:absolute;inset-inline-start:calc(100% + 6px);top:50%;translate:0 -50%;width:9px;height:9px;border:1.5px solid var(--muted);border-inline-end-color:transparent;border-radius:50%;pointer-events:none; }
-@media (prefers-reduced-motion:no-preference) { .note-tab-working-mark { animation:icon-spin 1.3s linear infinite; } }
+.note-tab-label { text-box:trim-both cap alphabetic; }
 .note-primary-tabs [role=tab]:hover { color:var(--note-name); }
 .note-primary-tabs[data-summary-arriving=true] #note-summary-tab { animation:summary-tab-arrive var(--dur-micro) var(--ease-out) both; }
 @keyframes summary-tab-arrive { from { opacity:0; } }
@@ -938,7 +938,7 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .transcript-inline [data-testid="transcript"] { padding-inline:var(--transcript-inset);padding-top:22px; }
 .note-page-scroll .transcript-inline [data-testid="transcript"] { overflow:visible; }
 [data-testid="transcript-panel"] [data-testid="transcript"] { padding-bottom:max(16px,var(--playback-inset));scroll-padding-bottom:var(--playback-inset); }
-.transcript-player-dock { --player-width:412px;--player-bottom:18px;position:absolute;inline-size:min(var(--player-width),calc(100% - 32px));inset-inline-start:var(--player-start,max(16px,calc((100% - var(--player-width))/2)));bottom:var(--player-bottom);z-index:1;clip-path:inset(-16px -16px calc(-1 * (var(--player-bottom) + 16px))); }
+.transcript-player-dock { --player-width:412px;--player-bottom:18px;position:absolute;inline-size:min(var(--player-width),calc(100% - 32px));inset-inline-start:var(--player-chat-start,var(--player-start,max(16px,calc((100% - var(--player-width))/2))));bottom:var(--player-bottom);z-index:1;clip-path:inset(-16px -16px calc(-1 * (var(--player-bottom) + 16px))); }
 .note-transcript-pane .transcript-inline [data-testid=transcript] { padding-bottom:max(118px,var(--playback-inset)); }
 .transcript-player-dock:not([data-hidden=true]) > .transcript-player { anchor-name:--transcript-player; }
 .transcript-player { padding:5px 8px;border:1px solid var(--line);border-radius:20px;background:var(--float);box-shadow:var(--shadow);opacity:1;transform:translateY(0);transition:opacity var(--dur-micro) var(--ease-out),transform var(--dur-player-return) var(--ease-player-return); }
@@ -1256,7 +1256,7 @@ html:not(.widget) button:focus-visible, html:not(.widget) input:focus-visible { 
     :root.main-window :is(
       .search-panel,.menu-entry,.ask-picker,.app-modal,.editor-toolbar,.transcript-player,
       .meeting-selection-bar,.app-toast,.finish-setup,.settings-jargon-suggest,.chat-morph-surface,
-      .citation-mass,[role=tooltip],aside[data-testid=transcript-panel],.notes-download-menu,.settings-shortcut-popover,
+      .citation-mass,[role=tooltip]:not(.settings-tooltip),aside[data-testid=transcript-panel],.notes-download-menu,.settings-shortcut-popover,
       .note-floating-ask>.chat-trigger,[data-testid=transcript-latest],[data-testid=transcript-follow],.note-latest
     ) {
       background:var(--floating-fill);

@@ -290,7 +290,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
     if (m.trashedAt == null && !m.stopSavePending && (m.state === 'stopped' || m.state === 'done')) void resumeRecording()
   }, [onResumeRequested, m, notes, starting])
   useEffect(() => {
-    if (!resumeQueued || resuming.current || !m || m.state === 'recording' || transcriptionBusy(m.transcriptionState)) return
+    if (!resumeQueued || resuming.current || !m || m.state === 'recording') return
     if (m.stopSavePending || m.trashedAt != null || !resumesNote(m)) {
       setResumeQueued(false); setStarting(false); setResumeFailed(true); return
     }
@@ -324,11 +324,12 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const resumeBusy = starting || !!m?.stopSavePending
   const recording = m?.state === 'recording'
   const transcribing = transcriptionBusy(m?.transcriptionState)
-  const transcriptWorking = m?.trashedAt == null && !recording && (transcribing || finishingTranscript)
-  const processing: TranscriptionState | 'summarizing' | null = m?.trashedAt == null && (transcribing || finishingTranscript || finishing || stoppedHere && (recording || m?.stopSavePending) || summaryRunning)
+  const processing: TranscriptionState | 'summarizing' | null = m?.trashedAt == null && (!recording || stoppedHere) && (transcribing || finishingTranscript || finishing || stoppedHere && (recording || m?.stopSavePending) || summaryRunning)
     ? transcribing ? m!.transcriptionState! : !finishingTranscript && !finishing && !recording && summaryRunning ? 'summarizing' : 'transcribing' : null
   const summaryState = useSummaryPresentation(notes, reducedMotion, !!processing && processing !== 'summarizing')
   const status = usePopoverPresence(processing, !reducedMotion, motion.surface)
+  const displayedProcessing = modelWaiting ? null : status.value
+  const transcriptWorking = !!displayedProcessing && displayedProcessing !== 'summarizing'
   const statusShown = useRef<boolean>(undefined), statusArrived = useRef(false)
   if (m && notes) {
     if (statusShown.current === false && processing) statusArrived.current = true
@@ -435,8 +436,8 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
       {pageActions && createPortal(<div data-testid="note-topbar" className="note-header-actions">
         {/* NotesSetup already reports model downloads and failures in the shared title bar. */}
         {activity === 'model-wait' && !trashed && <span data-testid="note-summary-model-status" className="ghost-btn note-resume-action pointer-events-none">{summaryLabel}</span>}
-        {!modelWaiting && status.value && <TranscriptionControl
-          state={status.value === 'summarizing' ? undefined : status.value} summarizing={status.value === 'summarizing'}
+        {displayedProcessing && <TranscriptionControl
+          state={displayedProcessing === 'summarizing' ? undefined : displayedProcessing} summarizing={displayedProcessing === 'summarizing'}
           arriving={statusArrived.current && !reducedMotion} leaving={!processing}
           onStop={() => void (transcribing ? window.yogurt.transcript.stop(id) : window.yogurt.notes.stop(id)).catch(() => toasts.add({ type: 'error', title: t("Yogurt couldn't make that change. Try again.") }))} />}
         <ShareMenu id={id} shown={shown} status={notes.status} summaryLabel={summaryLabel} hasEnhanced={hasSummary} hasNotes={!!notes.mine.trim()} hasTranscript={hasTranscript} trashed={trashed} beforeUse={saveAll} />
@@ -476,7 +477,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
             <button ref={transcriptButton} id="note-transcript-tab" data-testid="note-transcript-toggle" role="tab" aria-selected={primary === 'transcript'} aria-controls="note-transcript-panel"
               aria-describedby={transcriptWorking ? 'note-transcript-phase' : undefined}
               tabIndex={primary === 'transcript' ? 0 : -1} onKeyDown={primaryKey} onClick={(e) => pickTab('transcript', undefined, e.detail > 0)}>
-              <span className="note-tab-label">{t('Transcript')}{transcriptWorking && <span className="note-tab-working-mark" aria-hidden="true" />}</span>
+              <span className="note-tab-label">{t('Transcript')}</span>
             </button>
             <button ref={notesButton} id="note-notes-tab" data-testid="note-notes-tab" role="tab" aria-selected={primary === 'notes' && shown === 'mine'} aria-controls="note-notes-panel"
               data-version={shown} tabIndex={primary === 'notes' && shown === 'mine' ? 0 : -1} onKeyDown={primaryKey}
@@ -484,14 +485,14 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
               <span className="note-tab-label">{t('My notes')}</span>
             </button>
             {hasEnhanced && <button ref={summaryButton} id="note-summary-tab" data-testid="note-summary-tab" role="tab" aria-selected={primary === 'notes' && shown === 'enhanced'} aria-controls="note-notes-panel"
-              aria-describedby={processing || modelWaiting ? 'note-summary-phase' : undefined}
+              aria-describedby={displayedProcessing || modelWaiting ? 'note-summary-phase' : undefined}
               tabIndex={primary === 'notes' && shown === 'enhanced' ? 0 : -1} onKeyDown={primaryKey}
               onClick={(e) => pickTab('notes', 'enhanced', e.detail > 0)}>
-              <span className="note-tab-label">{t('Summary')}{processing === 'summarizing' && <span className="note-tab-working-mark" aria-hidden="true" />}</span>
+              <span className="note-tab-label">{t('Summary')}</span>
             </button>}
             </div>
             {transcriptWorking && <span id="note-transcript-phase" hidden>{t('Transcribing…')}</span>}
-            {hasEnhanced && (processing || modelWaiting) && <span id="note-summary-phase" hidden>{modelWaiting || processing === 'summarizing' ? summaryLabel : t('Transcribing…')}</span>}
+            {hasEnhanced && (displayedProcessing || modelWaiting) && <span id="note-summary-phase" hidden>{modelWaiting ? summaryLabel : displayedProcessing === 'summarizing' ? summaryActivityLabel('summarizing') : t('Transcribing…')}</span>}
             {primary === 'transcript' && <div className="note-primary-tools">{!trashed && <SpokenMenu id={id} recording={recording} transcribe={spoken => runTranscript(true,spoken)} />}<div ref={setTranscriptToolbar} className="note-transcript-tools" /></div>}
             <span data-testid="note-tab-indicator" className="note-tab-indicator" aria-hidden="true" />
           </div>

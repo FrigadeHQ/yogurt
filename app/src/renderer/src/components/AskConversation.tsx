@@ -16,7 +16,6 @@ import { useThinkingWord } from '../useThinkingWord'
 import { dayLabel } from '../dates'
 import { useAnswerReveal } from '../useAnswerReveal'
 import { AnswerText } from './AnswerText'
-import { Loading } from './Loading'
 import { LoadingContent } from './LoadingContent'
 import { NotesModelWait } from './NotesModelWait'
 import { ConversationActions } from './ConversationActions'
@@ -34,7 +33,7 @@ import { Tooltip } from '@base-ui/react/tooltip'
 import { mentionPosition, textareaMentionRect } from '../mentionPlacement'
 
 const drafts = new Map<string, string>()
-const starters = (chips: ContextTarget[], recording: boolean) => chips.length === 1 && chips[0].kind === 'meeting'
+const starters = (chips: ContextTarget[], recording: boolean, pendingMeeting: boolean) => pendingMeeting || chips.length === 1 && chips[0].kind === 'meeting'
   ? recording ? [t('What did I just miss?'), t('Sum up the meeting so far'), t('What should I ask next?')]
     : [t('What was decided?'), t('What are my next steps?'), t('What questions are still open?')]
   : chips.length ? [t('What was decided?'), t('What are my next steps?'), t('What questions are still open?')]
@@ -300,7 +299,7 @@ export function AskConversation({ id, pendingDraftKey, initial, loadError = fals
   }
   const startersHidden = !panel && (!!text || !!selector)
   const suggestions = unsent && !chat?.waitsForTranscript && (landing || panel) && (!panel || !text) && <div data-testid={panel ? 'chat-suggestions' : 'chat-starters'} aria-hidden={startersHidden || undefined} data-instant={!!selector || undefined} inert={startersHidden} className={`ask-starters${panel ? '' : ' ask-home-starters'}`}>
-    {starters(chips, recording).map(q => <button type="button" key={q} title={q} data-testid={panel ? 'chat-suggestion' : 'chat-starter'} disabled={busy || startersHidden} onClick={() => send(q)}>{q}</button>)}
+    {starters(chips, recording, panel && !chat).map(q => <button type="button" key={q} title={q} data-testid={panel ? 'chat-suggestion' : 'chat-starter'} disabled={busy || startersHidden} onClick={() => send(q)}>{q}</button>)}
   </div>
   const targetRow = (c: ContextTarget, i: number) => <button type="button" role="option" tabIndex={-1} disabled={busy}
     aria-selected={selector ? inScope(c) : selected === i} data-active={selected === i || undefined} id={`${prefix}-context-${i}`} key={`${c.kind}:${c.id}`}
@@ -340,11 +339,11 @@ export function AskConversation({ id, pendingDraftKey, initial, loadError = fals
     <div className="ask-thread-wrap">
       <ScrollFade><div className={`ask-thread${panel ? " chat-history" : ""}${unsent ? ' ask-thread-empty' : ''}`} ref={scroll}>
         <div ref={content} className="ask-thread-content">
-        <LoadingContent pending={loadingChat} skeleton={<Loading layout="chat" testId="chat-thread-loading" />}>
+        {/* An unresolved read does not imply that this conversation has messages. */}
         {!landing && turns.map(turn => (turn.askBeta ?? enhanced)
           ? <Turn key={turn.id} showCopy={turn === latestAnswer} turn={turn} chat={chat!} panel={panel} onSource={onSource} retryDisabled={!enhanced || busy || loadError || readFailed} onRetry={() => regenerate(turn.id)} />
           : <ClassicTurn key={turn.id} showCopy={turn === last} turn={turn} chat={chat!} panel={panel} onSource={onSource} retryDisabled={recordingWait} onRetry={() => send(turn.question)} />)}
-        {panel && suggestions}</LoadingContent>
+        {panel && suggestions}
         </div>
       </div></ScrollFade>
       {follow.behind && <button className="workspace-button workspace-icon chat-latest" data-testid="chat-latest" aria-label={t('Back to latest')} onClick={follow.latest}><ArrowDown size={15} /></button>}

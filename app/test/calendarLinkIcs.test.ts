@@ -131,7 +131,7 @@ describe('a calendar link: events from an iCal feed, in the shape the Mac helper
       notes: 'Join: https://meet.google.com/abc-defg-hij', me: 'alex@example.com',
     })
     // the person the feed belongs to is left out, as the Mac helper does
-    expect(first.attendees).toEqual([{ name: 'Dana Smith', email: 'dana@example.com' }, { name: 'bo@example.com', email: 'bo@example.com' }])
+    expect(first.attendees).toEqual([{ name: 'Dana Smith', email: 'dana@example.com', reply: 'accepted' }, { name: 'bo@example.com', email: 'bo@example.com', reply: 'pending' }])
   })
 
   it('leaves out all-day events and cancelled ones, and keeps one-off events in range', () => {
@@ -331,4 +331,17 @@ END:VCALENDAR`, link)
   expect(rows[0]).toMatchObject({ title: 'Holiday', allDay: true, start: new Date(from).toISOString(), end: new Date(2026, 11, 13).toISOString() })
   expect(f.events(from, to)).toEqual([])
   expect(f.events(new Date(2026, 11, 13).getTime(), new Date(2026, 11, 14).getTime(), true)).toEqual([])
+})
+
+it('keeps the organizer name while reading the attendee reply for the same address', () => {
+  const text = feed(`BEGIN:VEVENT
+UID:review
+DTSTART:20261211T180000Z
+DTEND:20261211T190000Z
+ORGANIZER;CN=Host:mailto:host@example.test
+ATTENDEE;PARTSTAT=ACCEPTED:mailto:host@example.test
+ATTENDEE;CN=Guest;PARTSTAT=TENTATIVE:mailto:guest@example.test
+END:VEVENT`)
+  const [event] = parseEvents(icsEvents(text, at('2026-12-11T00:00:00Z'), at('2026-12-12T00:00:00Z'), link))
+  expect(event.attendees).toEqual([{ name: 'Guest', email: 'guest@example.test', reply: 'tentative' }, { name: 'Host', email: 'host@example.test', reply: 'accepted' }])
 })

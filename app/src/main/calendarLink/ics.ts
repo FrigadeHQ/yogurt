@@ -9,7 +9,7 @@ import ICAL from 'ical.js'
 export type LinkRef = { id: string; name: string }
 export type RawEvent = {
   id: string; externalId: string; title: string; start: string; end: string; item?: string; aliases?: string[]
-  attendees: Array<{ name: string | null; email: string | null }>
+  attendees: Array<{ name: string | null; email: string | null; reply?: string }>
   url: string | null; conference?: string | null; location: string | null; notes: string | null
   calendarId: string; calendar: string; calendarSource: string; me: string | null; declined?: boolean; solo?: boolean; allDay?: boolean
 }
@@ -39,18 +39,21 @@ export function icsName(text: string): { name: string | null; me: string | null 
 const email = (v: unknown) => (typeof v === 'string' ? v.replace(/^mailto:/i, '').trim().toLowerCase() || null : null)
 
 function people(c: ICAL.Component, me: string | null): RawEvent['attendees'] {
-  const seen = new Set<string>()
-  const out: RawEvent['attendees'] = []
+  const out = new Map<string, RawEvent['attendees'][number]>()
   for (const p of [...c.getAllProperties('organizer'), ...c.getAllProperties('attendee')]) {
     const address = email(p.getFirstValue())
     const cn = p.getParameter('cn')
     const name = typeof cn === 'string' && cn.trim() ? cn.trim() : null
     const key = address ?? name
-    if (!key || seen.has(key) || (me && address === me)) continue
-    seen.add(key)
-    out.push({ name: name ?? address, email: address })
+    if (!key || (me && address === me)) continue
+    const person = out.get(key) ?? { name: name ?? address, email: address }
+    if (p.name === 'attendee') {
+      const status = String(p.getParameter('partstat') ?? 'NEEDS-ACTION').toLowerCase()
+      person.reply = status === 'needs-action' ? 'pending' : status
+    }
+    out.set(key, person)
   }
-  return out
+  return [...out.values()]
 }
 
 const DAY_MS = 86_400_000

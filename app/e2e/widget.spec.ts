@@ -401,7 +401,7 @@ test('a failed Resume stays paused and hidden until a successful retry in the me
     })
     const bounds = (await snap(app)).bounds!
     await page.getByTestId('note-pause').click()
-    await expect(page.getByText("Couldn't resume the recording. Try again.", { exact: true })).toBeVisible()
+    await expect(page.getByText("Couldn't resume the recording.", { exact: true })).toBeVisible()
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-paused', 'true')
     await expect(w.getByTestId('widget')).toHaveCount(0)
     expect((await snap(app)).visible).toBe(false)

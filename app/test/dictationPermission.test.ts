@@ -1,11 +1,13 @@
 import { EventEmitter } from 'node:events'
 import type { FnEvent } from '../src/main/dictation/fn'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi, type Mock } from 'vitest'
+import { BrowserWindow } from 'electron'
 import { hookDictation } from '../src/main/dictation'
 import { DEFAULT_SHORTCUT } from '../src/shared/dictation'
+import { loadSettings, updateSettings, type Settings } from '../src/main/settings'
 
 const ipc = vi.hoisted(() => ({
   handlers: new Map<string, (...args: any[]) => any>(), keys: new Map<string, () => void>(),
@@ -52,6 +54,135 @@ beforeEach(() => {
   ipc.watchEscape.mockReset().mockImplementation(() => vi.fn())
 })
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); ipc.keys.clear(); ipc.handlers.clear(); vi.clearAllMocks() })
+
+it.each([
+  ['darwin', { welcomed: true }, true],
+  ['win32', { welcomed: true }, true],
+  ['win32', { welcomed: true, dictation: { on: false } }, false],
+  ['darwin', { welcomed: true, dictation: { on: true } }, false],
+  ['darwin', { welcomed: true, dictation: { on: true, shortcut: '' } }, false],
+  ['darwin', { welcomed: true, dictationPromptHidden: true }, false],
+  ['darwin', {}, false],
+  ['darwin', { introSeen: true, welcomed: false }, false],
+  ['linux', { welcomed: true }, false],
+] satisfies [string, Settings, boolean][])('offers dictation on %s only after onboarding, while off and undismissed: %j', (platform, saved, eligible) => {
+  const actual = process
+  vi.stubGlobal('process', new Proxy(actual, { get: (obj, key) => key === 'platform' ? platform : Reflect.get(obj, key) }))
+  const dir = mkdtempSync(join(tmpdir(), 'dictation-offer-')), settingsFile = join(dir, 'settings.json')
+  updateSettings(settingsFile, saved)
+  const canPaste = vi.fn(async () => false), allowPaste = vi.fn(async () => {})
+  const service = hookDictation({ profile: dir, settingsFile, words: () => [], read: async () => '', canPaste, allowPaste })
+  try {
+    expect(ipc.handlers.get('dictation:offer')!()).toEqual(eligible ? { shortcut: DEFAULT_SHORTCUT } : null)
+    expect(canPaste).not.toHaveBeenCalled()
+    expect(allowPaste).not.toHaveBeenCalled()
+  } finally { service.stop(); rmSync(dir, { recursive: true, force: true }) }
+})
+
+it.each(['Fn', 'F8', ''])('returns the actual shortcut %j and keeps dismissal saved after a restart and unrelated settings changes', shortcut => {
+  const dir = mkdtempSync(join(tmpdir(), 'dictation-offer-')), settingsFile = join(dir, 'settings.json')
+  updateSettings(settingsFile, { welcomed: true, dictation: { shortcut } })
+  const deps = { profile: dir, settingsFile, words: () => [], read: async () => '', canPaste: async () => false, allowPaste: async () => {} }
+  let service = hookDictation(deps)
+  try {
+    expect(ipc.handlers.get('dictation:offer')!()).toEqual({ shortcut })
+    ipc.handlers.get('dictation:dismiss')!()
+    expect(loadSettings(settingsFile).dictationPromptHidden).toBe(true)
+    service.stop()
+    updateSettings(settingsFile, { theme: 'dark' })
+    service = hookDictation(deps)
+    expect(ipc.handlers.get('dictation:offer')!()).toBeNull()
+    expect(loadSettings(settingsFile).dictation).toEqual({ shortcut })
+  } finally { service.stop(); rmSync(dir, { recursive: true, force: true }) }
+})
+
+it('never offers the card after onboarding has offered dictation, even when the person leaves it off', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dictation-onboarding-')), settingsFile = join(dir, 'settings.json')
+  updateSettings(settingsFile, {})
+  const deps = { profile: dir, settingsFile, words: () => [], read: async () => '', canPaste: async () => false, allowPaste: async () => {} }
+  let service = hookDictation(deps)
+  try {
+    // Onboarding uses the same saved suppression flag as the announcement's dismiss action.
+    ipc.handlers.get('dictation:dismiss')!()
+    updateSettings(settingsFile, { welcomed: true })
+    expect(loadSettings(settingsFile).dictationPromptHidden).toBe(true)
+    expect(ipc.handlers.get('dictation:offer')!()).toBeNull()
+    service.stop()
+    updateSettings(settingsFile, { theme: 'dark' })
+    service = hookDictation(deps)
+    expect(ipc.handlers.get('dictation:offer')!()).toBeNull()
+  } finally { service.stop(); rmSync(dir, { recursive: true, force: true }) }
+})
+
+it('notifies the open sidebar when dictation is enabled, so its offer disappears immediately', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dictation-offer-')), settingsFile = join(dir, 'settings.json')
+  updateSettings(settingsFile, { welcomed: true })
+  const send = vi.fn(), windows = vi.spyOn(BrowserWindow, 'getAllWindows').mockReturnValue([{ isDestroyed: () => false, webContents: { send } } as never])
+  const service = hookDictation({ profile: dir, settingsFile, words: () => [], read: async () => '', canPaste: async () => false, allowPaste: async () => {} })
+  try {
+    expect(ipc.handlers.get('dictation:offer')!()).not.toBeNull()
+    await ipc.handlers.get('dictation:set')!({}, { on: true })
+    expect(send).toHaveBeenCalledWith('dictation:settings-changed', undefined)
+    expect(ipc.handlers.get('dictation:offer')!()).toBeNull()
+  } finally { service.stop(); windows.mockRestore(); rmSync(dir, { recursive: true, force: true }) }
+})
+
+it('never offers dictation again after it is enabled and then switched off, even without a completed dictation', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dictation-used-')), settingsFile = join(dir, 'settings.json')
+  updateSettings(settingsFile, { welcomed: true })
+  const deps = { profile: dir, settingsFile, words: () => [], read: async () => '', canPaste: async () => false, allowPaste: async () => {} }
+  let service = hookDictation(deps)
+  try {
+    expect(ipc.handlers.get('dictation:offer')!()).toEqual({ shortcut: DEFAULT_SHORTCUT })
+    await ipc.handlers.get('dictation:set')!({}, { on: true })
+    expect(loadSettings(settingsFile).dictationPromptHidden).toBe(true)
+    await ipc.handlers.get('dictation:set')!({}, { on: false })
+    expect(ipc.handlers.get('dictation:history')!()).toEqual([])
+    expect(ipc.handlers.get('dictation:offer')!()).toBeNull()
+    service.stop()
+    updateSettings(settingsFile, { theme: 'dark' })
+    service = hookDictation(deps)
+    expect(ipc.handlers.get('dictation:offer')!()).toBeNull()
+  } finally { service.stop(); rmSync(dir, { recursive: true, force: true }) }
+})
+
+it.each([
+  ['already enabled', { on: true }, false],
+  ['previously switched off', { on: false }, false],
+  ['saved dictation history while off', { on: undefined }, true],
+] satisfies [string, NonNullable<Settings['dictation']>, boolean][])('permanently suppresses the card for an existing user with %s', async (_reason, dictation, hadHistory) => {
+  const dir = mkdtempSync(join(tmpdir(), 'dictation-existing-')), settingsFile = join(dir, 'settings.json')
+  updateSettings(settingsFile, { welcomed: true, dictation })
+  if (hadHistory) writeFileSync(join(dir, 'dictations.json'), JSON.stringify([{ id: 'previous', text: 'A saved dictation.', at: 1, ms: 1000 }]))
+  const deps = { profile: dir, settingsFile, words: () => [], read: async () => '', canPaste: async () => false, allowPaste: async () => {} }
+  let service = hookDictation(deps)
+  try {
+    expect(loadSettings(settingsFile).dictationPromptHidden).toBe(true)
+    expect(ipc.handlers.get('dictation:offer')!()).toBeNull()
+    if (dictation.on === true) await ipc.handlers.get('dictation:set')!({}, { on: false })
+    ipc.handlers.get('dictation:clear')!()
+    expect(ipc.handlers.get('dictation:history')!()).toEqual([])
+    expect(ipc.handlers.get('dictation:offer')!()).toBeNull()
+    service.stop()
+    service = hookDictation(deps)
+    expect(ipc.handlers.get('dictation:offer')!()).toBeNull()
+  } finally { service.stop(); rmSync(dir, { recursive: true, force: true }) }
+})
+
+it('offers dictation to a fresh user who is off with empty history, even after changing a preference', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dictation-never-used-')), settingsFile = join(dir, 'settings.json')
+  updateSettings(settingsFile, { welcomed: true })
+  writeFileSync(join(dir, 'dictations.json'), '[]')
+  const service = hookDictation({ profile: dir, settingsFile, words: () => [], read: async () => '', canPaste: async () => false, allowPaste: async () => {} })
+  try {
+    expect(await ipc.handlers.get('dictation:settings')!()).toMatchObject({ on: false })
+    expect(ipc.handlers.get('dictation:offer')!()).toEqual({ shortcut: DEFAULT_SHORTCUT })
+    await ipc.handlers.get('dictation:set')!({}, { shortcut: 'F8', playSounds: false })
+    expect(loadSettings(settingsFile).dictation?.on).toBeUndefined()
+    expect(loadSettings(settingsFile).dictationPromptHidden).toBeUndefined()
+    expect(ipc.handlers.get('dictation:offer')!()).toEqual({ shortcut: 'F8' })
+  } finally { service.stop(); rmSync(dir, { recursive: true, force: true }) }
+})
 
 it('explains on enable, defers once, and requests Accessibility only on an explicit Allow', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'dictation-permission-'))

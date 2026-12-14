@@ -5,8 +5,6 @@ import { join } from 'node:path'
 import { settingsSections } from '../src/shared/routes'
 import { openFromCorner } from './cornerNavigation'
 
-const settingsPageId = (section: string) => section === 'shared-links' ? 'shared-links-page' : 'settings-page-' + section
-
 test('Settings keeps the page, traps focus, closes and returns focus', async () => {
   const profile = mkdtempSync(join(tmpdir(), 'yogurt-settings-'))
   writeFileSync(join(profile, 'settings.json'), JSON.stringify({ welcomed: true }))
@@ -27,7 +25,8 @@ test('Settings keeps the page, traps focus, closes and returns focus', async () 
     expect(await page.evaluate(() => window.yogurt.nav.current())).toBe('/trash')
     for (let i = 0; i < 20; i++) {
       await page.keyboard.press('Tab')
-      expect(await modal.evaluate(el => el.contains(document.activeElement))).toBe(true)
+      // At either end the trap takes a moment to bring focus back round.
+      await expect.poll(() => modal.evaluate(el => el.contains(document.activeElement))).toBe(true)
     }
     await page.keyboard.press('Escape')
     await expect(modal).toHaveCount(0)
@@ -42,12 +41,15 @@ test('Settings keeps the page, traps focus, closes and returns focus', async () 
     await expect(modal).toHaveCount(0)
     await expect(page.getByTestId('trash-page')).toBeVisible()
 
-    for (const [address, section] of [['calendar', 'connections'], ['recordings', 'storage'], ['notes-model', 'recording'], ['import', 'import'], ['shared-links', 'shared-links']]) {
+    for (const [address, section] of [['calendar', 'connections-calendars'], ['recordings', 'storage'], ['notes-model', 'recording-summary-options'], ['import', 'import']]) {
       await page.evaluate(address => window.yogurt.nav.go('/settings/' + address), address)
-      await expect(page.getByTestId(settingsPageId(section))).toBeVisible()
+      await expect(page.getByTestId('settings-page-' + section)).toBeVisible()
       await expect.poll(() => page.evaluate(() => window.yogurt.nav.current())).toBe('/trash')
     }
     const filter = page.getByTestId('settings-filter')
+    await expect(page.getByTestId('settings-nav-shared-links')).toHaveCount(0)
+    await filter.fill('Shared links')
+    await expect(page.getByText('No settings match', { exact: true })).toBeVisible()
     await filter.fill('battery')
     await page.locator('.settings-nav-result').getByText('Transcribe', { exact: true }).click()
     await expect(page.getByTestId('settings-transcription-timing')).toBeFocused()
@@ -56,8 +58,7 @@ test('Settings keeps the page, traps focus, closes and returns focus', async () 
     await page.getByRole('button', { name: 'Clear', exact: true }).click()
     for (const section of settingsSections) {
       await page.getByTestId('settings-nav-' + section).click()
-      await expect(page.getByTestId(settingsPageId(section))).toBeVisible()
-      if (section === 'shared-links') await expect(modal.getByRole('heading', { name: 'Shared links', exact: true })).toBeFocused()
+      await expect(page.getByTestId('settings-page-' + section)).toBeVisible()
     }
     await page.keyboard.press('ControlOrMeta+k')
     await page.getByTestId('search-input').fill('Import')

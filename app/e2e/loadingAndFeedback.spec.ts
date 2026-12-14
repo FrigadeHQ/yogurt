@@ -92,7 +92,7 @@ test('the same Undo toast clears docked controls across pages and stays reachabl
       const rect = el.getBoundingClientRect()
       const edge = selector ? document.querySelector(selector)?.getBoundingClientRect().top : innerHeight
       return edge === undefined ? null : [Math.round(innerWidth - rect.right), Math.round(edge - rect.bottom)]
-    }, bar)).toEqual([20, bar ? 12 : 20])
+    }, bar)).toEqual([24, bar ? 12 : 20])
     await expectPosition()
     const original = await toast.elementHandle()
     await page.getByTestId('nav-chat').click()

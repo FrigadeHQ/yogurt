@@ -402,6 +402,8 @@ final class PhoneDrafts {
     /// meetings whose notes are being written now
     private(set) var writing: Set<String> = []
     @ObservationIgnored private var tried: Set<String> = []
+    /// Watch recordings are transcribed one at a time: the next waits for this
+    @ObservationIgnored private var watchTurn: Task<Void, Never>?
 
     func isWriting(_ id: String) -> Bool { writing.contains(id) }
 
@@ -418,6 +420,36 @@ final class PhoneDrafts {
             writing.remove(id)
             model.edited()
             // it waited for these notes to go to the computer
+            await model.engine.syncNow()
+        }
+    }
+
+    /// A recording from Apple Watch arrives as audio only: its transcript is written here from the file, then its
+    /// notes, like one made on this iPhone. It counts as being written from now, so the upload waits for both.
+    func transcribeWatch(_ id: String, model: AppModel) {
+        guard !writing.contains(id), !tried.contains(id), let rec = try? model.store.localRecording(id),
+              rec.needsPhoneTranscript, !model.store.audioDeleted(id) else { return }
+        tried.insert(id)
+        writing.insert(id)
+        model.edited()
+        watchTurn = Task { [watchTurn] in
+            await watchTurn?.value
+            let locale = Spoken.current
+            var written = false
+            do {
+                if let lines = try await FileTranscription.lines(of: rec.audioURL, locale: locale) {
+                    written = try model.store.saveWatchTranscript(id, lines: lines, language: locale.identifier(.bcp47))
+                }
+            } catch {
+                log.error("transcribing a Watch recording failed: \(String(describing: error), privacy: .public)")
+                // speech models may not run in the background: try again when Yogurt is back on screen
+                if UIApplication.shared.applicationState != .active { tried.remove(id) }
+            }
+            writing.remove(id)
+            if written { write(id, model: model) }
+            // no notes to wait for (or none can be written here): it goes to the computer as it is
+            guard !writing.contains(id) else { return }
+            model.edited()
             await model.engine.syncNow()
         }
     }
@@ -451,8 +483,8 @@ final class PhoneDrafts {
         }
     }
 
-    /// At launch and when Yogurt comes back: recordings a crash left behind become meetings, notes not written yet
-    /// are written, and audio the computer has imported is let go.
+    /// At launch and when Yogurt comes back: recordings a crash left behind become meetings, Watch recordings not
+    /// transcribed yet are, notes not written yet are written, and audio the computer has imported is let go.
     func resume(model: AppModel) async {
         await recover(model: model)
         for rec in model.store.localRecordings() {
@@ -461,6 +493,8 @@ final class PhoneDrafts {
                 if FileManager.default.fileExists(atPath: rec.audioURL.path) { try? FileManager.default.removeItem(at: rec.audioURL) }
                 continue
             }
+            // killed or suspended before its transcript was written: it gets its turn now
+            if rec.needsPhoneTranscript { transcribeWatch(rec.id, model: model); continue }
             guard rec.summary == nil, !tried.contains(rec.id), model.store.notes(rec.id)?.summarySource == .phoneDraft else { continue }
             write(rec.id, model: model)
         }

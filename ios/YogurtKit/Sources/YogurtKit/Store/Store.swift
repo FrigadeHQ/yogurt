@@ -418,6 +418,18 @@ public final class Store {
         }
     }
 
+    /// A Watch recording arrives as audio only; the phone writes its transcript from the file, once. False when it has
+    /// one already, or the computer has the recording.
+    public func saveWatchTranscript(_ id: String, lines: [LocalRecording.Line], language: String) throws -> Bool {
+        try db.transaction {
+            guard var rec = try localRecording(id), rec.needsPhoneTranscript else { return false }
+            rec.transcript = lines
+            rec.language = language
+            try saveLocalRecording(rec)
+            return true
+        }
+    }
+
     /// Keeps (or updates) a recording and shows it as a draft meeting until the desktop sends its own.
     public func saveLocalRecording(_ rec: LocalRecording) throws {
         try db.transaction {

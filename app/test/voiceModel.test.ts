@@ -36,7 +36,7 @@ it('maps off, waiting for setup, downloading and verified ready, including an ex
   expect(model.state()).toEqual({ phase: 'off' })
   await model.ensure(); await model.retry()
   on = true
-  expect(model.state()).toEqual({ phase: 'waiting' })
+  expect(model.state()).toEqual({ phase: 'waiting', bytes: p.item.bytes })
   await model.ensure(); await model.retry()
   expect(p.download.download).not.toHaveBeenCalled()
   ready = true

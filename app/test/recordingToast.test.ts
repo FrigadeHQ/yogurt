@@ -3,7 +3,7 @@ import { createElement, type ReactElement } from 'react'
 import { Check, CircleAlert, Info } from '../src/renderer/src/components/Icons'
 import { Toast } from '@animate-ui/react/primitives/base-ui/toast'
 import { recordingDeletedToast, toasts, TrashToast } from '../src/renderer/src/components/TrashToast'
-import { setLanguage } from '../src/shared/i18n'
+import { LOCALES, setLanguage, t } from '../src/shared/i18n'
 import type { PreCallState } from '../src/shared/preCall'
 
 const hooks = vi.hoisted(() => ({ refs: [] as { current: unknown }[], ref: 0, effects: [] as (() => void | (() => void))[] }))
@@ -202,6 +202,17 @@ describe('toast message hierarchy and status', () => {
     expect(first.props.children).toBe(heading)
     expect(rest.type).toBe(Toast.Description)
     expect(rest.props.children).toBe(detail)
+  })
+  it.each(LOCALES)('renders the supplied numeric warning as the detail in $id', ({ id }) => {
+    setLanguage(id)
+    const title = t('{count} meetings moved to Trash.', { count: 3 })
+    const description = t('{live} links are still live.', { count: 3, live: 3 })
+    const [, message] = content({ title, description, type: 'warning' })
+    const [first, rest] = message.props.children
+    expect(first.type).toBe(Toast.Title)
+    expect(first.props.children).toBe(title)
+    expect(rest.type).toBe(Toast.Description)
+    expect(rest.props.children).toBe(description)
   })
   it.each([
     ['success', Check], ['warning', CircleAlert], ['error', CircleAlert], ['info', Info], [undefined, Info],

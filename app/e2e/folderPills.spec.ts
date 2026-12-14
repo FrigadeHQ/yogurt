@@ -52,17 +52,22 @@ for (const theme of ['light', 'dark'] as const) test(`folder labels leave the me
     await page.getByTestId('nav-home').click()
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(w => !w.webContents.getURL().includes('#'))!.setContentSize(720, 520))
     await expect.poll(() => page.evaluate(() => innerWidth)).toBe(720)
-    await expect(row.getByTestId('past-note-folders')).toBeVisible()
+    await expect(row.getByTestId('past-note-folders')).toBeHidden()
     await expect(pills).toHaveCount(2)
-    await expect(pills.first()).toHaveCSS('width', '22px')
+    await expect(pills.first()).toBeHidden()
+    await expect(pills.last()).toBeHidden()
     await expect(pills.first()).toHaveAttribute('title', 'Customers')
-    expect((await pills.last().boundingBox())!.x + (await pills.last().boundingBox())!.width).toBeLessThanOrEqual((await row.getByTestId('past-note-folders').boundingBox())!.x + (await row.getByTestId('past-note-folders').boundingBox())!.width)
-    await expect(pills.first().locator('.meeting-folder-name')).toHaveCSS('clip-path', 'inset(50%)')
     const dimensions = await row.evaluate(el => {
       const title = el.querySelector('.meeting-description strong')!, box = title.getBoundingClientRect(), row = el.getBoundingClientRect()
-      return { title: box.width, within: box.right <= row.right, scroll: el.scrollWidth, width: el.clientWidth }
+      const unfiled = el.cloneNode(true) as HTMLElement
+      unfiled.querySelector('.meeting-folders')!.remove()
+      el.after(unfiled)
+      const withoutFolders = unfiled.querySelector('.meeting-description strong')!.getBoundingClientRect().width
+      unfiled.remove()
+      return { title: box.width, withoutFolders, within: box.right <= row.right, scroll: el.scrollWidth, width: el.clientWidth }
     })
     expect(dimensions.title).toBeGreaterThan(100)
+    expect(dimensions.title).toBeCloseTo(dimensions.withoutFolders, 1)
     expect(dimensions.within).toBe(true)
     expect(dimensions.scroll).toBe(dimensions.width)
   } finally { await app.close() }

@@ -30,13 +30,14 @@ afterEach(() => { hooks.cells = []; hooks.effect = undefined; vi.unstubAllGlobal
 it.each([
   [{ phase: 'off' }, ''],
   [{ phase: 'waiting' }, 'Waiting to download'],
+  [{ phase: 'waiting', bytes: 28_000_000 }, 'Waiting to download · 28 MB'],
   [{ phase: 'downloading', fraction: .42 }, 'Downloading · 42%'],
-  [{ phase: 'ready' }, 'Ready'],
+  [{ phase: 'ready' }, ''],
   [{ phase: 'failed' }, "Couldn't download"],
 ] as const)('renders the %j state as its own status line', (state, text) => {
   hooks.cells = [state]
   const html = renderToStaticMarkup(createElement(() => render()))
-  if (state.phase === 'off') expect(html).toBe('')
+  if (state.phase === 'off' || state.phase === 'ready') expect(html).toBe('')
   else {
     expect(html.replaceAll('&#x27;', "'")).toContain(text)
     expect(html).toContain('data-testid="voice-model-status"')
@@ -45,10 +46,6 @@ it.each([
   expect(html.includes('Retry download')).toBe(state.phase === 'failed')
   expect(html.includes('role="progressbar"')).toBe(state.phase === 'downloading')
   if (state.phase === 'waiting') expect(html).toContain('data-icon="Clock"')
-  if (state.phase === 'ready') {
-    expect(html).toContain('data-icon="Check"')
-    expect(html).not.toContain('sr-only')
-  }
   if (state.phase === 'failed') {
     expect(html).toContain('data-icon="CircleAlert"')
     expect(html).toContain('text-danger')
@@ -96,7 +93,11 @@ it('subscribes before reading, preserves newer events and unsubscribes on leavin
   const cleanup = hooks.effect!()
   changed({ phase: 'ready' })
   resolve({ phase: 'waiting' }); await Promise.resolve()
-  expect(renderToStaticMarkup(render()!)).toContain('>Ready<')
+  expect(render()).toBeNull()
   cleanup()
   expect(off).toHaveBeenCalledOnce()
+})
+
+it('waits for actual model state without showing a download notice on an installed model', () => {
+  expect(render()).toBeNull()
 })

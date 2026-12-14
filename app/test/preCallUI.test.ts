@@ -87,7 +87,9 @@ it.each(['notDetermined', 'denied', 'error'] as const)('keeps the calendar conne
   const onChange = vi.fn()
   const html = renderToStaticMarkup(createElement(MeetingReminderSetting, { value: 'before-calendar', calendar, onChange, onConnect() {} }))
   expect(html).toContain('Connect calendar')
-  expect(html).toContain('<label for=')
+  expect(html).not.toContain('<label')
+  expect(html).toContain('data-settings-control=')
+  expect(html).toContain('aria-labelledby=')
   expect(html).toContain('aria-describedby=')
   expect(html).toContain('role="combobox"')
   const control = vi.mocked(SettingsSelect).mock.lastCall![0]

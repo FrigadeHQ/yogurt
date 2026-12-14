@@ -11,9 +11,9 @@ const launch = (env: Record<string, string> = {}) =>
   electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-e2e-')), ...env } })
 
 const WORDS = {
-  win32: { theme: 'Match Windows', login: 'Open Yogurt when Windows starts', tray: 'Show Yogurt in the notification area' },
-  linux: { theme: 'Match my system', login: 'Open Yogurt when you log in', tray: 'Show Yogurt in the tray' },
-  darwin: { theme: 'Match my Mac', login: 'Open Yogurt when your Mac starts', tray: 'Show Yogurt in' },
+  win32: { theme: 'Match Windows', login: 'Open at login', tray: 'Show Yogurt in the notification area' },
+  linux: { theme: 'Match my system', login: 'Open at login', tray: 'Show Yogurt in the tray' },
+  darwin: { theme: 'Match my Mac', login: 'Open at login', tray: 'Show Yogurt in' },
 }
 
 for (const platform of ['win32', 'linux', 'darwin'] as const) {
@@ -39,8 +39,7 @@ for (const platform of ['win32', 'linux', 'darwin'] as const) {
       if (!mac) {
         for (const section of settingsSections) {
           await page.getByTestId('settings-nav-' + section).click()
-          // Shared links is the library page itself, shown in place of the settings rows
-          const panel = page.getByTestId(section === 'shared-links' ? 'shared-links-page' : 'settings-page-' + section)
+          const panel = page.getByTestId('settings-page-' + section)
           await expect(panel).toBeVisible()
           await expect(panel).not.toContainText(/\bMac\b|menu bar|Finder|System Settings/)
         }

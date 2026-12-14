@@ -31,3 +31,26 @@ it('preserves the note panel suggestion behavior', () => {
   expect(render('', true)).toContain('data-testid="chat-suggestions"')
   expect(render('@', true)).not.toContain('data-testid="chat-suggestions"')
 })
+
+it.each([false, true])('shows the real meeting starters before its conversation resolves (recording %s)', recording => {
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) })
+  for (const id of ['', 'resolved-id']) {
+    const html = renderToStaticMarkup(createElement(AskConversation, { id, panel: true, recording, onSelect() {}, onDeleted() {}, onSource() {} }))
+    expect(html.match(/data-testid="chat-suggestion"/g)).toHaveLength(3)
+    expect(html).toContain(recording ? 'What did I just miss?' : 'What was decided?')
+    expect(html).not.toContain('chat-thread-loading')
+    expect(html).not.toContain('What are my next steps this week?')
+  }
+})
+
+it('renders an empty conversation or its actual messages without inventing history', () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) })
+  for (const populated of [false, true]) {
+    const initial: ConversationView = { id: 'loaded-chat', title: '', chips: [], draft: '', draftChips: [], firstChips: populated ? [] : null,
+      turns: populated ? [{ id: 1, question: 'Who owns the launch?', answer: 'Rhea owns the launch.', status: 'done', sources: [] }] : [], waitsForMeeting: false, waitsForModel: false }
+    const html = renderToStaticMarkup(createElement(AskConversation, { id: initial.id, initial, panel: true, onSelect() {}, onDeleted() {}, onSource() {} }))
+    expect(html.includes('chat-suggestions')).toBe(!populated)
+    expect(html.includes('Rhea owns the launch.')).toBe(populated)
+    expect(html).not.toContain('chat-thread-loading')
+  }
+})

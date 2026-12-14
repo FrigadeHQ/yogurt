@@ -63,22 +63,23 @@ describe('hide when sharing during calls and recordings only', () => {
     return { guard, win, icon, at: (ms: number) => { now = ms } }
   }
 
-  it('protects every window and moves the icon once a call app is on the mic, and lets go only after the grace', () => {
+  it('confirms a call before protecting windows and lets go only after absent readings span the grace', () => {
     const { guard, win, icon, at } = setup()
     guard.setting(true)
     // the setting alone: screenshots outside calls show Yogurt
     expect(win.hidden).toBe(false)
     expect(icon).toEqual([])
     guard.call(true)
+    expect(win.hidden).toBe(false)
+    at(3_000); guard.call(true)
     expect(win.hidden).toBe(true)
     expect((newWindow({}) as unknown as { hidden: boolean }).hidden).toBe(true)
     expect(icon).toEqual([true])
     // the call goes on, then a mute or headset change lets go of the mic for a moment: no flicker
-    at(3_000); guard.call(true)
     at(5_000); guard.call(false)
-    at(6_999); guard.call(false)
+    at(8_999); guard.call(false)
     expect(win.hidden).toBe(true)
-    at(7_000); guard.call(false)
+    at(9_000); guard.call(false)
     expect(win.hidden).toBe(false)
     expect(made.every(w => !w.hidden)).toBe(true)
     // one move out and one back for the whole call
@@ -93,9 +94,12 @@ describe('hide when sharing during calls and recordings only', () => {
     guard.recording(false)
     expect(win.hidden).toBe(false)
     guard.recording(true); guard.call(true)
-    at(1_000); guard.recording(false)
+    at(1_500); guard.call(true)
+    at(2_000); guard.recording(false)
     expect(win.hidden).toBe(true)
     at(5_000); guard.call(false)
+    expect(win.hidden).toBe(true)
+    at(9_000); guard.call(false)
     expect(win.hidden).toBe(false)
     expect(icon).toEqual([true, false, true, false])
   })
@@ -108,6 +112,26 @@ describe('hide when sharing during calls and recordings only', () => {
     guard.setting(true)
     expect(win.hidden).toBe(true)
     guard.setting(false)
+    expect(win.hidden).toBe(false)
+    expect(icon).toEqual([true, false])
+  })
+
+  it('ignores isolated mic readings, keeps a delayed negative reading from ending a call, and resets when disabled', () => {
+    const { guard, win, icon, at } = setup()
+    guard.setting(true)
+    guard.call(true)
+    at(3_000); guard.call(false)
+    at(6_000); guard.call(true)
+    expect(win.hidden).toBe(false)
+    at(9_000); guard.call(true)
+    expect(win.hidden).toBe(true)
+    at(30_000); guard.call(false)
+    expect(win.hidden).toBe(true)
+    at(33_000); guard.call(true)
+    expect(icon).toEqual([true])
+    guard.setting(false)
+    guard.setting(true)
+    guard.call(false)
     expect(win.hidden).toBe(false)
     expect(icon).toEqual([true, false])
   })

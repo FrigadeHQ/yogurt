@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { t } from '../../../shared/i18n'
 import type { MeetingReminders } from '../../../shared/preCall'
 import type { CalendarStatus } from '../../../shared/types'
-import { SettingsSelect } from './SettingsKit'
+import { SettingsInfo, SettingsLabel, SettingsSelect } from './SettingsKit'
 
 export function MeetingReminderSetting({ value, disabled, calendar, onChange, onConnect }: {
   value: MeetingReminders
@@ -15,9 +15,9 @@ export function MeetingReminderSetting({ value, disabled, calendar, onChange, on
   const before = value === 'before-calendar'
   return <div className="settings-row meeting-reminder-setting">
     <div className="settings-row-copy">
-      <label htmlFor={id} className="settings-label">{t('Meeting reminders')}</label>
-      <p id={`${id}-description`} className="settings-description">{value === 'off' ? t('Start and finish recordings yourself.')
-        : before ? t('Reminds you 3 minutes before, joins with one click and records automatically when the call starts.') : t('Asks you to record when a call starts.')}</p>
+      <SettingsLabel htmlFor={id} className="settings-label">{t('Meeting reminders')}</SettingsLabel>
+      {before ? <SettingsInfo id={`${id}-description`}>{t('Reminds you 3 minutes before, joins with one click and records automatically when the call starts.')}</SettingsInfo>
+        : <p id={`${id}-description`} className="settings-description">{value === 'off' ? t('Start and finish recordings yourself.') : t('Asks you to record when a call starts.')}</p>}
     </div>
     <SettingsSelect id={id} data-testid="detect-meetings" aria-describedby={`${id}-description`} value={value} disabled={disabled}
       onValueChange={value => onChange(value as MeetingReminders)} items={[

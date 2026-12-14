@@ -29,16 +29,15 @@ it.each(['recording', 'paused', 'stopped'])('both meeting overflows put the appl
     expect(items.slice(0, recording ? 2 : 1)).toEqual(recording ? [paused ? 'Resume' : 'Pause', 'Stop'] : [markup === row ? 'Select' : 'Rename'])
     expect(markup.includes('data-testid="meeting-recording-pause"')).toBe(recording)
     expect(markup.includes('data-testid="meeting-recording-stop"')).toBe(recording)
-    expect(markup.includes('data-testid="recording-mic-choice"')).toBe(recording)
-    if (recording) expect(markup).toMatch(/role="separator" class="workspace-menu-divider"><\/div><button[^>]+aria-label="Microphone"/)
+    expect(markup.includes('data-testid="recording-mic-choice"')).toBe(recording && markup === row)
+    if (recording && markup === row) expect(markup).toMatch(/role="separator" class="workspace-menu-divider"><\/div><button[^>]+aria-label="Microphone"/)
     if (recording) expect(markup).toContain(`data-icon="${paused ? 'Play' : 'Pause'}"`)
   }
 })
-it('ends the stopped note Resume menu with the same microphone submenu', () => {
+it('keeps Resume recording in the note menu without a microphone submenu', () => {
   const markup = html(h(NoteMenu, { onResume: vi.fn(), recording: false, onRename: vi.fn(), onDelete: vi.fn(), generation: undefined, hasSummary: false, edited: false, rewriteOpen: false, setRewriteOpen: vi.fn(), onWriteAgain: vi.fn() }))
   expect(markup).toContain('Resume recording')
-  expect(markup).toMatch(/role="separator" class="workspace-menu-divider"><\/div><button[^>]+aria-label="Microphone"/)
-  expect(markup.indexOf('data-testid="recording-mic-choice"')).toBeGreaterThan(markup.indexOf('data-testid="note-delete"'))
+  expect(markup).not.toContain('data-testid="recording-mic-choice"')
 })
 
 it.each([182, 380])('keeps the expanded row menu inside a 720x440 viewport with its trigger at y=%i', async y => {

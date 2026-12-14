@@ -41,7 +41,7 @@ export function hookNotes(p: {
   onStop: (fn: (m: Meeting) => void) => unknown
   /** a meeting's notes changed: status, draft or saved text */
   send: (v: NoteView) => void
-  /** the meeting's own row changed (it is done) */
+  /** the meeting's own row changed (title, summary status or completion) */
   changed: (id: string) => void
   summarized?: (id: string) => void
   namesWaitMs?: number
@@ -86,7 +86,11 @@ export function hookNotes(p: {
     const membership = n.enhanced != null && !rewriteTimers.has(id) && !rewriting.has(id) ? changedMembership(id) : null
     return { meetingId: id, mine: n.mine, enhanced: n.enhanced, edited: n.edited, status: l?.status ?? (n.enhanced != null ? 'done' : 'idle'), draft: l?.draft ?? '', peopleChanged: membership != null && !p.store.attendeeNoticeDismissed(id, membership), ...(l?.part ? { part: l.part } : {}), ...(l?.step ? { step: l.step } : {}), ...(saves ? { saves } : {}) }
   }
-  const set = (id: string, status: NoteStatus, draft = '', part?: { part: number; of: number }, step?: NoteView['step']) => { live.set(id, { status, draft, part, step }); p.send(view(id)) }
+  const set = (id: string, status: NoteStatus, draft = '', part?: { part: number; of: number }, step?: NoteView['step']) => {
+    const changed = live.get(id)?.status !== status || live.get(id)?.step !== step
+    live.set(id, { status, draft, part, step }); p.send(view(id))
+    if (changed) p.changed(id)
+  }
 
   const saveEdit = (id: string, side: NoteSide, md: string, revision?: number, extra?: Pick<NoteView, 'mineFrom'>): NoteSaveResult => {
     const sides = edits.get(id) ?? {}, previous = sides[side]
@@ -224,10 +228,11 @@ export function hookNotes(p: {
   }
 
   const finish = (m: Meeting, status: NoteStatus) => {
-    if (m.state === 'stopped') { p.store.updateMeeting(m.id, { state: 'done' }); p.changed(m.id) }
+    if (m.state === 'stopped') p.store.updateMeeting(m.id, { state: 'done' })
     live.delete(m.id)
     if (status === 'empty') live.set(m.id, { status, draft: '' })
     p.send(view(m.id))
+    p.changed(m.id)
   }
 
   const queueWrite = (id: string, note?: string, allowPartial = false) => {
@@ -260,6 +265,10 @@ export function hookNotes(p: {
 
   const notes = {
     view,
+    status: (id: string): NoteStatus | 'transcribing' | undefined => {
+      const note = live.get(id)
+      return note?.status === 'waiting' && note.step === 'transcribing' ? 'transcribing' : note?.status
+    },
     dismissPeopleChange(id: string, membership: string) {
       if (changedMembership(id) === membership) p.store.setDismissedAttendees(id, membership)
       p.send(view(id))
@@ -288,7 +297,7 @@ export function hookNotes(p: {
         await afterStop.get(id)
         // Final read-ahead may have queued after transcription settled.
         await p.queue.cancelAnalysis(id)
-        if (resuming.get(id) === token) { live.delete(id); p.send(view(id)) }
+        if (resuming.get(id) === token) { live.delete(id); p.send(view(id)); p.changed(id) }
       })()
       return { settled, release(restart: boolean) {
         if (resuming.get(id) !== token) return

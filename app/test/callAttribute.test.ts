@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nameFor, othersIn, type CallSample } from '../src/main/callNames/attribute'
+import { fillFromLast, nameFor, othersIn, type CallSample } from '../src/main/callNames/attribute'
 
 /** a reading every 500 ms from `from` to `to` (meeting time), all saying the same */
 const run = (from: number, to: number, s: Partial<CallSample>): CallSample[] =>
@@ -125,5 +125,20 @@ describe('othersIn: everyone seen in the call but the person using Yogurt', () =
     const tl = [...run(0, 1000, meetingOf3), ...run(1000, 2000, { participants: ['Alex Morgan', 'Bo Park', 'Dana Smith'], me: 'Alex Morgan', speaking: ['Bo Park'] })]
     expect(othersIn(tl)).toEqual(['Dana Smith', 'Ann Lee', 'Bo Park'])
     expect(othersIn(run(0, 1000, { participants: ['Alex Morgan', 'Dana Smith'] }), { myNames: ['Alex Morgan'] })).toEqual(['Dana Smith'])
+  })
+})
+
+describe('a call whose app showed who is in it has no Them', () => {
+  it('a line with no name takes the last speaker, and the first speaker before anyone has spoken', () => {
+    expect(fillFromLast([null, 'Bo Park', 'Bo Park', null, 'Dana Smith', 'Dana Smith', 'Bo Park', null, 'Bo Park'])).toEqual(['Bo Park', 'Bo Park', 'Bo Park', 'Bo Park', 'Dana Smith', 'Dana Smith', 'Bo Park', 'Bo Park', 'Bo Park'])
+  })
+  // Zoom on Windows names a line here and there (one person unmuted): the last name says nothing about minutes of talk
+  it('a call the app named only a few lines of keeps its Them', () => {
+    const few = [null, 'Bo Park', null, null, 'Dana Smith', null]
+    expect(fillFromLast(few)).toEqual(few)
+  })
+  it('with nobody named there is no one to give the lines to', () => {
+    expect(fillFromLast([null, null])).toEqual([null, null])
+    expect(fillFromLast([])).toEqual([])
   })
 })

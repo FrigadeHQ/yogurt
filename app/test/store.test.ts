@@ -533,13 +533,15 @@ it('migrates old meetings with nullable snapshot columns and preserves them acro
       expect(schema.find(c => c.name === name)).toMatchObject({ notnull: 0, dflt_value: null })
       expect(row[name]).toBeNull()
     }
-    expect(migrated.meeting('old')).toMatchObject({ title: 'My old note', keepAttendees: true, attendees: [], startedAt: 50, eventId: 'event', eventStartedAt: 100 })
+    expect(migrated.meeting('old')).toMatchObject({ title: 'My old note', keepAttendees: true, attendees: [], startedAt: 50, createdAt: 50, eventId: 'event', eventStartedAt: 100 })
     expect(migrated.meeting('old')).not.toHaveProperty('eventEndedAt')
     migrated.rememberEvent({ id: 'event', title: 'Event', start: 100, end: 200, attendees: [], url: null, calendar: { id: 'work', name: 'Work', source: 'Calendar' } })
   } finally { migrated.close() }
   const reopened = openStore(file); stores.push(reopened)
   expect(reopened.meeting('old')).toMatchObject({ title: 'My old note', startedAt: 50, eventEndedAt: 200, eventTitle: 'Event', eventCalendarName: 'Work', eventCalendarSource: 'Calendar' })
   expect(reopened.notes('old').mine).toBe('My existing notes')
+  reopened.updateMeeting('old', { startedAt: 500 })
+  expect(reopened.meeting('old')).toMatchObject({ startedAt: 500, createdAt: 50 })
 })
 
 describe('meetings recorded before transcripts were tracked (#30)', () => {

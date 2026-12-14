@@ -23,7 +23,8 @@ async function render(status: CompanionStatus | null, ...extra: unknown[]) {
 
 it('not paired: explains it and offers Pair a phone, with the Wi-Fi note', async () => {
   const html = await render(idle)
-  expect(html).toMatch(/<h2[^>]*>iPhone<\/h2>/)
+  expect(html).toMatch(/<h2[^>]*>iPhone /)
+  expect(html).toContain('aria-label="Learn more"')
   expect(html).toContain('Already have Yogurt on your iPhone?')
   expect(html).not.toContain('href=')
   expect(html).toContain('data-testid="phone-pair"')
@@ -75,7 +76,7 @@ it('paired: the phone, Connected or when it was last seen, and Unpair with an in
   const firstConnection = await render({ ...idle, paired: { name: 'Test iPhone', lastSeen: null }, connected: true })
   expect(firstConnection).toContain('Connected')
   expect(firstConnection).not.toContain('Not connected yet')
-  expect(connected).not.toContain('data-testid="phone-wifi-note"')
+  expect(connected).not.toContain('id="phone-wifi-note"')
   const away = await render({ ...idle, paired: { name: 'Test iPhone', lastSeen: NOW - 2 * 3600_000 } })
   expect(away).toMatch(/Last seen 2\s?h(r\.?)? ago/)
   expect(away).not.toContain('phone-live-dot')

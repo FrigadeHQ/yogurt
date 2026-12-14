@@ -12,6 +12,26 @@ beforeEach(() => { store = openStore(':memory:'); initMeetings(store) })
 const event = { id: 'e1', title: 'Design review', start: 1000, end: 2000, attendees: [{ name: 'Ann', email: 'ann@x.com' }], url: null }
 
 describe('meeting lifecycle', () => {
+  it('creates an empty unfiled note without recording, keeps it listed, and preserves its creation time', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000)
+    const starts = vi.fn(), changed = vi.fn()
+    const offStart = onMeetingStart(starts), offChange = onMeetingChange(changed)
+    try {
+      const note = createFolderNote()
+      expect(note).toMatchObject({ state: 'prepared', createdAt: 1000, startedAt: 1000, eventId: null, attendees: [] })
+      expect(activeMeeting()).toBeNull()
+      expect(starts).not.toHaveBeenCalled()
+      expect(changed).toHaveBeenCalledExactlyOnceWith(note)
+      expect(store.notes(note.id)).toMatchObject({ mine: '', enhanced: null })
+      expect(store.segments(note.id)).toEqual([])
+      expect(store.meetingCards({ limit: 40 })).toEqual([expect.objectContaining({ id: note.id, preview: '', folders: [] })])
+      expect(store.tidyPrepared(1000 + 7 * 86_400_000, () => false)).toBe(0)
+      now.mockReturnValue(2000)
+      expect(startPreparedMeeting(note.id)).toMatchObject({ id: note.id, startedAt: 2000, createdAt: 1000 })
+      expect(store.meeting(note.id)).toMatchObject({ startedAt: 2000, createdAt: 1000 })
+    } finally { offStart(); offChange(); now.mockRestore() }
+  })
+
   it('keeps unfinished after-call audio in the batch when the note is resumed', () => {
     let live = false
     initMeetings(store, () => live)

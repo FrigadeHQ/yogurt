@@ -182,3 +182,10 @@ it.each([
   const chip = nodes(People({ m: { ...meeting, attendees: people } })).find(n => n.props?.['data-testid'] === 'note-attendees')
   expect(chip.props['data-empty']).toBe(empty)
 })
+
+it('opens with focus on the list, ahead of any row action', () => {
+  const tree = nodes(setup().render())
+  const list = tree.findIndex(n => n.props?.['data-testid'] === 'people-list')
+  expect(tree[list].props.tabIndex).toBe(-1)
+  expect(tree.findIndex(n => n.type === 'button' || n.type?.name === 'Row')).toBeGreaterThan(list)
+})

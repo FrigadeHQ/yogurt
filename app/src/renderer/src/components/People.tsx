@@ -156,7 +156,8 @@ function Card({ m, me, motionProps, chip, onClose }: { m: Meeting; me: string; m
     <PopupLayer anchor={chip} align="start"><div ref={mountCard} data-testid="people-card" {...motionProps} data-anchor="start" role="dialog" aria-label={t('People')} onKeyDown={key}
       className="people-card menu-entry w-[min(340px,calc(100vw-48px))] rounded-lg border border-line bg-float text-ink shadow-[var(--shadow)]">
       {editing ? <AttendeeEditor person={editing.p} onSave={save} onCancel={() => showList(editing.p)} /> : <>
-        <div data-testid="people-list" className="people-list grouped-people overflow-y-auto p-1.5">
+        {/* Opening lands on the list, so no row's Edit button is focused (and shown) before hover. */}
+        <div data-testid="people-list" tabIndex={-1} className="people-list grouped-people overflow-y-auto p-1.5 outline-none">
           {groups.map(group => <section key={group.domain} aria-label={group.label || t('Other people')}>
             <h4 className="company-heading" title={group.domain || undefined}>{group.label || t('Other people')}</h4>
             <ul>{group.people.map(({ p, i, mine }) => <Row key={searchPersonKey(p) + ':' + i} person={p} index={i} mine={mine}

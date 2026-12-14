@@ -5,7 +5,7 @@ import { Popover } from '@base-ui/react/popover'
 import { tx } from '../i18n'
 import { toasts } from './TrashToast'
 import { ShortcutKeys } from './ShortcutKeys'
-import { SettingsSelect } from './SettingsKit'
+import { SettingsInfo, SettingsSelect } from './SettingsKit'
 
 const mac = () => window.yogurt.platform === 'darwin'
 type ShortcutState = Pick<DictationSettings, 'shortcut' | 'taken'> & Partial<Pick<DictationSettings, 'on' | 'canPaste' | 'fnStatus'>>
@@ -132,21 +132,23 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh }: {
   const presetName = (value: string) => value === 'Fn' ? 'Fn' : value === 'RightOption' ? t('Right {key}', { key: 'Option' }) : value === 'RightCommand' ? t('Right {key}', { key: 'Command' }) : t('Default')
   const label = dictation ? t('Shortcut') : kind === 'recording' ? t('Start or stop recording') : kind === 'open' ? t('Open Yogurt') : t('Mute microphone')
   const descriptions = {
-    normal: dictation ? t('Hold to talk, or tap to start and stop.') : kind === 'recording' ? t('A keyboard shortcut that works in any app.') : kind === 'open' ? t('Opens Yogurt’s window from any app.') : t('Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.'),
+    normal: dictation ? t('Hold to talk, or tap to start and stop.') : kind === 'recording' ? t('A keyboard shortcut that works in any app.') : kind === 'open' ? t('Opens Yogurt’s window from any app.') : t('Works while recording, from any app.'),
     taken: t('This shortcut is already in use. Pick a different one.'),
-    modifier: t('Include modifier keys.'),
+    modifier: mac() ? t('Add one more modifier, like ⇧ or ⌥.') : t('Add one more modifier, like Shift or Alt.'),
     key: t('That key can’t be used. Try another shortcut.'),
     save: t("Couldn't save your changes"),
   }
-  const description = s.taken && !recording ? 'taken' : 'normal'
+  const taken = s.taken && !recording
   return (
     <div className="settings-row" onFocus={() => setShortcutFocused(true)}
       onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setShortcutFocused(false) }}>
       <div className="settings-row-copy">
-        <p id={`${prefix}-shortcut-label`} className="settings-label" data-settings-keywords={t('Keyboard shortcuts')}>{label}</p>
-        <p className="settings-description settings-shortcut-description" id={`${prefix}-shortcut-hint`} data-testid={`${prefix}-shortcut-hint`} aria-live="polite" aria-atomic="true">
-          {(['normal', 'taken'] as const).map(state => <span key={state} aria-hidden={state !== description}>{descriptions[state]}</span>)}
-        </p>
+        <span id={`${prefix}-shortcut-label`} className="settings-label" data-settings-keywords={t('Keyboard shortcuts')}>{label}</span>
+        {kind === 'mic' && <SettingsInfo>{t('Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.')}</SettingsInfo>}
+        <div className="settings-shortcut-description">
+          <p className="settings-description" id={`${prefix}-shortcut-hint`} data-testid={`${prefix}-shortcut-hint`} aria-hidden={taken}>{descriptions.normal}</p>
+          <p className="settings-shortcut-error" id={`${prefix}-shortcut-error`} data-testid={`${prefix}-shortcut-error`} role="status" aria-live="polite" aria-atomic="true" aria-hidden={!taken}>{descriptions.taken}</p>
+        </div>
         {/* Keep the hint's space on blur so the next control stays under the pointer through mouseup. */}
         {dictation && mac() && <div className={showFn ? undefined : 'invisible'} inert={!showFn}>
           {(s.fnStatus === 'permission' || !s.canPaste) && <button className="text-action" onMouseDown={e => e.preventDefault()} onClick={() => { cancel(); void window.yogurt.permissions.open('accessibility').then(onRefresh) }}>{t('Allow Accessibility to use Fn.')}</button>}
@@ -161,7 +163,7 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh }: {
         }}>
           <Popover.Trigger ref={shortcutButton} type="button" disabled={!enabled} data-testid={`${prefix}-shortcut`}
             aria-pressed={recording} aria-invalid={s.taken || undefined} data-taken={s.taken || undefined}
-            aria-describedby={`${prefix}-shortcut-hint`} aria-label={`${label}: ${keys || t('Add shortcut')}`}
+            aria-describedby={`${prefix}-shortcut-hint`} aria-errormessage={taken ? `${prefix}-shortcut-error` : undefined} aria-label={`${label}: ${keys || t('Add shortcut')}`}
             className="settings-select settings-shortcut-trigger" data-empty={!keys || undefined}>
             {keys ? <ShortcutKeys value={keys} /> : t('Add shortcut')}
           </Popover.Trigger>
@@ -169,7 +171,7 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh }: {
             <Popover.Positioner anchor={shortcutButton} side="left" align="center" sideOffset={8} collisionPadding={16} positionMethod="fixed" className="settings-shortcut-positioner">
               <Popover.Popup ref={capture} data-testid={`${prefix}-shortcut-recorder`} data-shortcut-recorder
                 className="settings-shortcut-popover" initialFocus={capture} finalFocus={() => restoreFocus.current ? shortcutButton.current : false}
-                aria-label={label} aria-describedby={`${prefix}-recorder-instructions ${prefix}-recorder-cue`} aria-invalid={!!invalid || undefined}
+                aria-label={label} aria-describedby={`${prefix}-recorder-instructions${invalid ? '' : ` ${prefix}-recorder-cue`}`} aria-errormessage={invalid ? `${prefix}-recorder-cue` : undefined} aria-invalid={!!invalid || undefined}
                 onKeyDown={keyDown} onKeyUp={keyUp}>
                 <div className="settings-shortcut-display" role="status" aria-live="polite" aria-atomic="true">
                   {liveKeys ? <ShortcutKeys value={liveKeys} /> : <span>{t('Press a shortcut')}</span>}

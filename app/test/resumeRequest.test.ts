@@ -6,6 +6,7 @@ import { NoteMenu } from '../src/renderer/src/components/NoteMenu'
 import { Note, ManualSummary } from '../src/renderer/src/screens/Note'
 import { TranscriptionControl } from '../src/renderer/src/components/Transcription'
 import { SpokenMenu } from '../src/renderer/src/components/SpokenMenu'
+import { motion } from '../src/renderer/src/motion'
 import { toasts } from '../src/renderer/src/components/TrashToast'
 import type { MeetingView, NoteView, SetupState, WidgetView } from '../src/shared/types'
 
@@ -343,11 +344,11 @@ it.each(['mine', 'enhanced'])('resumes the selected %s tab after navigation', as
   expect(find(tree, 'note-notes-tab')?.props['aria-selected']).toBe(side === 'mine')
 })
 
-it('drops a queued transcription resume when navigation unmounts the note', async () => {
+it('does not send Resume if navigation unmounts the note before its queued effect', async () => {
   meeting.transcriptionState = 'transcribing'
   await render(); await render()
-  ;(find(tree, 'note-resume')!.props.onPrimary as () => void)(); await render(); await render()
-  expect(resume).not.toHaveBeenCalled()
+  ;(find(tree, 'note-resume')!.props.onPrimary as () => void)()
+  await Promise.resolve(); await Promise.resolve()
   unmount(); meeting.transcriptionState = 'done'
   await render(); await render()
   expect(resume).not.toHaveBeenCalled()
@@ -409,7 +410,7 @@ it('after Stop the page moves once, to Summary; Transcribing… then Summarizing
   expect(find(tree, 'NoteReadingPane')!.props.generating).toBe(false)
   expect(find(tree, 'note-summary-tab')!.props['aria-describedby']).toBe('note-summary-phase')
   expect(find(tree, 'note-summary-phase')!.props.children).toBe('Transcribing…')
-  expect(html('note-transcript-toggle')).toContain('note-tab-working-mark')
+  expect(html('note-transcript-toggle')).not.toContain('note-tab-working-mark')
   expect(find(tree, 'note-transcript-toggle')!.props['aria-describedby']).toBe('note-transcript-phase')
   expect(find(tree, 'note-transcript-phase')!.props).toMatchObject({ hidden: true, children: 'Transcribing…' })
   expect(find(tree, NoteMenu)?.props.generation).toMatchObject({ reason: 'Transcribing…' })
@@ -423,7 +424,7 @@ it('after Stop the page moves once, to Summary; Transcribing… then Summarizing
   expect(find(find(tree, 'note-topbar'), TranscriptionControl)).toBe(find(tree, TranscriptionControl))
   expect(html(TranscriptionControl)).toContain('Summarizing…')
   expect(find(tree, 'note-resume')!.props.primaryLabel).toBe('Resume recording')
-  expect(html('note-summary-tab')).toContain('note-tab-working-mark')
+  expect(html('note-summary-tab')).not.toContain('note-tab-working-mark')
   expect(find(tree, 'note-summary-phase')!.props.children).toBe('Summarizing…')
   expect(html('note-transcript-toggle')).not.toContain('note-tab-working-mark')
   expect(find(tree, 'note-transcript-toggle')!.props['aria-describedby']).toBeUndefined()
@@ -547,16 +548,46 @@ it.each(['saved-transcript', 'finishing-transcript', 'summary'])('the %s status 
   expect(resume).not.toHaveBeenCalled()
 })
 
-it('queues Resume during saved transcription and resumes exactly once when it settles', async () => {
-  meeting.transcriptionState = 'transcribing'
+it.each([false, true])('keeps tab descriptions in step with the header from the first Stop render through completion (reduced motion=%s)', async reduced => {
+  vi.useFakeTimers(); motionMode.reduced = reduced
+  meeting.state = 'recording'; notes.status = 'idle'
   await render(); await render()
-  ;(find(tree, 'note-resume')!.props.onPrimary as () => void)(); await render(); await render()
-  expect(find(tree, 'note-resume')!.props.primaryBusy).toBe(true)
-  expect(find(tree, 'note-resume')!.props.onPrimary).toBeTypeOf('function')
-  expect(resume).not.toHaveBeenCalled()
-  meeting = { ...meeting, transcriptionState: 'done' }; meetingChanged()
-  await render(); await render(); await render()
+  const check = (phase: 'transcribing' | 'summarizing' | null) => {
+    const control = find(tree, TranscriptionControl)
+    expect(!!control).toBe(!!phase)
+    if (phase) expect(control!.props.summarizing ? 'summarizing' : 'transcribing').toBe(phase)
+    expect(find(tree, 'note-transcript-toggle')!.props['aria-describedby']).toBe(phase === 'transcribing' ? 'note-transcript-phase' : undefined)
+    if (find(tree, 'note-summary-tab')) {
+      expect(find(tree, 'note-summary-phase')?.props.children).toBe(phase === 'summarizing' ? 'Summarizing…' : phase === 'transcribing' ? 'Transcribing…' : undefined)
+    }
+    for (const tab of ['note-transcript-toggle', 'note-summary-tab']) {
+      const node = find(tree, tab)
+      if (node) expect(renderToStaticMarkup(node)).not.toMatch(/note-tab-working-mark|chat-step/)
+    }
+  }
+  check(null)
+  session.stop(meeting.id, false)
+  await render(); check('transcribing')
+  meeting = { ...meeting, state: 'stopped', stopSavePending: true }
+  meetingChanged(); await render(); await render(); check('transcribing')
+  delete meeting.stopSavePending; meetingChanged()
+  notes = { ...notes, status: 'waiting', step: 'transcribing' }; notesChanged(notes)
+  await render(); await render(); check('transcribing')
+  notes = { ...notes, status: 'writing', step: undefined }; notesChanged(notes)
+  await render(); await render(); check('summarizing')
+  notes = { ...notes, status: 'done', enhanced: 'Finished' }; notesChanged(notes)
+  await render(); check(reduced ? null : 'summarizing')
+  vi.advanceTimersByTime(motion.surface); await render(); check(null)
+})
+
+it.each(['transcribing', 'queued', 'waiting-model', 'waiting-recording'] as const)('sends Resume immediately during %s so main can cancel the old work', async transcriptionState => {
+  meeting.transcriptionState = transcriptionState
+  await render(); await render()
+  ;(find(tree, 'note-resume')!.props.onPrimary as () => void)(); await render(); await render(); await render()
   expect(resume).toHaveBeenCalledExactlyOnceWith(meeting.id)
+  expect(stopTranscription).not.toHaveBeenCalled()
+  expect(find(tree, 'note-resume-failed')).toBeUndefined()
+  expect(find(find(tree, 'note-transcript-toggle')!, 'note-tab-working-mark')).toBeUndefined()
 })
 
 it.each([
@@ -569,7 +600,7 @@ it.each([
   meeting = { ...meeting, ...work }; notes.status = 'idle'
   await render(); await render()
   const tab = find(tree, 'note-transcript-toggle')!
-  expect(find(tab, 'note-tab-working-mark')!.props['aria-hidden']).toBe('true')
+  expect(find(tab, 'note-tab-working-mark')).toBeUndefined()
   expect(tab.props['aria-describedby']).toBe('note-transcript-phase')
   expect(find(tree, 'note-transcript-phase')!.props).toMatchObject({ hidden: true, children: 'Transcribing…' })
   expect(find(tree, 'note-summary-tab')).toBeUndefined()
@@ -609,7 +640,7 @@ it.each(['waiting', 'writing', 'failed', 'empty', 'stopped', 'done'] as const)('
   const phase = find(tree, 'note-summary-phase')
   expect(phase?.props.hidden).toBe(busy ? true : undefined)
   expect(phase?.props.children).toBe(busy ? 'Summarizing…' : undefined)
-  expect(renderToStaticMarkup(summary).includes('note-tab-working-mark')).toBe(busy)
+  expect(renderToStaticMarkup(summary)).not.toContain('note-tab-working-mark')
   ;(button.props.onPrimary as () => void)()
   await render(); await render()
   await render()

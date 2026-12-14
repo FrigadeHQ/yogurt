@@ -157,7 +157,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .workspace-content { position:relative;z-index:1;contain:layout;flex:1;min-width:0;height:100%;background:var(--reading-surface);container-type:inline-size; }
 .workspace-content>.bg-bg,.workspace-content .document-main { background:transparent; }
 .document-body { padding-inline:clamp(20px,calc(10cqw - 42px),48px); }
-.workspace-toolbar { position:absolute;inset-inline:0;top:0;height:52px;z-index:50;display:flex;align-items:center;gap:12px;padding:calc(2 * var(--titlebar-center) - 52px) 56px 0 24px;border:0;background:transparent;container:recorder-bar / inline-size; }
+.workspace-toolbar { position:absolute;inset-inline:0;top:0;height:52px;z-index:50;display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:calc(2 * var(--titlebar-center) - 52px) 56px 0 24px;border:0;background:transparent;container:recorder-bar / inline-size; }
 .workspace-breadcrumb { display:flex;flex:1;overflow:hidden;gap:9px;align-items:center;min-width:0;color:var(--muted);font-size:13px;white-space:nowrap; }
 .workspace-breadcrumb>svg { flex:none; }
 /* Keep room for accents and descenders while centring the capitals. */
@@ -210,6 +210,8 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .workspace-agenda:dir(rtl)[data-agenda-open=false]>.home-agenda-panel { transform:translateX(-100%); }
 .home-agenda-panel>.native-agenda { width:100%;height:100%;padding-block:0 20px;border:0;background:var(--bg); }
 .home-agenda-panel .agenda-header { height:52px;margin-inline:calc(-1 * var(--agenda-inset));padding-inline:var(--agenda-inset) 54px; }
+/* RTL Agenda shares its left edge with the native window controls and sidebar toggle. */
+.home-agenda-panel:dir(rtl) .agenda-header { gap:4px;padding-inline-end:var(--window-bar-min); }
 .home-agenda-panel .agenda-header>h2 { color:var(--muted);font-weight:500; }
 @media (prefers-reduced-motion:no-preference) {
   .workspace-content:has(>.workspace-agenda[data-agenda-motion=true]) { transition:grid-template-columns 200ms cubic-bezier(.22,1,.36,1); }
@@ -329,8 +331,10 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .meeting-meta small { font-size:9px;line-height:12px; }
 .meeting-drag-preview { position:fixed;inset-block-start:0;inset-inline-start:0;display:flex;align-items:center;gap:9px;width:max-content;max-width:280px;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--float);color:var(--ink);box-shadow:var(--shadow);pointer-events:none; }
 .meeting-drag-preview strong { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:19px;font-weight:500; }
-.meeting-live { display:flex;align-items:center;gap:4px;color:var(--accent); }
-.meeting-live-label { display:grid;text-align:start; }
+.meeting-live { display:flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--accent); }
+.meeting-live[data-kind] { color:var(--written);white-space:nowrap; }
+.meeting-live[data-kind]>svg { color:inherit;fill:currentColor;stroke:none; }
+.meeting-live-label { display:grid; }
 .meeting-live-label>span { grid-area:1/1; }
 .meeting-live-label>[aria-hidden=true] { visibility:hidden; }
 .meeting-delete { opacity:.6; }
@@ -475,7 +479,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .app-toast-description { margin-block-start:4px;font-size:13px;line-height:19px;font-weight:400;color:var(--muted);overflow-wrap:anywhere; }
 .app-toast-status { position:absolute;inset-inline-start:16px;inset-block-start:19px;color:var(--ink); }
 .app-toast-content:has(.app-toast-description)>.app-toast-status { inset-block-start:14px; }
-.app-toast-content>.workspace-button { flex:none;margin-inline-start:auto;border-color:transparent;background:transparent; }
+.app-toast-content>.workspace-button { flex:none;margin-inline-start:auto; }
 .app-toast-content>.workspace-icon { position:absolute;inset-block-start:12px;inset-inline-end:10px; }
 .app-toast button:focus-visible { outline:2px solid var(--focus);outline-offset:2px; }
 
@@ -631,10 +635,9 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .meeting-folder-proposal button:focus-visible { outline:2px solid var(--accent);outline-offset:-2px; }
 .meeting-folder-proposal button:active { background:var(--control-pressed); }
 @container meeting-library (max-width:460px) {
-  .meeting-folders { flex-shrink:0;max-width:50px; }
+  .native-meeting-card:not(:has(.meeting-folder-proposal)) { grid-template-columns:subgrid; }
+  .meeting-folders:not(:has(>.meeting-folder-suggestion)) { display:none; }
   .meeting-folders:has(>.meeting-folder-suggestion) { max-width:100%; }
-  .meeting-folder-pill:not(.meeting-folder-proposal) { width:22px;min-width:22px;max-width:22px;flex:0 0 22px;padding:0;justify-content:center; }
-  .meeting-folder-name { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
 }
 
 /* Only the filled pane changes; the frame stays fixed. */

@@ -150,7 +150,11 @@ test('permission help starts collapsed and uses the same secondary action in onb
         await page.getByTestId('step-later').click()
         await expect(page.getByTestId('home')).toBeVisible()
         await expect(page.getByTestId('finish-setup-open')).toHaveAccessibleName('Finish setup')
-        await expect(page.getByTestId('finish-setup-open').locator('circle')).toBeVisible()
+        const rocket = page.getByTestId('finish-setup-open').locator('svg[data-icon="Rocket"]')
+        await expect(rocket).toBeVisible()
+        await expect(rocket).toHaveAttribute('aria-hidden', 'true')
+        await expect(page.getByTestId('finish-setup-open').locator('.search-group-count')).toBeVisible()
+        await expect(page.getByTestId('finish-setup-open').locator('.search-group-count')).toHaveText('1')
         await page.getByTestId('finish-setup-open').click()
         await page.locator('[data-testid="finish-setup-item"][data-kind="accessibility"]').getByTestId('finish-setup-fix').click()
       } else {
@@ -163,5 +167,10 @@ test('permission help starts collapsed and uses the same secondary action in onb
         await expect(page.getByTestId('settings-guide-relaunch')).not.toBeVisible()
       }
     }
+    await app.evaluate(() => (globalThis as any).__fake__.permission(['accessibility', 'granted']))
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await expect(page.getByTestId('permission-guide')).toHaveCount(0)
+    await expect(page.getByTestId('finish-setup-open')).toHaveCount(0)
+    await expect(page.getByTestId('finish-setup')).toHaveCount(0)
   } finally { await app.close() }
 })

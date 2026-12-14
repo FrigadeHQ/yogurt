@@ -7,7 +7,7 @@ import { loadSettings, updateSettings } from '../src/main/settings'
 
 const handlers = vi.hoisted(() => new Map<string, Function>())
 vi.mock('electron', () => ({ app: { getPreferredSystemLanguages: () => ['en-US'] },
-  ipcMain: { handle: (channel: string, fn: Function) => handlers.set(channel, fn) }, BrowserWindow: {}, nativeTheme: {} }))
+  ipcMain: { handle: (channel: string, fn: Function) => handlers.set(channel, fn) }, BrowserWindow: { getAllWindows: () => [] }, nativeTheme: {} }))
 let dir: string
 afterEach(() => { rmSync(dir, { recursive: true, force: true }); handlers.clear() })
 
@@ -139,4 +139,28 @@ it.each(['darwin', 'win32', 'linux'])('defaults capture protection off and valid
   set(false)
   expect(changed).toHaveBeenLastCalledWith(false)
   expect(loadSettings(file)).toEqual({})
+})
+
+
+it('saves dictionary words and aliases atomically and keeps the custom-word API compatible', () => {
+  dir = mkdtempSync(join(tmpdir(), 'yogurt-prefs-'))
+  const file = join(dir, 'settings.json')
+  updateSettings(file, { jargon: ['Quillpad'], theme: 'dark' })
+  const prefs = hookPreferences({ file, permissions: {} as Parameters<typeof hookPreferences>[0]['permissions'], ask: false,
+    setLogin() {}, setTrayVisible() {}, setShowNextMeeting() {}, setDockVisible() {}, loginOn: () => false, macName: () => '', relaunch: () => false })
+  const save = (value: unknown) => handlers.get('settings:dictionary')!({}, value)
+  expect(prefs.read().dictionary).toEqual([{ word: 'Quillpad', heardAs: [] }])
+  const entries = [{ word: 'Quillpad', heardAs: ['cool pad'] }]
+  expect(save(entries)).toEqual({ entries })
+  const saved = loadSettings(file)
+  expect(saved).toEqual({ theme: 'dark', jargon: ['Quillpad'], heardAs: [{ from: 'cool pad', to: 'Quillpad' }] })
+  expect(save([...entries, { word: 'Other', heardAs: ['COOL PAD'] }])).toEqual({ error: 'duplicate' })
+  expect(save(null)).toEqual({ error: 'invalid' })
+  expect(loadSettings(file)).toEqual(saved)
+  prefs.setJargon(['Quillpad', 'Zimora'])
+  expect(prefs.read().dictionary).toEqual([...entries, { word: 'Zimora', heardAs: [] }])
+  prefs.setJargon(['Zimora'])
+  expect(prefs.read().dictionary).toEqual([{ word: 'Zimora', heardAs: [] }])
+  expect(save([])).toEqual({ entries: [] })
+  expect(loadSettings(file)).toEqual({ theme: 'dark' })
 })

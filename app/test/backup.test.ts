@@ -48,6 +48,16 @@ function fill(s: Store, title: string, word: string) {
 }
 
 describe('backup merge', () => {
+  it.each([false, true])('preserves a restored creation date when recording starts, legacy=%s', legacy => {
+    const from = fresh(), into = fresh()
+    const note = from.createMeeting({ ...base, title: 'Written note', state: 'prepared', startedAt: 1000, createdAt: 500 })
+    if (legacy) from.db.exec('ALTER TABLE meetings DROP COLUMN created_at')
+    mergeBackup(into.db, from.db)
+    const createdAt = legacy ? 1000 : 500
+    expect(into.meeting(note.id)?.createdAt).toBe(createdAt)
+    into.updateMeeting(note.id, { state: 'recording', startedAt: 2000 })
+    expect(into.meeting(note.id)).toMatchObject({ startedAt: 2000, createdAt })
+  })
   it('preserves even an empty attendee list restored from before edit history was recorded', () => {
     const from = fresh(), into = fresh()
     const note = from.createMeeting({ ...base, title: 'Old note', startedAt: 1000, attendees: [] })
