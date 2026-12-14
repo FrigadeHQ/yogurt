@@ -147,7 +147,7 @@ for (const theme of ['light', 'dark'] as const) test(`add existing meetings from
       await expect(choice).toBeChecked()
     }
     await page.keyboard.press('Tab')
-    const confirm = dialog.getByRole('button', { name: 'Add 2 meetings to folder' })
+    const confirm = dialog.getByRole('button', { name: 'Add 2 meetings', exact: true })
     await expect(confirm).toBeFocused()
     await expect(confirm).toHaveCSS('background-color', 'rgb(111, 0, 255)')
     await confirm.press('Enter')
@@ -155,9 +155,11 @@ for (const theme of ['light', 'dark'] as const) test(`add existing meetings from
     await expect(header).toBeFocused()
     await expect(page.getByTestId('past-note')).toHaveText([/Weekly sync/, /Customer call with Acme/])
     await header.click()
-    const member = dialog.getByRole('checkbox', { name: /Weekly sync.*In this folder/ })
-    await expect(member).toBeDisabled()
-    await expect(member).toBeChecked()
+    // a meeting already in the folder is no longer offered
+    await expect(dialog.getByRole('checkbox').first()).toBeVisible()
+    await expect(dialog.getByRole('checkbox', { name: /Weekly sync/ })).toHaveCount(0)
+    await search.fill('Weekly sync')
+    await expect(dialog.getByRole('status')).toContainText('Nothing found')
     await search.fill('No such meeting')
     await expect(dialog.getByRole('status')).toContainText('Nothing found')
     await search.press('Escape')
@@ -503,7 +505,7 @@ test('a backup carries folders and which meetings are in them', async () => {
     await expectFolderCount(a.page, 'Partners', 1)
     await newFolder(a.page, 'Zulu')
     await a.page.evaluate(async () => { const folders = await window.yogurt.folders.list(); await window.yogurt.folders.reorder(folders.map(f => f.id).reverse()) })
-    await openFromCorner(a.page, 'settings-open', 'storage')
+    await openFromCorner(a.page, 'settings-open', 'storage', 'backup')
     await a.page.getByTestId('backup-export').click()
     await expect(a.page.getByTestId('backup-said')).toContainText('Exported 4 meetings')
   } finally { await a.app.close() }
@@ -511,7 +513,7 @@ test('a backup carries folders and which meetings are in them', async () => {
   const b = await launch({ YOGURT_BACKUP_PATH: file })
   try {
     await expect(b.page.getByTestId('sidebar-folder')).toHaveCount(0)
-    await openFromCorner(b.page, 'settings-open', 'storage')
+    await openFromCorner(b.page, 'settings-open', 'storage', 'backup')
     await b.page.getByTestId('backup-import').click()
     await expect(b.page.getByTestId('backup-said')).toHaveText('Added 4 meetings.')
     await closeSettings(b.page)

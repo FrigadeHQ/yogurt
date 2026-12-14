@@ -1,4 +1,4 @@
-import { closeSettings } from './cornerNavigation'
+import { closeSettings, pressSettingsShortcut } from './cornerNavigation'
 import { selectNoteVersion } from './noteVersion'
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
@@ -75,7 +75,7 @@ test('the workspace keeps Meetings and Back navigation, including a return from 
     await page.getByTestId('past-note').first().click()
     await expect(page.getByTestId('note-title')).toBeVisible()
     await expect(page.getByTestId('nav-back')).toBeVisible()
-    await page.keyboard.press('Meta+,')
+    await pressSettingsShortcut(app, page)
     await expect(page.getByTestId('settings')).toBeVisible()
     await closeSettings(page)
     await expect(page.getByTestId('note-title')).toBeVisible()
@@ -131,8 +131,8 @@ test('people added and removed by hand are saved, and the notes are written agai
   try {
     const id = await finished(app, page)
     const editor = page.getByTestId('note-enhanced-editor')
-    // With no calendar event linked, the value is the recording's own date and time, today included.
-    await expect(page.getByTestId('note-date')).toContainText(new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date()) + ', ')
+    // With no calendar event linked, it offers to link one and says when the note was created, today included.
+    await expect(page.getByTestId('note-date')).toContainText('Link a calendar event · Created ' + new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(new Date()) + ', ')
     await expect(page.getByTestId('note-attendees-summary')).toHaveText('Add attendees')
     await page.getByTestId('note-attendees').click()
     const card = page.getByTestId('people-card')
