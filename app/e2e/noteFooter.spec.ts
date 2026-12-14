@@ -137,7 +137,9 @@ test('Stop cannot double-click through either portal to Resume or a new recordin
     })
     for (const target of ['note-resume', 'new-note']) {
       await test.step(`Stop to ${target}`, async () => {
-        if (target === 'new-note') await page.evaluate(() => window.yogurt.nav.go(''))
+        // Going home starts the guard afresh. Stop must come after the page has changed: a page change that lands
+        // after Stop would clear the guard the test is about to check.
+        if (target === 'new-note') { await page.evaluate(() => window.yogurt.nav.go('')); await expect(page.getByTestId('home')).toBeVisible() }
         await expect(page.getByTestId('note-stop')).toBeVisible()
         await page.getByTestId('note-stop').dispatchEvent('click', { detail: 1 })
         await expect(page.getByTestId(target)).toBeVisible()
