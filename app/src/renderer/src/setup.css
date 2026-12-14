@@ -735,10 +735,9 @@ button.settings-row:focus-visible { --arrow-offset:2px;background-color:var(--ro
 .dictionary-replacements-list>li:last-child .dictionary-inline-form { padding-block-end:0; }
 .dictionary-replacements-list .settings-status { margin-block:4px; }
 
-.settings-screen .settings-row.settings-detail-link { flex-wrap:nowrap;align-items:flex-start; }
+.settings-screen .settings-row.settings-detail-link { flex-wrap:nowrap; }
 .settings-screen .settings-detail-link .settings-row-copy { flex:1; }
 .settings-detail-value { flex:0 1 auto;min-width:0;max-width:35%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:end;font-size:13px;line-height:20px;color:var(--muted); }
-.settings-detail-link>.settings-row-arrow { margin-block-start:2px; }
 
 /* Use the meeting list's whole-row hover, bounded by the grouped block's corners. */
 .settings-screen button.settings-disclosure { width:100%;margin:0;padding-inline:var(--settings-row-inset); }
