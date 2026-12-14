@@ -81,6 +81,14 @@ Deine Meetingdaten bleiben auf deinem Rechner, sofern du keine Notiz teilst, und
 
 </details>
 
+<details><summary><strong>Warum meldet Windows, dass es meinen PC geschützt hat?</strong></summary>
+
+<br>
+
+> Windows zeigt diese blaue Warnung bei Installationsprogrammen, die erst wenige Leute ausgeführt haben, und jede neue Version von Yogurt fängt so an. Das Installationsprogramm ist von Frigade Inc. signiert. Klicke auf den Link für weitere Informationen, prüfe, dass als Herausgeber Frigade Inc. steht, und führe es dann trotzdem aus.
+
+</details>
+
 <details><summary><strong>Nimmt Yogurt an meinen Meetings teil?</strong></summary>
 
 <br>

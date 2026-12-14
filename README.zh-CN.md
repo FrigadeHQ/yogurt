@@ -81,6 +81,14 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 
 </details>
 
+<details><summary><strong>为什么 Windows 提示它保护了我的电脑？</strong></summary>
+
+<br>
+
+> 对于运行过的人还不多的安装程序，Windows 会显示这个蓝色警告，Yogurt 的每个新版本一开始都是这样。安装程序由 Frigade Inc. 签名。点击查看更多信息的链接，确认发布者是 Frigade Inc.，然后选择仍然运行。
+
+</details>
+
 <details><summary><strong>Yogurt 会加入我的会议吗？</strong></summary>
 
 <br>

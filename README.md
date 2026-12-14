@@ -80,6 +80,14 @@ Meeting data stays local unless you share a note; Yogurt goes online for model d
 
 </details>
 
+<details><summary><strong>Why does Windows say it protected my PC?</strong></summary>
+
+<br>
+
+> Windows shows that blue warning for an installer that few people have run yet, and each new version of Yogurt starts out as one. The installer is signed by Frigade Inc. Click **More info**, check that the publisher is Frigade Inc., then click **Run anyway**.
+
+</details>
+
 <details><summary><strong>Does Yogurt join my meetings?</strong></summary>
 
 <br>

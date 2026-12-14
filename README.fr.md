@@ -81,6 +81,14 @@ Les données de vos réunions restent sur votre ordinateur, sauf si vous partage
 
 </details>
 
+<details><summary><strong>Pourquoi Windows dit-il qu’il a protégé mon ordinateur ?</strong></summary>
+
+<br>
+
+> Windows affiche cet avertissement bleu pour un programme d’installation que peu de gens ont encore lancé, et chaque nouvelle version de Yogurt commence ainsi. Le programme d’installation est signé par Frigade Inc. Cliquez sur le lien pour en savoir plus, vérifiez que l’éditeur est bien Frigade Inc., puis choisissez de l’exécuter quand même.
+
+</details>
+
 <details><summary><strong>Yogurt rejoint-il mes réunions ?</strong></summary>
 
 <br>

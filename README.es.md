@@ -81,6 +81,14 @@ Los datos de las reuniones se quedan en tu equipo salvo que compartas una nota y
 
 </details>
 
+<details><summary><strong>¿Por qué Windows dice que protegió mi PC?</strong></summary>
+
+<br>
+
+> Windows muestra ese aviso azul con los instaladores que todavía ha ejecutado poca gente, y cada versión nueva de Yogurt empieza así. El instalador está firmado por Frigade Inc. Haz clic en el enlace de más información, comprueba que el editor es Frigade Inc. y elige ejecutarlo de todas formas.
+
+</details>
+
 <details><summary><strong>¿Yogurt se une a mis reuniones?</strong></summary>
 
 <br>
