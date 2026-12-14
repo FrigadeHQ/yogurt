@@ -193,6 +193,14 @@ describe('Google Meet', () => {
     expect(readCall('meet', [meetWindow([meetTile('Dana Smith', ['v5h6Xc']), panel])])).toEqual({ speaking: ['Dana Smith'], participants: ['Dana Smith', 'Theo Lane'], me: 'Theo Lane' })
   })
 
+  // #355: on a six-person call "Mute" was added to the people and given four lines for about 15 seconds. The words on
+  // a tile's own controls stand alone like a name
+  it("the words on a tile's controls are never people", () => {
+    const controls = ['Mute', 'Unmute', 'Muted', 'MUTE', 'Unpin', 'Remove']
+    const tiles = [meetTile('Dana Smith', ['v5h6Xc']), meetTile('Theo Lane (You)'), ...controls.map((t) => meetTile(t, ['v5h6Xc']))]
+    expect(readCall('meet', [meetWindow(tiles)])).toEqual({ speaking: ['Dana Smith'], participants: ['Dana Smith', 'Theo Lane'], me: 'Theo Lane' })
+  })
+
   it('a name in a toast or status area is not a tile (#71)', () => {
     const toast = node('AXGroup', { s: 'AXApplicationStatus' }, meetTile('Ann Lee'))
     const alert = node('alert', {}, meetTile('Bo Park'))
