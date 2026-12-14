@@ -1,4 +1,4 @@
-import { openFromCorner } from './cornerNavigation'
+import { openDetail, openFromCorner } from './cornerNavigation'
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -19,20 +19,31 @@ test('dictation is off until turned on, keeps the shortcut picked, and lists wha
     await openFromCorner(page, 'settings-open', 'dictation')
     const toggle = page.getByTestId('dictation-toggle')
     await expect(toggle).toHaveAttribute('aria-checked', 'false')
-    // the spoken language is here too, the same setting meetings use
-    await expect(page.getByTestId('dictation-settings').getByTestId('settings-spoken')).toHaveText('English only')
-    // greyed out with the rest while dictation is off
-    await expect(page.getByTestId('dictation-settings').getByTestId('settings-spoken')).toBeDisabled()
-    await expect(page.getByTestId('dictation-settings').getByTestId('jargon-input')).toBeDisabled()
+    // Sounds, pasting and the spoken language are on their own page, which the main page goes back to.
+    const options = page.getByTestId('settings-page-dictation-dictation-options')
+    const inOptions = async (check: () => Promise<void>) => {
+      await openDetail(page, 'dictation', 'dictation-options')
+      await check()
+      await page.getByTestId('settings-back').click()
+      await expect(toggle).toBeVisible()
+    }
+    await inOptions(async () => {
+      // the spoken language is here too, the same setting meetings use
+      await expect(options.getByTestId('settings-spoken')).toHaveText('English only')
+      // greyed out with the rest while dictation is off
+      await expect(options.getByTestId('settings-spoken')).toBeDisabled()
+      await expect(options.getByTestId('dictation-sounds')).toBeDisabled()
+    })
     const mac = process.platform === 'darwin'
     await expect(page.getByTestId('dictation-shortcut')).toHaveAccessibleName(mac ? 'Shortcut: ⌘⇧ Space' : 'Shortcut: Ctrl+Shift+Space')
     await expect(page.getByTestId('dictation-shortcut')).toBeDisabled()
-    await expect(page.getByTestId('dictation-sounds')).toBeDisabled()
     await expect(page.getByTestId('dictation-history')).toBeVisible()
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-checked', 'true')
-    await expect(page.getByTestId('dictation-settings').getByTestId('settings-spoken')).toBeEnabled()
-    await expect(page.getByTestId('dictation-settings').getByTestId('jargon-input')).toBeEnabled()
+    await inOptions(async () => {
+      await expect(options.getByTestId('settings-spoken')).toBeEnabled()
+      await expect(options.getByTestId('dictation-sounds')).toBeEnabled()
+    })
     await expect(page.getByTestId('dictation-shortcut')).toHaveAccessibleName(mac ? 'Shortcut: ⌘⇧ Space' : 'Shortcut: Ctrl+Shift+Space')
 
     const chooser = page.getByTestId('dictation-shortcut')
@@ -54,7 +65,7 @@ test('dictation is off until turned on, keeps the shortcut picked, and lists wha
     await expect(recorder).toBeFocused()
     await expect(chooser).toHaveAttribute('aria-pressed', 'true')
     await page.keyboard.press('a')
-    await expect(page.getByTestId('dictation-recorder-cue').getByText('Include modifier keys.', { exact: true })).toBeVisible()
+    await expect(page.getByTestId('dictation-recorder-cue').getByText(mac ? 'Add one more modifier, like ⇧ or ⌥.' : 'Add one more modifier, like Shift or Alt.', { exact: true })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(chooser).toHaveAccessibleName(mac ? 'Shortcut: ⌘⇧ Space' : 'Shortcut: Ctrl+Shift+Space')
     await chooser.click()
@@ -94,7 +105,7 @@ test('dictation is off until turned on, keeps the shortcut picked, and lists wha
     await expect(chooser).toHaveAttribute('aria-pressed', 'false')
 
     // a dictation lands in Recent dictations
-    await expect(page.getByTestId('dictation-history')).toContainText('What you dictate shows up here')
+    await expect(page.getByTestId('dictation-history')).toContainText('Your dictations appear here.')
     await fake(app, 'dictate', 2)
     await expect(page.getByTestId('dictation-item')).toHaveCount(1)
     await expect(page.getByTestId('dictation-item')).toContainText('please send the quarterly report')
@@ -110,7 +121,7 @@ test('dictation is off until turned on, keeps the shortcut picked, and lists wha
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-checked', 'false')
     await expect(chooser).toBeDisabled()
-    await expect(page.getByTestId('dictation-sounds')).toBeDisabled()
+    await inOptions(() => expect(options.getByTestId('dictation-sounds')).toBeDisabled())
     await page.getByTestId('dictation-item').getByRole('button', { name: 'Delete' }).click()
     await expect(page.getByTestId('dictation-item')).toHaveCount(0)
     await expect(page.getByTestId('dictation-history')).toBeVisible()

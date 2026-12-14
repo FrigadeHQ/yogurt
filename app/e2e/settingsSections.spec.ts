@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { settingsSections } from '../src/shared/routes'
-import { openFromCorner } from './cornerNavigation'
+import { openFromCorner, pressSettingsShortcut } from './cornerNavigation'
 
 test('Settings keeps the page, traps focus, closes and returns focus', async () => {
   const profile = mkdtempSync(join(tmpdir(), 'yogurt-settings-'))
@@ -18,7 +18,7 @@ test('Settings keeps the page, traps focus, closes and returns focus', async () 
     await expect(page.getByTestId('trash-page')).toBeVisible()
     const opener = page.getByTestId('search-open')
     await opener.focus()
-    await page.keyboard.press('ControlOrMeta+,')
+    await pressSettingsShortcut(app, page)
     const modal = page.getByTestId('settings-dialog')
     await expect(modal).toBeVisible()
     await expect(page.getByTestId('settings-filter')).toBeFocused()
@@ -28,6 +28,14 @@ test('Settings keeps the page, traps focus, closes and returns focus', async () 
       // At either end the trap takes a moment to bring focus back round.
       await expect.poll(() => modal.evaluate(el => el.contains(document.activeElement))).toBe(true)
     }
+    // An info button shows its label while it has focus, and Escape puts that away first. From anything else, one Escape closes Settings.
+    const label = page.getByRole('tooltip')
+    if (await page.locator('.settings-info:focus').count()) {
+      await expect(label).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(modal).toBeVisible()
+    }
+    await expect(label).toHaveCount(0)
     await page.keyboard.press('Escape')
     await expect(modal).toHaveCount(0)
     await expect(opener).toBeFocused()
@@ -35,7 +43,7 @@ test('Settings keeps the page, traps focus, closes and returns focus', async () 
     await page.getByTestId('settings-close').click()
     await expect(modal).toHaveCount(0)
     await expect(page.getByTestId('corner-menu-button')).toBeFocused()
-    await page.keyboard.press('ControlOrMeta+,')
+    await pressSettingsShortcut(app, page)
     await expect(modal).toBeVisible()
     await page.locator('.app-modal-backdrop').click({ position: { x: 5, y: 5 } })
     await expect(modal).toHaveCount(0)

@@ -1,4 +1,4 @@
-import { closeSettings, openFromCorner } from './cornerNavigation'
+import { closeSettings, openFromCorner, openTrash, pressSettingsShortcut } from './cornerNavigation'
 import { _electron as electron, expect, test } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -53,7 +53,7 @@ test('@everywhere search returns focus with the same ring the opener had', async
     await expect.poll(() => page.evaluate(() => document.activeElement === document.body)).toBe(true)
 
     if (await page.evaluate(() => window.yogurt.capabilities.calendarLink)) {
-      await openFromCorner(page, 'settings-open', 'connections')
+      await openFromCorner(page, 'settings-open', 'connections', 'calendars')
       await expect(page.getByTestId('calendar-link-add')).toHaveAttribute('aria-expanded', 'true')
       const input = page.getByTestId('calendar-link-input')
       await expect(input).toBeVisible()
@@ -73,7 +73,7 @@ test('a future date command opens Meetings on that agenda day and its week', asy
       ] }))
     })
     await page.getByRole('button', { name: 'Hide Agenda' }).click()
-    await openFromCorner(page, 'nav-trash')
+    await openTrash(page)
     const jump = async () => {
       await page.keyboard.press('Meta+k')
       await page.getByTestId('search-input').fill('November 11, 2028')
@@ -98,7 +98,7 @@ test('a future date command opens Meetings on that agenda day and its week', asy
     await expect(agenda.getByRole('button', { name: 'Sunday, November 12', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await jump()
     await expect(agenda.getByRole('button', { name: 'Saturday, November 11', exact: true })).toHaveAttribute('aria-pressed', 'true')
-    await openFromCorner(page, 'nav-trash')
+    await openTrash(page)
     await page.getByTestId('nav-home').click()
     await expect(page.getByRole('button', { name: 'Hide Agenda' })).toBeVisible()
     await expect(agenda.getByRole('button', { name: 'Saturday, November 11', exact: true })).toHaveAttribute('aria-pressed', 'true')
@@ -178,9 +178,9 @@ test('the command palette opens pages and folders and changes appearance and set
     await expect(page.getByTestId('settings')).toBeVisible()
     await command('dark', 'theme-dark')
     expect((await page.evaluate(() => window.yogurt.settings.get())).theme).toBe('dark')
-    await expect(page.getByTestId('settings-theme')).toHaveText('Dark')
+    await expect(page.getByTestId('settings-theme').getByRole('radio', { name: 'Dark', exact: true })).toBeChecked()
     await command('light', 'theme-light')
-    await expect(page.getByTestId('settings-theme')).toHaveText('Light')
+    await expect(page.getByTestId('settings-theme').getByRole('radio', { name: 'Light', exact: true })).toBeChecked()
     const before = await page.evaluate(() => window.yogurt.settings.get())
     await command('login', 'login')
     expect((await page.evaluate(() => window.yogurt.settings.get())).openAtLogin).toBe(!before.openAtLogin)
@@ -463,7 +463,7 @@ test('bracket history works in both directions, branches correctly, and keeps a 
     await page.getByTestId('note-notes-tab').click()
     await expect(page.getByTestId('note-mine')).toContainText('Keep this draft through navigation.')
     expect((await page.evaluate(id => window.yogurt.notes.get(id), id)).mine).toContain('Keep this draft through navigation.')
-    await page.keyboard.press('Meta+,')
+    await pressSettingsShortcut(app, page)
     await expect(page.getByTestId('settings')).toBeVisible()
     await closeSettings(page)
     await expect(page.getByTestId('note')).toBeVisible()
@@ -579,7 +579,7 @@ test('closing Settings preserves a paged meeting list and history restores its s
     await expect.poll(() => page.getByTestId('past-note').count()).toBeGreaterThan(40)
     await library.evaluate(el => el.scrollTop = 2700)
     const homeTop = await library.evaluate(el => el.scrollTop)
-    await page.keyboard.press('Meta+,')
+    await pressSettingsShortcut(app, page)
     await expect(page.getByTestId('settings')).toBeVisible()
     await page.getByRole('link', { name: 'View on GitHub' }).scrollIntoViewIfNeeded()
     await closeSettings(page)

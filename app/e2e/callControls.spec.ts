@@ -115,23 +115,24 @@ test('paused recording controls fit the minimum window and keep focus inside eac
 test('Custom words has the same visible unfocused field boundary in light and dark mode', async ({}, testInfo) => {
   const { app, page } = await launch()
   try {
-    await openFromCorner(page, 'settings-open', 'recording')
+    await openFromCorner(page, 'settings-open')
     for (const theme of ['light', 'dark'] as const) {
       await page.evaluate(theme => window.yogurt.settings.setTheme(theme), theme)
-      const input = page.getByTestId('jargon-input')
+      // Only the open page is there: read the name field on General, then compare on Dictionary.
+      await page.getByTestId('settings-nav-general').click()
+      const nameStyle = await page.getByTestId('settings-name').evaluate(el => ({ border: getComputedStyle(el).borderTopColor, bg: getComputedStyle(el).backgroundColor }))
+      await page.getByTestId('settings-nav-dictionary').click()
+      const input = page.getByTestId('dictionary-word')
       await input.evaluate(el => el.blur())
       await input.scrollIntoViewIfNeeded()
-      const row = page.locator('.settings-row').filter({ has: input })
-      await row.screenshot({ path: testInfo.outputPath(`jargon-${theme}.png`) })
-      const field = page.getByTestId('jargon-field')
-      await expect(field).toHaveCSS('border-top-width', '1px')
-      await expect(field).toHaveCSS('border-top-style', 'solid')
-      const nameStyle = await page.getByTestId('settings-name').evaluate(el => ({ border: getComputedStyle(el).borderTopColor, bg: getComputedStyle(el).backgroundColor }))
-      await expect(field).toHaveCSS('border-top-color', nameStyle.border)
-      await expect(field).toHaveCSS('background-color', nameStyle.bg)
+      await page.getByTestId('dictionary-form-words').screenshot({ path: testInfo.outputPath(`jargon-${theme}.png`) })
+      await expect(input).toHaveCSS('border-top-width', '1px')
+      await expect(input).toHaveCSS('border-top-style', 'solid')
+      await expect(input).toHaveCSS('border-top-color', nameStyle.border)
+      await expect(input).toHaveCSS('background-color', nameStyle.bg)
       await input.fill(`Example ${theme}`)
       await input.press('Enter')
-      await expect(page.getByTestId('jargon-chip').filter({ hasText: `Example ${theme}` })).toBeVisible()
+      await expect(page.getByTestId('dictionary-words').getByTestId('dictionary-entry').filter({ hasText: `Example ${theme}` })).toBeVisible()
     }
   } finally { await app.close() }
 })
