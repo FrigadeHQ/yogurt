@@ -128,6 +128,15 @@ test('settings: granted permissions offer Manage, with open at login and theme c
     await expect.poll(() => settingsOf(dir).theme).toBe('dark')
     await page.getByTestId('settings-theme').getByText('Match my Mac', { exact: true }).click()
     await expect.poll(() => settingsOf(dir).theme).toBeUndefined()
+    // by keyboard: the arrow keys go on working after the first change, because focus stays on the choices
+    const choices = page.getByTestId('settings-theme')
+    await choices.getByRole('radio', { checked: true }).focus()
+    for (const _ of [1, 2, 3]) {
+      const before = await choices.getByRole('radio', { checked: true }).getAttribute('value')
+      await page.keyboard.press('ArrowRight')
+      await expect(choices.getByRole('radio', { checked: true })).not.toHaveAttribute('value', before!)
+      await expect(choices.getByRole('radio', { checked: true })).toBeFocused()
+    }
     await closeSettings(page)
     await expect(page.getByTestId('home')).toBeVisible()
   } finally { await app.close() }

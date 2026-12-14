@@ -1,4 +1,4 @@
-import { Fragment, useId, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react'
 import { Select } from '@base-ui/react/select'
 import { Tooltip } from '@base-ui/react/tooltip'
 import { DirectionProvider } from '@base-ui/react/direction-provider'
@@ -92,10 +92,18 @@ export function SettingsChoices({ id, value, items, onValueChange, preview, ...p
   id: string; value: string; items: { value: string; label: string }[]; onValueChange(value: string): void; preview: 'appearance' | 'indicator'
 } & Omit<ComponentProps<'fieldset'>, 'onChange'>) {
   const name = useId()
-  return <fieldset {...props} id={id} aria-labelledby={`${id}-label`} className="settings-choices" data-preview={preview}
+  const root = useRef<HTMLFieldSetElement>(null), hadFocus = useRef(false)
+  // Saving disables the choices for a moment, and a disabled field gives up the keyboard's focus to the page: the
+  // arrow keys then did nothing after the first change. Focus goes back to the chosen one once the save is done.
+  useEffect(() => {
+    if (props.disabled || !hadFocus.current) return
+    hadFocus.current = false
+    root.current?.querySelector<HTMLInputElement>('input:checked')?.focus()
+  }, [props.disabled, value])
+  return <fieldset {...props} ref={root} id={id} aria-labelledby={`${id}-label`} className="settings-choices" data-preview={preview}
     onFocus={event => { if (event.target === event.currentTarget) event.currentTarget.querySelector<HTMLInputElement>('input:checked')?.focus() }}>
     {items.map(item => <label key={item.value}>
-      <input type="radio" className="sr-only" name={name} value={item.value} checked={item.value === value} onChange={() => onValueChange(item.value)} />
+      <input type="radio" className="sr-only" name={name} value={item.value} checked={item.value === value} onChange={event => { hadFocus.current = event.currentTarget === document.activeElement; onValueChange(item.value) }} />
       <span className="settings-choice-preview" data-value={item.value} aria-hidden="true">
         {preview === 'appearance' ? ['light', 'dark'].map(tone => <svg key={tone} className="settings-appearance-window" data-tone={tone} viewBox="0 0 80 48" fill="none">
           <rect width="80" height="48" fill="var(--preview-desktop)" />
