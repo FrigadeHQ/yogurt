@@ -18,6 +18,7 @@
 mod gap;
 mod mix;
 mod join;
+mod micback;
 mod ogg;
 mod oggopus;
 mod opus;
