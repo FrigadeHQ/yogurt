@@ -67,7 +67,7 @@ const LOGGED_CHANGES = 30
 const LOOK_BACK_MS = 2 * 60_000
 
 type Sample = Omit<CallSample, 'ms'> & { t: number }
-type Session = { app: string | null; ids: string[]; pids?: number[]; heardAt: number; quietMs: number; restarts: number; samples: Sample[]; priorLines: Set<number>; watch?: { stop(): void }; everyApp: boolean; offset?: number; startedAt: number; pictured: boolean; missPictured?: boolean; picturedPeople?: boolean; picturedTalking?: boolean; picturedUnmarked?: boolean; errors: Set<string>; last: string; logged: number; /** a call window with people was read (Zoom, Teams, a Meet tab) */ windowSeen?: CallKind; /** since when the readings say that window is gone, and the last one that said so */ goneSince?: number; goneAt?: number }
+type Session = { app: string | null; ids: string[]; pids?: number[]; heardAt: number; quietMs: number; restarts: number; samples: Sample[]; /** the app's name for each line heard so far, by its start */ said: Map<number, string | null>; priorLines: Set<number>; watch?: { stop(): void }; everyApp: boolean; offset?: number; startedAt: number; pictured: boolean; missPictured?: boolean; picturedPeople?: boolean; picturedTalking?: boolean; picturedUnmarked?: boolean; errors: Set<string>; last: string; logged: number; /** a call window with people was read (Zoom, Teams, a Meet tab) */ windowSeen?: CallKind; /** since when the readings say that window is gone, and the last one that said so */ goneSince?: number; goneAt?: number }
 
 export function hookCallNames(p: {
   store: Pick<Store, 'meeting' | 'segments' | 'setSegmentSpeakers' | 'updateMeeting' | 'saveRecordingSpeakers' | 'recordingSpeakers'>
@@ -189,7 +189,7 @@ export function hookCallNames(p: {
   p.onStart((m) => {
     for (const end of [...looks]) end()
     const ids = watchIds(m.app)
-    const s: Session = { app: m.app, ids, heardAt: now(), quietMs: QUIET_MS, restarts: 0, everyApp: !m.app, samples: [], priorLines: new Set(p.store.segments(m.id, { hidden: true }).map((line) => line.id)), startedAt: m.resume ? m.resume.startedAt - m.resume.startMs : m.startedAt, pictured: false, errors: new Set(), last: '', logged: 0 }
+    const s: Session = { app: m.app, ids, heardAt: now(), quietMs: QUIET_MS, restarts: 0, everyApp: !m.app, samples: [], said: new Map(), priorLines: new Set(p.store.segments(m.id, { hidden: true }).map((line) => line.id)), startedAt: m.resume ? m.resume.startedAt - m.resume.startMs : m.startedAt, pictured: false, errors: new Set(), last: '', logged: 0 }
     sessions.set(m.id, s)
     if (!ids.length) { log(`call names: ${m.app} can't be read, the other side is Them`); return }
     begin(m.id, s)
@@ -298,7 +298,13 @@ export function hookCallNames(p: {
     /** the name for a line of the other side just heard, or null for Them */
     nameFor(meetingId: string, startMs: number, endMs: number): string | null {
       const s = sessions.get(meetingId)
-      return s?.samples.length ? nameFor({ startMs, endMs }, timeline(s), { myNames: p.myNames() }) : null
+      if (!s?.samples.length) return null
+      // each line once, by where it starts: a line is asked about again as more of it is heard
+      s.said.set(startMs, nameFor({ startMs, endMs }, timeline(s), { myNames: p.myNames() }))
+      // a line the app marks no one for takes the last speaker's name as it is heard, by the same rule as when the
+      // call has ended (attribute.ts fillFromLast). The names are worked out again from the whole call then.
+      const lines = [...s.said].sort((a, b) => a[0] - b[0])
+      return fillFromLast(lines.map(([, name]) => name))[lines.findIndex(([at]) => at === startMs)]
     },
     /**
      * The meeting's call window (watch.ts ends the call when it has been gone a while): null until one with people was
