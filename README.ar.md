@@ -33,7 +33,7 @@ https://github.com/user-attachments/assets/0d5ea4bd-7c03-4f00-9da4-a591dcf5c482
 على أجهزة Mac، يمكنك أيضًا تثبيته باستخدام [Homebrew](https://brew.sh).
 
 ```sh
-brew install --cask yogurt
+brew install yogurt
 ```
 
 ## ما الذي يقدّمه؟

@@ -33,7 +33,7 @@ Yogurt 的 [Mac](https://github.com/FrigadeHQ/yogurt/releases/latest/download/Yo
 在 Mac 上，也可以通过 [Homebrew](https://brew.sh) 安装。
 
 ```sh
-brew install --cask yogurt
+brew install yogurt
 ```
 
 ## 主要功能

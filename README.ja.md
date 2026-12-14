@@ -33,7 +33,7 @@ Yogurt は [Mac](https://github.com/FrigadeHQ/yogurt/releases/latest/download/Yo
 Mac では [Homebrew](https://brew.sh) からもインストールできます。
 
 ```sh
-brew install --cask yogurt
+brew install yogurt
 ```
 
 ## 主な機能
