@@ -103,7 +103,7 @@ export function SettingsChoices({ id, value, items, onValueChange, preview, ...p
   return <fieldset {...props} ref={root} id={id} aria-labelledby={`${id}-label`} className="settings-choices" data-preview={preview}
     onFocus={event => { if (event.target === event.currentTarget) event.currentTarget.querySelector<HTMLInputElement>('input:checked')?.focus() }}>
     {items.map(item => <label key={item.value}>
-      <input type="radio" className="sr-only" name={name} value={item.value} checked={item.value === value} onChange={event => { hadFocus.current = event.currentTarget === document.activeElement; onValueChange(item.value) }} />
+      <input type="radio" className="sr-only" name={name} value={item.value} checked={item.value === value} onChange={() => { hadFocus.current = !!root.current?.contains(root.current.ownerDocument.activeElement); onValueChange(item.value) }} />
       <span className="settings-choice-preview" data-value={item.value} aria-hidden="true">
         {preview === 'appearance' ? ['light', 'dark'].map(tone => <svg key={tone} className="settings-appearance-window" data-tone={tone} viewBox="0 0 80 48" fill="none">
           <rect width="80" height="48" fill="var(--preview-desktop)" />
