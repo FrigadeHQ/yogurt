@@ -1,3 +1,4 @@
+import { pressSettingsShortcut } from './cornerNavigation'
 import { _electron as electron, expect, test } from '@playwright/test'
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -99,7 +100,7 @@ test('native glass stays in the window chrome, with solid reading surfaces and a
     await cdp.detach()
     await page.getByTestId('sidebar-collapse').click()
     await expect(page.getByTestId('sidebar-expand')).toBeVisible()
-    await page.keyboard.press('Meta+,')
+    await pressSettingsShortcut(app, page)
     await expect(page.getByTestId('settings')).toBeVisible()
   } finally { await app.close() }
 })

@@ -1,4 +1,4 @@
-import { closeSettings, openFromCorner } from './cornerNavigation'
+import { closeSettings, openFromCorner, openTrash } from './cornerNavigation'
 import { expectBesideAsk } from './toastPosition'
 import { _electron as electron, expect, test } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
@@ -36,7 +36,7 @@ test('first reads have skeletons; a loaded transcript stays mounted across tabs'
     await closeSettings(page)
     await expect(page.getByTestId('home')).toBeVisible()
     await expect(page.getByTestId('meetings-loading')).toHaveCount(0)
-    await openFromCorner(page, 'nav-trash')
+    await openTrash(page)
     await expect(page.getByTestId('meetings-loading')).toBeVisible()
     await expect(page.getByTestId('trash-none')).toHaveCount(0)
     await expect(page.getByTestId('trash-none')).toBeVisible()

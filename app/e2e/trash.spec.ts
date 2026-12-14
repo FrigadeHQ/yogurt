@@ -1,5 +1,5 @@
 import { expectFolderCount } from './folderCount'
-import { openFromCorner } from './cornerNavigation'
+import { openTrash } from './cornerNavigation'
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { existsSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -180,12 +180,13 @@ test('the toast countdown pauses on hover and focus, then dismisses when time ru
     await expect(toast).toBeVisible()
     await page.getByTestId('search-open').focus()
     await expect(toast).toHaveCount(0, { timeout: 10_000 })
-    await openFromCorner(page, 'nav-trash')
+    await openTrash(page)
     await expect(page.getByTestId('trash-row')).toContainText('Weekly sync')
     const trashRow = page.getByTestId('trash-row')
     await page.mouse.move(0, 0)
     await expect(trashRow.locator('.trash-actions')).toHaveCSS('opacity', '0')
-    await expect(trashRow.locator('.meeting-meta time')).toHaveText(/\d+:\d+/)
+    // the days left are rounded down, so a meeting trashed a moment ago has 29 of its 30
+    await expect(trashRow.locator('.meeting-meta')).toHaveText('Deletes in 29 days')
     await expect(trashRow.locator('.meeting-meta')).toHaveCSS('opacity', '1')
     // Quiet focus on the row keeps metadata in place. Focusing a hidden action must reveal it.
     await trashRow.focus()
@@ -202,8 +203,8 @@ test('the toast countdown pauses on hover and focus, then dismisses when time ru
     await expect(trashRow.getByTestId('trash-restore')).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(trashRow.getByTestId('trash-delete')).toBeFocused()
-    await expect(trashRow.getByTestId('trash-restore')).toHaveAttribute('title', 'Restore')
-    await expect(trashRow.getByTestId('trash-delete')).toHaveAttribute('title', 'Delete now')
+    await expect(trashRow.getByTestId('trash-restore')).toHaveAccessibleName('Restore')
+    await expect(trashRow.getByTestId('trash-delete')).toHaveAccessibleName('Delete now')
 
   } finally { await app.close() }
 })
@@ -228,7 +229,7 @@ test('the Trash: deleted meetings wait there, out of Meetings, folders and searc
     await expectFolderCount(page, 'Team', 0)
     expect((await page.evaluate(() => window.yogurt.search.query('Weekly'))).map((h) => h.title)).toEqual([])
 
-    await openFromCorner(page, 'nav-trash')
+    await openTrash(page)
     await expect(page.getByTestId('trash-page').getByRole('heading', { level: 1 })).toHaveText('Trash')
     await expect(page.getByTestId('trash-page')).toContainText('deleted for good after 30 days')
     // the last deleted first
@@ -240,7 +241,7 @@ test('the Trash: deleted meetings wait there, out of Meetings, folders and searc
     await expect(page.getByTestId('note-resume')).toHaveCount(0)
     await page.getByTestId('note-restore').click()
     await expect(page.getByTestId('note-trashed')).toHaveCount(0)
-    await openFromCorner(page, 'nav-trash')
+    await openTrash(page)
     await expect(page.getByTestId('trash-row')).toHaveText([/Weekly sync/])
 
     await page.getByTestId('trash-row').hover()
@@ -260,7 +261,7 @@ test('Empty Trash asks first, then deletes every meeting in it for good, recordi
     await withMeetings(app, page)
     const ids = await page.evaluate(async () => (await window.yogurt.meetings.cards({ limit: 2 })).map((c) => c.id))
     for (const id of ids) expect(await page.evaluate((id) => window.yogurt.meetings.trash(id), id)).toBe('trashed')
-    await openFromCorner(page, 'nav-trash')
+    await openTrash(page)
     await expect(page.getByTestId('trash-row')).toHaveCount(2)
     await page.getByTestId('trash-empty').click()
     const confirm = page.getByTestId('trash-empty-confirm')

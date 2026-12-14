@@ -1,4 +1,4 @@
-import { openFromCorner } from './cornerNavigation'
+import { openTrash } from './cornerNavigation'
 import { selectNoteVersion } from './noteVersion'
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
@@ -475,7 +475,7 @@ test('move a note to Trash after recording, undo the move, then delete it foreve
     await page.getByRole('menuitem', { name: 'Move to Trash', exact: true }).click()
     await expect(page.getByTestId('home')).toBeVisible()
     // Delete forever, from the Trash: asks first, Cancel focused
-    await openFromCorner(page, 'nav-trash')
+    await openTrash(page)
     await expect(page.getByTestId('trash-row')).toHaveCount(1)
     await page.getByTestId('trash-row').hover()
     await page.getByTestId('trash-delete').click()
