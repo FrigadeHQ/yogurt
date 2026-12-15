@@ -35,8 +35,8 @@
 }
 .announcement-card[data-layout=compact] { display:block;padding:12px 10px; }
 .announcement-card[data-layout=compact] .announcement-action { margin-top:8px; }
-/* quiet: a note rather than a feature card. No artwork or filled surface, small grey text, a plain link */
-.announcement-card[data-layout=quiet] { padding:10px 12px;background:transparent; }
+/* quiet: a note rather than a feature card. No artwork, small grey text, a plain link */
+.announcement-card[data-layout=quiet] { padding:10px 12px; }
 .announcement-card[data-layout=quiet] h2 { margin-bottom:2px;font-size:12px;line-height:18px;font-weight:500; }
 .announcement-card[data-layout=quiet] p { font-size:12px;line-height:18px;color:var(--muted); }
 .announcement-card[data-layout=quiet] .announcement-action { min-height:0;margin-top:6px;padding:0;color:var(--ink);font-size:12px;line-height:18px;font-weight:500; }
