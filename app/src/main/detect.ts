@@ -114,9 +114,14 @@ export const callAppName = (bundleId: string, runningApps?: readonly string[]): 
 export const callOnMic = (r: { micApps: readonly MicApp[]; runningApps?: readonly string[] }): boolean =>
   r.micApps.some((m) => callAppName(m.bundleId, r.runningApps) !== null)
 
+/**
+ * Services the system starts for an app rather than the app itself: from their process the call names reader finds no
+ * app and no window. Safari's sound and pages run in WebKit's (#392).
+ */
+const SHARED_SERVICE = /^com\.apple\.WebKit\./
 /** The processes of a call app on the mic now, its helpers too: with two Zoom meetings open, the one being recorded (#98) */
 export const micPids = (micApps: readonly MicApp[], runningApps: readonly string[] | undefined, app: string): number[] =>
-  micApps.flatMap((m) => (m.pid !== undefined && callAppName(m.bundleId, runningApps) === app ? [m.pid] : []))
+  micApps.flatMap((m) => (m.pid !== undefined && !SHARED_SERVICE.test(m.bundleId) && callAppName(m.bundleId, runningApps) === app ? [m.pid] : []))
 
 /** The browser to ask for the front tab's name when this process is on the mic; null for apps that are not browsers */
 export const tabTitleApp = (bundleId: string): string | null => {

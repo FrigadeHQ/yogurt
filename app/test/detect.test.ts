@@ -225,6 +225,13 @@ describe('call apps on Windows and Linux', () => {
 })
 
 describe('micPids: the processes of a call app on the mic (#98)', () => {
+  // Safari's sound and pages run in WebKit's shared services, started by the system and not by Safari: from their process
+  // the reader finds no app and no window, and read nothing in a whole Meet call (#392). The app's front window it is.
+  it('leaves out WebKit\'s shared services, so a Safari call is read from Safari\'s own window', () => {
+    const mic = [{ bundleId: 'com.apple.WebKit.GPU', name: 'Safari Graphics and Media', pid: 65034 }, { bundleId: 'com.apple.WebKit.WebContent', name: 'meet.google.com', pid: 65047 }]
+    expect(micPids(mic, ['com.apple.Safari'], 'Safari')).toEqual([])
+    expect(micPids([{ bundleId: 'com.google.Chrome', name: 'Google Chrome', pid: 900 }], [], 'Chrome')).toEqual([900])
+  })
   it('the app\'s own processes and its helpers, never another app\'s', () => {
     const mic = [
       { bundleId: 'us.zoom.xos', name: 'zoom.us', pid: 501 },
