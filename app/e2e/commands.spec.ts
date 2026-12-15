@@ -575,7 +575,9 @@ test('shortcut help opens from the palette and its footer, is searchable, and cl
 test('closing Settings preserves a paged meeting list and history restores its scroll position', async () => {
   const { app, page } = await launch()
   try {
-    await app.evaluate(() => (globalThis as unknown as { __fake__: { manyMeetings(n: number): void } }).__fake__.manyMeetings(180))
+    // Every meeting has notes to preview (clean). One without gains a line when its short line is written, a few seconds
+    // in: the list then keeps its place by scrolling 16px further, and the position measured below is no longer the one to compare.
+    await app.evaluate(() => (globalThis as unknown as { __fake__: { manyMeetings(o: { n: number; clean: boolean }): void } }).__fake__.manyMeetings({ n: 180, clean: true }))
     await page.reload()
     const library = page.locator('.native-library')
     await expect(page.getByTestId('past-note').first()).toBeVisible()
