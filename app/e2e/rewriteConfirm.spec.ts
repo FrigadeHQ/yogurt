@@ -127,6 +127,8 @@ test('explicit rewrite confirmation closes before a delayed save; a failed save 
 test('leaving Notes cancels an unconfirmed rewrite without focusing its now-hidden trigger', async () => {
   const { app, page, editor, trigger, exact } = await launchEdited()
   try {
+    // The window's usual size, whatever the screen: on a smaller one the tabs, now in the centred column, sit under the popup
+    await page.setViewportSize({ width: 1100, height: 760 })
     await trigger.click()
     await page.getByTestId('note-write-again').click()
     await expect(page.getByTestId('note-confirm')).toBeVisible()
