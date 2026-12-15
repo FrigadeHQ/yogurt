@@ -124,7 +124,7 @@ test('the sidebar shortcut, native View menu, command palette and shortcut refer
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
     await expect(toggle).toHaveAttribute('aria-keyshortcuts', 'Control+Meta+S')
     await toggle.hover()
-    await expect(page.getByRole('tooltip', { name: 'Hide sidebar (⌃⌘S)', exact: true })).toBeVisible()
+    await expect(page.getByRole('tooltip', { name: 'Hide sidebar ⌃⌘S', exact: true })).toBeVisible()
     await expect.poll(menu).toEqual({ label: 'Hide sidebar', accelerator: 'Control+Command+S', enabled: true })
     await page.keyboard.press('Control+Meta+s')
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')

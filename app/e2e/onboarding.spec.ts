@@ -273,6 +273,12 @@ test('"Not now" everywhere: home lists what is missing, essentials first, and ca
     await expect(page.getByTestId('finish-setup-hide')).toHaveCount(0)
     await expect(page.getByTestId('finish-setup')).toBeVisible()
     await expect(page.getByTestId('finish-setup-more')).toBeFocused()
+    // With More's hover label showing, Esc puts the label away first, then the card
+    await page.getByTestId('finish-setup-more').hover()
+    await expect(page.getByRole('tooltip')).toHaveText('More')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('tooltip')).toBeHidden()
+    await expect(page.getByTestId('finish-setup')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('finish-setup')).toHaveCount(0)
     await expect(page.getByTestId('finish-setup-open')).toBeVisible()

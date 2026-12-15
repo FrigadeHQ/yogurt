@@ -12,14 +12,15 @@ test('a full agenda starts at the next event and gives the list priority while d
     await expect(page.getByTestId('home')).toBeVisible()
     const now = new Date(); now.setHours(12, 0, 0, 0)
     await page.clock.setFixedTime(now)
-    const events = Array.from({ length: 24 }, (_, i) => ({ id: `event-${i}`, title: `Meeting ${i}`, calendar: 'Work',
+    // enough later events to fill the list below the next one: rows are one line now, and a short tail can't scroll it to the top
+    const events = Array.from({ length: 32 }, (_, i) => ({ id: `event-${i}`, title: `Meeting ${i}`, calendar: 'Work',
       start: new Date(+now + (i - 12) * 30 * 60_000).toISOString(), end: new Date(+now + ((i - 12) * 30 + 20) * 60_000).toISOString(),
       attendees: [{ name: 'Sam Rivera', email: 'sam@example.com' }],
     }))
     await app.evaluate((_e, events) => (globalThis as any).__fake__.calendarEvents(events), events)
     await page.reload()
     const list = page.getByTestId('agenda-scroll'), detail = page.getByTestId('event-details-content')
-    await expect(page.getByTestId('event')).toHaveCount(24)
+    await expect(page.getByTestId('event')).toHaveCount(32)
     await expect(detail).toHaveCount(0)
     const row = (n: number) => page.getByTestId('event').filter({ has: page.getByRole('button', { name: `Meeting ${n}`, exact: true }) })
     await expect.poll(async () => (await row(12).boundingBox())!.y - (await list.boundingBox())!.y).toBeGreaterThanOrEqual(0)
@@ -63,6 +64,12 @@ test('a full agenda starts at the next event and gives the list priority while d
     expect(closeBox.x + closeBox.width).toBeLessThanOrEqual(box.x + box.width)
     expect(closeBox.y).toBeGreaterThanOrEqual(box.y)
     expect(closeBox.y + closeBox.height).toBeLessThanOrEqual(box.y + box.height)
+    // With Close's hover label showing, Esc puts the label away first, then the details
+    await close.hover()
+    await expect(page.getByRole('tooltip')).toHaveText('Close')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('tooltip')).toBeHidden()
+    await expect(detail).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(detail).toHaveCount(0)
     await expect(trigger).toBeFocused()

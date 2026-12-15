@@ -36,7 +36,7 @@ test('one title-bar recorder and window-corner Ask stay usable at minimum size, 
     const mic = controls.getByRole('button', { name: 'Mute my mic', exact: true })
     await expect(mic).toHaveAttribute('aria-pressed', 'false')
     await mic.hover()
-    await expect(page.getByRole('tooltip', { name: 'Mute my mic in Yogurt' })).toBeVisible()
+    await expect(page.getByRole('tooltip', { name: 'Mute my mic', exact: true })).toBeVisible()
     await expect(controls.getByTestId('note-pause')).toBeVisible()
     await expect(controls.getByTestId('note-stop')).toBeVisible()
     await expect(recorder).toHaveCSS('border-top-width', '1px')
