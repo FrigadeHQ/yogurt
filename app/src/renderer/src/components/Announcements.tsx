@@ -7,12 +7,14 @@ import { DictationPill } from '../windows/Dictation'
 import { ShortcutKeys } from './ShortcutKeys'
 import { onMac } from '../keys'
 import { advanceAnnouncement } from '../announcementMotion'
+import { createTracer } from '../askTracer'
+import { TRACER_LAP_MS } from '../../../shared/askTracer'
 import { ArrowLeft, FileText, Play, X } from './Icons'
 import { IOS_BETA_URL } from '../../../shared/companion'
 import { Logo } from './Logo'
 import { toasts } from './TrashToast'
 
-export type Announcement = { id: string; title: string; body: string; action: string; art?: ReactNode; layout?: 'illustration' | 'media' | 'plain' | 'compact' | 'quiet'; open(): void; dismiss(): void | Promise<void> }
+export type Announcement = { id: string; title: string; body: string; /** not shown by the quiet layout, where the card itself is the link */ action?: string; art?: ReactNode; layout?: 'illustration' | 'media' | 'plain' | 'compact' | 'quiet'; open(): void; dismiss(): void | Promise<void> }
 
 export function ImportAnnouncementArt() {
   return <div className="announcement-import"><span className="meeting-identity"><FileText size={16} /></span>
@@ -26,14 +28,31 @@ export function DictationAnnouncementArt({ shortcut }: { shortcut: string }) {
   </div>
 }
 
+/** The Ask box's light, run once around the card it sits in when the pointer comes over it. Draws nothing itself. */
+function HoverTracer() {
+  const mark = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const card = mark.current!.closest<HTMLElement>('.announcement-card')!
+    // a small card is a short lap: slower than the composer's, so the light is seen travelling
+    const tracer = createTracer(card, 9, TRACER_LAP_MS * 1.8)
+    const enter = () => { if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) tracer.play() }
+    card.addEventListener('pointerenter', enter); card.addEventListener('pointerleave', tracer.stop)
+    return () => { card.removeEventListener('pointerenter', enter); card.removeEventListener('pointerleave', tracer.stop); tracer.dispose() }
+  }, [])
+  return <span ref={mark} hidden />
+}
+
 export function AnnouncementCard({ item, dismiss }: { item: Announcement; dismiss(): void }) {
   const layout = item.layout ?? 'illustration'
   return <article className="announcement-card" data-layout={layout} data-announcement={item.id} aria-label={item.title}>
     {layout === 'illustration' && <div className="announcement-art" aria-hidden="true">{item.art}</div>}
     {layout === 'media' && <ActionTooltip><button type="button" className="announcement-media" onClick={item.open} aria-label={item.action}><span aria-hidden="true">{item.art}<span className="announcement-play"><Play size={18} /></span></span></button></ActionTooltip>}
-    <div className="announcement-copy"><h2>{item.title}</h2>
-      <p>{item.body}</p><button type="button" className="announcement-action text-action" onClick={item.open}>{item.action}</button>
-    </div>
+    {layout === 'quiet'
+      // the whole card is the link: the title is the button, stretched over the card (the dismiss button sits above it)
+      ? <div className="announcement-copy"><h2><button type="button" className="announcement-whole" onClick={item.open}>{item.title}</button></h2><p>{item.body}</p><HoverTracer /></div>
+      : <div className="announcement-copy"><h2>{item.title}</h2>
+        <p>{item.body}</p><button type="button" className="announcement-action text-action" onClick={item.open}>{item.action}</button>
+      </div>}
     <ActionTooltip><button type="button" className="announcement-dismiss" aria-label={t('Dismiss {title}', { title: item.title })} onClick={dismiss}><X size={14} /></button></ActionTooltip>
   </article>
 }
@@ -132,7 +151,7 @@ export function Announcements({ covered = false }: { covered?: boolean }) {
     cleared.current.add('iosBeta')
     setVisible(current => current && { ...current, iosBeta: false })
   }
-  if (visible.iosBeta && !cleared.current.has('iosBeta')) cards.push({ id: 'iosBeta', title: t('Join the iOS beta'), body: t('Yogurt for iPhone and Apple Watch records meetings away from your computer.'), action: t('Join the beta'), layout: 'quiet',
+  if (visible.iosBeta && !cleared.current.has('iosBeta')) cards.push({ id: 'iosBeta', title: t('Join the iOS beta'), body: t('Yogurt for iPhone and Apple Watch records meetings away from your computer.'), layout: 'quiet',
     open: () => { window.open(IOS_BETA_URL, '_blank', 'noopener'); void clearBeta().catch(() => {}) }, dismiss: clearBeta,
   })
   return <AnnouncementDeck cards={cards} covered={covered} />

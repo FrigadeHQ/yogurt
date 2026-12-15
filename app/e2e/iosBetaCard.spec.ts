@@ -18,7 +18,13 @@ for (const theme of ['light', 'dark'] as const) test(`the sidebar offers the iOS
     const card = page.getByRole('article', { name: 'Join the iOS beta', exact: true })
     await expect(card).toBeInViewport()
     await expect(card).toContainText('Apple Watch')
-    await expect(card.getByRole('button', { name: 'Join the beta', exact: true })).toBeVisible()
+    // the whole card is the link: no separate button, and a click anywhere on it reaches the title's button
+    const link = card.getByRole('button', { name: 'Join the iOS beta', exact: true })
+    await expect(card.getByRole('button')).toHaveCount(2)
+    await expect(card).toHaveCSS('cursor', 'pointer')
+    const box = (await card.boundingBox())!
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.className, [box.x + box.width / 2, box.y + box.height - 8])).toBe('announcement-whole')
+    await expect(link).toBeVisible()
     await page.screenshot({ path: info.outputPath('ios-beta-card-' + theme + '.png') })
     await card.getByRole('button', { name: 'Dismiss Join the iOS beta', exact: true }).click()
     await expect(card).toHaveCount(0)

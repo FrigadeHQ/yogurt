@@ -4,10 +4,8 @@ const GATHER_MS = 48
 const SETTLE_MS = 60
 const OUT_CUBIC = 'cubic-bezier(.29,.79,.62,1)'
 
-/** Decorative SVG only: input, focus and submission stay with the composer. */
-export function attachAskTracer(box: HTMLFormElement) {
-  const field = box.querySelector('textarea')!
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+/** The light that runs once around a box's edge. Decorative SVG only; the box must be positioned. */
+export function createTracer(box: HTMLElement, radius = 11, lapMs = TRACER_LAP_MS) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   svg.setAttribute('class', 'ask-tracer')
   svg.setAttribute('aria-hidden', 'true')
@@ -24,7 +22,7 @@ export function attachAskTracer(box: HTMLFormElement) {
     const { width, height } = box.getBoundingClientRect()
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
     const w = Math.max(0, width - 2), h = Math.max(0, height - 2)
-    const r = Math.min(11, w / 2, h / 2)
+    const r = Math.min(radius, w / 2, h / 2)
     const right = 1 + w, bottom = 1 + h, middle = 1 + w / 2
     const perimeter = 2 * (w + h - 4 * r) + 2 * Math.PI * r
     const start = Math.max(r, h / 3)
@@ -44,7 +42,7 @@ export function attachAskTracer(box: HTMLFormElement) {
     stop()
     const smooth = light.matches
     const peak = smooth ? 0.2 : 0.4
-    const duration = Math.round(TRACER_LAP_MS * fraction)
+    const duration = Math.round(lapMs * fraction)
     const arrive = 1 - SETTLE_MS / duration
     const opacity = svg.animate([
       { opacity: 0, easing: 'cubic-bezier(.18,.67,.46,1)' },
@@ -71,21 +69,28 @@ export function attachAskTracer(box: HTMLFormElement) {
     })]
     return duration
   }
+  light.addEventListener('change', stop)
+  return { play, stop, dispose() { stop(); observer.disconnect(); svg.remove(); light.removeEventListener('change', stop) } }
+}
+
+/** Input, focus and submission stay with the composer. */
+export function attachAskTracer(box: HTMLFormElement) {
+  const field = box.querySelector('textarea')!
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const { play, stop, dispose } = createTracer(box)
   const state = () => ({ hasText: !!field.value || field.readOnly, reduced: reduced.matches, hidden: document.hidden })
   const schedule = createTracerSchedule(state(), play, stop)
   const update = () => schedule.update(state())
   box.addEventListener('input', update)
   document.addEventListener('visibilitychange', update)
   reduced.addEventListener('change', update)
-  light.addEventListener('change', stop)
   return {
     update,
     dispose() {
-      schedule.dispose(); observer.disconnect(); svg.remove()
+      schedule.dispose(); dispose()
       box.removeEventListener('input', update)
       document.removeEventListener('visibilitychange', update)
       reduced.removeEventListener('change', update)
-      light.removeEventListener('change', stop)
     },
   }
 }
