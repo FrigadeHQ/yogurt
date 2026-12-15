@@ -64,9 +64,12 @@ export function matchLocale(preferred: readonly string[]): string {
   return 'en'
 }
 
+// The bundler turns this into the tables. An end-to-end test that loads app code itself (to fill a database before the
+// app starts) has no bundler, and gets English.
+let found: Record<string, Table> = {}
+try { found = import.meta.glob<Table>('./locales/*.json', { eager: true, import: 'default' }) } catch { /* no bundler */ }
 const tables: Record<string, Table> = Object.fromEntries(
-  Object.entries(import.meta.glob<Table>('./locales/*.json', { eager: true, import: 'default' }))
-    .map(([path, table]) => [path.replace(/^.*\/|\.json$/g, ''), table]),
+  Object.entries(found).map(([path, table]) => [path.replace(/^.*\/|\.json$/g, ''), table]),
 )
 
 /** One lookup: the language's entry, else English; a plural picked by count; blanks filled */
