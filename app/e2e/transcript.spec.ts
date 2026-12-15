@@ -282,12 +282,26 @@ test('each line shows when it was said, from the start of the meeting; no player
       getSelection()!.removeAllRanges(); getSelection()!.addRange(r)
       document.execCommand('copy')
     })
-    const copied = await app.evaluate(({ clipboard }) => clipboard.readText())
-    expect(copied).toContain('Can we go over the launch plan')
-    expect(copied).toContain('The site goes live on Tuesday')
-    // a turn's heading (who, and when) is shown, so it comes too, on its own line
-    expect(copied).not.toMatch(/\S\d+:\d\d|\d:\d\d\S/)
-    expect(copied).toMatch(/^Ann Lee\n0:05$/m)
+    const copied = await app.evaluate(async ({ clipboard }) => {
+      const item = (await clipboard.read())[0]
+      const get = async (type: string) => (item?.types.includes(type) ? (await item.getType(type) as Blob).text() : '')
+      return { text: await get('text/plain'), html: await get('text/html') }
+    })
+    // one line per turn, with when and who, and no blank lines between them
+    expect(copied.text).toMatch(/^\[0:00\] [^\n:]+: [^\n]*Can we go over the launch plan/)
+    expect(copied.text).toMatch(/^\[0:05\] Ann Lee: [^\n]*The site goes live on Tuesday/m)
+    expect(copied.text).not.toContain('\n\n')
+    expect(copied.html).toMatch(/<p>\[0:05\] <strong>Ann Lee<\/strong>: [^<]*The site goes live on Tuesday/)
+
+    // words picked inside one line are just those words
+    await page.evaluate(() => {
+      const text = [...document.querySelectorAll('[data-testid="transcript-text"]')].find((l) => l.textContent?.includes('The site goes live on Tuesday'))!.firstChild!
+      const r = document.createRange()
+      r.setStart(text, text.textContent!.indexOf('goes live')); r.setEnd(text, text.textContent!.indexOf('goes live') + 'goes live'.length)
+      getSelection()!.removeAllRanges(); getSelection()!.addRange(r)
+      document.execCommand('copy')
+    })
+    expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toBe('goes live')
   } finally { await app.close() }
 })
 

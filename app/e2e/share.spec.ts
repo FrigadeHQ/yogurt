@@ -101,7 +101,9 @@ test('Share opens one menu for the link dialog, text and HTML notes, transcript,
     await page.getByTestId('share-button').click()
     await page.getByTestId('share-copy-transcript').click()
     const t = await clip(app)
-    expect(t.text).toMatch(/^(You|Them|Speaker \w|Ann Lee|Bo Park) \(\d+:\d\d\)\n/)
+    expect(t.text).toMatch(/^\[\d+:\d\d\] (You|Them|Speaker \w|Ann Lee|Bo Park): \S/)
+    expect(t.text).not.toContain('\n\n')
+    expect(t.html).toMatch(/<p>\[\d+:\d\d\] <strong>[^<]+<\/strong>: /)
     expect(t.text).toContain('The site goes live on Tuesday')
 
     // the keyboard: the menu opens on Enter, arrows move, Escape closes and gives focus back

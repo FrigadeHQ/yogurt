@@ -113,8 +113,8 @@ describe('share:copy', () => {
     segments = [{ id: 1, meetingId: 'm', track: 'me', startMs: 0, endMs: 1000, text: 'Spoken words.', speaker: null }]
     expect(await call('share:copy', 'm', 'transcript', 'enhanced')).toBe('copied')
     expect(written.at(-1)).toEqual({
-      'text/plain': 'You (0:00)\nSpoken words.',
-      'text/html': '<p><strong>You</strong> (0:00)</p><p>Spoken words.</p>',
+      'text/plain': '[0:00] You: Spoken words.',
+      'text/html': '<p>[0:00] <strong>You</strong>: Spoken words.</p>',
     })
   })
   it('copies and saves the transcript as it reads on screen: clean', async () => {
@@ -125,7 +125,7 @@ describe('share:copy', () => {
       { id: 3, meetingId: 'm', track: 'them', startMs: 2100, endMs: 4000, text: 'and we can ship it on Tuesday.', speaker: 'Ada' },
     ]
     expect(await call('share:copy', 'm', 'transcript', 'mine')).toBe('copied')
-    expect(written.at(-1)!['text/plain']).toBe('Ada (0:00)\nSo I think the plan is fine, and we can ship it on Tuesday.')
+    expect(written.at(-1)!['text/plain']).toBe('[0:00] Ada: So I think the plan is fine, and we can ship it on Tuesday.')
     expect(await call('share:save', 'm', 'mine')).toBe('saved')
     expect(readFileSync(state.dialog.filePath!, 'utf8').includes('I I think')).toBe(false)
   })
