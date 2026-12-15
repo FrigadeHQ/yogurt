@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import {useEffect,useRef,useState} from 'react'
 import {Popover} from '@base-ui/react/popover'
 import { CalendarDays, ChevronLeft, ChevronRight } from './Icons'
@@ -61,8 +62,8 @@ export function AudioUploadWhen({at,durationMs,onChange,disabled=false}:{at:numb
       <Popover.Positioner anchor={row} side="bottom" align="start" sideOffset={8} collisionPadding={12} collisionAvoidance={{side:'shift',align:'shift',fallbackAxisSide:'none'}} positionMethod="fixed" className="audio-upload-date-positioner">
         <Popover.Popup className="people-card menu-entry audio-upload-date-picker" data-testid="audio-upload-picker" aria-label={t('Date')} initialFocus={()=>document.querySelector<HTMLElement>('[data-upload-day][aria-pressed=true]')}>
           <div className="agenda-navigation"><span className="agenda-month" aria-live="polite">{monthName(month)}</span>
-            <button type="button" className="ghost-btn workspace-icon" aria-label={monthName(nextMonth(-1))} disabled={shown.getFullYear()===1900&&shown.getMonth()===0} onClick={()=>setMonth(nextMonth(-1))}><ChevronLeft size={15} className="rtl:-scale-x-100"/></button>
-            <button type="button" className="ghost-btn workspace-icon" aria-label={monthName(nextMonth(1))} disabled={nextMonth(1)>+today} onClick={()=>setMonth(nextMonth(1))}><ChevronRight size={15} className="rtl:-scale-x-100"/></button>
+            <ActionTooltip><button type="button" className="ghost-btn workspace-icon" aria-label={monthName(nextMonth(-1))} disabled={shown.getFullYear()===1900&&shown.getMonth()===0} onClick={()=>setMonth(nextMonth(-1))}><ChevronLeft size={15} className="rtl:-scale-x-100"/></button></ActionTooltip>
+            <ActionTooltip><button type="button" className="ghost-btn workspace-icon" aria-label={monthName(nextMonth(1))} disabled={nextMonth(1)>+today} onClick={()=>setMonth(nextMonth(1))}><ChevronRight size={15} className="rtl:-scale-x-100"/></button></ActionTooltip>
           </div>
           <div className="agenda-week audio-upload-month" aria-label={t('Date')}>
             {days.slice(0,7).map(day=><span key={day}>{new Date(day).toLocaleDateString(language(),{weekday:'narrow'})}</span>)}

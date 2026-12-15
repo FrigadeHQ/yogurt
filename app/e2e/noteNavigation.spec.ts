@@ -14,7 +14,7 @@ async function launch() {
   return { app, page }
 }
 
-test('post-call navigation shows Transcript, My notes and Summary without hidden version choices', async () => {
+test('post-call navigation shows Summary, My notes and Transcript without hidden version choices', async () => {
   const { app, page } = await launch()
   try {
     await app.evaluate(() => (globalThis as unknown as { __fake__: { manyMeetings(n: number): void } }).__fake__.manyMeetings(1))
@@ -22,14 +22,18 @@ test('post-call navigation shows Transcript, My notes and Summary without hidden
     await page.getByTestId('past-note').click()
     const tabs = page.getByRole('tablist', { name: 'Meeting view' })
     await expect(page.getByRole('tablist')).toHaveCount(1)
-    await expect(tabs.getByRole('tab')).toHaveText(['Transcript', 'My notes', 'Summary'])
+    await expect(tabs.getByRole('tab')).toHaveText(['Summary', 'My notes', 'Transcript'])
     const mine = page.getByTestId('note-notes-tab'), summary = page.getByTestId('note-summary-tab')
+    const transcript = page.getByTestId('note-transcript-toggle')
     await expect(summary).toHaveAttribute('aria-selected', 'true')
-    await summary.press('ArrowLeft')
+    await summary.press('ArrowRight')
     await expect(mine).toBeFocused()
     await expect(mine).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByTestId('note-mine')).toBeVisible()
     await mine.press('End')
+    await expect(transcript).toBeFocused()
+    await expect(transcript).toHaveAttribute('aria-selected', 'true')
+    await transcript.press('Home')
     await expect(summary).toBeFocused()
     await expect(summary).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByTestId('note-enhanced-editor')).toBeVisible()
@@ -46,7 +50,7 @@ test('primary tabs preserve the editor and its latest text through pause, resume
     await expect(page.getByTestId('note-mine')).toBeVisible()
     await transcript.click()
     await expect(page.getByRole('tabpanel', { name: 'Transcript', exact: true })).toBeVisible()
-    await transcript.press('End')
+    await transcript.press('Home')
     await expect(notes).toBeFocused()
     await expect(notes).toHaveAttribute('aria-selected', 'true')
     const editor = page.getByTestId('note-mine')
@@ -79,7 +83,7 @@ test('primary tabs preserve the editor and its latest text through pause, resume
     await expect(notes).toHaveAttribute('data-version', 'enhanced')
     await selectNoteVersion(page, 'mine')
     await expect(editor).toHaveText(exact)
-    await expect(page.getByRole('tablist', { name: 'Meeting view', exact: true }).getByRole('tab')).toHaveText(['Transcript', 'My notes', 'Summary'])
+    await expect(page.getByRole('tablist', { name: 'Meeting view', exact: true }).getByRole('tab')).toHaveText(['Summary', 'My notes', 'Transcript'])
   } finally { await app.close() }
 })
 

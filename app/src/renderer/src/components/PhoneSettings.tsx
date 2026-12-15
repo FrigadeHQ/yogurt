@@ -1,5 +1,6 @@
+import { Smartphone } from './Icons'
 import { createElement, useEffect, useState } from 'react'
-import { SettingsActions, SettingsStatus } from './SettingsKit'
+import { SettingsActions, SettingsInfo, SettingsStatus } from './SettingsKit'
 import type { CompanionStatus } from '../../../shared/companion'
 import { language, t } from '../../../shared/i18n'
 
@@ -19,12 +20,12 @@ function lastSeen(at: number, now: number) {
 }
 
 /** Settings → iPhone */
-export function PhoneSettings() {
-  return globalThis.window?.yogurt?.phone ? createElement(PhoneSection) : null
+export function PhoneSettings({ heading = true }: { heading?: boolean } = {}) {
+  return globalThis.window?.yogurt?.phone ? createElement(PhoneSection, { heading }) : null
 }
 
 /** pair the iPhone app with a code, see the paired phone, unpair it */
-function PhoneSection() {
+function PhoneSection({ heading }: { heading: boolean }) {
   const [status, setStatus] = useState<CompanionStatus | null>()
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -82,7 +83,7 @@ function PhoneSection() {
   const pairButton = <button type="button" data-settings-item data-testid="phone-pair" disabled={busy || !status} onClick={() => void start()} className="workspace-button settings-action">{t('Pair a phone')}</button>
 
   return <section data-testid="phone-settings" aria-labelledby="phone-settings-heading">
-    <h2 id="phone-settings-heading" data-settings-keywords={t('Pair a phone')} className="settings-section-heading">iPhone</h2>
+    <h2 id="phone-settings-heading" aria-label="iPhone" data-settings-keywords={t('Pair a phone')} className={heading ? "settings-section-heading" : "sr-only"}>iPhone {(!paired || pairing) && <SettingsInfo id="phone-wifi-note">{t('Your iPhone talks to this computer only on the same Wi-Fi. Nothing goes through the internet.')}</SettingsInfo>}</h2>
     <div className="settings-group">
       {pairing ? <div data-testid="phone-pairing" className="settings-row">
         <div className="settings-row-copy">
@@ -95,6 +96,7 @@ function PhoneSection() {
         <button type="button" data-testid="phone-cancel" disabled={busy} onClick={() => void cancel()} className="workspace-button settings-action">{t('Cancel')}</button>
       </div>
       : paired && status?.error !== 'keychain' ? <div data-testid="phone-paired" className="settings-row">
+        <Smartphone className="settings-row-icon" size={20} aria-hidden="true" />
         <div className="settings-row-copy" aria-live="polite">
           <p className="settings-label truncate">{paired.name}</p>
           {confirming
@@ -119,7 +121,6 @@ function PhoneSection() {
         {status?.error !== 'keychain' && pairButton}
       </div>}
       {network}
-      {(!paired || pairing) && <p data-testid="phone-wifi-note" className="settings-row settings-description">{t('Your iPhone talks to this computer only on the same Wi-Fi. Nothing goes through the internet.')}</p>}
     </div>
   </section>
 }

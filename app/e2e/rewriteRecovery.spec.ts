@@ -96,8 +96,13 @@ test('a first-generation failure retains its actionable retry and My notes copy 
     await expect(page.getByTestId('note-enhanced-failed')).toBeVisible()
     await expect(page.getByTestId('note-enhanced-failed')).toHaveAttribute('role', 'alert')
     await expect(page.getByTestId('note-enhanced-editor')).toHaveCount(0)
+    // The shortcut on a failed Summary names the fallback. Choosing My notes explicitly is a normal copy.
+    await page.keyboard.press('ControlOrMeta+Shift+C')
+    await expect(page.getByTestId('share-said')).toHaveText('Copied your notes')
+    expect(await app.evaluate(() => (globalThis as unknown as { __copied: string }).__copied)).toBe('My original notes are still useful.')
     await page.getByTestId('share-button').click()
     await expect(page.getByTestId('share-copy-summary')).toBeDisabled()
+    await expect(page.getByTestId('share-copy-notes')).toBeEnabled()
     await page.getByTestId('share-copy-notes').click()
     await expect(page.getByTestId('share-said')).toHaveText('Copied')
     recover(db)

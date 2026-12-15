@@ -1,3 +1,4 @@
+import { ActionTooltip } from '../components/ActionTooltip'
 import { useEffect, useRef, useState } from 'react'
 import { X } from '../components/Icons'
 import type { PromptAction, PromptView } from '../../../shared/types'
@@ -85,9 +86,9 @@ export function PromptCard({ view, onAction }: { view: PromptView; onAction(acti
           </>
         )}
       </div>
-      {!reminder && <button data-testid={start ? 'prompt-close' : 'prompt-dismiss-stop'} aria-label={t(start ? 'Not now' : 'Close')} title={start ? undefined : t('Close')} className="ghost-btn workspace-icon" onClick={() => onAction('close')}>
+      {!reminder && <ActionTooltip><button data-testid={start ? 'prompt-close' : 'prompt-dismiss-stop'} aria-label={t(start ? 'Not now' : 'Close')} className="ghost-btn workspace-icon" onClick={() => onAction('close')}>
         <X size={16} aria-hidden="true" />
-      </button>}
+      </button></ActionTooltip>}
     </div>
   )
 }

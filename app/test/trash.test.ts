@@ -50,16 +50,19 @@ describe('the Trash', () => {
     expect(s.notes(a.id).mine).toBe('kiwi')
   })
 
-  it('lists what is in the Trash, last moved there first, with a preview', () => {
+  it('lists the Trash most recently deleted first, regardless of meeting date, with a preview', () => {
     const s = fresh()
     const a = s.createMeeting({ ...base, title: 'A', startedAt: 1000 })
     const b = s.createMeeting({ ...base, title: 'B', startedAt: 2000 })
-    s.createMeeting({ ...base, title: 'C', startedAt: 3000 })
+    const c = s.createMeeting({ ...base, title: 'C', startedAt: 3000 })
+    s.createMeeting({ ...base, title: 'Kept', startedAt: 4000 })
     s.setNotes(a.id, { mine: 'first words' })
     s.trashMeeting(a.id, 9000)
     s.trashMeeting(b.id, 8000)
-    expect(s.trashed().map((m) => [m.title, m.trashedAt])).toEqual([['A', 9000], ['B', 8000]])
-    expect(s.trashed()[0].preview).toBe('first words')
+    s.trashMeeting(c.id, 8000)
+    const tied = [b, c].sort((a, b) => a.id < b.id ? -1 : 1)
+    expect(s.trashed().map((m) => [m.title, m.trashedAt])).toEqual([['A', 9000], ...tied.map(m => [m.title, 8000])])
+    expect(s.trashed().find(m => m.id === a.id)?.preview).toBe('first words')
   })
 
   it('restore puts it back where it was, in its folders and in search', () => {

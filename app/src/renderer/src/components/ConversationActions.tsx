@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { useCallback, useRef, useState } from 'react'
 import { Menu } from '@base-ui/react/menu'
 import { Ellipsis, Pencil, Plus, Trash2 } from './Icons'
@@ -18,7 +19,7 @@ export function ConversationActions({ id, title, onNew, onDeleted, onEdit, class
   const cancel = () => { setDialog(undefined); button.current?.focus({ preventScroll: true }) }
   return <>
     <Menu.Root modal={false}>
-      <Menu.Trigger ref={mountButton} data-testid="chat-menu" className={`ghost-btn workspace-icon ask-menu-trigger ${className}`} aria-label={t('More')} title={t('More')}><Ellipsis size={17} aria-hidden="true" /></Menu.Trigger>
+      <ActionTooltip><Menu.Trigger ref={mountButton} data-testid="chat-menu" className={`ghost-btn workspace-icon ask-menu-trigger ${className}`} aria-label={t('More')}><Ellipsis size={17} aria-hidden="true" /></Menu.Trigger></ActionTooltip>
       <Menu.Portal container={container}>
         <Menu.Positioner side="bottom" align="end" sideOffset={6} className="ask-menu-positioner">
           <Menu.Popup className="menu-entry ask-actions-menu" aria-label={t('More')} finalFocus={dialog ? false : button} onKeyDown={e => { if (e.key === 'Escape') e.stopPropagation() }}>

@@ -1,3 +1,4 @@
+import { pressSettingsShortcut } from './cornerNavigation'
 import { _electron as electron, expect, test } from '@playwright/test'
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -14,6 +15,7 @@ test('native glass stays in the window chrome, with solid reading surfaces and a
     await expect(page.getByTestId('home')).toBeVisible()
     expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBackgroundColor())).toBe('#000000')
     const cdp = await page.context().newCDPSession(page)
+    let lightAlpha = 0
     for (const colorScheme of ['light', 'dark'] as const) {
       // CI may have Reduce Transparency on; exercise both modes explicitly.
       await cdp.send('Emulation.setEmulatedMedia', { features: [
@@ -22,7 +24,11 @@ test('native glass stays in the window chrome, with solid reading surfaces and a
         { name: 'prefers-contrast', value: 'no-preference' },
       ] })
       const chrome = await page.locator('.workspace').evaluate(el => ({ background: getComputedStyle(el).backgroundColor, opacity: getComputedStyle(el).opacity }))
-      expect(chrome.background).toContain('0.85')
+      // Both modes let the native material through, with a denser tint in dark mode.
+      const alpha = Number(chrome.background.match(/[,/]\s*(0?\.\d+)\)$/)?.[1])
+      expect(alpha).toBeGreaterThan(lightAlpha)
+      expect(alpha).toBeLessThan(1)
+      if (colorScheme === 'light') lightAlpha = alpha
       expect(chrome.opacity).toBe('1')
       for (const selector of ['html', 'body', '#root', '[data-testid=app-shell]']) {
         expect(await page.locator(selector).evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)')
@@ -99,7 +105,7 @@ test('native glass stays in the window chrome, with solid reading surfaces and a
     await cdp.detach()
     await page.getByTestId('sidebar-collapse').click()
     await expect(page.getByTestId('sidebar-expand')).toBeVisible()
-    await page.keyboard.press('Meta+,')
+    await pressSettingsShortcut(app, page)
     await expect(page.getByTestId('settings')).toBeVisible()
   } finally { await app.close() }
 })

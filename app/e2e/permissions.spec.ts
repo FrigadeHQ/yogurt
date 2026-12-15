@@ -1,4 +1,4 @@
-import { closeSettings, openFromCorner } from './cornerNavigation'
+import { closeSettings, openDetail, openFromCorner, pressSettingsShortcut } from './cornerNavigation'
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -89,7 +89,7 @@ test('settings: granted permissions offer Manage, with open at login and theme c
   try {
     const page = await app.firstWindow()
     await expect(page.getByTestId('home')).toBeVisible()
-    await openFromCorner(page, 'settings-open', 'recording')
+    await openFromCorner(page, 'settings-open', 'connections')
     await expect(page.getByTestId('settings')).toBeVisible()
     const rows = page.getByTestId('permission-row')
     await expect(rows).toHaveCount(3)
@@ -123,13 +123,20 @@ test('settings: granted permissions offer Manage, with open at login and theme c
     await page.getByRole('option', { name: 'Menu bar and Dock', exact: true }).click()
     await expect(visibility).toHaveText('Menu bar and Dock')
     await expect.poll(() => settingsOf(dir).showInDock).toBeUndefined()
-    await page.getByTestId('settings-theme').click()
-    await page.getByRole('option', { name: 'Dark', exact: true }).click()
+    await page.getByTestId('settings-theme').getByText('Dark', { exact: true }).click()
     await expect.poll(() => app.evaluate(({ nativeTheme }) => nativeTheme.themeSource)).toBe('dark')
     await expect.poll(() => settingsOf(dir).theme).toBe('dark')
-    await page.getByTestId('settings-theme').click()
-    await page.getByRole('option', { name: 'Match my Mac', exact: true }).click()
+    await page.getByTestId('settings-theme').getByText('Match my Mac', { exact: true }).click()
     await expect.poll(() => settingsOf(dir).theme).toBeUndefined()
+    // by keyboard: the arrow keys go on working after the first change, because focus stays on the choices
+    const choices = page.getByTestId('settings-theme')
+    await choices.getByRole('radio', { checked: true }).focus()
+    for (const _ of [1, 2, 3]) {
+      const before = await choices.getByRole('radio', { checked: true }).getAttribute('value')
+      await page.keyboard.press('ArrowRight')
+      await expect(choices.getByRole('radio', { checked: true })).not.toHaveAttribute('value', before!)
+      await expect(choices.getByRole('radio', { checked: true })).toBeFocused()
+    }
     await closeSettings(page)
     await expect(page.getByTestId('home')).toBeVisible()
   } finally { await app.close() }
@@ -141,7 +148,7 @@ test('settings: your name, the Mac\'s full name until changed; cleared, it goes 
   try {
     const page = await app.firstWindow()
     await expect(page.getByTestId('home')).toBeVisible()
-    await openFromCorner(page, 'settings-open', 'recording')
+    await openFromCorner(page, 'settings-open', 'general')
     const name = page.getByTestId('settings-name')
     await expect(name).toHaveValue('Dana Reyes')
     await name.fill('  Dana  R. ')
@@ -175,16 +182,16 @@ test('menu bar: shows recording, and Yogurt keeps running with its window closed
     const page = await app.firstWindow()
     await expect(page.getByTestId('home')).toBeVisible()
     await fake(app, 'calendarEvents', [])
-    await expect.poll(() => fake(app, 'tray')).toEqual(['Today', 'No events', '', 'New recording', 'Ask Yogurt', 'Recent', 'Microphone', '', 'Open Yogurt', 'Settings…', '', 'Quit Yogurt'])
+    await expect.poll(() => fake(app, 'tray')).toEqual(['Today', 'No events', '', 'New recording', 'Ask Yogurt', '', 'Open Yogurt', 'Settings…', '', 'Quit Yogurt'])
     await fake(app, 'trayClick', 'new')
     await expect(page.getByTestId('note')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => fake(app, 'tray')).toEqual([expect.stringMatching(/^Recording · /), 'Pause recording', 'Stop recording', '', 'Today', 'No events', '', 'Ask Yogurt', 'Recent', 'Microphone', '', 'Open Yogurt', 'Settings…', '', 'Quit Yogurt'])
+    await expect.poll(() => fake(app, 'tray')).toEqual([expect.stringMatching(/^Recording · /), 'Pause recording', 'Stop recording', '', 'Today', 'No events', '', 'Ask Yogurt', '', 'Open Yogurt', 'Settings…', '', 'Quit Yogurt'])
     await fake(app, 'trayClick', 'pause')
     await expect.poll(() => fake(app, 'tray')).toContain('Resume recording')
     await fake(app, 'trayClick', 'pause')
     await expect.poll(() => fake(app, 'tray')).toContain('Pause recording')
     await fake(app, 'trayClick', 'stop')
-    await expect.poll(() => fake(app, 'tray')).toEqual(['Today', 'No events', '', 'New recording', 'Ask Yogurt', 'Recent', 'Microphone', '', 'Open Yogurt', 'Settings…', '', 'Quit Yogurt'])
+    await expect.poll(() => fake(app, 'tray')).toEqual(['Today', 'No events', '', 'New recording', 'Ask Yogurt', '', 'Open Yogurt', 'Settings…', '', 'Quit Yogurt'])
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach((w) => w.close()))
     await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter(w => w.isVisible()).length)).toBe(0)
     // the main window again (not the widget or the card)
@@ -270,7 +277,7 @@ test('managed Macs and notifications already asked read plainly in Settings', as
     await expect(page.getByTestId('onboarding-step')).toHaveAttribute('data-step', 'accessibility')
     await page.getByTestId('step-later').click()
     await expect(page.getByTestId('home')).toBeVisible({ timeout: 15_000 })
-    await openFromCorner(page, 'settings-open', 'recording')
+    await openFromCorner(page, 'settings-open', 'connections')
     const mic = page.locator('[data-testid="permission-row"][data-kind="mic"]')
     await expect(mic).toHaveAttribute('data-status', 'restricted')
     await expect(mic).toContainText('Managed by your organization')
@@ -293,7 +300,7 @@ test('names from calls: optional, asked with the Mac\'s own prompt once, then on
     await page.getByTestId('step-later').click()
     await expect(page.getByTestId('home')).toBeVisible({ timeout: 15_000 })
     expect(settingsOf(dir).axAsked).toBe(true)
-    await openFromCorner(page, 'settings-open', 'recording')
+    await openFromCorner(page, 'settings-open', 'connections')
     const row = page.locator('[data-testid="permission-row"][data-kind="accessibility"]')
     await expect(row).toHaveAttribute('data-status', 'denied')
     await expect(row).toContainText('Names from your calls')
@@ -332,7 +339,7 @@ test('Accessibility is rechecked on return from Settings before continuing', asy
     await expect(page.getByTestId('step-title')).toHaveText('All set')
     await page.getByTestId('step-allow').click()
     await expect(page.getByTestId('home')).toBeVisible()
-    await openFromCorner(page, 'settings-open', 'recording')
+    await openFromCorner(page, 'settings-open', 'connections')
     const row = page.locator('[data-testid="permission-row"][data-kind="accessibility"]')
     await expect(row).toHaveAttribute('data-status', 'granted')
     await fake(app, 'accessibility', false)
@@ -341,33 +348,30 @@ test('Accessibility is rechecked on return from Settings before continuing', asy
   } finally { await app.close() }
 })
 
-test('appearance: one compact select changes and saves all three choices', async () => {
+test('appearance: three choices with previews change and save', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
   const app = await launch(dir)
   try {
     const page = await app.firstWindow()
     await expect(page.getByTestId('home')).toBeVisible()
-    await page.keyboard.press('Meta+Comma')
+    await pressSettingsShortcut(app, page)
     await expect(page.getByTestId('settings')).toBeVisible()
-    const select = page.getByRole('combobox', { name: 'Appearance', exact: true })
-    await expect(page.locator('.settings-theme-preview')).toHaveCount(0)
-    await select.click()
-    await expect(page.getByRole('option')).toHaveCount(3)
-    await page.keyboard.press('Escape')
+    const choices = page.getByRole('group', { name: 'Appearance', exact: true })
+    const choice = (label: string) => choices.getByRole('radio', { name: label, exact: true })
+    await expect(choices.getByRole('radio')).toHaveCount(3)
+    await expect(choices.locator('.settings-choice-preview')).toHaveCount(3)
     for (const [mode, label] of [['light', 'Light'], ['dark', 'Dark'], ['system', 'Match my Mac']]) {
-      await select.click()
-      await page.getByRole('option', { name: label, exact: true }).click()
-      await expect(select).toHaveText(label)
+      await choices.getByText(label, { exact: true }).click()
+      await expect(choice(label)).toBeChecked()
       await expect.poll(() => app.evaluate(({ nativeTheme }) => nativeTheme.themeSource)).toBe(mode)
       await expect.poll(() => settingsOf(dir).theme).toBe(mode === 'system' ? undefined : mode)
     }
-    await select.focus()
-    await expect(select).toBeFocused()
+    await choice('Match my Mac').focus()
+    await expect(choice('Match my Mac')).toBeFocused()
     await page.reload()
-    // the shortcut is only listened for once the page is back
     await expect(page.getByTestId('home')).toBeVisible()
-    await page.keyboard.press('Meta+Comma')
-    await expect(select).toHaveText('Match my Mac')
+    await pressSettingsShortcut(app, page)
+    await expect(choice('Match my Mac')).toBeChecked()
   } finally { await app.close() }
 })
 
@@ -380,10 +384,16 @@ test('settings permission statuses and actions stay consistent without claiming 
     for (const [kind, access] of [['mic', 'unknown'], ['systemAudio', 'denied'], ['calendar', 'granted'], ['notifications', 'asked'], ['accessibility', 'unknown']]) {
       await fake(app, 'permission', [kind, access])
     }
-    await page.keyboard.press('Meta+Comma')
-    await page.getByTestId('settings-nav-recording').click()
-    const sectionFor = (kind: string) => page.getByTestId('settings-nav-' + (kind === 'calendar' ? 'connections' : kind === 'notifications' ? 'notifications' : 'recording')).click()
+    await pressSettingsShortcut(app, page)
+    await page.getByTestId('settings-nav-connections').click()
+    // the calendar's row is on the Calendars page; microphone, call audio and names from calls are on the page that opens it
+    const sectionFor = async (kind: string) => {
+      await page.getByTestId('settings-nav-' + (kind === 'notifications' ? 'notifications' : 'connections')).click()
+      if (kind === 'calendar') await openDetail(page, 'connections', 'calendars')
+    }
     const row = (kind: string) => page.locator(`[data-testid="permission-row"][data-kind="${kind}"]`)
+    // the row's own button, apart from the info button beside its name
+    const action = (kind: string) => row(kind).locator('.settings-action')
     await expect(row('mic').getByTestId('permission-status')).toHaveCount(0)
     for (const [kind, status] of [['systemAudio', 'Off'], ['calendar', 'On'], ['notifications', 'Check in Settings'], ['accessibility', 'Not set up']]) {
       await sectionFor(kind)
@@ -392,44 +402,44 @@ test('settings permission statuses and actions stay consistent without claiming 
     await fake(app, 'permission', ['mic', 'restricted'])
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     await expect(row('mic').getByTestId('permission-status')).toHaveText('Managed by your organization')
-    await expect(row('mic').getByRole('button')).toHaveCount(0)
+    await expect(action('mic')).toHaveCount(0)
     await fake(app, 'permission', ['mic', 'unknown'])
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     for (const kind of ['mic', 'systemAudio', 'notifications', 'accessibility']) {
       await sectionFor(kind)
-      await expect(row(kind).getByRole('button')).toHaveClass(/\bprimary\b/)
+      await expect(action(kind)).toHaveClass(/\bprimary\b/)
     }
-    await page.getByTestId('settings-nav-connections').click()
-    await expect(row('calendar').getByRole('button')).toHaveText('Manage')
-    await expect(row('calendar').getByRole('button')).not.toHaveClass(/\bprimary\b/)
-    await page.getByTestId('settings-nav-recording').click()
-    await expect(row('systemAudio').getByRole('button')).toHaveText('Turn on')
+    await sectionFor('calendar')
+    await expect(action('calendar')).toHaveText('Manage')
+    await expect(action('calendar')).not.toHaveClass(/\bprimary\b/)
+    await sectionFor('systemAudio')
+    await expect(action('systemAudio')).toHaveText('Turn on')
     await row('accessibility').getByTestId('permission-open').click()
     expect((await fake(app, 'main') as { systemSettings: string[] }).systemSettings.at(-1)).toContain('Privacy_Accessibility')
     await row('systemAudio').getByTestId('permission-open').click()
     await expect(row('systemAudio').getByTestId('permission-status')).toHaveText('Off')
     await row('mic').getByTestId('permission-ask').click()
     await expect(row('mic').getByTestId('permission-status')).toHaveText('On')
-    await expect(row('mic').getByRole('button')).toHaveText('Manage')
-    await expect(row('mic').getByRole('button')).not.toHaveClass(/\bprimary\b/)
+    await expect(action('mic')).toHaveText('Manage')
+    await expect(action('mic')).not.toHaveClass(/\bprimary\b/)
     await fake(app, 'permission', ['systemAudio', 'granted'])
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     await expect(row('systemAudio').getByTestId('permission-status')).toHaveText('On')
     await page.getByTestId('settings-nav-notifications').click()
     await expect(row('notifications').getByTestId('permission-status')).toHaveText('Check in Settings')
-    await expect(row('notifications').getByRole('button')).toHaveText('Open System Settings')
+    await expect(action('notifications')).toHaveText('Open System Settings')
     await fake(app, 'permission', ['notifications', 'unknown'])
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     await expect(row('notifications').getByTestId('permission-status')).toHaveCount(0)
-    await expect(row('notifications').getByRole('button')).toHaveText('Turn on')
+    await expect(action('notifications')).toHaveText('Turn on')
     await row('notifications').getByTestId('permission-ask').click()
     expect((await page.evaluate(() => window.yogurt.permissions.status())).notifications).toBe('granted')
     await expect(row('notifications').getByTestId('permission-status')).toHaveText('On')
-    await expect(row('notifications').getByRole('button')).toHaveText('Manage')
+    await expect(action('notifications')).toHaveText('Manage')
   } finally { await app.close() }
 })
 
-test('menu bar: the meeting heading is informational, Join records its prepared note, Ask and Recent use the note', async () => {
+test('menu bar: the meeting heading is informational, Join records its prepared note, Ask uses the note and Settings opens over it', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
   const app = await launch(dir)
   try {
@@ -451,8 +461,7 @@ test('menu bar: the meeting heading is informational, Join records its prepared 
     await page.keyboard.press('Escape')
     await fake(app, 'trayClick', 'settings')
     await expect(page.getByTestId('settings')).toBeVisible()
-    await fake(app, 'trayClick', `note:${route.slice(6)}`)
-    await expect(page.getByTestId('settings-dialog')).toHaveCount(0)
+    await closeSettings(page)
     await expect(page.getByTestId('note-title')).toHaveText('Launch planning')
     await fake(app, 'trayClick', 'join')
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')

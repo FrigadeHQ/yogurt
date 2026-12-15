@@ -1,3 +1,4 @@
+import { ActionTooltip } from '../components/ActionTooltip'
 import { InlineError } from '../components/InlineError'
 import { Folder as FolderIcon, Plus } from '../components/Icons'
 import { LoadingContent } from '../components/LoadingContent'
@@ -18,14 +19,16 @@ import { StartRecording } from '../components/StartRecording'
 export function Folder({ folder, open, onUploaded }: { folder: FolderRow; open: (id: string) => void; onUploaded: (id: string) => void }) {
   const [appearance, setAppearance] = useState(false)
   const [picker, setPicker] = useState(false)
+  const [chosen, setChosen] = useState(new Set<string>())
   const [creating, setCreating] = useState(false)
   const [emptyActions, setEmptyActions] = useState<HTMLDivElement | null>(null)
   const headerAdd = useRef<HTMLButtonElement>(null)
   const opener = useRef<HTMLButtonElement | null>(null)
   const createPending = useRef(false)
   const add = (button: HTMLButtonElement) => { opener.current = button; setPicker(true) }
-  const closePicker = (added: boolean) => {
+  const closePicker = (added: boolean, selection: Set<string>) => {
     setPicker(false)
+    setChosen(added ? new Set<string>() : selection)
     const target = added ? headerAdd.current : opener.current
     requestAnimationFrame(() => (target?.isConnected ? target : headerAdd.current)?.focus({ preventScroll: true }))
   }
@@ -42,13 +45,13 @@ export function Folder({ folder, open, onUploaded }: { folder: FolderRow; open: 
     <StartRecording folderId={folder.id} onUploaded={onUploaded} emptyActions={emptyActions} />
     <div className="native-library" ref={past.setRoot} tabIndex={-1}>
       <div className="library-page-heading flex-wrap">
-        <div className="folder-heading"><button className="folder-heading-icon" data-testid="folder-heading-icon" aria-label={t('Change icon')} title={t('Change icon')} onClick={() => setAppearance(true)} data-folder-color={folder.color}><FolderGlyph appearance={folder} size={20} /></button><FolderTitle folder={folder} /></div>
+        <div className="folder-heading"><ActionTooltip><button className="folder-heading-icon" data-testid="folder-heading-icon" aria-label={t('Change icon')} onClick={() => setAppearance(true)} data-folder-color={folder.color}><FolderGlyph appearance={folder} size={20} /></button></ActionTooltip><FolderTitle folder={folder} /></div>
         <div className="flex flex-wrap items-center gap-2">
           <button id="folder-new-note" disabled={creating} aria-keyshortcuts={onMac() ? 'Meta+N' : 'Control+N'} title={`${t('New note')} (${keys('⌘N')})`} className="workspace-button" onClick={() => void newNote()}>{t('New note')}</button>
           <button ref={headerAdd} aria-haspopup="dialog" className="workspace-button" onClick={e => add(e.currentTarget)}><Plus size={14} aria-hidden="true" />{t('Add meetings')}</button>
         </div>
       </div>
-      {picker && <AddMeetingsDialog folder={folder} onDone={closePicker} />}
+      {picker && <AddMeetingsDialog folder={folder} initialChosen={chosen} onDone={closePicker} />}
       {appearance && <FolderAppearanceDialog folder={folder} onDone={() => setAppearance(false)} />}
       {past.failed && !!past.cards?.length && <InlineError testId="meetings-read-error" retry={past.retry} />}
       <LoadingContent pending={!past.cards && !past.failed} testId="meetings-loading" skeleton={<MeetingListLoading showFolders={false} />} className="library-load">{!past.cards?.length ? <LibraryEmpty testId="folder-empty" icon={<FolderIcon size={28} aria-hidden="true" />} title={t('No meetings here yet')} description={t('Notes and recordings started here are saved in this folder.')} retry={past.failed ? past.retry : undefined}>

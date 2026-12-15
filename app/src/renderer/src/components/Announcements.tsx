@@ -1,31 +1,39 @@
+import { ActionTooltip } from './ActionTooltip'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { t } from '../../../shared/i18n'
+import { shortcutLabel } from '../../../shared/dictation'
+import { DictationPill } from '../windows/Dictation'
+import { ShortcutKeys } from './ShortcutKeys'
+import { onMac } from '../keys'
 import { advanceAnnouncement } from '../announcementMotion'
-import { Check, Play, X } from './Icons'
+import { ArrowLeft, FileText, Play, X } from './Icons'
 import { Logo } from './Logo'
 import { toasts } from './TrashToast'
 
 export type Announcement = { id: string; title: string; body: string; action: string; art?: ReactNode; layout?: 'illustration' | 'media' | 'plain' | 'compact'; open(): void; dismiss(): void | Promise<void> }
 
 export function ImportAnnouncementArt() {
-  return <div className="announcement-art-scene"><div className="announcement-note">
-    <div className="announcement-art-heading"><Logo size={14} /><span>{t('Personal notes')}</span></div>
-    <div className="announcement-note-title">{t('Design review')}</div>
-    <div className="announcement-note-lines"><i /><i /><i /></div>
-  </div><div className="announcement-receipt"><Check size={12} /><span>{t('Imported')}</span></div></div>
+  return <div className="announcement-import"><span className="meeting-identity"><FileText size={16} /></span>
+    <ArrowLeft size={16} className="announcement-import-arrow" /><Logo size={32} />
+  </div>
+}
+
+export function DictationAnnouncementArt({ shortcut }: { shortcut: string }) {
+  return <div className="announcement-dictation"><DictationPill view={{ state: 'starting' }} illustration />
+    {shortcut && <ShortcutKeys value={shortcutLabel(shortcut, onMac())} />}
+  </div>
 }
 
 export function AnnouncementCard({ item, dismiss }: { item: Announcement; dismiss(): void }) {
   const layout = item.layout ?? 'illustration'
   return <article className="announcement-card" data-layout={layout} data-announcement={item.id} aria-label={item.title}>
     {layout === 'illustration' && <div className="announcement-art" aria-hidden="true">{item.art}</div>}
-    {layout === 'media' && <button type="button" className="announcement-media" onClick={item.open} aria-label={item.action}><span aria-hidden="true">{item.art}<span className="announcement-play"><Play size={18} /></span></span></button>}
-    {layout === 'compact' && <span className="announcement-compact-icon" aria-hidden="true">{item.art}</span>}
-    <div className="announcement-copy"><h2 title={item.title}>{item.title}</h2>
-      <button type="button" className="announcement-dismiss" aria-label={t('Dismiss {title}', { title: item.title })} onClick={dismiss}><X size={14} /></button>
-      {layout !== 'compact' && <p>{item.body}</p>}<button type="button" className="announcement-action" onClick={item.open}>{item.action}</button>
+    {layout === 'media' && <ActionTooltip><button type="button" className="announcement-media" onClick={item.open} aria-label={item.action}><span aria-hidden="true">{item.art}<span className="announcement-play"><Play size={18} /></span></span></button></ActionTooltip>}
+    <div className="announcement-copy"><h2>{item.title}</h2>
+      <p>{item.body}</p><button type="button" className="announcement-action text-action" onClick={item.open}>{item.action}</button>
     </div>
+    <ActionTooltip><button type="button" className="announcement-dismiss" aria-label={t('Dismiss {title}', { title: item.title })} onClick={dismiss}><X size={14} /></button></ActionTooltip>
   </article>
 }
 
@@ -50,8 +58,6 @@ export function AnnouncementDeck({ cards, covered }: { cards: Announcement[]; co
   const admitted = useRef(new Set<string>())
   const dropped = useRef(new Set<string>())
   const deck = departing ?? admitAnnouncements(admitted.current, dropped.current, cards).filter(card => !dismissed.includes(card.id))
-  const reserveVisual = useRef(false)
-  reserveVisual.current ||= deck.some(card => !card.layout || card.layout === 'illustration' || card.layout === 'media')
   useEffect(() => { alive.current = true; return () => { alive.current = false; transition.current?.cancel() } }, [])
   useLayoutEffect(() => {
     if (!focusNext.current || covered) { focusNext.current = false; return }
@@ -81,7 +87,7 @@ export function AnnouncementDeck({ cards, covered }: { cards: Announcement[]; co
   }
   if (!deck.length) return null
   const depth = Math.min(1, deck.length - 1)
-  return <section ref={root} className="announcement-slot" aria-label={t('Announcements')} data-covered={covered} inert={covered} style={{ '--announcement-depth': depth, minHeight: reserveVisual.current ? 'calc(var(--announcement-height) + var(--announcement-step))' : undefined } as CSSProperties}>
+  return <section ref={root} className="announcement-slot" aria-label={t('Announcements')} data-covered={covered} inert={covered} style={{ '--announcement-depth': depth } as CSSProperties}>
     <div className="announcement-frame">
     {Array.from({ length: depth }, (_, i) => <div key={i} className="announcement-edge" data-layer={i + 1} aria-hidden="true" style={{ '--layer': i + 1, '--edge-opacity': .72 } as CSSProperties} />)}
     <div className="announcement-front" inert={!!departing}><AnnouncementCard item={deck[0]} dismiss={dismiss} /></div></div>
@@ -90,29 +96,35 @@ export function AnnouncementDeck({ cards, covered }: { cards: Announcement[]; co
 }
 
 export function Announcements({ covered = false }: { covered?: boolean }) {
-  const [visible, setVisible] = useState<boolean | null>(null)
-  const cleared = useRef(false)
+  const [visible, setVisible] = useState<{ granola: boolean; dictation: { shortcut: string } | null } | null>(null)
+  const cleared = useRef(new Set<string>())
   useEffect(() => {
     let sequence = 0
     const refresh = () => {
       const token = ++sequence
-      void window.yogurt.granola.offer().then(show => { if (token === sequence && !cleared.current) setVisible(show) }, () => { if (token === sequence) setVisible(false) })
+      void Promise.all([window.yogurt.granola.offer().catch(() => false), window.yogurt.dictation.offer().catch(() => null)])
+        .then(([granola, dictation]) => { if (token === sequence) setVisible({ granola, dictation }) })
     }
-    const off = window.yogurt.granola.onChange(refresh), meetings = window.yogurt.meetings.onChange(refresh)
+    const off = window.yogurt.granola.onChange(refresh), meetings = window.yogurt.meetings.onChange(refresh), dictation = window.yogurt.dictation.onSettings(refresh)
     refresh()
-    return () => { sequence++; off(); meetings() }
+    return () => { sequence++; off(); meetings(); dictation() }
   }, [covered])
-  const clear = async () => {
-    await window.yogurt.granola.dismiss()
-    cleared.current = true
-    setVisible(false)
+  const clear = async (id: 'granola' | 'dictation') => {
+    await window.yogurt[id].dismiss()
+    cleared.current.add(id)
+    setVisible(current => current && { ...current, [id]: id === 'granola' ? false : null })
+  }
+  const open = async (id: 'granola' | 'dictation', route: string) => {
+    try { await clear(id); window.yogurt.nav.go(route) }
+    catch { toasts.add({ type: 'error', title: t("Couldn't save your changes") }) }
   }
   if (visible === null) return null
-  const cards: Announcement[] = visible ? [{ id: 'granola', title: t('Use Granola?'), body: t('Connect Granola to bring your meetings into Yogurt.'), action: t('Import now'), art: <ImportAnnouncementArt />,
-    open: async () => {
-      try { await clear(); window.yogurt.nav.go('/settings/import') }
-      catch { toasts.add({ type: 'error', title: t("Couldn't save your changes") }) }
-    }, dismiss: clear,
-  }] : []
+  const cards: Announcement[] = []
+  if (visible.dictation && !cleared.current.has('dictation')) cards.push({ id: 'dictation', title: t('Dictate anywhere'), body: t('Talk instead of type in any app.'), action: t('Try dictation'),
+    art: <DictationAnnouncementArt shortcut={visible.dictation.shortcut} />, open: () => open('dictation', '/settings/dictation'), dismiss: () => clear('dictation'),
+  })
+  if (visible.granola && !cleared.current.has('granola')) cards.push({ id: 'granola', title: t('Use Granola?'), body: t('Connect Granola to bring your meetings into Yogurt.'), action: t('Import now'), art: <ImportAnnouncementArt />,
+    open: () => open('granola', '/settings/import'), dismiss: () => clear('granola'),
+  })
   return <AnnouncementDeck cards={cards} covered={covered} />
 }

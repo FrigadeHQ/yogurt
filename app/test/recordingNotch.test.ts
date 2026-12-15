@@ -25,7 +25,7 @@ it.each(['live', 'manual', 'deferred'])('opens the whole panel, with an independ
   const html = render(recording(timing))
   expect(html).toMatch(/<button[^>]+class="notch-open"[^>]+aria-label="Open Review"[^>]*><\/button>/)
   expect(html).toContain('aria-label="Mute my mic"')
-  expect(html).toContain('title="Mute"')
+  expect(html).not.toMatch(/\btitle=/)
   expect(html.match(/<button\b/g)).toHaveLength(2)
   if (timing === 'live') expect(html).toContain('aria-label="Transcript"')
   else {
@@ -53,7 +53,8 @@ it('carries mute on the microphone without repeating it in the row, tooltip or a
   model.micState = 'off'
   const html = render(model)
   expect(html).toContain('aria-pressed="true"')
-  expect(html).toContain('aria-label="Unmute my mic" title="Unmute"')
+  expect(html).toContain('aria-label="Unmute my mic"')
+  expect(html).not.toMatch(/\btitle=/)
   expect(html).not.toContain('Mic off in Yogurt')
   expect(html).not.toContain('class="notch-status"')
   expect(html).toContain('--open-height:272px')

@@ -106,7 +106,8 @@ it.each([null, 'one@zeta.example'])('opens a dedicated form only from the pencil
   const buttons = contents.filter(n => n.type === 'button')
   expect(buttons.map(n => n.props['data-testid'])).toEqual(['people-edit', 'people-remove'])
   const [pencil, trash] = buttons
-  expect(trash.props).toMatchObject({ 'aria-label': 'Remove from meeting', title: 'Remove from meeting' })
+  expect(trash.props['aria-label']).toBe('Remove from meeting')
+  expect(trash.props.title).toBeUndefined()
   expect(contents.some(n => n.type === 'input')).toBe(false)
   pencil.props.onClick()
   const detail = nodes(render())
@@ -181,4 +182,11 @@ it.each([
   hooks.values = [false, 'Self']; hooks.index = 0
   const chip = nodes(People({ m: { ...meeting, attendees: people } })).find(n => n.props?.['data-testid'] === 'note-attendees')
   expect(chip.props['data-empty']).toBe(empty)
+})
+
+it('opens with focus on the list, ahead of any row action', () => {
+  const tree = nodes(setup().render())
+  const list = tree.findIndex(n => n.props?.['data-testid'] === 'people-list')
+  expect(tree[list].props.tabIndex).toBe(-1)
+  expect(tree.findIndex(n => n.type === 'button' || n.type?.name === 'Row')).toBeGreaterThan(list)
 })

@@ -50,7 +50,7 @@ export function Dictation() {
   return <DictationPill view={view.state === 'hidden' ? { state: 'starting' } : view} />
 }
 
-export function DictationPill({ view }: { view: DictationView }) {
+export function DictationPill({ view, illustration = false }: { view: DictationView; illustration?: boolean }) {
   const stage = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (view.state !== 'error' || !stage.current) return
@@ -62,6 +62,26 @@ export function DictationPill({ view }: { view: DictationView }) {
     observer.observe(el)
     return () => observer.disconnect()
   }, [view])
+  // "Show what you're saying": the words stay through finishing, where they fade before the pill shrinks back
+  const kept = useRef<{ words: string; held: number; paused?: boolean } | undefined>(undefined)
+  if (view.state === 'listening') kept.current = view.words === undefined ? undefined : { words: view.words, held: view.held ?? 0, paused: view.paused }
+  else if (view.state !== 'finishing' && view.state !== 'pasting') kept.current = undefined
+  const live = kept.current
+  const capsule = useRef<HTMLDivElement>(null), track = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const pill = capsule.current, line = track.current
+    if (!pill) return
+    if (!line || view.state !== 'listening') { pill.style.width = ''; return }
+    // As wide as the words, up to 360: 53 around them (the meter, the padding, the border) and 25 for the dots, which
+    // leave their place in a pause.
+    const words = line.getBoundingClientRect().width, dots = live?.paused ? 0 : 25
+    const width = Math.min(360, window.innerWidth - 8, Math.ceil(53 + words + dots))
+    pill.style.width = `${width}px`
+    // Past that, the oldest words slide out under the fade and the newest stay in view.
+    const over = Math.max(0, words - (width - 53 - dots))
+    line.style.transform = `translateX(${getComputedStyle(line).direction === 'rtl' ? over : -over}px)`
+    line.parentElement!.dataset.over = String(over > 0)
+  }, [live?.words, live?.paused, view.state])
   if (view.state === 'hidden') return null
   const note = view.state === 'error' ? {
     'microphone-blocked': t('Allow microphone access to dictate.'),
@@ -71,15 +91,21 @@ export function DictationPill({ view }: { view: DictationView }) {
     read: t("Couldn't hear that. Try again."),
   }[view.problem] : undefined
   return <div className="dictation-stage" ref={stage} style={view.state === 'error' ? { maxWidth: view.maxWidth } : undefined}>
-    <div className="widget-pill dictation-capsule" data-testid="dictation-pill" data-state={view.state} role="status"
+    <div className="widget-pill dictation-capsule" ref={capsule} data-testid="dictation-pill" data-state={view.state} data-live={live ? '' : undefined} data-paused={live?.words && live.paused ? '' : undefined} data-illustration={illustration || undefined} role="status"
       aria-label={note || view.state === 'starting' ? undefined : view.state === 'loading' ? t('Loading…') : view.state === 'listening' ? t('Listening…') : t('Finishing…')}>
       {note
         ? <p className="dictation-note" data-testid="dictation-note">{note}</p>
         : <span className="dictation-meter" aria-hidden="true">
             {/* the speech model is still loading: a spinner, not bars that look like it isn't hearing */}
-            {view.state !== 'loading' && <LevelBars testId="dictation-wave" source="dictation" height={16} paused={view.state === 'starting'} />}
+            {view.state !== 'loading' && <LevelBars testId="dictation-wave" source="dictation" height={16} paused={illustration || view.state === 'starting'} stillBars={illustration} />}
             {view.state !== 'listening' && view.state !== 'starting' && <LoaderCircle size={14} data-testid={view.state === 'loading' ? 'dictation-loading' : undefined} className="animate-spin motion-reduce:animate-none" />}
           </span>}
+      {live?.words && <span className="dictation-live" data-testid="dictation-words" dir="auto" aria-hidden="true">
+        <span className="dictation-line"><span className="dictation-track" ref={track}>
+          <span>{live.words.slice(0, live.held)}</span><span className="dictation-burst" key={live.words}>{live.words.slice(live.held)}</span>
+        </span></span>
+        <span className="live-dots"><i /><i /><i /></span>
+      </span>}
       {view.state === 'error' && view.problem === 'microphone-blocked' && <button className="dictation-pill-action" onClick={() => { void window.yogurt.permissions.open('mic') }}>{t('Open Settings')}</button>}
       {view.state === 'error' && view.problem === 'model' && <button className="dictation-pill-action" onClick={() => window.yogurt.nav.go('')}>{t('Open Yogurt')}</button>}
     </div>

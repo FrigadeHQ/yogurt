@@ -39,12 +39,16 @@ final class Recorder: @unchecked Sendable {
     private var reportedFailure = false
     /// atomics, not a lock: the audio thread that sets them must never wait
     private let running = Atomic<Bool>(false)
-    /// the level's bits (a Double)
-    private let heard = Atomic<UInt64>(0)
+    /// Raw dBFS and capture time; reading a stalled tap must not keep the speech gate open.
+    private let heard = Atomic<UInt64>((-Double.infinity).bitPattern)
+    private let heardAt = Atomic<UInt64>(0)
     private var observers: [NSObjectProtocol] = []
 
-    /// The meter's level now, 0…1; the screen reads it each frame.
-    var level: Double { running.load(ordering: .relaxed) ? Double(bitPattern: heard.load(ordering: .relaxed)) : 0 }
+    var level: SpeechWave.Sample {
+        guard running.load(ordering: .relaxed) else { return .init() }
+        let at = Double(bitPattern: heardAt.load(ordering: .acquiring))
+        return .init(db: Double(bitPattern: heard.load(ordering: .relaxed)), at: at)
+    }
 
     /// The audio written so far, in ms.
     var durationMs: Int {
@@ -155,8 +159,9 @@ final class Recorder: @unchecked Sendable {
 
     private func meter(_ buffer: AVAudioPCMBuffer) {
         guard let data = buffer.floatChannelData else { return }
-        let level = micLevel(dbfs: dbfs(rms: UnsafeBufferPointer(start: data[0], count: Int(buffer.frameLength))))
+        let level = dbfs(rms: UnsafeBufferPointer(start: data[0], count: Int(buffer.frameLength)))
         heard.store(level.bitPattern, ordering: .relaxed)
+        heardAt.store(Date().timeIntervalSinceReferenceDate.bitPattern, ordering: .releasing)
     }
 
     // MARK: - File

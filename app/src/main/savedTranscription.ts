@@ -17,7 +17,8 @@ export function createSavedTranscriptions(d: {
   /** a recording's transcript is whole (new, or put in place of the old one): whether or not a summary follows */
   transcribed?: (id: string) => void
 }) {
-  let running: { id:string; abort:AbortController; stopped:boolean } | undefined
+  let running: { id:string; abort:AbortController; stopped:boolean; settled:Promise<void> } | undefined
+  const resuming = new Set<string>()
   let draining=false, quitting=false
   const set=(id:string,state:TranscriptionState)=>{if(d.store.meeting(id)){d.store.updateMeeting(id,{transcriptionState:state});d.changed(id)}}
   const stopped=(id:string)=>{if(d.store.meeting(id)?.transcriptionAgain){d.store.cancelTranscriptionReplacement(id);d.draft?.(id);d.changed(id)}else set(id,'stopped')}
@@ -29,7 +30,7 @@ export function createSavedTranscriptions(d: {
     try {
       // Keep live writes untouched until the recorder and its last words have settled.
       for (const meeting of d.store.languageRereads()) {
-        if (d.live?.(meeting.id)) { heldByLive=true; continue }
+        if (resuming.has(meeting.id) || d.live?.(meeting.id)) { heldByLive=true; continue }
         d.store.beginTranscriptionReplacement(meeting.id)
         d.store.updateMeeting(meeting.id,{transcriptionPending:true,transcriptionState:'queued'})
         d.changed(meeting.id)
@@ -41,10 +42,12 @@ export function createSavedTranscriptions(d: {
         const id=meeting.id
         const current=d.store.meeting(id)
         if(!current||current.trashedAt!=null||['manual','stopped','error','preparing','done'].includes(current.transcriptionState??''))continue
-        if(d.live?.(id)){heldByLive=true;continue}
+        if(resuming.has(id)||d.live?.(id)){heldByLive=true;continue}
         if(d.recording()){set(id,'waiting-recording');continue}
         if(!d.ready()){set(id,'waiting-model');continue}
-        const job={id,abort:new AbortController(),stopped:false};running=job;set(id,'transcribing')
+        let settle!: () => void
+        const settled = new Promise<void>(resolve => { settle = resolve })
+        const job={id,abort:new AbortController(),stopped:false,settled};running=job;set(id,'transcribing')
         try {
           const tracks=await d.tracks(id)
           if(!Object.keys(tracks).length)throw new Error('No saved audio')
@@ -70,14 +73,14 @@ export function createSavedTranscriptions(d: {
         } catch(error) {
           if(d.store.meeting(id)){if(job.stopped)stopped(id);else set(id,job.abort.signal.aborted?'queued':'error')}
           if(!job.abort.signal.aborted)console.error('Saved transcription failed',id,error)
-        } finally { if(running===job)running=undefined }
+        } finally { if(running===job)running=undefined;settle() }
       }
     } finally {draining=false;if(!quitting&&!heldByLive&&!d.recording()&&d.ready()&&d.store.untranscribedMeetings().some(m=>m.transcriptionState==='queued'))queueMicrotask(()=>void pump())}
   }
   return {
     async start(id:string,again=false,spoken?:Spoken) {
       const meeting=d.store.meeting(id)
-      if(!meeting||meeting.trashedAt!=null||running?.id===id||meeting.state==='prepared')return false
+      if(!meeting||meeting.trashedAt!=null||resuming.has(id)||running?.id===id||meeting.state==='prepared')return false
       if(spoken!==undefined) {
         if(!again)return false
         d.store.updateMeeting(id,{transcriptionSpoken:spoken})
@@ -88,9 +91,15 @@ export function createSavedTranscriptions(d: {
     },
     stop(id:string) {
       const meeting=d.store.meeting(id)
-      if(!meeting||!meeting.transcriptionPending||meeting.state==='recording')return
+      if(!meeting||resuming.has(id)||!meeting.transcriptionPending||meeting.state==='recording')return
       if(running?.id===id){running.stopped=true;running.abort.abort();return}
       stopped(id)
+    },
+    suspendForResume(id:string) {
+      resuming.add(id)
+      const job = running?.id === id ? running : undefined
+      job?.abort.abort()
+      return { settled: job?.settled ?? Promise.resolve(), release() { resuming.delete(id); void pump() } }
     },
     pause(){running?.abort.abort()},
     shutdown(){quitting=true;running?.abort.abort()},

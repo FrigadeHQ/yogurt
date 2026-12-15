@@ -1,28 +1,31 @@
 // What a meeting's note says: its file name, the properties Yogurt owns and its text. Pure, so it is tested on its own.
+import { meetingProperties, noteWithProperties, type MeetingProperties } from "../../../app/src/shared/frontMatter.ts";
+export { yogurtIdOf } from "../../../app/src/shared/frontMatter.ts";
 
 export type Meeting = {
   id: string;
   title: string;
   start: string;
-  attendees: Array<{ name: string }>;
+  end?: string | null;
+  calendar_event?: { title: string | null } | null;
+  attendees: Array<{ name: string; email?: string | null }>;
   folders: Array<{ name: string }>;
 };
 
 /** The properties Yogurt writes. Every other property in a note is the person's and is never touched. */
-export type Own = { "yogurt-id": string; date: string; attendees: string[]; folders: string[] };
+export type Own = MeetingProperties;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const day = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 export function ownProperties(m: Meeting): Own {
-  const d = new Date(m.start);
-  return {
-    "yogurt-id": m.id,
-    // Obsidian's own date-and-time property format, in this computer's time
-    date: `${day(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`,
-    attendees: m.attendees.map((a) => a.name.trim()).filter(Boolean),
-    folders: m.folders.map((f) => f.name),
-  };
+  return meetingProperties({
+    id: m.id,
+    startedAt: m.start,
+    endedAt: m.end,
+    eventTitle: m.calendar_event?.title,
+    attendees: m.attendees,
+  }, m.folders.map((f) => f.name));
 }
 
 /** "<title> <day>": nothing a file name can't hold, nor what breaks an Obsidian link ([ ] # ^ |) */
@@ -59,64 +62,7 @@ export function noteBody(markdown: string, includeTranscript: boolean): string {
   return at === undefined ? exported : exported.slice(0, at);
 }
 
-// a plain YAML word can't start with these, look like a number, true/false/null, or hold ": " or " #"
-const needsQuotes = (s: string) =>
-  !s ||
-  /^[\s\-?:,[\]{}#&*!|>'"%@`]|\s$|: | #|:$|\n/.test(s) ||
-  /^(true|false|yes|no|on|off|null|~|[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?)$/i.test(s);
-const scalar = (s: string) => (needsQuotes(s) ? JSON.stringify(s) : s);
-
-function render(key: keyof Own, value: Own[keyof Own]): string[] {
-  // the date stays unquoted, so Obsidian reads it as a date
-  if (!Array.isArray(value)) return [`${key}: ${key === "date" ? value : scalar(value)}`];
-  if (!value.length) return [`${key}: []`];
-  return [`${key}:`, ...value.map((v) => `  - ${scalar(v)}`)];
-}
-
-/** the key a top-level front matter line starts, or undefined for a line inside the one before it */
-function keyOf(line: string): string | undefined {
-  const m = /^(?:"([^"]*)"|'([^']*)'|([^\s#\-:'"][^:]*?))\s*:(?:\s|$)/.exec(line);
-  return m ? (m[1] ?? m[2] ?? m[3]) : undefined;
-}
-
-/** The note's front matter lines; none when it has no front matter */
-function frontMatter(text: string): string[] {
-  const m = /^---\r?\n([\s\S]*?\r?\n)?---[ \t]*(?:\r?\n|$)/.exec(text);
-  return m ? (m[1] ?? "").split(/\r?\n/).slice(0, -1) : [];
-}
-
-/** The meeting a note is of, from its text: for notes Obsidian hasn't indexed yet */
-export function yogurtIdOf(text: string): string | undefined {
-  for (const line of frontMatter(text)) {
-    const m = /^(["']?)yogurt-id\1\s*:\s*(.*?)(?:\s+#.*)?$/.exec(line);
-    if (m) return m[2].replace(/^(["'])(.*)\1$/, "$2") || undefined;
-  }
-}
-
-/**
- * The whole note: the person's own properties exactly as they were, Yogurt's replaced where they stand (added at the
- * end when missing), then the meeting's text. Gives back the same text when nothing changed, so there is nothing to write.
- */
+/** The same property formatting and rewrite rules as Yogurt's folder export. */
 export function noteContent(existing: string | undefined, own: Own, body: string): string {
-  const lines = existing === undefined ? [] : frontMatter(existing);
-  const out: string[] = [];
-  const written = new Set<string>();
-  let skipping = false;
-  for (const line of lines) {
-    const key = keyOf(line);
-    if (key === undefined) {
-      // a list item or nested line belongs to the key above it; a comment is always the person's
-      if (!skipping || line.startsWith("#")) out.push(line);
-      continue;
-    }
-    skipping = key in own;
-    if (!skipping) out.push(line);
-    else if (!written.has(key)) {
-      written.add(key);
-      out.push(...render(key as keyof Own, own[key as keyof Own]));
-    }
-  }
-  for (const key of Object.keys(own) as Array<keyof Own>)
-    if (!written.has(key)) out.push(...render(key, own[key]));
-  return `---\n${out.join("\n")}\n---\n\n${body}`;
+  return noteWithProperties(existing, own, body);
 }

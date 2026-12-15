@@ -24,16 +24,15 @@ test('keyboard regeneration focuses the optional note, respects Search, and rest
   const { app, page, editor, trigger, exact } = await launchEdited()
   try {
     await expect(page.getByRole('tablist')).toHaveCount(1)
-    await expect(page.getByRole('tablist').getByRole('tab')).toHaveText(['Transcript', 'My notes', 'Summary'])
+    await expect(page.getByRole('tablist').getByRole('tab')).toHaveText(['Summary', 'My notes', 'Transcript'])
     await expect(page.getByTestId('note-view-menu')).toHaveCount(0)
     await expect(page.getByRole('textbox', { name: 'Summary', exact: true })).toBeVisible()
     await trigger.focus()
     await page.keyboard.press('Enter')
     await expect(page.getByTestId('note-rename')).toBeFocused()
+    await expect(page.getByTestId('note-menu').getByRole('menuitem', { name: 'Resume recording', exact: true })).toHaveCount(0)
     await page.keyboard.press('ArrowDown')
     await expect(page.getByTestId('note-add-to-folder')).toBeFocused()
-    await page.keyboard.press('ArrowDown')
-    await expect(page.getByRole('menuitem', { name: 'Resume recording' })).toBeFocused()
     await page.keyboard.press('ArrowDown')
     await expect(page.getByTestId('note-transcribe-again')).toBeFocused()
     await page.keyboard.press('ArrowDown')
@@ -127,6 +126,8 @@ test('explicit rewrite confirmation closes before a delayed save; a failed save 
 test('leaving Notes cancels an unconfirmed rewrite without focusing its now-hidden trigger', async () => {
   const { app, page, editor, trigger, exact } = await launchEdited()
   try {
+    // The window's usual size, whatever the screen: on a smaller one the tabs, now in the centred column, sit under the popup
+    await page.setViewportSize({ width: 1100, height: 760 })
     await trigger.click()
     await page.getByTestId('note-write-again').click()
     await expect(page.getByTestId('note-confirm')).toBeVisible()

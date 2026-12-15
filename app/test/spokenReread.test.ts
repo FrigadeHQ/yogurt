@@ -80,7 +80,7 @@ it('does not ask from the shared Settings/Dictation picker', async () => {
   expect(find(await choose('ja', { settings: true, inMeeting: false }), Modal)).toBeUndefined()
   expect(canReread).not.toHaveBeenCalled(); expect(spoken).toBe('ja')
   hooks.state = 0; hooks.ref = 0
-  const setting = SpokenSetting({ icon: false, description: 'Dictation' })
+  const setting = SpokenSetting({ description: 'Dictation' })
   expect(find(setting, SpokenPicker)!.props.meeting).toBeUndefined()
 })
 it('Not now leaves the transcript alone and keeps the new language', async () => {

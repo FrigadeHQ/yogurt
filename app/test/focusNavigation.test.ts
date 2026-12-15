@@ -122,6 +122,19 @@ it('reveals the focused action and clears overlapping metadata even when the foc
   expect(workspace).toMatch(/\.meeting-delete:focus \{ opacity:1;/)
   expect(workspace).toMatch(/\.row-swap-actions:focus-within[^{]* \.row-swap-actions \{ opacity:1;pointer-events:auto;/)
   expect(workspace).toMatch(/\.row-swap-actions:focus-within[^{]* \.row-swap-meta \{ opacity:0;pointer-events:none;/)
-  expect(style).toMatch(/\.note-resume-action:is\(:hover,:focus\) \.summary-stop-square \{ opacity:1;/)
+  // Stop is visible before focus, on focus and after focus leaves.
+  expect(style).toMatch(/\.summary-stop-square \{[^}]*background:currentColor;/)
+  expect(style).not.toMatch(/\.summary-stop-square \{[^}]*opacity:0;/)
   expect(style).toMatch(/:focus-within\) \.chat-answer-actions \{ opacity:1;/)
+})
+
+it('reveals Dictionary and dictation row actions on hover, focus within, and devices without hover', () => {
+  const style = readFileSync(new URL('../src/renderer/src/styles.css', import.meta.url), 'utf8')
+  const setup = readFileSync(new URL('../src/renderer/src/setup.css', import.meta.url), 'utf8')
+  expect(style).toContain('.dictation-actions .ghost-btn { opacity:0;')
+  expect(style).toContain('.dictation-history .settings-row:is(:hover,:focus-within) .dictation-actions .ghost-btn { opacity:1; }')
+  expect(style).toContain('@media (hover:none) { .dictation-actions .ghost-btn { opacity:1; } }')
+  expect(setup).toContain('.dictionary-replacement-row .dictionary-actions { opacity:0;')
+  expect(setup).toContain('.dictionary-replacement-row:is(:hover,:focus-within) .dictionary-actions { opacity:1; }')
+  expect(setup).toContain('@media (hover:none) { .dictionary-replacement-row .dictionary-actions { opacity:1; } }')
 })

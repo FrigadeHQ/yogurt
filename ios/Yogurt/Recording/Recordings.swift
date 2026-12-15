@@ -84,9 +84,11 @@ final class RecordingController {
     var title: String { S.meetingAt(Format.time(startedAt)) }
 
     /// The meter's level now, read each frame.
-    var level: Double {
+    var level: SpeechWave.Sample {
         #if DEBUG
-        if let previewLevel { return previewLevel }
+        if let previewLevel {
+            return .init(db: previewLevel, at: floor(Date().timeIntervalSinceReferenceDate * 10) / 10)
+        }
         #endif
         return recorder.level
     }
@@ -351,7 +353,7 @@ final class RecordingController {
         startedAt = Date().addingTimeInterval(-754)
         _ = state.started(at: startedAt)
         transcript = .roomPreview
-        previewLevel = 0.55
+        previewLevel = -30
     }
     func previewTranscript(_ text: String, startMs: Int = 56_000, endMs: Int = 59_000, isFinal: Bool = false) {
         transcript.update(text, startMs: startMs, endMs: endMs, isFinal: isFinal)

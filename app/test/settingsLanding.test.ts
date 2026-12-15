@@ -1,15 +1,26 @@
 import { expect, it } from 'vitest'
 import { ImportSettings } from '../src/renderer/src/components/GranolaImport'
-import { SettingsSelect } from '../src/renderer/src/components/SettingsKit'
 
-it('lands directly on the import methods, with an accessible source selector', () => {
-  const [source, methods] = ImportSettings().props.children.props.children
-  const [label, select] = source.props.children
-  expect(label.props['data-settings-keywords']).toBe('Granola Import CSV API key')
-  expect(select.type).toBe(SettingsSelect)
-  expect(label.props.htmlFor).toBe(select.props.id)
-  expect(select.props.value).toBe('granola')
-  expect(select.props.items).toEqual([{ value: 'granola', label: 'Granola' }])
+it('lands directly on one named Granola group with all methods visible', () => {
+  const section = ImportSettings(), [heading, methods] = section.props.children
+  expect(section.props['aria-labelledby']).toBe(heading.props.id)
+  expect(heading.props.children).toBe('Granola')
+  expect(heading.props['data-settings-keywords']).toBe('Granola Import Account CSV API key')
   expect(methods).toBeTruthy()
   expect(methods.props.hidden).not.toBe(true)
+})
+
+import { titleOnOverflow } from '../src/renderer/src/components/SettingsKit'
+
+it('only gives a native title to clipped text, and removes it when the label fits again', () => {
+  const label = { textContent: 'Updates', clientWidth: 100, scrollWidth: 60, title: '', removeAttribute(name: string) { if (name === 'title') this.title = '' } }
+  const event = { currentTarget: label as unknown as HTMLElement }
+  titleOnOverflow(event)
+  expect(label.title).toBe('')
+  label.scrollWidth = 160
+  titleOnOverflow(event, 'The full label')
+  expect(label.title).toBe('The full label')
+  label.clientWidth = 200
+  titleOnOverflow(event)
+  expect(label.title).toBe('')
 })

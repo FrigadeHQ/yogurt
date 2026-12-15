@@ -6,12 +6,23 @@ import { LOCALES, type Entry } from '../src/shared/i18n'
 import { i18nKeys } from '../scripts/i18n-keys.mjs'
 
 const keys: string[] = i18nKeys()
-// Keep the previous search and recording-indicator translations alongside their replacements.
-const retainedLabels = ['Meetings with {name}', 'Show Yogurt in the menu bar to hide the pill.', 'Show floating recording pill']
+// Keep the previous search, recording-indicator and microphone tooltip translations alongside their replacements.
+const retainedLabels = ['Meetings with {name}', 'Mute', 'Mute my mic in Yogurt', 'Show Yogurt in the menu bar to hide the pill.', 'Show floating recording pill', 'Unmute', 'Unmute my mic in Yogurt']
 const dir = join(__dirname, '../src/shared/locales')
 const load = (id: string): Record<string, Entry> => JSON.parse(readFileSync(join(dir, `${id}.json`), 'utf8'))
 const blanks = (s: string) => [...new Set(s.match(/\{\w+\}/g) ?? [])].sort()
 const forms = (e: Entry) => (typeof e === 'string' ? [e] : Object.values(e))
+
+it.each(['Link a calendar event', 'Created {date}'])('translates note preparation metadata in every locale (%s)', key => {
+  expect(keys).toContain(key)
+  for (const { id } of LOCALES) {
+    const value = load(id)[key]
+    expect(value).toBeTypeOf('string')
+    expect(value).not.toBe('')
+    expect(blanks(value as string)).toEqual(blanks(key))
+    if (id !== 'en') expect(value).not.toBe(key)
+  }
+})
 
 it('translates the My notes prompt in every locale', () => {
   const key = 'Add notes to guide the summary'
@@ -21,6 +32,15 @@ it('translates the My notes prompt in every locale', () => {
     expect(load(id)[key]).not.toBe('')
     if (id !== 'en') expect(load(id)[key]).not.toBe(key)
     expect(load(id)).not.toHaveProperty('You can add notes here to guide the summary.')
+  }
+})
+
+it('translates the compact meeting-list statuses in all 32 locales', () => {
+  for (const { id } of LOCALES) for (const key of ['Not transcribed', 'Waiting', 'Stopped', "Couldn't transcribe", "Couldn't summarize"]) {
+    expect(keys).toContain(key)
+    expect(load(id)[key]).toBeTypeOf('string')
+    expect(load(id)[key]).not.toBe('')
+    if (id !== 'en') expect(load(id)[key]).not.toBe(key)
   }
 })
 
@@ -37,7 +57,7 @@ it('translates summary cancellation and its restart state in every locale', () =
 it('translates the app location choice and removes the old Mac toggle labels', () => {
   for (const { id } of LOCALES) {
     const table = load(id)
-    for (const key of ['Show Yogurt in', 'Menu bar and Dock', 'Menu bar only', 'Dock only', 'Neither', 'To bring Yogurt back, open it from Spotlight or Applications, or use the Open Yogurt shortcut in Recording & notes. To quit, press ⌘Q in its window.']) {
+    for (const key of ['Show Yogurt in', 'Menu bar and Dock', 'Menu bar only', 'Dock only', 'Neither', 'To bring Yogurt back, open it from Spotlight or Applications, or use the Open Yogurt shortcut in Keyboard shortcuts. To quit, press ⌘Q in its window.']) {
       expect(keys).toContain(key)
       expect(table[key]).toBeTypeOf('string')
       expect(table[key]).not.toBe('')
@@ -50,13 +70,13 @@ it('translates the app location choice and removes the old Mac toggle labels', (
   }
 })
 
-it('explains the recording icon with Off in every locale and retires the menu-bar restriction', () => {
-  const old = 'Show Yogurt in the menu bar to turn this off.'
-  expect(keys).not.toContain(old)
+it('translates the background indicator and retires the Off hints in every locale', () => {
+  const retired = ['Show Yogurt in the menu bar to turn this off.', 'When off, the Dock icon shows you’re recording.', 'When off, the taskbar icon shows you’re recording.', 'Appears while you record with Yogurt in the background.']
+  for (const key of retired) expect(keys).not.toContain(key)
   for (const { id } of LOCALES) {
     const table = load(id)
-    expect(table).not.toHaveProperty(old)
-    for (const key of ['When off, the Dock icon shows you’re recording.', 'When off, the taskbar icon shows you’re recording.', 'Yogurt is recording']) {
+    for (const key of retired) expect(table).not.toHaveProperty(key)
+    for (const key of ['Appears only when you’re recording and Yogurt is in the background.', 'The Notch option uses your MacBook’s built-in screen.', 'Yogurt is recording']) {
       expect(keys).toContain(key)
       if (id === 'en' && key === 'Yogurt is recording') continue // The existing English label uses the key fallback.
       expect(table[key]).toBeTypeOf('string')
@@ -66,7 +86,7 @@ it('explains the recording icon with Off in every locale and retires the menu-ba
   }
 })
 
-it.each(['Summarizing…', 'Summary starts after the transcript'])('translates the summary waiting label in every locale (%s)', key => {
+it.each(['Summarizing…', 'Transcribing', 'Summarizing'])('translates the processing status in every locale (%s)', key => {
   expect(keys).toContain(key)
   for (const { id } of LOCALES) {
     expect(load(id)[key]).toBeTypeOf('string')
@@ -391,5 +411,23 @@ it('keeps numeric Trash toast counts attached to their nouns in every locale', (
         if (/\{(?:count|live)\}/.test(text)) expect(text, `${id}: ${text}`).toMatch(/\{(?:count|live)\}(?:\u00a0|\u2060|টি\u00a0)/)
       }
     }
+  }
+})
+
+it('translates native calendar detail actions and guest replies in all locales', () => {
+  for (const { id } of LOCALES) for (const key of ['Accepted', 'Declined', 'Tentative', 'No reply', 'Delegated', 'Join without recording', 'Open in Calendar']) {
+    expect(keys).toContain(key)
+    expect(load(id)[key]).toBeTypeOf('string')
+    expect(load(id)[key]).not.toBe('')
+    if (id !== 'en') expect(load(id)[key]).not.toBe(key)
+  }
+})
+
+it('translates the calendar lead countdown and provider action in all locales', () => {
+  for (const { id } of LOCALES) for (const key of ['Upcoming in {time}', 'Join {provider} meeting']) {
+    expect(keys).toContain(key)
+    expect(load(id)[key]).toBeTypeOf('string')
+    expect(blanks(load(id)[key] as string)).toEqual(blanks(key))
+    if (id !== 'en') expect(load(id)[key]).not.toBe(key)
   }
 })

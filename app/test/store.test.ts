@@ -226,7 +226,45 @@ describe('store', () => {
     expect(s.markInterrupted()).toBe(0)
   })
 
-  it('lists past meetings as cards a page at a time, with the first words of their notes', () => {
+  it('pages by event start and id across a tie, both in Meetings and in a folder', () => {
+    const s = fresh()
+    const folder = s.createFolder('Studio')
+    const make = (startedAt: number, eventStartedAt?: number) => s.createMeeting({
+      ...base, state: 'done', startedAt, eventId: eventStartedAt == null ? null : 'event-' + startedAt, eventStartedAt,
+    })
+    const newer = make(30), late = make(40, 20), early = make(5, 20), older = make(10)
+    const tied = [late.id, early.id].sort().reverse()
+    const expected = [newer.id, ...tied, older.id]
+    for (const id of expected) s.addToFolder(folder.id, id)
+    for (const scope of [undefined, folder.id]) {
+      const first = s.meetingCards({ limit: 2, folder: scope })
+      const second = s.meetingCards({ limit: 3, folder: scope, before: { at: 20, id: first[1].id } })
+      expect([...first, ...second].map(m => m.id)).toEqual(expected)
+    }
+    expect(s.folderMeetingChoices(folder.id).map(m => m.id)).toEqual(expected)
+    expect(s.meeting(late.id)?.startedAt).toBe(40)
+    s.updateMeeting(late.id, { eventId: null, eventStartedAt: null })
+    expect(s.meetingCards({ limit: 1 })[0].id).toBe(late.id)
+  })
+
+  it('keeps prep searchable without using it as a subtitle in Meetings, folders or search', () => {
+    const s = fresh()
+    const folder = s.createFolder('Studio')
+    const m = s.createMeeting({ ...base, state: 'prepared', startedAt: 30, eventId: 'event', eventStartedAt: 30 })
+    s.addToFolder(folder.id, m.id)
+    s.setNotes(m.id, { mine: 'Ask about lighthouse funding.' })
+    const previews = () => [s.meetingCards({ limit: 1 }), s.meetingCards({ folder: folder.id, limit: 1 }),
+      s.meetingCards({ ids: [m.id], limit: 1 })].map(cards => cards[0].preview)
+    expect(previews()).toEqual(['', '', ''])
+    expect(s.search('lighthouse', 1)[0].snippet).toContain('lighthouse')
+    s.setNotes(m.id, { enhanced: '  ' })
+    expect(previews()).toEqual(['', '', ''])
+    s.setNotes(m.id, { enhanced: '## Next steps\n- **Send** the schedule.' })
+    expect(previews()).toEqual(['Send the schedule.', 'Send the schedule.', 'Send the schedule.'])
+    expect(s.notes(m.id).mine).toBe('Ask about lighthouse funding.')
+  })
+
+  it('lists past meetings a page at a time with summary previews and no personal notes', () => {
     const s = fresh()
     const ms = [1, 2, 2, 3].map((at, i) => s.createMeeting({ ...base, title: `M${i}`, startedAt: at, state: 'done' }))
     s.setNotes(ms[3].id, { mine: 'my own line', enhanced: '## Launch plan\n- The site goes **live** on <mine>Tuesday</mine>.\n- Email after' })
@@ -239,7 +277,7 @@ describe('store', () => {
     // the meeting at the same moment is not lost between pages
     expect([...page1, ...page2].map((c) => c.title).sort()).toEqual(['M0', 'M1', 'M2', 'M3'])
     const all = [...page1, ...page2]
-    expect(all.find((c) => c.title === 'M0')!.preview).toBe('just mine second')
+    expect(all.find((c) => c.title === 'M0')!.preview).toBe('')
     expect(all.find((c) => c.title === 'M1')!.preview).toBe('')
   })
 
@@ -533,13 +571,15 @@ it('migrates old meetings with nullable snapshot columns and preserves them acro
       expect(schema.find(c => c.name === name)).toMatchObject({ notnull: 0, dflt_value: null })
       expect(row[name]).toBeNull()
     }
-    expect(migrated.meeting('old')).toMatchObject({ title: 'My old note', keepAttendees: true, attendees: [], startedAt: 50, eventId: 'event', eventStartedAt: 100 })
+    expect(migrated.meeting('old')).toMatchObject({ title: 'My old note', keepAttendees: true, attendees: [], startedAt: 50, createdAt: 50, eventId: 'event', eventStartedAt: 100 })
     expect(migrated.meeting('old')).not.toHaveProperty('eventEndedAt')
     migrated.rememberEvent({ id: 'event', title: 'Event', start: 100, end: 200, attendees: [], url: null, calendar: { id: 'work', name: 'Work', source: 'Calendar' } })
   } finally { migrated.close() }
   const reopened = openStore(file); stores.push(reopened)
   expect(reopened.meeting('old')).toMatchObject({ title: 'My old note', startedAt: 50, eventEndedAt: 200, eventTitle: 'Event', eventCalendarName: 'Work', eventCalendarSource: 'Calendar' })
   expect(reopened.notes('old').mine).toBe('My existing notes')
+  reopened.updateMeeting('old', { startedAt: 500 })
+  expect(reopened.meeting('old')).toMatchObject({ startedAt: 500, createdAt: 50 })
 })
 
 describe('meetings recorded before transcripts were tracked (#30)', () => {

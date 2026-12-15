@@ -6,5 +6,6 @@ module.exports = async context => {
   } else {
     await require('./linux-launcher.cjs')(context)
     await require('./windows-runtime.cjs')(context)
+    await require('./sign-installer-helpers.cjs')(context)
   }
 }

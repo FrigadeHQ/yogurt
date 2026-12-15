@@ -3,7 +3,7 @@ import { PermissionRow } from './PermissionRow'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { SettingsToggle } from './SettingsToggle'
 import { Checkbox } from './Checkbox'
-import { SettingsDisclosure } from './SettingsKit'
+import { SettingsDisclosure, titleOnOverflow } from './SettingsKit'
 import { Loading } from './Loading'
 import { LoadingContent } from './LoadingContent'
 import { CalendarLinkForm } from './CalendarLinkForm'
@@ -26,7 +26,7 @@ function CalendarDisclosure({ id, open, children }: { id: string; open: boolean;
 
 let expanded = false
 
-export function CalendarSettings({ connect = false, access, onAccessChanged }: { connect?: boolean; access?: Access; onAccessChanged?(): void } = {}) {
+export function CalendarSettings({ connect = false, access, onAccessChanged, heading = true }: { heading?: boolean; connect?: boolean; access?: Access; onAccessChanged?(): void } = {}) {
   // Windows and Linux: calendars are pasted calendar links, connected and removed here (and in the first run)
   const link = !!globalThis.window?.yogurt?.capabilities?.calendarLink
   const [view, setView] = useState<Awaited<ReturnType<typeof window.yogurt.calendar.list>>>()
@@ -93,14 +93,14 @@ export function CalendarSettings({ connect = false, access, onAccessChanged }: {
     : `${selected[0].name} ${moreItems(selected.length - 1)}`
   const readFailed = view?.status === 'error' || sys === 'error'
   return <section data-testid="calendar-settings">
-    <h2 className="settings-section-heading">{t('Calendars')}</h2>
+    {heading && <h2 className="settings-section-heading">{t('Calendars')}</h2>}
     <div className="settings-group settings-calendars">
       {!link && <LoadingContent pending={!access}><ul><PermissionRow kind="calendar" status={access} onAsk={() => {
         void window.yogurt.permissions.request('calendar').then(() => { reload(); onAccessChanged?.() })
       }} /></ul></LoadingContent>}
       <SettingsDisclosure data-testid="calendar-settings-toggle" aria-expanded={open} aria-controls="settings-calendar-list" onClick={() => { expanded = !open; setOpen(expanded) }}>
         <span className="settings-row-copy">
-          <LoadingContent pending={!view} skeleton={<span className="settings-label settings-calendar-summary"><span className="loading-bar" style={{ width: 150 }} /></span>}><span data-testid="calendar-settings-summary" className="settings-label settings-calendar-summary" title={summary}>{summary}</span></LoadingContent>
+          <LoadingContent pending={!view} skeleton={<span className="settings-label settings-calendar-summary"><span className="loading-bar" style={{ width: 150 }} /></span>}><span data-testid="calendar-settings-summary" className="settings-label settings-calendar-summary" onMouseEnter={titleOnOverflow}>{summary}</span></LoadingContent>
           <span className="settings-description block">{t('Yogurt reads these calendars and never changes them.')}</span>
         </span>
       </SettingsDisclosure>
@@ -110,11 +110,11 @@ export function CalendarSettings({ connect = false, access, onAccessChanged }: {
             <button className="workspace-button" onClick={reload}>{t('Try again')}</button>
           </div>}
           {!link && sys === 'granted' && !view.calendars.some((c) => !c.link) && <p className="settings-row settings-description">{t('No calendars found on this Mac.')}</p>}
-          {view.calendars.map((c) => <label key={c.id} data-testid="calendar-choice" className="settings-row settings-calendar-choice">
+          {view.calendars.map((c) => <div key={c.id} data-testid="calendar-choice" className="settings-row settings-calendar-choice">
             <span className="settings-row-copy"><span className="settings-label settings-calendar-name"><span className="settings-calendar-dot" style={{ backgroundColor: c.color }} aria-hidden="true" />{c.name}</span><span className="settings-description block">{c.source}</span></span>
-            <Checkbox checked={c.enabled} disabled={busy || saving.has(c.id)} onChange={(e) => void choose(c.id, e.target.checked)} />
+            <Checkbox aria-label={c.name} checked={c.enabled} disabled={busy || saving.has(c.id)} onChange={(e) => void choose(c.id, e.target.checked)} />
             {c.link && <button type="button" data-testid="calendar-link-remove" className="workspace-button shrink-0" disabled={busy || saving.has(c.id)} onClick={(e) => { e.preventDefault(); void removeLink(c.id) }}>{t('Remove')}</button>}
-          </label>)}</>}</LoadingContent>
+          </div>)}</>}</LoadingContent>
         {view && view.status !== 'error' && <>
           <SettingsDisclosure ref={addButton} data-testid="calendar-link-add"
             aria-expanded={adding} aria-controls="settings-calendar-add" disabled={busy}

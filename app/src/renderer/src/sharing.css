@@ -124,7 +124,6 @@
 .link-end { font-size:12px;line-height:18px;color:var(--written);white-space:nowrap;text-align:end; }
 .links-empty { margin:16px 0;color:var(--muted);font-size:13px; }
 .native-library>h1:focus { outline:none; }
-.links-nav { margin-bottom:6px; }
 
 .links-library { scroll-padding-block:144px 8px; }
 .links-tools { position:sticky;top:-29px;z-index:4;padding-block:12px;background:var(--bg); }

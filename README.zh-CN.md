@@ -33,7 +33,7 @@ Yogurt 的 [Mac](https://github.com/FrigadeHQ/yogurt/releases/latest/download/Yo
 在 Mac 上，也可以通过 [Homebrew](https://brew.sh) 安装。
 
 ```sh
-brew install --cask frigadehq/yogurt/yogurt
+brew install yogurt
 ```
 
 ## 主要功能
@@ -78,6 +78,14 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 <br>
 
 > 搭载 Apple silicon 的 Mac 需要 macOS 14.4 或更高版本，64 位 Windows 电脑需要 Windows 10（版本 2004）或更高版本，64 位 Linux 电脑需要 Ubuntu 22.04 或更高版本。各平台均需至少 8 GB 内存。如果电脑无法实时转写，Yogurt 会在每场会议结束后立即开始转写。在 Windows 和 Linux 上，你可以通过私密日历链接连接日历。
+
+</details>
+
+<details><summary><strong>为什么 Windows 提示它保护了我的电脑？</strong></summary>
+
+<br>
+
+> 对于运行过的人还不多的安装程序，Windows 会显示这个蓝色警告，Yogurt 的每个新版本一开始都是这样。安装程序由 Frigade Inc. 签名。点击查看更多信息的链接，确认发布者是 Frigade Inc.，然后选择仍然运行。
 
 </details>
 

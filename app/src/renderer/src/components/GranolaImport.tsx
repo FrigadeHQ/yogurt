@@ -1,17 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { GRANOLA_CSV_BYTES, type GranolaMethod, type GranolaStatus } from '../../../shared/granola'
 import { language, t } from '../../../shared/i18n'
-import { SettingsActions, SettingsSelect, SettingsStatus } from './SettingsKit'
+import { SettingsInfo } from './SettingsKit'
 
 export function ImportSettings() {
-  return <section data-testid="import-settings">
-    <div className="settings-group settings-import">
-      <div className="settings-row">
-        <label htmlFor="import-source" className="settings-label settings-row-copy" data-settings-keywords={['Granola', t('Import'), 'CSV', t('API key')].join(' ')}>{t('Import from')}</label>
-        <SettingsSelect id="import-source" value="granola" items={[{ value: 'granola', label: 'Granola' }]} onValueChange={() => {}} />
-      </div>
-      <GranolaMethods />
-    </div>
+  return <section data-testid="import-settings" aria-labelledby="granola-heading">
+    <h3 id="granola-heading" className="settings-section-heading" data-settings-keywords={['Granola', t('Import'), t('Account'), 'CSV', t('API key')].join(' ')}>Granola</h3>
+    <GranolaMethods />
   </section>
 }
 
@@ -89,7 +84,7 @@ export function GranolaFeedback({ status, error }: { status?: GranolaStatus; err
     {active && result && result.total > 0 && <div className="ob-progress-track" role="progressbar" aria-label={t('Import notes')} aria-valuemin={0} aria-valuemax={result.total} aria-valuenow={progress}>
       <div className="ob-progress-fill" style={{ transform: `scaleX(${progress / result.total})` }} />
     </div>}
-    {status?.retryAt && <p className="settings-description">{quotaMessage(status.retryAt)}</p>}
+    {status?.retryAt && <p className="settings-status">{quotaMessage(status.retryAt)}</p>}
     {!!result?.failures.length && <details><summary>{t('Failed imports · {n}', { n: result.failures.length })}</summary>
       <ul>{result.failures.map((f, i) => <li key={i}><strong>{f.title}</strong> — {f.reason}</li>)}</ul>
     </details>}
@@ -100,48 +95,49 @@ export function GranolaFeedback({ status, error }: { status?: GranolaStatus; err
 function GranolaMethods() {
   const { status, error, retryStatus, clearError, busy, act, pick, input, choose, key, setKey, find } = useGranolaImport()
   const [drag, setDrag] = useState(false)
-  const [method, setMethod] = useState<GranolaMethod>('connect')
-  useEffect(() => { if (status?.source) setMethod(status.source) }, [status?.source])
+  const [owner, setOwner] = useState<GranolaMethod>('connect')
   const active = !!status && status.phase !== 'idle'
-  const matching = status?.source === method
-  const result = matching ? status.result : null
-  const problem = error || (matching && status.error)
-  const found = method === 'key' && status?.available != null ? status.available : null
-  const feedback = matching || !!error
-  const description = method === 'connect'
-    ? status?.connected ? t('Connected') : t("Sign in to Granola and Yogurt brings in your meetings.")
-    : method === 'csv' ? t("Works on any Granola plan. In Granola, open Settings → Profile → Generate CSV, then choose the file Granola emails you.")
-    : t("For Granola Business and Enterprise. In Granola, open Settings → Connectors → API keys and create a key.")
-  const label = problem ? t('Try again') : result ? t('Import again')
-    : method === 'connect' ? status?.connected ? t('Import notes') : t('Connect Granola')
-    : method === 'csv' ? t('Choose CSV') : found ? t('Import notes') : t('Find meetings')
-  const submit = () => {
+  const found = status?.available
+  const start = (method: GranolaMethod) => {
+    setOwner(method); clearError()
     if (!status) retryStatus()
     else if (method === 'csv') choose()
     else if (method === 'key') { if (found) void act(() => window.yogurt.granola.importApi()); else void find() }
     else void act(() => status.connected ? window.yogurt.granola.importConnected() : window.yogurt.granola.connect(true))
   }
-  return <div className="granola-methods granola-drop" data-drag={drag}
-    onDragOver={e => { e.preventDefault(); e.dataTransfer.dropEffect = busy || method !== 'csv' ? 'none' : 'copy'; setDrag(!busy && method === 'csv') }}
-    onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrag(false) }}
-    onDrop={e => { e.preventDefault(); setDrag(false); if (method === 'csv') pick(e.dataTransfer.files) }}>
-    <GranolaMethodPicker method={method} disabled={busy} onChange={value => { setMethod(value); setKey(''); clearError() }} />
-    {!active && !result && !problem && !(method === 'connect' && status?.connected) && <p className="settings-description" id="granola-method-description">{description}</p>}
-    {feedback && <GranolaFeedback status={matching ? status : undefined} error={error} />}
-    {method === 'connect' && status?.notice && <p className="settings-description" role="status">{status.notice}</p>}
-    {!active && method === 'key' && found != null && !result && <p className="settings-description" role="status">{found ? t('{count} meetings', { count: found }) : t('No meetings found in Granola.')}</p>}
+  return <div className="settings-group settings-import">
     {input}
-    <form className="granola-settings-actions" onSubmit={e => { e.preventDefault(); submit() }}>
-      {!active && method === 'key' && !status?.hasKey && <label className="settings-label">{t('API key')}
-        <input type="password" className="settings-name-field" value={key} onChange={e => setKey(e.target.value)} autoComplete="off" spellCheck={false} disabled={busy} />
-      </label>}
-      <SettingsActions>
-        {!active && method === 'connect' && status?.connected && <SettingsStatus>{t('Connected')}</SettingsStatus>}
-        {active ? <button type="button" className="workspace-button" onClick={() => void (status.phase === 'connecting' ? window.yogurt.granola.cancelConnect() : window.yogurt.granola.cancel())}>{t('Cancel')}</button>
-          : <button className="workspace-button" disabled={status ? busy || (method === 'key' && !status.hasKey && !key.trim()) : !error}>{label}</button>}
-        {!active && method === 'connect' && status?.connected && <button type="button" className="ghost-btn" disabled={busy} onClick={() => void act(() => window.yogurt.granola.disconnect())}>{t('Disconnect')}</button>}
-        {!active && method === 'key' && status?.hasKey && <button type="button" className="ghost-btn" disabled={busy} aria-label={t('Remove {name}', { name: t('API key') })} onClick={() => void act(() => window.yogurt.granola.remove())}>{t('Remove')}</button>}
-      </SettingsActions>
-    </form>
+    {(['connect', 'csv', 'key'] as const).map(method => {
+      const matching = status?.source === method
+      const running = active && matching
+      const problem = owner === method ? error : ''
+      return <form key={method} data-testid={`granola-${method}`} className={`settings-row${method === 'csv' ? ' granola-drop' : ''}`} data-drag={method === 'csv' && drag}
+        onSubmit={event => { event.preventDefault(); start(method) }}
+        onDragOver={method === 'csv' ? event => { event.preventDefault(); event.dataTransfer.dropEffect = busy ? 'none' : 'copy'; setDrag(!busy) } : undefined}
+        onDragLeave={method === 'csv' ? event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDrag(false) } : undefined}
+        onDrop={method === 'csv' ? event => { event.preventDefault(); setDrag(false); setOwner('csv'); pick(event.dataTransfer.files) } : undefined}>
+        <div className="settings-row-copy">
+          <span className="settings-label">{method === 'connect' ? t('Account') : method === 'csv' ? t('CSV file') : t('API key')}</span>
+          <SettingsInfo>{method === 'connect' ? t('Sign in to Granola and Yogurt brings in your meetings.')
+            : method === 'csv' ? t('Works on any Granola plan. In Granola, open Settings → Profile → Generate CSV, then choose the file Granola emails you.')
+            : t('For Granola Business and Enterprise. In Granola, open Settings → Connectors → API keys and create a key.')}</SettingsInfo>
+          {method === 'connect' && <p className="settings-description">{status ? status.connected ? t('Connected') : t('Not connected') : t('Loading…')}</p>}
+        </div>
+        <div className="settings-row-actions">
+          {method === 'key' && !status?.hasKey && <input data-testid="granola-key-input" aria-label={t('API key')} type="password" className="settings-name-field" value={key} onChange={event => setKey(event.target.value)} autoComplete="off" spellCheck={false} disabled={busy} />}
+          {!active && method === 'connect' && status?.connected && <button type="button" className="text-action" disabled={busy} onClick={() => { setOwner(method); void act(() => window.yogurt.granola.disconnect()) }}>{t('Disconnect')}</button>}
+          {!active && method === 'key' && status?.hasKey && <button type="button" className="text-action" disabled={busy} aria-label={t('Remove {name}', { name: t('API key') })} onClick={() => { setOwner(method); void act(() => window.yogurt.granola.remove()) }}>{t('Remove')}</button>}
+          {running ? <button type="button" className="workspace-button" onClick={() => void (status.phase === 'connecting' ? window.yogurt.granola.cancelConnect() : window.yogurt.granola.cancel())}>{t('Cancel')}</button>
+            : <button className={`workspace-button${method === 'connect' ? ' primary' : ''}`} disabled={status ? busy || (method === 'key' && !status.hasKey && !key.trim()) : method !== 'connect' || !error}>
+              {!status && error ? t('Try again') : method === 'connect' ? status?.connected ? t('Import notes') : t('Connect') : method === 'csv' ? t('Choose file') : found ? t('Import notes') : t('Find meetings')}
+            </button>}
+        </div>
+        {((matching && (active || status.result || status.error || status.cancelled || status.stopped || status.retryAt)) || problem || (method === 'connect' && status?.notice) || (method === 'key' && found != null)) && <div className="settings-row-feedback">
+          <GranolaFeedback status={matching ? status : undefined} error={problem} />
+          {method === 'connect' && status?.notice && <p role="status" className="settings-status">{status.notice}</p>}
+          {method === 'key' && !active && found != null && !status?.result && <p role="status" className="settings-status">{found ? t('{count} meetings', { count: found }) : t('No meetings found in Granola.')}</p>}
+        </div>}
+      </form>
+    })}
   </div>
 }

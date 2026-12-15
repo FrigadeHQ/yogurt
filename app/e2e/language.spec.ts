@@ -1,4 +1,4 @@
-import { closeSettings, openFromCorner } from './cornerNavigation'
+import { closeSettings, openDetail, openFromCorner } from './cornerNavigation'
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -87,7 +87,7 @@ test('summary language defaults to the meeting and persists independently of app
   const a = await launch('en-US')
   let { app, page } = a
   try {
-    await openFromCorner(page, 'settings-open', 'recording')
+    await openFromCorner(page, 'settings-open', 'recording', 'language')
     const picker = page.getByTestId('settings-summary-language')
     await expect(picker).toHaveText('Same as the meeting')
     await picker.click()
@@ -99,11 +99,12 @@ test('summary language defaults to the meeting and persists independently of app
     await page.getByTestId('settings-nav-general').click()
     await expect(page.getByTestId('settings-app-language')).toContainText('System language')
     await page.getByTestId('settings-nav-recording').click()
+    await openDetail(page, 'recording', 'language')
     await expect(page.getByTestId('settings-spoken')).toHaveText('English only')
     await expect.poll(() => page.evaluate(() => window.yogurt.settings.get().then(s => s.summaryLanguage))).toBe('fr')
     await app.close()
     ;({ app, page } = await launch('en-US', a.userData))
-    await openFromCorner(page, 'settings-open', 'recording')
+    await openFromCorner(page, 'settings-open', 'recording', 'language')
     await expect(page.getByTestId('settings-summary-language')).toHaveText('Français')
     await page.getByTestId('settings-summary-language').click()
     await page.getByRole('option', { name: 'Same as the meeting', exact: true }).click()

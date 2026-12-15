@@ -108,7 +108,7 @@ test('the spoken language picker: English only by default, another language or A
 
     // Settings shows the same choice in its shared dropdown, and changes it back
     await page.getByTestId('note-stop').click()
-    await openFromCorner(page, 'settings-open', 'recording')
+    await openFromCorner(page, 'settings-open', 'recording', 'language')
     const picker = page.getByTestId('settings-spoken')
     await expect(picker).toHaveText('German')
     await picker.click()

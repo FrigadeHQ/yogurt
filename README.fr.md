@@ -33,7 +33,7 @@ Yogurt est gratuit sur [Mac](https://github.com/FrigadeHQ/yogurt/releases/latest
 Sur Mac, vous pouvez aussi utiliser [Homebrew](https://brew.sh).
 
 ```sh
-brew install --cask frigadehq/yogurt/yogurt
+brew install yogurt
 ```
 
 ## Fonctionnalités
@@ -78,6 +78,14 @@ Les données de vos réunions restent sur votre ordinateur, sauf si vous partage
 <br>
 
 > Un Mac avec puce Apple sous macOS 14.4 ou ultérieur, un PC 64 bits sous Windows 10 (version 2004) ou ultérieur, ou un ordinateur Linux 64 bits sous Ubuntu 22.04 ou ultérieur. Dans tous les cas, il faut au moins 8 Go de mémoire. Si votre ordinateur est trop lent pour la transcription en direct, Yogurt transcrit chaque réunion dès qu’elle se termine. Sous Windows et Linux, vous pouvez connecter votre calendrier à l’aide d’un lien privé.
+
+</details>
+
+<details><summary><strong>Pourquoi Windows dit-il qu’il a protégé mon ordinateur ?</strong></summary>
+
+<br>
+
+> Windows affiche cet avertissement bleu pour un programme d’installation que peu de gens ont encore lancé, et chaque nouvelle version de Yogurt commence ainsi. Le programme d’installation est signé par Frigade Inc. Cliquez sur le lien pour en savoir plus, vérifiez que l’éditeur est bien Frigade Inc., puis choisissez de l’exécuter quand même.
 
 </details>
 

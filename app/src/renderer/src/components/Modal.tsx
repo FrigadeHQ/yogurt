@@ -34,7 +34,9 @@ export function Modal({ title, description, children, onCancel, busy = false, cl
       <MotionPopup ref={popupRef} data-testid={testId} role={role} aria-modal="true" aria-busy={busy || undefined}
         className={`app-modal no-drag ${className}`} finalFocus={false} initialFocus={() => {
           const first = popup.current?.querySelector<HTMLElement>('[data-dialog-focus], [data-dialog-cancel]')
-          if (first instanceof HTMLInputElement) first.select()
+          // Selecting a field focuses it at once. Handing it back as well would focus it again a frame later,
+          // away from a control the page had focused in between (the recordings switch behind its Settings link).
+          if (first instanceof HTMLInputElement) { first.focus(); first.select(); return false }
           return first ?? popup.current
         }}>
         <div className="modal-copy">

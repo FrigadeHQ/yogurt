@@ -67,6 +67,7 @@ describe('parseEvents', () => {
       start: Date.parse('2026-10-29T15:00:00Z'), end: Date.parse('2026-10-29T15:30:00Z'),
       attendees: [{ name: 'Ann Lee', email: 'ann@example.com' }, { name: 'Bo', email: null }],
       url: 'https://zoom.us/j/123456789?pwd=abc',
+      location: 'https://zoom.us/j/123456789?pwd=abc', notes: 'Agenda below',
     })
     expect(ev[1].url).toBeNull()
     expect(ev[1].attendees).toEqual([])
@@ -428,4 +429,31 @@ it('opts the tray into all-day entries and no-link blocks without changing the d
     expect((await upcoming(from, to)).map(e => e.id)).toEqual(['link-call', 'call'])
     expect(linked).toHaveBeenLastCalledWith(from, to, undefined, ['hidden'], false)
   } finally { setCalendarLinkSource(null); setCalendarSelection(() => ({})) }
+})
+
+it('keeps detail fields and recognized replies without trusting malformed calendar data', () => {
+  const row = { id: 'event', start: '2026-12-11T18:00:00Z', end: '2026-12-11T19:00:00Z', location: 'Room A', notes: 'Bring the draft', calendarItemId: 'native',
+    attendees: [null, { name: 'Guest A', reply: 'accepted' }, { name: 'Guest B', reply: 'invented' }] }
+  const [event] = parseEvents([row])
+  expect(event).toMatchObject({ location: 'Room A', notes: 'Bring the draft', calendarItemId: 'native', attendees: [
+    { name: 'Guest A', email: null, reply: 'accepted' }, { name: 'Guest B', email: null },
+  ] })
+  const [invalid] = parseEvents([{ ...row, location: {}, notes: 9, calendarItemId: false }])
+  expect(invalid.location).toBeUndefined(); expect(invalid.notes).toBeUndefined(); expect(invalid.calendarItemId).toBeUndefined()
+})
+
+it('persists the same calendar selection for settings and tray, validating the source and preserving other settings', async () => {
+  const { setCalendarEnabled } = await import('../src/main/calendar')
+  const dir = mkdtempSync(join(tmpdir(), 'tray-calendars-')), file = join(dir, 'settings.json')
+  setCalendarSupported(true); setCalendarLinkSource(null)
+  setHelper(async args => args[0] === 'calendars' ? [{ id: 'work', name: 'Work' }, { id: 'home', name: 'Home' }] : { status: 'granted' })
+  try {
+    updateSettings(file, { theme: 'dark', hiddenCalendarIds: ['home'] })
+    expect(await setCalendarEnabled(file, 'work', false)).toBe(true)
+    expect(loadSettings(file)).toEqual({ theme: 'dark', hiddenCalendarIds: ['home', 'work'] })
+    expect(await setCalendarEnabled(file, 'home', true)).toBe(true)
+    expect(loadSettings(file).hiddenCalendarIds).toEqual(['work'])
+    for (const [id, enabled] of [['gone', true], ['work', 'yes'], [null, false]]) expect(await setCalendarEnabled(file, id, enabled)).toBe(false)
+    expect(loadSettings(file)).toEqual({ theme: 'dark', hiddenCalendarIds: ['work'] })
+  } finally { rmSync(dir, { recursive: true, force: true }) }
 })

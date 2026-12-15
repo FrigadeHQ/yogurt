@@ -4,6 +4,7 @@ import { PassThrough } from 'node:stream'
 import { Capture, activeCapture, hookCapture, recordingFinished, type CaptureProc } from '../src/main/capture'
 import { openStore, type Store } from '../src/main/store'
 import { matchesEvent, parseEvents } from '../src/main/calendar'
+import { meetingListTime } from '../src/shared/dates'
 import { activeMeeting, bindMeetingApp, changeAttendee, getMeeting, initMeetings, onMeetingChange, onMeetingStart, onMeetingStop, onMeetingStopSaved, createFolderNote, prepareMeeting, startPreparedMeeting, resumeMeeting, pauseMeetingClock, renameMeeting, retryStopSave, setAttendees, refreshEventSnapshots, linkEvent, unlinkEvent, startMeeting, stopMeeting, withStopState } from '../src/main/meeting'
 
 let store: Store
@@ -12,6 +13,26 @@ beforeEach(() => { store = openStore(':memory:'); initMeetings(store) })
 const event = { id: 'e1', title: 'Design review', start: 1000, end: 2000, attendees: [{ name: 'Ann', email: 'ann@x.com' }], url: null }
 
 describe('meeting lifecycle', () => {
+  it('creates an empty unfiled note without recording, keeps it listed, and preserves its creation time', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000)
+    const starts = vi.fn(), changed = vi.fn()
+    const offStart = onMeetingStart(starts), offChange = onMeetingChange(changed)
+    try {
+      const note = createFolderNote()
+      expect(note).toMatchObject({ state: 'prepared', createdAt: 1000, startedAt: 1000, eventId: null, attendees: [] })
+      expect(activeMeeting()).toBeNull()
+      expect(starts).not.toHaveBeenCalled()
+      expect(changed).toHaveBeenCalledExactlyOnceWith(note)
+      expect(store.notes(note.id)).toMatchObject({ mine: '', enhanced: null })
+      expect(store.segments(note.id)).toEqual([])
+      expect(store.meetingCards({ limit: 40 })).toEqual([expect.objectContaining({ id: note.id, preview: '', folders: [] })])
+      expect(store.tidyPrepared(1000 + 7 * 86_400_000, () => false)).toBe(0)
+      now.mockReturnValue(2000)
+      expect(startPreparedMeeting(note.id)).toMatchObject({ id: note.id, startedAt: 2000, createdAt: 1000 })
+      expect(store.meeting(note.id)).toMatchObject({ startedAt: 2000, createdAt: 1000 })
+    } finally { offStart(); offChange(); now.mockRestore() }
+  })
+
   it('keeps unfinished after-call audio in the batch when the note is resumed', () => {
     let live = false
     initMeetings(store, () => live)
@@ -189,6 +210,25 @@ describe('meeting lifecycle', () => {
     startPreparedMeeting(m.id)
     stopMeeting(m.id)
     expect(prepareMeeting(event).id).toBe(m.id)
+  })
+  it('keeps a prepared note at its scheduled time in the list when recording starts late', () => {
+    const scheduled = { ...event, start: +new Date(2026, 11, 14, 10, 45), end: +new Date(2026, 11, 14, 11, 15) }
+    const recordedAt = +new Date(2026, 11, 14, 11, 19)
+    const now = vi.spyOn(Date, 'now').mockReturnValue(+new Date(2026, 11, 13, 9))
+    try {
+      const prepared = prepareMeeting(scheduled)
+      expect(prepared.eventStartedAt).toBe(scheduled.start)
+      expect(meetingListTime(prepared)).toBe(scheduled.start)
+      now.mockReturnValue(+new Date(2026, 11, 14, 11, 17))
+      const laterNote = createFolderNote()
+      now.mockReturnValue(recordedAt)
+      expect(startPreparedMeeting(prepared.id)).toMatchObject({ state: 'recording', startedAt: recordedAt, eventStartedAt: scheduled.start })
+
+      const cards = store.meetingCards({ limit: 2 })
+      expect(cards.map(card => card.id)).toEqual([laterNote.id, prepared.id])
+      expect(cards[1]).toMatchObject({ startedAt: recordedAt, eventStartedAt: scheduled.start })
+      expect(meetingListTime(cards[1])).toBe(scheduled.start)
+    } finally { now.mockRestore() }
   })
   it('recording a prepared note reuses its id and typed notes; a second click cannot restart a finished capture', () => {
     const m = prepareMeeting(event)

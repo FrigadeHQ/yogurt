@@ -1,11 +1,12 @@
+import { ActionTooltip } from './ActionTooltip'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Ellipsis, X } from './Icons'
+import { Rocket, Ellipsis, X } from './Icons'
 import { Menu } from '@base-ui/react/menu'
 import type { MissingPermission } from '../../../shared/types'
 import { finishSetupReason, permissionCopy } from '../permissionCopy'
 import { TurnOn } from './TurnOn'
-import { t } from '../../../shared/i18n'
+import { t, language } from '../../../shared/i18n'
 import { missing } from '../../../shared/onboarding'
 import { supportedKinds } from '../../../shared/platform'
 import { toasts } from './TrashToast'
@@ -107,18 +108,21 @@ export function FinishSetup({ onOpenChange }: { onOpenChange?: (open: boolean) =
   const title = t('Finish setup')
   return (
     <>
-    <button ref={trigger} data-testid="finish-setup-open" data-sidebar="menu-button" aria-label={title} className="setup-checklist-trigger workspace-nav" aria-haspopup="dialog" aria-expanded={open}
-      onClick={() => { reload(); setOpen((v) => !v) }}>
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="var(--accent)" /></svg>
-      <span>{title}</span>
-    </button>
+    <div className="announcement-slot">
+      <button ref={trigger} data-testid="finish-setup-open" data-sidebar="menu-button" aria-label={title} className="setup-checklist-trigger workspace-nav announcement-card" aria-haspopup="dialog" aria-expanded={open}
+        onClick={() => { reload(); setOpen((v) => !v) }}>
+        <Rocket size={16} aria-hidden="true" />
+        <span>{title}</span>
+        <small className="search-group-count"><bdi dir="ltr">{items.length.toLocaleString(language())}</bdi></small>
+      </button>
+    </div>
     {open && createPortal(<dialog ref={panel} data-testid="finish-setup" aria-label={title} className="finish-setup"
       onCancel={(e) => { e.preventDefault(); close() }} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close() } }}>
       <div className="finish-setup-header">
         <h2>{title}</h2>
         <div className="finish-setup-controls">
           <Menu.Root modal={false}>
-            <Menu.Trigger data-testid="finish-setup-more" aria-label={t('More')} title={t('More')} className="ghost-btn workspace-icon no-drag"><Ellipsis size={14} aria-hidden="true" /></Menu.Trigger>
+            <ActionTooltip><Menu.Trigger data-testid="finish-setup-more" aria-label={t('More')} className="ghost-btn workspace-icon no-drag"><Ellipsis size={14} aria-hidden="true" /></Menu.Trigger></ActionTooltip>
             <Menu.Portal>
               <Menu.Positioner side="bottom" align="end" sideOffset={6} className="ask-menu-positioner">
                 <Menu.Popup ref={menu} className="menu-entry ask-actions-menu" aria-label={t('More')} onKeyDown={e => { if (e.key === 'Escape') e.stopPropagation() }}>
@@ -127,9 +131,9 @@ export function FinishSetup({ onOpenChange }: { onOpenChange?: (open: boolean) =
               </Menu.Positioner>
             </Menu.Portal>
           </Menu.Root>
-          <button data-testid="finish-setup-close" aria-label={t('Close')} title={t('Close')} className="ghost-btn workspace-icon no-drag" onClick={close}>
+          <ActionTooltip><button data-testid="finish-setup-close" aria-label={t('Close')} className="ghost-btn workspace-icon no-drag" onClick={close}>
             <X size={14} aria-hidden="true" />
-          </button>
+          </button></ActionTooltip>
         </div>
       </div>
       <ul>

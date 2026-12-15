@@ -4,6 +4,7 @@ use std::path::Path;
 use std::sync::mpsc::{channel, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
+use crate::micback::mic_back;
 use crate::mix::Mix;
 use crate::out::{self, log};
 use crate::track::Track;
@@ -34,6 +35,8 @@ struct Recorder {
     start_ms: f64,
     /// the microphone the person chose (its ID); None is Auto, Windows' default input, followed as it changes
     mic_uid: Option<String>,
+    /// the chosen microphone that was unplugged during this recording, gone back to when it is plugged in again
+    mic_left: Option<String>,
     mic_rebuild: Option<Instant>,
     sys_rebuild: Option<Instant>,
     tx: std::sync::mpsc::Sender<Ev>,
@@ -56,6 +59,7 @@ pub fn run(dir: &Path, o: Options) -> i32 {
         mic_from: None,
         start_ms: o.start_ms,
         mic_uid: o.mic,
+        mic_left: None,
         mic_rebuild: None,
         sys_rebuild: None,
         tx: tx.clone(),
@@ -126,12 +130,17 @@ pub fn run(dir: &Path, o: Options) -> i32 {
                     r.schedule_mic(SETTLE)
                 }
             }
-            // a chosen mic unplugged: back to Auto
+            // a chosen mic unplugged: back to Auto; plugged in again: back to it
             Ok(Ev::Devices) => {
                 if let Some(uid) = &r.mic_uid {
                     if win::mic_device(uid).is_none() {
                         r.schedule_mic(SETTLE)
                     }
+                } else if let Some(uid) = mic_back(r.mic_uid.as_deref(), r.mic_left.as_deref(), |u| win::mic_device(u).is_some()) {
+                    log("the chosen microphone is back: using it again");
+                    r.mic_uid = Some(uid);
+                    r.mic_left = None;
+                    r.schedule_mic(SETTLE)
                 }
             }
             Ok(Ev::Cmd(c)) => {
@@ -251,7 +260,7 @@ impl Recorder {
         if let Some(uid) = &self.mic_uid {
             if win::mic_device(uid).is_none() {
                 log("the chosen microphone went away: using the computer's");
-                self.mic_uid = None;
+                self.mic_left = self.mic_uid.take();
                 out::warn("mic-gone");
             }
         }
@@ -286,6 +295,8 @@ impl Recorder {
                 return;
             }
         }
+        // the person's own choice stands, Auto too
+        self.mic_left = None;
         if uid == self.mic_uid && self.mic.is_some() {
             self.report_mic();
             return;

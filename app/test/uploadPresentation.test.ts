@@ -2,7 +2,6 @@ import {readFileSync} from 'node:fs'
 import {afterEach,expect,it,vi} from 'vitest'
 import {useLayoutEffect,useState,type ReactElement,type ReactNode} from 'react'
 import {Transcript} from '../src/renderer/src/components/Transcript'
-import {SwapText} from '../src/renderer/src/components/Swap'
 import {TranscriptionControl, TranscriptionNotice, transcriptionNotice, type TranscriptNotice} from '../src/renderer/src/components/Transcription'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {stepUploadClock,uploadClock} from '../src/shared/audioUpload'
@@ -128,25 +127,26 @@ it('keeps the upload recovery action and alert in both presentations', () => {
     expect(html.includes('empty-tile')).toBe(!hasLines)
   }
 })
-it('keeps the shared busy button box and label, without the extra inset edge',()=>{
+it('pairs transcription progress with Stop and keeps Cancel during upload preparation',()=>{
  const css=readFileSync(new URL('../src/renderer/src/styles.css',import.meta.url),'utf8')
  const busy=css.match(/\.note-resume-action\[data-processing=true\] \{([^}]+)\}/)![1]
  expect(busy).not.toMatch(/border-color:|background:/)
  expect(busy).not.toMatch(/box-shadow|gradient/)
  for(const state of ['preparing','transcribing'] as const) {
   const onStop=vi.fn()
-  const control=TranscriptionControl({state,onStop})
+  const control=TranscriptionControl({state,onStop}).props.children
   expect(control.props.className).toBe('ghost-btn note-resume-action meeting-status')
   expect(control.props['data-testid']).toBe('transcription-stop')
   expect(control.props['aria-label']).toBe(state==='preparing'?'Cancel':'Stop transcription')
-  expect(control.props.title).toBe(control.props['aria-label'])
+  expect(control.props.title).toBeUndefined()
   expect(control.props['data-processing']).toBe('true')
   expect(control.props['aria-busy']).toBe('true')
   const children=elements(control)
-  expect(children.find(e=>e.type===SwapText)?.props.text).toBe('Transcribing…')
   expect(children.some(e=>e.props.className==='chat-step')).toBe(false)
   const html=renderToStaticMarkup(control)
-  expect(html).toContain('data-icon="Loader"')
+  expect(html).toContain(state==='preparing'?'>Cancel<':'>Stop<')
+  expect(html.includes('>Transcribing<')).toBe(state==='transcribing')
+  expect(html.includes('data-icon="Loader"')).toBe(state==='transcribing')
   expect(html).toContain('class="summary-stop-square"')
   control.props.onClick()
   expect(onStop).toHaveBeenCalledOnce()

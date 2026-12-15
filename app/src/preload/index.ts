@@ -291,6 +291,8 @@ const api: YogurtApi = {
     onSettings: fn => { const changed = () => fn(); ipcRenderer.on('mic-shortcut:settings-changed', changed); return () => { ipcRenderer.off('mic-shortcut:settings-changed', changed) } },
   },
   dictation: {
+    offer: () => ipcRenderer.invoke('dictation:offer'),
+    dismiss: () => ipcRenderer.invoke('dictation:dismiss'),
     settings: () => ipcRenderer.invoke('dictation:settings'),
     pick: (start) => ipcRenderer.send('dictation:pick', start),
     fnSystemAction: () => ipcRenderer.invoke('dictation:fn-system-action'),
@@ -386,6 +388,7 @@ const api: YogurtApi = {
       ipcRenderer.on('settings:notch-available', on)
       return () => { ipcRenderer.off('settings:notch-available', on) }
     },
+    setAppIcon: value => ipcRenderer.invoke('settings:app-icon', value),
     setAppVisibility: (choice) => ipcRenderer.invoke('settings:visibility', choice),
     setOpenAtLogin: (on) => ipcRenderer.invoke('settings:login', on),
     setName: (name) => ipcRenderer.invoke('settings:name', name),
@@ -399,6 +402,8 @@ const api: YogurtApi = {
     setSummaryTiming: value => ipcRenderer.invoke('settings:summary-timing', value),
     setRecordingReminder: (on) => ipcRenderer.invoke('settings:recording-reminder', on),
     setKeepRecordings: (on) => ipcRenderer.invoke('settings:keep-recordings', on),
+    setDictionary: entries => ipcRenderer.invoke('settings:dictionary', entries),
+    onDictionary: cb => { const f = (_e: unknown, entries: import('../shared/dictionary').DictionaryEntry[]) => cb(entries); ipcRenderer.on('settings:dictionary-changed', f); return () => { ipcRenderer.off('settings:dictionary-changed', f) } },
     setJargon: (terms) => ipcRenderer.invoke('settings:jargon', terms),
     onJargon: (cb) => { const f = (_e: unknown, terms: string[]) => cb(terms); ipcRenderer.on('settings:jargon-changed', f); return () => { ipcRenderer.off('settings:jargon-changed', f) } },
     setLanguage: (id) => ipcRenderer.invoke('settings:language', id),

@@ -79,7 +79,7 @@ export function useSidebarPeek(collapsed: boolean, route: string) {
     if (!open) return
     if (mode === 'keyboard') panel.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
     const escape = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || childPopupOpen()) return
+      if (e.key !== 'Escape' || e.defaultPrevented || childPopupOpen() || document.querySelector('[role="tooltip"]:not([aria-hidden="true"])')) return
       e.preventDefault()
       e.stopPropagation()
       dismiss(true)

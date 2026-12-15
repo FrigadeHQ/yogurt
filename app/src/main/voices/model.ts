@@ -33,7 +33,8 @@ export function voiceModel(p: {
   let fetching: Promise<void> | undefined
   let current: VoiceModelState = { phase: 'waiting' }
   let wake: (() => void) | undefined
-  const state = (): VoiceModelState => !p.on() ? { phase: 'off' } : path() ? { phase: 'ready' } : current
+  const state = (): VoiceModelState => !p.on() ? { phase: 'off' } : path() ? { phase: 'ready' }
+    : current.phase === 'waiting' && p.item ? { ...current, bytes: p.item.bytes } : current
   const set = (next: VoiceModelState) => { current = next; p.changed?.(state()) }
   return {
     state,

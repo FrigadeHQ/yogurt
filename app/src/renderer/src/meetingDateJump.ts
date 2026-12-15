@@ -1,27 +1,26 @@
 import { useLayoutEffect, useRef } from 'react'
-import { daysAgo } from '../../shared/dates'
+import { daysAgo, meetingListTime, type MeetingTime } from '../../shared/dates'
 import { glide, scrollBehavior } from './motion'
 
-type Card = { startedAt: number }
 type Destination = { kind: 'top' | 'page' | 'empty' } | { kind: 'day' | 'bottom'; key: string }
 
-export function resolveMeetingDate(at: number, cards: Card[], more: boolean, now = Date.now()): Destination {
+export function resolveMeetingDate(at: number, cards: MeetingTime[], more: boolean, now = Date.now()): Destination {
   const start = new Date(at).setHours(0, 0, 0, 0)
   if (start > now) return { kind: 'top' }
   const end = new Date(at).setHours(24, 0, 0, 0)
   // Newest first. Page until we have the requested day, both neighbors, or the end of history.
-  const i = cards.findIndex(card => card.startedAt < end)
+  const i = cards.findIndex(card => meetingListTime(card) < end)
   if (i < 0) {
     if (more) return { kind: 'page' }
     const oldest = cards.at(-1)
-    return oldest ? { kind: 'bottom', key: new Date(oldest.startedAt).toDateString() } : { kind: 'empty' }
+    return oldest ? { kind: 'bottom', key: new Date(meetingListTime(oldest)).toDateString() } : { kind: 'empty' }
   }
-  let closest = cards[i]
-  const later = cards[i - 1]
-  if (closest.startedAt < start && later && daysAgo(at, later.startedAt) < daysAgo(closest.startedAt, at)) {
+  let closest = meetingListTime(cards[i])
+  const later = i > 0 ? meetingListTime(cards[i - 1]) : undefined
+  if (closest < start && later != null && daysAgo(at, later) < daysAgo(closest, at)) {
     closest = later
   }
-  return { kind: 'day', key: new Date(closest.startedAt).toDateString() }
+  return { kind: 'day', key: new Date(closest).toDateString() }
 }
 
 export function landOnHeading(root: HTMLElement, heading: HTMLElement, top: number) {
@@ -41,7 +40,7 @@ export function landOnHeading(root: HTMLElement, heading: HTMLElement, top: numb
 }
 
 export function useMeetingDateJump(request: { at: number } | undefined, past: {
-  cards?: Card[]; root: HTMLElement | null; more: boolean; failed?: string; next: () => void
+  cards?: MeetingTime[]; root: HTMLElement | null; more: boolean; failed?: string; next: () => void
 }, ready: boolean) {
   const { cards, root, more, failed, next } = past
   const handled = useRef<typeof request>(undefined)

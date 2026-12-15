@@ -822,6 +822,7 @@ case "events":
       "calendarId": e.calendar.calendarIdentifier, "calendarSource": e.calendar.source.title,
     ]
     if e.isAllDay { o["allDay"] = true }
+    if let item = e.eventIdentifier { o["calendarItemId"] = item }
     if !repeats, let item = e.eventIdentifier { o["item"] = item }
     // the id a moved occurrence was read with before (its start), so notes linked to that still find it
     if slot != e.startDate { o["aliases"] = [own + ":" + iso.string(from: e.startDate)] }
@@ -844,7 +845,16 @@ case "events":
     // everyone but the person using this Mac
     o["attendees"] = participants.filter { !$0.isCurrentUser }.prefix(50).map { a -> [String: Any] in
       let mail = a.url.absoluteString.hasPrefix("mailto:") ? String(a.url.absoluteString.dropFirst(7)) : nil
-      return ["name": a.name ?? mail ?? "", "email": mail as Any? ?? NSNull()]
+      var person: [String: Any] = ["name": a.name ?? mail ?? "", "email": mail as Any? ?? NSNull()]
+      switch a.participantStatus {
+      case .accepted: person["reply"] = "accepted"
+      case .declined: person["reply"] = "declined"
+      case .tentative: person["reply"] = "tentative"
+      case .pending: person["reply"] = "pending"
+      case .delegated: person["reply"] = "delegated"
+      default: break
+      }
+      return person
     }
     return o
   })

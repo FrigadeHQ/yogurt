@@ -1,11 +1,10 @@
+import { ActionTooltip } from './ActionTooltip'
 import { AudioLines, Loader } from './Icons'
 import { InlineError } from './InlineError'
 import { t } from '../../../shared/i18n'
 import { transcriptionLabel, type TranscriptionState } from '../../../shared/transcription'
 import { SwapText } from './Swap'
-import { StopIcon } from './StopIcon'
 import { useSwapGuard } from '../useSwapGuard'
-import { summaryActivityLabel } from '../summaryPresentation'
 
 /** Without onStop it only says so: the transcript being finished after Stop has nothing to stop (notes step 'transcribing') */
 export function TranscriptionControl({state,onStop,summarizing=false,arriving=false,leaving=false}:{state?:TranscriptionState;onStop?:()=>void;summarizing?:boolean;arriving?:boolean;leaving?:boolean}) {
@@ -15,10 +14,16 @@ export function TranscriptionControl({state,onStop,summarizing=false,arriving=fa
     <SwapText text={t('Transcribing…')}/>
   </span>
   const title=summarizing?t('Stop summarizing'):state==='preparing'?t('Cancel'):t('Stop transcription')
-  return <button {...guard} className="ghost-btn note-resume-action meeting-status" data-processing="true" aria-busy="true" data-arriving={arriving || undefined} data-leaving={leaving || undefined} inert={leaving || undefined} aria-hidden={leaving || undefined} data-testid={summarizing?'summary-stop':'transcription-stop'} aria-label={title} title={title} onClick={onStop}>
-    <StopIcon />
-    <SwapText text={summaryActivityLabel(summarizing ? 'summarizing' : 'transcribing')!}/>
-  </button>
+  return <ActionTooltip visibleText=".swap-text"><button {...guard} className="ghost-btn note-resume-action meeting-status" data-processing="true" aria-busy="true" data-arriving={arriving || undefined} data-leaving={leaving || undefined} inert={leaving || undefined} aria-hidden={leaving || undefined} data-testid={summarizing?'summary-stop':'transcription-stop'} aria-label={title} onClick={onStop}>
+    {state !== 'preparing' && <span className="meeting-progress" aria-hidden="true">
+      <Loader size={14} />
+      <span className="swap-text">{summarizing ? t('Summarizing') : t('Transcribing')}</span>
+    </span>}
+    <span className="meeting-stop" aria-hidden="true">
+      <span className="summary-stop-square" />
+      <span className="swap-text">{state === 'preparing' ? t('Cancel') : t('Stop')}</span>
+    </span>
+  </button></ActionTooltip>
 }
 
 export type TranscriptNotice =

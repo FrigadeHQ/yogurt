@@ -1,3 +1,4 @@
+import type { AppIcon } from '../shared/appIcon'
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { isLocale } from '../shared/i18n'
@@ -14,6 +15,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   /** Windows and Linux: private calendar addresses (iCal), sealed with the system's keychain where it has one (calendarLink) */
   calendarLinks?: Array<{ id: string; name: string; host: string; url: string }>
   granolaPromptHidden?: boolean
+  /** Set once dictation has been enabled, onboarding has offered it, or its announcement has been dismissed. */
+  dictationPromptHidden?: boolean
   /** Ciphertext from Electron safeStorage. Never returned to the renderer. */
   granolaKey?: string
   granolaConnection?: string
@@ -48,6 +51,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   showRecordingPill?: boolean
   /** the Dock icon; on unless turned off */
   showInDock?: boolean
+  /** The running Mac Dock icon; Dynamic follows the system appearance. */
+  appIcon?: AppIcon
   /** Legacy notification registration fields; current access is read from macOS. */
   notificationsAsked?: boolean
   notificationsAskedFor?: string[]
@@ -88,8 +93,9 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   hideEventsWithoutCallLink?: boolean
   /** names, products and acronyms to spell right in transcripts and notes (shared/jargon.ts) */
   jargon?: string[]
+  heardAs?: Array<{ from: string; to: string }>
   /** Settings → Dictation: off until turned on; the shortcut as an Electron accelerator (shared/dictation.ts) */
-  dictation?: { on?: boolean; shortcut?: string; pasteDeferred?: boolean; playSounds?: boolean; pasteAutomatically?: boolean; restoreClipboard?: boolean; muteOthers?: boolean }
+  dictation?: { on?: boolean; shortcut?: string; pasteDeferred?: boolean; playSounds?: boolean; pasteAutomatically?: boolean; restoreClipboard?: boolean; muteOthers?: boolean; showWords?: boolean }
   /** the language people speak in meetings: English only unless 'multi' or another language's code (shared/spoken.ts) */
   spoken?: Spoken
   /** the default for newly written summaries; the meeting's language when left out */

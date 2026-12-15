@@ -14,6 +14,6 @@ it('keeps recording-setting landings free of a reveal flash', () => {
 
 it('names audio recordings in the visible label and switch label', () => {
   const html = row()
-  expect(html).toContain('>Keep audio recordings after meetings</p>')
+  expect(html).toContain('>Keep audio recordings after meetings</span>')
   expect(html).toContain('aria-label="Keep audio recordings after meetings"')
 })

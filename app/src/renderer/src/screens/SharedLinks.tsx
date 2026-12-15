@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { ActionTooltip } from '../components/ActionTooltip'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Search, X } from '../components/Icons'
 import { ShareDialog, shareDate } from '../components/ShareDialog'
 import { openWithLinkDialog } from '../components/ShareMenu'
@@ -13,7 +14,7 @@ import type { SharedLink } from '../../../shared/sharing'
 
 const BATCH_SIZE = 40
 
-export function SharedLinks({ headingRef }: { headingRef?: RefObject<HTMLHeadingElement | null> } = {}) {
+export function SharedLinks() {
   const [records, setRecords] = useState<SharedLink[]>(), [failed, setFailed] = useState(false)
   const [scope, setScope] = useState<'open' | 'ended'>('open'), [query, setQuery] = useState(''), [shown, setShown] = useState(BATCH_SIZE)
   const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null)
@@ -51,7 +52,7 @@ export function SharedLinks({ headingRef }: { headingRef?: RefObject<HTMLHeading
     {row.problem && row.status === 'live' && <span className="link-attention">{t('Changes not shared. Open the link to retry.')}</span>}
   </span></span><span className="link-end">{row.status === 'live' ? t('Ends {date}', { date: shareDate(row.expiresAt) }) : row.status === 'expired' ? t('Expired {date}', { date: shareDate(row.endedAt ?? row.expiresAt) }) : t('Stopped {date}', { date: shareDate(row.endedAt ?? row.expiresAt) })}</span></>
   return <div className="native-folder" data-testid="shared-links-page"><div className="native-library links-library" ref={scroll}>
-    <h1 ref={headingRef} tabIndex={headingRef ? -1 : undefined}>{t('Shared links')}</h1>{!!records?.length && <p className="trash-note">{scope === 'open' ? t('Open links can still be read. Stop sharing to remove access.') : osWords({ mac: t('Kept on this Mac, even after the meeting is deleted.'), other: t('Kept on this computer, even after the meeting is deleted.') })}</p>}
+    <h1>{t('Shared links')}</h1>{!!records?.length && <p className="trash-note">{scope === 'open' ? t('Open links can still be read. Stop sharing to remove access.') : osWords({ mac: t('Kept on this Mac, even after the meeting is deleted.'), other: t('Kept on this computer, even after the meeting is deleted.') })}</p>}
     {failed && <InlineError testId="shared-links-error" retry={reload} />}
     <LoadingContent pending={!records && !failed} testId="shared-links-loading" skeleton={<MeetingListLoading grouped={false} />} className={empty ? 'library-load' : undefined}>
       {empty ? <LibraryEmpty testId="shared-links-none" icon={<Link size={28} aria-hidden="true" />} title={t('Share a meeting with a link')}
@@ -63,7 +64,7 @@ export function SharedLinks({ headingRef }: { headingRef?: RefObject<HTMLHeading
       }}>{(['open', 'ended'] as const).map(tab => <button key={tab} id={`links-${tab}-tab`} role="tab" aria-selected={scope === tab} tabIndex={scope === tab ? 0 : -1} aria-controls="links-panel" onClick={() => changeScope(tab)}>
         {tab === 'open' ? t('Open') : t('No longer shared')} <span>{tab === 'open' ? open.length : ended.length}</span>
       </button>)}</div>{searchable && <div className="ghost-btn links-search"><Search size={16} aria-hidden="true" /><input ref={search} maxLength={200} aria-label={t('Search shared links')} placeholder={t('Search shared links')} value={query} onChange={e => { setQuery(e.target.value); reset() }} />
-        {query && <button aria-label={t('Clear search')} onClick={() => { setQuery(''); reset(); search.current?.focus() }}><X size={14} aria-hidden="true" /></button>}
+        {query && <ActionTooltip><button aria-label={t('Clear search')} onClick={() => { setQuery(''); reset(); search.current?.focus() }}><X size={14} aria-hidden="true" /></button></ActionTooltip>}
       </div>}</div><span className="sr-only" role="status" data-testid="links-results">{term ? matching.length ? t('{count} links', { count: matching.length }) : t('No matches') : ''}</span></div>
       <section id="links-panel" role="tabpanel" aria-labelledby={`links-${scope}-tab`} className={`links-group ${scope === 'ended' ? 'ended' : ''}`}>
         {scope === 'open' && rows.length > 0 && <div ref={installSharedLinkHover} className="links-hover" aria-hidden="true" data-paused={!!manage} />}

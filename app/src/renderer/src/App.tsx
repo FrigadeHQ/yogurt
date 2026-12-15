@@ -2,6 +2,7 @@ import { ReadError } from './components/InlineError'
 import { LoadingContent } from './components/LoadingContent'
 import { MeetingListLoading } from './screens/Home'
 import { StartRecording } from './components/StartRecording'
+import { createNote } from './createNote'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { rememberScrollPositions } from './useScrollMemory'
@@ -47,7 +48,7 @@ export function App() {
   const echoes = useRef<string[]>([])
   const routeRef = useRef('')
   const setRoute = (r: string, agendaDate?: number) => {
-    if (isSettingsRoute(r)) { setSettingsFocus(r.slice('/settings/'.length)); return }
+    if (isSettingsRoute(r)) { dismissDialogs(); setSettingsFocus(r.slice('/settings/'.length)); return }
     setSettingsFocus(undefined)
     // A fresh request lets the same date reset a day changed with the arrows.
     setAgendaJump(agendaDate === undefined ? undefined : { at: agendaDate })
@@ -90,6 +91,8 @@ export function App() {
       told = true
       // Main echoes our moves for persistence; delayed echoes must not create new history entries.
       if (echoes.current[0] === r) { echoes.current.shift(); return }
+      // A question about deleting for good keeps its answer: Settings from the menu waits, and main gets its route back.
+      if (isSettingsRoute(r) && document.querySelector('[role="alertdialog"]')) { rememberRoute(routeRef.current); return }
       setRoute(r)
       if (isSettingsRoute(r)) rememberRoute(routeRef.current)
       else setResumeRequested(!!resume)
@@ -187,6 +190,8 @@ export function App() {
       }
       if (key === 'KeyK') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) setSearching((s) => s ? undefined : { from: routeRef.current }); return }
       if (key === 'Slash') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) openShortcuts(); return }
+      // The Mac app menu owns Command+, even with no visible window.
+      if (mac && key === 'Comma') return
       const destinations: Record<string, string> = { Digit1: '', Digit2: '/chat', Digit3: '/trash', Comma: '/settings' }
       if (key in destinations && !document.querySelector('[aria-modal="true"]:not([data-testid="search"])')) {
         e.preventDefault(); e.stopPropagation()
@@ -196,7 +201,8 @@ export function App() {
       if (document.querySelector('[aria-modal="true"]')) return
       if (key === 'KeyN') {
         const button = document.getElementById('folder-new-note')
-        if (button) { e.preventDefault(); if (!e.repeat) button.click() }
+        e.preventDefault(); e.stopPropagation()
+        if (!e.repeat) { if (button) button.click(); else void createNote() }
         return
       }
       if (key === 'BracketLeft') { e.preventDefault(); back() }
@@ -258,7 +264,7 @@ export function App() {
     {mac && <MacLaunch active={launching} />}
     <div data-testid="app-shell" inert={launching || undefined} className={starting ? 'app-shell flex h-full flex-col bg-bg' : `app-shell h-full text-ink ${ready ? 'bg-transparent' : 'bg-bg'}`}>
       {page}
-      {inWorkspace && settingsFocus !== undefined && <SettingsModal focus={settingsFocus} revision={settingsRevision} go={go} shortcuts={openShortcuts} onClose={() => setSettingsFocus(undefined)} />}
+      {inWorkspace && settingsFocus !== undefined && <SettingsModal focus={settingsFocus} revision={settingsRevision} go={go} onClose={() => setSettingsFocus(undefined)} />}
       {inWorkspace && searching && <Search onSearchAll={searchAll} recent={searchRecents} inSettings={settings} folder={folder} folders={folders} onOpen={open} onNavigate={go} onShortcuts={openShortcuts} onSettingsChange={() => setSettingsRevision((v) => v + 1)} onClose={() => setSearching(undefined)} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={settings ? undefined : toggleSidebar} />}
       {inWorkspace && shortcuts && <Shortcuts onClose={() => setShortcuts(false)} />}
       {inWorkspace && <TrashToast go={go} route={route} />}

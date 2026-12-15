@@ -5,10 +5,11 @@ import { CANCEL_MODEL, CONTEXT } from '../../shared/engine-protocol'
  * index: chunking and embedding meetings for chat across them (library/indexer.ts); it comes last, never while a
  * meeting records, and gives way to anything else (run again after: what it did stays done).
  * folder: one folder proposal per meeting, with the same priority and recording policy as indexing.
+ * gist: a short line for the Meetings list, after all other work and never during recording.
  * voices: telling a finished meeting's speakers apart by voice (voices/). It has a model of its own, so it never waits
  * for the notes model, but it takes its turn here so it never runs next to one, or while a small Mac records.
  */
-export type JobKind = 'names' | 'enhance' | 'chat' | 'readahead' | 'index' | 'folder' | 'voices'
+export type JobKind = 'names' | 'enhance' | 'chat' | 'readahead' | 'index' | 'folder' | 'voices' | 'gist'
 /** A job gets a signal: aborted when a recording starts on a small Mac. It is then run again from the start later. */
 export type Job = (signal: AbortSignal) => Promise<void>
 
@@ -85,7 +86,7 @@ export function createQueue(o: {
     if (o.dictating?.()) return false
     if (o.smallMac && releasing) return false
     if (kind !== 'voices' && o.modelReady && !o.modelReady()) return false
-    if ((kind === 'index' || kind === 'folder') && o.recording()) return false
+    if ((kind === 'index' || kind === 'folder' || kind === 'gist') && o.recording()) return false
     if (kind === 'readahead' && !o.smallMac && backlog() > READ_BACKLOG_MS) return false
     if (o.smallMac) return !o.recording()
     if (yielded && backlog() < RESUME_MS) yielded = false
@@ -118,10 +119,11 @@ export function createQueue(o: {
     if (running) return
     // a question first (someone is waiting on it), reading ahead only once nothing else can run
     let i = waiting.findIndex((e) => e.kind === 'chat' && allowed(e.kind))
-    if (i === -1) i = waiting.findIndex((e) => !e.late && e.kind !== 'readahead' && e.kind !== 'index' && e.kind !== 'folder' && allowed(e.kind))
-    if (i === -1) i = waiting.findIndex((e) => e.late && allowed(e.kind))
+    if (i === -1) i = waiting.findIndex((e) => !e.late && e.kind !== 'readahead' && e.kind !== 'index' && e.kind !== 'folder' && e.kind !== 'gist' && allowed(e.kind))
+    if (i === -1) i = waiting.findIndex((e) => e.late && e.kind !== 'gist' && allowed(e.kind))
     if (i === -1) i = waiting.findIndex((e) => e.kind === 'readahead' && allowed(e.kind))
     if (i === -1) i = waiting.findIndex((e) => (e.kind === 'index' || e.kind === 'folder') && allowed(e.kind))
+    if (i === -1) i = waiting.findIndex((e) => e.kind === 'gist' && allowed(e.kind))
     if (i === -1) {
       if (!waiting.length) armIdle()
       else if (o.modelReady && !o.modelReady() && !saidWait) { saidWait = true; console.info('NOTES', 'waiting for the notes model to finish downloading') }
@@ -166,13 +168,14 @@ export function createQueue(o: {
       const done = new Promise<void>((yes, no) => { resolve = yes; reject = no })
       // Not while a small Mac records; deleted meetings never receive new work.
       if ((kind === 'readahead' && o.smallMac && o.recording()) || (meetingId && gone.has(meetingId))) { resolve(); return done }
+      if (kind !== 'gist' && running?.entry.kind === 'gist') running.abort.abort()
       if (kind === 'readahead') {
         for (const e of waiting.filter((x) => x.kind === 'readahead')) { waiting.splice(waiting.indexOf(e), 1); e.resolve() }
       } else if (kind === 'index') {
         // a pass goes over every meeting: one waiting is enough
         const queued = waiting.find((x) => x.kind === 'index')
         if (queued) { resolve(); return queued.done }
-      } else if (kind !== 'folder' && (running?.entry.kind === 'readahead' || running?.entry.kind === 'index' || running?.entry.kind === 'folder' || running?.entry.late)) running.abort.abort()
+      } else if (kind !== 'folder' && kind !== 'gist' && (running?.entry.kind === 'readahead' || running?.entry.kind === 'index' || running?.entry.kind === 'folder' || running?.entry.late)) running.abort.abort()
       waiting.push({ job, kind, meetingId, done, resolve, reject })
       pump()
       return done
@@ -186,8 +189,8 @@ export function createQueue(o: {
       if (running?.entry.meetingId === meetingId && running.entry.kind === kind) running.entry.late = true
     },
     /** Resume replaces only old analysis, without the permanent tombstone used for deletion. */
-    cancelAnalysis(meetingId: string, kind?: 'enhance'): Promise<void> {
-      const matches = (e: Entry) => e.meetingId === meetingId && (kind ? e.kind === kind : e.kind === 'enhance' || e.kind === 'readahead' || e.kind === 'folder')
+    cancelAnalysis(meetingId: string, kind?: 'enhance' | 'gist'): Promise<void> {
+      const matches = (e: Entry) => e.meetingId === meetingId && (kind ? e.kind === kind : e.kind === 'enhance' || e.kind === 'readahead' || e.kind === 'folder' || e.kind === 'gist')
       for (const e of waiting.filter(matches)) { waiting.splice(waiting.indexOf(e), 1); e.cancelled = true; e.resolve() }
       if (!running || !matches(running.entry)) return Promise.resolve()
       const { entry, abort } = running
@@ -197,7 +200,7 @@ export function createQueue(o: {
     /** call when any recording starts or stops */
     recordingChanged() {
       if (o.recording()) disarmIdle()
-      if (o.recording() && (running?.entry.kind === 'index' || running?.entry.kind === 'folder')) running.abort.abort()
+      if (o.recording() && (running?.entry.kind === 'index' || running?.entry.kind === 'folder' || running?.entry.kind === 'gist')) running.abort.abort()
       if (o.recording() && o.smallMac) {
         // a read ahead waiting would be stale by the time the meeting ends
         for (const e of waiting.filter((x) => x.kind === 'readahead')) { waiting.splice(waiting.indexOf(e), 1); e.resolve() }

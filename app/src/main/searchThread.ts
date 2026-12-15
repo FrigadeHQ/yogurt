@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
+import { meetingListTime } from '../shared/dates'
 import { searchPersonKey } from '../shared/searchPeople'
 import { PALETTE_MEETINGS, SEARCH_FILTER_LIMIT, shortTitleQuery, type SearchOptions } from '../shared/searchQuery'
 import type { Person, SearchResult } from '../shared/types'
@@ -22,9 +23,9 @@ export function resultCards(store: Store, folder?: string, hits?: SearchHit[]): 
   return (hits ?? cards.map(c => ({ meetingId: c.id, parts: [], confident: false, snippetField: undefined }))).flatMap(hit => {
     const card = byId.get(hit.meetingId)
     if (!card) return []
-    return [{ meetingId: card.id, title: card.title, startedAt: card.startedAt, attendees: card.attendees,
-      folder: card.folders?.find(f => f.id === folder) ?? card.folders?.[0],
-      preview: card.preview, parts: hit.parts, confident: hit.confident, snippetField: hit.snippetField }]
+    return [{ meetingId: card.id, title: card.title, startedAt: meetingListTime(card), attendees: card.attendees,
+      folder: card.folders?.find(f => f.id === folder) ?? card.folders?.[0], folders: card.folders,
+      preview: card.gist ?? card.preview, parts: hit.parts, confident: hit.confident, snippetField: hit.snippetField }]
   })
 }
 

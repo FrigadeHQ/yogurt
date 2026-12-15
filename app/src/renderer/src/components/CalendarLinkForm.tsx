@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { ExternalLink, LoaderCircle } from './Icons'
+import { CalendarDays, ExternalLink, LoaderCircle } from './Icons'
 import { calendarAddress } from '../../../shared/calendarLink'
 import { t } from '../../../shared/i18n'
 
@@ -70,7 +70,7 @@ export function CalendarLinkForm({ onConnected, onCancel, onBusyChange, autoFocu
       <fieldset className="calendar-link-fields" disabled={busy}>
       {!only && <div role="tablist" aria-label={t('Your calendar')} className="calendar-link-providers">
         {PROVIDERS.map((p) => <button key={p.id} type="button" role="tab" aria-selected={provider === p.id} data-testid={`calendar-link-provider-${p.id}`}
-          className="calendar-link-provider" onClick={() => setProvider(p.id)}>{p.name || t('Other')}</button>)}
+          className="calendar-link-provider" onClick={() => setProvider(p.id)}><CalendarDays size={16} aria-hidden="true" />{p.name || t('Other')}</button>)}
       </div>}
       {page && <a href={page} target="_blank" rel="noreferrer" data-testid="calendar-link-open" className="workspace-button calendar-link-open">
         <span>{provider === 'google' ? t('Open Google Calendar settings') : t('Open Outlook calendar settings')}</span><ExternalLink size={12} aria-hidden="true" />

@@ -25,13 +25,13 @@ const exported =
 test("a new note: Yogurt's properties, then the meeting", () => {
   assert.equal(
     noteContent(undefined, own, "# Body\n"),
-    "---\nyogurt-id: m-1\ndate: 2026-11-03T15:00\nattendees:\n  - Priya Nair\n  - Dana Lund\nfolders:\n  - Planning\n---\n\n# Body\n",
+    "---\nyogurt-id: m-1\ndate: 2026-11-03T15:00\nattendees:\n  - Priya Nair\n  - Dana Lund\nattendee-emails: []\nfolders:\n  - Planning\n---\n\n# Body\n",
   );
 });
 
 test("an empty list is written the way Obsidian writes it", () => {
   const lone = ownProperties({ ...meeting, attendees: [], folders: [] });
-  assert.match(noteContent(undefined, lone, ""), /attendees: \[\]\nfolders: \[\]\n/);
+  assert.match(noteContent(undefined, lone, ""), /attendees: \[\]\nattendee-emails: \[\]\nfolders: \[\]\n/);
 });
 
 test("names that YAML would misread are quoted", () => {
@@ -43,6 +43,42 @@ test("names that YAML would misread are quoted", () => {
   const text = noteContent(undefined, odd, "");
   assert.match(text, /  - "No"\n  - Okafor, Riley\n  - "#team"\n  - "2024"\n/);
   assert.match(text, /  - "Clients: Acme"\n/);
+});
+
+test("end and calendar title use the same date and text formats, with emails in their own list", () => {
+  const properties = ownProperties({ ...meeting, end: "2026-11-03T16:30:00.000Z", calendar_event: { title: " Clients: Q3 " },
+    attendees: [{ name: " Smith, Jane ", email: " jane@example.com " }, { name: "Dana", email: null }, { name: "", email: "only@example.com" }] });
+  assert.deepEqual(properties, {
+    "yogurt-id": "m-1", date: "2026-11-03T15:00", end: "2026-11-03T16:30", "event-title": "Clients: Q3",
+    attendees: ["Smith, Jane", "Dana"], "attendee-emails": ["jane@example.com", "only@example.com"], folders: ["Planning"],
+  });
+  assert.match(noteContent(undefined, properties, ""), /end: 2026-11-03T16:30\nevent-title: "Clients: Q3"\n/);
+  const absent = ownProperties({ ...meeting, end: null, calendar_event: null });
+  assert.ok(!("end" in absent) && !("event-title" in absent));
+});
+
+test("dates, numbers and line separators stay text while ordinary names stay unquoted", () => {
+  const values = ["2026-11-03", "2026-11-03T15:00", "0xFF", "1_000", ".NaN", "12:30", "a\rb", "a\tb", "a\u0085b", "a\u2028b", "a\u2029b", "a: \"b\"\n---"];
+  const text = noteContent(undefined, ownProperties({ ...meeting, folders: values.map((name) => ({ name })) }), "");
+  for (const value of values) {
+    const quoted = JSON.stringify(value).replace(/[\u0085\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+    assert.ok(text.includes(`  - ${quoted}\n`), value);
+  }
+  const simple = noteContent(undefined, ownProperties({ ...meeting, id: "0881e9df-94f8-4cbd-8c41-651570e2b4bb", folders: [{ name: "Q3 planning" }] }), "");
+  assert.match(simple, /yogurt-id: 0881e9df-94f8-4cbd-8c41-651570e2b4bb\n/);
+  assert.match(simple, /  - Q3 planning\n/);
+});
+
+test("rewriting removes legacy and stale optional properties but keeps nested user values and comments", () => {
+  const before = ["---", '"yogurt-id": "m-1"', "start: old", '"date": old', "'date': duplicate", "end: old",
+    "event-title: old", "attendees:", "  - name: Old", "    email: old@example.com", "# my comment",
+    "attendee-emails: [old@example.com]", "custom:", "  end: keep", "  names:", "    - Mine", "constructor: keep", "---", "", "old"].join("\n");
+  const result = noteContent(before, own, "new");
+  assert.doesNotMatch(result, /^(start|end|event-title):|old@example.com|name: Old/m);
+  assert.equal(result.match(/^date:/gm)?.length, 1);
+  assert.ok(result.includes("# my comment\n"));
+  assert.ok(result.includes("custom:\n  end: keep\n  names:\n    - Mine\nconstructor: keep\n"));
+  assert.equal(noteContent(result, own, "new"), result);
 });
 
 test("re-import keeps every property the person added, in place, and replaces only Yogurt's", () => {
@@ -83,6 +119,7 @@ test("re-import keeps every property the person added, in place, and replaces on
       "  key: value",
       "folders:",
       "  - Planning",
+      "attendee-emails: []",
       "---",
       "",
       "# New body",
@@ -95,7 +132,7 @@ test("a property of Yogurt's that the person deleted comes back at the end", () 
   const before = "---\ncssclasses: wide\nyogurt-id: m-1\n---\n\nbody";
   assert.equal(
     noteContent(before, own, "body"),
-    "---\ncssclasses: wide\nyogurt-id: m-1\ndate: 2026-11-03T15:00\nattendees:\n  - Priya Nair\n  - Dana Lund\nfolders:\n  - Planning\n---\n\nbody",
+    "---\ncssclasses: wide\nyogurt-id: m-1\ndate: 2026-11-03T15:00\nattendees:\n  - Priya Nair\n  - Dana Lund\nattendee-emails: []\nfolders:\n  - Planning\n---\n\nbody",
   );
 });
 

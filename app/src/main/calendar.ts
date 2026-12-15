@@ -4,14 +4,15 @@ import { join } from 'node:path'
 import { t } from '../shared/i18n'
 import { helperFile } from '../shared/platform'
 import type { Person } from './store'
-import type { Settings } from './settings'
+import { loadSettings, updateSettings, type Settings } from './settings'
 import { noteOwnEmail } from './vocab'
 import { normalizedEmail } from '../shared/people'
 import { eventIds } from '../shared/calendarIdentity'
 import type { HelperWatchProc } from './micWatch'
 
 /** One meeting on the calendar, times in ms */
-export type CalEvent = { id: string; title: string; start: number; end: number; attendees: Person[]; url: string | null; calendar?: CalendarSource; aliases?: string[]; items?: string[]; externalId?: string; occurrence?: string; ownEmail?: string | null; declined?: boolean; solo?: boolean; allDay?: boolean }
+export type CalendarReply = 'accepted' | 'declined' | 'tentative' | 'pending' | 'delegated'
+export type CalEvent = { id: string; title: string; start: number; end: number; attendees: (Person & { reply?: CalendarReply })[]; url: string | null; location?: string; notes?: string; calendarItemId?: string; calendar?: CalendarSource; aliases?: string[]; items?: string[]; externalId?: string; occurrence?: string; ownEmail?: string | null; declined?: boolean; solo?: boolean; allDay?: boolean }
 export type CalendarSource = { id: string; name: string; source: string; color?: string }
 export { eventIds, matchesEvent } from '../shared/calendarIdentity'
 /** error: the Mac helper failed, so Yogurt can't tell (not the same as access turned off). unsupported: no calendar on this computer (Windows, Linux) */
@@ -172,6 +173,15 @@ export async function calendars(): Promise<CalendarSource[]> {
   } catch { status = 'error'; return linked }
 }
 
+export async function setCalendarEnabled(file: string, id: unknown, enabled: unknown): Promise<boolean> {
+  if (typeof id !== 'string' || id.length > 1024 || typeof enabled !== 'boolean') return false
+  if (!(await calendars()).some(c => c.id === id)) return false
+  const hidden = new Set(loadSettings(file).hiddenCalendarIds ?? [])
+  if (enabled) hidden.delete(id); else hidden.add(id)
+  updateSettings(file, { hiddenCalendarIds: [...hidden] })
+  return true
+}
+
 export function parseEvents(raw: unknown, hidden: string[] = []): CalEvent[] {
   if (!Array.isArray(raw)) return []
   const groups = new Map<string, CalEvent[]>()
@@ -183,9 +193,12 @@ export function parseEvents(raw: unknown, hidden: string[] = []): CalEvent[] {
     // a meeting shared onto a second calendar comes twice with the same id; once is enough, and the list needs ids to be unique
     if (!id || Number.isNaN(start) || Number.isNaN(end)) continue
     if (ownEmail) { noteOwnEmail(ownEmail); rememberOwnEmail(ownEmail) }
-    const attendees = (Array.isArray(r.attendees) ? r.attendees : []).flatMap((a: Record<string, unknown>) => {
+    const attendees = (Array.isArray(r.attendees) ? r.attendees : []).flatMap((a: Record<string, unknown>): CalEvent['attendees'] => {
       const name = str(a?.name), email = str(a?.email)
-      return name || email ? [{ name: name ?? email!, email }] : []
+      const reply = a?.reply
+      return name || email ? [{ name: name ?? email!, email,
+        ...(reply === 'accepted' || reply === 'declined' || reply === 'tentative' || reply === 'pending' || reply === 'delegated' ? { reply } : {}),
+      }] : []
     }).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }) || (a.email ?? '').localeCompare(b.email ?? ''))
     // Server IDs identify copies across calendars; recurring occurrences must keep their own times.
     const identity = str(r.externalId), calendarId = str(r.calendarId), item = str(r.item), occurrence = str(r.occurrence)
@@ -196,6 +209,8 @@ export function parseEvents(raw: unknown, hidden: string[] = []): CalEvent[] {
     copies.push({
       id, ...(aliases.length ? { aliases } : {}), ...(item ? { items: [item] } : {}), ...(identity ? { externalId: identity } : {}), ...(occurrence ? { occurrence } : {}), ...(ownEmail ? { ownEmail } : {}), ...(r.declined === true ? { declined: true } : {}), ...(r.solo === true ? { solo: true } : {}), ...(r.allDay === true ? { allDay: true } : {}), title: str(r.title) ?? '', start, end, attendees,
       url: meetingLink(str(r.url)) ?? meetingLink(str(r.conference)) ?? meetingLink(str(r.location)) ?? meetingLink(str(r.notes)),
+      ...(str(r.location) ? { location: str(r.location)! } : {}), ...(str(r.notes) ? { notes: str(r.notes)! } : {}),
+      ...(str(r.calendarItemId) ? { calendarItemId: str(r.calendarItemId)! } : {}),
       ...(calendarId ? { calendar: { id: calendarId, name: str(r.calendar) ?? '', source: str(r.calendarSource) ?? '' } } : {}),
     })
     groups.set(key, copies)

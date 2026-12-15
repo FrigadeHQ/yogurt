@@ -26,6 +26,37 @@ const sidebarItem = (template = state.templates.at(-1)!) => template
 
 beforeEach(() => { state.templates.length = 0; state.handlers.clear() })
 
+it('puts Settings after About with separators and one Command+, action', () => {
+  const settings = vi.fn()
+  const template = appMenuTemplate('Yogurt', undefined, undefined, 'darwin', undefined, undefined, settings)
+  const items = template[0].submenu as MenuItemConstructorOptions[]
+  expect(items.map(item => item.id ?? item.role ?? item.type)).toEqual([
+    'about', 'separator', 'settings', 'separator', 'services', 'separator', 'hide', 'hideOthers', 'unhide', 'separator', 'quit',
+  ])
+  expect(items[2]).toMatchObject({ label: 'Settings…', accelerator: 'Command+,', click: settings })
+  const shortcuts = template.flatMap(item => Array.isArray(item.submenu) ? item.submenu : []).filter(item => item.accelerator === 'Command+,')
+  expect(shortcuts).toHaveLength(1)
+  ;(shortcuts[0].click as () => void)()
+  expect(settings).toHaveBeenCalledOnce()
+})
+
+it.each(['visible', 'hidden', 'closed'])('keeps the shared Settings action available with the main window %s', visibility => {
+  const webContents = { send: vi.fn() }
+  const main = visibility === 'closed' ? undefined : { webContents, isDestroyed: () => false, isVisible: () => visibility === 'visible' } as unknown as BrowserWindow
+  const settings = vi.fn(), reopen = vi.fn(), hide = vi.fn()
+  const refresh = installAppMenu(() => main, reopen, 'darwin', hide, settings)
+  const item = () => (state.templates.at(-1)![0].submenu as MenuItemConstructorOptions[]).find(item => item.id === 'settings')!
+  expect(item()).toMatchObject({ accelerator: 'Command+,', click: settings })
+  expect(item().enabled).not.toBe(false)
+  if (main) state.handlers.get('page-undo:active')!({ sender: webContents }, true)
+  refresh()
+  ;(item().click as () => void)()
+  expect(settings).toHaveBeenCalledOnce()
+  expect(reopen).not.toHaveBeenCalled()
+  expect(hide).not.toHaveBeenCalled()
+  expect(webContents.send).not.toHaveBeenCalled()
+})
+
 it.each(['darwin', 'win32', 'linux'])('routes page Undo and Redo on %s only while the main meeting page requests it', os => {
   const webContents = { send: vi.fn(), undo: vi.fn(), redo: vi.fn() }
   const main = { id: 1, webContents, isDestroyed: () => false, isFocused: () => true } as unknown as BrowserWindow
@@ -147,6 +178,7 @@ describe('Windows and Linux', () => {
       expect(all(template).find(item => item.id === 'quit')).toMatchObject({ accelerator: 'Ctrl+Q' })
       // no window can be focused while it's hidden there, so no hidden reopen shortcuts
       expect(all(template).filter(item => item.id?.startsWith('reopen-'))).toEqual([])
+      expect(all(template).filter(item => item.id === 'settings' || item.accelerator === 'Ctrl+,')).toEqual([])
       expect(JSON.stringify(template)).not.toContain('Command')
     }
   })

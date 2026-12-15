@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Toast } from '@animate-ui/react/primitives/base-ui/toast'
 import { Check, CircleAlert, Info, X } from './Icons'
@@ -198,10 +199,10 @@ export function TrashToast({ go, route }: { go: (route: string) => void; route: 
         restoring = true
         try {
           remaining = await changeMeetingRows('restore', remaining, () => restoreMeetings(remaining, id => window.yogurt.meetings.restore(id)), failed => remaining.filter(id => !failed.includes(id)))
-          if (remaining.length) { toasts.update(id, { type: 'error', title: t("Yogurt couldn't make that change."), timeout: 0 }); return }
+          if (remaining.length) { toasts.update(id, { type: 'error', title: t("Yogurt couldn't make that change."), description: undefined, timeout: 0 }); return }
           toasts.close(id)
           if (s.from) go(s.from)
-        } catch { toasts.update(id, { type: 'error', title: t("Yogurt couldn't make that change."), timeout: 0 }) }
+        } catch { toasts.update(id, { type: 'error', title: t("Yogurt couldn't make that change."), description: undefined, timeout: 0 }) }
         finally { restoring = false }
       }
       // A stop the share server didn't confirm (offline): the link is still live, and Try again stops it, as Stop sharing's Retry does
@@ -221,7 +222,9 @@ export function TrashToast({ go, route }: { go: (route: string) => void; route: 
         const moved = s.bulk
           ? link || s.error ? t('{count} meetings moved to Trash.', { count: s.ids.length }) : t('{count} meetings moved to Trash', { count: s.ids.length })
           : link || s.error ? t('Moved to Trash.') : t('Moved to Trash')
-        return { type: s.error ? 'error' : live.length ? 'warning' : 'success', title: s.ids.length ? [moved, link, s.error].filter(Boolean).join(' ') : s.error, timeout: s.error || live.length ? 0 : 8000,
+        // Keep the translated boundary when the detail starts with a count or the locale omits punctuation.
+        return { type: s.error ? 'error' : live.length ? 'warning' : 'success', title: s.ids.length ? moved : s.error,
+          description: s.ids.length ? [link, s.error].filter(Boolean).join(' ') || undefined : undefined, timeout: s.error || live.length ? 0 : 8000,
           data: { testId: 'trash-toast', actionTestId: live.length ? 'trash-link-retry' : 'trash-undo' },
           actionProps: live.length ? { children: t('Try again'), onClick: () => void retry() } : s.ids.length ? { children: t('Undo'), onClick: () => void undo() } : undefined }
       }
@@ -254,7 +257,7 @@ function ToastList({ route }: { route: string }) {
           {description && <Toast.Description className="app-toast-description">{description}</Toast.Description>}
         </div>
         {item.actionProps && item.data?.noteRoute !== route && <Toast.Action className="workspace-button" data-testid={item.data?.actionTestId} />}
-        <Toast.Close {...(item === front && { 'aria-hidden': false })} className="ghost-btn workspace-icon" aria-label={t('Close')}><X size={14} aria-hidden="true" /></Toast.Close>
+        <ActionTooltip><Toast.Close {...(item === front && { 'aria-hidden': false })} className="ghost-btn workspace-icon" aria-label={t('Close')}><X size={14} aria-hidden="true" /></Toast.Close></ActionTooltip>
       </Toast.Content>
     </Toast.Root>
   })

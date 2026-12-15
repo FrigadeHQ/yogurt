@@ -86,7 +86,7 @@ export function ChatPage({ id, go, openSource }: { id: string | null; go: (route
     {actions && createPortal(<Popover.Root open={recent} onOpenChange={next => { setRecent(next); if (!next) setShowAll(false) }}>
         <Tooltip.Root disabled={recent}>
           <Popover.Trigger ref={recentButton} data-testid="chat-recent" className="ghost-btn workspace-icon" aria-label={t('Recent conversations')}
-            render={<Tooltip.Trigger delay={180} />}><Clock size={16} aria-hidden="true" /></Popover.Trigger>
+            render={<Tooltip.Trigger />}><Clock size={16} aria-hidden="true" /></Popover.Trigger>
           <ActionTooltipPopup label={t('Recent conversations')} />
         </Tooltip.Root>
         <Popover.Portal>

@@ -1,8 +1,8 @@
 import { usePopoverPresence } from '../motion'
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom'
-import { ChevronRight, Ellipsis, Folder as FolderIcon, ListChecks, Trash2 } from './Icons'
+import { ChevronRight, Folder as FolderIcon, ListChecks, Trash2 } from './Icons'
 import { t } from '../../../shared/i18n'
 import { deleteMeetingFromKey } from '../meetingRowKeys'
 import { FolderPicker } from './FolderPicker'
@@ -14,14 +14,14 @@ import { useRecordingControls } from '../useRecordingControls'
 import { RecordingMenuItems } from './RecordingMenuItems'
 import { MicrophoneSubmenu } from './MicMenu'
 
-/** Metadata and actions share the trailing column without moving the row content. */
+/** Mouse and keyboard context menus share the same actions and selection. */
 export function MeetingRow({ id, recording, paused = false, children, selected, targets, memberships, busy, onSelect, onClick, onTrash }: {
-  id: string; recording: boolean; paused?: boolean; children: (openFolders: (suggestedId: string) => void, more: ReactNode) => ReactNode; selected: boolean; targets: string[]; busy: boolean
+  id: string; recording: boolean; paused?: boolean; children: (openFolders: (suggestedId: string) => void) => ReactNode; selected: boolean; targets: string[]; busy: boolean
   memberships: FolderMemberships
   onSelect: () => void; onClick: (event: MouseEvent) => void; onTrash: (ids: string[]) => void
 }) {
-  const row = useRef<HTMLLIElement>(null), button = useRef<HTMLButtonElement>(null), menu = useRef<HTMLDivElement>(null)
-  const [open, setOpen] = useState<'button' | { x: number; y: number } | null>(null)
+  const row = useRef<HTMLLIElement>(null), menu = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState<'suggestion' | { x: number; y: number } | null>(null)
   const presence = usePopoverPresence(open)
   const [inFolders, setInFolders] = useState(false), [namingFolder, setNamingFolder] = useState(false)
   const [suggestedId, setSuggestedId] = useState<string>()
@@ -30,17 +30,19 @@ export function MeetingRow({ id, recording, paused = false, children, selected, 
   useEffect(() => {
     if (controls.pauseFailed) toasts.add({ type: 'error', title: controls.pauseFailed === 'pause' ? t("Couldn't pause the recording. Try again.") : t("Couldn't resume the recording. Try again.") })
   }, [controls.pauseFailed])
-  const menuId = useId()
+  const suggestion = () => row.current?.querySelector<HTMLButtonElement>('.note-folder-name')
   const focusRow = () => row.current?.querySelector<HTMLButtonElement>('.native-meeting-link')?.focus({ preventScroll: true })
   const close = () => { setOpen(null); focusRow() }
   const show = (anchor: NonNullable<typeof open>) => { setSuggestedId(undefined); setInFolders(false); setOpen(anchor) }
 
   useLayoutEffect(() => {
-    if (!open || !button.current || !menu.current) return
+    if (!open || !row.current || !menu.current) return
     const popup = menu.current
-    const anchor = open === 'button' ? button.current : { getBoundingClientRect: () => new DOMRect(open.x, open.y, 0, 0), contextElement: row.current! }
+    // Keep the picker attached to the card even if its last folder disappears.
+    const anchor = open === 'suggestion' ? row.current.querySelector<HTMLElement>('.native-meeting-card') : { getBoundingClientRect: () => new DOMRect(open.x, open.y, 0, 0), contextElement: row.current }
+    if (!anchor) return
     let live = true, focus = true
-    const update = () => { void computePosition(anchor, popup, { strategy: 'fixed', placement: open === 'button' ? 'bottom-end' : 'bottom-start', middleware: [offset(open === 'button' ? 6 : 0), flip({ padding: 8 }), shift({ padding: 8, crossAxis: true })] }).then(({ x, y }) => {
+    const update = () => { void computePosition(anchor, popup, { strategy: 'fixed', placement: open === 'suggestion' ? 'bottom-end' : 'bottom-start', middleware: [offset(open === 'suggestion' ? 6 : 0), flip({ padding: 8 }), shift({ padding: 8, crossAxis: true })] }).then(({ x, y }) => {
       if (!live) return
       Object.assign(popup.style, { left: `${x}px`, top: `${y}px`, visibility: 'visible' })
       if (focus) { focus = false; popup.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled), [role="menuitemcheckbox"]:not(:disabled)')?.focus({ preventScroll: true }) }
@@ -50,7 +52,7 @@ export function MeetingRow({ id, recording, paused = false, children, selected, 
   }, [open, inFolders])
   useEffect(() => {
     if (!open) return
-    const away = (e: PointerEvent) => { if (!menu.current?.contains(e.target as Node) && !button.current?.contains(e.target as Node) && !row.current?.querySelector('[data-testid="note-folders"]')?.contains(e.target as Node)) setOpen(null) }
+    const away = (e: PointerEvent) => { if (!menu.current?.contains(e.target as Node) && !suggestion()?.contains(e.target as Node)) setOpen(null) }
     document.addEventListener('pointerdown', away)
     return () => document.removeEventListener('pointerdown', away)
   }, [open])
@@ -62,7 +64,7 @@ export function MeetingRow({ id, recording, paused = false, children, selected, 
     else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); items[e.key === 'Home' ? 0 : items.length - 1]?.focus() }
     else if (e.key === 'Tab') close()
   }
-  return <li ref={row} data-row-id={id} className="native-meeting-row row-swap" data-menu-open={!!open} data-selected={selected}
+  return <li ref={row} data-row-id={id} className="native-meeting-row" data-menu-open={!!open} data-selected={selected}
     onClickCapture={e => { if (row.current?.contains(e.target as Node) && (e.target as HTMLElement).closest('.native-meeting-link')) onClick(e) }}
     onContextMenu={(e) => { if (!row.current?.contains(e.target as Node)) return; e.preventDefault(); show({ x: e.clientX, y: e.clientY }) }}
     onKeyDown={(e) => {
@@ -70,12 +72,10 @@ export function MeetingRow({ id, recording, paused = false, children, selected, 
       deleteMeetingFromKey(e, e.target === row.current?.querySelector('.native-meeting-link'), busy || (recording && !selected), () => onTrash(targets))
     }}>
     {children(folderId => {
-      if (open && inFolders) { setOpen(null); row.current?.querySelector<HTMLButtonElement>('[data-testid="note-folders"]')?.focus({ preventScroll: true }) }
-      else { setSuggestedId(folderId); setInFolders(true); setOpen('button') }
-    },
-    <button ref={button} data-testid="past-note-more" className="ghost-btn workspace-icon meeting-more row-swap-actions" aria-label={t('More')} title={t('More')} aria-haspopup="menu" aria-expanded={!!open} aria-controls={open ? menuId : undefined}
-      onClick={() => { if (open) close(); else show('button') }}><Ellipsis size={14} aria-hidden="true" /></button>)}
-    {presence.value && createPortal(<div {...presence.props} ref={menu} id={menuId} data-testid="meeting-row-menu" role="menu" aria-label={t('More')} onKeyDown={menuKey}
+      if (open && inFolders) { setOpen(null); suggestion()?.focus({ preventScroll: true }) }
+      else { setSuggestedId(folderId); setInFolders(true); setOpen('suggestion') }
+    })}
+    {presence.value && createPortal(<div {...presence.props} ref={menu} data-testid="meeting-row-menu" role="menu" aria-label={t('More')} onKeyDown={menuKey}
       className="menu-entry meeting-row-menu" style={{ visibility: 'hidden' }}>
       {inFolders ? <FolderPicker key={folderTargets.join(',')} meetingIds={folderTargets} memberships={memberships} suggestedId={memberships[id]?.length ? undefined : suggestedId} testId="meeting-row-folders" onNew={() => { close(); setNamingFolder(true) }} /> : <>
         <RecordingMenuItems actions={recording ? { paused, busy: controls.pausing, pause: () => { void controls.togglePause() }, stop: controls.stop } : undefined} close={close} />

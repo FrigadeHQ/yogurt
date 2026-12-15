@@ -8,7 +8,9 @@ export type DictationProblem = 'microphone-blocked' | 'microphone-device' | 'mod
 
 export type DictationView =
   /** starting: the capsule with its bars at rest while the start sound plays: not listening yet */
-  | { state: 'hidden' | 'starting' | 'loading' | 'listening' | 'finishing' | 'pasting' }
+  | { state: 'hidden' | 'starting' | 'loading' | 'finishing' | 'pasting' }
+  /** words: what has been heard so far, with "Show what you're saying" on (shown, never typed); held: how much of it was there before */
+  | { state: 'listening'; words?: string; held?: number; /** the person has stopped talking for now: no more words are on their way */ paused?: boolean }
   | { state: 'error'; problem: DictationProblem; /** available width on the active display, in CSS pixels */ maxWidth?: number }
 
 export type DictationSettings = {
@@ -18,6 +20,8 @@ export type DictationSettings = {
   restoreClipboard: boolean
   /** Mac: other apps are muted while the mic listens (needs call audio access) */
   muteOthers: boolean
+  /** the pill shows the words while they are said */
+  showWords: boolean
   /** An Electron accelerator, standalone Mac Fn, or the empty string for an explicitly cleared binding. */
   shortcut: string
   /** the shortcut could not be claimed: another app has it */
@@ -29,6 +33,52 @@ export type DictationSettings = {
   /** this computer can dictate (Mac and Windows) */
   available: boolean
 }
+
+/**
+ * A speech model writes the same audio a little differently from one reading to the next ("report", then "Report."):
+ * a word is the same word whatever its capitals and punctuation.
+ */
+const said = (text: string) => text.split(' ').map(word => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''))
+
+/**
+ * How much of a new reading was on screen already, in characters: those words stay as they are and the rest comes in.
+ * The words both readings have in common, in order, are found wherever each starts (a long take is read from a later
+ * or an earlier start each time). Up to the last of them nothing comes in, and a word heard differently after it
+ * changes in its place: only words that make the line longer come in.
+ */
+export function heldWords(shown: string, next: string): number {
+  if (!shown) return 0
+  const a = said(shown), b = said(next)
+  // common[i][j]: how many words a from its word i and b from its word j have in common, in order
+  const common = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0))
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--)
+    common[i][j] = a[i] === b[j] ? common[i + 1][j + 1] + 1 : Math.max(common[i + 1][j], common[i][j + 1])
+  let i = 0, j = 0, lastA = -1, lastB = -1
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { lastA = i++; lastB = j++ }
+    else if (common[i + 1][j] >= common[i][j + 1]) i++
+    else j++
+  }
+  const held = lastB + 1 + Math.min(a.length - 1 - lastA, b.length - 1 - lastB)
+  return next.split(' ').slice(0, held).join(' ').length
+}
+
+/**
+ * A new reading says nothing new: all its words are on screen already, in order. Written differently, without the
+ * last word, or from a later start, it would only make the words on the pill flash, so the pill keeps what it shows.
+ */
+export function sameWords(shown: string, next: string): boolean {
+  const a = said(shown)
+  let i = 0
+  return said(next).every((word) => { while (i < a.length && a[i] !== word) i++; return i++ < a.length })
+}
+
+/**
+ * The dots after the words say more are coming. They rest once the person has been quiet for a second and all they
+ * said has been read, so a gap between two words doesn't count. In samples at 16 kHz: so much heard, speech last heard
+ * at spokeAt, and the newest finished quick reading reached readTo.
+ */
+export const wordsPaused = (heard: number, spokeAt: number, readTo: number) => heard - spokeAt >= 16000 && readTo >= spokeAt
 
 export const DEFAULT_SHORTCUT = 'CommandOrControl+Shift+Space'
 

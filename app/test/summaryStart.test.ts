@@ -32,8 +32,8 @@ vi.mock('../src/renderer/src/motion', async original => ({ ...await original<typ
 
 const initial: NoteView = { meetingId: 'fictional-summary', mine: '', enhanced: null, status: 'idle', draft: '', edited: false, peopleChanged: false }
 const pageUndo = { history: new PageUndo(), field: 'enhanced' as const, reveal: () => {} }
-function render(notes: NoteView, presentation: Parameters<typeof Enhanced>[0]['presentation'] = summaryPresentation(notes)): ReactElement {
-  let tree: ReactElement
+function render(notes: NoteView, presentation: Parameters<typeof Enhanced>[0]['presentation'] = summaryPresentation(notes)) {
+  let tree: ReactElement | null
   do {
     hooks.state = 0; hooks.ref = 0; hooks.effect = 0; hooks.dirty = false
     tree = Enhanced({ notes, presentation, pageUndo, onChange: () => {}, onBlur: () => {}, onRetry: () => {} })
@@ -59,6 +59,15 @@ afterEach(() => {
   vi.useRealTimers(); vi.unstubAllGlobals()
 })
 
+it('shows neither an outline nor a waiting message while the first transcript finishes', () => {
+  const notes: NoteView = { ...initial, status: 'waiting', step: 'transcribing' }
+  expect(render(notes, summaryPresentation(notes, true))).toBeNull()
+  const saved = { ...notes, enhanced: 'Edited summary' }
+  const tree = render(saved, summaryPresentation(saved, true))
+  expect(find(tree, Editor)?.props.markdown).toBe('Edited summary')
+  expect(find(tree, SummaryWaiting)).toBeUndefined()
+})
+
 it.each([false, true])('keeps the outline until the retained smoother has visible text (waiting phase: %s)', waiting => {
   render(initial)
   vi.advanceTimersByTime(1000)
@@ -69,7 +78,7 @@ it.each([false, true])('keeps the outline until the retained smoother has visibl
   expect(find(first, Editor)).toBeUndefined()
   vi.advanceTimersByTime(64)
   const next = render(writing)
-  expect(next.props).toMatchObject({ className: 'streaming', 'data-status': 'writing' })
+  expect(next?.props).toMatchObject({ className: 'streaming', 'data-status': 'writing' })
   expect(find(next, Editor)?.props).toMatchObject({ streaming: true, editable: false })
   expect(find(next, Editor)?.props.markdown).toMatch(/^## L/)
   expect(find(next, SummaryWaiting)).toBeUndefined()

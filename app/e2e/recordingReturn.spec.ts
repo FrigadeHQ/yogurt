@@ -1,18 +1,8 @@
 import { meterHeights } from './meterGeometry'
-import { _electron as electron, expect, test, type Locator } from '@playwright/test'
+import { _electron as electron, expect, test } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-
-// More replaces the status on hover; reveal it before the click's hit-target check.
-async function openRowMenu(row: Locator) {
-  await row.hover()
-  const more = row.getByTestId('past-note-more')
-  await expect(more).toHaveCSS('opacity', '1')
-  await expect(more).toHaveCSS('pointer-events', 'auto')
-  await more.click()
-}
-
 
 test('recording rows keep keyboard controls and microphone choices; note controls stay in the toolbar', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
@@ -28,8 +18,10 @@ test('recording rows keep keyboard controls and microphone choices; note control
     await page.evaluate(() => window.yogurt.nav.go(''))
     const row = page.locator(`[data-row-id="${id}"]`)
     const menu = page.getByTestId('meeting-row-menu')
-    await row.getByTestId('past-note-more').focus()
-    await page.keyboard.press('Enter')
+    const link = row.locator('.native-meeting-link'), status = link.locator('.meeting-meta')
+    await row.hover()
+    await expect(status.getByText('Recording', { exact: true })).toBeVisible()
+    await link.press('Shift+F10')
     await expect(menu.getByRole('menuitem').nth(0)).toHaveText('Pause')
     await expect(menu.getByRole('menuitem').nth(1)).toHaveText('Stop')
     await expect(menu.getByRole('menuitem', { name: 'Pause', exact: true })).toBeFocused()
@@ -37,7 +29,8 @@ test('recording rows keep keyboard controls and microphone choices; note control
     await expect(menu.getByRole('menuitem', { name: 'Stop', exact: true })).toBeFocused()
     await page.keyboard.press('ArrowUp'); await page.keyboard.press('Enter')
     await confirmed(true)
-    await openRowMenu(row)
+    await row.click({ button: 'right' })
+    await expect(status.getByText('Paused', { exact: true })).toBeVisible()
     await expect(menu.getByRole('menuitem').nth(0)).toHaveText('Resume')
     const microphone = menu.getByTestId('recording-mic-choice')
     await expect(menu.getByRole('menuitem').last()).toHaveAccessibleName('Microphone')
@@ -86,7 +79,7 @@ test('recording rows keep keyboard controls and microphone choices; note control
     await expect(noteMenu.getByTestId('meeting-recording-stop')).toHaveCount(0)
     await page.keyboard.press('Escape')
     await page.evaluate(() => window.yogurt.nav.go(''))
-    await openRowMenu(row)
+    await row.click({ button: 'right' })
     await expect(menu.getByRole('menuitem').nth(0)).toHaveText('Select')
     await expect(menu.getByTestId('meeting-recording-pause')).toHaveCount(0)
     await expect(menu.getByTestId('meeting-recording-stop')).toHaveCount(0)
@@ -96,7 +89,7 @@ test('recording rows keep keyboard controls and microphone choices; note control
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
     const nextId = (await page.evaluate(() => window.yogurt.nav.current())).slice('/note/'.length)
     await page.evaluate(() => window.yogurt.nav.go(''))
-    await openRowMenu(page.locator(`[data-row-id="${nextId}"]`))
+    await page.locator(`[data-row-id="${nextId}"]`).click({ button: 'right' })
     await menu.getByRole('menuitem', { name: 'Stop', exact: true }).click()
     await expect(page.getByTestId('recording-return')).toHaveCount(0)
     await expect.poll(() => page.evaluate(async id => (await window.yogurt.meetings.get(id))?.state, nextId)).toMatch(/^(stopped|done)$/)

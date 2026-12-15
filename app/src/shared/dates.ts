@@ -1,5 +1,12 @@
 import { language, t } from './i18n'
 
+export type MeetingTime = { startedAt: number; eventId?: string | null; eventStartedAt?: number | null }
+
+/** List ordering follows the linked calendar occurrence. Keep startedAt for recording and playback. */
+export function meetingListTime(m: MeetingTime) {
+  return m.eventId != null ? m.eventStartedAt ?? m.startedAt : m.startedAt
+}
+
 const DAY = 86_400_000
 
 /**

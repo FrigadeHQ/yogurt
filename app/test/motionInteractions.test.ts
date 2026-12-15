@@ -1,10 +1,13 @@
-import { SettingsSelect } from '../src/renderer/src/components/SettingsKit'
+import { SettingsSelect, SettingsLabel } from '../src/renderer/src/components/SettingsKit'
 import { Menu } from '@base-ui/react/menu'
+import { Tooltip } from '@base-ui/react/tooltip'
+import { ActionTooltip } from '../src/renderer/src/components/ActionTooltip'
+import { ActionTooltipPopup } from '../src/renderer/src/components/ActionTooltipPopup'
 import { Check, ICON_STROKE_WIDTH } from '../src/renderer/src/components/Icons'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { App } from '../src/renderer/src/App'
 import { afterEach, expect, it, vi } from 'vitest'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { createElement, useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { useDialogFocus } from '../src/renderer/src/useDialogFocus'
 import { useMeetingDateJump } from '../src/renderer/src/meetingDateJump'
 import { useSearchRecents } from '../src/renderer/src/useSearchRecents'
@@ -15,7 +18,7 @@ import { MeetingSearch } from '../src/renderer/src/screens/MeetingSearch'
 import { Ask } from '../src/renderer/src/components/Chat'
 import { AskContext, scopeLabel } from '../src/renderer/src/components/AskContext'
 import { AskConversation } from '../src/renderer/src/components/AskConversation'
-import type { ConversationView, Folder, MeetingSearch as SearchRequest, MeetingSearchPage, SearchResult, WidgetView } from '../src/shared/types'
+import type { ConversationView, Folder, MeetingSearch as SearchRequest, MeetingSearchPage, MissingPermission, SearchResult, WidgetView } from '../src/shared/types'
 import { Workspace } from '../src/renderer/src/components/Workspace'
 import { FoldersNav } from '../src/renderer/src/components/FoldersNav'
 import { SettingsToggle } from '../src/renderer/src/components/SettingsToggle'
@@ -23,10 +26,13 @@ import { toasts, TrashToast, setToastDialog } from '../src/renderer/src/componen
 import { NoteDate } from '../src/renderer/src/components/NoteDate'
 import { InlineError } from '../src/renderer/src/components/InlineError'
 import { Agenda } from '../src/renderer/src/components/Agenda'
+import { FinishSetup } from '../src/renderer/src/components/FinishSetup'
 
 vi.mock('react', async original => ({
   ...await original<typeof import('react')>(), useState: vi.fn(), useRef: vi.fn(), useEffect: vi.fn(), useLayoutEffect: vi.fn(),
   useCallback: (callback: unknown) => callback, useContext: vi.fn(), useId: () => 'fixture-menu',
+  useMemo: (factory: () => unknown) => factory(),
+  useSyncExternalStore: (_subscribe: unknown, snapshot: () => unknown) => snapshot(),
 }))
 vi.mock('motion/react', async original => ({ ...await original<typeof import('motion/react')>(), useDragControls: () => ({ start: vi.fn() }) }))
 vi.mock('react-dom', async original => ({ ...await original<typeof import('react-dom')>(), createPortal: (children: ReactNode) => children }))
@@ -88,6 +94,36 @@ it.each(['nav-home', 'nav-chat'])('allows Record immediately after Stop then %s,
     expect(click.stopPropagation).not.toHaveBeenCalled()
     expect(stop).toHaveBeenCalledExactlyOnceWith('first')
   } finally { cleanup?.(); clock.mockRestore() }
+})
+
+it.each(['en', 'ar'] as const)('shows the Rocket and updates the remaining setup count (%s)', async locale => {
+  const { setLanguage } = await import('../src/shared/i18n')
+  let remaining: MissingPermission[] = [
+    { kind: 'mic', status: 'denied', essential: true },
+    { kind: 'accessibility', status: 'denied', essential: false },
+  ]
+  const nudge = vi.fn(async () => remaining)
+  const win = Object.assign(new EventTarget(), { yogurt: { onboarding: { nudge } } })
+  vi.stubGlobal('window', win)
+  setLanguage(locale)
+  const render = renderer(() => FinishSetup())
+  expect(render()).toBeNull()
+  const cleanup = vi.mocked(useEffect).mock.calls[0][0]() as () => void
+  try {
+    await Promise.resolve()
+    for (const count of [2, 1]) {
+      const trigger = find(render(), 'finish-setup-open')
+      const svg = renderToStaticMarkup(trigger).match(/<svg\b[^>]*>/)![0]
+      expect(svg).toContain('data-icon="Rocket"')
+      expect(svg).toContain('aria-hidden="true"')
+      expect(renderToStaticMarkup(find(trigger, 'search-group-count'))).toContain(`<bdi dir="ltr">${count.toLocaleString(locale)}</bdi>`)
+      remaining = remaining.slice(1)
+      win.dispatchEvent(new Event('focus'))
+      await Promise.resolve()
+    }
+    expect(render()).toBeNull()
+    expect(nudge).toHaveBeenCalledTimes(3)
+  } finally { cleanup(); setLanguage('en') }
 })
 
 it.each([false, true])('returns through a replaced dialog to the original opener (visible %s)', async keyboard => {
@@ -408,7 +444,7 @@ it.each(['edge', 'button'])('keeps a %s peek open across the titlebar and docks 
   expect(find(render(), 'sidebar-collapse').props.onPointerEnter).toBeUndefined()
 })
 
-it('opens a keyboard peek, respects a child menu and returns Escape focus to its opener', () => {
+it('opens a keyboard peek, respects child menus and labels, and returns Escape focus to its opener', () => {
   const opener = { isConnected: true, focus: vi.fn() }
   const search = { focus: vi.fn() }, listeners = new Map<string, Function>()
   const querySelector = vi.fn()
@@ -422,10 +458,13 @@ it('opens a keyboard peek, respects a child menu and returns Escape focus to its
   panel.ref.current = { querySelector: () => search, contains: () => false }
   const cleanup = vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.includes('keyboard'))![0]() as () => void
   expect(search.focus).toHaveBeenCalledWith({ preventScroll: true })
-  querySelector.mockReturnValueOnce({})
   const escape = { key: 'Escape', preventDefault: vi.fn(), stopPropagation: vi.fn() }
-  listeners.get('keydown')!(escape)
-  expect(escape.preventDefault).not.toHaveBeenCalled()
+  for (const popup of ['[role="menu"]', '[role="tooltip"]']) {
+    querySelector.mockImplementation(selector => selector.includes(popup) ? {} : null)
+    listeners.get('keydown')!(escape)
+    expect(escape.preventDefault).not.toHaveBeenCalled()
+  }
+  querySelector.mockReset()
   listeners.get('keydown')!(escape)
   expect(find(render(), 'workspace-sidebar').props.inert).toBe(true)
   expect(opener.focus).toHaveBeenCalledWith({ preventScroll: true })
@@ -531,7 +570,7 @@ it.each([
   const { Settings } = await import('../src/renderer/src/screens/Settings')
   const settings = { get: async () => ({ showInMenuBar, notchAvailable, recordingIndicator, appVisibility }) }
   vi.stubGlobal('window', { yogurt: { os, settings, capabilities: {} } })
-  const draw = renderer(() => Settings({ revision: 17 }))
+  const draw = renderer(() => Settings({ revision: 17, focus: 'general/app-behavior' }))
   draw()
   vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.includes(17))![0]()
   await Promise.resolve()
@@ -540,10 +579,13 @@ it.each([
   expect(options.map((o: any) => o.value)).toEqual(notchAvailable ? ['pill', 'notch', 'off'] : ['pill', 'off'])
   expect(select.props.value).toBe(recordingIndicator === 'notch' && !notchAvailable ? 'pill' : recordingIndicator)
   expect(options.at(-1).disabled).not.toBe(true)
-  const hint = renderToStaticMarkup(find(tree, select.props['aria-describedby']))
-  expect(hint).toContain(os === 'darwin' && (appVisibility === 'both' || appVisibility === 'dock') ? 'When off, the Dock icon shows you’re recording.'
-    : os === 'win32' ? 'When off, the taskbar icon shows you’re recording.' : 'Appears while you record with Yogurt in the background.')
-  expect(hint.includes('The Notch option uses your MacBook’s built-in screen.')).toBe(os === 'darwin' && (notchAvailable || recordingIndicator === 'notch'))
+  const [description, notchInfo] = select.props['aria-describedby'].split(' ')
+  const explanation = find(tree, description)
+  expect(explanation.props.children).toBe('Appears only when you’re recording and Yogurt is in the background.')
+  expect(explanation.props.hidden).not.toBe(true)
+  expect(explanation.props.className).not.toContain('sr-only')
+  expect(!!notchInfo).toBe(os === 'darwin' && (notchAvailable || recordingIndicator === 'notch'))
+  if (notchInfo) expect(find(tree, notchInfo).props.children).toBe('The Notch option uses your MacBook’s built-in screen.')
 })
 
 it('gives a library read failure a quiet message and keeps its working retry', async () => {
@@ -605,7 +647,7 @@ it.each([false, true])('retries the last requested AI access setting (reopen Set
   const set = vi.fn(async (enabled: boolean) => (saved = { ...saved, enabled }))
     .mockImplementationOnce(() => new Promise((_, no) => { reject = no }))
   vi.stubGlobal('window', { yogurt: { capabilities: {}, mcp: { status: async () => saved, onClients: () => () => {}, set } } })
-  const panel = find(renderer(() => Settings({ focus: 'connections' }))(), 'AiApps')
+  const panel = find(renderer(() => Settings({ focus: 'connections/ai-apps' }))(), 'AiApps')
   const mount = async () => {
     const render = renderer(() => (panel.type as Function)(panel.props))
     render()
@@ -646,7 +688,7 @@ it('offers letting AI apps make changes only once they can read, off until turne
   let saved = { enabled: false, changes: false, command: 'test', clients: [] as string[] }
   const setChanges = vi.fn(async (changes: boolean) => (saved = { ...saved, changes }))
   vi.stubGlobal('window', { yogurt: { capabilities: {}, mcp: { status: async () => saved, onClients: () => () => {}, set: vi.fn(), setChanges } } })
-  const panel = find(renderer(() => Settings({ focus: 'connections' }))(), 'AiApps')
+  const panel = find(renderer(() => Settings({ focus: 'connections/ai-apps' }))(), 'AiApps')
   const mount = async () => {
     const render = renderer(() => (panel.type as Function)(panel.props))
     render()
@@ -680,7 +722,7 @@ it.each([false, true])('opens a pending command-search question as a draft when 
 
 it.each([
   ['General', '/settings'], ['Notifications', '/settings/notifications'], ['Recording & notes', '/settings/recording'],
-  ['Connections', '/settings/connections'], ['Shared links', '/settings/shared-links'], ['Storage & backup', '/settings/storage'],
+  ['Permissions & connections', '/settings/connections'], ['Dictionary', '/settings/dictionary'], ['Storage & backup', '/settings/storage'],
 ])('opens Settings: %s from the palette inside Settings with Enter', async (name, route) => {
   vi.useFakeTimers()
   vi.stubGlobal('document', { activeElement: null })
@@ -715,19 +757,35 @@ it.each(['', 'settings'])('keeps Settings sections out of workspace search for %
   expect(find(tree, 'command-settings')).toBeDefined()
 })
 
-it.each([false, true])('keeps the empty Beta section out of search (inside Settings: %s)', async inSettings => {
+it.each([false, true].flatMap(inSettings => ['Beta', 'Shared links'].map(label => ({ inSettings, label }))))('never offers $label as a Settings section in the palette (inside Settings: $inSettings)', async ({ inSettings, label }) => {
   vi.useFakeTimers()
   vi.stubGlobal('document', { activeElement: null })
   vi.stubGlobal('window', { yogurt: { capabilities: {}, search: { query: async () => [] } } })
   const draw = renderer(() => Search({ onSearchAll() {}, inSettings, onOpen() {}, onNavigate() {}, onSettingsChange() {}, onShortcuts() {}, onClose() {}, sidebarCollapsed: false }))
-  find(draw(), 'search-input').props.onChange({ target: { value: 'Beta' } })
+  find(draw(), 'search-input').props.onChange({ target: { value: label } })
   draw()
   vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 7)![0]()
   await vi.runAllTimersAsync()
-  expect(() => find(draw(), 'command-settings-beta')).toThrow()
+  expect(() => find(draw(), label === 'Beta' ? 'command-settings-beta' : 'command-settings-shared-links')).toThrow()
 })
 
 it.each([
+  ['Shared links', 'shared-links'], ['Trash', 'trash'], ['Settings', 'settings'],
+])('opens the corner destination %s from the command palette with Enter', async (label, id) => {
+  vi.stubGlobal('document', { activeElement: null })
+  vi.stubGlobal('HTMLButtonElement', class {})
+  vi.stubGlobal('window', { yogurt: { capabilities: {}, search: { query: async () => [] } } })
+  const onNavigate = vi.fn()
+  const draw = renderer(() => Search({ onSearchAll() {}, onOpen() {}, onNavigate, onSettingsChange() {}, onShortcuts() {}, onClose() {}, sidebarCollapsed: true }))
+  find(draw(), 'search-input').props.onChange({ target: { value: label } })
+  const tree = draw()
+  expect(find(tree, 'command-' + id).props['aria-selected']).toBe(true)
+  find(tree, 'search').props.onKeyDown({ key: 'Enter', nativeEvent: {}, preventDefault() {} })
+  await vi.waitFor(() => expect(onNavigate).toHaveBeenCalledExactlyOnceWith('/' + id))
+})
+
+it.each([
+  { q: 'Your name', inSettings: false, id: 'general', group: 'Settings' },
   { q: 'Tell speakers apart', inSettings: false, id: 'recording', group: 'Settings' },
   { q: 'dictation', inSettings: false, id: 'dictation', group: 'Settings' },
   { q: 'Notifications', inSettings: false, id: 'notifications', group: 'Settings' },
@@ -750,7 +808,7 @@ it.each([
   await vi.runAllTimersAsync()
   const tree = draw()
   const markup = renderToStaticMarkup(find(tree, 'search-results'))
-  const leading = q === 'calendar' ? ['search-m1', 'command-settings-' + id] : ['command-settings-' + id, 'search-m1']
+  const leading = q === 'calendar' ? ['search-m1', 'command-settings-' + id] : ['command-settings-' + id, ...(q === 'Your name' ? ['command-settings-connections'] : []), 'search-m1']
   expect([...markup.matchAll(/\bid="([^"]+)"[^>]*\brole="option"/g)].map(match => match[1])).toEqual([...leading, 'command-all-meetings'])
   expect([...markup.matchAll(/class="command-section">([^<]+)</g)].map(match => match[1])).toEqual(q === 'calendar' ? ['Meetings', group] : [group, 'Meetings'])
   expect(find(tree, 'search-input').props['aria-activedescendant']).toBe(leading[0])
@@ -1038,7 +1096,8 @@ it('warms the palette before it opens and refreshes scoped recents without accep
 })
 
 it('opens complete after a cold read, and Escape cancels even before that read finishes', async () => {
-  vi.stubGlobal('document', { activeElement: null })
+  const querySelector = vi.fn()
+  vi.stubGlobal('document', { activeElement: null, querySelector })
   for (const cancelled of [false, true]) {
     let finish!: (rows: SearchResult[]) => void
     let key!: (event: { key: string; preventDefault(): void }) => void
@@ -1049,7 +1108,14 @@ it('opens complete after a cold read, and Escape cancels even before that read f
     expect((draw() as ReactElement<any>).props.open).toBe(false)
     vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 7)![0]()
     const cleanup = vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 2 && deps[0] === undefined && deps[1] === false)![0]()
-    if (cancelled) key({ key: 'Escape', preventDefault() {} })
+    if (cancelled) {
+      querySelector.mockReturnValueOnce({})
+      const preventDefault = vi.fn()
+      key({ key: 'Escape', preventDefault })
+      expect(preventDefault).not.toHaveBeenCalled()
+      key({ key: 'Escape', preventDefault })
+      expect(preventDefault).toHaveBeenCalledOnce()
+    }
     finish([{ meetingId: 'm1', title: 'Sample meeting', startedAt: 1, attendees: [], parts: [], preview: 'Sample preview' }])
     await Promise.resolve()
     const tree = draw() as ReactElement<any>
@@ -1262,14 +1328,25 @@ it('ignores an older page after editing the full search and opens the current ma
   expect(position.current).toBe(0)
   cancel?.(); draw(); run()
   await vi.advanceTimersByTimeAsync(120)
-  const row: SearchResult = { meetingId: 'm1', title: 'Blue sample', startedAt: 4, parts: [{ text: 'blue', hit: true }], snippetField: 'mine', preview: 'A short local summary.', attendees: [] }
+  const row: SearchResult = {
+    meetingId: 'm1', title: 'Blue sample', startedAt: 4, parts: [{ text: 'blue', hit: true }], snippetField: 'mine', preview: 'A short local summary.', attendees: [],
+    folders: ['Accounts', 'Projects', 'Sales'].map(name => ({ id: name, name, icon: 'star' as const, color: 'teal' as const })),
+  }
   pending[1]({ results: [row], total: 1 }); await Promise.resolve()
   pending[0]({ results: [], total: 0 }); await Promise.resolve()
   const results = find(draw(), 'Results')
-  expect(renderToStaticMarkup(results)).toContain('My notes · ')
-  expect(renderToStaticMarkup(results)).toContain('A short local summary.')
+  const markup = renderToStaticMarkup(results)
+  expect(markup).toContain('My notes · ')
+  expect(markup).toContain('A short local summary.')
+  expect(markup).not.toContain('Personal notes')
+  expect(renderToStaticMarkup(find(results, 'meeting-description'))).toMatch(/<\/strong><\/span>$/)
+  expect(markup).toContain('Accounts')
+  expect(markup).toContain('Projects')
+  expect(markup).toContain('Folders +1')
   expect(read).toHaveBeenCalledTimes(2)
-  results.props.children[0].props.children.props.onClick()
+  const result = find(results, 'full-result')
+  expect(renderToStaticMarkup(result)).not.toContain('folder-more')
+  result.props.onClick()
   expect(open).toHaveBeenCalledExactlyOnceWith('m1')
 })
 
@@ -1850,7 +1927,8 @@ it('keeps one Share menu button in the existing group', async () => {
   const { ShareMenu } = await import('../src/renderer/src/components/ShareMenu')
   const group = find(renderer(() => ShareMenu({ hasNotes: true, hasTranscript: true, trashed: false, id: 'note', shown: 'mine', status: 'idle', hasEnhanced: true, beforeUse: async () => true }))(), 'share-group')
   const menu = [group.props.children].flat().find(child => child?.type === Menu.Root)!
-  expect([menu.props.children].flat().flatMap(child => child?.props?.['data-testid'] ?? [])).toEqual(['share-button'])
+  const triggers = [menu.props.children].flat().map(child => child?.type === ActionTooltip ? child.props.children : child).filter(child => child?.type === Menu.Trigger)
+  expect(triggers.map(child => child.props['data-testid'])).toEqual(['share-button'])
 })
 
 it('shows the first summary line in the link preview without its list marker', async () => {
@@ -2149,7 +2227,7 @@ it.each([false, true])('keeps Copy on the current answer without revealing older
   const initial: ConversationView = { id: 'copy-visibility', title: '', draft: '', chips: [], draftChips: [], firstChips: [], waitsForMeeting: false, waitsForModel: false,
     turns: [1, 2, 3].map(id => ({ id, question: 'What changed?', answer: 'The release is ready.', status: 'done', sources: [], createdAt: id })) }
   const render = renderer(() => AskConversation({ id: initial.id, initial, panel, onSelect() {}, onDeleted() {}, onSource() {} }))
-  const turns = () => find(render(), 'ask-thread-content').props.children.props.children[0] as ReactElement<any>[]
+  const turns = () => find(render(), 'ask-thread-content').props.children[0] as ReactElement<any>[]
   expect(turns().map(turn => turn.props.showCopy)).toEqual([false, false, true])
   initial.turns[2].status = 'answering'
   expect(turns().map(turn => turn.props.showCopy)).toEqual([false, false, true])
@@ -2192,6 +2270,56 @@ it('hands the same shell from the Mac launch to a read error, checking and the r
   expect(workspace.props.route).toBe('')
 })
 
+it.each(['darwin', 'win32', 'linux'])('opens Settings once through its shortcut owner on %s and preserves the current note', async os => {
+  vi.useFakeTimers()
+  const listeners = new Map<string, (event: unknown) => void>()
+  let onGo!: (route: string) => void
+  const go = vi.fn((route: string) => onGo(route))
+  vi.stubGlobal('document', { querySelector: () => null, querySelectorAll: () => [] })
+  vi.stubGlobal('window', { innerWidth: 800,
+    addEventListener: (name: string, listener: (event: unknown) => void) => listeners.set(name, listener), removeEventListener() {},
+    yogurt: { os,
+      nav: { go, current: async () => '', onGo: (listener: typeof onGo) => { onGo = listener; return () => {} } },
+      setup: { state: async () => ({ phase: 'ready' }), onState: vi.fn() },
+      onboarding: { plan: async () => ({ steps: [], intro: false }) },
+    },
+  })
+  const draw = renderer(App)
+  draw()
+  const [navigation, setup, plan] = vi.mocked(useEffect).mock.calls.slice(1, 4)
+  navigation[0](); setup[0](); plan[0](); await Promise.resolve()
+  draw(); vi.mocked(useEffect).mock.calls[4][0](); vi.runAllTimers()
+  draw(); vi.mocked(useEffect).mock.calls[9][0]() // The ready workspace's keyboard handler.
+  const workspace = () => find(draw(), 'Workspace').props
+  workspace().go('/note/standup'); go.mockClear()
+  workspace().search()
+  expect(find(draw(), 'Search')).toBeDefined()
+  const event = { key: ',', code: 'Comma', metaKey: os === 'darwin', ctrlKey: os !== 'darwin',
+    altKey: false, shiftKey: false, repeat: false, isComposing: false, preventDefault: vi.fn(), stopPropagation: vi.fn() }
+  listeners.get('keydown')!(event)
+  if (os === 'darwin') {
+    expect(event.preventDefault).not.toHaveBeenCalled()
+    expect(() => find(draw(), 'SettingsModal')).toThrow('Missing SettingsModal')
+    expect(go).not.toHaveBeenCalled()
+    onGo('/settings') // The native menu uses the same navigation event as the tray.
+    expect(go).toHaveBeenCalledExactlyOnceWith('/note/standup')
+  } else {
+    expect(event.preventDefault).toHaveBeenCalledOnce()
+    expect(go).not.toHaveBeenCalled()
+  }
+  expect(find(draw(), 'SettingsModal').props.focus).toBe('')
+  expect(() => find(draw(), 'Search')).toThrow('Missing Search')
+  expect(workspace().route).toBe('/note/standup')
+  expect(workspace().collapsed).toBe(true)
+  find(draw(), 'SettingsModal').props.onClose()
+  workspace().shortcuts()
+  onGo('/settings')
+  expect(() => find(draw(), 'Shortcuts')).toThrow('Missing Shortcuts')
+  find(draw(), 'SettingsModal').props.onClose()
+  workspace().back(); expect(workspace().route).toBe('')
+  workspace().forward(); expect(workspace().route).toBe('/note/standup')
+})
+
 it.each([false, true])('Settings preserves its note, history and sidebar (collapsed: %s)', async collapsed => {
   vi.useFakeTimers()
   const go = vi.fn()
@@ -2229,7 +2357,7 @@ it('indexes the Markdown folder setting in Storage & backup in every language', 
   try {
     for (const { id } of LOCALES) {
       setLanguage(id)
-      const page = find(renderer(() => Settings({ focus: 'general', indexing: true }))(), 'settings-page-storage')
+      const page = find(renderer(() => Settings({ focus: 'general', indexing: true }))(), 'settings-page-storage-backup')
       expect(page.props.hidden).toBe(true)
       const backup = find(page, 'Backup')
       const autoExport = find(renderer(() => (backup.type as Function)(backup.props))(), 'AutoExport')
@@ -2276,7 +2404,7 @@ it('associates both timing selects with their exact visible names before and aft
       if (Array.isArray(node)) { node.forEach(visit); return }
       if (!node || typeof node !== 'object' || !('props' in node)) return
       const element = node as ReactElement<any>
-      if (element.type === 'label') labels.push(element)
+      if (element.type === SettingsLabel) labels.push(element)
       visit(element.props.children)
     }
     visit(page)
@@ -2462,30 +2590,28 @@ it('focuses the committed calendar card after link and unlink, independent of th
 })
 
 
-it('opens Shared links from the Settings navigation and focuses its heading', async () => {
+it('routes Shared links through the corner menu and keeps it out of Settings navigation and search', async () => {
   const { Settings } = await import('../src/renderer/src/screens/Settings')
   const { SettingsSidebar } = await import('../src/renderer/src/components/SettingsSidebar')
-  const { SharedLinks } = await import('../src/renderer/src/screens/SharedLinks')
-  const { sectionFor } = await import('../src/renderer/src/settingsSections')
-  const { isAppRoute } = await import('../src/shared/routes')
-  vi.stubGlobal('window', { yogurt: { capabilities: {} } })
-  expect(isAppRoute('/settings/shared-links')).toBe(true)
-  expect(sectionFor('shared-links')).toBe('shared-links')
+  const { sectionFor, settingsGroups } = await import('../src/renderer/src/settingsSections')
+  const { isAppRoute, settingsSections } = await import('../src/shared/routes')
+  vi.stubGlobal('window', { yogurt: { capabilities: {}, os: 'darwin' } })
+  expect(isAppRoute('/shared-links')).toBe(true)
+  expect(isAppRoute('/settings/shared-links')).toBe(false)
+  expect(settingsSections).not.toContain('shared-links')
+  expect(settingsGroups.flatMap(group => group.sections)).not.toContain('shared-links')
+  expect(sectionFor('shared-links')).toBe('general')
   const go = vi.fn()
   const sidebar = renderer(() => SettingsSidebar({ focus: 'general', go, onFilter() {} }))
-  find(sidebar(), 'settings-nav-shared-links').props.onClick()
-  expect(go).toHaveBeenCalledExactlyOnceWith('/settings/shared-links')
-  let focus = 'general'
-  const settings = renderer(() => Settings({ focus }))
-  settings()
-  focus = 'shared-links'
-  const { headingRef } = find(settings(), 'SharedLinks').props
-  headingRef.current = { focus: vi.fn() }
-  vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 1 && deps[0] === focus)![0]()
-  expect(headingRef.current.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true })
-  const heading = find(renderer(() => SharedLinks({ headingRef }))(), 'native-library links-library').props.children[0]
-  expect(heading.props.ref).toBe(headingRef)
-  expect(heading.props.tabIndex).toBe(-1)
+  expect(() => find(sidebar(), 'settings-nav-shared-links')).toThrow('Missing')
+  find(sidebar(), 'settings-filter').props.onChange({ target: { value: 'Shared links' } })
+  expect(find(sidebar(), 'settings-nav-empty').props.children).toBe('No settings match')
+  expect(() => find(renderer(() => Settings({ focus: 'general', indexing: true }))(), 'SharedLinks')).toThrow('Missing')
+  const workspace = renderer(() => Workspace({ route: '', go, search() {}, shortcuts() {}, dismissDialogs() {}, collapsed: false, sidebarMotion: false, toggleSidebar() {}, children: null }))
+  const tree = workspace()
+  for (const id of ['nav-shared-links', 'sidebar-trash', 'sidebar-settings']) expect(() => find(tree, id)).toThrow('Missing')
+  find(tree, 'CornerMenu').props.go('/shared-links')
+  expect(go).toHaveBeenCalledExactlyOnceWith('/shared-links')
 })
 
 it('appends Shared links as the end approaches, searches all records, and opens surviving ended meetings', async () => {
@@ -2640,6 +2766,28 @@ it.each([1, 0])('toggles the selected agenda event and switches events with acti
   cleanup?.()
 })
 
+it('retains a folder selection when its dialog closes and clears it after adding', async () => {
+  const { Folder: FolderPage } = await import('../src/renderer/src/screens/Folder')
+  const folder = { id: 'f', name: 'Reviews', icon: 'folder', color: 'teal', count: 0, createdAt: 1 } as Folder
+  vi.stubGlobal('window', { yogurt: {} })
+  vi.stubGlobal('requestAnimationFrame', (callback: () => void) => { callback(); return 0 })
+  const draw = renderer(() => FolderPage({ folder, open() {}, onUploaded() {} }))
+  const button = { isConnected: true, focus: vi.fn() }
+  const reopen = () => {
+    const trigger = find(draw(), 'library-page-heading flex-wrap').props.children[1].props.children[1]
+    trigger.props.ref.current = button
+    trigger.props.onClick({ currentTarget: button })
+    return find(draw(), 'AddMeetingsDialog')
+  }
+  expect(reopen().props.initialChosen.size).toBe(0)
+  const draft = new Set(['first', 'second'])
+  find(draw(), 'AddMeetingsDialog').props.onDone(false, draft)
+  expect(() => find(draw(), 'AddMeetingsDialog')).toThrow('Missing')
+  expect(reopen().props.initialChosen).toEqual(draft)
+  find(draw(), 'AddMeetingsDialog').props.onDone(true, draft)
+  expect(reopen().props.initialChosen.size).toBe(0)
+})
+
 it('retains a rejected inline folder name, retries it, and lets Escape discard it', async () => {
   const { Folder: FolderPage } = await import('../src/renderer/src/screens/Folder')
   const folder = { id: 'f', name: 'Original', icon: 'folder', color: 'teal', count: 0, createdAt: 1 } as Folder
@@ -2777,12 +2925,12 @@ it('toggles the meeting row folder disclosure and excludes its opener from outsi
   const target = {}, folder = { contains: (node: unknown) => node === target, focus: vi.fn() }
   vi.stubGlobal('document', { addEventListener: (_: string, fn: typeof away) => { away = fn }, removeEventListener() {} })
   vi.stubGlobal('window', { yogurt: {} })
-  const draw = renderer(() => MeetingRow({ id: 'm', recording: false, selected: false, targets: ['m'], memberships: { folders: [], byMeeting: new Map() } as any, busy: false, onSelect() {}, onClick() {}, onTrash() {}, children: (open, more) => { choose = open; return more } }))
+  const draw = renderer(() => MeetingRow({ id: 'm', recording: false, selected: false, targets: ['m'], memberships: { folders: [], byMeeting: new Map() } as any, busy: false, onSelect() {}, onClick() {}, onTrash() {}, children: open => { choose = open; return null } }))
   let tree = draw() as ReactElement<any>
   tree.props.ref.current = { querySelector: () => folder }
   choose('f'); tree = draw() as ReactElement<any>
   expect(tree.props['data-menu-open']).toBe(true)
-  vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.[0] === 'button')![0]()
+  vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.[0] === 'suggestion')![0]()
   away({ target }); expect((draw() as ReactElement<any>).props['data-menu-open']).toBe(true)
   choose('f'); expect((draw() as ReactElement<any>).props['data-menu-open']).toBe(false)
   expect(folder.focus).toHaveBeenCalledOnce()
@@ -2817,4 +2965,586 @@ it('keeps a failed Trash restore available and retries that meeting', async () =
   expect(restore).toHaveBeenNthCalledWith(2, 'restore-me')
   expect(close).toHaveBeenCalledWith('trash-restore-restore-me')
   cleanup?.(); close.mockRestore()
+})
+
+it('gives both Trash row actions matching styled and accessible labels without native title labels', async () => {
+  const { Trash } = await import('../src/renderer/src/screens/Trash')
+  vi.stubGlobal('window', { yogurt: { meetings: { trashed: async () => [{ id: 'trashed-note', title: 'Planning', startedAt: 1, attendees: [] }], onChange: () => () => {} } } })
+  const draw = renderer(() => Trash({ open() {} }))
+  draw(); const cleanup = vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 1 && typeof deps[0] === 'function')![0]()
+  try {
+    for (let n = 0; n < 8; n++) await Promise.resolve()
+    const actions = find(draw(), 'trash-actions row-swap-actions')
+    expect(actions.props.title).toBe('') // The row's native date title must not be inherited by its actions.
+    for (const [index, id, label] of [[0, 'trash-restore', 'Restore'], [1, 'trash-delete', 'Delete now']] as const) {
+      const tooltip = actions.props.children[index], trigger = find(tooltip, id)
+      expect(trigger.props['aria-label']).toBe(label)
+      expect(trigger.props.title).toBeUndefined()
+      expect(find(tooltip, 'ActionTooltipPopup').props.label).toBe(label)
+    }
+  } finally { cleanup?.() }
+})
+
+it('gives icon-only controls across mounted screens styled labels matching their accessible names', async () => {
+  const { Dictionary } = await import('../src/renderer/src/components/Dictionary')
+  const { Trash } = await import('../src/renderer/src/screens/Trash')
+  const { TranscriptFind } = await import('../src/renderer/src/components/TranscriptFind')
+  const { FolderChoices } = await import('../src/renderer/src/components/FolderAppearance')
+  const { SettingsModal } = await import('../src/renderer/src/components/SettingsModal')
+  const { AnnouncementCard } = await import('../src/renderer/src/components/Announcements')
+  const { RegenerateForm } = await import('../src/renderer/src/components/RegenerateForm')
+  const { SpokenPicker } = await import('../src/renderer/src/components/SpokenMenu')
+  const checked: string[] = []
+  const renderedLabels = new Map<string, string>()
+  const walk = (node: ReactNode, label?: string) => {
+    if (Array.isArray(node)) { node.forEach(child => walk(child, label)); return }
+    if (!node || typeof node !== 'object' || !('props' in node)) return
+    const element = node as ReactElement<any>, props = element.props
+    if (element.type === ActionTooltip) {
+      const tooltip = renderer(() => ActionTooltip(props))()
+      const popup = find(tooltip, 'ActionTooltipPopup')
+      const text = popup.props.label
+      expect(text).toBe(props.children.props['aria-label'])
+      expect(props.children.props.title).toBeUndefined()
+      const content = ActionTooltipPopup(popup.props).props.children.props.children.props.children
+      renderedLabels.set(text, renderToStaticMarkup(content).replace(/<[^>]+>/g, ''))
+      checked.push(text)
+      walk(props.children, text)
+      return
+    }
+    if (element.type === Tooltip.Root) {
+      try { label = find(element, 'ActionTooltipPopup').props.label } catch { label = undefined }
+    }
+    const button = element.type === 'button' || element.type === Menu.Trigger || element.type === Tooltip.Trigger && (!props.render || props.render.type === 'button')
+    if (button && !props.role?.startsWith('menuitem')) {
+      const content = renderToStaticMarkup(props.children).replace(/<svg\b[^]*?<\/svg>/g, '').replace(/<[^>]+>/g, '').trim()
+      if (!content) {
+        expect(props['aria-label']).toBeTruthy()
+        expect(label, props['aria-label']).toBe(props['aria-label'])
+        expect(props.title).toBeUndefined()
+        checked.push(label!)
+      }
+    }
+    walk([props.children, props.content], label)
+  }
+  vi.stubGlobal('window', { yogurt: { settings: { get: async () => ({ dictionary: [{ word: 'Quillpad', heardAs: [] }, { word: 'Zimora', heardAs: ['simora'] }] }), onDictionary: () => () => {} } } })
+  const dictionary = renderer(Dictionary)
+  dictionary(); const stopDictionary = vi.mocked(useEffect).mock.calls[0][0]()
+  await Promise.resolve()
+  walk(dictionary())
+  find(dictionary(), 'Edit Zimora').props.onClick()
+  walk(dictionary())
+  stopDictionary?.()
+
+  vi.stubGlobal('window', { yogurt: { meetings: { trashed: async () => [{ id: 'note', title: 'Planning', startedAt: 1, attendees: [] }], onChange: () => () => {} } } })
+  const trash = renderer(() => Trash({ open() {} }))
+  trash(); const stopTrash = vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 1 && typeof deps[0] === 'function')![0]()
+  for (let n = 0; n < 8; n++) await Promise.resolve()
+  walk(trash()); stopTrash?.()
+
+  for (const os of ['darwin', 'win32', 'linux']) {
+    vi.stubGlobal('window', { yogurt: { capabilities: {}, os } })
+    walk(renderer(() => Workspace({ route: '/trash', go() {}, search() {}, shortcuts() {}, dismissDialogs() {}, collapsed: false, sidebarMotion: false, toggleSidebar() {}, children: null }))())
+    const transcript = renderer(() => TranscriptFind({ lines: [], list: { current: null }, active: true, playbackInset: 0, onFinding() {}, onClose() {} }))
+    walk(transcript())
+    find(transcript(), 'transcript-find-open').props.onClick()
+    walk(transcript())
+    expect(renderedLabels.get('Back')).toBe(os === 'darwin' ? 'Back ⌘[' : 'Back Ctrl+[')
+    expect(renderedLabels.get('Next match')).toBe(os === 'darwin' ? 'Next match Enter · ⌘G' : 'Next match Enter · Ctrl+G')
+    expect(find(transcript(), 'transcript-find-next').props['aria-keyshortcuts']).toBe(os === 'darwin' ? 'Enter Meta+G' : 'Enter Control+G')
+  }
+  walk(renderer(() => FolderChoices({ value: { icon: 'folder', color: 'default' }, onChange() {}, disabled: false }))())
+  walk(renderer(() => SettingsModal({ focus: 'dictionary', revision: 0, go() {}, onClose() {} }))())
+  walk(AnnouncementCard({ item: { id: 'feature', title: 'Dictation', body: 'Try dictation', action: 'Play', layout: 'media', open() {}, dismiss() {} }, dismiss() {} }))
+  walk(renderer(() => RegenerateForm({ active: true, edited: false, disabled: false, hasSummary: true, onClose() {}, onSubmit() {} }))())
+  walk(renderer(() => SpokenPicker({ state: ['en', () => {}] }))())
+  const ask = mentionComposer(true)
+  walk(renderer(() => AskConversation({ id: ask.initial.id, initial: ask.initial, panel: true, onSelect() {}, onDeleted() {}, onSource() {}, onClose() {}, onExpand() {} }))())
+  for (const name of ['Edit Zimora', 'Remove Zimora', 'Save', 'Cancel', 'Restore', 'Delete now', 'Hide sidebar', 'Search the transcript', 'Previous match', 'Next match', 'Ask', 'Close']) expect(checked).toContain(name)
+})
+
+it('only labels a responsive button while its text is hidden and preserves its action', () => {
+  let measure!: () => void, visible = true
+  const disconnect = vi.fn(), click = vi.fn(), child = createElement('button', { 'aria-label': 'Copy', onClick: click }, createElement('span', null, 'Copy'))
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) { measure = callback }
+    observe() {}
+    disconnect = disconnect
+  })
+  const draw = renderer(() => ActionTooltip({ children: child, visibleText: 'span' }))
+  const tree = draw() as ReactElement<any>
+  tree.props.children[0].props.ref({ querySelector: () => ({ getBoundingClientRect: () => ({ width: visible ? 60 : 1, height: visible ? 20 : 1 }) }) })
+  const cleanup = vi.mocked(useLayoutEffect).mock.calls[0][0]()
+  expect((draw() as ReactElement<any>).props.disabled).toBe(true)
+  visible = false; measure()
+  expect((draw() as ReactElement<any>).props.disabled).toBe(false)
+  expect(find(draw(), 'ActionTooltipPopup').props.label).toBe('Copy')
+  ;(draw() as ReactElement<any>).props.children[0].props.render.props.onClick()
+  expect(click).toHaveBeenCalledOnce()
+  visible = true; measure()
+  expect((draw() as ReactElement<any>).props.disabled).toBe(true)
+  cleanup?.(); expect(disconnect).toHaveBeenCalledOnce()
+})
+
+it('uses the default tooltip portal outside a native dialog and keeps dialog labels inside it', () => {
+  const draw = renderer(() => ActionTooltip({ children: createElement('button', { 'aria-label': 'Close' }) }))
+  expect(find(draw(), 'ActionTooltipPopup').props.container).toBeUndefined()
+  const dialog = { tagName: 'DIALOG' }
+  for (const container of [dialog, null]) {
+    ;(draw() as ReactElement<any>).props.onOpenChange(true, { trigger: { closest: () => container } })
+    const popup = find(draw(), 'ActionTooltipPopup')
+    expect(popup.props.container).toBe(container ?? undefined)
+  }
+})
+
+it('keeps folder controls out of Trash rows and their loading placeholders', async () => {
+  const { Trash } = await import('../src/renderer/src/screens/Trash')
+  const card = { id: 'trashed-note', title: 'Planning', state: 'done', startedAt: 1, attendees: [], trashedAt: Date.now(),
+    folders: [{ id: 'folder', name: 'Research', icon: 'folder', color: 'violet', count: 1 }] }
+  vi.stubGlobal('window', { yogurt: { meetings: { trashed: async () => [card], onChange: () => () => {} } } })
+  const draw = renderer(() => Trash({ open() {} }))
+  const loading = find(draw(), 'LoadingContent')
+  expect(renderToStaticMarkup(loading.props.skeleton)).not.toContain('meeting-folders')
+  const cleanup = vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 1 && typeof deps[0] === 'function')![0]()
+  for (let n = 0; n < 8; n++) await Promise.resolve()
+  const html = renderToStaticMarkup(find(draw(), 'PastCard'))
+  expect(html).toContain('Planning')
+  expect(html).toContain('Deletes in')
+  expect(html).not.toContain('meeting-folders')
+  expect(html).not.toContain('Research')
+  cleanup?.()
+})
+
+
+it.each(['recording', 'dictation'] as const)('opens the old %s dictionary address in its sidebar section', async section => {
+  const { Settings } = await import('../src/renderer/src/screens/Settings')
+  const { isAppRoute, settingsDetail } = await import('../src/shared/routes')
+  const { sectionFor, detailFor, settingsGroups } = await import('../src/renderer/src/settingsSections')
+  const focus = `${section}/dictionary`
+  vi.stubGlobal('window', { yogurt: { capabilities: {} } })
+  expect(isAppRoute(`/settings/${focus}`)).toBe(true)
+  expect(sectionFor(focus)).toBe('dictionary')
+  expect(detailFor(focus)).toBeUndefined()
+  expect(find(renderer(() => Settings({ focus }))(), 'settings-page-dictionary').props.hidden).toBe(false)
+  expect(settingsGroups[1].sections).toEqual(['recording', 'dictionary', 'dictation'])
+  expect(settingsDetail('general/dictionary')).toBeUndefined()
+  expect(isAppRoute('/settings/recording/dictionary/extra')).toBe(false)
+})
+
+it('keeps a failed dictionary edit for retry and supports add, edit, duplicate and delete', async () => {
+  const { Dictionary } = await import('../src/renderer/src/components/Dictionary')
+  let entries = [{ word: 'Quillpad', heardAs: ['cool pad'] }]
+  const setDictionary = vi.fn(async next => { entries = next; return { entries } })
+  vi.stubGlobal('window', { yogurt: { settings: { get: async () => ({ dictionary: entries }), onDictionary: () => () => {}, setDictionary } } })
+  const draw = renderer(Dictionary)
+  draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
+  find(draw(), 'dictionary-replacement').props.onChange({ target: { value: 'Zimora' } })
+  find(draw(), 'dictionary-heard').props.onChange({ target: { value: 'simora, seem aura' } })
+  setDictionary.mockRejectedValueOnce(new Error('disk unavailable'))
+  const submit = (edit = false) => find(draw(), edit ? 'dictionary-form-edit' : 'dictionary-form-replacements').props.onSubmit({ preventDefault() {} })
+  submit(); await Promise.resolve(); await Promise.resolve()
+  expect(find(draw(), 'dictionary-error').props.children).toBe("Couldn't save your changes")
+  expect(find(draw(), 'dictionary-replacement').props.value).toBe('Zimora')
+  submit(); await Promise.resolve(); await Promise.resolve()
+  expect(entries).toEqual([{ word: 'Quillpad', heardAs: ['cool pad'] }, { word: 'Zimora', heardAs: ['simora', 'seem aura'] }])
+  find(draw(), 'Edit Zimora').props.onClick()
+  find(draw(), 'dictionary-edit-word').props.onChange({ target: { value: 'Quillpad' } })
+  submit(true)
+  expect(find(draw(), 'dictionary-error').props.children).toBe('That word or spelling is already in the dictionary.')
+  find(draw(), 'dictionary-edit-word').props.onChange({ target: { value: 'Zimora New' } })
+  submit(true); await Promise.resolve(); await Promise.resolve()
+  find(draw(), 'Remove Zimora New').props.onClick(); await Promise.resolve(); await Promise.resolve()
+  expect(entries).toEqual([{ word: 'Quillpad', heardAs: ['cool pad'] }])
+})
+
+it('opens every detail page in its owning section and keeps existing deep links working', async () => {
+  const { Settings } = await import('../src/renderer/src/screens/Settings')
+  const { settingsDetails, settingsDetailRoute, isAppRoute } = await import('../src/shared/routes')
+  const { sectionFor, detailFor } = await import('../src/renderer/src/settingsSections')
+  vi.stubGlobal('window', { yogurt: { capabilities: { calendar: true }, os: 'darwin', phone: true, nav: { go: vi.fn() } } })
+  for (const [detail, owners] of Object.entries(settingsDetails)) for (const owner of owners) {
+    const route = settingsDetailRoute(owner, detail as import('../src/shared/routes').SettingsDetail)
+    const focus = route.slice('/settings/'.length)
+    expect(isAppRoute(route)).toBe(true)
+    expect(sectionFor(focus)).toBe(detail === 'dictionary' ? 'dictionary' : owner)
+    const tree = renderer(() => Settings({ focus }))()
+    if (['dictionary', 'app-behavior', 'recording-options', 'phone'].includes(detail)) {
+      expect(detailFor(focus)).toBeUndefined()
+      expect(find(tree, `settings-page-${sectionFor(focus)}`).props.hidden).toBe(false)
+      continue
+    }
+    expect(find(tree, `settings-page-${owner}-${detail}`).props.hidden).toBe(false)
+    expect(find(tree, `settings-page-${owner}`).props.hidden).toBe(true)
+    find(find(tree, `settings-page-${owner}-${detail}`), 'settings-back').props.onClick()
+    expect(window.yogurt.nav.go).toHaveBeenLastCalledWith(owner === 'general' ? '/settings' : `/settings/${owner}`)
+  }
+  for (const [focus, section, detail] of [['calendar', 'connections', 'calendars'], ['notes-model', 'recording', 'summary-options']]) {
+    expect(sectionFor(focus)).toBe(section)
+    expect(detailFor(focus)).toBe(detail)
+    expect(find(renderer(() => Settings({ focus }))(), `settings-page-${section}-${detail}`).props.hidden).toBe(false)
+  }
+  expect(sectionFor('recordings')).toBe('storage')
+})
+
+it('keeps configurable shortcuts in General in their intended order', async () => {
+  const { Settings } = await import('../src/renderer/src/screens/Settings')
+  vi.stubGlobal('window', { yogurt: { capabilities: {}, os: 'darwin' } })
+  const page = find(renderer(() => Settings({ focus: 'general/keyboard-shortcuts' }))(), 'settings-page-general-keyboard-shortcuts')
+  const children = page.props.children[2].props.children
+  expect(children[0].props.children.map((child: ReactElement<any>) => (child.type as Function).name)).toEqual(['OpenShortcutSetting', 'RecordingShortcutSetting', 'MicShortcutSetting'])
+  expect(children[1].props.inline).toBe(true)
+  const recording = find(renderer(() => Settings({ focus: 'recording/recording-options' }))(), 'settings-page-recording')
+  for (const component of ['OpenShortcutSetting', 'RecordingShortcutSetting', 'MicShortcutSetting']) expect(() => find(recording, component)).toThrow()
+})
+
+it.each([false, true])('keeps shortcut filtering working with inline mode %s', async inline => {
+  const { Shortcuts } = await import('../src/renderer/src/components/Shortcuts')
+  vi.stubGlobal('window', { yogurt: { capabilities: {}, os: 'darwin' } })
+  const draw = renderer(() => Shortcuts(inline ? { inline: true } : { onClose() {} }))
+  const input = () => find(draw(), 'shortcuts-search').props.children[1]
+  expect(input().props['data-dialog-focus']).toBe(inline ? undefined : true)
+  expect((draw() as ReactElement<any>).props.testId).toBe(inline ? undefined : 'shortcuts-dialog')
+  input().props.onChange({ target: { value: 'not a real shortcut' } })
+  expect(find(draw(), 'shortcuts-empty').props.children).toBe('Nothing found for “not a real shortcut”.')
+  input().props.onChange({ target: { value: 'copy notes' } })
+  const row = find(draw(), 'shortcut-row')
+  expect(row.props.children[0].props.children).toBe('Copy notes')
+})
+
+it('restores keyboard focus to the detail row when returning to its parent', async () => {
+  const { Settings } = await import('../src/renderer/src/screens/Settings')
+  vi.stubGlobal('window', { yogurt: { capabilities: {} } })
+  let focus = 'general/updates'
+  const draw = renderer(() => Settings({ focus }))
+  const trigger = { focus: vi.fn() }, querySelector = vi.fn(() => trigger)
+  find(draw(), 'settings-scroll').props.ref.current = { querySelector }
+  focus = 'general'
+  draw()
+  vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 1 && deps[0] === focus)![0]()
+  expect(querySelector).toHaveBeenCalledWith('.settings-content:not([hidden]) [data-settings-open="updates"]')
+  expect(trigger.focus).toHaveBeenCalledWith({ preventScroll: true })
+})
+
+it('Settings search opens the owning detail before focusing a matching row', async () => {
+  const { SettingsSidebar } = await import('../src/renderer/src/components/SettingsSidebar')
+  const target = { textContent: 'Save a copy of each meeting to a folder', dataset: {}, parentElement: null, isConnected: true,
+    getAttribute: () => null, matches: () => false, closest: vi.fn(),
+    focus: vi.fn(), scrollIntoView: vi.fn() }
+  target.closest.mockImplementation((selector: string) => selector === '.settings-row' ? target : null)
+  const page = { dataset: { settingsSection: 'storage', settingsDetail: 'backup' }, querySelectorAll: () => [target] }
+  const screen = { querySelectorAll: () => [page] }
+  vi.stubGlobal('document', { querySelector: () => screen })
+  vi.stubGlobal('HTMLLabelElement', class {})
+  vi.stubGlobal('MutationObserver', class { observe() {} disconnect() {} })
+  vi.stubGlobal('window', { yogurt: { os: 'darwin' } })
+  const go = vi.fn(), draw = renderer(() => SettingsSidebar({ focus: 'general', go, onFilter() {} }))
+  find(draw(), 'settings-filter').props.onChange({ target: { value: 'copy' } })
+  draw(); vi.mocked(useLayoutEffect).mock.calls[0][0]()
+  find(draw(), 'settings-nav-result').props.onClick()
+  expect(go).toHaveBeenCalledWith('/settings/storage/backup')
+  expect(target.focus).toHaveBeenCalledWith({ preventScroll: true })
+  expect(target.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'instant' })
+})
+
+it.each(['summary-options'])('keeps the %s description without an ambiguous current value', async detail => {
+  const { Settings } = await import('../src/renderer/src/screens/Settings')
+  const { SettingsDetailLink } = await import('../src/renderer/src/components/SettingsKit')
+  vi.stubGlobal('window', { yogurt: { capabilities: {} } })
+  const page = find(renderer(() => Settings({ focus: 'recording' }))(), 'settings-page-recording')
+  const group = page.props.children[1].props.children[3]
+  const link = group.props.children
+  expect(link.props.value).toBeNull()
+  const row = SettingsDetailLink(link.props)
+  expect(row.props['aria-describedby']).toBe(`settings-recording-${detail}-description`)
+  expect(find(row, `settings-recording-${detail}-description`).props.children).toBe(link.props.description)
+  expect(() => find(row, `settings-recording-${detail}-value`)).toThrow('Missing')
+})
+
+it('keeps both dictionary lists current when a push overtakes the first settings read', async () => {
+  const { Dictionary } = await import('../src/renderer/src/components/Dictionary')
+  let resolve!: (value: unknown) => void, pushed!: (entries: unknown[]) => void
+  const off = vi.fn()
+  vi.stubGlobal('window', { yogurt: { settings: {
+    get: () => new Promise(done => { resolve = done }), onDictionary: (callback: typeof pushed) => { pushed = callback; return off },
+  } } })
+  const draw = renderer(Dictionary)
+  draw()
+  const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
+  pushed([{ word: 'Quillpad', heardAs: [] }, { word: 'Zimora', heardAs: ['simora'] }])
+  expect(find(find(draw(), 'dictionary-words'), 'Remove Quillpad')).toBeDefined()
+  expect(find(find(draw(), 'dictionary-replacements'), 'Edit Zimora')).toBeDefined()
+  resolve({ dictionary: [] }); await Promise.resolve()
+  expect(find(find(draw(), 'dictionary-words'), 'Remove Quillpad')).toBeDefined()
+  pushed([])
+  expect(() => find(draw(), 'dictionary-entry')).toThrow('Missing')
+  cleanup?.(); expect(off).toHaveBeenCalledOnce()
+})
+
+it('does not describe a failed dictionary read as empty and offers retry', async () => {
+  const { Dictionary } = await import('../src/renderer/src/components/Dictionary')
+  const get = vi.fn().mockRejectedValueOnce(new Error('unavailable')).mockResolvedValueOnce({ dictionary: [] })
+  vi.stubGlobal('window', { yogurt: { settings: { get, onDictionary: () => () => {} } } })
+  const draw = renderer(Dictionary)
+  draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
+  expect(find(draw(), 'SettingsStatus').props.children[0]).toBe("Couldn't load settings.")
+  expect(() => find(draw(), 'dictionary-words')).toThrow('Missing')
+  find(draw(), 'text-action').props.onClick(); await Promise.resolve()
+  expect(find(draw(), 'dictionary-words')).toBeDefined()
+})
+
+it('refreshes inline General controls after returning from a detail', async () => {
+  const { Settings } = await import('../src/renderer/src/screens/Settings')
+  let focus = 'general', saved = { openAtLogin: false }
+  vi.stubGlobal('window', { yogurt: { capabilities: {}, settings: { get: async () => saved } } })
+  const draw = renderer(() => Settings({ focus }))
+  const read = async () => {
+    draw()
+    vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 2 && deps[0] === 0 && deps[1] === focus)![0]()
+    await Promise.resolve()
+  }
+  await read()
+  expect(find(draw(), 'login-toggle').props['aria-checked']).toBe(false)
+  focus = 'general/updates'; draw()
+  saved = { openAtLogin: true }; focus = 'general'
+  await read()
+  expect(find(draw(), 'login-toggle').props['aria-checked']).toBe(true)
+})
+
+it.each([
+  { section: 'general', component: 'Updates', api: 'updates', read: 'status', event: 'onStatus', first: { version: '1.0' }, next: { version: '1.1' }, value: 'Version 1.1' },
+  { section: 'storage', component: 'AutoExport', api: 'autoExport', read: 'get', event: 'onState', first: { on: false, folder: null }, next: { on: true, folder: '/Notes/Meeting exports' }, value: 'Meeting exports' },
+])('keeps the $component row on the latest pushed state', async spec => {
+  const { Settings } = await import('../src/renderer/src/screens/Settings')
+  let resolve!: (value: unknown) => void, push!: (value: unknown) => void
+  const off = vi.fn()
+  vi.stubGlobal('window', { yogurt: { capabilities: {}, [spec.api]: {
+    [spec.read]: () => new Promise(done => { resolve = done }), [spec.event]: (callback: typeof push) => { push = callback; return off }, onProgress: () => () => {},
+  } } })
+  const link = find(renderer(() => Settings({ focus: spec.section }))(), spec.component)
+  const draw = renderer(() => (link.type as Function)(link.props))
+  expect((draw() as ReactElement<any>).props.value).toBeUndefined()
+  const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
+  push(spec.next); resolve(spec.first); await Promise.resolve()
+  expect((draw() as ReactElement<any>).props.value).toBe(spec.value)
+  cleanup?.(); expect(off).toHaveBeenCalledOnce()
+})
+
+it('keeps unavailable dictation history distinct from empty history and retries the read', async () => {
+  const { DictationSettings } = await import('../src/renderer/src/components/DictationSettings')
+  const history = vi.fn().mockRejectedValueOnce(new Error('unavailable')).mockResolvedValueOnce([])
+  vi.stubGlobal('window', { addEventListener() {}, removeEventListener() {}, yogurt: { platform: 'win32', dictation: {
+    settings: async () => ({ available: true, on: true }), history, onHistory: () => () => {}, onSettings: () => () => {},
+  } } })
+  const draw = renderer(() => DictationSettings({ page: 'main' }))
+  draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
+  const list = find(draw(), 'dictation-history')
+  expect(find(list, 'settings-description settings-row-copy').props.children).toBe('Unavailable')
+  find(list, 'text-action').props.onClick(); await Promise.resolve()
+  expect(find(find(draw(), 'dictation-history'), 'settings-description').props.children).toBe('Your dictations appear here.')
+})
+
+it('keeps dictation times outside the hidden buttons and leaves row actions in the tab order', async () => {
+  const { DictationSettings } = await import('../src/renderer/src/components/DictationSettings')
+  vi.stubGlobal('window', { addEventListener() {}, removeEventListener() {}, yogurt: { platform: 'win32', dictation: {
+    settings: async () => ({ available: true, on: true }), history: async () => [{ id: 'recent', text: 'Send the draft.', at: 1000 }], onHistory: () => () => {}, onSettings: () => () => {},
+  } } })
+  const draw = renderer(() => DictationSettings({ page: 'main' }))
+  draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
+  const row = find(draw(), 'dictation-item'), actions = find(row, 'dictation-actions')
+  expect(actions.props.children[0].type).toBe('time')
+  for (const name of ['Copy', 'Delete']) {
+    expect(find(row, name).type).toBe('button')
+    expect(find(row, name).props.tabIndex).toBeUndefined()
+  }
+})
+
+it('keeps replacement edit actions visible and leaves resting row actions keyboard reachable', async () => {
+  const { Dictionary } = await import('../src/renderer/src/components/Dictionary')
+  vi.stubGlobal('window', { yogurt: { settings: { get: async () => ({ dictionary: [{ word: 'Zimora', heardAs: ['simora'] }] }), onDictionary: () => () => {} } } })
+  const draw = renderer(Dictionary)
+  draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
+  const row = find(draw(), 'dictionary-columns dictionary-replacement-row')
+  for (const name of ['Edit Zimora', 'Remove Zimora']) expect(find(row, name).props.tabIndex).toBeUndefined()
+  find(row, 'Edit Zimora').props.onClick()
+  const form = find(draw(), 'dictionary-form-edit')
+  expect(form.props.className).not.toContain('dictionary-replacement-row')
+  expect(find(form, 'Save')).toBeDefined()
+  expect(find(form, 'Cancel')).toBeDefined()
+})
+
+it('keeps inline phone settings hidden when the companion service is unavailable', async () => {
+  const { PhoneSettings } = await import('../src/renderer/src/components/PhoneSettings')
+  vi.stubGlobal('window', { yogurt: { phone: true, companion: { status: async () => null, onStatus: () => () => {} } } })
+  const link = PhoneSettings() as ReactElement<any>
+  const draw = renderer(() => (link.type as Function)(link.props))
+  expect(find(draw(), 'phone-pair').props.disabled).toBe(true)
+  vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
+  expect(draw()).toBeNull()
+})
+
+it('adds a plain word without touching replacements and rejects cross-list duplicates', async () => {
+  const { Dictionary } = await import('../src/renderer/src/components/Dictionary')
+  let entries = [{ word: 'Zimora', heardAs: ['simora', 'seem aura'] }]
+  const setDictionary = vi.fn(async next => { entries = next; return { entries } })
+  vi.stubGlobal('window', { yogurt: { settings: { get: async () => ({ dictionary: entries }), onDictionary: () => () => {}, setDictionary } } })
+  const draw = renderer(Dictionary)
+  draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
+  expect(() => find(find(draw(), 'dictionary-form-words'), 'dictionary-heard')).toThrow('Missing')
+  const submit = () => find(draw(), 'dictionary-form-words').props.onSubmit({ preventDefault() {} })
+  find(draw(), 'dictionary-word').props.onChange({ target: { value: 'SIMORA' } })
+  submit()
+  expect(find(draw(), 'dictionary-error').props.children).toBe('That word or spelling is already in the dictionary.')
+  expect(setDictionary).not.toHaveBeenCalled()
+  find(draw(), 'dictionary-word').props.onChange({ target: { value: 'Quillpad' } })
+  submit(); await Promise.resolve(); await Promise.resolve()
+  expect(entries).toEqual([{ word: 'Zimora', heardAs: ['simora', 'seem aura'] }, { word: 'Quillpad', heardAs: [] }])
+  expect(find(find(draw(), 'dictionary-words'), 'Remove Quillpad')).toBeDefined()
+  expect(find(find(draw(), 'dictionary-replacements'), 'Edit Zimora')).toBeDefined()
+})
+
+it('keeps Your name in General when indexing Recording & notes', async () => {
+  const { Settings } = await import('../src/renderer/src/screens/Settings')
+  vi.stubGlobal('window', { yogurt: { capabilities: {} } })
+  const tree = renderer(() => Settings({ focus: 'recording', indexing: true }))()
+  expect(find(find(tree, 'settings-page-general'), 'settings-name')).toBeDefined()
+  expect(() => find(find(tree, 'settings-page-recording'), 'settings-name')).toThrow('Missing')
+})
+
+it.each([
+  ['Your name', 'general', '/settings'],
+  ['Recent dictations', 'dictation', '/settings/dictation'],
+  ['Open at login', 'general', '/settings'],
+  ['Stop recording when the call ends', 'recording', '/settings/recording'],
+  ['Microphone', 'connections', '/settings/connections'],
+  ['Names from your calls', 'connections', '/settings/connections'],
+  ['Words', 'dictionary', '/settings/dictionary'],
+  ['Replacements', 'dictionary', '/settings/dictionary'],
+  ['Pair a phone', 'connections', '/settings/connections'],
+])('search finds the inline %s row and focuses its control', async (label, section, route) => {
+  const { SettingsSidebar } = await import('../src/renderer/src/components/SettingsSidebar')
+  const control = { focus: vi.fn(), matches: () => true }
+  const target = { textContent: label, dataset: { settingsControl: 'control' }, parentElement: null, isConnected: true,
+    getAttribute: () => null, matches: () => false, closest: vi.fn(), scrollIntoView: vi.fn() }
+  target.closest.mockImplementation((selector: string) => selector === '.settings-row' ? target : null)
+  const page = { dataset: { settingsSection: section }, querySelectorAll: () => [target] }
+  const screen = { querySelectorAll: () => [page] }
+  vi.stubGlobal('document', { querySelector: () => screen, getElementById: (id: string) => id === 'control' ? control : null })
+  vi.stubGlobal('MutationObserver', class { observe() {} disconnect() {} })
+  vi.stubGlobal('window', { yogurt: { os: 'darwin' } })
+  const go = vi.fn(), draw = renderer(() => SettingsSidebar({ focus: 'general', go, onFilter() {} }))
+  find(draw(), 'settings-filter').props.onChange({ target: { value: label } })
+  draw(); vi.mocked(useLayoutEffect).mock.calls[0][0]()
+  find(draw(), 'settings-nav-result').props.onClick()
+  expect(go).toHaveBeenCalledWith(route)
+  expect(control.focus).toHaveBeenCalledWith({ preventScroll: true })
+  expect(target.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'instant' })
+})
+
+it.each(['words', 'replacements'] as const)('clears the inline %s draft with Escape and keeps focus in its first field', async kind => {
+  const { Dictionary } = await import('../src/renderer/src/components/Dictionary')
+  vi.stubGlobal('window', { yogurt: { settings: { get: async () => ({ dictionary: [] }), onDictionary: () => () => {} } } })
+  const draw = renderer(Dictionary)
+  draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
+  const fieldId = kind === 'words' ? 'dictionary-word' : 'dictionary-heard'
+  find(draw(), fieldId).props.onChange({ target: { value: 'draft' } })
+  const field = find(draw(), fieldId), focus = vi.fn()
+  field.props.ref.current = { focus }
+  const event = { key: 'Escape', nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn() }
+  find(draw(), `dictionary-form-${kind}`).props.onKeyDown(event)
+  expect(find(draw(), fieldId).props.value).toBe('')
+  vi.mocked(useEffect).mock.calls[2][0]()
+  expect(focus).toHaveBeenCalledOnce()
+  expect(event.stopPropagation).toHaveBeenCalledOnce()
+})
+
+
+it('redirects old dictation history links to the inline history page', async () => {
+  const { isAppRoute, settingsDetails } = await import('../src/shared/routes')
+  const { sectionFor, detailFor } = await import('../src/renderer/src/settingsSections')
+  expect(isAppRoute('/settings/dictation/dictation-history')).toBe(true)
+  expect(settingsDetails).not.toHaveProperty('dictation-history')
+  expect(sectionFor('dictation/dictation-history')).toBe('dictation')
+  expect(detailFor('dictation/dictation-history')).toBeUndefined()
+})
+
+it('uses named native radio controls for the visual choosers without clickable row labels', async () => {
+  const { SettingsChoices } = await import('../src/renderer/src/components/SettingsKit')
+  const change = vi.fn()
+  const tree = SettingsChoices({ id: 'theme', value: 'light', preview: 'appearance', onValueChange: change, items: [{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }] })
+  expect(tree.props['aria-labelledby']).toBe('theme-label')
+  const labels = tree.props.children
+  expect(labels[0].props.children[0].props.checked).toBe(true)
+  expect(labels[1].props.children[0].props.checked).toBe(false)
+  labels[1].props.children[0].props.onChange()
+  expect(change).toHaveBeenCalledExactlyOnceWith('dark')
+  expect(tree.props.onClick).toBeUndefined()
+  const focus = vi.fn(), fieldset = { querySelector: () => ({ focus }) }
+  tree.props.onFocus({ target: fieldset, currentTarget: fieldset })
+  expect(focus).toHaveBeenCalledOnce()
+})
+
+it('keeps import actions and feedback with their method without a settings picker', async () => {
+  const { ImportSettings } = await import('../src/renderer/src/components/GranolaImport')
+  let status: import('../src/shared/granola').GranolaStatus = { source: null, connected: false, hasKey: false, phase: 'idle', recent: [], notice: null, retryAt: null, cancelled: false, available: null, result: null, error: null }
+  let push!: () => void
+  const connect = vi.fn(async () => {}), importConnected = vi.fn(async () => {}), list = vi.fn(async () => {}), importApi = vi.fn(async () => {})
+  vi.stubGlobal('window', { yogurt: { granola: { status: async () => status, onChange: (fn: () => void) => { push = fn; return () => {} }, connect, importConnected, list, importApi } } })
+  const component = find(ImportSettings(), 'GranolaMethods'), draw = renderer(() => (component.type as Function)(component.props))
+  draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
+  const submit = async (method: string) => { find(draw(), `granola-${method}`).props.onSubmit({ preventDefault() {} }); await Promise.resolve(); await Promise.resolve() }
+  expect(() => find(draw(), 'GranolaMethodPicker')).toThrow('Missing')
+  await submit('connect'); expect(connect).toHaveBeenCalledWith(true)
+  status = { ...status, connected: true }; push(); await Promise.resolve()
+  await submit('connect'); expect(importConnected).toHaveBeenCalledOnce()
+  find(draw(), 'granola-csv').props.onDrop({ preventDefault() {}, dataTransfer: { files: [{ name: 'bad.txt', size: 5 }] } })
+  expect(find(find(draw(), 'granola-csv'), 'GranolaFeedback').props.error).toBe('Choose a CSV file under 128 MB.')
+  expect(() => find(find(draw(), 'granola-connect'), 'GranolaFeedback')).toThrow('Missing')
+  find(draw(), 'granola-key-input').props.onChange({ target: { value: '  sample-key  ' } })
+  await submit('key'); expect(list).toHaveBeenCalledWith('sample-key')
+  expect(find(draw(), 'granola-key-input').props.value).toBe('')
+  status = { ...status, source: 'key', hasKey: true, available: 3 }; push(); await Promise.resolve()
+  await submit('key'); expect(importApi).toHaveBeenCalledOnce()
+  status = { ...status, source: 'csv', phase: 'waiting', retryAt: 1800000000000, result: { total: 3, added: 1, skipped: 0, failures: [] } }; push(); await Promise.resolve()
+  expect(find(find(draw(), 'granola-csv'), 'GranolaFeedback').props.status).toBe(status)
+  expect(() => find(find(draw(), 'granola-connect'), 'GranolaFeedback')).toThrow('Missing')
+})
+
+
+it.each([false, true].flatMap(rtl => [false, true].flatMap(narrow => [false, true].map(player => ({ rtl, narrow, player })))))('places Ask beside the player or above it when space is short ($rtl, $narrow, $player)', ({ rtl, narrow, player }) => {
+  const width = narrow ? 720 : 1280, height = narrow ? 520 : 900
+  const rect = (left: number, top: number, width: number, height: number) => ({ left, top, width, height, right: left + width, bottom: top + height })
+  const properties = () => ({ values: {} as Record<string, string>, setProperty(k: string, v: string) { this.values[k] = v }, removeProperty(k: string) { delete this.values[k] } })
+  const pane = rect(rtl ? 0 : 208, 160, width - 208, height - 160)
+  const dock = { getBoundingClientRect: () => rect(pane.left + (pane.width - 412) / 2, height - 58, 412, 40), style: properties() }
+  const footer = { querySelector: () => player ? dock : null, getBoundingClientRect: () => pane }
+  const anchor = { parentElement: { querySelector: () => footer }, getBoundingClientRect: () => pane } as unknown as HTMLElement
+  const dialog = { style: properties(), getBoundingClientRect: () => rect(rtl ? 24 : width - 444, 200, 420, 300), show() {}, showModal() {}, close() {}, querySelector: () => ({ focus() {} }) }
+  const trigger = { getBoundingClientRect: () => rect(width - 180, height - 58, 156, 40), focus() {} }
+  vi.stubGlobal('innerHeight', height)
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: narrow, addEventListener() {} }), addEventListener() {}, removeEventListener() {} })
+  vi.stubGlobal('getComputedStyle', () => ({ direction: rtl ? 'rtl' : 'ltr' }))
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  vi.stubGlobal('MutationObserver', class { observe() {} disconnect() {} })
+  const render = renderer(() => Ask({ id: 'placement', recording: false, anchor, onSource() {} }))
+  let tree = render()
+  find(tree, 'chat-open').props.ref.current = trigger
+  find(tree, 'chat-open').props.onClick()
+  tree = render()
+  find(tree, 'chat-panel').props.ref.current = dialog
+  const dispose = vi.mocked(useLayoutEffect).mock.lastCall![0]() as () => void
+  const bottom = Number.parseFloat(dialog.style.values['--chat-bottom'])
+  if (player && narrow) {
+    expect(height - bottom).toBe(dock.getBoundingClientRect().top - 12)
+    expect(dock.style.values['--player-chat-start']).toBeUndefined()
+  } else {
+    expect(bottom).toBe(18)
+    if (player) {
+      const start = Number.parseFloat(dock.style.values['--player-chat-start'])
+      const gap = rtl ? pane.right - start - 412 - dialog.getBoundingClientRect().right : dialog.getBoundingClientRect().left - (pane.left + start + 412)
+      expect(gap).toBeGreaterThanOrEqual(12)
+    }
+  }
+  expect(height - bottom - Number.parseFloat(dialog.style.values['--chat-height'])).toBe(pane.top + 12)
+  dispose()
+  expect(dock.style.values['--player-chat-start']).toBeUndefined()
 })

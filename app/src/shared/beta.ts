@@ -9,7 +9,7 @@ export type BetaFeature = { key: string; title: string; description: string }
 export const BETA_FEATURES: readonly BetaFeature[] = []
 
 export type BetaKey = string
-export type VoiceModelState = { phase: 'off' | 'waiting' | 'ready' | 'failed' } | { phase: 'downloading'; fraction: number }
+export type VoiceModelState = { phase: 'off' | 'ready' | 'failed' } | { phase: 'waiting'; bytes?: number } | { phase: 'downloading'; fraction: number }
 export const isBetaKey = (key: unknown): key is BetaKey => BETA_FEATURES.some((f) => f.key === key)
 
 /** A beta feature is on only when the person turned it on: never by default, also for settings saved before it existed */

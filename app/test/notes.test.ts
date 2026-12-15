@@ -5,13 +5,16 @@ import { join } from 'node:path'
 import { openStore, type Meeting, type Store } from '../src/main/store'
 import { hookNotes, NOTES_MAX } from '../src/main/notes'
 import { createQueue } from '../src/main/notes/queue'
+import { gistPrompt } from '../src/main/notes/gist'
 import { FOLLOW_UP_HEAD, type Llm } from '../src/main/notes/enhance'
 import type { NoteView } from '../src/shared/types'
 import { attendeeMembership, matchingEmailAttendee } from '../src/shared/people'
 
 const dirs: string[] = []
 const stores: Store[] = []
-afterEach(() => {
+const hooks: ReturnType<typeof hookNotes>[] = []
+afterEach(async () => {
+  await Promise.all(hooks.splice(0).map(notes => notes.stopGists()))
   stores.splice(0).forEach((s) => s.close())
   dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true }))
 })
@@ -43,14 +46,70 @@ function setup(o: { source?: string; summaryLanguage?: () => string; me?: string
   }
   const queue = createQueue({ recording: o.recording ?? (() => false), smallMac: o.smallMac ?? false })
   const notes = hookNotes({
-    store, queue, model: { llm: async (signal) => { if (signal) signals.push(signal); await o.load; return llm }, needsLoad: () => true }, showLoading: o.showLoading,
+    // Short lines have their own fake-engine coverage; this stand-in answers summaries and titles.
+    store, queue, model: { llm: async (signal) => { if (signal) signals.push(signal); await o.load; return { ...llm, chat: (prompt, token, options) => prompt.startsWith(gistPrompt) ? Promise.resolve('NONE') : llm.chat(prompt, token, options) } }, needsLoad: () => true }, showLoading: o.showLoading,
     transcribed: () => transcript, named: o.named, namesWaitMs: o.namesWaitMs, voiced: o.voiced, language: () => 'spanish', summaryLanguage: o.summaryLanguage,
     onStop: (fn) => stops.push(fn), send: (v) => sent.push(v), changed: (id) => changed.push(id), peopleRewriteMs: 30, me: () => o.me ?? '',
   })
+  hooks.push(notes)
   return { store, m, notes, sent, prompts, changed, queue, llm, signals, stop: () => stops.forEach((f) => f(m)), stopWith: (now: Meeting) => stops.forEach((f) => f(now)), transcribed }
 }
 
 describe('hookNotes', () => {
+  it('refreshes the list when post-recording transcription becomes a queued summary', async () => {
+    let release!: () => void
+    const s = setup({ load: new Promise<void>(resolve => { release = resolve }) })
+    s.stop()
+    expect(s.notes.status(s.m.id)).toBe('transcribing')
+    expect(s.changed).toHaveLength(1)
+    s.transcribed()
+    await until(() => expect(s.notes.status(s.m.id)).toBe('waiting'))
+    expect(s.changed).toHaveLength(2)
+    release(); await s.notes.written(s.m.id)
+    expect(s.notes.status(s.m.id)).toBeUndefined()
+    expect(s.changed).toHaveLength(4)
+  })
+
+  it('refreshes list status on waiting, writing and completion, without refreshing for every draft', async () => {
+    const s = setup()
+    let token!: (text: string) => void, finish!: () => void
+    s.llm.chat = async (prompt, onToken) => {
+      if (prompt.startsWith(FOLLOW_UP_HEAD)) return 'NONE'
+      token = onToken
+      onToken('## Plan\n')
+      await new Promise<void>(resolve => { finish = resolve })
+      return '## Plan\n- Ship Tuesday.\n## Next steps\n- **Mina:** Ship Tuesday.'
+    }
+    const run = s.notes.writeAgain(s.m.id)
+    expect(s.notes.status(s.m.id)).toBe('waiting')
+    expect(s.changed).toHaveLength(1)
+    await until(() => expect(s.notes.status(s.m.id)).toBe('writing'))
+    expect(s.changed).toHaveLength(2)
+    token('- Ship Tuesday.')
+    await until(() => expect(s.notes.view(s.m.id).draft).toContain('Ship Tuesday'))
+    expect(s.changed).toHaveLength(2)
+    finish(); await run
+    expect(s.notes.status(s.m.id)).toBeUndefined()
+    expect(s.changed).toHaveLength(3)
+    // Rewriting an already-done meeting must also clear its working status in the list.
+    s.llm.chat = async (_prompt, onToken) => { onToken('## Plan\n- Ship Friday.'); return '## Plan\n- Ship Friday.\n## Next steps\n- **Mina:** Ship Friday.' }
+    await s.notes.writeAgain(s.m.id)
+    expect(s.notes.status(s.m.id)).toBeUndefined()
+    expect(s.changed).toHaveLength(6)
+  })
+
+  it('refreshes a failed summary and clears it when recording resumes', async () => {
+    const s = setup({ reply: () => { throw new Error('synthetic failure') } })
+    await s.notes.writeAgain(s.m.id)
+    expect(s.notes.status(s.m.id)).toBe('failed')
+    expect(s.changed).toHaveLength(2)
+    const resume = s.notes.suspendForResume(s.m.id)
+    await resume.settled
+    expect(s.notes.status(s.m.id)).toBeUndefined()
+    expect(s.changed).toHaveLength(3)
+    resume.release(false)
+  })
+
   it('waits for an imported transcript before recovery or a manual rewrite creates notes', async () => {
     const s = setup({ source: 'audio-file' })
     s.store.updateMeeting(s.m.id, { transcriptionPending: true })

@@ -27,7 +27,7 @@ export function summaryActivityLabel(activity: ReturnType<typeof summaryActivity
 
 /** A saved result stays on screen until the replacement starts writing. */
 export function summaryPresentation(notes: Pick<NoteView, 'status' | 'enhanced' | 'draft'>, transcribing = false) {
-  if (transcribing) return 'transcribing'
+  if (transcribing) return notes.enhanced?.trim() ? 'saved' : 'hidden'
   if (notes.status === 'waiting' || notes.status === 'writing') {
     if (notes.enhanced != null && !/[\p{L}\p{N}]/u.test(notes.draft)) return 'rewriting'
     return notes.draft ? 'streaming' : 'waiting'

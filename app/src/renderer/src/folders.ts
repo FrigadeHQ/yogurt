@@ -1,7 +1,17 @@
-import { createContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import type { Folder } from '../../shared/types'
 
 export const WorkspaceFolders = createContext<Folder[] | undefined>(undefined)
+
+/** Membership reads are alphabetical. Follow the picker without dropping newly filed folders during a refresh. */
+export function useOrderedFolders<T extends { id: string }>(members: T[]) {
+  const all = useContext(WorkspaceFolders)
+  return useMemo(() => {
+    if (!all || members.length < 2) return members
+    const rank = new Map(all.map((folder, i) => [folder.id, i]))
+    return [...members].sort((a, b) => (rank.get(a.id) ?? all.length) - (rank.get(b.id) ?? all.length))
+  }, [all, members])
+}
 
 /** what a dragged meeting row carries: its id, under a type only Yogurt's own rows use */
 export const MEETING_DRAG = 'application/x-yogurt-meeting'

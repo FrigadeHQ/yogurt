@@ -1,3 +1,4 @@
+import type { AppIcon } from './appIcon'
 import type { MeetingReminders, PreCallState } from './preCall'
 import type { ModelInventory, RemoveModelResult } from './models'
 export type TranscriptionTiming = 'live' | 'after-call' | 'manual'
@@ -32,7 +33,7 @@ export type AppVisibility = 'both' | 'menu-bar' | 'dock' | 'none'
 /** The capture has stopped, but its final database state may still need an explicit retry. */
 export type MeetingView = Meeting & { stopSavePending?: true; paused?: true }
 export type FolderMeetingChoice = Pick<Meeting, 'id' | 'title' | 'startedAt'> & { inFolder: boolean }
-export type MeetingCard = StoredMeetingCard & { paused?: true }
+export type MeetingCard = StoredMeetingCard & { paused?: true; summaryStatus?: NoteStatus | 'transcribing' }
 
 /** What the window sees of the app: window.yogurt (the preload bridge, contextIsolation on) */
 export type YogurtApi = {
@@ -98,7 +99,7 @@ export type YogurtApi = {
     /** past and current meetings for home, newest first, a page at a time (before: the last card already shown) */
     cards(o: { before?: { at: number; id: string }; limit: number; /** only the meetings in this folder */ folder?: string }): Promise<MeetingCard[]>
     /** creates a written note without starting the microphone */
-    createFolderNote(folderId: string): Promise<string>
+    createFolderNote(folderId?: string): Promise<string>
     /** starts notes or opens the event's existing note with a guarded resume request */
     start(eventId: string | null, folderId?: string): Promise<StartResult>
     /** opens the note for this occurrence, creating a prepared note if needed; never records */
@@ -214,11 +215,13 @@ export type YogurtApi = {
   }
   /** Settings → Dictation and its pill (shared/dictation.ts) */
   dictation: {
+    offer(): Promise<{ shortcut: string } | null>
+    dismiss(): Promise<void>
     settings(): Promise<import('./dictation').DictationSettings>
     pick(start: boolean): void
     fnSystemAction(): Promise<boolean | null>
     onFnPicked(cb: (valid: boolean) => void): () => void
-    set(patch: { on?: boolean; shortcut?: string; playSounds?: boolean; pasteAutomatically?: boolean; restoreClipboard?: boolean; muteOthers?: boolean }): Promise<import('./dictation').DictationSettings>
+    set(patch: { on?: boolean; shortcut?: string; playSounds?: boolean; pasteAutomatically?: boolean; restoreClipboard?: boolean; muteOthers?: boolean; showWords?: boolean }): Promise<import('./dictation').DictationSettings>
     history(): Promise<import('./dictation').Dictation[]>
     copy(id: string): Promise<boolean>
     remove(id: string): Promise<import('./dictation').Dictation[]>
@@ -404,7 +407,7 @@ export type YogurtApi = {
     /** myName: what the person is called in meetings (their Mac's full name, macName, when they never changed it) */
     setMeetingReminders(value: MeetingReminders): Promise<void>
     setDetectMeetingsAutomatically(on: boolean): Promise<void>
-    get(): Promise<{ meetingReminders: MeetingReminders; detectMeetingsAutomatically: boolean; theme: Theme; openAtLogin: boolean; showInMenuBar: boolean; showNextMeeting: boolean; tellSpeakersApart: boolean; hideWhenSharing: boolean; recordingIndicator: RecordingIndicator; notchAvailable: boolean; appVisibility: AppVisibility; /** the language picked; '' follows the Mac */ language: string; /** the language in use */ locale: string; /** the Mac's language, among Yogurt's */ systemLocale: string; myName: string; macName: string; /** a recording stops by itself when its call ends (off: ask first) */ stopWhenCallEnds: boolean; recordingReminder: boolean; liveTranscript: boolean; transcriptionTiming: TranscriptionTiming; summaryTiming: SummaryTiming; includeRecordingCredit: boolean; /** Settings → Beta: which of the things still being worked on are switched on */ beta: Record<import('./beta').BetaKey, boolean>; keepRecordings: boolean; /** personal jargon, spelled as typed */ jargon: string[]; /** the language people speak in meetings */ spoken: import('./spoken').Spoken; /** default summary language; '' follows the meeting */ summaryLanguage: string }>
+    get(): Promise<{ meetingReminders: MeetingReminders; detectMeetingsAutomatically: boolean; theme: Theme; openAtLogin: boolean; showInMenuBar: boolean; showNextMeeting: boolean; tellSpeakersApart: boolean; hideWhenSharing: boolean; recordingIndicator: RecordingIndicator; notchAvailable: boolean; appVisibility: AppVisibility; appIcon: AppIcon; /** the language picked; '' follows the Mac */ language: string; /** the language in use */ locale: string; /** the Mac's language, among Yogurt's */ systemLocale: string; myName: string; macName: string; /** a recording stops by itself when its call ends (off: ask first) */ stopWhenCallEnds: boolean; recordingReminder: boolean; liveTranscript: boolean; transcriptionTiming: TranscriptionTiming; summaryTiming: SummaryTiming; includeRecordingCredit: boolean; /** Settings → Beta: which of the things still being worked on are switched on */ beta: Record<import('./beta').BetaKey, boolean>; keepRecordings: boolean; /** personal jargon, spelled as typed */ jargon: string[]; dictionary: import('./dictionary').DictionaryEntry[]; /** the language people speak in meetings */ spoken: import('./spoken').Spoken; /** default summary language; '' follows the meeting */ summaryLanguage: string }>
     /** blank goes back to the Mac's full name */
     setName(name: string): Promise<void>
     setTheme(v: Theme): Promise<void>
@@ -414,6 +417,7 @@ export type YogurtApi = {
     setHideWhenSharing(on: boolean): Promise<void>
     setRecordingIndicator(value: RecordingIndicator): Promise<void>
     onNotchAvailable(cb: (available: boolean) => void): () => void
+    setAppIcon(value: AppIcon): Promise<void>
     setAppVisibility(choice: AppVisibility): Promise<void>
     setStopWhenCallEnds(on: boolean): Promise<void>
     setLiveTranscript(on: boolean): Promise<void>
@@ -427,6 +431,8 @@ export type YogurtApi = {
     setSpeakersApart(on: boolean): Promise<void>
     setKeepRecordings(on: boolean): Promise<void>
     /** saves the whole list; gives back what was kept */
+    setDictionary(entries: import('./dictionary').DictionaryEntry[]): Promise<{ entries: import('./dictionary').DictionaryEntry[]; error?: never } | { error: import('./dictionary').DictionaryProblem; entries?: never }>
+    onDictionary(cb: (entries: import('./dictionary').DictionaryEntry[]) => void): () => void
     setJargon(terms: string[]): Promise<string[]>
     onJargon(cb: (terms: string[]) => void): () => void
     /** the interface language ('' follows the Mac); gives back the one now in use */
@@ -536,6 +542,7 @@ export type MeetingSearch = {
 export type MeetingSearchPage = { results: SearchResult[]; total: number }
 export type SearchResult = {
   meetingId: string; title: string; startedAt: number; attendees: Person[]; folder?: Pick<Folder, 'id' | 'name' | 'color'> & Partial<Pick<Folder, 'icon'>>
+  folders?: MeetingCard['folders']
   preview: string; parts: SnippetPart[]; confident?: boolean; snippetField?: Exclude<SearchField, 'title'>
 }
 

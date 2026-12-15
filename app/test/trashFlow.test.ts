@@ -1,8 +1,34 @@
 import { describe, expect, it } from 'vitest'
 import { emptyTrash, moveToTrash, purgeTrash } from '../src/main/trash'
-import { TRASH_DAYS, trashCutoff } from '../src/shared/trash'
+import { TRASH_DAYS, nextTrashChange, trashCutoff, trashDaysLeft } from '../src/shared/trash'
 
 const DAY = 24 * 60 * 60 * 1000
+
+describe('days left in the Trash', () => {
+  it.each([
+    [-DAY, 0], [-1, 0], [0, 0], [1, 0], [DAY - 1, 0], [DAY, 1], [DAY + 1, 1],
+    [2 * DAY - 1, 1], [2 * DAY, 2], [5 * DAY, 5], [29 * DAY, 29],
+    [TRASH_DAYS * DAY - 1, TRASH_DAYS - 1], [TRASH_DAYS * DAY, TRASH_DAYS],
+  ])('with %i ms left, shows %i whole days and changes at the next boundary', (remaining, days) => {
+    const now = Date.parse('2026-12-11T18:00:00Z')
+    const trashedAt = trashCutoff(now) + remaining
+    expect(trashDaysLeft(trashedAt, now)).toBe(days)
+    expect(days * DAY).toBeLessThanOrEqual(Math.max(0, remaining))
+    const next = nextTrashChange(trashedAt, now)
+    if (!days) expect(next).toBeUndefined()
+    else {
+      expect(next).toBeGreaterThan(now)
+      expect(trashDaysLeft(trashedAt, next! - 1)).toBe(days)
+      expect(trashDaysLeft(trashedAt, next!)).toBe(days - 1)
+    }
+  })
+
+  it.each(['2026-03-08T01:30:00-08:00', '2026-11-01T01:30:00-07:00'])('uses elapsed days across daylight saving changes from %s', start => {
+    const trashedAt = Date.parse(start)
+    expect(trashDaysLeft(trashedAt, trashedAt + DAY)).toBe(TRASH_DAYS - 1)
+    expect(trashDaysLeft(trashedAt, trashedAt + DAY + 1)).toBe(TRASH_DAYS - 2)
+  })
+})
 
 describe('emptying the Trash', () => {
   it('deletes every meeting in it for good, one at a time, and counts the ones that could not go', async () => {

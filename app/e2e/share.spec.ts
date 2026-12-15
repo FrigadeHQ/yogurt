@@ -62,6 +62,8 @@ test('Share opens one menu for the link dialog, text and HTML notes, transcript,
   try {
     await finished(app, page)
     const trigger = page.locator('#workspace-note-actions').getByRole('button', { name: 'Share', exact: true })
+    const inlineCopy = page.getByRole('button', { name: /^Copy (summary|my notes)$/ })
+    await expect(inlineCopy).toHaveCount(0)
     await expect(trigger).toHaveCSS('height', '30px')
     await expect(trigger.locator('svg')).toHaveCount(1)
     await expect(trigger.locator('svg')).toHaveAttribute('data-icon', 'Lock')
@@ -124,10 +126,44 @@ test('Share opens one menu for the link dialog, text and HTML notes, transcript,
     await expect(page.getByTestId('share-menu')).toHaveCount(0)
     await expect(page.getByTestId('share-button')).toBeFocused()
 
+    // The shortcut follows the selected version and reports success at Share.
     await app.evaluate(({ clipboard }) => clipboard.clear())
     await page.keyboard.press('Meta+Shift+C')
+    await expect.poll(async () => (await clip(app)).text).toContain('Launch plan')
     await expect(page.getByTestId('share-said')).toHaveText('Copied')
-    expect((await clip(app)).text).toContain('Launch plan')
+    await expect(page.getByTestId('share-group').getByRole('status')).toHaveText('Copied')
+    await expect(trigger).toHaveAttribute('data-state', 'copied')
+
+    await page.getByTestId('note-notes-tab').click()
+    await expect(inlineCopy).toHaveCount(0)
+    await page.getByTestId('note-mine').fill('My follow-up')
+    await expect(inlineCopy).toHaveCount(0)
+    await trigger.press('Enter')
+    const copyNotes = menu.getByTestId('share-copy-notes')
+    await expect(copyNotes).toBeEnabled()
+    await copyNotes.press('Enter')
+    await expect(menu).toHaveCount(0)
+    await expect(trigger).toBeFocused()
+    await expect.poll(() => clip(app)).toMatchObject({
+      text: 'My follow-up',
+      html: expect.stringContaining('<p>My follow-up</p>'),
+    })
+    await expect(page.getByTestId('share-said')).toHaveText('Copied')
+    await app.evaluate(({ clipboard }) => clipboard.clear())
+    await page.keyboard.press('Meta+Shift+C')
+    await expect.poll(async () => (await clip(app)).text).toBe('My follow-up')
+
+    await page.getByTestId('note-summary-tab').click()
+    await expect(inlineCopy).toHaveCount(0)
+    await trigger.click()
+    await menu.getByTestId('share-copy-summary').click()
+    await expect.poll(() => clip(app)).toMatchObject({
+      text: expect.stringContaining('Launch plan\n• '),
+      html: expect.stringContaining('<h2>Launch plan</h2>'),
+    })
+    await expect(page.getByTestId('share-said')).toHaveText('Copied')
+    await page.getByTestId('note-transcript-toggle').click()
+    await expect(inlineCopy).toHaveCount(0)
   } finally { await putClipboardBack(app); await app.close() }
 })
 
@@ -170,6 +206,7 @@ test('while the summary is being written, copy and export are disabled and the s
     await page.getByTestId('note-stop').click()
     await page.getByRole('tab', { name: 'Summary', exact: true }).click()
     await expect(page.getByTestId('note-enhanced')).toHaveAttribute('data-status', /waiting|writing/, { timeout: 30_000 })
+    await expect(page.getByRole('button', { name: 'Copy summary', exact: true })).toHaveCount(0)
     await page.getByTestId('share-button').click()
     for (const id of ['share-copy-summary', 'share-export']) {
       await expect(page.getByTestId(id)).toBeDisabled()

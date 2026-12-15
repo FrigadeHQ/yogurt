@@ -17,17 +17,26 @@ import { muteOtherAudio } from './mute'
 // A 41 × 30 capsule with four transparent pixels on each side.
 const W = 49, H = 38
 const RECOVERY_W = 520, RECOVERY_H = 132
+// "Show what you're saying": room for the capsule to grow to its widest (360) without moving the window under it
+const LIVE_W = 368
 
 /**
  * Dictation (Settings → Dictation, off until turned on): a shortcut starts capture and a level meter, and the next press types the final words. Mac and Windows; never Linux.
  */
-export function hookDictation(d: { settingsFile: string; profile: string; english?(): boolean; canPaste(): Promise<boolean>; allowPaste(): Promise<void>; read(samples: Float32Array, signal: AbortSignal, words: string[]): Promise<string>; words(): string[]
+export function hookDictation(d: { settingsFile: string; profile: string; english?(): boolean; canPaste(): Promise<boolean>; allowPaste(): Promise<void>; read(samples: Float32Array, signal: AbortSignal, words: string[]): Promise<string>; words(): string[]; dictionary?(): import('../../shared/dictionary').DictionaryEntry[]
+  /** a quick reading of the newest audio, for "Show what you're saying" */
+  quick?(samples: Float32Array, signal: AbortSignal): Promise<string>
   /** a dictation started or ended */
   active?(on: boolean): void
   /** starts the speech model on a press (settles once it's loaded; undefined: it is) */
   warm?(): Promise<void> | undefined }) {
   const available = dictationAvailable(process.platform)
   const history = createHistory(join(d.profile, 'dictations.json'))
+  const saved = loadSettings(d.settingsFile)
+  // Only an explicit toggle writes on; a saved false means dictation was turned off.
+  if (!saved.dictationPromptHidden && (typeof saved.dictation?.on === 'boolean' || history.list().length > 0)) {
+    updateSettings(d.settingsFile, { dictationPromptHidden: true })
+  }
   let win: BrowserWindow | undefined
   let workArea: Electron.Rectangle | undefined
   let registered: string | null = null
@@ -60,7 +69,8 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
     const s = loadSettings(d.settingsFile)
     return { on: available && s.dictation?.on === true, shortcut: s.dictation?.shortcut ?? DEFAULT_SHORTCUT,
       playSounds: s.dictation?.playSounds !== false, pasteAutomatically: s.dictation?.pasteAutomatically !== false,
-      restoreClipboard: s.dictation?.restoreClipboard === true, muteOthers: process.platform === 'darwin' && s.dictation?.muteOthers === true }
+      restoreClipboard: s.dictation?.restoreClipboard === true, muteOthers: process.platform === 'darwin' && s.dictation?.muteOthers === true,
+      showWords: s.dictation?.showWords === true }
   }
   const settings = async (): Promise<DictationSettings> => ({ ...conf(), taken, available, fnStatus,
     canPaste: process.platform !== 'darwin' || await d.canPaste(),
@@ -114,10 +124,11 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
   const session = createDictation({
     hasSpeech: (samples, signal) => isFake() ? Promise.resolve(true) : hasDictationSpeech(samples, signal),
     read: (samples, signal) => d.read(samples, signal, d.words()),
-    words: d.words,
+    words: d.words, dictionary: d.dictionary,
     english: d.english,
     active: d.active,
     warm: d.warm,
+    live: () => conf().showWords, quick: d.quick,
     level: packet => send('dictation:level', packet),
     type: (text, signal, beforePaste) => {
       const { pasteAutomatically, restoreClipboard } = conf()
@@ -130,7 +141,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
       cueing = true
       // the screen the person is working on (the mouse is there), a little above the bottom
       workArea = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
-      fit(W, H)
+      fit(conf().showWords ? LIVE_W : W, H)
     },
     hide() {
       latest = undefined
@@ -287,15 +298,24 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
     return fnSystemAction()
   })
   ipcMain.handle('dictation:settings', () => settings())
+  ipcMain.handle('dictation:offer', () => {
+    const s = loadSettings(d.settingsFile)
+    return available && s.welcomed === true && s.dictation?.on !== true && !s.dictationPromptHidden
+      ? { shortcut: s.dictation?.shortcut ?? DEFAULT_SHORTCUT } : null
+  })
+  ipcMain.handle('dictation:dismiss', () => {
+    updateSettings(d.settingsFile, { dictationPromptHidden: true })
+    toSettingsWindows('dictation:settings-changed')
+  })
   ipcMain.handle('dictation:set', (_e, patch: unknown) => {
-    const p = (patch ?? {}) as { on?: unknown; shortcut?: unknown; playSounds?: unknown; pasteAutomatically?: unknown; restoreClipboard?: unknown; muteOthers?: unknown }
+    const p = (patch ?? {}) as { on?: unknown; shortcut?: unknown; playSounds?: unknown; pasteAutomatically?: unknown; restoreClipboard?: unknown; muteOthers?: unknown; showWords?: unknown }
     if (typeof p.shortcut === 'string' && shortcutConflict(p.shortcut)) {
       taken = true
       return settings()
     }
     const now = loadSettings(d.settingsFile).dictation ?? {}
     if (typeof p.shortcut === 'string' && p.shortcut !== conf().shortcut && session.active()) session.cancel()
-    updateSettings(d.settingsFile, { dictation: {
+    updateSettings(d.settingsFile, { ...(p.on === true ? { dictationPromptHidden: true } : {}), dictation: {
       ...now,
       ...(p.on === true && !now.on ? { pasteDeferred: false } : {}),
       ...(typeof p.on === 'boolean' ? { on: p.on } : {}),
@@ -303,11 +323,13 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
       ...(typeof p.pasteAutomatically === 'boolean' ? { pasteAutomatically: p.pasteAutomatically } : {}),
       ...(typeof p.restoreClipboard === 'boolean' ? { restoreClipboard: p.restoreClipboard } : {}),
       ...(typeof p.muteOthers === 'boolean' ? { muteOthers: p.muteOthers } : {}),
+      ...(typeof p.showWords === 'boolean' ? { showWords: p.showWords } : {}),
       ...(typeof p.shortcut === 'string' && p.shortcut.length < 60 ? { shortcut: p.shortcut } : {}),
     } })
     if (p.playSounds === false || p.on === false) cue?.abort()
     if (p.muteOthers === false) { unmute?.(); unmute = undefined }
     apply()
+    toSettingsWindows('dictation:settings-changed')
     return settings()
   })
   ipcMain.handle('dictation:history', () => history.list())
@@ -357,6 +379,11 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
       await new Promise((r) => setTimeout(r, 900))
       session.press()
     },
+    // the shortcut tapped, and so much said without stopping: the pill stays up for a test to look at
+    dictationTap: () => { session.press(); session.release() },
+    dictationSay: (seconds: number) => session.audio(new Float32Array(16000 * seconds).fill(0.05)),
+    // so much silence with the microphone still open: a pause
+    dictationQuiet: (seconds: number) => session.audio(new Float32Array(16000 * seconds)),
     dictationWindow: () => !!win && !win.isDestroyed() && win.isVisible(),
   })
 

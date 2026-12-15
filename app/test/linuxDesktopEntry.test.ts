@@ -20,6 +20,8 @@ describe('Linux: an installed desktop file gives GNOME the dock icon', () => {
     const text = readFileSync(own(p), 'utf8')
     expect(text).toContain('StartupWMClass=yogurt')
     expect(text).toContain('NoDisplay=true')
+    // yogurt:// links are not this copy's to open
+    expect(text).not.toContain('MimeType')
     expect(text).toContain(`Icon=${join(p.dataHome, 'icons/hicolor/256x256/apps/yogurt.png')}`)
     expect(readFileSync(join(p.dataHome, 'icons/hicolor/256x256/apps/yogurt.png'), 'utf8')).toBe('png')
   })
@@ -30,6 +32,8 @@ describe('Linux: an installed desktop file gives GNOME the dock icon', () => {
     const text = readFileSync(own(p), 'utf8')
     expect(text).toContain('Exec="/home/me/My Apps/Yogurt.AppImage" %U')
     expect(text).not.toContain('NoDisplay')
+    // yogurt:// links open it (%U hands the link over)
+    expect(text).toContain('MimeType=x-scheme-handler/yogurt;\n')
   })
 
   it('leaves it alone once current, and rewrites it when the AppImage moved', () => {

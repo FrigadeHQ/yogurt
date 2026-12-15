@@ -20,3 +20,11 @@ it('preserves component data props while removing only decorative DOM identity',
   const Row = ({ id }: { id: string }) => createElement('span', null, id)
   expect(renderToStaticMarkup(createElement('div', null, loadingDecoration(createElement(Row, { id: 'meeting-1' }))))).toContain('meeting-1')
 })
+
+it('keeps a single trigger element inside a loading tooltip', () => {
+  const Tooltip = ({ children }: { children: ReactElement<{ 'aria-label': string }> }) =>
+    createElement('span', null, Children.only(children).props['aria-label'])
+  const button = createElement('button', { 'aria-label': 'Ask', 'data-testid': 'ask-send' })
+  const form = createElement('form', null, createElement('textarea'), createElement(Tooltip, { children: button }))
+  expect(renderToStaticMarkup(loadingDecoration(form))).toContain('<span>Ask</span>')
+})

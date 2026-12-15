@@ -4,6 +4,7 @@ import { installRendererErrors } from './rendererErrors'
 import { installFocusNavigation } from './focusNavigation'
 import { installScrollActivity } from './scrollActivity'
 import { StrictMode } from 'react'
+import { Tooltip } from '@base-ui/react/tooltip'
 import { createRoot } from 'react-dom/client'
 import './styles.css'
 import './workspace.css'
@@ -26,7 +27,7 @@ installRendererErrors()
 if (Which === App) { installFocusNavigation(document); installScrollActivity(document); installNoteLifecycle() }
 // everything re-renders in a newly picked language, in every window at once
 function Page() { useLanguage(); return <Which /> }
-const render = () => createRoot(document.getElementById('root')!).render(<StrictMode><RendererGuard><RendererFailureTest><Page /></RendererFailureTest></RendererGuard></StrictMode>)
+const render = () => createRoot(document.getElementById('root')!).render(<StrictMode><RendererGuard><Tooltip.Provider delay={500}><RendererFailureTest><Page /></RendererFailureTest></Tooltip.Provider></RendererGuard></StrictMode>)
 window.yogurt.settings.onLanguage(applyLanguage)
 // the interface language first, so no window flashes English (or the wrong direction)
 window.yogurt.settings.get().then((s) => applyLanguage(s.locale), () => {}).finally(render)

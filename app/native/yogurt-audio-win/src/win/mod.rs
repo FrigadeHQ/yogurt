@@ -12,13 +12,14 @@ use std::time::{Duration, Instant};
 use windows::core::{implement, w, Interface, Ref, Result as WinResult, HRESULT, HSTRING, IUnknown, PCWSTR};
 use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
 use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
-use windows::Win32::Foundation::{CloseHandle, E_ACCESSDENIED, E_FAIL, HANDLE, PROPERTYKEY, WAIT_OBJECT_0};
+use windows::Win32::Foundation::{CloseHandle, E_ACCESSDENIED, E_FAIL, E_INVALIDARG, HANDLE, PROPERTYKEY, WAIT_OBJECT_0};
 use windows::Win32::Media::Audio::*;
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, IAgileObject, IAgileObject_Impl, CLSCTX_ALL, COINIT_MULTITHREADED, STGM_READ};
 use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS};
 use windows::Win32::System::Threading::{CreateEventW, GetCurrentProcessId, SetEvent, WaitForSingleObject};
 
 use crate::gap::GapFiller;
+use crate::open::{self, Format};
 use crate::resample::To48k;
 use crate::out::log;
 use crate::stamp::Stamps;
@@ -150,6 +151,9 @@ pub enum StartError {
     Failed(String),
 }
 
+// open.rs spells the stream flags out as numbers so its tests run anywhere; they are Windows' own
+const _: () = assert!(open::CONVERT == AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY && open::LOOPBACK == AUDCLNT_STREAMFLAGS_LOOPBACK);
+
 fn start_error(e: windows::core::Error) -> StartError {
     if e.code() == E_ACCESSDENIED {
         StartError::Denied
@@ -171,55 +175,103 @@ fn format(channels: u16) -> WAVEFORMATEX {
     }
 }
 
-/// Shared mode, 200 ms buffer; mono first, stereo where the stream refuses mono, then the device's own format where
-/// Windows won't convert at all. Each try gets a fresh client: a client whose Initialize failed can refuse every later
-/// try (#268: "the parameter is incorrect" on every mic and output of one computer). Each refusal is logged, with the
-/// device's own format. Returns the client, the channel count and the rate.
+/// Shared mode; the tries and their order are in open.rs: mono first, stereo where the stream refuses mono, then the
+/// device's own format where Windows won't convert at all, then that format with the buffer Windows picks. Each try
+/// gets a fresh client: a client whose Initialize failed can refuse every later try (#268: "the parameter is incorrect"
+/// on every mic and output of one computer). Each refusal is logged, with the device's own format. Returns the client,
+/// the channel count and the rate.
 fn initialize(fresh: impl Fn() -> WinResult<IAudioClient>, loopback: bool) -> WinResult<(IAudioClient, (u16, u32))> {
     let side = if loopback { "output" } else { "microphone" };
-    let mut flags = AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
-    if loopback {
-        flags |= AUDCLNT_STREAMFLAGS_LOOPBACK;
-    }
-    let mut last = None;
-    for ch in [1u16, 2] {
+    let mut last: windows::core::Error = E_FAIL.into();
+    for t in open::TRIES {
         let client = fresh()?;
-        let f = format(ch);
-        match unsafe { client.Initialize(AUDCLNT_SHAREMODE_SHARED, flags, 2_000_000, 0, &f, None) } {
-            Ok(()) => return Ok((client, (ch, 48_000))),
+        let flags = open::flags(t.format, loopback);
+        let own_buffer = t.buffer_hns == open::WINDOWS_BUFFER_HNS;
+        let (got, ch, rate) = match t.format {
+            Format::Float48k(ch) => {
+                let f = format(ch);
+                (unsafe { client.Initialize(AUDCLNT_SHAREMODE_SHARED, flags, t.buffer_hns, 0, &f, None) }, ch, 48_000)
+            }
+            Format::Own => {
+                let Ok(mix) = (unsafe { client.GetMixFormat() }) else { break };
+                let w = unsafe { *mix };
+                let (tag, bits, ch, rate, extra) = (w.wFormatTag, w.wBitsPerSample, w.nChannels, w.nSamplesPerSec, w.cbSize);
+                if !own_buffer {
+                    // what Windows says before it is asked to open: "yes" here and a refusal below is not about the format
+                    let mut closest: *mut WAVEFORMATEX = std::ptr::null_mut();
+                    let check = unsafe { client.IsFormatSupported(AUDCLNT_SHAREMODE_SHARED, mix, Some(&mut closest)) };
+                    if !closest.is_null() {
+                        unsafe { CoTaskMemFree(Some(closest as *const _)) };
+                    }
+                    log(&format!("{side}: its own format is tag {tag:#x}, {bits} bits, {ch} channels at {rate} Hz (extra {extra}, format check {:#x})", check.0));
+                }
+                // shared mode mixes in 32-bit float; anything else isn't read here
+                let float = bits == 32 && (tag == 3 || tag == 0xFFFE);
+                let got = if float { unsafe { client.Initialize(AUDCLNT_SHAREMODE_SHARED, flags, t.buffer_hns, 0, mix, None) } } else { Err(E_FAIL.into()) };
+                unsafe { CoTaskMemFree(Some(mix as *const _)) };
+                if !float {
+                    break;
+                }
+                (got, ch, rate)
+            }
+        };
+        let what = match (t.format, own_buffer) {
+            (Format::Float48k(ch), _) => format!("48 kHz float in {ch} channel(s) refused"),
+            (Format::Own, false) => "its own format refused too".to_string(),
+            (Format::Own, true) => "its own format with the buffer Windows picks refused too".to_string(),
+        };
+        match got {
+            Ok(()) => {
+                if t.format == Format::Own {
+                    let frames = unsafe { client.GetBufferSize() }.unwrap_or(0);
+                    let buffer = if own_buffer { format!(", with the buffer Windows picks ({frames} frames)") } else { String::new() };
+                    log(&format!("recording in the device's own format{buffer}: {ch} channels at {rate} Hz"));
+                }
+                return Ok((client, (ch, rate)));
+            }
             Err(e) => {
                 if e.code() == E_ACCESSDENIED {
                     return Err(e);
                 }
-                log(&format!("{side}: 48 kHz float in {ch} channel(s) refused: {e}"));
-                last = Some(e)
+                log(&format!("{side}: {what}: {e}"));
+                last = e
             }
         }
     }
-    let last = last.unwrap_or_else(|| E_FAIL.into());
-    // the device's own format: shared mode mixes in 32-bit float
-    let client = fresh()?;
-    let Ok(mix) = (unsafe { client.GetMixFormat() }) else { return Err(last) };
-    let w = unsafe { *mix };
-    let (tag, bits, ch, rate, extra) = (w.wFormatTag, w.wBitsPerSample, w.nChannels, w.nSamplesPerSec, w.cbSize);
-    log(&format!("{side}: its own format is tag {tag:#x}, {bits} bits, {ch} channels at {rate} Hz (extra {extra})"));
-    let flags = if loopback { AUDCLNT_STREAMFLAGS_LOOPBACK } else { 0 };
-    let got = if bits == 32 && (tag == 3 || tag == 0xFFFE) {
-        unsafe { client.Initialize(AUDCLNT_SHAREMODE_SHARED, flags, 2_000_000, 0, mix, None) }
-    } else {
-        Err(last)
-    };
-    unsafe { CoTaskMemFree(Some(mix as *const _)) };
-    match got {
-        Ok(()) => {
-            log(&format!("recording in the device's own format: {ch} channels at {rate} Hz"));
-            Ok((client, (ch, rate)))
-        }
-        Err(e) => {
-            log(&format!("{side}: its own format refused too: {e}"));
-            Err(e)
-        }
+    if last.code() == E_INVALIDARG {
+        name_recording_guard();
     }
+    Err(last)
+}
+
+/// Every way of opening a device was refused as "the parameter is incorrect": security software that stops programs it
+/// doesn't trust from recording looks just like that (#268). Said once, when such a program is running.
+fn name_recording_guard() {
+    static SAID: AtomicBool = AtomicBool::new(false);
+    if SAID.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let running = running_programs();
+    if let Some(name) = open::recording_guard(running.iter().map(String::as_str)) {
+        log(&format!("{name} is running on this computer: it can stop programs it doesn't trust from recording, and Windows then refuses every microphone and output like this. Allowing Yogurt (yogurt-audio.exe) to record in {name} should fix it"));
+    }
+}
+
+/// The names of the programs running now (Yogurt.exe, ...)
+fn running_programs() -> Vec<String> {
+    let mut names = Vec::new();
+    unsafe {
+        let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return names };
+        let mut e = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+        let mut more = Process32FirstW(snap, &mut e).is_ok();
+        while more {
+            let len = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(e.szExeFile.len());
+            names.push(String::from_utf16_lossy(&e.szExeFile[..len]));
+            more = Process32NextW(snap, &mut e).is_ok();
+        }
+        let _ = CloseHandle(snap);
+    }
+    names
 }
 
 /// A running capture thread; stopping waits for it

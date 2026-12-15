@@ -1,27 +1,28 @@
 import { InlineError, ReadError } from '../components/InlineError'
-import { transcriptionLabel } from '../../../shared/transcription'
+import { meetingStatus } from '../../../shared/meetingStatus'
 import { LoadingContent } from '../components/LoadingContent'
 import { StartRecording } from '../components/StartRecording'
-import { Mic, Search, Check, Circle, FileText, Users } from '../components/Icons'
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
+import { Search, Check, Circle, FileText } from '../components/Icons'
+import { memo, useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import type { MeetingCard } from '../../../shared/types'
 import { useScrollMemory } from '../useScrollMemory'
-import { loadUpTo } from '../paging'
+import { loadUpTo, meetingCursor } from '../paging'
 import { burst } from '../burst'
 import { useMeetingDateJump } from '../meetingDateJump'
-import { t } from '../../../shared/i18n'
-import { dayLabel, timeOf, useDay } from '../dates'
+import { meetingListTime } from '../../../shared/dates'
+import { language, t } from '../../../shared/i18n'
+import { dayLabel, daysAgo, timeOf, useDay } from '../dates'
 import { useLanguage } from '../i18n'
 import { moveMeetingsToTrash, toasts } from '../components/TrashToast'
 import { onMeetingPause, readMeetingRows, useMeetingRowMotion } from '../meetingRowMotion'
 import { MeetingRow } from '../components/MeetingRow'
 import { FolderChip } from '../components/FolderPicker'
-import { FolderPill } from '../components/FolderAppearance'
-import { MEETING_DRAG } from '../folders'
-import { command, keys } from '../keys'
+import { FolderPill, FolderSlots } from '../components/FolderAppearance'
+import { MEETING_DRAG, useOrderedFolders } from '../folders'
+import { command, keys, onMac } from '../keys'
 import { emptySelection, meetingSelection, meetingTargets, selectsMeeting } from '../meetingSelection'
 import { MeetingSelectionBar } from '../components/MeetingSelectionBar'
-import { peopleSummary, useMyName } from '../components/People'
+import { meetingRowPeople, useMyName } from '../components/People'
 
 const PAGE = 40
 const loadedCounts = new Map<string, number>()
@@ -37,9 +38,9 @@ export function Home({ open, openSearch, openFolder, agendaJump, searching, onCa
     <StartRecording testId="new-note" emptyActions={emptyActions} onGone={onCalendarGone} />
     <div className="native-library" ref={past.setRoot} tabIndex={-1}>
       <div className="library-page-heading justify-between">
-        <h1>{t('Your meetings')}</h1>
-        <button className="ghost-btn home-search" onClick={openSearch} aria-haspopup="dialog" title={`${t('Search meetings')} (${keys('⌘K')})`}>
-          <Search size={16} aria-hidden="true" />{t('Search meetings')}
+        <h1>{t('Meetings')}</h1>
+        <button className="workspace-search home-search" aria-label={t('Search meetings')} onClick={openSearch} aria-haspopup="dialog" aria-keyshortcuts={onMac() ? 'Meta+K' : 'Control+K'} title={`${t('Search meetings')} (${keys('⌘K')})`}>
+          <Search size={16} aria-hidden="true" /><span>{t('Search')}</span><kbd aria-hidden="true">{keys('⌘K')}</kbd>
         </button>
       </div>
       {past.failed && !!past.cards?.length && <InlineError testId="meetings-read-error" retry={past.retry} />}
@@ -118,7 +119,7 @@ export function usePastNotes(folder?: string, enabled = true) {
     loading.current = true
     const last = cards[cards.length - 1]
     const mine = seq.current
-    void window.yogurt.meetings.cards({ limit: PAGE, before: { at: last.startedAt, id: last.id }, ...(folder ? { folder } : {}) }).then((page) => {
+    void window.yogurt.meetings.cards({ limit: PAGE, before: meetingCursor(last), ...(folder ? { folder } : {}) }).then((page) => {
       if (mine !== seq.current) return
       loading.current = false
       setFailed(undefined)
@@ -177,11 +178,16 @@ export function PastNotes({ cards, day, more, sentinel, onOpen, openFolder, show
     } finally { pending.current = false; setBusy(false) }
   }
   const days = useMemo(() => {
-    const out: Array<{ key: string; label: string; cards: MeetingCard[] }> = []
+    const out: Array<{ key: string; label: string; date?: string; cards: MeetingCard[] }> = []
     for (const c of cards) {
-      const key = new Date(c.startedAt).toDateString()
+      const at = meetingListTime(c)
+      const key = new Date(at).toDateString()
       if (out.at(-1)?.key === key) out.at(-1)!.cards.push(c)
-      else out.push({ key, label: dayLabel(c.startedAt, { weekday: true }), cards: [c] })
+      else {
+        const age = daysAgo(at)
+        const date = age >= -1 && age < 7 ? new Date(at).toLocaleDateString(language(), { month: 'short', day: 'numeric' }) : undefined
+        out.push({ key, label: dayLabel(at, { weekday: true }), date, cards: [c] })
+      }
     }
     return out
   }, [cards, day, lang])
@@ -191,7 +197,7 @@ export function PastNotes({ cards, day, more, sentinel, onOpen, openFolder, show
     else if (e.key === 'Escape') { e.preventDefault(); select({ type: 'clear' }) }
   }}>
     {days.map((group) => <div className="native-meeting-day" key={group.key}>
-      <h2 data-row-heading={loading ? undefined : group.key} data-testid={loading ? undefined : "past-day"}>{loading ? <span className="loading-bar" style={{ width: 48 }} /> : group.label}</h2>
+      <h2 data-row-heading={loading ? undefined : group.key} data-testid={loading ? undefined : "past-day"}>{loading ? <span className="loading-bar" style={{ width: 48 }} /> : <>{group.label}{group.date && <span>{group.date}</span>}</>}</h2>
       <ul>{group.cards.map((meeting) => loading ? <li className="native-meeting-row" key={meeting.id}><PastCard c={meeting} onOpen={onOpen} me="" showFolders={showFolders} loading /></li> : <MeetingRow key={meeting.id} id={meeting.id} recording={meeting.state === 'recording'} paused={!!meeting.paused} selected={selected.includes(meeting.id)} targets={meetingTargets(selected, meeting.id)} memberships={memberships} busy={busy}
         onSelect={() => select({ type: 'select', id: meeting.id, visible })} onTrash={ids => void trash(ids)}
         onClick={e => {
@@ -199,7 +205,7 @@ export function PastNotes({ cards, day, more, sentinel, onOpen, openFolder, show
             e.preventDefault(); e.stopPropagation(); select({ type: e.shiftKey ? 'range' : 'toggle', id: meeting.id, visible })
           }
         }}>
-        {(openFolders, more) => <PastCard more={more} c={meeting} onOpen={onOpen} openFolder={openFolder} openFolders={openFolders} me={me} selected={selected.includes(meeting.id)} dragIds={meetingTargets(selected, meeting.id)} showFolders={showFolders} />}
+        {openFolders => <PastCard c={meeting} onOpen={onOpen} openFolder={openFolder} openFolders={openFolders} me={me} selected={selected.includes(meeting.id)} dragIds={meetingTargets(selected, meeting.id)} showFolders={showFolders} />}
       </MeetingRow>)}</ul>
     </div>)}
     {more && <div data-testid="past-more" ref={sentinel} className="h-8" aria-hidden="true" />}
@@ -207,14 +213,27 @@ export function PastNotes({ cards, day, more, sentinel, onOpen, openFolder, show
   </section>
 }
 
-/** when: in place of the time (the Trash shows the day); fixed: not dragged onto folders */
-export function PastCard({ c, onOpen, openFolder, openFolders, more, when, fixed, me, selected, dragIds, showFolders = true, loading = false }: { more?: ReactNode; selected?: boolean; dragIds?: string[]; loading?: boolean; c: MeetingCard; onOpen: (id: string) => void; openFolder?: (id: string) => void; openFolders?: (suggestedId: string) => void; when?: string; fixed?: boolean; me: string; showFolders?: boolean }) {
+// Keep people and previews on whole words. Titles use native ellipsis so a
+// long word cannot leave a hole before the attendee separator. Leave unbroken text
+// (such as a URL or a Japanese sentence) to the browser's native truncation.
+const RowText = memo(function RowText({ text }: { text: string }) {
+  if (!/\s/.test(text)) return text
+  return <bdi>{text.split(/(\s+)/).map((part, index) =>
+    index % 2 === 1 || part.length > 24 ? part : <span key={index}>{part}</span>)}</bdi>
+})
+
+/** when: a trailing label in place of time; fixed: not dragged onto folders */
+export function PastCard({ c, onOpen, openFolder, openFolders, when, fixed, me, selected, dragIds, showFolders = true, loading = false }: { selected?: boolean; dragIds?: string[]; loading?: boolean; c: MeetingCard; onOpen: (id: string) => void; openFolder?: (id: string) => void; openFolders?: (suggestedId: string) => void; when?: string; fixed?: boolean; me: string; showFolders?: boolean }) {
   const recording = c.state === 'recording'
-  const minutes = (c.state === 'done' || c.state === 'stopped') && c.endedAt != null
-    ? Math.max(1, Math.round((c.durationMs ?? (c.endedAt - c.startedAt)) / 60_000)) : null
-  const initials = c.attendees[0]?.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => Array.from(part)[0]).join('').toLocaleUpperCase()
-  const filed = c.folders?.map(folder => <FolderPill folder={folder} loading={loading} data-testid={loading ? undefined : "past-note-folder"} data-opens={!!openFolder && !loading} key={folder.id}
-    onClick={e => { e.stopPropagation(); if (openFolder) openFolder(folder.id); else onOpen(c.id) }} />)
+  const status = loading ? undefined : meetingStatus(c)
+  const people = loading ? '' : meetingRowPeople(c.attendees, me)
+  const preview = c.gist ?? c.preview
+  const folders = useOrderedFolders(c.folders ?? [])
+  const filed = <FolderSlots folders={folders} loading={loading}>{(folder, inPanel) =>
+    <FolderPill key={folder.id} folder={folder} loading={loading} data-testid={loading || inPanel ? undefined : "past-note-folder"} data-opens={!!openFolder && !loading}
+      onFocus={e => e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })}
+      onClick={e => { e.stopPropagation(); if (openFolder) openFolder(folder.id); else onOpen(c.id) }} />
+  }</FolderSlots>
   // dragged onto a folder in the sidebar, it goes into that folder
   return <div data-testid={loading ? undefined : "past-note"} className="native-meeting-card" draggable={!fixed && !loading} onDragStart={fixed ? undefined : (e) => {
     if ((e.target as HTMLElement).closest('.meeting-folders')) { e.preventDefault(); return }
@@ -230,15 +249,32 @@ export function PastCard({ c, onOpen, openFolder, openFolders, more, when, fixed
     // The native drag keeps its snapshot after this frame; no duplicate row stays in the page.
     requestAnimationFrame(() => preview.remove())
   }}>
-    <button data-meeting-id={c.id} disabled={loading} onClick={() => onOpen(c.id)} aria-pressed={selected} className="native-meeting-link">
-    <span className="meeting-content">
-    <span className={`meeting-identity ${recording ? 'recording' : ''}`} aria-hidden="true">{loading ? null : selected ? <Check size={16} data-testid="meeting-selected" /> : recording ? <Mic className="flex-none" size={16} /> : c.attendees.length > 1 ? <Users size={16} /> : initials || <FileText size={16} />}</span>
-    <span className="meeting-description"><strong>{loading ? <span className="loading-bar" style={{ width: c.title.length * 6, maxWidth: '85%' }} /> : c.title}</strong><span data-testid={loading ? undefined : "past-note-attendees"} title={c.attendees.map((p) => p.name).join(', ') || undefined}>{loading ? <span className="loading-bar" style={{ width: 110 }} /> : transcriptionLabel(c.transcriptionState) || (c.attendees.length ? peopleSummary(c.attendees, me) : t('Personal notes'))}</span>
-    </span>
-    </span>
-    <span className="meeting-meta row-swap-meta">{recording ? <span className="meeting-live"><Circle size={6} fill="currentColor" /><span className="meeting-live-label"><span aria-hidden={!!c.paused}>{t('Recording')}</span><span aria-hidden={!c.paused}>{t('Paused')}</span></span></span> : <><time>{loading ? <span className="loading-bar" style={{ width: 45 }} /> : when ?? timeOf(c.startedAt)}</time>{minutes != null && <small data-testid="past-note-duration">{loading ? <span className="loading-bar" style={{ width: 26 }} /> : t('{count} min', { count: minutes })}</small>}</>}</span>
+    <button data-meeting-id={c.id} aria-keyshortcuts={fixed || loading ? undefined : 'Shift+F10'} disabled={loading} onClick={() => onOpen(c.id)} aria-pressed={selected} className="native-meeting-link">
+      <span className="meeting-content">
+        <span className="meeting-identity">
+          {selected && <Check size={16} data-testid="meeting-selected" aria-hidden="true" />}
+          {loading ? <span className="loading-bar" style={{ width: 45 }} />
+            : when ? !selected && <FileText size={16} aria-hidden="true" />
+            : <time>{timeOf(meetingListTime(c))}</time>}
+        </span>
+        <span className="meeting-description">
+          <strong>{loading ? <span className="loading-bar" style={{ width: c.title.length * 6, maxWidth: '85%' }} /> : c.title}</strong>
+          {(loading || people) && <span data-testid={loading ? undefined : "past-note-attendees"} title={c.attendees.map(p => p.name).join(', ') || undefined}>
+            <span className="block truncate">{loading ? <span className="loading-bar" style={{ width: 110 }} /> : <RowText text={people} />}</span>
+          </span>}
+        </span>
+      </span>
+      {!loading && (when || status) && <span className="meeting-meta row-swap-meta">
+        {when ? <span className="whitespace-nowrap">{when}</span> : recording ? <span className="meeting-live-label">
+          <span className="meeting-live" aria-hidden={!!c.paused}><Circle size={6} fill="currentColor" aria-hidden="true" />{t('Recording')}</span>
+          <span className="meeting-live" aria-hidden={!c.paused}><Circle size={6} fill="currentColor" aria-hidden="true" />{t('Paused')}</span>
+        </span> : status && <span className="meeting-live" data-kind={status.kind}>
+          {status.kind === 'working' && !status.active && <Circle size={6} fill="currentColor" aria-hidden="true" />}
+          <span className={status.active ? 'chat-step' : undefined}>{status.label}</span>
+        </span>}
+      </span>}
+      {!loading && !fixed && !status && preview && <span className="meeting-excerpt" data-testid="past-note-preview"><RowText text={preview} /></span>}
     </button>
-    {more}
     {showFolders && <div className="meeting-folders" data-testid={loading ? undefined : "past-note-folders"}>
       {fixed || loading ? filed : <FolderChip meetingId={c.id} row rowFolders={c.folders ?? []} onChoose={openFolders ?? (() => onOpen(c.id))}>{filed}</FolderChip>}
     </div>}
@@ -253,5 +289,5 @@ export function MeetingListLoading({ grouped = true, showFolders = true }: { gro
     attendees: [], folders: n % 2 ? [{ id: 'loading-folder', name: '', color: 'violet', icon: 'folder', count: 0 }] : [],
   }))
   return grouped ? <PastNotes cards={cards} day="" more={false} sentinel={() => {}} onOpen={() => {}} showFolders={showFolders} loading />
-    : <ul>{cards.map(c => <li className="native-meeting-row trash-row" key={c.id}><PastCard c={c} onOpen={() => {}} me="" loading /></li>)}</ul>
+    : <ul>{cards.map(c => <li className="native-meeting-row trash-row" key={c.id}><PastCard c={c} onOpen={() => {}} me="" showFolders={showFolders} loading /></li>)}</ul>
 }

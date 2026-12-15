@@ -17,6 +17,7 @@ struct RecordView: View {
     @State private var tab: Tab = .transcript
     @Environment(\.scenePhase) private var phase
     @FocusState private var typing: Bool
+    @AccessibilityFocusState private var stopFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -243,6 +244,10 @@ struct RecordView: View {
                     Label(S.stop, systemImage: "stop.fill").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(PrimaryButtonStyle())
+                .background {
+                    RecordRevealAnchor(available: !pickingLanguage) { stopFocused = true }
+                }
+                .accessibilityFocused($stopFocused)
                 .accessibilityIdentifier("record-stop")
             case .stopping, .finished:
                 ProgressView().frame(height: 54).frame(maxWidth: .infinity)
@@ -278,7 +283,7 @@ struct RecordView: View {
 /// The recording timer and its live microphone meter, also shown in onboarding.
 struct RecordingMeter: View {
     let elapsedAt: (Date) -> TimeInterval
-    let level: () -> Double
+    let level: () -> SpeechWave.Sample
     let still: Bool
 
     var body: some View {
@@ -362,48 +367,45 @@ struct LiveTranscriptView: View {
     }
 }
 
-/// desktop's five-bar meter: quick to rise, gentle to fall, three still dots while paused.
+/// Desktop's 15 × 16 round-capped line meter, scaled with the recording timer.
 struct LevelMeter: View {
     /// read each frame, so the level never goes through the view's state
-    let level: () -> Double
+    let level: () -> SpeechWave.Sample
     let still: Bool
     @State private var wave = WaveBox()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private let weights: [Double] = [0.5, 0.75, 1, 0.75, 0.5]
-    private let bar: CGFloat = 4
-    private let gap: CGFloat = 4
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: reduceMotion ? 0.1 : nil, paused: still)) { context in
+        let resting = still || phase != .active
+        TimelineView(.animation(paused: resting)) { context in
             Canvas { ctx, size in
-                let level = wave.step(to: still ? 0 : self.level(), at: context.date, instant: reduceMotion)
-                let heights = still ? [0.0, 0, 0] : weights.map { $0 * level }
-                let alpha = still ? 0.5 : 0.45 + 0.55 * level
-                let width = CGFloat(heights.count) * bar + CGFloat(heights.count - 1) * gap
-                for (i, v) in heights.enumerated() {
-                    let h = bar + CGFloat(v) * (size.height - bar)
-                    let rect = CGRect(x: (size.width - width) / 2 + CGFloat(i) * (bar + gap), y: (size.height - h) / 2, width: bar, height: h)
-                    ctx.fill(Path(roundedRect: rect, cornerRadius: bar / 2), with: .color(Theme.accent.opacity(alpha)))
+                let state = wave.step(to: level(), at: context.date, still: resting)
+                let scale = size.height / 16
+                let stroke = 1.75 * scale, stub = 3 * scale
+                for (i, value) in state.heights(reduced: reduceMotion).enumerated() {
+                    let height = stub + CGFloat(value) * (size.height - stub)
+                    let x = stroke / 2 + CGFloat(i) * (size.width - stroke) / 4
+                    var line = Path()
+                    line.move(to: CGPoint(x: x, y: (size.height - height + stroke) / 2))
+                    line.addLine(to: CGPoint(x: x, y: (size.height + height - stroke) / 2))
+                    ctx.stroke(line, with: .color(Theme.accent.opacity(state.alpha)), style: StrokeStyle(lineWidth: stroke, lineCap: .round))
                 }
             }
         }
-        .frame(width: 5 * bar + 4 * gap + 8)
+        .frame(width: 22.5)
         .accessibilityHidden(true)
     }
 }
 
-/// The meter's smoothing, kept across frames without redrawing the view.
+/// Capture packets feed the gate once; display frames project its envelope without publishing view state.
 final class WaveBox {
-    private var wave = Wave()
-    private var last: Date?
+    private var wave = SpeechWave()
 
-    func step(to target: Double, at now: Date, instant: Bool) -> Double {
-        wave.target = target
-        let dt = min(100, (last.map { now.timeIntervalSince($0) } ?? 0) * 1000)
-        last = now
-        if instant { wave.step(10_000) } else { wave.step(dt) }
-        return wave.level
+    func step(to sample: SpeechWave.Sample, at now: Date, still: Bool) -> SpeechWave.State {
+        let at = now.timeIntervalSinceReferenceDate
+        if still { wave.pause(at: at) } else { wave.hear(sample) }
+        return wave.state(at: at)
     }
 }
 

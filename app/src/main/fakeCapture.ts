@@ -75,14 +75,17 @@ export function fakeCaptureProc(meetingDir: string, startMs = 0, o: { speech?: b
   const here = (uid: string) => fakeMicList().some((m) => m.uid === uid)
   let mic: string | null = o.mic && here(o.mic) ? o.mic : null
   let micName: string | null = null
+  /** the chosen mic that was unplugged during this recording */
+  let left: string | null = null
   const reportMic = () => {
     const list = fakeMicList()
     micName = (mic ? list.find((m) => m.uid === mic) : list.find((m) => m.default))?.name ?? null
     stdout.write(encodeFrame({ t: 'mic', uid: mic, name: micName }))
   }
-  /** the chosen mic unplugged: Auto; on Auto, a new default is followed */
+  /** the chosen mic unplugged: Auto, and back to it when it is plugged in again; on Auto, a new default is followed */
   const checkMics = () => {
-    if (mic && !here(mic)) { mic = null; stdout.write(encodeFrame({ t: 'warn', code: 'mic-gone' })); reportMic() }
+    if (mic && !here(mic)) { left = mic; mic = null; stdout.write(encodeFrame({ t: 'warn', code: 'mic-gone' })); reportMic() }
+    else if (!mic && left && here(left)) { mic = left; left = null; reportMic() }
     else if (!mic && fakeMicList().find((m) => m.default)?.name !== micName) reportMic()
   }
   setImmediate(() => { if (!ended) reportMic() })
@@ -185,7 +188,7 @@ export function fakeCaptureProc(meetingDir: string, startMs = 0, o: { speech?: b
       }
       else if (cmd.startsWith('mic ')) {
         const uid = cmd.slice(4).trim()
-        if (uid === 'auto' || here(uid)) mic = uid === 'auto' ? null : uid
+        if (uid === 'auto' || here(uid)) { mic = uid === 'auto' ? null : uid; left = null }
         reportMic()
       }
       else if (cmd === 'stop') {

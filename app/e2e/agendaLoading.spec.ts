@@ -1,23 +1,8 @@
-import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { _electron as electron, expect, test } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { selectUpcomingAgendaDay } from './agendaDate'
-
-// Calendar cache/layout tests need a day that cannot roll over mid-test. The default
-// +5 minute standup can be tomorrow when CI starts just before midnight.
-async function seedAgendaAtNoon(app: ElectronApplication, page: Page) {
-  await expect(page.getByTestId('home')).toBeVisible()
-  const at = await page.evaluate(() => { const day = new Date(); day.setHours(12, 0, 0, 0); return +day })
-  await page.clock.setFixedTime(at)
-  await app.evaluate(async (_e, at) => {
-    const fake = (globalThis as unknown as { __fake__: { calendarEvents(events: unknown[]): void; advance(ms: number): Promise<void> } }).__fake__
-    fake.calendarEvents([{ id: 'standup', title: 'Team standup', start: new Date(at + 5 * 60_000).toISOString(), end: new Date(at + 35 * 60_000).toISOString(), attendees: [] }])
-    await fake.advance(at - Date.now())
-  }, at)
-  await page.reload()
-  await expect(page.getByTestId('home')).toBeVisible()
-}
+import { seedAgendaAtNoon, selectUpcomingAgendaDay } from './agendaDate'
 
 test('agenda keeps cached days immediate, deduplicates pending reads and shows two quiet skeletons only for uncached days', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
@@ -126,7 +111,7 @@ test('agenda uses each date once while preserving Today and Tomorrow labels', as
   } finally { await app.close() }
 })
 
-test('the compact calendar keeps its original type and geometry with distinct selected and current dates in both themes', async () => {
+test('the compact calendar distinguishes current and selected dates for keyboard and pointer in both themes', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
     ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-agenda-states-')),
   } })
@@ -141,30 +126,35 @@ test('the compact calendar keeps its original type and geometry with distinct se
     const week = page.locator('.agenda-week')
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
-      const fill = 'rgb(111, 0, 255)', white = 'rgb(255, 255, 255)'
       for (const id of ['new-note', 'recording-choices']) {
         const control = page.getByTestId(id)
-        await expect(control).toHaveCSS('background-color', fill)
-        await expect(control).toHaveCSS('color', white)
-        await expect(control.locator('svg')).toHaveCSS('stroke', white)
+        await expect(control).toBeInViewport()
+        await control.click({ trial: true })
       }
-      const clear = 'rgba(0, 0, 0, 0)'
-      const layer = (b: typeof week, which: '::before' | '::after') =>
-        b.evaluate((el, w) => { const s = getComputedStyle(el, w); return { bg: s.backgroundColor, top: s.top } }, which)
+      const search = page.getByRole('button', { name: 'Search meetings', exact: true })
+      await expect(search).toBeInViewport()
+      await expect(search.getByText('Search', { exact: true })).toBeVisible()
+      await search.click()
+      await expect(page.getByTestId('search-input')).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(search).toBeFocused()
       const today = week.locator('[aria-current=date]')
       await today.click()
-      // Today is the only filled day, whether or not it is selected.
-      await expect(today.locator('b')).toHaveCSS('background-color', fill)
-      await expect(today.locator('b')).toHaveCSS('color', white)
-      await expect(today.locator('b')).toHaveCSS('font-size', '11px')
-      await expect(today.locator('b')).toHaveCSS('width', '26px')
-      await expect(today.locator('b')).toHaveCSS('height', '26px')
-      await expect(today.locator('span')).toHaveCSS('font-size', '10px')
-      await expect(page.locator('.agenda-day h3')).toHaveCSS('font-size', '13px')
-      await expect(page.locator('.agenda-day h3')).toHaveCSS('font-weight', '600')
-      await expect(page.locator('.agenda-day > span')).toHaveCSS('font-size', '11px')
-      await expect(page.locator('.agenda-day > span')).toHaveCSS('font-weight', '400')
+      await expect(today).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.locator('.agenda-day h3')).toHaveText('Today')
+      const expected = await page.evaluate(() => ({
+        month: new Date().toLocaleDateString('en', { month: 'long', year: 'numeric' }),
+        date: new Date().toLocaleDateString('en', { month: 'short', day: 'numeric' }),
+      }))
+      await expect(page.locator('.agenda-month')).toHaveText(expected.month)
+      await expect(page.locator('.agenda-day > span')).toHaveText(expected.date)
+      // The current day keeps its highlight when selection moves and the pointer passes over it.
+      const fill = (day: typeof week, layer?: '::before' | '::after') =>
+        day.locator('b').evaluate((el, pseudo) => getComputedStyle(el, pseudo).backgroundColor, layer)
+      const current = await fill(today)
       const other = week.locator('button:not([aria-current=date])').first()
+      expect(current).not.toBe(await fill(other))
+      const unselected = await fill(other, '::before')
       await other.focus()
       await page.keyboard.press('Tab')
       await page.keyboard.press('Shift+Tab')
@@ -172,29 +162,27 @@ test('the compact calendar keeps its original type and geometry with distinct se
       await page.keyboard.press('Space')
       await expect(other).toHaveAttribute('aria-pressed', 'true')
       await expect(today).toHaveAttribute('aria-pressed', 'false')
-      await expect(today.locator('b')).toHaveCSS('background-color', fill)
-      // The selected day keeps a larger neutral box that sits outside the numeral box.
-      const selected = await layer(other.locator('b'), '::before')
-      expect(selected.top).toBe('-2.5px')
-      expect(selected.bg).not.toBe(clear)
-      await expect(other.locator('b')).toHaveCSS('background-color', clear)
-      // Hovering today leaves it solid; hovering another day shows only the smaller hover box.
+      await expect(week.getByRole('button', { pressed: true })).toHaveCount(1)
+      await expect(page.locator('.agenda-day h3')).not.toHaveText('Today')
+      expect(await fill(other, '::before')).not.toBe(unselected)
       await today.hover()
-      await expect(today.locator('b')).toHaveCSS('background-color', fill)
+      expect(await fill(today)).toBe(current)
       const idle = week.locator('button:not([aria-current=date]):not([aria-pressed=true]):enabled').first()
+      const resting = await fill(idle, '::after')
       await idle.hover()
-      await expect.poll(async () => (await layer(idle.locator('b'), '::after')).bg).not.toBe(clear)
-      expect((await layer(idle.locator('b'), '::before')).bg).toBe(clear)
-      await expect(other).toHaveCSS('outline-style', 'solid')
-      await expect(other).toHaveCSS('outline-width', '2px')
-      // Logical order and hit targets stay within the compact calendar in either direction.
+      await expect.poll(() => fill(idle, '::after')).not.toBe(resting)
+      expect(await fill(idle, '::before')).toBe(unselected)
+      await expect(idle).toHaveAttribute('aria-pressed', 'false')
+      await expect(other).toHaveAttribute('aria-pressed', 'true')
+      await expect(other).toBeFocused()
+      await expect(other).not.toHaveCSS('outline-style', 'none')
+      await expect(week.getByRole('button')).toHaveCount(7)
       for (const dir of ['ltr', 'rtl']) {
         await page.evaluate((direction) => document.documentElement.dir = direction, dir)
-        const bounds = (await week.boundingBox())!
-        for (const day of await week.locator('button').all()) {
-          const box = (await day.locator('b').boundingBox())!
-          expect(box.x).toBeGreaterThanOrEqual(bounds.x - 1)
-          expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1)
+        for (const day of await week.getByRole('button').all()) {
+          await expect(day).toBeInViewport()
+          await expect(day).toHaveAccessibleName(/\w+, \w+ \d+/)
+          await day.click({ trial: true })
         }
       }
       await page.evaluate(() => document.documentElement.dir = 'ltr')

@@ -165,3 +165,12 @@ export function callGone(o: { app: string | null; seen: boolean; micIdleMs: numb
  */
 export const WINDOW_GONE_MS = 8_000
 export const windowGone = (goneMs: number): boolean => goneMs >= WINDOW_GONE_MS
+
+/**
+ * Zoom's meeting window gone and Zoom off the mic, both at once for this long, is the person hanging up: the recording
+ * ends without the longer wait. Each alone is not enough. The window has read gone for two or three seconds in a call
+ * that went on (Zoom held the mic through all of those), and Zoom lets go of the mic for a moment when a headset
+ * changes (its window is there then). Only Zoom, and only once it had the mic in this recording: a call heard on the
+ * phone never has it, so there the window alone decides.
+ */
+export const HUNG_UP_MS = 2_000

@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react'
+import { meetingListTime } from '../../shared/dates'
 import type { MeetingCard } from '../../shared/types'
 import { motion, useReducedMotion } from './motion'
 
@@ -64,7 +65,7 @@ export function captureMeetingRows(root: HTMLElement, next: MeetingCard[], pendi
   }
   pending.clear()
   if (!removed.size && !entering.size) return
-  const headings = new Set(next.map(c => new Date(c.startedAt).toDateString()))
+  const headings = new Set(next.map(c => new Date(meetingListTime(c)).toDateString()))
   const box = root.getBoundingClientRect(), rows = new Map<string, Row>(), copies: Snapshot['removed'] = []
   let shift = 0
   for (const el of elements) {

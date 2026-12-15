@@ -21,24 +21,23 @@ struct OnboardingArt: View {
 
 private struct MicArt: View {
     @Environment(\.accessibilityReduceMotion) private var still
-    @State private var level = 0.0
+    @State private var level = SpeechWave.Sample()
     @State private var startedAt = Date()
 
     var body: some View {
         RecordingMeter(elapsedAt: { still ? 24 : 24 + $0.timeIntervalSince(startedAt) },
-                       level: { still ? 0.55 : level }, still: false)
-        .task(id: still) {
-            guard !still else { return }
+                       level: { level }, still: false)
+        .task {
             do {
                 while !Task.isCancelled {
                     for sample in OnboardingSpeechLevels.phrase() {
                         try Task.checkCancellation()
-                        level = sample.level
+                        level = .init(db: sample.level * 60 - 60, at: Date().timeIntervalSinceReferenceDate)
                         try await Task.sleep(for: .milliseconds(sample.milliseconds))
                     }
                 }
             } catch is CancellationError { return }
-            catch { level = 0 }
+            catch { level = .init() }
         }
     }
 }

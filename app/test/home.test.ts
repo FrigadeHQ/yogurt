@@ -37,6 +37,14 @@ describe('loadUpTo', () => {
     const from = before ? all.findIndex((c) => c.startedAt < before.at) : 0
     return all.slice(from, from + Math.min(limit, 1000))
   }
+  it('resumes a long reload at the last event time even when recording started later', async () => {
+    const linked = { ...all[499], eventId: 'event', eventStartedAt: all[499].startedAt, startedAt: 12_000 }
+    const read = vi.fn(fetch)
+    read.mockResolvedValueOnce([...all.slice(0, 499), linked])
+    const { cards } = await loadUpTo(read, 501, 40)
+    expect(cards.at(-1)).toEqual(all[500])
+    expect(read).toHaveBeenLastCalledWith({ before: { at: linked.eventStartedAt, id: linked.id }, limit: 1 })
+  })
   it('loads past the cap of one call, in order, and says when more remain', async () => {
     const r = await loadUpTo(fetch, 1100, 40)
     expect(r.cards.map((c) => c.id)).toEqual(all.slice(0, 1100).map((c) => c.id))
@@ -57,6 +65,10 @@ describe('Go to a meeting day', () => {
   const cards = (days: number[]) => days.map(d => ({ startedAt: at(d, 23) }))
   const jump = (day: number, days: number[], more: boolean) => resolveMeetingDate(at(day), cards(days), more, at(15, 12))
   const key = (day: number) => new Date(at(day)).toDateString()
+  it('jumps to the same heading as a linked meeting recorded on another day', () => {
+    const linked = { startedAt: at(14), eventId: 'event', eventStartedAt: at(10, 23) }
+    expect(resolveMeetingDate(at(10), [linked], true, at(15))).toEqual({ kind: 'day', key: key(10) })
+  })
   it('lands on the exact local day, including today and meetings late in the day', () => {
     for (const day of [15, 11]) expect(jump(day, [15, 12, 11, 11, 8], true)).toEqual({ kind: 'day', key: key(day) })
   })

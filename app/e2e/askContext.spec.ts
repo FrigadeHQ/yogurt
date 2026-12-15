@@ -157,6 +157,13 @@ test('the note panel and full conversation expose Rename and a single Delete con
     await page.getByTestId('chat-delete-cancel').click()
     await expect(page.getByTestId('chat-delete-confirm')).toHaveCount(0)
     await expect(page.getByTestId('chat-panel')).toBeVisible()
+    // Focus is back on More: with its hover label showing, Esc puts the label away first, then the panel
+    await expect(page.getByTestId('chat-menu')).toBeFocused()
+    await page.getByTestId('chat-menu').hover()
+    await expect(page.getByRole('tooltip')).toHaveText('More')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('tooltip')).toBeHidden()
+    await expect(page.getByTestId('chat-panel')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('chat-panel')).toHaveCount(0)
     await page.getByTestId('sidebar-expand').press('ArrowDown')

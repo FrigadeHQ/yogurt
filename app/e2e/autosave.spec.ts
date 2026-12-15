@@ -1,4 +1,4 @@
-import { closeSettings } from './cornerNavigation'
+import { closeSettings, openDetail, pressSettingsShortcut } from './cornerNavigation'
 import { selectNoteVersion } from './noteVersion'
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test'
 import { mkdtempSync, readFileSync } from 'node:fs'
@@ -184,8 +184,9 @@ test('backup refuses unsaved text without replacing the previous archive; retry 
     const latest = 'Exact latest text included only after successful save.'
     await page.getByTestId('note-mine').fill(latest)
     await expect(page.getByTestId('note-save-status')).toHaveAttribute('data-state', 'failed')
-    await page.keyboard.press('Meta+,')
+    await pressSettingsShortcut(app, page)
     await page.getByTestId('settings-nav-storage').click()
+    await openDetail(page, 'storage', 'backup')
     await page.getByTestId('backup-export').click()
     // Settings opens over the note, which is still holding the failed text: the export stops there and points back to it.
     await expect(page.getByTestId('backup-said')).toHaveText("Couldn't save your latest changes. Return to your note.")
@@ -194,8 +195,9 @@ test('backup refuses unsaved text without replacing the previous archive; retry 
     // The failed side is visible immediately; no need to discover it behind Enhanced.
     await expect(page.getByTestId('note-mine')).toHaveText(latest)
     recoverWrites(db)
-    await page.keyboard.press('Meta+,')
+    await pressSettingsShortcut(app, page)
     await page.getByTestId('settings-nav-storage').click()
+    await openDetail(page, 'storage', 'backup')
     await page.getByTestId('backup-export').click()
     await expect(page.getByTestId('backup-said')).toContainText('Exported 1 meeting')
     const unpacked = mkdtempSync(join(tmpdir(), 'yogurt-autosave-unpacked-'))
@@ -310,8 +312,9 @@ test('backup flushes a renderer-only draft after transport failure before invoki
     const latest = 'The renderer-only draft must reach main before backup.'
     await page.getByTestId('note-mine').fill(latest)
     await expect(page.getByTestId('note-save-status')).toHaveAttribute('data-state', 'failed')
-    await page.keyboard.press('Meta+,')
+    await pressSettingsShortcut(app, page)
     await page.getByTestId('settings-nav-storage').click()
+    await openDetail(page, 'storage', 'backup')
     expect(db.prepare('SELECT mine FROM notes WHERE meeting_id = ?').get(id)).toEqual(stored)
     expect((await page.evaluate((id) => window.yogurt.notes.get(id), id))!.saves?.mine).toBeUndefined()
     await page.getByTestId('backup-export').click()

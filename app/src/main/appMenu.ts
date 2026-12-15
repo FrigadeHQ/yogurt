@@ -13,11 +13,13 @@ const undoItems = (os: string, pageUndo?: PageUndo): MenuItemConstructorOptions[
   ...(pageUndo ? { id: `page-${role}`, accelerator: role === 'undo' ? 'CommandOrControl+Z' : os === 'darwin' ? 'Shift+Command+Z' : 'Ctrl+Y', click: (_item, window) => pageUndo(role, window) } : { role }),
 }))
 
-export function appMenuTemplate(name = app.name, sidebar?: { open: boolean | null; toggle(): void }, reopen?: () => void, os = 'darwin', hide?: () => void, pageUndo?: PageUndo): MenuItemConstructorOptions[] {
+export function appMenuTemplate(name = app.name, sidebar?: { open: boolean | null; toggle(): void }, reopen?: () => void, os = 'darwin', hide?: () => void, pageUndo?: PageUndo, settings?: () => void): MenuItemConstructorOptions[] {
   if (os !== 'darwin') return pcMenuTemplate(sidebar, os, pageUndo)
   return [
     { label: name, submenu: [
       { role: 'about', label: t('About {app}', { app: name }) },
+      { type: 'separator' },
+      { id: 'settings', label: t('Settings…'), accelerator: 'Command+,', click: settings },
       { type: 'separator' },
       { role: 'services', label: t('Services') },
       { type: 'separator' },
@@ -114,7 +116,7 @@ export function hideYogurt<W extends Hideable>(d: { pill(): boolean; windows(): 
   for (const w of d.windows()) if (!w.isDestroyed() && w.isVisible() && !d.isPill(w)) w.hide()
 }
 
-export function installAppMenu(mainWindow: () => BrowserWindow | undefined, reopen?: () => void, os = 'darwin', hide?: () => void) {
+export function installAppMenu(mainWindow: () => BrowserWindow | undefined, reopen?: () => void, os = 'darwin', hide?: () => void, settings?: () => void) {
   let open: boolean | null = null
   let pageUndoActive = false
   const pageUndo: PageUndo = (direction, window) => {
@@ -127,7 +129,7 @@ export function installAppMenu(mainWindow: () => BrowserWindow | undefined, reop
     const window = mainWindow()
     if (open !== null && window && !window.isDestroyed()) window.webContents.send('sidebar:toggle')
   }
-  const set = () => Menu.setApplicationMenu(Menu.buildFromTemplate(appMenuTemplate(app.name, { open, toggle }, reopen && !mainWindow()?.isVisible() ? reopen : undefined, os, hide, pageUndoActive ? pageUndo : undefined)))
+  const set = () => Menu.setApplicationMenu(Menu.buildFromTemplate(appMenuTemplate(app.name, { open, toggle }, reopen && !mainWindow()?.isVisible() ? reopen : undefined, os, hide, pageUndoActive ? pageUndo : undefined, settings)))
   ipcMain.on('page-undo:active', (event, value: unknown) => {
     if (event.sender !== mainWindow()?.webContents || typeof value !== 'boolean' || value === pageUndoActive) return
     pageUndoActive = value; set()

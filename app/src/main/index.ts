@@ -1,3 +1,4 @@
+import { appIconOf, type AppIcon } from '../shared/appIcon'
 import { isSpoken } from '../shared/spoken'
 import { createShareGuard, hiddenWhenSharing, newWindow } from './windows'
 import { watchDisplayNotch } from './displayNotch'
@@ -31,13 +32,14 @@ import { isAppRoute } from '../shared/routes'
 import { resumesNote } from '../shared/agendaNote'
 import { relaunchOptions, stripAppImageEnv } from './relaunch'
 import { capabilities, micListHelper, platformOf, supportedKinds } from '../shared/platform'
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, net, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, net, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session, shell } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isFake, modelsFolder, userDataDir } from './paths'
 import { ensureDesktopEntry } from './linuxDesktopEntry'
+import { linkInArgs, linkRoute, registersLinks } from './meetingLink'
 import { logToFile } from './log'
 import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, visibilityOf, summaryLanguageSetting } from './settings'
 import { CALL_GONE_MS, callOnMic, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
@@ -57,14 +59,14 @@ import { BOOT } from '../shared/onboarding'
 import { loginItemOn, openedAtLogin, setLoginItem, syncLoginItem } from './loginItem'
 import { createMedia } from './media'
 import { createTray, linuxTrayHost } from './tray'
-import { trayWindowEnd } from './trayMenu'
+import { calendarEventUrl, trayWindowEnd } from './trayMenu'
 import { asrFor, SetupController } from './setup'
 import { fakeMeasure, fakeParakeetMeasure, fakeParakeetTry, measureParakeet, measureSpeed, speedClipPath, speedStore, stopTiming } from './asr/speedCheck'
 import { killStale, parakeetServerPath, vadModelPath, whisperServerPath } from './asr/server'
 import { asrKillSwitch, needsWhisper } from './asr/parakeet'
 import { createRereads } from './asr/reread'
 import { openStore, type Store } from './store'
-import { calendars, eventIds, linkMissLine, matchesEvent, setCalendarSelection, setCalendarOwnEmail, calendarStatus, createCalendarWatch, createHelperRunner, helperPath, killAllHelpers, refreshCalendarStatus, requestCalendarAccess, runHelper, setCalendarLinkSource, systemCalendarStatus, setCalendarSupported, setHelper, upcoming, type CalEvent } from './calendar'
+import { calendars, eventIds, linkMissLine, matchesEvent, setCalendarEnabled, setCalendarSelection, setCalendarOwnEmail, calendarStatus, createCalendarWatch, createHelperRunner, helperPath, killAllHelpers, refreshCalendarStatus, requestCalendarAccess, runHelper, setCalendarLinkSource, systemCalendarStatus, setCalendarSupported, setHelper, upcoming, type CalEvent } from './calendar'
 import { createCalendarLinks } from './calendarLink'
 import { getCalendar } from './calendarLink/get'
 import { createSignals } from './detectSignals'
@@ -78,12 +80,13 @@ import { isId, text, rewriteNote } from './ipcArgs'
 import { hookMics } from './mics'
 import { activeCapture, audioHelperPath, hookCapture, joinParts, onCaptureStart, onRecordingEvent, prepareAppend, recordingFinished, recordingPaused, recordingSettled, rejoinInterrupted, setMicMuted, setRecordingPaused, settleRecording, tell, type WarnCode } from './capture'
 import { createWidget } from './widget'
-import { liveSilentMs, hookTranscription, transcribing, transcribeRecorded, onWhisperGpuOff, meetingLanguage, settleTranscription, speechLocaleFor, spokenChanged, transcriptionBacklogMs, stopTranscriptionServer, releaseIdleSpeech, transcriptFinished, transcriptOpen, transcriptPartials, readDictation, warmDictation } from './asr'
+import { liveSilentMs, hookTranscription, transcribing, transcribeRecorded, onWhisperGpuOff, meetingLanguage, settleTranscription, speechLocaleFor, spokenChanged, transcriptionBacklogMs, stopTranscriptionServer, releaseIdleSpeech, transcriptFinished, cancelTranscript, transcriptOpen, transcriptPartials, readDictation, warmDictation } from './asr'
 import { hookCallNames, type Watch } from './callNames'
 import { helperWatch, killAllWatches } from './callNames/watch'
 import { macFullName } from './user'
 import { setJargon, setOwnerName } from './vocab'
 import { cleanJargon } from '../shared/jargon'
+import { dictionaryOf } from '../shared/dictionary'
 import { hookDictation } from './dictation'
 import { hookMicShortcut } from './micShortcut'
 import { hookRecordingShortcut } from './recordingShortcut'
@@ -187,12 +190,19 @@ let busyNow = () => !!activeMeeting()
 const parentName = () => { if (process.platform !== 'linux') return undefined; try { return readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim() } catch { return undefined } }
 // an AI app's yogurt-mcp or the login item starting Yogurt while it was still opening (--hidden) brings no window forward
 app.on('second-instance', (_e, argv) => {
-  if (!app.isReady()) return
+  const link = linkInArgs(argv)
+  if (!app.isReady()) { if (link) openLink(link); return }
   const why: StartReason = startReason({ argv, env: {} })
   console.info('APP', `started again by=${why} args=${startArgs(argv)}`)
-  if (why === 'ai-app' || why === 'login') quietStart?.startedAgain(why)
+  if (link) openLink(link)
+  else if (why === 'ai-app' || why === 'login') quietStart?.startedAgain(why)
   else showMain()
 })
+/** A yogurt:// link was opened (meetingLink.ts); one that arrives before Yogurt has started waits here until it has */
+let firstLink: string | undefined
+let openLink = (link: string) => { firstLink = link }
+// a Mac sends the link as an event, to a running Yogurt or one it has just started; Windows and Linux pass an argument
+app.on('open-url', (e, url) => { e.preventDefault(); openLink(url) })
 
 /** Links open in the user's browser, never inside the app window. */
 function openExternally(url: string) {
@@ -202,10 +212,12 @@ function openExternally(url: string) {
 
 let updateWidgetVisibility = () => {}
 let updateRecordingIcon = () => {}
+let recordingIndicator: RecordingIndicator = 'pill'
 /** the recording pill: whether it would show in the background, and its window (set once it exists) */
 let pillInBackground = () => false
 let isPillWindow = (_w: BrowserWindow) => false
 let detectionChanged = (_on: boolean) => {}
+let appIconChanged = (_value: AppIcon) => {}
 let recordingIndicatorChanged = (_value: RecordingIndicator) => {}
 let displayNotch: DisplayNotch | null = null
 let sendWidgetTranscript = (_channel: string, _value: unknown) => {}
@@ -383,6 +395,7 @@ function goTo(next: string, resume = false) {
   // The card and widget never take focus, so their explicit navigation brings Yogurt forward.
   presentMain(true)
 }
+function openSettings() { goTo('/settings') }
 /** how many times the window was asked to come forward (tests run it hidden, so they check this) */
 let presented = 0
 /** fake mode: how many times the Mac's Calendar settings would have opened */
@@ -452,7 +465,7 @@ let storeRef: Store | undefined
 let indexerRef: { schedule(): Promise<unknown> } | undefined
 
 /** Notice calls, offer to take notes, stop when the call ends (or ask, with that setting off). Starts nothing without a click. */
-function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeof hookMics>) {
+function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeof hookMics>, settingsFile: string) {
   if (isFake()) setHelper(fakeHelper, { remember: false })
   // Start the native watcher on the first authorized read, including after a quiet launch or re-enabling detection.
   let micWatch: ReturnType<typeof createMicWatch> | undefined
@@ -582,8 +595,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   detectionChanged(detectsMeetings(preferences))
   if (!isFake() && process.platform === 'darwin' && meetingRemindersSetting(preferences) === 'before-calendar') void notificationPermission.status()
   const visibility = visibilityOf(preferences, platform)
-  let recordingIndicator = visibility.recordingIndicator
-  updateRecordingIcon = hookRecordingIcon({ show: !BACKGROUND, indicator: () => recordingIndicator, window: () => win, os: process.platform })
+  recordingIndicator = visibility.recordingIndicator
   const widget = createWidget({
     recordingIndicator: () => recordingIndicator,
     notch: () => displayNotch,
@@ -638,7 +650,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     return startNotes({ eventId: typeof eventId === 'string' ? eventId : undefined, folderId })
   })
   ipcMain.handle('meetings:folder-note', (_e, folderId: unknown) => {
-    if (!isId(folderId)) throw new Error('Invalid folder')
+    if (folderId !== undefined && !isId(folderId)) throw new Error('Invalid folder')
     return createFolderNote(folderId).id
   })
   ipcMain.handle('meetings:prepare', async (_e, eventId: unknown, at: unknown): Promise<StartResult> => {
@@ -683,21 +695,25 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   ipcMain.handle('meetings:retry-stop-save', (_e, id: unknown) => isId(id) && retryStopSave(id))
   // the menu bar: open, new note or stop, quit; Yogurt stays there with its window closed
   const tray = createTray({
-    mics,
     show: !BACKGROUND, visible: visibility.showInMenuBar, showNextMeeting: preferences.showNextMeeting,
     recordingIndicatorVisible: () => recordingIndicator !== 'off',
-    namesHidden: shareGuard.wanted,
+    namesHidden: hiddenWhenSharing,
     open: () => { presented++; showMain() },
     newNote: () => { if (!activeMeeting()) begin({ title: '', event: null, app: null }) },
     stop: (id) => { stopMeeting(id, 'menu') },
     pause: pauseRecording,
-    ask: askFromMenu, settings: () => goTo('/settings'),
-    openNote: (id) => { const note = storeRef?.meeting(id); if (note && note.trashedAt == null) goTo(`/note/${id}`) },
-    recent: () => storeRef?.meetingCards({ limit: 5 }) ?? [],
+    ask: askFromMenu, settings: openSettings,
     events: () => {
       const at = now()
       const from = new Date(at); from.setHours(0, 0, 0, 0)
       return readCalendar(from.getTime(), trayWindowEnd(at), 'tray', undefined, { fullRange: true })
+    },
+    calendars,
+    joinOnly: event => { if (event.url) openExternally(event.url.trim()) },
+    copyLink: url => clipboard.writeText(url),
+    openCalendar: event => {
+      const url = calendarEventUrl(event, platform)
+      if (url && !isFake()) return shell.openExternal(url)
     },
     now,
     elapsed: widget.elapsed,
@@ -769,6 +785,12 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
 
 app.whenReady().then(() => {
   if (!primary) return
+  // Apply the saved icon before startup work or any window can show the bundle icon.
+  const iconSettings = loadSettings(join(userDataDir(), 'settings.json'))
+  let appIcon = appIconOf(iconSettings.appIcon)
+  recordingIndicator = visibilityOf(iconSettings, platform).recordingIndicator
+  updateRecordingIcon = hookRecordingIcon({ show: !BACKGROUND, appIcon: () => appIcon, indicator: () => recordingIndicator, window: () => win, os: process.platform })
+  appIconChanged = value => { appIcon = value; updateRecordingIcon() }
   console.info('APP', `trusting ${systemCerts} certificates from the system on top of the built-in ones`)
   // #147: which start this was (login, an AI app, an update, the person), so a log says what opened Yogurt
   const started = startReason({ argv: process.argv, env: process.env, parent: parentName(), openedAtLogin: openedAtLogin() })
@@ -777,8 +799,6 @@ app.whenReady().then(() => {
   if (startedAfterQuit(userDataDir(), started)) { console.info('APP the person quit Yogurt: not starting for an AI app'); app.quit(); return }
   onQuit(() => quitting(userDataDir()))
   quietStart = createQuietStart({ reason: started, quit: () => app.quit(), busy: () => busyNow() })
-  // Local Electron launches need the same Dock icon as the packaged application.
-  if (!app.isPackaged && process.platform === 'darwin') app.dock?.setIcon(join(__dirname, '../../build/icon.png'))
   // GNOME shows the dock icon only from an installed desktop file; an AppImage or pnpm dev has none (test runs leave the home folder alone)
   if (process.platform === 'linux' && !isFake()) {
     try {
@@ -787,6 +807,8 @@ app.whenReady().then(() => {
       console.info('APP', `desktop file: ${ensureDesktopEntry({ dataHome, dataDirs, icon: linuxWindowIcon(), appImage: process.env.APPIMAGE, execPath: process.execPath })}`)
     } catch (e) { console.warn('APP', 'desktop file not written', e) }
   }
+  // Windows and the Linux AppImage (whose desktop file is written just above) say each start that yogurt:// links are theirs
+  if (registersLinks({ platform: process.platform, packaged: app.isPackaged, fake: isFake(), profile: !!process.env.YOGURT_USER_DATA, appImage: !!process.env.APPIMAGE })) app.setAsDefaultProtocolClient('yogurt')
   const askOnboarding = !isFake() || !!process.env.YOGURT_FAKE_PERMISSIONS
   if (askOnboarding) beginReminderOnboarding(join(userDataDir(), 'settings.json'))
   const settings = loadSettings(join(userDataDir(), 'settings.json'))
@@ -802,7 +824,7 @@ app.whenReady().then(() => {
   setLanguage(localeOf(settings, systemLocale()))
   updateMainMenu = installAppMenu(() => win, showMain, process.platform, () => hideYogurt({
     pill: () => pillInBackground(), windows: () => BrowserWindow.getAllWindows(), isPill: (w) => isPillWindow(w), appHide: () => app.hide(),
-  }))
+  }), openSettings)
   // the interface language's generic titles, so one Yogurt gave in that language is known as generic
   const generic = () => setGenericTitles({ meeting: t('Meeting'), appCall: t('{app} call', { app: '\u0000' }) })
   generic()
@@ -833,6 +855,7 @@ app.whenReady().then(() => {
     speakersApartChanged: () => speakersApartChanged?.(),
     detectionChanged: on => detectionChanged(on),
     usedGranola,
+    appIconChanged: value => appIconChanged(value),
     recordingIndicatorChanged: value => recordingIndicatorChanged(value),
     notchAvailable: () => !!displayNotch,
     file: join(userDataDir(), 'settings.json'), permissions, kinds: supportedKinds(caps), os: platform,
@@ -886,15 +909,17 @@ app.whenReady().then(() => {
   const me = () => loadSettings(settingsFile).myName?.trim() || macName()
   setOwnerName(me)
   setJargon(() => cleanJargon(loadSettings(settingsFile).jargon))
+  const dictionary = () => { const s = loadSettings(settingsFile); return dictionaryOf(s.jargon, s.heardAs) }
   // Settings → Dictation: the same speech models type into any app (Mac and Windows)
   // a dictation pauses model work (a summary, Ask) so it reads at once; on a small Mac the notes model is let go for it
   let dictating = false, onDictation: (() => void) | undefined
-  const dictation = hookDictation({ settingsFile, profile: userDataDir(), english: () => spokenSetting(loadSettings(settingsFile)) === 'en',
+  const dictation = hookDictation({ dictionary, settingsFile, profile: userDataDir(), english: () => spokenSetting(loadSettings(settingsFile)) === 'en',
     active: (on) => { dictating = on; onDictation?.() },
     canPaste: async () => (await permissions.status()).accessibility === 'granted',
     allowPaste: () => permissions.openSettings('accessibility'),
     words: () => cleanJargon(loadSettings(settingsFile).jargon),
-    read: (samples, signal, words) => readDictation(samples, { signal, words }), warm: warmDictation })
+    read: (samples, signal, words) => readDictation(samples, { signal, words }), warm: warmDictation,
+    quick: (samples, signal) => readDictation(samples, { signal, words: [], quick: true }) })
   onQuit(() => dictation.stop())
   const micShortcut = hookMicShortcut(settingsFile)
   onQuit(() => micShortcut.stop())
@@ -918,7 +943,7 @@ app.whenReady().then(() => {
   const asrNow = (language?: string | null) => { const i = setup.installed(); return i && asrFor(i, language === undefined ? spokenSetting(loadSettings(settingsFile)) : language === 'en' ? 'en' : 'multi') }
   // Abort notes before any recording path can warm speech (including capture restarts and Resume).
   onMeetingStart(() => queue.recordingChanged())
-  hookTranscription({ store, modelPath: language => asrNow(language)?.path, smallerModels: () => setup.installed()?.smallerAsr ?? [],
+  hookTranscription({ dictionary, store, modelPath: language => asrNow(language)?.path, smallerModels: () => setup.installed()?.smallerAsr ?? [],
     beforeLoad: () => queue.beforeSpeech(),
     // Parakeet for the languages it covers, once it is downloaded and checked (whisper reads everything until then, and with the kill switch)
     parakeet: () => { const i = setup.installed(); return i?.parakeet && i.lid && !parakeetOff() ? { model: i.parakeet, lid: i.lid } : undefined },
@@ -1189,13 +1214,14 @@ app.whenReady().then(() => {
     const existing = store.meeting(id)
     // shortcut: imports keep one WAV; add a safe native-recording merge before offering Resume.
     if (!existing || existing.source === 'audio-file' || uploads.owns(id) || existing.trashedAt != null || (existing.state !== 'stopped' && existing.state !== 'done')) return { error: 'gone' }
-    if (transcriptionBusy(existing.transcriptionState) || resumingId || stopSavePending(id) || finishing || !notes.retryDrafts(id)) return { error: 'failed' }
+    if (resumingId || stopSavePending(id) || finishing || !notes.retryDrafts(id)) return { error: 'failed' }
     resumingId = id
     const analysis = notes.suspendForResume(id)
-    let started = false, timer: NodeJS.Timeout | undefined
+    const transcription = savedTranscriptions.suspendForResume(id)
+    let started = false, preparing = true, timer: NodeJS.Timeout | undefined
     try {
       await Promise.race([
-        Promise.all([recordingFinished(id), transcriptFinished(id), callNames.finished(id), analysis.settled]),
+        Promise.all([recordingFinished(id).then(() => transcription.settled).then(() => { if (preparing) return cancelTranscript(id) }), callNames.finished(id), analysis.settled]),
         new Promise<never>((_resolve, reject) => { timer = setTimeout(() => reject(new Error('Previous recording is still finishing')), 30_000) }),
       ])
       clearTimeout(timer)
@@ -1214,7 +1240,7 @@ app.whenReady().then(() => {
       console.error('resume recording failed; previous note and recording retained', id, e)
       return { error: 'failed' }
     } finally {
-      clearTimeout(timer); resumingId = null; analysis.release(!started)
+      preparing = false; clearTimeout(timer); resumingId = null; analysis.release(!started); transcription.release()
     }
   })
   const waitsForMeeting = () => smallMac && !!activeMeeting()
@@ -1401,7 +1427,7 @@ app.whenReady().then(() => {
     return true
   }
   ipcMain.handle('notes:write-again', (_e, id: unknown, note: unknown) => { writeAgain(id, note) })
-  onQuit(() => engine.dispose())
+  onQuit(() => { void notes.stopGists(); engine.dispose() })
   // an earlier quit or crash may have left parts unjoined: try again now
   const rejoined = rejoinInterrupted(join(userDataDir(), 'meetings'), async dir => {
     const id = basename(dir), meeting = store.meeting(id)
@@ -1411,7 +1437,7 @@ app.whenReady().then(() => {
   // meetings whose notes a quit or crash cut short: caught up once the models are ready, one at a time
   let caughtUp = false
   // and meetings not in the library yet (or changed since) are indexed, once nothing else is waiting
-  const catchUp = () => { if (!caughtUp && setup.state.phase === 'ready') { caughtUp = true; void Promise.all([rejoined.catch(e => console.warn('audio startup repair retained its files', e)), launched]).then(() => { notes.recover(); folderSuggestions.refresh(); launchIndexed = true; void indexer.schedule() }) } }
+  const catchUp = () => { if (!caughtUp && setup.state.phase === 'ready') { caughtUp = true; void Promise.all([rejoined.catch(e => console.warn('audio startup repair retained its files', e)), launched]).then(() => { notes.recover(); folderSuggestions.refresh(); launchIndexed = true; void indexer.schedule(); void notes.catchUpGists() }) } }
   setup.onState(catchUp)
   // meetings recorded before the speech model was in (#30): transcribed from their saved recording once it is, one at
   // a time and never while recording (a new recording pauses it; it carries on after)
@@ -1658,7 +1684,7 @@ app.whenReady().then(() => {
     const limit = Math.max(1, Math.min(1000, Number(o?.limit) || 40))
     const b = o?.before
     return store.meetingCards({ limit, before: b && typeof b.at === 'number' && typeof b.id === 'string' ? b : undefined, ...(isId(o?.folder) ? { folder: o.folder } : {}) })
-      .map((m) => ({ ...withStopState(m), ...(recordingPaused(m.id) ? { paused: true } : {}) }))
+      .map((m) => ({ ...withStopState(m), summaryStatus: notes.status(m.id), ...(recordingPaused(m.id) ? { paused: true } : {}) }))
   })
   const calendarList = async () => {
     const list = await calendars(), settings = loadSettings(settingsFile), hidden = settings.hiddenCalendarIds ?? []
@@ -1675,11 +1701,7 @@ app.whenReady().then(() => {
     onQuit(() => calendarWatch.stop())
   }
   ipcMain.handle('calendar:set-enabled', async (_e, id: unknown, enabled: unknown) => {
-    if (typeof id !== 'string' || id.length > 1024 || typeof enabled !== 'boolean') return false
-    if (!(await calendars()).some((c) => c.id === id)) return false
-    const hidden = new Set(loadSettings(settingsFile).hiddenCalendarIds ?? [])
-    if (enabled) hidden.delete(id); else hidden.add(id)
-    updateSettings(settingsFile, { hiddenCalendarIds: [...hidden] })
+    if (!await setCalendarEnabled(settingsFile, id, enabled)) return false
     refreshCalendarConsumers()
     win?.webContents.send('calendar:changed')
     return true
@@ -1744,8 +1766,16 @@ app.whenReady().then(() => {
   ipcMain.handle('nav:take-ask', () => { const pending = pendingAsk; pendingAsk = false; return pending })
   // opened at login: just the menu bar, until a call or a click
   // opened by an AI app's yogurt-mcp: the same, so no window jumps in front of it, and no call watching either (#147)
-  if (quietStart!.window()) createWindow()
-  startDetection(() => calendarLinks?.invalidate(), mics)
+  // a yogurt:// link only ever moves the window: to its meeting, or to the meeting list when there is no such meeting
+  openLink = (link) => {
+    const to = linkRoute(link, (id) => { const m = store.meeting(id); return !!m && m.trashedAt == null })
+    console.info('APP', `link opened: ${to ? 'a meeting' : 'the meeting list'}`)
+    goTo(to)
+  }
+  firstLink ??= linkInArgs(process.argv)
+  if (firstLink) openLink(firstLink)
+  else if (quietStart!.window()) createWindow()
+  startDetection(() => calendarLinks?.invalidate(), mics, settingsFile)
   void setup.start()
   // new versions from GitHub Releases, downloaded in the background and installed on quit
   const updatesAvailable = updatesOn({ packaged: app.isPackaged, fake: isFake(), profile: !!process.env.YOGURT_USER_DATA, platform: process.platform, appImage: !!process.env.APPIMAGE,

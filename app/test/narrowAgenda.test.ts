@@ -49,6 +49,11 @@ it('keeps the Agenda toggle out of the native left controls in RTL and removes i
   expect(css).toContain(':root[data-chrome=overlay] .workspace:dir(rtl) #workspace-agenda-actions { right:calc(17px + max(0px,calc(var(--controls-end) - (100vw - 100cqw)))); }')
 })
 
+it('starts the Agenda header below the native window bar, at the full panel width, on Windows and Linux', () => {
+  expect(css).toContain(':root[data-chrome=overlay]:not([data-fullscreen]) .workspace:dir(ltr) .home-agenda-panel>.native-agenda { padding-block-start:52px; }')
+  expect(css).toContain(':root[data-chrome=overlay]:not([data-fullscreen]) .workspace:dir(ltr) .home-agenda-panel .agenda-header { padding-inline-end:var(--agenda-inset); }')
+})
+
 it('keeps the event list scrolling at the native minimum height and scrolls the whole Agenda at high zoom', () => {
   const rule = css.match(/@media \(max-height:(\d+)px\) \{\s*\.home-agenda-panel>\.native-agenda \{ overflow-y:auto; \}/)!
   const maxHeight = Number(rule[1])

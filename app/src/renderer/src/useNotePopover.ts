@@ -22,7 +22,8 @@ export function alignNoteGlyphs(button: HTMLElement | null) {
   const measure = document.createElement('canvas').getContext('2d')
   if (!measure) return
   for (const glyph of glyphs) {
-    const text = glyph.matches('.note-date-chip-icon') ? button.querySelector('.note-date-chip-name')
+    if (!glyph.getClientRects().length) continue
+    const text = glyph.matches('.note-date-chip-icon') ? button.querySelector('.note-date-chip-name:not([hidden]),.note-date-chip-time')
       : glyph.matches('.note-people-icon') ? button.querySelector('[data-testid=note-attendees-summary]>span')
       : glyph.nextElementSibling?.matches('.truncate,.meeting-folder-name') ? glyph.nextElementSibling
       : button.querySelector('[data-testid=note-folders-summary] .truncate')

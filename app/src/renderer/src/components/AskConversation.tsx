@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { useSmoothText } from '../useSmoothText'
 import { stepText, STEP_EVERY_MS } from '../../../shared/askStep'
 import type { AskStep } from '../../../shared/types'
@@ -16,7 +17,6 @@ import { useThinkingWord } from '../useThinkingWord'
 import { dayLabel } from '../dates'
 import { useAnswerReveal } from '../useAnswerReveal'
 import { AnswerText } from './AnswerText'
-import { Loading } from './Loading'
 import { LoadingContent } from './LoadingContent'
 import { NotesModelWait } from './NotesModelWait'
 import { ConversationActions } from './ConversationActions'
@@ -34,7 +34,7 @@ import { Tooltip } from '@base-ui/react/tooltip'
 import { mentionPosition, textareaMentionRect } from '../mentionPlacement'
 
 const drafts = new Map<string, string>()
-const starters = (chips: ContextTarget[], recording: boolean) => chips.length === 1 && chips[0].kind === 'meeting'
+const starters = (chips: ContextTarget[], recording: boolean, pendingMeeting: boolean) => pendingMeeting || chips.length === 1 && chips[0].kind === 'meeting'
   ? recording ? [t('What did I just miss?'), t('Sum up the meeting so far'), t('What should I ask next?')]
     : [t('What was decided?'), t('What are my next steps?'), t('What questions are still open?')]
   : chips.length ? [t('What was decided?'), t('What are my next steps?'), t('What questions are still open?')]
@@ -300,7 +300,7 @@ export function AskConversation({ id, pendingDraftKey, initial, loadError = fals
   }
   const startersHidden = !panel && (!!text || !!selector)
   const suggestions = unsent && !chat?.waitsForTranscript && (landing || panel) && (!panel || !text) && <div data-testid={panel ? 'chat-suggestions' : 'chat-starters'} aria-hidden={startersHidden || undefined} data-instant={!!selector || undefined} inert={startersHidden} className={`ask-starters${panel ? '' : ' ask-home-starters'}`}>
-    {starters(chips, recording).map(q => <button type="button" key={q} title={q} data-testid={panel ? 'chat-suggestion' : 'chat-starter'} disabled={busy || startersHidden} onClick={() => send(q)}>{q}</button>)}
+    {starters(chips, recording, panel && !chat).map(q => <button type="button" key={q} title={q} data-testid={panel ? 'chat-suggestion' : 'chat-starter'} disabled={busy || startersHidden} onClick={() => send(q)}>{q}</button>)}
   </div>
   const targetRow = (c: ContextTarget, i: number) => <button type="button" role="option" tabIndex={-1} disabled={busy}
     aria-selected={selector ? inScope(c) : selected === i} data-active={selected === i || undefined} id={`${prefix}-context-${i}`} key={`${c.kind}:${c.id}`}
@@ -333,21 +333,21 @@ export function AskConversation({ id, pendingDraftKey, initial, loadError = fals
       <h2 id={panel ? 'meeting-chat-title' : undefined} title={[chat?.title || t('New chat'), ...(chat?.chips.map(chipTitle) ?? [])].join('\n')}>{chat?.title || t('New chat')}</h2>
       <div className="ask-header-actions">
         {chat && <ConversationActions id={id} title={chat.title} onNew={fresh} onDeleted={onDeleted} />}
-        {onExpand && <button type="button" data-testid="chat-expand" className="ghost-btn workspace-icon" onClick={onExpand} aria-label={t('Open in Ask')} title={t('Open in Ask')}><Maximize2 size={15} aria-hidden="true" /></button>}
-        {onClose && <button type="button" data-testid="chat-close" className="ghost-btn workspace-icon" onClick={onClose} aria-label={t('Close')} title={t('Close')}><X size={16} aria-hidden="true" /></button>}
+        {onExpand && <ActionTooltip><button type="button" data-testid="chat-expand" className="ghost-btn workspace-icon" onClick={onExpand} aria-label={t('Open in Ask')}><Maximize2 size={15} aria-hidden="true" /></button></ActionTooltip>}
+        {onClose && <ActionTooltip><button type="button" data-testid="chat-close" className="ghost-btn workspace-icon" onClick={onClose} aria-label={t('Close')}><X size={16} aria-hidden="true" /></button></ActionTooltip>}
       </div>
     </header>}
     <div className="ask-thread-wrap">
       <ScrollFade><div className={`ask-thread${panel ? " chat-history" : ""}${unsent ? ' ask-thread-empty' : ''}`} ref={scroll}>
         <div ref={content} className="ask-thread-content">
-        <LoadingContent pending={loadingChat} skeleton={<Loading layout="chat" testId="chat-thread-loading" />}>
+        {/* An unresolved read does not imply that this conversation has messages. */}
         {!landing && turns.map(turn => (turn.askBeta ?? enhanced)
           ? <Turn key={turn.id} showCopy={turn === latestAnswer} turn={turn} chat={chat!} panel={panel} onSource={onSource} retryDisabled={!enhanced || busy || loadError || readFailed} onRetry={() => regenerate(turn.id)} />
           : <ClassicTurn key={turn.id} showCopy={turn === last} turn={turn} chat={chat!} panel={panel} onSource={onSource} retryDisabled={recordingWait} onRetry={() => send(turn.question)} />)}
-        {panel && suggestions}</LoadingContent>
+        {panel && suggestions}
         </div>
       </div></ScrollFade>
-      {follow.behind && <button className="workspace-button workspace-icon chat-latest" data-testid="chat-latest" aria-label={t('Back to latest')} onClick={follow.latest}><ArrowDown size={15} /></button>}
+      {follow.behind && <ActionTooltip><button className="workspace-button workspace-icon chat-latest" data-testid="chat-latest" aria-label={t('Back to latest')} onClick={follow.latest}><ArrowDown size={15} /></button></ActionTooltip>}
     </div>
     <div className={`ask-composer${panel ? ' chat-composer' : ''}`}>
       {readFailed && <InlineError testId="conversation-read-error"><span>{t("Couldn't load this conversation.")}</span>
@@ -357,7 +357,7 @@ export function AskConversation({ id, pendingDraftKey, initial, loadError = fals
       <LoadingContent pending={!panel && loadingChat} onReady={() => { if (chat) input.current?.focus({ preventScroll: true }) }} testId={landing ? "chat-loading" : undefined}><form ref={composer} className="ask-box" data-busy={busy || undefined} data-testid={`${prefix}-box`} onSubmit={e => { e.preventDefault(); send(text) }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setMention(undefined) }}>
         <div className="ask-field">
         <Tooltip.Root disabled={!recordingWait}>
-          <Tooltip.Trigger render={<div />} delay={180} closeOnClick={false}>
+          <Tooltip.Trigger render={<div />} closeOnClick={false}>
             <textarea autoFocus={panel} ref={input} id={panel ? 'meeting-question' : 'library-question'} data-testid={`${prefix}-input`} rows={1} maxLength={4000}
               placeholder={chat?.waitsForTranscript ? waitReason : landing ? undefined : panel ? t('Ask anything') : t('Ask about your meetings')} aria-label={panel ? t('Ask anything') : t('Ask about your meetings')} value={text} disabled={!panel && !chat} readOnly={recordingWait || sending || changing}
               aria-disabled={recordingWait || undefined} aria-description={waitReason}
@@ -384,8 +384,8 @@ export function AskConversation({ id, pendingDraftKey, initial, loadError = fals
           }}>
             <span className="ask-scope-group">
               <Popover.Trigger type="button" className={chips.length ? 'ask-scope ask-scope-selected' : 'ask-scope ghost-btn'} data-testid="ask-scope" onPointerEnter={prefetch} onFocus={prefetch} disabled={busy} aria-label={scopeName} title={chooseScope}><AskContext chips={chips} /></Popover.Trigger>
-              {!!chips.length && <button type="button" className="ask-scope-clear" data-testid="ask-scope-clear" disabled={busy} aria-label={t('Clear meetings')} title={t('Clear meetings')}
-                onClick={() => { void remove(chips); input.current?.focus({ preventScroll: true }) }}><X size={12} aria-hidden="true" /></button>}
+              {!!chips.length && <ActionTooltip><button type="button" className="ask-scope-clear" data-testid="ask-scope-clear" disabled={busy} aria-label={t('Clear meetings')}
+                onClick={() => { void remove(chips); input.current?.focus({ preventScroll: true }) }}><X size={12} aria-hidden="true" /></button></ActionTooltip>}
             </span>
             <Popover.Portal container={input.current?.closest('dialog') ?? undefined}>
               <Popover.Positioner anchor={composer} side={landing ? 'bottom' : 'top'} align="start" collisionAvoidance={{ fallbackAxisSide: 'none' }} sideOffset={6} collisionPadding={16} positionMethod="fixed" className="ask-selector-positioner">
@@ -399,8 +399,8 @@ export function AskConversation({ id, pendingDraftKey, initial, loadError = fals
               </Popover.Positioner>
             </Popover.Portal>
           </Popover.Root>
-          {answering ? <button type="button" data-testid={`${prefix}-stop`} className="ask-toolbar-button ask-stop" aria-label={chat?.waitsForModel ? t('Cancel question') : t('Stop')} title={chat?.waitsForModel ? t('Cancel question') : t('Stop')} onClick={() => { keepTyping(); window.yogurt.conversations.stop(id) }}><Square size={10} fill="currentColor" /></button>
-            : <button type="submit" data-testid={`${prefix}-send`} className="ask-toolbar-button ask-send" disabled={busy || !text.trim()} aria-label={t('Ask')}><span className="orb-material" aria-hidden="true" /><ArrowUp size={16} /></button>}
+          {answering ? <ActionTooltip><button type="button" data-testid={`${prefix}-stop`} className="ask-toolbar-button ask-stop" aria-label={chat?.waitsForModel ? t('Cancel question') : t('Stop')} onClick={() => { keepTyping(); window.yogurt.conversations.stop(id) }}><Square size={10} fill="currentColor" /></button></ActionTooltip>
+            : <ActionTooltip><button type="submit" data-testid={`${prefix}-send`} className="ask-toolbar-button ask-send" disabled={busy || !text.trim()} aria-label={t('Ask')}><span className="orb-material" aria-hidden="true" /><ArrowUp size={16} /></button></ActionTooltip>}
         </div>
         </div>
         {mention && createPortal(<div ref={mentionMenu} className="ask-picker ask-mention" id={`${prefix}-contexts`} role="listbox" aria-label={t('Add context')}>{results}</div>, input.current?.closest('dialog') ?? document.body)}
@@ -428,7 +428,7 @@ function Turn({ turn, chat, panel, showCopy, onSource, onRetry, retryDisabled }:
     {answer && <div data-testid={`${prefix}-answer`} dir="auto" data-streaming={revealing || undefined} className={`note-prose chat-answer${revealing ? ' stream-caret' : ''}${reveal.animate ? ' answer-enter' : ''}`}><AnswerText md={answer} live={live} wordLimit={reveal.limit} animate={reveal.animate} sources={turn.sources} onSource={onSource} /></div>}
     {answer && !revealing && turn.status !== 'waiting' && <div className="chat-answer-actions">
       <Tooltip.Root>
-        <Tooltip.Trigger type="button" className="ghost-btn workspace-icon" data-testid="chat-copy-answer" aria-label={copied ? t('Copied') : t('Copy')} delay={180} onClick={() => {
+        <Tooltip.Trigger type="button" className="ghost-btn workspace-icon" data-testid="chat-copy-answer" aria-label={copied ? t('Copied') : t('Copy')} onClick={() => {
           const { text, html } = questionAnswerClipboard(turn.question, turn.answer)
           void navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([text], { type: 'text/plain' }), 'text/html': new Blob([html], { type: 'text/html' }) })])
             .then(() => { setCopied(true); setFailed(false) }).catch(() => { setCopied(false); setFailed(true) })
@@ -436,7 +436,7 @@ function Turn({ turn, chat, panel, showCopy, onSource, onRetry, retryDisabled }:
         <ActionTooltipPopup label={copied ? t('Copied') : t('Copy')} />
       </Tooltip.Root>
       <Tooltip.Root>
-        <Tooltip.Trigger type="button" render={<button disabled={retryDisabled} />} className="ghost-btn workspace-icon" data-testid="chat-regenerate-answer" aria-label={t('Regenerate')} delay={180} onClick={onRetry}>
+        <Tooltip.Trigger type="button" render={<button disabled={retryDisabled} />} className="ghost-btn workspace-icon" data-testid="chat-regenerate-answer" aria-label={t('Regenerate')} onClick={onRetry}>
           <RotateCcw size={14} aria-hidden="true" />
         </Tooltip.Trigger>
         <ActionTooltipPopup label={t('Regenerate')} />

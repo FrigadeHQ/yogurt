@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { WorkspaceAgenda } from './WorkspaceAgenda'
 import { WorkspaceFolders } from '../folders'
 import { AudioUploadHost } from './AudioUpload'
@@ -9,7 +10,7 @@ import { useSidebarPeek } from '../useSidebarPeek'
 import * as Sidebar from '@animate-ui/react/primitives/sidebar'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { SIDEBAR_WIDTH, useSidebarWidth } from '../sidebarWidth'
-import { ChevronLeft, ChevronRight, MeetingFile, AskBubble, Search, SidebarToggle, Link, Trash2 } from './Icons'
+import { ChevronLeft, ChevronRight, MeetingFile, AskBubble, Search, SidebarToggle } from './Icons'
 import type { MeetingView, Folder } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { command, keys, onMac } from '../keys'
@@ -108,10 +109,10 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
             onClick={e => { peek.cancel(); toggleSidebar(e.detail > 0) }}
             onKeyDown={e => { if (collapsed && e.key === 'ArrowDown') { e.preventDefault(); peek.keyboard() } }}
             aria-expanded={sidebarVisible} aria-controls="workspace-sidebar" aria-keyshortcuts={onMac() ? 'Control+Meta+S' : 'Control+Shift+S'}
-            aria-label={sidebarLabel} delay={1000}>
+            aria-label={sidebarLabel}>
             <SidebarToggle className="flex-none sidebar-toggle-glyph rtl:-scale-x-100" size={16} aria-hidden="true" />
           </Tooltip.Trigger>
-          <ActionTooltipPopup label={`${sidebarLabel} (${keys('⌃⌘S')})`} />
+          <ActionTooltipPopup label={sidebarLabel} shortcut={keys('⌃⌘S')} />
         </Tooltip.Root>
       </div>
       <div ref={peek.panel} id="workspace-sidebar" className="workspace-sidebar" role="complementary" aria-label={t('Main navigation')}
@@ -123,10 +124,6 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
             <FoldersNav folders={folders} route={route} go={navigate} />
           </div>
           <div className="workspace-sidebar-footer">
-            <nav className="links-nav" aria-label={t('Main navigation')}>
-              <button className="workspace-nav no-drag" data-testid="nav-shared-links" aria-current={route === '/shared-links' ? 'page' : undefined} onClick={() => navigate('/shared-links')}><Link size={16} aria-hidden="true" /><span>{t('Shared links')}</span></button>
-              <button className="workspace-nav no-drag" data-testid="sidebar-trash" aria-current={route === '/trash' ? 'page' : undefined} onClick={() => navigate('/trash')}><Trash2 size={16} aria-hidden="true" /><span>{t('Trash')}</span></button>
-            </nav>
             <Announcements covered={setupOpen || recording?.kind === 'recording'} />
             <FinishSetup onOpenChange={setSetupOpen} />
             <CornerMenu visible={sidebarVisible} section={section} recording={recording?.kind === 'recording'} go={navigate} shortcuts={shortcuts} />
@@ -141,8 +138,8 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
       <header className="workspace-toolbar" data-note={note}>
         <div className="workspace-breadcrumb drag">
           <span className="workspace-history">
-            <button data-testid="nav-back" className="ghost-btn workspace-icon no-drag" disabled={!back && !note} onClick={back ?? (() => go(''))} aria-label={t('Back')} title={`${t('Back')} (${keys('⌘[')})`}><ChevronLeft size={14} className="rtl:-scale-x-100" aria-hidden="true" /></button>
-            <button data-testid="nav-forward" className="ghost-btn workspace-icon no-drag" disabled={!forward} onClick={forward} aria-label={t('Forward')} title={`${t('Forward')} (${keys('⌘]')})`}><ChevronRight size={14} className="rtl:-scale-x-100" aria-hidden="true" /></button>
+            <ActionTooltip shortcut={keys('⌘[')}><button data-testid="nav-back" className="ghost-btn workspace-icon no-drag" disabled={!back && !note} onClick={back ?? (() => go(''))} aria-label={t('Back')}><ChevronLeft size={14} className="rtl:-scale-x-100" aria-hidden="true" /></button></ActionTooltip>
+            <ActionTooltip shortcut={keys('⌘]')}><button data-testid="nav-forward" className="ghost-btn workspace-icon no-drag" disabled={!forward} onClick={forward} aria-label={t('Forward')}><ChevronRight size={14} className="rtl:-scale-x-100" aria-hidden="true" /></button></ActionTooltip>
           </span>
         </div>
       <NotesSetup go={go} />
@@ -153,7 +150,7 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
       </div>
       </header>
       <div id="workspace-agenda-actions" className="workspace-toolbar-actions" />
-      <WorkspaceAgenda offered open={id => go(`/note/${id}`)} agendaJump={agendaJump} makeRoomForAgenda={makeRoomForAgenda} revision={calendarRevision}>
+      <WorkspaceAgenda offered reading={note} open={id => go(`/note/${id}`)} agendaJump={agendaJump} makeRoomForAgenda={makeRoomForAgenda} revision={calendarRevision}>
         <WorkspaceFolders value={folders}>{children}</WorkspaceFolders>
       </WorkspaceAgenda>
       {!note && route !== '' && route !== '/meetings' && section !== '/chat' && !route.startsWith('/folder/') && <StartRecording />}

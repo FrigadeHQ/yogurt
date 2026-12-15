@@ -145,29 +145,49 @@ private func no(_ b: Bool, _ loc: SourceLocation = #_sourceLocation) { #expect(!
 }
 
 @Suite struct LevelTests {
-    @Test func dbfsMapsLikeDesktop() {
-        #expect(micLevel(dbfs: -80) == 0)
-        #expect(micLevel(dbfs: -51) < 1e-9)
-        #expect(abs(micLevel(dbfs: -12) - 1) < 0.0001)
-        #expect(micLevel(dbfs: 0) == 1)
-        #expect(micLevel(dbfs: -.infinity) == 0)
-        #expect(micLevel(dbfs: .nan) == 0)
-        // quiet speech gets more travel
-        #expect(micLevel(dbfs: -40) > (-40 + 51) / 39.0)
-        #expect(micLevel(dbfs: -30) < micLevel(dbfs: -20))
+    @Test func speechGateHasDesktopHysteresis() {
+        var wave = SpeechWave()
+        wave.hear(.init(db: -45, at: 1))
+        #expect(!wave.speaking)
+        wave.hear(.init(db: -44.4, at: 1.1))
+        #expect(wave.speaking)
+        wave.hear(.init(db: -48, at: 1.2))
+        #expect(wave.speaking)
+        wave.hear(.init(db: -49.2, at: 1.3))
+        #expect(!wave.speaking)
     }
 
-    @Test func waveRisesQuicklyAndFallsGently() {
-        var w = Wave()
-        w.target = 1
-        w.step(60)
-        #expect(w.level > 0.6)
-        w.target = 0
-        let before = w.level
-        w.step(60)
-        #expect(w.level < before && w.level > before * 0.6)
-        for _ in 0..<100 { w.step(50) }
-        #expect(w.level == 0)
+    @Test func roomNoiseDoesNotKeepTheGateOpen() {
+        var wave = SpeechWave()
+        for i in 1...60 { wave.hear(.init(db: -43, at: Double(i) / 10)) }
+        #expect(!wave.speaking)
+        wave.hear(.init(db: -32, at: 6.1))
+        #expect(wave.speaking)
+        wave.hear(.init(db: -36, at: 6.2))
+        #expect(wave.speaking)
+        wave.hear(.init(db: -37, at: 6.3))
+        #expect(!wave.speaking)
+    }
+
+    @Test func repeatedPacketsDoNotTrainTheNoiseFloor() {
+        var wave = SpeechWave()
+        for _ in 0..<100 { wave.hear(.init(db: -30, at: 1)) }
+        wave.hear(.init(db: -30, at: 1.1))
+        #expect(wave.speaking)
+        wave.pause(at: 1.2)
+        wave.hear(.init(db: -30, at: 1.1))
+        #expect(!wave.speaking)
+        #expect(wave.state(at: 1.2).drive == 0)
+    }
+
+    @Test func invalidMicrophoneReadingsAreSilent() {
+        var wave = SpeechWave()
+        for (i, db) in [Double.nan, .infinity, -.infinity].enumerated() {
+            wave.hear(.init(db: db, at: Double(i + 1)))
+            #expect(!wave.speaking)
+        }
+        wave.hear(.init(db: -30, at: .nan))
+        #expect(!wave.speaking)
     }
 
     @Test func rmsOfSilenceAndASine() {

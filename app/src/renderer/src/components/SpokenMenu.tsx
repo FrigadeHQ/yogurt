@@ -1,4 +1,5 @@
 import { usePopoverPresence } from '../motion'
+import { ActionTooltip } from './ActionTooltip'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Check, ChevronDown, ChevronLeft, ChevronRight } from './Icons'
 import { pickableLanguages, spokenLanguageName, type Spoken } from '../../../shared/spoken'
@@ -160,11 +161,11 @@ export function SpokenPicker({ state: [spoken, pick], settings = false, disabled
           <ModalClose data-dialog-cancel data-testid="spoken-confirm-no" className="workspace-button" disabled={busy}>{t('Not now')}</ModalClose>
         </div>
       </Modal>}
-      <button ref={button} data-testid="spoken-chip" aria-haspopup="menu" aria-expanded={!!open} title={t('Spoken language')}
+      <ActionTooltip visibleText="[data-testid=spoken-name]"><button ref={button} data-testid="spoken-chip" aria-haspopup="menu" aria-expanded={!!open} aria-label={name}
         onClick={toggle} className="bar-btn flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs leading-5 text-muted hover:text-ink aria-expanded:text-ink">
         <span data-testid="spoken-name" className="truncate">{name}</span>
         <ChevronDown size={11} aria-hidden="true" className="shrink-0" />
-      </button>
+      </button></ActionTooltip>
       {presence.value && !listing && (
         <PopupLayer anchor={button} offset={4}>
         <div ref={mountMenu} data-testid="spoken-menu" {...presence.props} data-anchor={anchor} role="menu" aria-label={t('Spoken language')} onKeyDown={onKey}

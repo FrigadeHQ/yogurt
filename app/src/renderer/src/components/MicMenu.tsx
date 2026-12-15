@@ -1,9 +1,9 @@
+import { ActionTooltip } from './ActionTooltip'
 import { usePopoverPresence } from '../motion'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { Check, ChevronDown, ChevronRight, Mic, Pause } from './Icons'
+import { Check, ChevronDown, ChevronRight, Mic } from './Icons'
 import type { MicsView } from '../../../shared/types'
 import { dirOf, language, t } from '../../../shared/i18n'
-import { Swap } from './Swap'
 import { Menu } from '@base-ui/react/menu'
 import { retryToast, toasts } from './TrashToast'
 import { PopupLayer } from './PopupLayer'
@@ -95,13 +95,12 @@ export function MicMenu({ recording, paused, placement = 'above', compact = fals
   </span>
   return (
     <div ref={root} className={compact ? 'recorder-mic-menu' : 'relative flex min-w-0 items-center gap-1.5'}>
-      <button ref={button} data-testid="rec-mic-chip" aria-haspopup="menu" aria-expanded={!!open} title={t('Microphone')} aria-label={t('Microphone')}
+      <ActionTooltip visibleText="[data-testid=rec-mic]"><button ref={button} data-testid="rec-mic-chip" aria-haspopup="menu" aria-expanded={!!open} aria-label={t('Microphone')}
         onClick={(e) => setOpen((o) => o ? false : e.detail > 0 ? 'pointer' : 'keyboard')}
         className={compact ? 'note-record-action recorder-choices' : 'bar-btn flex max-w-[220px] items-center gap-1.5 rounded-md px-1.5 py-0.5 hover:text-ink aria-expanded:text-ink'}>
-        {!compact && <Swap show={paused ? 'paused' : 'mic'} options={{ mic: <Mic size={11} />, paused: <Pause className="flex-none" size={11} fill="currentColor" strokeWidth={0} /> }} />}
         <span data-testid="rec-mic" className={compact ? 'sr-only' : 'truncate'}>{paused ? t('Recording paused') : name}</span>
         <ChevronDown size={compact ? 13 : 11} aria-hidden="true" className="shrink-0" />
-      </button>
+      </button></ActionTooltip>
       {compact && notice ? <PopupLayer anchor={button} side={placement === 'below' ? 'bottom' : 'top'} align={placement === 'below' ? 'end' : 'start'}>{notice}</PopupLayer> : notice}
       {presence.value && view && (
         <PopupLayer anchor={button} side={placement === 'below' ? 'bottom' : 'top'} align={placement === 'below' ? 'end' : 'start'} offset={placement === 'below' ? 4 : 8}>

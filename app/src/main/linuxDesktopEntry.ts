@@ -20,7 +20,7 @@ export interface DesktopEntryPlace {
   execPath: string
 }
 
-/** the desktop file's text: in the menu for an AppImage, hidden in dev (there it only names the icon) */
+/** the desktop file's text: in the menu for an AppImage, which also opens yogurt:// links (meetingLink.ts); hidden in dev (there it only names the icon) */
 export function desktopEntry(exec: string, icon: string, hidden: boolean): string {
   return [
     '[Desktop Entry]',
@@ -32,7 +32,7 @@ export function desktopEntry(exec: string, icon: string, hidden: boolean): strin
     'Terminal=false',
     'Categories=Office;',
     'StartupWMClass=yogurt',
-    ...(hidden ? ['NoDisplay=true'] : []),
+    ...(hidden ? ['NoDisplay=true'] : ['MimeType=x-scheme-handler/yogurt;']),
     MARK,
     '',
   ].join('\n')

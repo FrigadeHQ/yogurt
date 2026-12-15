@@ -113,6 +113,9 @@ test('a note keeps its title, transcript and controls in place at the start of b
     await app.evaluate(() => (globalThis as unknown as { __fake__: { manyMeetings(o: { n: number; clean: boolean }): void } }).__fake__.manyMeetings({ n: 1, clean: true }))
     await page.reload()
     await page.getByTestId('past-note').click()
+    // Notes start with Agenda closed. Exercise both columns together at the wider sizes.
+    await page.getByRole('button', { name: 'Show Agenda', exact: true }).press('Enter')
+    await expect(page.getByRole('button', { name: 'Hide Agenda', exact: true })).toHaveAttribute('aria-expanded', 'true')
     await page.getByTestId('note-title').getByRole('button').click()
     await page.getByTestId('note-title-input').fill('A long meeting title about launch planning, customer feedback and the next set of product improvements')
     await page.getByTestId('note-title-input').press('Enter')

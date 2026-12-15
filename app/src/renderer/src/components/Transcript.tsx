@@ -238,7 +238,7 @@ export function Transcript({ id, notice, processing=false, replacing=false, reco
     const measure = () => {
       if (floating && ask) {
         const position = playerPosition(floating.getBoundingClientRect(), dock.getBoundingClientRect(), ask.getBoundingClientRect(), getComputedStyle(dock).direction === 'rtl')
-        dock.style.setProperty('--player-start', `${position.start}px`)
+        dock.style.maxInlineSize = position.maxWidth === undefined ? '' : `${position.maxWidth}px`
         dock.style.setProperty('--player-bottom', `${position.bottom}px`)
         dock.style.setProperty('--player-drop', `${position.drop}px`)
       }

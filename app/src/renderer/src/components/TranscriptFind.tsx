@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDown, ChevronUp, Search, X } from './Icons'
@@ -114,6 +115,7 @@ export function TranscriptFind({ lines, list, active, pageScroll = false, playba
         if (key === 'KeyF') show()
         else if (searching) move(event.shiftKey ? -1 : 1)
       } else if (event.key === 'Escape' && open && (controlRef.current?.contains(event.target as Node) || list.current?.contains(event.target as Node))) {
+        if (document.querySelector('[role="tooltip"]:not([aria-hidden="true"])')) return
         // The page scroller also contains metadata menus, which own their Escape.
         if ((event.target as Element | null)?.closest?.('[role="menu"], [role="dialog"]')) return
         event.preventDefault(); event.stopPropagation(); close()
@@ -126,7 +128,7 @@ export function TranscriptFind({ lines, list, active, pageScroll = false, playba
   const control = <div ref={controlRef} className="transcript-toolbar"><div className="transcript-find" data-open={open} onBlur={event => {
     if (open && !event.currentTarget.contains(event.relatedTarget) && !searching) { setOpen(false); onFinding(false) }
   }}>
-    <button ref={trigger} type="button" data-testid="transcript-find-open" className="ghost-btn transcript-find-trigger" aria-label={t('Search the transcript')} title={`${t('Search the transcript')} (${keys('⌘F')})`} aria-expanded={open} aria-hidden={open} aria-controls={fieldId} tabIndex={open ? -1 : 0} onClick={show}><Search size={14} aria-hidden="true" /></button>
+    <ActionTooltip shortcut={keys('⌘F')}><button ref={trigger} type="button" data-testid="transcript-find-open" className="ghost-btn transcript-find-trigger" aria-label={t('Search the transcript')} aria-expanded={open} aria-hidden={open} aria-controls={fieldId} tabIndex={open ? -1 : 0} onClick={show}><Search size={14} aria-hidden="true" /></button></ActionTooltip>
     <div id={fieldId} className="transcript-find-clip" inert={!open} aria-hidden={!open}>
       <div className="transcript-search-field">
         <Search size={14} aria-hidden="true" className="shrink-0 text-muted" />
@@ -142,16 +144,16 @@ export function TranscriptFind({ lines, list, active, pageScroll = false, playba
           <span id={countId} data-testid="transcript-find-count" role="status" aria-live="polite" aria-atomic="true">{searching ? matches.length ? t('{current} of {count}', { current: index + 1, count: matches.length }) : t('No matches') : ''}</span>
         </span>
         <span className="transcript-find-arrows">
-          <button type="button" data-testid="transcript-find-previous" className="ghost-btn workspace-icon" disabled={!matches.length} aria-label={t('Previous match')} title={`${t('Previous match')} (⇧Enter · ${keys('⇧⌘G')})`} aria-keyshortcuts={`Shift+Enter ${onMac() ? 'Meta' : 'Control'}+Shift+G`} onClick={() => move(-1)}><ChevronUp size={14} aria-hidden="true" /></button>
-          <button type="button" data-testid="transcript-find-next" className="ghost-btn workspace-icon" disabled={!matches.length} aria-label={t('Next match')} title={`${t('Next match')} (Enter · ${keys('⌘G')})`} aria-keyshortcuts={`Enter ${onMac() ? 'Meta' : 'Control'}+G`} onClick={() => move(1)}><ChevronDown size={14} aria-hidden="true" /></button>
+          <ActionTooltip shortcut={`${keys('⇧Enter')} · ${keys('⇧⌘G')}`}><button type="button" data-testid="transcript-find-previous" className="ghost-btn workspace-icon" disabled={!matches.length} aria-label={t('Previous match')} aria-keyshortcuts={`Shift+Enter ${onMac() ? 'Meta' : 'Control'}+Shift+G`} onClick={() => move(-1)}><ChevronUp size={14} aria-hidden="true" /></button></ActionTooltip>
+          <ActionTooltip shortcut={`${keys('Enter')} · ${keys('⌘G')}`}><button type="button" data-testid="transcript-find-next" className="ghost-btn workspace-icon" disabled={!matches.length} aria-label={t('Next match')} aria-keyshortcuts={`Enter ${onMac() ? 'Meta' : 'Control'}+G`} onClick={() => move(1)}><ChevronDown size={14} aria-hidden="true" /></button></ActionTooltip>
         </span>
         </span>
-        <button type="button" data-testid="transcript-find-close" className="ghost-btn workspace-icon transcript-find-close" aria-label={t('Close')} title={`${t('Close')} (Esc)`} aria-keyshortcuts="Escape" onClick={close}><X size={14} aria-hidden="true" /></button>
+        <ActionTooltip shortcut={keys('Esc')}><button type="button" data-testid="transcript-find-close" className="ghost-btn workspace-icon transcript-find-close" aria-label={t('Close')} aria-keyshortcuts="Escape" onClick={close}><X size={14} aria-hidden="true" /></button></ActionTooltip>
         </span>
       </div>
     </div>
   </div>
-    {onClose && <div className="transcript-actions"><button data-testid="transcript-close" onClick={onClose} aria-label={t('Hide transcript')} title={t('Hide transcript')} className="ghost-btn workspace-icon"><ChevronDown size={15} aria-hidden="true" /></button></div>}
+    {onClose && <div className="transcript-actions"><ActionTooltip><button data-testid="transcript-close" onClick={onClose} aria-label={t('Hide transcript')} className="ghost-btn workspace-icon"><ChevronDown size={15} aria-hidden="true" /></button></ActionTooltip></div>}
   </div>
   return active ? toolbar ? createPortal(control, toolbar) : pageScroll ? null : control : null
 }

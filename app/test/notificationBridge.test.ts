@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
-const native = vi.hoisted(() => ({ exists: true, load: vi.fn(), settings: vi.fn(async (_request: boolean) => ({ authorization: 2, alerts: 2, style: 1 })) }))
+const native = vi.hoisted(() => ({ exists: true, load: vi.fn(), dockRecording: vi.fn(), settings: vi.fn(async (_request: boolean) => ({ authorization: 2, alerts: 2, style: 1 })) }))
 vi.mock('node:fs', () => ({ existsSync: () => native.exists }))
-vi.mock('node:module', () => ({ createRequire: () => (path: string) => { native.load(path); return { settings: native.settings } } }))
+vi.mock('node:module', () => ({ createRequire: () => (path: string) => { native.load(path); return { settings: native.settings, dockRecording: native.dockRecording } } }))
 afterEach(() => { vi.resetModules(); vi.clearAllMocks(); native.exists = true })
 
 it('loads the in-process addon once and forwards read versus request without a helper subprocess', async () => {
@@ -18,4 +18,13 @@ it('reports an incomplete build without loading any native code', async () => {
   const { macNotificationSettings } = await import('../src/main/notificationBridge')
   expect(() => macNotificationSettings(false)).toThrow('rebuild the Mac helpers')
   expect(native.load).not.toHaveBeenCalled()
+})
+
+it('shares the same in-process bridge for the dynamic Dock mark without requesting notification permission', async () => {
+  const { macDockRecording, macNotificationSettings } = await import('../src/main/notificationBridge')
+  macDockRecording(true); macDockRecording(false)
+  expect(native.dockRecording.mock.calls).toEqual([[true], [false]])
+  expect(native.settings).not.toHaveBeenCalled()
+  await macNotificationSettings(false)
+  expect(native.load).toHaveBeenCalledOnce()
 })

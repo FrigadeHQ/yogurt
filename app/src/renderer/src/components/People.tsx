@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { PopupLayer } from './PopupLayer'
 import { attendeeSuggestions, searchPersonKey } from '../../../shared/searchPeople'
 import { usePopoverPresence } from '../motion'
@@ -41,6 +42,11 @@ export function peopleSummary(people: Person[], me: string, limit = 3): string {
   return summarizePeople(people, me, limit, t('Me')).label
 }
 
+// Meeting rows omit the people field when only the note owner is present.
+export function meetingRowPeople(people: Person[], me: string): string {
+  return summarizePeople(people, me, 3, '').label
+}
+
 /** The header's dedicated People row has room for five first names. */
 export function peopleChipSummary(people: Person[], me: string) {
   return summarizePeople(people, me, 5, t('Add attendees'))
@@ -67,7 +73,7 @@ export function People({ m }: { m: Meeting }) {
   return (
     <div className="relative">
       <button ref={chip} data-testid="note-attendees" data-empty={!m.attendees.some(p => !same(p.name, me)) || undefined} aria-label={label} aria-haspopup="dialog" aria-expanded={!!open} onClick={e => setOpen(open ? false : e.timeStamp)}
-        title={m.attendees.map(a => a.email ? `${a.name} <${a.email}>` : a.name).join(', ') || undefined}
+        title={m.attendees.map(a => a.email ? `${a.name} <${a.email}>` : a.name).join(', ') || label}
         className="note-chip flex items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] text-muted">
         <Users size={14} className="note-people-icon" aria-hidden="true" /><span data-testid="note-attendees-summary" className="flex items-center gap-1.5"><span>{names}{more > 0 && <> {compactCount(more)}</>}</span></span>
       </button>
@@ -156,7 +162,8 @@ function Card({ m, me, motionProps, chip, onClose }: { m: Meeting; me: string; m
     <PopupLayer anchor={chip} align="start"><div ref={mountCard} data-testid="people-card" {...motionProps} data-anchor="start" role="dialog" aria-label={t('People')} onKeyDown={key}
       className="people-card menu-entry w-[min(340px,calc(100vw-48px))] rounded-lg border border-line bg-float text-ink shadow-[var(--shadow)]">
       {editing ? <AttendeeEditor person={editing.p} onSave={save} onCancel={() => showList(editing.p)} /> : <>
-        <div data-testid="people-list" className="people-list grouped-people overflow-y-auto p-1.5">
+        {/* Opening lands on the list, so no row's Edit button is focused (and shown) before hover. */}
+        <div data-testid="people-list" tabIndex={-1} className="people-list grouped-people overflow-y-auto p-1.5 outline-none">
           {groups.map(group => <section key={group.domain} aria-label={group.label || t('Other people')}>
             <h4 className="company-heading" title={group.domain || undefined}>{group.label || t('Other people')}</h4>
             <ul>{group.people.map(({ p, i, mine }) => <Row key={searchPersonKey(p) + ':' + i} person={p} index={i} mine={mine}
@@ -211,12 +218,12 @@ function Row({ person, index, mine, onEdit, onRemove }: { person: Person; index:
           : <span className="block truncate">{name}{mine && <span className="text-muted"> {t('(me)')}</span>}</span>}
         {person.email && <span data-testid="people-email" className="block truncate text-xs leading-[17px] text-muted">{person.email}</span>}
       </div>
-      {onEdit && <button disabled={removing} data-person-key={searchPersonKey(person)} data-index={index} data-testid="people-edit" aria-label={t('Edit attendee')} title={t('Edit attendee')} onClick={onEdit} className="ghost-btn workspace-icon person-action"><Pencil size={14} aria-hidden="true" /></button>}
-      {onRemove && <button disabled={removing} data-testid="people-remove" aria-label={t('Remove from meeting')} title={t('Remove from meeting')}
+      {onEdit && <ActionTooltip><button disabled={removing} data-person-key={searchPersonKey(person)} data-index={index} data-testid="people-edit" aria-label={t('Edit attendee')} onClick={onEdit} className="ghost-btn workspace-icon person-action"><Pencil size={14} aria-hidden="true" /></button></ActionTooltip>}
+      {onRemove && <ActionTooltip><button disabled={removing} data-testid="people-remove" aria-label={t('Remove from meeting')}
         className="ghost-btn workspace-icon person-action" onClick={async () => {
           setRemoving(true)
           try { await onRemove() } finally { setRemoving(false) }
-        }}><Trash2 size={14} aria-hidden="true" /></button>}
+        }}><Trash2 size={14} aria-hidden="true" /></button></ActionTooltip>}
     </li>
   )
 }

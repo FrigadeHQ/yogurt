@@ -1,4 +1,4 @@
-import { openFromCorner } from './cornerNavigation'
+import { openDetail, openFromCorner } from './cornerNavigation'
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -19,20 +19,31 @@ test('dictation is off until turned on, keeps the shortcut picked, and lists wha
     await openFromCorner(page, 'settings-open', 'dictation')
     const toggle = page.getByTestId('dictation-toggle')
     await expect(toggle).toHaveAttribute('aria-checked', 'false')
-    // the spoken language is here too, the same setting meetings use
-    await expect(page.getByTestId('dictation-settings').getByTestId('settings-spoken')).toHaveText('English only')
-    // greyed out with the rest while dictation is off
-    await expect(page.getByTestId('dictation-settings').getByTestId('settings-spoken')).toBeDisabled()
-    await expect(page.getByTestId('dictation-settings').getByTestId('jargon-input')).toBeDisabled()
+    // Sounds, pasting and the spoken language are on their own page, which the main page goes back to.
+    const options = page.getByTestId('settings-page-dictation-dictation-options')
+    const inOptions = async (check: () => Promise<void>) => {
+      await openDetail(page, 'dictation', 'dictation-options')
+      await check()
+      await page.getByTestId('settings-back').click()
+      await expect(toggle).toBeVisible()
+    }
+    await inOptions(async () => {
+      // the spoken language is here too, the same setting meetings use
+      await expect(options.getByTestId('settings-spoken')).toHaveText('English only')
+      // greyed out with the rest while dictation is off
+      await expect(options.getByTestId('settings-spoken')).toBeDisabled()
+      await expect(options.getByTestId('dictation-sounds')).toBeDisabled()
+    })
     const mac = process.platform === 'darwin'
     await expect(page.getByTestId('dictation-shortcut')).toHaveAccessibleName(mac ? 'Shortcut: ⌘⇧ Space' : 'Shortcut: Ctrl+Shift+Space')
     await expect(page.getByTestId('dictation-shortcut')).toBeDisabled()
-    await expect(page.getByTestId('dictation-sounds')).toBeDisabled()
     await expect(page.getByTestId('dictation-history')).toBeVisible()
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-checked', 'true')
-    await expect(page.getByTestId('dictation-settings').getByTestId('settings-spoken')).toBeEnabled()
-    await expect(page.getByTestId('dictation-settings').getByTestId('jargon-input')).toBeEnabled()
+    await inOptions(async () => {
+      await expect(options.getByTestId('settings-spoken')).toBeEnabled()
+      await expect(options.getByTestId('dictation-sounds')).toBeEnabled()
+    })
     await expect(page.getByTestId('dictation-shortcut')).toHaveAccessibleName(mac ? 'Shortcut: ⌘⇧ Space' : 'Shortcut: Ctrl+Shift+Space')
 
     const chooser = page.getByTestId('dictation-shortcut')
@@ -54,7 +65,7 @@ test('dictation is off until turned on, keeps the shortcut picked, and lists wha
     await expect(recorder).toBeFocused()
     await expect(chooser).toHaveAttribute('aria-pressed', 'true')
     await page.keyboard.press('a')
-    await expect(page.getByTestId('dictation-recorder-cue').getByText('Include modifier keys.', { exact: true })).toBeVisible()
+    await expect(page.getByTestId('dictation-recorder-cue').getByText(mac ? 'Add one more modifier, like ⇧ or ⌥.' : 'Add one more modifier, like Shift or Alt.', { exact: true })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(chooser).toHaveAccessibleName(mac ? 'Shortcut: ⌘⇧ Space' : 'Shortcut: Ctrl+Shift+Space')
     await chooser.click()
@@ -94,7 +105,7 @@ test('dictation is off until turned on, keeps the shortcut picked, and lists wha
     await expect(chooser).toHaveAttribute('aria-pressed', 'false')
 
     // a dictation lands in Recent dictations
-    await expect(page.getByTestId('dictation-history')).toContainText('What you dictate shows up here')
+    await expect(page.getByTestId('dictation-history')).toContainText('Your dictations appear here.')
     await fake(app, 'dictate', 2)
     await expect(page.getByTestId('dictation-item')).toHaveCount(1)
     await expect(page.getByTestId('dictation-item')).toContainText('please send the quarterly report')
@@ -110,10 +121,100 @@ test('dictation is off until turned on, keeps the shortcut picked, and lists wha
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-checked', 'false')
     await expect(chooser).toBeDisabled()
-    await expect(page.getByTestId('dictation-sounds')).toBeDisabled()
+    await inOptions(() => expect(options.getByTestId('dictation-sounds')).toBeDisabled())
     await page.getByTestId('dictation-item').getByRole('button', { name: 'Delete' }).click()
     await expect(page.getByTestId('dictation-item')).toHaveCount(0)
     await expect(page.getByTestId('dictation-history')).toBeVisible()
     await expect(page.getByTestId('dictation-shortcut')).toHaveAccessibleName(mac ? 'Shortcut: ⌘⌥K' : 'Shortcut: Ctrl+Alt+K')
+  } finally { await app.close() }
+})
+
+test('"Show what you\'re saying" is off until turned on, then the pill shows the words while they are said', async () => {
+  const userData = mkdtempSync(join(tmpdir(), 'yogurt-dictation-words-'))
+  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData } })
+  const page = await app.firstWindow()
+  try {
+    await expect(page.getByTestId('home')).toBeVisible()
+    await openFromCorner(page, 'settings-open', 'dictation')
+    await page.getByTestId('dictation-toggle').click()
+    await openDetail(page, 'dictation', 'dictation-options')
+    const option = page.getByTestId('dictation-show-words')
+    await expect(option).toHaveAccessibleName("Show what you're saying")
+    await expect(option).toHaveAccessibleDescription('Your words appear in a small bar while you dictate.')
+    await expect(option).toHaveAttribute('aria-checked', 'false')
+    await expect.poll(() => app.windows().some(w => w.url().endsWith('#dictation'))).toBe(true)
+    const pill = app.windows().find(w => w.url().endsWith('#dictation'))!
+    // only the made-up speech below: a noisy room at the real microphone would keep the dots on
+    await pill.evaluate(() => { navigator.mediaDevices.getUserMedia = () => new Promise(() => {}) })
+    const say = async () => {
+      await fake(app, 'dictationTap')
+      await expect(pill.getByTestId('dictation-pill')).toHaveAttribute('data-state', 'listening')
+      await fake(app, 'dictationSay', 2)
+    }
+    const stop = async (items: number) => {
+      // the second tap finishes it: the cleaned-up final words are what is kept
+      await fake(app, 'dictationTap')
+      await expect.poll(() => fake<boolean>(app, 'dictationWindow')).toBe(false)
+      await page.getByTestId('settings-back').click()
+      await expect(page.getByTestId('dictation-item')).toHaveCount(items)
+      await expect(page.getByTestId('dictation-item').first()).toHaveText(/^please send the quarterly report to/)
+      await openDetail(page, 'dictation', 'dictation-options')
+    }
+
+    // off: the pill as it was, with no words
+    await say()
+    await expect(pill.getByTestId('dictation-wave')).toBeVisible()
+    await page.waitForTimeout(300)
+    await expect(pill.getByTestId('dictation-words')).toHaveCount(0)
+    await stop(1)
+
+    await option.click()
+    await expect(option).toHaveAttribute('aria-checked', 'true')
+    expect(JSON.parse(readFileSync(join(userData, 'settings.json'), 'utf8')).dictation.showWords).toBe(true)
+    await say()
+    await expect(pill.getByTestId('dictation-words')).toHaveText(/^please send the quarterly report to/)
+    await fake(app, 'dictationSay', 1)
+    // (the test computer's own microphone may add to the take, so more words may follow)
+    await expect(pill.getByTestId('dictation-words')).toHaveText(/^please send the quarterly report to frigade before thursday/)
+    await expect(pill.getByTestId('dictation-wave')).toBeVisible()
+    // a pause with dictation still on: the dots that say more is coming fade and the words rest; going on brings them back
+    await expect(pill.locator('.live-dots')).toHaveCSS('opacity', '1')
+    // The same audio is read again while nothing new is said, and a real speech model writes it a little differently
+    // each time (fake mode's repeat comes back as "Please send … thursday."): the words on the pill must not flash.
+    // Watched: the same elements stay in place, none fades in again, and the text is letter for letter the same.
+    const words = () => pill.evaluate(() => {
+      const w = window as unknown as { was?: [ChildNode | null, ChildNode | null]; fades?: number }
+      const track = document.querySelector('.dictation-track')!
+      if (!w.was) {
+        w.was = [track.firstChild, track.lastChild]; w.fades = 0
+        document.addEventListener('animationstart', (e) => { if ((e.target as Element).closest('.dictation-track')) w.fades!++ })
+      }
+      return { same: track.firstChild === w.was[0] && track.lastChild === w.was[1], fades: w.fades, text: track.textContent, width: document.querySelector<HTMLElement>('.dictation-capsule')!.style.width }
+    })
+    // (the newest words have come in by now)
+    await pill.waitForTimeout(500)
+    const shown = (await words()).text
+    await fake(app, 'dictationQuiet', 2)
+    await expect(pill.getByTestId('dictation-pill')).toHaveAttribute('data-paused', '')
+    await expect(pill.locator('.live-dots')).toHaveCSS('opacity', '0')
+    await expect(pill.getByTestId('dictation-words')).toHaveText(/^please send the quarterly report to frigade before thursday/)
+    expect(await words()).toMatchObject({ same: true, fades: 0, text: shown })
+    // a click or a cough in the pause: read again in case it was a word, but the dots stay at rest and the pill as wide
+    const resting = (await words()).width
+    for (let i = 0; i < 3; i++) {
+      await fake(app, 'dictationSay', 0.05)
+      await fake(app, 'dictationQuiet', 0.9)
+      await pill.waitForTimeout(150)
+      expect(await words()).toEqual({ same: true, fades: 0, text: shown, width: resting })
+      await expect(pill.getByTestId('dictation-pill')).toHaveAttribute('data-paused', '')
+    }
+    await fake(app, 'dictationSay', 1)
+    await expect(pill.getByTestId('dictation-pill')).not.toHaveAttribute('data-paused')
+    // going on: the new words come in after the ones that were there, which stay as they were written
+    await expect(pill.getByTestId('dictation-words')).toHaveText(new RegExp(`^${shown} and book the`))
+    expect((await words()).same).toBe(false)
+    await expect(pill.locator('.live-dots')).toHaveCSS('opacity', '1')
+    await stop(2)
+    await expect(pill.getByTestId('dictation-words')).toHaveCount(0)
   } finally { await app.close() }
 })

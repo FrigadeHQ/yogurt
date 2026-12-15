@@ -356,8 +356,8 @@ struct EmptyMeetings: View {
     }
 }
 
-/// Measures only the styled capsule, before HomeView adds its outer padding.
-private struct RecordRevealAnchor: UIViewRepresentable {
+/// Measures only the styled Record or Stop capsule, before its container adds outer padding.
+struct RecordRevealAnchor: UIViewRepresentable {
     let available: Bool
     let focus: () -> Void
     func makeUIView(context: Context) -> RecordRevealTarget {
@@ -390,8 +390,11 @@ final class RecordRevealTarget: UIView {
     }
 
     func frame(in overlay: UIWindow) -> CGRect? {
-        guard available, let window, window.windowScene === overlay.windowScene,
-              window.rootViewController?.presentedViewController == nil else { return nil }
+        guard available, let window, window.windowScene === overlay.windowScene else { return nil }
+        var front = window.rootViewController
+        while let presented = front?.presentedViewController { front = presented }
+        // RecordView is a full-screen cover; only controls in the frontmost presentation can receive the reveal.
+        guard let content = front?.view, isDescendant(of: content) else { return nil }
         var ancestor: UIView? = self
         while let view = ancestor {
             if view.isHidden || view.alpha <= 0.01 { return nil }

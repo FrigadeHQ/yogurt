@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { ShortcutKeys } from './ShortcutKeys'
 import { settingsRoute, settingsSections } from '../../../shared/routes'
 import { sections } from '../settingsSections'
@@ -121,7 +122,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
 
   useEffect(() => {
     if (results || queryFailed) return
-    const cancel = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); setOpen(false) } }
+    const cancel = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.isComposing && !document.querySelector('[role="tooltip"]:not([aria-hidden="true"])')) { e.preventDefault(); setOpen(false) } }
     window.addEventListener('keydown', cancel, true)
     return () => window.removeEventListener('keydown', cancel, true)
   }, [results, queryFailed])
@@ -152,6 +153,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
   }[] = [
     { id: 'meetings', label: t('Meetings'), group: t('Go to'), run: () => navigate(''), shortcut: keys('⌘1') },
     { id: 'chat', synonyms: ['chat'], label: t('Ask'), group: t('Go to'), run: () => navigate('/chat'), shortcut: keys('⌘2') },
+    { id: 'shared-links', label: t('Shared links'), group: t('Go to'), run: () => navigate('/shared-links') },
     { id: 'trash', label: t('Trash'), group: t('Go to'), run: () => navigate('/trash'), shortcut: keys('⌘3') },
     { id: 'settings', synonyms: ['preferences', 'prefs'], label: t('Settings'), group: t('Go to'), run: () => navigate('/settings'), shortcut: keys('⌘,') },
     ...inSettings ? sectionCommands : [],
@@ -360,15 +362,15 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
           {(shown.scope || filtered) && <div className="search-filters">
             {shown.scope && <span data-testid="search-scope" className="search-filter">
               <FolderGlyph appearance={shown.scope} size={14} /><span className="truncate">{shown.scope.name}</span>
-              <button data-testid="search-scope-clear" onClick={() => { setScope(undefined); input.current?.focus() }} aria-label={t('Search all meetings')} title={t('Search all meetings')}><X size={13} aria-hidden="true" /></button>
+              <ActionTooltip><button data-testid="search-scope-clear" onClick={() => { setScope(undefined); input.current?.focus() }} aria-label={t('Search all meetings')}><X size={13} aria-hidden="true" /></button></ActionTooltip>
             </span>}
             {shown.people.map(person => <span key={searchPersonKey(person)} data-testid="search-person-filter" className="search-filter">
               <UserRound size={14} aria-hidden="true" /><span className="truncate" title={person.email || person.name}>{person.name || person.email}</span>
-              <button onClick={() => clearPerson(person)} aria-label={t('Remove {name}', { name: person.name || person.email || '' })}><X size={13} aria-hidden="true" /></button>
+              <ActionTooltip><button onClick={() => clearPerson(person)} aria-label={t('Remove {name}', { name: person.name || person.email || '' })}><X size={13} aria-hidden="true" /></button></ActionTooltip>
             </span>)}
             {dateLabel && <span data-testid="search-date" className="search-filter">
               <CalendarDays size={14} aria-hidden="true" /><span className="truncate" title={dateLabel}>{dateLabel}</span>
-              <button data-testid="search-date-clear" onClick={clearDate} aria-label={t('Remove {name}', { name: dateLabel })}><X size={13} aria-hidden="true" /></button>
+              <ActionTooltip><button data-testid="search-date-clear" onClick={clearDate} aria-label={t('Remove {name}', { name: dateLabel })}><X size={13} aria-hidden="true" /></button></ActionTooltip>
             </span>}
           </div>}
         </div>
@@ -406,7 +408,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
             ? <button className="search-ask-hint" data-testid="search-secondary-hint" onClick={() => void ask(q.trim())}><ShortcutKeys value={keys('⌘↵')} />{t('Ask')}</button>
             : count > 1 && <span><kbd className="search-key">↑↓</kbd>{t('Navigate')}</span>}
           <span><kbd className="search-key">esc</kbd>{t('Close')}</span>
-          <button className="ghost-btn workspace-icon" data-testid="search-shortcuts" onClick={onShortcuts} aria-label={t('Keyboard shortcuts')} title={`${t('Keyboard shortcuts')} ${keys('⌘/')}`}><Keyboard size={15} aria-hidden="true" /></button>
+          <ActionTooltip shortcut={keys('⌘/')}><button className="ghost-btn workspace-icon" data-testid="search-shortcuts" onClick={onShortcuts} aria-label={t('Keyboard shortcuts')}><Keyboard size={15} aria-hidden="true" /></button></ActionTooltip>
         </div>
       </MotionPopup>
     </Dialog.Portal>

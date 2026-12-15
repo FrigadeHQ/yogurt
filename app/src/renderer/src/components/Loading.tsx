@@ -13,7 +13,7 @@ export function Loading({ layout, testId = `${layout}-loading` }: {
         <header className="note-header note-page-width">
           <div className="note-title-type"><Bar width="52%" /></div>
           <div className="note-meta-row"><div className="note-metadata">{[100, 130, 110].map(w => <span key={w} className="loading-note-chip" style={{ width: w }} />)}</div></div>
-          <div className="note-primary-tabs"><button role="tab" disabled><AudioLines size={14} />{t('Transcript')}</button><button role="tab" disabled><TextAlignStart size={14} />{t('My notes')}</button></div>
+          <div className="note-primary-tabs"><button role="tab" disabled><TextAlignStart size={14} />{t('My notes')}</button><button role="tab" disabled><AudioLines size={14} />{t('Transcript')}</button></div>
         </header>
         <div className="note-page-width note-notes-body"><div className="loading-prose">{['48%', '82%', '72%'].map(w => <Bar key={w} width={w} />)}</div></div>
       </> : layout === 'history' ? <section><h2><Bar width="48px" /></h2><ul>{[0, 1, 2].map(n => <li className="ask-history-row" key={n}><div className="ask-history-link"><strong><Bar width={`${130 + n * 14}px`} /></strong><time><Bar width="56px" /></time></div></li>)}</ul></section>

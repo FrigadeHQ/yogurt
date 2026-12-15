@@ -89,6 +89,15 @@ describe('a dictation', () => {
     expect(d.type.mock.calls.map(([text]) => text)).toEqual(['Send the report to Ana by Friday.'])
   })
 
+  it('applies dictionary aliases to the delivered and saved dictation without replacing longer words', async () => {
+    const { d } = make({ read: async () => 'simora, SIMORA and simoras' })
+    const session = createDictation({ ...d, dictionary: () => [{ word: 'Zimora', heardAs: ['simora'] }] })
+    session.press(); session.release(); session.audio(second()); session.press()
+    await vi.runAllTimersAsync()
+    expect(d.type).toHaveBeenCalledWith('Zimora, Zimora and simoras', expect.any(AbortSignal), expect.any(Function))
+    expect(d.save).toHaveBeenCalledWith('Zimora, Zimora and simoras', 1000)
+  })
+
   // a password field refuses the words: they are never kept in history either
   it('keeps nothing in history when the words went to a password field', async () => {
     const { d, s } = make({ paste: async () => 'secure' })
