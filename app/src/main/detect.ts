@@ -88,9 +88,19 @@ const appOf = (bundleId: string) => {
 }
 /** Candidate owner to check with NSRunningApplication, never inferred from a process name. */
 export const callAppId = (bundleId: string): string | null => appOf(bundleId)?.id ?? null
+/**
+ * Other apps whose running proves a call app's helper is in a call: macOS 26 answers a FaceTime call from its banner,
+ * the Phone app runs the call, and the FaceTime app never starts (#380)
+ */
+const ALSO_OWNED_BY: Record<string, string[]> = { 'com.apple.FaceTime': ['com.apple.mobilephone'] }
+/** Every owner to check with NSRunningApplication: the call app, and the others that run its calls */
+export const callAppIds = (bundleId: string): string[] => {
+  const app = appOf(bundleId)
+  return app ? [app.id, ...(ALSO_OWNED_BY[app.id] ?? [])] : []
+}
 const micApp = (bundleId: string, runningApps: readonly string[] = []) => {
   const app = appOf(bundleId)
-  return app && (bundleId === app.id || runningApps.includes(app.id)) ? app : undefined
+  return app && (bundleId === app.id || callAppIds(bundleId).some((id) => runningApps.includes(id))) ? app : undefined
 }
 /** Helpers count only while their owning app is running. Direct app mic holders prove their own presence. */
 export const callAppName = (bundleId: string, runningApps?: readonly string[]): string | null => micApp(bundleId, runningApps)?.name ?? null

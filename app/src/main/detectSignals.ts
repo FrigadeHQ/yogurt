@@ -1,5 +1,5 @@
 import type { CalEvent, Helper } from './calendar'
-import { callAppId, tabTitleApp, type MicApp } from './detect'
+import { callAppId, callAppIds, tabTitleApp, type MicApp } from './detect'
 
 const MIN = 60_000
 /**
@@ -39,10 +39,7 @@ export function createSignals(d: { helper: Helper; micApps?: () => Promise<unkno
           ...(typeof r.pid === 'number' ? { pid: r.pid } : {}),
         }] : [])
       } catch { /* no helper: no signal */ }
-      const owners = [...new Set(micApps.flatMap(m => {
-        const id = callAppId(m.bundleId)
-        return id && id !== m.bundleId ? [id] : []
-      }))]
+      const owners = [...new Set(micApps.flatMap(m => callAppId(m.bundleId) === m.bundleId ? [] : callAppIds(m.bundleId)))]
       let runningApps: string[] = []
       if (owners.length) {
         const result = await d.helper(['running-apps', ...owners])

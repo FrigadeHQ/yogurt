@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { callAppId, callOnMic, micPids, tabTitleApp, CALL_GONE_MS, callGone, watchEveryMs, windowGone, decide, ended, isOwnMicApp, useCallApps, type Signals } from '../src/main/detect'
+import { callAppId, callAppIds, callAppName, callOnMic, micPids, tabTitleApp, CALL_GONE_MS, callGone, watchEveryMs, windowGone, decide, ended, isOwnMicApp, useCallApps, type Signals } from '../src/main/detect'
 import type { CalEvent } from '../src/main/calendar'
 
 const NOW = Date.parse('2026-10-29T15:00:00Z')
@@ -139,6 +139,15 @@ describe('callGone', () => {
   })
 })
 
+
+// macOS 26 answers a FaceTime call from its banner: the Phone app runs the call, and the FaceTime app never starts (#380)
+it('takes FaceTime\'s audio service as a FaceTime call while the Phone app or FaceTime runs, and not without either', () => {
+  expect(callAppName('com.apple.avconferenced', ['com.apple.mobilephone'])).toBe('FaceTime')
+  expect(callAppName('com.apple.avconferenced', ['com.apple.FaceTime'])).toBe('FaceTime')
+  expect(callAppName('com.apple.avconferenced', [])).toBeNull()
+  expect(callAppIds('com.apple.avconferenced')).toEqual(['com.apple.FaceTime', 'com.apple.mobilephone'])
+  expect(callAppIds('us.zoom.CptHost')).toEqual(['us.zoom.xos'])
+})
 
 describe('audio helpers need their running owner', () => {
   it.each([
