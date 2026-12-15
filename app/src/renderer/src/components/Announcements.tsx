@@ -7,16 +7,15 @@ import { DictationPill } from '../windows/Dictation'
 import { ShortcutKeys } from './ShortcutKeys'
 import { onMac } from '../keys'
 import { advanceAnnouncement } from '../announcementMotion'
-import { ArrowLeft, FileText, Play, Smartphone, X } from './Icons'
+import { ArrowLeft, FileText, Play, X } from './Icons'
 import { IOS_BETA_URL } from '../../../shared/companion'
 import { Logo } from './Logo'
 import { toasts } from './TrashToast'
 
-export type Announcement = { id: string; title: string; body: string; action: string; art?: ReactNode; layout?: 'illustration' | 'media' | 'plain' | 'compact'; open(): void; dismiss(): void | Promise<void> }
+export type Announcement = { id: string; title: string; body: string; action: string; art?: ReactNode; layout?: 'illustration' | 'media' | 'plain' | 'compact' | 'quiet'; open(): void; dismiss(): void | Promise<void> }
 
-/** something on its way into Yogurt: a file by default, a phone for the iOS beta */
-export function ImportAnnouncementArt({ from = <FileText size={16} /> }: { from?: ReactNode } = {}) {
-  return <div className="announcement-import"><span className="meeting-identity">{from}</span>
+export function ImportAnnouncementArt() {
+  return <div className="announcement-import"><span className="meeting-identity"><FileText size={16} /></span>
     <ArrowLeft size={16} className="announcement-import-arrow" /><Logo size={32} />
   </div>
 }
@@ -133,7 +132,7 @@ export function Announcements({ covered = false }: { covered?: boolean }) {
     cleared.current.add('iosBeta')
     setVisible(current => current && { ...current, iosBeta: false })
   }
-  if (visible.iosBeta && !cleared.current.has('iosBeta')) cards.push({ id: 'iosBeta', title: t('Join the iOS beta'), body: t('Yogurt for iPhone and Apple Watch records meetings away from your computer.'), action: t('Join the beta'), art: <ImportAnnouncementArt from={<Smartphone size={16} />} />,
+  if (visible.iosBeta && !cleared.current.has('iosBeta')) cards.push({ id: 'iosBeta', title: t('Join the iOS beta'), body: t('Yogurt for iPhone and Apple Watch records meetings away from your computer.'), action: t('Join the beta'), layout: 'quiet',
     open: () => { window.open(IOS_BETA_URL, '_blank', 'noopener'); void clearBeta().catch(() => {}) }, dismiss: clearBeta,
   })
   return <AnnouncementDeck cards={cards} covered={covered} />
