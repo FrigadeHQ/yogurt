@@ -1,6 +1,6 @@
 import type { RecordingStart } from '../meeting'
 import type { Meeting, Store } from '../store'
-import { fillFromLast, markedOther, nameFor, norm, othersIn, type CallSample } from './attribute'
+import { onlyOther, fillFromLast, markedOther, nameFor, norm, othersIn, type CallSample } from './attribute'
 import { readCall, summarize, type AxWindow, type CallKind } from './parse'
 
 /**
@@ -351,14 +351,19 @@ export function hookCallNames(p: {
      * in the call; a line that has a name keeps it.
      */
     fill(id: string) {
-      if (!othersIn(p.store.recordingSpeakers(id), { myNames: p.myNames() }).length) return
+      const tl = p.store.recordingSpeakers(id), o = { myNames: p.myNames() }
+      if (!othersIn(tl, o).length) return
       const lines = p.store.segments(id, { hidden: true }).filter((x) => x.track === 'them')
-      const names = fillFromLast(lines.map((x) => x.speaker))
+      // a call of two: the other side was always that one person
+      const one = onlyOther(tl, o)
+      const names = one ? lines.map((x) => x.speaker ?? one) : fillFromLast(lines.map((x) => x.speaker))
       const moved = lines.flatMap((x, i) => (x.speaker === null && names[i] ? [{ id: x.id, speaker: names[i]! }] : []))
       if (!moved.length) return
       p.store.setSegmentSpeakers(moved)
       // counts only: main.log is pasted into public issues
-      log(`call names: ${moved.length} of ${lines.length} lines of the other side had no name and took the last speaker's`)
+      log(one
+        ? `call names: ${moved.length} of ${lines.length} lines of the other side had no name; the call had one other person, so they took theirs`
+        : `call names: ${moved.length} of ${lines.length} lines of the other side had no name and took the last speaker's`)
       p.changed(id)
     },
   }

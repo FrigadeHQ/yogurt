@@ -895,6 +895,33 @@ describe('the last step of a call\'s names', () => {
     s.hook.fill(s.m.id)
     expect(s.changed).toEqual([s.m.id])
   })
+  // a two-person Zoom call: the app named the other person's first lines, then could not be read for the rest (a
+  // window out of sight, slow readings, self view hidden). The one other person in the call said all of it.
+  it('in a call with only one other person ever seen, every line of the other side is theirs, however few were named', () => {
+    const s = setup()
+    const them = lines(s, ['Anna Berg', 'Anna Berg', null, null, null, null, null, null, null, null])
+    s.store.saveRecordingSpeakers(s.m.id, [
+      { ms: 0, speaking: [], participants: ['Alex Morgan', 'Anna Berg'], me: 'Alex Morgan' },
+      { ms: 5000, ok: false, speaking: [], participants: [], me: null },
+    ])
+    s.hook.fill(s.m.id)
+    expect(them()).toEqual(Array(10).fill('Anna Berg'))
+    expect(s.logs.at(-1)).toBe('call names: 8 of 10 lines of the other side had no name; the call had one other person, so they took theirs')
+  })
+  it('a call that ever showed a third person, or more than two at once, keeps the rule for many people', () => {
+    for (const extra of [
+      [{ ms: 9000, speaking: [], participants: ['Alex Morgan', 'Anna Berg', 'Bo Park'], me: 'Alex Morgan' }],
+      [{ ms: 9000, speaking: [], participants: ['Alex Morgan', 'Anna Berg'], me: 'Alex Morgan', most: 3 }],
+      [{ ms: 9000, speaking: ['Bo Park'], participants: ['Alex Morgan', 'Anna Berg'], me: 'Alex Morgan' }],
+    ]) {
+      const s = setup()
+      const few = ['Anna Berg', null, null, null, null, null]
+      const them = lines(s, few)
+      s.store.saveRecordingSpeakers(s.m.id, [{ ms: 0, speaking: [], participants: ['Alex Morgan', 'Anna Berg'], me: 'Alex Morgan' }, ...extra])
+      s.hook.fill(s.m.id)
+      expect(them()).toEqual(few)
+    }
+  })
   it('a call the app was never read on stays Them', () => {
     const s = setup()
     const them = lines(s, [null, 'Bo Park', null])

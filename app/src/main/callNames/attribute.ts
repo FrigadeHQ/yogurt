@@ -144,6 +144,20 @@ export function othersIn(samples: CallSample[], o: Opts = {}): string[] {
   return [...out].filter(([k]) => !me.has(k)).map(([, v]) => v)
 }
 
+/**
+ * The one other person of a call that never showed anyone else: one other name in every reading of who was there,
+ * never more than two people on screen, and no one else marked as talking. Every word from the other side was theirs,
+ * however few lines the app could name (it can lose the window, or read too slowly, for the rest of a call). Null when
+ * the call showed a third person at any point, or nobody at all.
+ */
+export function onlyOther(samples: CallSample[], o: Opts = {}): string | null {
+  const others = othersIn(samples, o)
+  if (others.length !== 1) return null
+  const one = norm(others[0])
+  const someoneElse = samples.some((s) => s.ok !== false && ((s.most ?? 0) > 2 || s.speaking.some((p) => !isMe(p, s, o) && norm(p) !== one)))
+  return someoneElse ? null : others[0]
+}
+
 /** the call app named at least this share of the other side's lines: what is left are the gaps between people */
 const MOSTLY_NAMED = 2 / 3
 
