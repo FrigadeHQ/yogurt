@@ -1,10 +1,11 @@
 import type { Meeting } from './store'
-import { callAppName, callGone, decide, ended, HUNG_UP_MS, windowGone, WINDOW_GONE_MS, type Prompt, type Signals } from './detect'
+import { callAppName, callGone, callRunners, decide, ended, HUNG_UP_MS, windowGone, WINDOW_GONE_MS, type Prompt, type Signals } from './detect'
 import type { Reading } from './detectSignals'
 
 /** Everything the watcher needs from outside, so tests and fake mode can stand in */
 export type WatchDeps = {
-  read(now: number): Promise<Reading>
+  /** owners: apps to ask whether they run, whatever is on the mic (the ones running a FaceTime call being recorded) */
+  read(now: number, o?: { owners?: string[] }): Promise<Reading>
   now(): number
   active(): Meeting | null
   bindApp(id: string, app: string): Meeting | undefined
@@ -102,7 +103,8 @@ export class Watcher {
     this.busy = true
     try {
       const now = this.d.now()
-      const reading = await this.d.read(now)
+      const runners = callRunners(this.d.active()?.app ?? null)
+      const reading = await this.d.read(now, runners.length ? { owners: runners } : undefined)
       if (generation !== this.generation) return
       const rec = this.d.active()
       const s: Signals = { ...reading, recording: !!rec }
@@ -210,16 +212,20 @@ export class Watcher {
     // gone mid-call, 12-03): that only asks. A call that ended goes quiet, and then the window ends it.
     // Zoom left: no window and no mic together (detect.ts HUNG_UP_MS). Never a browser tab, which another tab hides.
     const leftZoom = m.app === 'Zoom' && !win?.tab && r.seen && bothMs >= HUNG_UP_MS
-    const hungUp = leftZoom || (byWindow && !(onMic && silentMs < WINDOW_GONE_MS))
+    // FaceTime has no call window to watch: the app that ran the call (Phone on macOS 26, or FaceTime) quitting, with
+    // the call's sound off the mic for the same short wait, is the hang-up (#380). One left open keeps the slower rule.
+    const runners = callRunners(m.app)
+    const appQuit = runners.length > 0 && r.seen && !runners.some((id) => s.runningApps?.includes(id)) && now - r.lastMic >= HUNG_UP_MS
+    const hungUp = leftZoom || appQuit || (byWindow && !(onMic && silentMs < WINDOW_GONE_MS))
     const byMic = !r.byHand && callGone({ app: m.app, seen: r.seen, micIdleMs: now - r.lastMic, silentMs, graceMs: this.d.graceMs })
     if ((hungUp || byMic) && this.d.autoStop && this.d.autoStopOn?.()) {
-      console.info(`CALL gone meeting=${m.id} app=${m.app} idle_ms=${now - r.lastMic} silent_ms=${silentMs} via=${leftZoom && !byWindow ? 'hung-up' : hungUp ? 'window' : 'mic'} window_ms=${goneMs} mic=${mic}`)
+      console.info(`CALL gone meeting=${m.id} app=${m.app} idle_ms=${now - r.lastMic} silent_ms=${silentMs} via=${appQuit ? 'app-quit' : leftZoom && !byWindow ? 'hung-up' : hungUp ? 'window' : 'mic'} window_ms=${goneMs} mic=${mic}`)
       r.stopped = true
       if (this.shown === 'stop') { this.shown = null; this.d.hide() }
       this.d.autoStop(m)
       // the app still on the mic, or the short wait: the window may only have looked gone, so watch a while for it to
       // show the call again
-      if (hungUp && (onMic || !byWindow) && m.app) { const app = m.app; this.d.lookForCall?.(m, () => this.back.add(app)) }
+      if (hungUp && !appQuit && (onMic || !byWindow) && m.app) { const app = m.app; this.d.lookForCall?.(m, () => this.back.add(app)) }
       return
     }
     const over = byWindow || ended(now - r.lastMic, silentMs)

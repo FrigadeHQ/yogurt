@@ -348,7 +348,8 @@ describe('binding a call after any recording start', () => {
     await w.tick(); clock += 10_000
     reading = { micApps: [mic], events: [], runningApps: [callAppId(mic.bundleId)!] }; await w.tick()
     expect(active?.app).toBe(appName)
-    reading = { micApps: [], events: [] }; clock += 10_000; await w.tick()
+    // the mic let go in a call that goes on: the app that runs it is still running
+    reading = { micApps: [], events: [], runningApps: [callAppId(mic.bundleId)!] }; clock += 10_000; await w.tick()
     expect(log).toEqual([])
     clock += 20_000; await w.tick()
     expect(log).toEqual(['stop'])
@@ -383,6 +384,43 @@ describe('binding a call after any recording start', () => {
   })
 })
 
+
+// macOS 26: the Phone app runs a FaceTime call answered from its banner and quits a few seconds after hang-up (#380)
+describe('FaceTime ends when the app running the call quits', () => {
+  const ft = { bundleId: 'com.apple.avconferenced', name: 'avconferenced' }
+  let asked: Array<string[] | undefined>
+  const ftWatcher = () => new Watcher({
+    read: async (_now, o) => { asked.push(o?.owners); return reading }, now: () => clock, active: () => active,
+    bindApp: (_id, app) => (active = { ...active!, app }),
+    offer: (p) => log.push('offer:' + p.key), askStop: () => log.push('stop'), hide: () => log.push('hide'),
+    silentMs: () => silent, autoStop: (m) => log.push('auto:' + m.id), autoStopOn: () => auto,
+  })
+  beforeEach(() => { asked = []; active = meeting({ app: 'FaceTime' }); silent = 0; auto = true; w = ftWatcher() })
+  it('stops two seconds after the Phone app quits and FaceTime is off the mic, with no quiet minute', async () => {
+    reading = { micApps: [ft], events: [], runningApps: ['com.apple.mobilephone'] }
+    await w.tick()
+    // hung up: off the mic, the Phone app still closing
+    reading = { micApps: [], events: [], runningApps: ['com.apple.mobilephone'] }
+    clock += 1500; await w.tick()
+    reading = { micApps: [], events: [], runningApps: [] }
+    clock += 1500; await w.tick()
+    expect(log).toEqual(['auto:m1'])
+    // the app that runs FaceTime's calls is asked about even with nothing on the mic
+    expect(asked.at(-1)).toEqual(['com.apple.FaceTime', 'com.apple.mobilephone'])
+  })
+  it('a call that goes on with the mic let go for a moment, the Phone app still running, is not stopped', async () => {
+    reading = { micApps: [ft], events: [], runningApps: ['com.apple.mobilephone'] }
+    await w.tick()
+    reading = { micApps: [], events: [], runningApps: ['com.apple.mobilephone'] }
+    for (let i = 0; i < 5; i++) { clock += 1500; await w.tick() }
+    expect(log).toEqual([])
+  })
+  it('a Zoom recording is never asked about the Phone app', async () => {
+    active = meeting({ app: 'Zoom' })
+    await w.tick()
+    expect(asked.at(-1) ?? []).toEqual([])
+  })
+})
 
 it('does not keep a FaceTime recording alive for the shared daemon after FaceTime exits', async () => {
   active = meeting({ app: 'FaceTime' }); silent = 60_000; auto = true; w = autoWatcher()
