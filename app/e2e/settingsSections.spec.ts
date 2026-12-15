@@ -30,6 +30,8 @@ test('Settings keeps the page, traps focus, closes and returns focus', async () 
     }
     // One Escape closes Settings from anywhere in it, also from an info button showing its label.
     await page.getByTestId('settings-nav-dictionary').click()
+    // The page's rows come once the settings are read. A Tab before that leaves the page for the sidebar, a long way round.
+    await expect(page.getByTestId('dictionary-words')).toBeVisible()
     for (let i = 0; i < 20 && !await page.locator('.settings-info:focus').count(); i++) await page.keyboard.press('Tab')
     await expect(page.getByRole('tooltip')).toBeVisible()
     await page.keyboard.press('Escape')
