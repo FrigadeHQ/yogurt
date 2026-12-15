@@ -93,7 +93,7 @@ enum LiveTranscription {
     /// The best transcriber this iPhone has for the language: SpeechAnalyzer, else the older on-device recogniser.
     /// nil when neither can run here; the notice then says why.
     static func start(locale: Locale, events: TranscriberEvents, relay: TranscriberRelay) async {
-        if let analyzer = await AnalyzerTranscriber.make(locale: locale, events: events) {
+        if #available(iOS 26, *), let analyzer = await AnalyzerTranscriber.make(locale: locale, events: events) {
             guard relay.attach(analyzer) else { return }
             do {
                 try await analyzer.run()
@@ -119,6 +119,7 @@ enum LiveTranscription {
 /// SpeechAnalyzer holds back the last words it heard until it hears more. So Pause finishes the analyzer listening, the
 /// way Stop does, and those words settle while paused; the next audio starts another, on the recording's clock. (One
 /// told to finalize mid-run and then fed more audio transcribes what follows badly.)
+@available(iOS 26, *)
 final class AnalyzerTranscriber: LiveTranscriber, @unchecked Sendable {
     private let transcriber: SpeechTranscriber
     private let format: AVAudioFormat
@@ -369,6 +370,8 @@ enum FileTranscription {
     /// The transcript of a recording that arrived as audio (from Apple Watch), in the lines a live one settles into.
     /// nil when this iPhone doesn't transcribe the language, or speech recognition is turned off for Yogurt.
     static func lines(of audio: URL, locale: Locale) async throws -> [LocalRecording.Line]? {
+        // Saved Watch audio still syncs to the computer for transcription on older iOS.
+        guard #available(iOS 26, *) else { return nil }
         let status = SFSpeechRecognizer.authorizationStatus()
         guard status != .denied, status != .restricted, SpeechTranscriber.isAvailable,
               let supported = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else { return nil }

@@ -142,7 +142,7 @@ struct HomeView: View {
         .scrollIndicators(.hidden)
         .background(Theme.bg)
         .refreshable { await model.engine.syncNow() }
-        .safeAreaBar(edge: .top) { header }
+        .homeHeader { header }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             recordButton
                 .padding(.top, 16)
@@ -404,5 +404,16 @@ final class RecordRevealTarget: UIView {
         guard frame.width > 0, frame.height > 0, !frame.isInfinite, !frame.isNull,
               overlay.bounds.contains(frame) else { return nil }
         return frame
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func homeHeader<Header: View>(@ViewBuilder content: () -> Header) -> some View {
+        if #available(iOS 26, *) {
+            safeAreaBar(edge: .top, content: content)
+        } else {
+            safeAreaInset(edge: .top, spacing: 0, content: content)
+        }
     }
 }

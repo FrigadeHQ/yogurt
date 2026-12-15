@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "YogurtKit",
-    platforms: [.iOS(.v26), .macOS(.v15)],
+    platforms: [.iOS(.v18), .macOS(.v15)],
     products: [.library(name: "YogurtKit", targets: ["YogurtKit"])],
     dependencies: [
         // libsodium 1.0.22 with ristretto255, prebuilt as an xcframework

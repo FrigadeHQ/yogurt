@@ -5,6 +5,7 @@ import YogurtKit
 /// Apple's on-device model for Ask, as YogurtKit's TextModel. A session per question, like the notes writer's.
 struct AppleAskModel: TextModel {
     func respond(to prompt: String, maxTokens: Int) async throws -> String {
+        guard #available(iOS 26, *) else { throw AppleModelError.unavailable }
         let session = LanguageModelSession(instructions: "You answer questions about the person's meetings, only from the parts of them you are given, citing each with its number.")
         do {
             return try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.2, maximumResponseTokens: maxTokens)).content

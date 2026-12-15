@@ -7,9 +7,17 @@ There's no App Store version yet. You install it yourself from Xcode onto your o
 ## What you need
 
 - A Mac with **Xcode 26** or newer (free from the Mac App Store).
-- An **iPhone on iOS 26** or newer, and its cable.
+- An **iPhone on iOS 18** or newer, and its cable.
 - An **Apple Account**. A free one works; apps installed with a free account stop opening after 7 days, and you run them again from Xcode to renew.
-- For notes and Ask on the phone: an iPhone with **Apple Intelligence** turned on (Settings → Apple Intelligence & Siri). Without it, recording, transcripts and Search still work, and Ask works whenever your computer is nearby.
+- For notes and Ask on the phone: **iOS 26 or newer** and an iPhone with **Apple Intelligence** turned on (Settings → Apple Intelligence & Siri). Without it, recording, transcripts and Search still work, and Ask works whenever your computer is nearby.
+
+## iOS 18 compatibility
+
+On iOS 18, recording uses the older on-device speech recognizer, with support depending on the phone and spoken language. Audio is still recorded when transcription is unavailable. Search, pairing and desktop sync remain available.
+
+Draft notes and Ask on the phone require iOS 26 and Apple Intelligence; a paired computer can provide notes and answers on iOS 18. Recording shortcuts and the Record control retain background recording when permitted; when the app must open, iOS 18 uses the older foreground continuation prompt.
+
+The Apple Watch app still requires watchOS 26. Saved Watch recordings receive on-phone transcripts on iOS 26; on iOS 18 their audio syncs to the computer for transcription.
 
 ## Install it on your iPhone
 
