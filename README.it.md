@@ -80,6 +80,14 @@ I dati delle riunioni restano sul tuo computer a meno che tu non condivida un ap
 
 </details>
 
+<details><summary><strong>Perché Windows dice di aver protetto il mio PC?</strong></summary>
+
+<br>
+
+> Windows mostra quell’avviso blu per i programmi di installazione che finora hanno eseguito in pochi, e ogni nuova versione di Yogurt parte così. Il programma di installazione è firmato da Frigade Inc. Fai clic sul link per avere più informazioni, controlla che l’autore sia Frigade Inc. e poi scegli di eseguirlo comunque.
+
+</details>
+
 <details><summary><strong>Yogurt partecipa alle mie riunioni?</strong></summary>
 
 <br>

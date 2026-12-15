@@ -80,6 +80,14 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 
 </details>
 
+<details><summary><strong>Чому Windows повідомляє, що захистила мій комп’ютер?</strong></summary>
+
+<br>
+
+> Windows показує це синє попередження для інсталяторів, які поки що запускало мало людей, а кожна нова версія Yogurt починає саме так. Інсталятор підписано Frigade Inc. Натисніть посилання з докладнішими відомостями, перевірте, що видавець — Frigade Inc., і виберіть запуск попри попередження.
+
+</details>
+
 <details><summary><strong>Чи приєднується Yogurt до моїх зустрічей?</strong></summary>
 
 <br>

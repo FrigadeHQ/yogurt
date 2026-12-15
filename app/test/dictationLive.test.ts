@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDictation, type DictationView } from '../src/main/dictation/session'
 import { DictationPill } from '../src/renderer/src/windows/Dictation'
-import { heldWords, wordsPaused } from '../src/shared/dictation'
+import { heldWords, sameWords, wordsPaused } from '../src/shared/dictation'
 
 describe('which words stay as a new reading comes in', () => {
   it('holds what was there and brings in only what is new', () => {
@@ -11,13 +11,39 @@ describe('which words stay as a new reading comes in', () => {
     expect(heldWords('please send', 'please send the report')).toBe('please send'.length)
     expect(heldWords('please send the report', 'please send the report')).toBe('please send the report'.length)
   })
-  it('brings a word heard differently in again, with everything after it', () => {
-    expect(heldWords('please sand the', 'please send the report')).toBe('please'.length)
-    expect(heldWords('hello', 'please send')).toBe(0)
+  // a word heard differently changes where it stands, without coming in again: only words that add to the line do
+  it('swaps a word heard differently in place, and brings in only the words after what was there', () => {
+    expect(heldWords('please sand the', 'please send the report')).toBe('please send the'.length)
+    expect(heldWords('send the repor', 'send the report to')).toBe('send the report'.length)
+    expect(heldWords('hello', 'please send')).toBe('please'.length)
+  })
+  // a real speech model writes the same audio a little differently from one reading to the next
+  it('holds words that only changed their capitals or punctuation', () => {
+    expect(heldWords('please send the report', 'Please send the report.')).toBe('Please send the report.'.length)
+    expect(heldWords('Please send, the report.', 'please send the report to frigade')).toBe('please send the report'.length)
+    expect(heldWords('please send the report', 'please um send the report')).toBe('please um send the report'.length)
+  })
+  it('holds the words a reading from an earlier start says again', () => {
+    expect(heldWords('quarterly report to', 'the quarterly report to frigade')).toBe('the quarterly report to'.length)
   })
   // a long take is read from a later start: the words still on screen stay as they are
   it('holds the words a reading from a later start says again', () => {
     expect(heldWords('please send the quarterly report', 'quarterly report to frigade')).toBe('quarterly report'.length)
+  })
+})
+
+describe('a reading that says nothing new', () => {
+  it('is one whose words are all on screen already, whatever their capitals and punctuation', () => {
+    expect(sameWords('please send the report', 'please send the report')).toBe(true)
+    expect(sameWords('please send the report', 'Please send the report.')).toBe(true)
+    // the last word comes and goes between readings of the same audio; a later start says less
+    expect(sameWords('please send the report', 'please send the')).toBe(true)
+    expect(sameWords('please send the report', 'the report')).toBe(true)
+  })
+  it('is not one with a new word, or a word heard differently', () => {
+    expect(sameWords('', 'please')).toBe(false)
+    expect(sameWords('please send the report', 'please send the report to')).toBe(false)
+    expect(sameWords('please sand the report', 'please send the report')).toBe(false)
   })
 })
 
@@ -109,7 +135,7 @@ describe('showing what is being said', () => {
 
   it('a pause rests the dots once what was said has been read, and going on brings them back', async () => {
     const reads: Array<(text: string) => void> = []
-    const { s } = make({ quick: () => new Promise(resolve => { reads.push(resolve) }) })
+    const { d, s } = make({ quick: () => new Promise(resolve => { reads.push(resolve) }) })
     const quiet = (seconds: number) => new Float32Array(16000 * seconds)
     s.press(); s.release()
     s.audio(second())
@@ -122,15 +148,43 @@ describe('showing what is being said', () => {
     reads[1]('please send the report')
     await vi.advanceTimersByTimeAsync(0)
     expect(views.at(-1)).toEqual({ state: 'listening', words: 'please send the report', held: 'please send'.length, paused: true })
-    // still quiet: nothing new to tell the pill
+    // still quiet: nothing more is read, and there is nothing new to tell the pill
     const told = views.length
-    s.audio(quiet(1))
-    reads[2]('please send the report')
+    s.audio(quiet(1)); s.audio(quiet(1))
+    expect(d.quick).toHaveBeenCalledTimes(2)
+    // a click or a cough is read, in case it was a word, but the dots stay at rest
+    s.audio(second(0.1))
+    expect(d.quick).toHaveBeenCalledTimes(3)
+    reads[2]('Please send the report.')
     await vi.advanceTimersByTimeAsync(0)
     expect(views).toHaveLength(told)
-    s.audio(second(0.1))
+    s.audio(quiet(1))
+    s.audio(second(0.1)); s.audio(second(0.1))
     expect(views.at(-1)).toEqual({ state: 'listening', words: 'please send the report', held: 'please send'.length })
     expect(views).toHaveLength(told + 1)
+  })
+
+  it('tells the pill nothing when a reading only writes the same words differently', async () => {
+    const reads: Array<(text: string) => void> = []
+    const { s } = make({ quick: () => new Promise(resolve => { reads.push(resolve) }) })
+    s.press(); s.release()
+    s.audio(second())
+    reads[0]('please send the report')
+    await vi.advanceTimersByTimeAsync(0)
+    const told = views.length
+    // capitals and punctuation, the last word gone, the same words from a later start
+    for (const again of ['Please send the report.', 'please send the', 'Please, send the report', 'the report.']) {
+      s.audio(second())
+      reads.at(-1)!(again)
+      await vi.advanceTimersByTimeAsync(0)
+    }
+    expect(reads).toHaveLength(5)
+    expect(views).toHaveLength(told)
+    // new words: they come in, and the earlier ones stay as they are however they are written now
+    s.audio(second())
+    reads.at(-1)!('Please send the report to Frigade.')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(views.at(-1)).toEqual({ state: 'listening', words: 'Please send the report to Frigade.', held: 'Please send the report'.length })
   })
 
   it('reads only the newest 15 seconds of a long take', async () => {

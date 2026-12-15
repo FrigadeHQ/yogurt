@@ -179,12 +179,40 @@ test('"Show what you\'re saying" is off until turned on, then the pill shows the
     await expect(pill.getByTestId('dictation-wave')).toBeVisible()
     // a pause with dictation still on: the dots that say more is coming fade and the words rest; going on brings them back
     await expect(pill.locator('.live-dots')).toHaveCSS('opacity', '1')
+    // The same audio is read again while nothing new is said, and a real speech model writes it a little differently
+    // each time (fake mode's repeat comes back as "Please send … thursday."): the words on the pill must not flash.
+    // Watched: the same elements stay in place, none fades in again, and the text is letter for letter the same.
+    const words = () => pill.evaluate(() => {
+      const w = window as unknown as { was?: [ChildNode | null, ChildNode | null]; fades?: number }
+      const track = document.querySelector('.dictation-track')!
+      if (!w.was) {
+        w.was = [track.firstChild, track.lastChild]; w.fades = 0
+        document.addEventListener('animationstart', (e) => { if ((e.target as Element).closest('.dictation-track')) w.fades!++ })
+      }
+      return { same: track.firstChild === w.was[0] && track.lastChild === w.was[1], fades: w.fades, text: track.textContent, width: document.querySelector<HTMLElement>('.dictation-capsule')!.style.width }
+    })
+    // (the newest words have come in by now)
+    await pill.waitForTimeout(500)
+    const shown = (await words()).text
     await fake(app, 'dictationQuiet', 2)
     await expect(pill.getByTestId('dictation-pill')).toHaveAttribute('data-paused', '')
     await expect(pill.locator('.live-dots')).toHaveCSS('opacity', '0')
     await expect(pill.getByTestId('dictation-words')).toHaveText(/^please send the quarterly report to frigade before thursday/)
+    expect(await words()).toMatchObject({ same: true, fades: 0, text: shown })
+    // a click or a cough in the pause: read again in case it was a word, but the dots stay at rest and the pill as wide
+    const resting = (await words()).width
+    for (let i = 0; i < 3; i++) {
+      await fake(app, 'dictationSay', 0.05)
+      await fake(app, 'dictationQuiet', 0.9)
+      await pill.waitForTimeout(150)
+      expect(await words()).toEqual({ same: true, fades: 0, text: shown, width: resting })
+      await expect(pill.getByTestId('dictation-pill')).toHaveAttribute('data-paused', '')
+    }
     await fake(app, 'dictationSay', 1)
     await expect(pill.getByTestId('dictation-pill')).not.toHaveAttribute('data-paused')
+    // going on: the new words come in after the ones that were there, which stay as they were written
+    await expect(pill.getByTestId('dictation-words')).toHaveText(new RegExp(`^${shown} and book the`))
+    expect((await words()).same).toBe(false)
     await expect(pill.locator('.live-dots')).toHaveCSS('opacity', '1')
     await stop(2)
     await expect(pill.getByTestId('dictation-words')).toHaveCount(0)

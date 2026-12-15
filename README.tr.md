@@ -81,6 +81,14 @@ Bir notu paylaşmadığınız sürece toplantı verileri bilgisayarınızda kal�
 
 </details>
 
+<details><summary><strong>Windows neden bilgisayarımı koruduğunu söylüyor?</strong></summary>
+
+<br>
+
+> Windows bu mavi uyarıyı henüz az kişinin çalıştırdığı yükleyiciler için gösterir ve Yogurt’un her yeni sürümü böyle başlar. Yükleyici Frigade Inc. tarafından imzalanmıştır. Daha fazla bilgi bağlantısına tıklayın, yayımcının Frigade Inc. olduğunu kontrol edin, sonra yine de çalıştırmayı seçin.
+
+</details>
+
 <details><summary><strong>Yogurt toplantılarıma katılır mı?</strong></summary>
 
 <br>

@@ -81,6 +81,14 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 
 </details>
 
+<details><summary><strong>Windows に「PC が保護されました」と表示されるのはなぜですか？</strong></summary>
+
+<br>
+
+> まだ実行した人が少ないインストーラーには、Windows がこの青い警告を表示します。Yogurt の新しいバージョンは毎回この状態から始まります。インストーラーには Frigade Inc. の署名が付いています。詳細情報のリンクをクリックし、発行元が Frigade Inc. であることを確かめてから、そのまま実行してください。
+
+</details>
+
 <details><summary><strong>Yogurt が会議に参加するのですか？</strong></summary>
 
 <br>

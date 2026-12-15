@@ -1,4 +1,4 @@
-import { heldWords, wordsPaused, MissingDictationModel, type DictationProblem, type DictationView } from '../../shared/dictation'
+import { heldWords, sameWords, wordsPaused, MissingDictationModel, type DictationProblem, type DictationView } from '../../shared/dictation'
 import { cleanSpoken } from '../../shared/cleanRead'
 import { pcmLevel, micFloor, silentSpeech, speechSample, type MeterPacket, type SpeechAnchor } from '../../shared/speechWave'
 import type { DictationDelivery } from './clipboard'
@@ -24,6 +24,10 @@ const QUICK_MS = 2000
 const LIVE_EVERY = 16000 * 0.8
 /** a quick reading slower than this means the computer is busy: the next one waits for as much new audio again */
 const SLOW_LIVE_MS = 800
+/** quick readings go on until one has heard this much quiet after the last sound of speech (a soft last syllable is under the meter's level), then stop until there is more */
+const LIVE_TRAIL = 16000 * 0.5
+/** the pill's dots come back for speech that lasts this long (four of the microphone's 64 ms pieces): a click or a key is shorter, the shortest word ("no") longer */
+const SPOKE_FOR = 16000 * 0.2
 
 /**
  * Capture one dictation, then read the complete recording and deliver it with the person's preferred spelling.
@@ -70,6 +74,8 @@ export function createDictation(d: {
     ready: boolean; quickFrom: number; quick: AbortController; reading: boolean
     /** how much had been heard when the person last spoke, how far the newest finished quick reading reached, and whether the pill's dots rest */
     spokeAt: number; readTo: number; paused: boolean
+    /** how much had been heard at the last sound of speech, however short, and how long the speech going on now has lasted */
+    voiceAt: number; voiced: number
     /** how many quick readings came back, and the slowest (ms): what the live words cost, for the log */
     quickReads: number; quickSlowest: number
   }
@@ -113,7 +119,8 @@ export function createDictation(d: {
       if (run !== r || r.finishing || r.quick.signal.aborted) return
       r.readTo = upTo
       const paused = wordsPaused(r.length, r.spokeAt, r.readTo)
-      const fresh = !!words && words !== r.words
+      // the same words written differently are not news: the ones on the pill stay as they are
+      const fresh = !!words && !sameWords(r.words!, words)
       if (!fresh && paused === r.paused) return
       if (fresh) { r.held = heldWords(r.words!, words); r.words = words }
       r.paused = paused
@@ -217,7 +224,7 @@ export function createDictation(d: {
       pressedAt = Date.now()
       clearTimeout(noteTimer)
       const r: Run = { chunks: [], length: 0, floor: [], speech: silentSpeech, abort: new AbortController(), escapeAt: 0, finishing: false,
-        words: d.quick && d.live?.() ? '' : undefined, held: 0, ready: false, spokeAt: 0, readTo: 0, paused: false, quickFrom: LIVE_EVERY, quick: new AbortController(), reading: false, quickReads: 0, quickSlowest: 0 }
+        words: d.quick && d.live?.() ? '' : undefined, held: 0, ready: false, spokeAt: 0, readTo: 0, paused: false, voiceAt: 0, voiced: 0, quickFrom: LIVE_EVERY, quick: new AbortController(), reading: false, quickReads: 0, quickSlowest: 0 }
       run = r
       d.show()
       d.listen(r.abort.signal)
@@ -259,10 +266,14 @@ export function createDictation(d: {
       run.speech = speechSample(run.speech, levels, performance.timeOrigin + performance.now(), micFloor(run.floor, levels))
       d.level({ ...levels, speech: run.speech })
       // the pill's dots rest in a pause and come back as the person goes on
-      if (run.speech.speaking) run.spokeAt = run.length
+      run.voiced = run.speech.speaking ? run.voiced + samples.length : 0
+      if (run.speech.speaking) run.voiceAt = run.length
+      if (run.voiced >= SPOKE_FOR) run.spokeAt = run.length
       const paused = wordsPaused(run.length, run.spokeAt, run.readTo)
       if (paused !== run.paused) { run.paused = paused; if (run.words) d.send(listening(run)) }
-      if (run.words !== undefined && run.ready && !run.reading && run.length >= run.quickFrom) readLive(run)
+      // nothing said since the last reading: reading the same audio again could only write the same words differently
+      const unread = !run.words || run.readTo < run.voiceAt + LIVE_TRAIL
+      if (run.words !== undefined && run.ready && !run.reading && run.length >= run.quickFrom && unread) readLive(run)
     },
     escape() {
       const r = run

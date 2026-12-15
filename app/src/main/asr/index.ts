@@ -167,7 +167,7 @@ let dictationDeps: Pick<Parameters<typeof hookTranscription>[0], 'modelPath' | '
 export async function readDictation(samples: Float32Array, o: { signal?: AbortSignal; words: string[]
   /** for the pill's live words: only with a server that is up and no meeting on it, one greedy pass, nothing started or restarted for it */
   quick?: boolean }): Promise<string> {
-  if (isFake()) return (await import('./fake')).fakeDictation(samples)
+  if (isFake()) return (await import('./fake')).fakeDictation(samples, o.quick)
   const p = dictationDeps
   const model = p?.modelPath()
   if (!p || !model) throw new MissingDictationModel()

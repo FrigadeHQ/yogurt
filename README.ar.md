@@ -81,6 +81,14 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 
 </details>
 
+<details><summary><strong>لماذا يقول Windows إنه حمى جهازي؟</strong></summary>
+
+<br>
+
+> يعرض Windows هذا التحذير الأزرق مع برامج التثبيت التي شغّلها عدد قليل من الناس حتى الآن، وكل إصدار جديد من Yogurt يبدأ هكذا. برنامج التثبيت موقّع من Frigade Inc. انقر رابط المزيد من المعلومات، وتأكد من أن الناشر هو Frigade Inc.، ثم اختر التشغيل على أي حال.
+
+</details>
+
 <details><summary><strong>هل ينضم Yogurt إلى اجتماعاتي؟</strong></summary>
 
 <br>

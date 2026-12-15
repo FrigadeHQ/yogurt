@@ -34,9 +34,21 @@ export async function fakeTranscribe(c: Chunk, o?: { partial?: boolean }, prompt
   return text ? [{ track: c.track, startMs: c.startMs, endMs, text }] : []
 }
 
-/** fake mode's dictation: a fixed sentence, longer the longer the person talked (silence adds nothing), so tests can see it grow */
-export async function fakeDictation(samples: Float32Array): Promise<string> {
+/** how many words fake mode's last quick reading had, and whether it came back written differently */
+let quickWords = 0, rewritten = false
+
+/**
+ * fake mode's dictation: a fixed sentence, longer the longer the person talked (silence adds nothing), so tests can see it grow.
+ * A quick reading (the pill's live words) of the same words again comes back every other time as a real model may write
+ * it: with a capital and a full stop.
+ */
+export async function fakeDictation(samples: Float32Array, quick = false): Promise<string> {
   const words = 'please send the quarterly report to frigade before thursday and book the design review for next week'.split(' ')
   const spoken = samples.reduce((n, x) => n + (Math.abs(x) > 0.02 ? 1 : 0), 0)
-  return words.slice(0, Math.max(2, Math.min(words.length, Math.round(spoken / 16000 * 3)))).join(' ')
+  const text = words.slice(0, Math.max(2, Math.min(words.length, Math.round(spoken / 16000 * 3)))).join(' ')
+  if (!quick) return text
+  const n = text.split(' ').length
+  rewritten = n === quickWords && !rewritten
+  quickWords = n
+  return rewritten ? `${text[0].toUpperCase()}${text.slice(1)}.` : text
 }

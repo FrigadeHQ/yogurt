@@ -81,6 +81,14 @@ Dữ liệu cuộc họp được giữ trên máy trừ khi bạn chia sẻ ghi
 
 </details>
 
+<details><summary><strong>Vì sao Windows báo rằng nó đã bảo vệ máy tính của tôi?</strong></summary>
+
+<br>
+
+> Windows hiện cảnh báo màu xanh đó với những trình cài đặt mới có ít người chạy, và mỗi phiên bản Yogurt mới đều bắt đầu như vậy. Trình cài đặt được Frigade Inc. ký. Hãy bấm vào liên kết xem thêm thông tin, kiểm tra nhà phát hành là Frigade Inc., rồi chọn vẫn chạy.
+
+</details>
+
 <details><summary><strong>Yogurt có tham gia cuộc họp của tôi không?</strong></summary>
 
 <br>
