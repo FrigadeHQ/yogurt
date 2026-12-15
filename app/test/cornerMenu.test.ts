@@ -48,7 +48,7 @@ it('groups workspace destinations below help and keeps a downloaded update close
   expect(cornerRows).toEqual(['news','github','discord','ios','shortcuts','feedback','divider','shared-links','trash','settings'])
   const rows = nodes(tree).filter(n => n.type === Menu.Item || n.type === Menu.LinkItem || n.type === Menu.Separator)
   expect(rows.slice(0,-1).map(n => n.type === Menu.Separator ? 'divider' : n.props.label)).toEqual([
-    "What's new", 'Star us on GitHub', 'Join Discord', 'iPhone and Apple Watch beta', 'Keyboard shortcuts', 'Send feedback',
+    "What's new", 'Star us on GitHub', 'Join Discord', 'iOS and Watch beta', 'Keyboard shortcuts', 'Send feedback',
     'divider', 'Shared links', 'Trash', 'Settings',
   ])
   const items = nodes(tree).filter(n => n.type === Menu.Item || n.type === Menu.LinkItem)

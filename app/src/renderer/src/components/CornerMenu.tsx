@@ -92,7 +92,7 @@ export function CornerMenu({ visible, section, recording, go, shortcuts }: { vis
     else if (section !== '/' + next) go('/' + next)
   }
   const labels = {
-    news: t("What's new"), github: t('Star us on GitHub'), discord: t('Join Discord'), ios: t('iPhone and Apple Watch beta'),
+    news: t("What's new"), github: t('Star us on GitHub'), discord: t('Join Discord'), ios: t('iOS and Watch beta'),
     shortcuts: t('Keyboard shortcuts'), feedback: t('Send feedback'),
     'shared-links': t('Shared links'), trash: t('Trash'), settings: t('Settings'),
   }
