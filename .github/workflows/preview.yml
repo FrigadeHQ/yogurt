@@ -158,6 +158,12 @@ jobs:
           $unsigned | ForEach-Object { Write-Host "::warning::not signed: $($_.FullName)" }
           $ours = $unsigned | Where-Object { $_.FullName -match '\\resources\\bin\\' }
           if ($ours) { throw "Yogurt's own helpers are not all signed: $($ours.Name -join ', ')" }
+      # and so is every program file inside the installer: the uninstaller, and the small libraries the installer and
+      # the uninstaller carry for their own use (scripts/sign-installer-helpers.cjs signs those). Microsoft's Store
+      # policy 10.2.9 wants all of them signed, so a release stops here if one is not
+      - name: Check inside the installer
+        if: runner.os == 'Windows' && env.SIGNED == 'true'
+        run: node app/scripts/installer-signed-check.mjs app/dist/Yogurt-windows-x64.exe
       # a release also carries a website-only copy of the installer under its own name, so GitHub's download counts tell
       # new installs (the website's links) from updates (latest.yml / latest-linux.yml keep the plain name; never change it)
       - name: Website copy (release)
