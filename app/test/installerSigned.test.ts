@@ -116,7 +116,8 @@ describe("signing the installer's own libraries", () => {
   })
   it('runs for every Windows build, and a signed release checks inside its installer before anything is uploaded', () => {
     expect(readFileSync(join(root, 'app/scripts/after-pack.cjs'), 'utf8')).toContain("require('./sign-installer-helpers.cjs')(context)")
-    const preview = readFileSync(join(root, '.github/workflows/preview.yml'), 'utf8')
+    // a Windows checkout has \r\n line ends
+    const preview = readFileSync(join(root, '.github/workflows/preview.yml'), 'utf8').replace(/\r\n/g, '\n')
     const step = preview.match(/- name: Check inside the installer\n([\s\S]*?)\n      [-#]/)?.[1] ?? ''
     expect(step).toContain("if: runner.os == 'Windows' && env.SIGNED == 'true'")
     expect(step).toContain('node app/scripts/installer-signed-check.mjs app/dist/Yogurt-windows-x64.exe')
