@@ -151,7 +151,7 @@ export function Announcements({ covered = false }: { covered?: boolean }) {
     cleared.current.add('iosBeta')
     setVisible(current => current && { ...current, iosBeta: false })
   }
-  if (visible.iosBeta && !cleared.current.has('iosBeta')) cards.push({ id: 'iosBeta', title: t('Join the iOS beta'), body: t('Yogurt for iPhone and Apple Watch records meetings away from your computer.'), layout: 'quiet',
+  if (visible.iosBeta && !cleared.current.has('iosBeta')) cards.push({ id: 'iosBeta', title: t('Join the iOS beta'), body: t('Record meetings away from your computer with Yogurt for iPhone and Apple Watch.'), layout: 'quiet',
     open: () => { window.open(IOS_BETA_URL, '_blank', 'noopener'); void clearBeta().catch(() => {}) }, dismiss: clearBeta,
   })
   return <AnnouncementDeck cards={cards} covered={covered} />

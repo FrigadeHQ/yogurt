@@ -22,6 +22,6 @@ it('links to TestFlight and names the Apple Watch in every language', () => {
     if (id === 'en') continue
     const table = JSON.parse(readFileSync(new URL(`../src/shared/locales/${id}.json`, import.meta.url), 'utf8'))
     expect(table['Join the iOS beta'], id).toBeTruthy()
-    expect(table['Yogurt for iPhone and Apple Watch records meetings away from your computer.'], id).toContain('Apple Watch')
+    expect(table['Record meetings away from your computer with Yogurt for iPhone and Apple Watch.'], id).toContain('Apple Watch')
   }
 })
