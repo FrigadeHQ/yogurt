@@ -696,7 +696,9 @@ test('search: from any screen, as you type, arrows and Enter, Esc closes; a slow
     await expect(page.getByTestId('note-title')).toHaveText(title)
     await page.keyboard.press('Meta+k')
     await expect(search).toBeVisible()
-    await page.keyboard.type('zzqx')
+    // longer than the fake's slow queries: short lines are still being written for the 40 meetings, and each one
+    // starts the search again, so a query that takes a second would not settle until they are all done
+    await page.keyboard.type('zzqxv')
     await expect(search.getByTestId('search-result')).toHaveCount(0)
     await expect(search.getByTestId('search-primary-hint')).toHaveText('↵Search')
     await page.keyboard.press('Escape')
