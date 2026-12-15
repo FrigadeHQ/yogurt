@@ -183,12 +183,13 @@ test('the meeting status stops a summary and Resume cancels writing without losi
     await expect(spinner).toHaveCSS('opacity', '1')
     await expect(square).toHaveCSS('opacity', '0')
     // Coming back to the note, the toolbar is still sliding into place: measure once the label has stopped moving.
-    let label = await labelPosition(stop)
+    // Reads a tenth of a second apart: two in the same frame look still while Resume is still growing beside it.
+    let label = { x: NaN, y: NaN }
     await expect.poll(async () => {
       const before = label
       label = await labelPosition(stop)
       return label.x === before.x && label.y === before.y
-    }).toBe(true)
+    }, { intervals: [100] }).toBe(true)
     await stop.hover()
     await expect(stop).toHaveText('Summarizing…')
     await expect(spinner).toHaveCSS('opacity', '0')
