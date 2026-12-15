@@ -226,6 +226,21 @@ describe('store', () => {
     expect(s.markInterrupted()).toBe(0)
   })
 
+  // #394: a meeting cut off by a crash or quit kept no end, so its note never offered Resume, even reopened seconds later
+  it('gives an interrupted recording an end: its audio\'s last write, else its last line, else now', () => {
+    const s = fresh()
+    const heard = s.createMeeting({ ...base, startedAt: 1_000 })
+    const lines = s.createMeeting({ ...base, startedAt: 2_000 })
+    const nothing = s.createMeeting({ ...base, startedAt: 3_000 })
+    const done = s.createMeeting({ ...base, startedAt: 4_000, state: 'done' })
+    s.addSegments([{ meetingId: lines.id, track: 'them', startMs: 0, endMs: 61_000, text: 'Hello.', speaker: null }])
+    expect(s.markInterrupted(900_000, (id) => (id === heard.id ? 500_000 : null))).toBe(3)
+    expect(s.meeting(heard.id)?.endedAt).toBe(500_000)
+    expect(s.meeting(lines.id)?.endedAt).toBe(63_000)
+    expect(s.meeting(nothing.id)?.endedAt).toBe(900_000)
+    expect(s.meeting(done.id)?.endedAt ?? null).toBe(null)
+  })
+
   it('pages by event start and id across a tie, both in Meetings and in a folder', () => {
     const s = fresh()
     const folder = s.createFolder('Studio')

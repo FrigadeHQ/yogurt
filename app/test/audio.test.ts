@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { audioExts, createAudioHandler, parseRange, playbackFile, trackFile, hasRecordedAudio } from '../src/main/audio'
+import { audioExts, createAudioHandler, parseRange, playbackFile, trackFile, hasRecordedAudio, lastRecordedAt } from '../src/main/audio'
 
 const ID = '3f2b8c1e-7d4a-4c9b-9e1f-0a1b2c3d4e5f'
 function setup(o: { known?: (id: string) => boolean; ready?: () => Promise<void> } = {}) {
@@ -153,3 +153,15 @@ describe('the mic without the echo (#166)', () => {
   expect(trackFile(dir, 'them', ['ogg'])).toBeNull()
   expect(hasRecordedAudio(join(dir, 'missing'))).toBe(false)
  })
+
+// #394: where a recording cut off by a crash or quit ended
+it('says when a meeting\'s audio was last written, ignoring empty files and other files', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'yogurt-last-audio-'))
+  expect(lastRecordedAt(dir)).toBeNull()
+  expect(lastRecordedAt(join(dir, 'missing'))).toBeNull()
+  writeFileSync(join(dir, 'me.m4a'), 'audio'); utimesSync(join(dir, 'me.m4a'), 1000, 1000)
+  writeFileSync(join(dir, 'them.1.ogg'), 'audio'); utimesSync(join(dir, 'them.1.ogg'), 2000, 2000)
+  writeFileSync(join(dir, 'them.wav'), ''); utimesSync(join(dir, 'them.wav'), 9000, 9000)
+  writeFileSync(join(dir, 'notes.md'), 'x'); utimesSync(join(dir, 'notes.md'), 9000, 9000)
+  expect(lastRecordedAt(dir)).toBe(2_000_000)
+})

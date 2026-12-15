@@ -1057,8 +1057,19 @@ export class Store {
     return (this.db.prepare('SELECT m.id FROM meetings m JOIN folder_meetings l ON l.meeting_id = m.id WHERE l.folder_id = ? AND m.trashed_at IS NULL ORDER BY m.started_at DESC, m.id DESC').all(folderId) as Row[]).map((r) => String(r.id))
   }
 
-  /** After a crash or quit mid-recording: those meetings are stopped, not still recording. */
-  markInterrupted(now = Date.now()): number {
+  /**
+   * After a crash or quit mid-recording: those meetings are stopped, not still recording. Each gets an end, which a
+   * stop by hand would have given it (#394: without one its note never offered Resume): when its audio was last
+   * written (lastHeard), else the end of its last line, else now.
+   */
+  markInterrupted(now = Date.now(), lastHeard: (id: string) => number | null = () => null): number {
+    const cut = this.db.prepare("SELECT id, started_at, (SELECT MAX(end_ms) FROM segments s WHERE s.meeting_id = meetings.id) AS last_ms FROM meetings WHERE state = 'recording' AND ended_at IS NULL").all() as Row[]
+    const end = this.db.prepare('UPDATE meetings SET ended_at = ? WHERE id = ?')
+    for (const r of cut) {
+      const started = Number(r.started_at)
+      const at = lastHeard(String(r.id)) ?? (r.last_ms == null ? now : started + Number(r.last_ms))
+      end.run(Math.min(now, Math.max(started, at)), String(r.id))
+    }
     // a transcript cut off by the quit or crash (no job of its own) is queued like any other if the meeting started in the
     // last week, so its summary waits for the whole of it and the note says Transcribing… from launch. An older
     // cut-off live transcript (lines, no job) is stopped instead, for the person to continue by hand.
