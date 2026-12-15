@@ -93,6 +93,11 @@ export const callAppId = (bundleId: string): string | null => appOf(bundleId)?.i
  * the Phone app runs the call, and the FaceTime app never starts (#380)
  */
 const ALSO_OWNED_BY: Record<string, string[]> = { 'com.apple.FaceTime': ['com.apple.mobilephone'] }
+/**
+ * The apps that run a call app's calls when its sound comes from a shared service (FaceTime's avconferenced): asked
+ * about all through a recording of it, since one of them quitting is the hang-up (#380)
+ */
+export const callRunners = (app: string | null): string[] => (app === 'FaceTime' ? ['com.apple.FaceTime', ...ALSO_OWNED_BY['com.apple.FaceTime']] : [])
 /** Every owner to check with NSRunningApplication: the call app, and the others that run its calls */
 export const callAppIds = (bundleId: string): string[] => {
   const app = appOf(bundleId)

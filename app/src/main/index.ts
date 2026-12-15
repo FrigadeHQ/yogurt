@@ -487,9 +487,9 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   const now = isFake() ? fakeNow : Date.now
   let fakeSilence: number | undefined
   const watcher: Watcher = new Watcher({
-    read: async at => {
+    read: async (at, o) => {
       const current = signals
-      const reading = await current.read(at)
+      const reading = await current.read(at, o)
       // a call seen protects Yogurt before the card or anything else shows
       if (signals === current) { readings++; lastReading = reading; shareGuard.call(callOnMic(reading)); await preCall.tick(reading) }
       return reading

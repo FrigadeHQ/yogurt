@@ -148,7 +148,8 @@ for (const call of [
     // Core Audio can report the audio helper instead of its owning app.
     await signals(app, { micApps: [{ bundleId: call.bundleId, name: 'Audio helper' }], events: [e], runningApps: [call.owner] })
     await expect.poll(bound).toBe(call.name)
-    await signals(app, { micApps: [], events: [e] })
+    // the mic let go in a call that goes on: the app that runs it is still running
+    await signals(app, { micApps: [], events: [e], runningApps: [call.owner] })
     // started by hand: a browser's pre-join screen letting go of the mic stopped one mid-meeting, so it keeps going
     await advance(app, 10_000)
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
