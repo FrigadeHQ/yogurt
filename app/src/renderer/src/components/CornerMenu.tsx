@@ -4,7 +4,7 @@ import { Menu } from '@base-ui/react/menu'
 import { Tooltip } from '@base-ui/react/tooltip'
 import { Logo as CornerMark } from './Logo'
 import { ActionTooltipPopup } from './ActionTooltipPopup'
-import { Keyboard, Link, Megaphone, MessageCircle, RotateCw, SidebarSettings as Settings, Trash2 } from './Icons'
+import { Keyboard, Link, Megaphone, Smartphone, MessageCircle, RotateCw, SidebarSettings as Settings, Trash2 } from './Icons'
 import type { UpdateStatus } from '../../../shared/types'
 import { dirOf, language, t } from '../../../shared/i18n'
 import { keys } from '../keys'
@@ -92,11 +92,11 @@ export function CornerMenu({ visible, section, recording, go, shortcuts }: { vis
     else if (section !== '/' + next) go('/' + next)
   }
   const labels = {
-    news: t("What's new"), github: t('Star us on GitHub'), discord: t('Join Discord'),
+    news: t("What's new"), github: t('Star us on GitHub'), discord: t('Join Discord'), ios: t('iPhone and Apple Watch beta'),
     shortcuts: t('Keyboard shortcuts'), feedback: t('Send feedback'),
     'shared-links': t('Shared links'), trash: t('Trash'), settings: t('Settings'),
   }
-  const glyphs = { news: Megaphone, shortcuts: Keyboard, feedback: MessageCircle, 'shared-links': Link, trash: Trash2, settings: Settings }
+  const glyphs = { news: Megaphone, ios: Smartphone, shortcuts: Keyboard, feedback: MessageCircle, 'shared-links': Link, trash: Trash2, settings: Settings }
   const shortcutKeys = { shortcuts: '⌘/', 'shared-links': undefined, trash: '⌘3', settings: '⌘,' }
   const rowDot = <span className="corner-row-dot" aria-hidden="true" />
   return <DirectionProvider direction={dirOf(language())}>

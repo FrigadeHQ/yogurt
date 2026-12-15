@@ -1160,5 +1160,6 @@
   "Join {title}": "{title}に参加",
   "Join and record {title}": "{title}に参加して録音",
   "Show what you're saying": "話している内容を表示",
-  "Your words appear in a small bar while you dictate.": "音声入力中、話した言葉が小さなバーに表示されます。"
+  "Your words appear in a small bar while you dictate.": "音声入力中、話した言葉が小さなバーに表示されます。",
+  "iPhone and Apple Watch beta": "iPhoneとApple Watchのベータ版"
 }
