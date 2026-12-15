@@ -108,6 +108,31 @@ test('Stop opens and streams Summary; reopening keeps the completed summary', as
   } finally { await app.close() }
 })
 
+// The note can answer before its meeting on reopen: the render between them took Transcript for the open tab and built
+// its hidden panel for the rest of the visit (it failed the check above on CI now and then)
+test('reopening a finished note builds no Transcript panel when the meeting answers after the note', async () => {
+  const { app, page } = await launch()
+  try {
+    await page.locator('#workspace-actions').getByRole('button', { name: 'Record', exact: true }).click()
+    const id = (await page.evaluate(() => window.yogurt.nav.current())).slice('/note/'.length)
+    await expect.poll(async () => (await page.evaluate((id) => window.yogurt.transcript.get(id), id)).length, { timeout: 20_000 }).toBeGreaterThan(0)
+    await page.getByTestId('note-stop').click()
+    await expect.poll(async () => (await page.evaluate((id) => window.yogurt.notes.get(id), id)).status, { timeout: 30_000 }).toBe('done')
+    // the meeting answers 400 ms after the note
+    expect(await app.evaluate(({ ipcMain }) => {
+      const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, (...a: unknown[]) => unknown> })._invokeHandlers
+      const original = handlers.get('meetings:get')
+      if (!original) return false
+      handlers.set('meetings:get', async (...a: unknown[]) => { await new Promise(r => setTimeout(r, 400)); return original(...a) })
+      return true
+    })).toBe(true)
+    await page.reload()
+    await expect(page.getByTestId('note-summary-tab')).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByTestId('note-enhanced')).toBeVisible()
+    await expect(page.getByTestId('transcript-panel')).toHaveCount(0)
+  } finally { await app.close() }
+})
+
 for (const reducedMotion of ['reduce', 'no-preference'] as const) for (const from of ['notes', 'transcript'] as const) {
   test(`Stop reveals Summary before switching from ${from}; motion ${reducedMotion}`, async () => {
     const { app, page } = await launch()

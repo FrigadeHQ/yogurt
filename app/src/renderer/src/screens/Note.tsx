@@ -158,8 +158,11 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const primary = instantSummary ? 'notes' : view === 'enhanced' && !hasEnhanced ? 'transcript' : primaryState
   const readingScroll = useScrollMemory<HTMLDivElement>(`note/${id}/${view}`, !!m && !!notes && primary === 'notes')
   useEffect(() => { if (m && notes) readingViews.set(id, { primary, view }) }, [id, m, notes, primary, view])
-  const [transcriptVisited, setTranscriptVisited] = useState(primary === 'transcript')
-  useEffect(() => { if (primary === 'transcript') setTranscriptVisited(true) }, [primary])
+  // only once the note and its meeting are both in: the render between them takes Transcript for the open tab while
+  // Summary waits for the meeting, and would build its hidden panel for the rest of the visit
+  const loaded = m?.id === id && !!notes
+  const [transcriptVisited, setTranscriptVisited] = useState(loaded && primary === 'transcript')
+  useEffect(() => { if (loaded && primary === 'transcript') setTranscriptVisited(true) }, [loaded, primary])
   const [tabPointer, setTabPointer] = useState(false)
   const primaryTabs = useRef<HTMLDivElement>(null)
   const transcriptButton = useRef<HTMLButtonElement>(null)
@@ -260,6 +263,8 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
       pickTab('notes', 'enhanced', true)
       // A delayed summary must leave an open menu or another control's focus alone.
       const active = document.activeElement
+      // a menu opened in the moment before (the record button's, from the keyboard) would close as focus left it
+      if (document.querySelector('[role="menu"]')) return
       if (active === document.body || active?.closest('#workspace-actions') || primaryTabs.current?.contains(active)) summaryButton.current?.focus({ preventScroll: true })
     }
     if (reducedMotion) { enter(); return }
