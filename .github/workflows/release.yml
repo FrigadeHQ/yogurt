@@ -243,6 +243,31 @@ jobs:
           gh api "repos/$REPO/releases/$id" --jq '.assets[].name'
           echo "::notice::Added to the draft $DRAFT. Check it, then publish: gh release edit $DRAFT --draft=false --latest"
 
+  # the Microsoft Store gets the published release's Windows installer (app/scripts/store-update.sh, docs/building.md).
+  # Here rather than in a workflow on `release: published`, because a release this workflow publishes with
+  # GITHUB_TOKEN starts no other workflow. It also runs when a tag finds its release already published from a draft.
+  # A job of its own after publishing: a Store failure never holds up or undoes the GitHub release.
+  store:
+    needs: [plan, publish]
+    if: >-
+      always() && github.event_name == 'push' && github.ref_type == 'tag' &&
+      (needs.publish.result == 'success' || (needs.plan.result == 'success' && needs.plan.outputs.build == 'false'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Update the Microsoft Store
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MS_STORE_TENANT_ID: ${{ secrets.MS_STORE_TENANT_ID }}
+          MS_STORE_CLIENT_ID: ${{ secrets.MS_STORE_CLIENT_ID }}
+          MS_STORE_CLIENT_SECRET: ${{ secrets.MS_STORE_CLIENT_SECRET }}
+          MS_STORE_SELLER_ID: ${{ secrets.MS_STORE_SELLER_ID }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern Yogurt-windows-x64-setup.exe --dir "$RUNNER_TEMP"
+          bash app/scripts/store-update.sh "${GITHUB_REF_NAME#v}" "$RUNNER_TEMP/Yogurt-windows-x64-setup.exe"
+
   # ask Vercel to rebuild the site so the Updates page shows this release
   refresh-site:
     needs: publish
