@@ -68,6 +68,8 @@ test('recording rows keep keyboard controls and microphone choices; note control
     await page.getByTestId('note-stop').click()
     await expect.poll(() => page.evaluate(async id => (await window.yogurt.meetings.get(id))?.state, id)).toMatch(/^(stopped|done)$/)
     await expect(page.getByTestId('note-resume')).toBeEnabled()
+    // The summary lands just after Stop and focuses its tab, which would close a menu opened that same moment.
+    await expect(page.getByTestId('note-summary-tab')).toHaveAttribute('aria-selected', 'true')
     await page.getByTestId('recording-choices').press('ArrowDown')
     await page.getByTestId('recording-mic-choice').click()
     await expect(micMenu.getByRole('menuitemradio', { name: 'Yeti Stereo Microphone', exact: true })).toHaveAttribute('aria-checked', 'true')
