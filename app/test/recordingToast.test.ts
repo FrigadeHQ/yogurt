@@ -76,7 +76,7 @@ describe('automatic-start failure toasts', () => {
     vi.stubGlobal('window', { matchMedia: () => ({ matches: true }), yogurt: {
       preCall: { state: read, onChange: (listener: typeof changed) => { changed = listener; return off } },
       setup: { state: async () => ({ phase: 'ready', fraction: 1 }), onState: () => vi.fn() },
-      meetings: { takeRecordingReminder: async () => null, onChange: () => vi.fn() },
+      meetings: { takeRecordingReminder: async () => null, takeResumeOffer: async () => null, onChange: () => vi.fn() },
       nav: { go },
     } })
     vi.spyOn(toasts, 'add').mockReturnValue('failure-toast')
@@ -174,6 +174,51 @@ describe('automatic-start failure toasts', () => {
     read.mockRejectedValueOnce(new Error('unavailable'))
     await mount(); emit(state)
     expect(toasts.add).toHaveBeenCalledOnce()
+  })
+})
+
+describe('resume offer after an interrupted recording', () => {
+  const go = vi.fn(), takeResumeOffer = vi.fn()
+  let cleanups: (() => void)[] = []
+  const mount = async () => {
+    hooks.ref = 0; hooks.effects = []
+    TrashToast({ go, route: '' })
+    cleanups = hooks.effects.map(effect => effect()).filter((cleanup): cleanup is () => void => !!cleanup)
+    await Promise.resolve(); await Promise.resolve()
+  }
+  beforeEach(() => {
+    hooks.refs = []; cleanups = []; vi.clearAllMocks()
+    takeResumeOffer.mockResolvedValue({ id: 'cut', title: 'Standup' })
+    vi.stubGlobal('document', { createElement: () => ({}), addEventListener: vi.fn(), removeEventListener: vi.fn(), visibilityState: 'visible' })
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: true }), yogurt: {
+      preCall: { state: async () => null, onChange: () => vi.fn() },
+      setup: { state: async () => ({ phase: 'ready', fraction: 1 }), onState: () => vi.fn() },
+      meetings: { takeRecordingReminder: async () => null, takeResumeOffer, onChange: () => vi.fn() },
+      nav: { go },
+    } })
+    vi.spyOn(toasts, 'add').mockReturnValue('offer-toast')
+    vi.spyOn(toasts, 'close').mockImplementation(() => {})
+  })
+  afterEach(() => { cleanups.forEach(cleanup => cleanup()); cleanups = [] })
+
+  it('shows Resume recording once and opens the note ready to resume', async () => {
+    await mount()
+    expect(toasts.add).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      type: 'info', id: 'resume-offer-cut', title: 'Recording · Standup', timeout: 15_000,
+      data: { testId: 'resume-offer-toast', actionTestId: 'resume-offer-resume' },
+    }))
+    const toast = vi.mocked(toasts.add).mock.calls[0][0]
+    expect(toast.actionProps?.children).toBe('Resume recording')
+    expect(go).not.toHaveBeenCalled()
+    toast.actionProps?.onClick?.({} as never)
+    expect(toasts.close).toHaveBeenCalledWith('offer-toast')
+    expect(go).toHaveBeenCalledExactlyOnceWith('/note/cut', true)
+  })
+
+  it('stays quiet when no interrupted recording is in the resume window', async () => {
+    takeResumeOffer.mockResolvedValueOnce(null)
+    await mount()
+    expect(toasts.add).not.toHaveBeenCalled()
   })
 })
 

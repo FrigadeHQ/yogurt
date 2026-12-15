@@ -95,6 +95,8 @@ export type YogurtApi = {
   meetings: {
     /** consumes the initial recording reminder once, never on Resume */
     takeRecordingReminder(): Promise<string | null>
+    /** consumes the startup Resume offer for an interrupted recording, if it is still inside the resume window */
+    takeResumeOffer(): Promise<{ id: string; title: string } | null>
     get(id: string): Promise<MeetingView | undefined>
     /** past and current meetings for home, newest first, a page at a time (before: the last card already shown) */
     cards(o: { before?: { at: number; id: string }; limit: number; /** only the meetings in this folder */ folder?: string }): Promise<MeetingCard[]>
@@ -484,8 +486,8 @@ export type YogurtApi = {
   nav: {
     takeAsk(): Promise<boolean>
     onAsk(cb: () => void): () => void
-    /** shows a page in this window: '' for home, /note/<id> */
-    go(route: string): void
+    /** shows a page in this window: '' for home, /note/<id>; resume opens a finished recording and resumes it */
+    go(route: string, resume?: boolean): void
     /** the page the app was last told to show, e.g. /note/<id>; empty for home */
     current(): Promise<string>
     onGo(cb: (route: string, resumeRequested?: boolean) => void): () => void

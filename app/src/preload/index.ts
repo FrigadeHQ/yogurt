@@ -89,6 +89,7 @@ const api: YogurtApi = {
   },
   meetings: {
     takeRecordingReminder: () => ipcRenderer.invoke('meetings:take-recording-reminder'),
+    takeResumeOffer: () => ipcRenderer.invoke('meetings:take-resume-offer'),
     get: (id) => ipcRenderer.invoke('meetings:get', id),
     cards: (o) => ipcRenderer.invoke('meetings:cards', o),
     start: (eventId, folderId) => ipcRenderer.invoke('meetings:start', eventId, folderId),
@@ -458,7 +459,7 @@ const api: YogurtApi = {
   nav: {
     takeAsk: () => ipcRenderer.invoke('nav:take-ask'),
     onAsk: (cb) => { const fn = () => cb(); ipcRenderer.on('nav:ask', fn); return () => { ipcRenderer.off('nav:ask', fn) } },
-    go: (r) => { ipcRenderer.send('nav:go', r) },
+    go: (r, resume) => { ipcRenderer.send('nav:go', r, !!resume) },
     current: () => ipcRenderer.invoke('nav:current'),
     onGo: (cb) => {
       const on = (_e: unknown, r: string, resumeRequested?: boolean) => cb(r, resumeRequested)

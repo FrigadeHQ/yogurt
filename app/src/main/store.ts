@@ -1057,6 +1057,11 @@ export class Store {
     return (this.db.prepare('SELECT m.id FROM meetings m JOIN folder_meetings l ON l.meeting_id = m.id WHERE l.folder_id = ? AND m.trashed_at IS NULL ORDER BY m.started_at DESC, m.id DESC').all(folderId) as Row[]).map((r) => String(r.id))
   }
 
+  /** Meetings still marked recording before startup closes them: the ones a crash or forced quit left open. */
+  recordingMeetingIds(): string[] {
+    return (this.db.prepare("SELECT id FROM meetings WHERE state = 'recording' ORDER BY started_at DESC, rowid DESC").all() as Row[]).map((r) => String(r.id))
+  }
+
   /**
    * After a crash or quit mid-recording: those meetings are stopped, not still recording. Each gets an end, which a
    * stop by hand would have given it (#394: without one its note never offered Resume): when its audio was last

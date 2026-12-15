@@ -221,9 +221,11 @@ describe('store', () => {
     s.createMeeting({ ...base, startedAt: 1 })
     s.createMeeting({ ...base, startedAt: 2 })
     s.createMeeting({ ...base, startedAt: 3, state: 'done' })
+    expect(s.recordingMeetingIds()).toHaveLength(2)
     expect(s.markInterrupted()).toBe(2)
     expect(s.meetings({ limit: 10 }).map((m) => m.state).sort()).toEqual(['done', 'stopped', 'stopped'])
     expect(s.markInterrupted()).toBe(0)
+    expect(s.recordingMeetingIds()).toEqual([])
   })
 
   // #394: a meeting cut off by a crash or quit kept no end, so its note never offered Resume, even reopened seconds later

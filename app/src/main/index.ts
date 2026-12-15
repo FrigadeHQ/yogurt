@@ -29,7 +29,7 @@ import { hookRecordingIcon } from './recordingIcon'
 import { titleBarOverlay, windowChrome } from './windowChrome'
 import { x11Relaunch } from './display'
 import { isAppRoute } from '../shared/routes'
-import { resumesNote } from '../shared/agendaNote'
+import { pickResumeOffer, resumesNote, type ResumeOffer } from '../shared/agendaNote'
 import { relaunchOptions, stripAppImageEnv } from './relaunch'
 import { capabilities, micListHelper, platformOf, supportedKinds } from '../shared/platform'
 import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, net, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session, shell } from 'electron'
@@ -894,7 +894,10 @@ app.whenReady().then(() => {
   ipcMain.handle('setup:download-upgrade', () => setup.downloadUpgrade())
   const store = openStore(join(userDataDir(), 'yogurt.db'))
   storeRef = store
-  store.markInterrupted(Date.now(), (id) => lastRecordedAt(join(userDataDir(), 'meetings', id)))
+  const interrupted = store.recordingMeetingIds()
+  const launchedAt = Date.now()
+  store.markInterrupted(launchedAt, (id) => lastRecordedAt(join(userDataDir(), 'meetings', id)))
+  let resumeOffer: ResumeOffer | null = pickResumeOffer(interrupted.flatMap((id) => { const m = store.meeting(id); return m ? [m] : [] }), launchedAt)
   const settingsFile = join(userDataDir(), 'settings.json')
   initMeetings(store, () => loadSettings(settingsFile))
   // the person's own names, never given to the other side: the one in Settings and the Mac's
@@ -1532,6 +1535,11 @@ app.whenReady().then(() => {
   onMeetingStart(reminder.started)
   onMeetingStop(reminder.stopped)
   ipcMain.handle('meetings:take-recording-reminder', () => reminder.take())
+  ipcMain.handle('meetings:take-resume-offer', () => {
+    const offer = resumeOffer
+    resumeOffer = null
+    return offer
+  })
   onMeetingChange(() => win?.webContents.send('meetings:changed'))
   ipcMain.handle('meetings:get', (_e, id: unknown) => {
     const m = isId(id) ? getMeeting(id) : undefined
@@ -1753,11 +1761,11 @@ app.whenReady().then(() => {
   })
   hookSearch(store, searchThread(join(userDataDir(), 'yogurt.db')))
   // the window's own moves (home, a note from the list): remembered here so a reload stays where it was
-  ipcMain.on('nav:go', (_e, r: unknown) => {
+  ipcMain.on('nav:go', (_e, r: unknown, resume: unknown) => {
     if (!isAppRoute(r)) return
     route = r
-    resumeRequested = false
-    win?.webContents.send('nav:go', route)
+    resumeRequested = resume === true
+    win?.webContents.send('nav:go', route, resumeRequested)
   })
   ipcMain.handle('nav:current', () => route)
   ipcMain.handle('nav:take-ask', () => { const pending = pendingAsk; pendingAsk = false; return pending })

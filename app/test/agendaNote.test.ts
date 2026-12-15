@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agendaNoteAction, resumesNote, unusedPreparedNote, DAY_MS } from '../src/shared/agendaNote'
+import { agendaNoteAction, resumesNote, unusedPreparedNote, DAY_MS, pickResumeOffer, RESUME_WINDOW_MS } from '../src/shared/agendaNote'
 import { openStore } from '../src/main/store'
 import type { AgendaEvent } from '../src/shared/types'
 const event: AgendaEvent = { id: 'event', title: 'Review', start: 100, end: 200, attendees: [{ name: 'Other', email: null }], url: null }
@@ -8,6 +8,14 @@ it('resumes only stopped or completed notes', () => {
   for (const state of ['prepared', 'recording', 'stopped', 'done'] as const) {
     expect(resumesNote({ id: 'note', state })).toBe(state === 'stopped' || state === 'done')
   }
+})
+it('offers the newest interrupted recording only inside the resume window', () => {
+  const now = 1_000_000
+  const at = (endedAt: number | null, id: string, extra = {}) => ({ id, title: 'Standup', endedAt, ...extra })
+  expect(pickResumeOffer([at(null, 'missing'), at(now - RESUME_WINDOW_MS, 'old')], now)).toBeNull()
+  expect(pickResumeOffer([at(null, 'missing'), at(now - RESUME_WINDOW_MS + 1, 'recent')], now)).toEqual({ id: 'recent', title: 'Standup' })
+  expect(pickResumeOffer([at(now - 1_000, 'new'), at(now - 5_000, 'older')], now)).toEqual({ id: 'new', title: 'Standup' })
+  expect(pickResumeOffer([at(now - 1_000, 'trashed', { trashedAt: 1 })], now)).toBeNull()
 })
 it('offers one note action, solo blocks included', () => {
   expect(agendaNoteAction(event, undefined, 50)).toBe('prepare')

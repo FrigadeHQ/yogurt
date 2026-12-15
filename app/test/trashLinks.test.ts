@@ -52,7 +52,7 @@ beforeEach(() => {
   vi.stubGlobal('document', { createElement: () => ({}), addEventListener: vi.fn(), removeEventListener: vi.fn(), visibilityState: 'visible' })
   vi.stubGlobal('window', { matchMedia: () => ({ matches: true }), yogurt: {
     share: { list: vi.fn(async () => links), retry },
-    meetings: { trash, restore, takeRecordingReminder: async () => null, onChange: () => vi.fn() },
+    meetings: { trash, restore, takeRecordingReminder: async () => null, takeResumeOffer: async () => null, onChange: () => vi.fn() },
     preCall: { state: async () => null, onChange: () => vi.fn() },
     setup: { state: async () => ({ phase: 'ready', fraction: 1 }), onState: () => vi.fn() },
     nav: { go: vi.fn() },

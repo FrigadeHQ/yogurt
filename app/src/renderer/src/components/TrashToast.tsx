@@ -189,6 +189,24 @@ export function TrashToast({ go, route }: { go: (route: string) => void; route: 
     remind()
     return off
   }, [])
+  useEffect(() => {
+    let active = true
+    void window.yogurt.meetings.takeResumeOffer().then((offer) => {
+      if (!active || !offer) return
+      const id = toasts.add({
+        type: 'info',
+        id: `resume-offer-${offer.id}`,
+        title: t('Recording · {title}', { title: offer.title }),
+        timeout: 15_000,
+        data: { testId: 'resume-offer-toast', actionTestId: 'resume-offer-resume' },
+        actionProps: { children: t('Resume recording'), onClick: () => {
+          toasts.close(id)
+          window.yogurt.nav.go(`/note/${offer.id}`, true)
+        } },
+      })
+    }).catch(() => {})
+    return () => { active = false }
+  }, [])
   const previous = useRef<string>(undefined)
   useEffect(() => {
     show = (s) => {
