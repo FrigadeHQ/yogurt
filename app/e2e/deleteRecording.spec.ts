@@ -74,6 +74,27 @@ test('deleting audio asks first, preserves the note and search, and survives Tra
   } finally { await app.close() }
 })
 
+test('the Settings link for recordings leaves focus on the switch, whenever the window next draws', async () => {
+  const { app, page } = await launch()
+  try {
+    // Hold the window's next frames, so the switch takes focus before the dialog has finished its own first focus.
+    await page.evaluate(() => {
+      const frame = window.requestAnimationFrame, held: FrameRequestCallback[] = []
+      window.requestAnimationFrame = callback => held.push(callback)
+      ;(window as unknown as { releaseFrames(): Promise<void> }).releaseFrames = () => new Promise(done => {
+        window.requestAnimationFrame = frame
+        for (const callback of held) frame(callback)
+        frame(() => done())
+      })
+      window.yogurt.nav.go('/settings/recordings')
+    })
+    const toggle = page.getByTestId('keep-recordings-toggle')
+    await expect(toggle).toBeFocused()
+    await page.evaluate(() => (window as unknown as { releaseFrames(): Promise<void> }).releaseFrames())
+    await expect(toggle).toBeFocused()
+  } finally { await app.close() }
+})
+
 test('turning retention off deletes only after saved transcript and summary and updates the open player', async () => {
   const { app, page, userData } = await launch({ YOGURT_FAKE_NOTES_MODEL_MS: '16000' })
   try {
