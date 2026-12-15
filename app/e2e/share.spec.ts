@@ -169,6 +169,36 @@ test('Share opens one menu for the link dialog, text and HTML notes, transcript,
   } finally { await putClipboardBack(app); await app.close() }
 })
 
+test('copying part of the summary keeps its headings and bullets, one per line', async () => {
+  const { app, page } = await launch()
+  await keepClipboard(app)
+  try {
+    await finished(app, page)
+    const notes = page.getByTestId('note-enhanced').locator('[contenteditable]').first()
+    await notes.click()
+    await page.keyboard.press('Meta+a')
+    await page.evaluate(() => document.execCommand('copy'))
+    const all = await clip(app)
+    expect(all.text).toContain('Launch plan\n• The site goes live on Tuesday.\n  • The email goes out on Wednesday morning.\n• With')
+    expect(all.text).not.toContain('\n\n\n')
+    expect(all.html).toMatch(/<h2[^>]*>Launch plan<\/h2><ul><li>/)
+
+    // words picked inside one bullet are just those words
+    await notes.evaluate((el) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      let text: Node | null
+      while ((text = walker.nextNode()) && !text.textContent!.includes('goes live')) { /* find the line */ }
+      const at = text!.textContent!.indexOf('goes live'), r = document.createRange()
+      r.setStart(text!, at); r.setEnd(text!, at + 'goes live'.length)
+      getSelection()!.removeAllRanges(); getSelection()!.addRange(r)
+    })
+    // the editor takes the page's selection on its next selectionchange
+    await page.evaluate(() => new Promise(requestAnimationFrame))
+    await page.evaluate(() => document.execCommand('copy'))
+    expect((await clip(app)).text).toBe('goes live')
+  } finally { await putClipboardBack(app); await app.close() }
+})
+
 test('Download a copy writes the title, notes and transcript to the file the save step gives', async () => {
   const file = join(mkdtempSync(join(tmpdir(), 'yogurt-export-')), 'out.md')
   const { app, page } = await launch({ YOGURT_EXPORT_PATH: file })

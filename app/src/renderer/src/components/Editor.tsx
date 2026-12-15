@@ -7,6 +7,7 @@ import { TableKit } from '@tiptap/extension-table'
 import { Slice } from '@tiptap/pm/model'
 import { closeHistory, isHistoryTransaction, undoDepth } from '@tiptap/pm/history'
 import { docToMd, mdToDoc } from '../../../shared/markdown'
+import { toPlainText } from '../../../shared/exportNotes'
 import { citationTargetIndex } from '../../../shared/citations'
 import { EditorToolbar } from './EditorToolbar'
 import { inkKey, StreamingInk } from '../streamingInk'
@@ -14,6 +15,9 @@ import { tableNumbers } from '../tableNumbers'
 import { arrows } from '../arrows'
 import { useReducedMotion } from '../motion'
 import type { PageUndo } from '../pageUndo'
+
+/** marks where one block ends inside a copied selection; never in the notes' own text */
+const BLOCK_BREAK = '\u2029'
 
 export type EditorPageUndo = { history: PageUndo; field: 'mine' | 'enhanced'; reveal(): void }
 
@@ -76,6 +80,12 @@ export function Editor(p: {
       // notes are in the meeting's language, not the interface's: English notes read left to right in Arabic Yogurt
       dir: 'auto', 'data-testid': p.testId, class: `note-prose outline-none ${p.className ?? ''}`, spellcheck: 'true',
       role: 'textbox', 'aria-label': p.label, 'aria-multiline': 'true', 'aria-readonly': String(p.editable === false),
+    },
+    // copied as plain text, a selection keeps its bullets and headings one per line, like Share's Copy summary;
+    // words from inside one paragraph are just those words
+    clipboardTextSerializer: slice => {
+      const words = slice.content.textBetween(0, slice.content.size, BLOCK_BREAK)
+      return words.includes(BLOCK_BREAK) ? toPlainText(docToMd({ type: 'doc', content: slice.content.toJSON() })) : words
     },
     // a pasted Markdown table (from a doc, a chat, an assistant) goes in as a table, not rows of | characters
     handlePaste: (view, event) => {
