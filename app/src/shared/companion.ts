@@ -1,6 +1,16 @@
 /** Heading over the phone's My notes when both sides changed them while apart; neither text is lost. */
 export const FROM_IPHONE = '\n\n## From your iPhone\n\n'
 
+/** the public TestFlight link the sidebar's "Join the iOS beta" card opens */
+export const IOS_BETA_URL = 'https://testflight.apple.com/join/hRhjUzfx'
+
+/**
+ * Whether the sidebar offers the iOS beta: on a Mac or a Windows PC, once the first run is done, until the card is
+ * dismissed. Not with a phone paired: that person has the app already.
+ */
+export const iosBetaOffered = (platform: string, s: { welcomed?: boolean; iosBetaPromptHidden?: boolean }, paired: boolean): boolean =>
+  (platform === 'darwin' || platform === 'win32') && s.welcomed === true && !s.iosBetaPromptHidden && !paired
+
 /** What Settings → iPhone shows: the paired phone, an open pairing code, or why pairing closed or can't start */
 export type CompanionStatus = {
   paired: null | { name: string; lastSeen: number | null }

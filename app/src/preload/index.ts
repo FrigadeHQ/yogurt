@@ -325,6 +325,8 @@ const api: YogurtApi = {
     startPairing: () => ipcRenderer.invoke('companion:start-pairing'),
     cancelPairing: () => ipcRenderer.invoke('companion:cancel-pairing'),
     unpair: () => ipcRenderer.invoke('companion:unpair'),
+    betaOffer: () => ipcRenderer.invoke('companion:beta-offer'),
+    betaDismiss: () => ipcRenderer.invoke('companion:beta-dismiss'),
     onStatus: (fn) => { const f = (_e: unknown, s: CompanionStatus) => fn(s); ipcRenderer.on('companion:status', f); return () => { ipcRenderer.off('companion:status', f) } },
   },
   updates: {

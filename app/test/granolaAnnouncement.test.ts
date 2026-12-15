@@ -20,6 +20,8 @@ async function offer(show: boolean, shortcut: string | null = null) {
     granola: { offer: vi.fn(async () => show), dismiss: vi.fn(async () => {}), onChange: vi.fn((_refresh: () => void) => () => {}) },
     dictation: { offer: vi.fn(async (): Promise<{ shortcut: string } | null> => shortcut === null ? null : { shortcut }), dismiss: vi.fn(async () => {}), onSettings: vi.fn((_refresh: () => void) => () => {}) },
     meetings: { onChange: vi.fn((_refresh: () => void) => () => {}) }, nav: { go: vi.fn() },
+    // these tests are about the other two cards: the iOS beta card is not offered
+    companion: { betaOffer: vi.fn(async () => false), betaDismiss: vi.fn(async () => {}) },
   }
   vi.stubGlobal('window', { yogurt: api })
   expect(Announcements({})).toBeNull()

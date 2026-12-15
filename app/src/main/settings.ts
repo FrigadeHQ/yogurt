@@ -17,6 +17,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   granolaPromptHidden?: boolean
   /** Set once dictation has been enabled, onboarding has offered it, or its announcement has been dismissed. */
   dictationPromptHidden?: boolean
+  /** Set once the sidebar's "Join the iOS beta" card has been dismissed or opened. */
+  iosBetaPromptHidden?: boolean
   /** Ciphertext from Electron safeStorage. Never returned to the renderer. */
   granolaKey?: string
   granolaConnection?: string

@@ -252,6 +252,9 @@ export type YogurtApi = {
     startPairing(): Promise<{ ok: boolean; status: CompanionStatus | null }>
     cancelPairing(): Promise<CompanionStatus | null>
     unpair(): Promise<CompanionStatus | null>
+    /** whether the sidebar offers the iOS beta (shared/companion.ts iosBetaOffered) */
+    betaOffer(): Promise<boolean>
+    betaDismiss(): Promise<void>
     onStatus(fn: (s: CompanionStatus) => void): () => void
   }
   updates: {

@@ -1190,5 +1190,8 @@
   "Join {title}": "{title} toplantısına katıl",
   "Join and record {title}": "{title} toplantısına katıl ve kaydet",
   "Show what you're saying": "Söylediklerinizi göster",
-  "Your words appear in a small bar while you dictate.": "Dikte sırasında sözleriniz küçük bir çubukta görünür."
+  "Your words appear in a small bar while you dictate.": "Dikte sırasında sözleriniz küçük bir çubukta görünür.",
+  "Join the iOS beta": "iOS betasına katılın",
+  "Yogurt for iPhone and Apple Watch records meetings away from your computer.": "iPhone ve Apple Watch için Yogurt, bilgisayarınızdan uzaktayken toplantıları kaydeder.",
+  "Join the beta": "Betaya katılın"
 }

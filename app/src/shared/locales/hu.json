@@ -1190,5 +1190,8 @@
   "Join {title}": "Csatlakozás a(z) {title} megbeszéléshez",
   "Join and record {title}": "Csatlakozás a(z) {title} megbeszéléshez és felvétel",
   "Show what you're saying": "Mutassa, amit mondasz",
-  "Your words appear in a small bar while you dictate.": "Diktálás közben a szavaid egy kis sávban jelennek meg."
+  "Your words appear in a small bar while you dictate.": "Diktálás közben a szavaid egy kis sávban jelennek meg.",
+  "Join the iOS beta": "Csatlakozz az iOS-bétához",
+  "Yogurt for iPhone and Apple Watch records meetings away from your computer.": "Az iPhone-ra és Apple Watchra készült Yogurt akkor is rögzíti a megbeszéléseket, ha nem vagy a számítógépednél.",
+  "Join the beta": "Csatlakozom a bétához"
 }

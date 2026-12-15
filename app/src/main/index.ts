@@ -133,6 +133,7 @@ import { companionDeviceName } from './companion/deviceName'
 import { createCompanion, type Companion } from './companion'
 import { askSources } from './companion/handlers'
 import { hookCompanion } from './companion/ipc'
+import { iosBetaOffered } from '../shared/companion'
 import { companionWanted } from './companion/gate'
 import { copyFile, mkdir, rename } from 'node:fs/promises'
 import type { RecordingIndicator, NoteSaveResult, StartResult } from '../shared/types'
@@ -1677,6 +1678,9 @@ app.whenReady().then(() => {
     },
   }).then((c) => { companion = c; return c }, (err) => { console.error('COMPANION could not start', (err as Error).name); return undefined })
   hookCompanion({ companion: companionReady, send: (s) => { if (win && !win.isDestroyed()) win.webContents.send('companion:status', s) } })
+  // the sidebar's "Join the iOS beta" card
+  ipcMain.handle('companion:beta-offer', async () => iosBetaOffered(process.platform, loadSettings(settingsFile), !!(await companionReady)?.status().paired))
+  ipcMain.handle('companion:beta-dismiss', () => { updateSettings(settingsFile, { iosBetaPromptHidden: true }) })
   ipcMain.handle('meetings:cards', (_e, o: { before?: { at: number; id: string }; limit?: number; folder?: string }) => {
     const limit = Math.max(1, Math.min(1000, Number(o?.limit) || 40))
     const b = o?.before

@@ -7,14 +7,16 @@ import { DictationPill } from '../windows/Dictation'
 import { ShortcutKeys } from './ShortcutKeys'
 import { onMac } from '../keys'
 import { advanceAnnouncement } from '../announcementMotion'
-import { ArrowLeft, FileText, Play, X } from './Icons'
+import { ArrowLeft, FileText, Play, Smartphone, X } from './Icons'
+import { IOS_BETA_URL } from '../../../shared/companion'
 import { Logo } from './Logo'
 import { toasts } from './TrashToast'
 
 export type Announcement = { id: string; title: string; body: string; action: string; art?: ReactNode; layout?: 'illustration' | 'media' | 'plain' | 'compact'; open(): void; dismiss(): void | Promise<void> }
 
-export function ImportAnnouncementArt() {
-  return <div className="announcement-import"><span className="meeting-identity"><FileText size={16} /></span>
+/** something on its way into Yogurt: a file by default, a phone for the iOS beta */
+export function ImportAnnouncementArt({ from = <FileText size={16} /> }: { from?: ReactNode } = {}) {
+  return <div className="announcement-import"><span className="meeting-identity">{from}</span>
     <ArrowLeft size={16} className="announcement-import-arrow" /><Logo size={32} />
   </div>
 }
@@ -96,14 +98,14 @@ export function AnnouncementDeck({ cards, covered }: { cards: Announcement[]; co
 }
 
 export function Announcements({ covered = false }: { covered?: boolean }) {
-  const [visible, setVisible] = useState<{ granola: boolean; dictation: { shortcut: string } | null } | null>(null)
+  const [visible, setVisible] = useState<{ granola: boolean; dictation: { shortcut: string } | null; iosBeta: boolean } | null>(null)
   const cleared = useRef(new Set<string>())
   useEffect(() => {
     let sequence = 0
     const refresh = () => {
       const token = ++sequence
-      void Promise.all([window.yogurt.granola.offer().catch(() => false), window.yogurt.dictation.offer().catch(() => null)])
-        .then(([granola, dictation]) => { if (token === sequence) setVisible({ granola, dictation }) })
+      void Promise.all([window.yogurt.granola.offer().catch(() => false), window.yogurt.dictation.offer().catch(() => null), window.yogurt.companion.betaOffer().catch(() => false)])
+        .then(([granola, dictation, iosBeta]) => { if (token === sequence) setVisible({ granola, dictation, iosBeta }) })
     }
     const off = window.yogurt.granola.onChange(refresh), meetings = window.yogurt.meetings.onChange(refresh), dictation = window.yogurt.dictation.onSettings(refresh)
     refresh()
@@ -125,6 +127,14 @@ export function Announcements({ covered = false }: { covered?: boolean }) {
   })
   if (visible.granola && !cleared.current.has('granola')) cards.push({ id: 'granola', title: t('Use Granola?'), body: t('Connect Granola to bring your meetings into Yogurt.'), action: t('Import now'), art: <ImportAnnouncementArt />,
     open: () => open('granola', '/settings/import'), dismiss: () => clear('granola'),
+  })
+  const clearBeta = async () => {
+    await window.yogurt.companion.betaDismiss()
+    cleared.current.add('iosBeta')
+    setVisible(current => current && { ...current, iosBeta: false })
+  }
+  if (visible.iosBeta && !cleared.current.has('iosBeta')) cards.push({ id: 'iosBeta', title: t('Join the iOS beta'), body: t('Yogurt for iPhone and Apple Watch records meetings away from your computer.'), action: t('Join the beta'), art: <ImportAnnouncementArt from={<Smartphone size={16} />} />,
+    open: () => { window.open(IOS_BETA_URL, '_blank', 'noopener'); void clearBeta().catch(() => {}) }, dismiss: clearBeta,
   })
   return <AnnouncementDeck cards={cards} covered={covered} />
 }
