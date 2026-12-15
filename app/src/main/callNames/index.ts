@@ -356,7 +356,10 @@ export function hookCallNames(p: {
       const lines = p.store.segments(id, { hidden: true }).filter((x) => x.track === 'them')
       // a call of two: the other side was always that one person
       const one = onlyOther(tl, o)
-      const names = one ? lines.map((x) => x.speaker ?? one) : fillFromLast(lines.map((x) => x.speaker))
+      // only while the app was read: someone could have joined in a stretch it was not, so lines after its last
+      // reading keep their Them
+      const lastRead = Math.max(...tl.filter((x) => x.ok !== false && x.participants.length).map((x) => x.ms))
+      const names = one ? lines.map((x) => x.speaker ?? (x.startMs <= lastRead ? one : null)) : fillFromLast(lines.map((x) => x.speaker))
       const moved = lines.flatMap((x, i) => (x.speaker === null && names[i] ? [{ id: x.id, speaker: names[i]! }] : []))
       if (!moved.length) return
       p.store.setSegmentSpeakers(moved)

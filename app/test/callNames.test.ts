@@ -903,10 +903,25 @@ describe('the last step of a call\'s names', () => {
     s.store.saveRecordingSpeakers(s.m.id, [
       { ms: 0, speaking: [], participants: ['Alex Morgan', 'Anna Berg'], me: 'Alex Morgan' },
       { ms: 5000, ok: false, speaking: [], participants: [], me: null },
+      // read again at the end: still the two of them (too slow to name the lines in between)
+      { ms: 18_500, speaking: [], participants: ['Alex Morgan', 'Anna Berg'], me: 'Alex Morgan' },
     ])
     s.hook.fill(s.m.id)
     expect(them()).toEqual(Array(10).fill('Anna Berg'))
     expect(s.logs.at(-1)).toBe('call names: 8 of 10 lines of the other side had no name; the call had one other person, so they took theirs')
+  })
+  // the count can only be trusted while the app was read: someone could have joined in a stretch it was not (Eric, 12-15)
+  it('lines after the last time the app was read stay Them, since the call may not have been two by then', () => {
+    const s = setup()
+    // 2 s per line: lines 1 to 3 start by 4 s, the last reading of the app; lines 4 to 6 start after it
+    const them = lines(s, ['Anna Berg', null, null, null, null, null])
+    s.store.saveRecordingSpeakers(s.m.id, [
+      { ms: 0, speaking: [], participants: ['Alex Morgan', 'Anna Berg'], me: 'Alex Morgan' },
+      { ms: 4000, speaking: [], participants: ['Alex Morgan', 'Anna Berg'], me: 'Alex Morgan' },
+      { ms: 4500, ok: false, speaking: [], participants: [], me: null },
+    ])
+    s.hook.fill(s.m.id)
+    expect(them()).toEqual(['Anna Berg', 'Anna Berg', 'Anna Berg', null, null, null])
   })
   it('a call that ever showed a third person, or more than two at once, keeps the rule for many people', () => {
     for (const extra of [
