@@ -1334,5 +1334,6 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "في {settings}، اضبط مفتاح الكرة الأرضية على «عدم القيام بأي شيء».",
   "Keyboard settings": "إعدادات لوحة المفاتيح",
   "Turn on Yogurt": "فعّل Yogurt",
-  "If it’s missing, drag the icon into the list.": "إذا لم يظهر، فاسحب الأيقونة إلى القائمة."
+  "If it’s missing, drag the icon into the list.": "إذا لم يظهر، فاسحب الأيقونة إلى القائمة.",
+  "If your iPhone doesn't find this computer, make this Wi-Fi a private network in Windows settings, and allow Yogurt through Windows Firewall.": "إذا لم يجد iPhone هذا الكمبيوتر، فاجعل شبكة Wi-Fi هذه شبكة خاصة في إعدادات Windows، واسمح لـ Yogurt بالمرور عبر جدار حماية Windows."
 }

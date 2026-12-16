@@ -1205,5 +1205,6 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "A {settings} állítsd a Földgömb gombot „Semmittevés” értékre.",
   "Keyboard settings": "billentyűzet beállításaiban",
   "Turn on Yogurt": "Kapcsold be a Yogurtot",
-  "If it’s missing, drag the icon into the list.": "Ha hiányzik, húzd az ikont a listába."
+  "If it’s missing, drag the icon into the list.": "Ha hiányzik, húzd az ikont a listába.",
+  "If your iPhone doesn't find this computer, make this Wi-Fi a private network in Windows settings, and allow Yogurt through Windows Firewall.": "Ha az iPhone-od nem találja ezt a számítógépet, a Windows beállításaiban állítsd ezt a Wi-Fit magánhálózatra, és engedélyezd a Yogurtot a Windows tűzfalában."
 }

@@ -1256,5 +1256,6 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "Στις {settings}, επιλέξτε «Καμία ενέργεια» για το πλήκτρο υδρογείου.",
   "Keyboard settings": "ρυθμίσεις πληκτρολογίου",
   "Turn on Yogurt": "Ενεργοποιήστε το Yogurt",
-  "If it’s missing, drag the icon into the list.": "Αν λείπει, σύρετε το εικονίδιο στη λίστα."
+  "If it’s missing, drag the icon into the list.": "Αν λείπει, σύρετε το εικονίδιο στη λίστα.",
+  "If your iPhone doesn't find this computer, make this Wi-Fi a private network in Windows settings, and allow Yogurt through Windows Firewall.": "Αν το iPhone σου δεν βρίσκει αυτόν τον υπολογιστή, κάνε αυτό το Wi-Fi ιδιωτικό δίκτυο στις ρυθμίσεις των Windows και επίτρεψε το Yogurt στο Τείχος προστασίας των Windows."
 }

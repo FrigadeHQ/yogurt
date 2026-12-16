@@ -1250,5 +1250,6 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "Vælg “Gør intet” for globustasten i {settings}.",
   "Keyboard settings": "tastaturindstillingerne",
   "Turn on Yogurt": "Slå Yogurt til",
-  "If it’s missing, drag the icon into the list.": "Hvis Yogurt mangler, så træk ikonet ind på listen."
+  "If it’s missing, drag the icon into the list.": "Hvis Yogurt mangler, så træk ikonet ind på listen.",
+  "If your iPhone doesn't find this computer, make this Wi-Fi a private network in Windows settings, and allow Yogurt through Windows Firewall.": "Hvis din iPhone ikke finder denne computer, så gør dette Wi-Fi til et privat netværk i Windows-indstillinger, og tillad Yogurt gennem Windows Firewall."
 }

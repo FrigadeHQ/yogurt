@@ -1268,5 +1268,6 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "En los {settings}, elige «No hacer nada» para la tecla del globo.",
   "Keyboard settings": "ajustes del teclado",
   "Turn on Yogurt": "Activa Yogurt",
-  "If it’s missing, drag the icon into the list.": "Si no aparece, arrastra el icono a la lista."
+  "If it’s missing, drag the icon into the list.": "Si no aparece, arrastra el icono a la lista.",
+  "If your iPhone doesn't find this computer, make this Wi-Fi a private network in Windows settings, and allow Yogurt through Windows Firewall.": "Si tu iPhone no encuentra este ordenador, haz que esta Wi-Fi sea una red privada en la configuración de Windows y permite Yogurt en el Firewall de Windows."
 }

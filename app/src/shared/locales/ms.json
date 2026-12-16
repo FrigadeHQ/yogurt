@@ -1175,5 +1175,6 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "Dalam {settings}, pilih “Jangan Buat Apa-apa” untuk kekunci Glob.",
   "Keyboard settings": "seting papan kekunci",
   "Turn on Yogurt": "Hidupkan Yogurt",
-  "If it’s missing, drag the icon into the list.": "Jika tiada, seret ikon ke dalam senarai."
+  "If it’s missing, drag the icon into the list.": "Jika tiada, seret ikon ke dalam senarai.",
+  "If your iPhone doesn't find this computer, make this Wi-Fi a private network in Windows settings, and allow Yogurt through Windows Firewall.": "Jika iPhone anda tidak menemui komputer ini, jadikan Wi-Fi ini rangkaian peribadi dalam tetapan Windows, dan benarkan Yogurt melalui Windows Firewall."
 }

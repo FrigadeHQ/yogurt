@@ -1279,5 +1279,6 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "În {settings}, alegeți „Nicio acțiune” pentru tasta Glob.",
   "Keyboard settings": "configurările tastaturii",
   "Turn on Yogurt": "Activați Yogurt",
-  "If it’s missing, drag the icon into the list.": "Dacă lipsește, trageți pictograma în listă."
+  "If it’s missing, drag the icon into the list.": "Dacă lipsește, trageți pictograma în listă.",
+  "If your iPhone doesn't find this computer, make this Wi-Fi a private network in Windows settings, and allow Yogurt through Windows Firewall.": "Dacă iPhone-ul tău nu găsește acest computer, setează acest Wi-Fi ca rețea privată în setările Windows și permite Yogurt în Windows Firewall."
 }

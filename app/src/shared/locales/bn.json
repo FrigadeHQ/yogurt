@@ -1211,5 +1211,6 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "{settings} গ্লোব কী-এর জন্য «কিছুই করবেন না» বেছে নিন।",
   "Keyboard settings": "কীবোর্ড সেটিংসে",
   "Turn on Yogurt": "Yogurt চালু করুন",
-  "If it’s missing, drag the icon into the list.": "তালিকায় না থাকলে আইকনটি টেনে সেখানে রাখুন।"
+  "If it’s missing, drag the icon into the list.": "তালিকায় না থাকলে আইকনটি টেনে সেখানে রাখুন।",
+  "If your iPhone doesn't find this computer, make this Wi-Fi a private network in Windows settings, and allow Yogurt through Windows Firewall.": "আপনার iPhone যদি এই কম্পিউটারটি খুঁজে না পায়, তাহলে Windows সেটিংসে এই Wi-Fi-কে প্রাইভেট নেটওয়ার্ক করুন এবং Windows ফায়ারওয়ালে Yogurt-কে অনুমতি দিন।"
 }

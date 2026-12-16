@@ -1265,5 +1265,6 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "ב{settings}, יש לבחור ״ללא פעולה״ עבור מקש הגלובוס.",
   "Keyboard settings": "הגדרות המקלדת",
   "Turn on Yogurt": "הפעלת Yogurt",
-  "If it’s missing, drag the icon into the list.": "אם Yogurt חסר, יש לגרור את הסמל לרשימה."
+  "If it’s missing, drag the icon into the list.": "אם Yogurt חסר, יש לגרור את הסמל לרשימה.",
+  "If your iPhone doesn't find this computer, make this Wi-Fi a private network in Windows settings, and allow Yogurt through Windows Firewall.": "אם ה-iPhone לא מוצא את המחשב הזה, הגדירו את ה-Wi-Fi הזה כרשת פרטית בהגדרות Windows, ואפשרו ל-Yogurt לעבור דרך חומת האש של Windows."
 }

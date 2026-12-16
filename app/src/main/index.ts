@@ -1670,6 +1670,8 @@ app.whenReady().then(() => {
   const companionReady = !companionOn ? Promise.resolve(undefined) : createCompanion({
     store, userDataDir: userDataDir(), seal: sealSecret, open: openSecret, appVersion: app.getVersion(),
     deviceName: companionDeviceName, recording: () => !!activeMeeting(),
+    // a test's companion stays on this computer: no firewall or Local Network prompt, nothing on the Wi-Fi
+    ...(isFake() ? { host: '127.0.0.1', advertiser: { publish: () => {}, stop: () => {} } } : {}),
     log: (...parts) => console.info(...parts),
     // the phone's question asked like one in Ask (it is kept there too), answered once it's written
     ask: async (question, scope) => {

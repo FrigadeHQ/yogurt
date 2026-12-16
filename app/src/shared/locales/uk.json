@@ -1303,5 +1303,6 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "У {settings} виберіть «Нічого не робити» для клавіші з глобусом.",
   "Keyboard settings": "параметрах клавіатури",
   "Turn on Yogurt": "Увімкніть Yogurt",
-  "If it’s missing, drag the icon into the list.": "Якщо його немає, перетягніть іконку до списку."
+  "If it’s missing, drag the icon into the list.": "Якщо його немає, перетягніть іконку до списку.",
+  "If your iPhone doesn't find this computer, make this Wi-Fi a private network in Windows settings, and allow Yogurt through Windows Firewall.": "Якщо iPhone не знаходить цей комп’ютер, зробіть цю мережу Wi-Fi приватною в налаштуваннях Windows і дозвольте Yogurt у брандмауері Windows."
 }

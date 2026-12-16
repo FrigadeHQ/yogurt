@@ -33,6 +33,8 @@ async function paired(o: Partial<CompanionDeps> = {}) {
     deviceName: () => 'Test Mac', appVersion: '9.9.9', log: (...p) => lines.push(p.join(' ')),
     ops: { notesRewrite: (id, mine) => store.setNotes(id, { mine }) },
     host: '127.0.0.1', advertiser: { publish: () => {}, stop: () => {} }, pollMs: 20,
+    // a Mac decodes an older phone's m4a; the tests that send one are about other things
+    platform: 'darwin',
     ...o,
   })
   open.push({ c, dir })
@@ -314,6 +316,31 @@ describe('companion sessions', () => {
     expect(await s.request('uploadAudio', part(1, 'audio/wav'))).toMatchObject({ type: 'ok', body: { done: true, imported: true } })
     expect(paths).toHaveLength(1)
     expect(paths[0].endsWith('.wav')).toBe(true)
+  })
+
+  it.each(['win32', 'linux'] as const)('on %s an older phone\'s m4a is refused at its first chunk, so the phone keeps it; its WAV goes through', async (platform) => {
+    const imported: string[] = []
+    const store = openStore(':memory:')
+    const { connect, lines } = await paired({
+      store, platform,
+      importRecording: async (meeting, audioPath) => {
+        imported.push(audioPath)
+        store.createMeeting({ ...base, title: meeting.title, startedAt: meeting.startedAt, source: 'audio-file' }, meeting.id)
+      },
+    })
+    const meeting = { id: 'phone-meeting-m4a', title: 'Hallway chat', startedAt: 1000, endedAt: 2000, attendees: [] }
+    const part = (index: number, mime?: string) => ({ meetingId: meeting.id, chunk: Buffer.from(`made-up ${index}`).toString('base64'), index, of: 2, ...(mime ? { mime } : {}) })
+    const s = await connect()
+    await s.request('uploadMeeting', { meeting, myNotes: '' })
+    // an older phone says audio/mp4, or nothing at all
+    for (const mime of ['audio/mp4', undefined]) expect(await s.request('uploadAudio', part(0, mime))).toMatchObject({ type: 'error', body: { code: 'failed' } })
+    expect(lines.some((l) => l.includes('m4a needs a Mac'))).toBe(true)
+    expect(imported).toEqual([])
+    expect(store.meeting(meeting.id)).toBeUndefined()
+    // sent again as WAV (the phone converts it when it can): imported
+    expect(await s.request('uploadAudio', part(0, 'audio/wav'))).toMatchObject({ type: 'ok', body: { received: 0 } })
+    expect(await s.request('uploadAudio', part(1, 'audio/wav'))).toMatchObject({ type: 'ok', body: { done: true, imported: true } })
+    expect(imported).toHaveLength(1)
   })
 
   it("an upload says the language it was spoken in: the import gets its code; one left out or made up is no language", async () => {

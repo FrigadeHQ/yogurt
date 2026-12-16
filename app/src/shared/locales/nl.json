@@ -1253,5 +1253,6 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "Kies in de {settings} ‘Doe niets’ voor de wereldboltoets.",
   "Keyboard settings": "toetsenbordinstellingen",
   "Turn on Yogurt": "Schakel Yogurt in",
-  "If it’s missing, drag the icon into the list.": "Ontbreekt Yogurt? Sleep het pictogram naar de lijst."
+  "If it’s missing, drag the icon into the list.": "Ontbreekt Yogurt? Sleep het pictogram naar de lijst.",
+  "If your iPhone doesn't find this computer, make this Wi-Fi a private network in Windows settings, and allow Yogurt through Windows Firewall.": "Vindt je iPhone deze computer niet? Maak dit wifi-netwerk een privénetwerk in de Windows-instellingen en laat Yogurt door Windows Firewall."
 }

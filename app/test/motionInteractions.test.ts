@@ -3239,7 +3239,7 @@ it('opens every detail page in its owning section and keeps existing deep links 
   const { Settings } = await import('../src/renderer/src/screens/Settings')
   const { settingsDetails, settingsDetailRoute, isAppRoute } = await import('../src/shared/routes')
   const { sectionFor, detailFor } = await import('../src/renderer/src/settingsSections')
-  vi.stubGlobal('window', { yogurt: { capabilities: { calendar: true }, os: 'darwin', phone: true, nav: { go: vi.fn() } } })
+  vi.stubGlobal('window', { yogurt: { capabilities: { calendar: true }, os: 'darwin', nav: { go: vi.fn() } } })
   for (const [detail, owners] of Object.entries(settingsDetails)) for (const owner of owners) {
     const route = settingsDetailRoute(owner, detail as import('../src/shared/routes').SettingsDetail)
     const focus = route.slice('/settings/'.length)
@@ -3452,7 +3452,7 @@ it('keeps replacement edit actions visible and leaves resting row actions keyboa
 
 it('keeps inline phone settings hidden when the companion service is unavailable', async () => {
   const { PhoneSettings } = await import('../src/renderer/src/components/PhoneSettings')
-  vi.stubGlobal('window', { yogurt: { phone: true, companion: { status: async () => null, onStatus: () => () => {} } } })
+  vi.stubGlobal('window', { yogurt: { companion: { status: async () => null, onStatus: () => () => {} } } })
   const link = PhoneSettings() as ReactElement<any>
   const draw = renderer(() => (link.type as Function)(link.props))
   expect(find(draw(), 'phone-pair').props.disabled).toBe(true)

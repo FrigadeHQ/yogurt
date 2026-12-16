@@ -16,6 +16,3 @@ export type CompanionStatus = {
   connected: boolean
   syncing: boolean
 }
-
-export const phoneCompanionOn = (env: Record<string, string | undefined>, platform: NodeJS.Platform = process.platform): boolean =>
-  platform === 'darwin' || env.YOGURT_PHONE === '1'

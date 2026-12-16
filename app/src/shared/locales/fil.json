@@ -1232,5 +1232,6 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "Sa {settings}, piliin ang “Do Nothing” para sa Globe key.",
   "Keyboard settings": "mga setting ng Keyboard",
   "Turn on Yogurt": "I-on ang Yogurt",
-  "If it’s missing, drag the icon into the list.": "Kung wala ito, i-drag ang icon sa listahan."
+  "If it’s missing, drag the icon into the list.": "Kung wala ito, i-drag ang icon sa listahan.",
+  "If your iPhone doesn't find this computer, make this Wi-Fi a private network in Windows settings, and allow Yogurt through Windows Firewall.": "Kung hindi mahanap ng iPhone mo ang computer na ito, gawing private network ang Wi-Fi na ito sa Windows settings, at payagan ang Yogurt sa Windows Firewall."
 }

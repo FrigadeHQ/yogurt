@@ -1205,5 +1205,6 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "{settings} Dünya tuşu için “Hiçbir Şey Yapma”yı seçin.",
   "Keyboard settings": "Klavye ayarlarında",
   "Turn on Yogurt": "Yogurt’u açın",
-  "If it’s missing, drag the icon into the list.": "Listede yoksa simgeyi listeye sürükleyin."
+  "If it’s missing, drag the icon into the list.": "Listede yoksa simgeyi listeye sürükleyin.",
+  "If your iPhone doesn't find this computer, make this Wi-Fi a private network in Windows settings, and allow Yogurt through Windows Firewall.": "iPhone’un bu bilgisayarı bulamazsa Windows ayarlarında bu Wi-Fi’ı özel ağ yap ve Windows Güvenlik Duvarı’nda Yogurt’a izin ver."
 }

@@ -1175,5 +1175,6 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "{settings}에서 지구본 키를 ‘아무 동작 안 함’으로 설정하세요.",
   "Keyboard settings": "키보드 설정",
   "Turn on Yogurt": "Yogurt 켜기",
-  "If it’s missing, drag the icon into the list.": "목록에 없으면 아이콘을 목록으로 드래그하세요."
+  "If it’s missing, drag the icon into the list.": "목록에 없으면 아이콘을 목록으로 드래그하세요.",
+  "If your iPhone doesn't find this computer, make this Wi-Fi a private network in Windows settings, and allow Yogurt through Windows Firewall.": "iPhone이 이 컴퓨터를 찾지 못하면 Windows 설정에서 이 Wi-Fi를 개인 네트워크로 바꾸고 Windows 방화벽에서 Yogurt를 허용하세요."
 }

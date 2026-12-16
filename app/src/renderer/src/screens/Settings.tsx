@@ -457,7 +457,7 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
           {window.yogurt.capabilities.calendar && <SettingsDetailLink section="connections" detail="calendars" label={t('Calendars')} description={t('Yogurt reads these calendars and never changes them.')} value={calendar && (calendar === 'error' ? t('Unavailable') : calendar === 'granted' ? t('On') : t('Off'))} />}
           {(!detail || indexing) && <AiApps summary />}
           </div>
-          {onMac() && window.yogurt.phone && (!detail || indexing) && <PhoneSettings />}
+          {(!detail || indexing) && <PhoneSettings />}
         </>)}
         {page('import', () => <ImportSettings />)}
         {page('storage', () => <>

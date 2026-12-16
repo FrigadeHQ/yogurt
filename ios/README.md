@@ -32,7 +32,7 @@ The Apple Watch app supports watchOS 10 and later. Saved Watch recordings receiv
 
 ## Connect it to Yogurt on your computer (optional)
 
-On Mac, pairing is available in Settings. For development on Windows or Linux, start Yogurt with `YOGURT_PHONE=1`.
+Pairing works with Yogurt on Mac, Windows and Linux. On Windows, allow Yogurt on private networks when Windows asks.
 
 1. Open Yogurt on your computer.
 2. In Yogurt on the computer, open **Settings → iPhone** and click **Pair a phone**. A 6-digit code shows.

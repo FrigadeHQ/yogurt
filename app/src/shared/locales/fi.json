@@ -1256,5 +1256,6 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "Valitse {settings} maapallonäppäimelle ”Älä tee mitään”.",
   "Keyboard settings": "näppäimistöasetuksissa",
   "Turn on Yogurt": "Ota Yogurt käyttöön",
-  "If it’s missing, drag the icon into the list.": "Jos Yogurt puuttuu, vedä kuvake luetteloon."
+  "If it’s missing, drag the icon into the list.": "Jos Yogurt puuttuu, vedä kuvake luetteloon.",
+  "If your iPhone doesn't find this computer, make this Wi-Fi a private network in Windows settings, and allow Yogurt through Windows Firewall.": "Jos iPhonesi ei löydä tätä tietokonetta, tee tästä Wi-Fi-verkosta yksityinen verkko Windowsin asetuksissa ja salli Yogurt Windowsin palomuurissa."
 }

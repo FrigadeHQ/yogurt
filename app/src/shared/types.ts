@@ -57,8 +57,6 @@ export type YogurtApi = {
   capabilities: Capabilities
   /** test mode: stand-ins for models, audio and calendars */
   fake: boolean
-  /** whether to show iPhone pairing in Settings */
-  phone: boolean
   models: {
     list(): Promise<ModelInventory>
     remove(id: string): Promise<RemoveModelResult>

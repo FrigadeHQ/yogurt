@@ -29,6 +29,8 @@ export type HandlerDeps = {
   ops: Omit<OpDeps, 'nowMs'> & { /** a trash the desktop's own UI would refuse right now (saving, resuming) */ trashBlocked?: (meetingId: string) => boolean }
   now: () => number
   log: (...parts: unknown[]) => void
+  /** only a Mac decodes an older phone's m4a */
+  platform?: NodeJS.Platform
 }
 
 export type Hello = { desktopId: string; desktopName: string; desktopVersion: string }
@@ -106,7 +108,7 @@ function draftOf(body: Record<string, unknown>): PhoneDraft {
 }
 
 type Upload = { meeting: UploadMeeting; draft: PhoneDraft; file?: FileHandle; base: string; path: string; mime: string; next: number; of: number; size: number }
-/** what a phone may send: WAV (16 kHz mono, every platform transcribes it), or m4a from an older phone (Mac only) */
+/** what a phone may send: WAV (16 kHz mono, every platform transcribes it), or m4a from an older phone (only a Mac decodes it) */
 const AUDIO_TYPES: Record<string, string> = { 'audio/wav': '.wav', 'audio/mp4': '.m4a' }
 
 /** One phone's requests. `uploadDir` holds audio being received; it's emptied when the handlers are made. */
@@ -150,6 +152,8 @@ export function createHandlers(d: HandlerDeps & { hello: (phoneModel?: unknown) 
     const index = int(body.index, 0, MAX_CHUNKS), of = int(body.of, 1, MAX_CHUNKS)
     const mime = body.mime === undefined ? 'audio/mp4' : body.mime
     if (index >= of || typeof mime !== 'string' || !AUDIO_TYPES[mime]) throw bad()
+    // refused before it is sent: the phone keeps the recording and tries again, as WAV once it can make one
+    if (mime === 'audio/mp4' && (d.platform ?? process.platform) !== 'darwin') { d.log('COMPANION', 'm4a needs a Mac', meetingId); throw new RequestError('failed') }
     if (importing.has(meetingId)) {
       if (await imported(meetingId)) return { received: index, done: true, imported: true }
       throw new RequestError('gone')

@@ -1175,5 +1175,6 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "Trong {settings}, chọn “Không làm gì” cho phím Địa cầu.",
   "Keyboard settings": "cài đặt bàn phím",
   "Turn on Yogurt": "Bật Yogurt",
-  "If it’s missing, drag the icon into the list.": "Nếu không thấy, hãy kéo biểu tượng vào danh sách."
+  "If it’s missing, drag the icon into the list.": "Nếu không thấy, hãy kéo biểu tượng vào danh sách.",
+  "If your iPhone doesn't find this computer, make this Wi-Fi a private network in Windows settings, and allow Yogurt through Windows Firewall.": "Nếu iPhone không tìm thấy máy tính này, hãy đặt Wi-Fi này thành mạng riêng trong cài đặt Windows và cho phép Yogurt qua Tường lửa Windows."
 }
