@@ -205,6 +205,18 @@ describe('Google Meet', () => {
     expect(r.participants).toEqual(['Dana Smith'])
   })
 
+  // the name mark is used only where the page shows it uses it: a Meet that marks no name still reads its tiles
+  it('a page with classes but no name mark anywhere still reads its tiles, never a button', () => {
+    const tile = (name: string, classes: string[] = []) => node('AXGroup', { c: ['oZRSLe', ...classes] }, meetLabel(name).k![0])
+    const r = readCall('meet', [meetWindow([tile('Dana Smith', ['v5h6Xc']), tile('Ann Lee (Prezentowanie)'), meetLabel('Zamknij', 'AXButton')])])
+    expect(r).toEqual({ speaking: ['Dana Smith'], participants: ['Dana Smith', 'Ann Lee'], me: null })
+  })
+
+  it('a page that marks names reads only the marked text in a tile, never an unmarked label beside it', () => {
+    const label = node('AXGroup', { c: ['oZRSLe'] }, meetLabel('Dołącza Bo Park').k![0])
+    expect(readCall('meet', [meetWindow([meetTile('Dana Smith'), label])]).participants).toEqual(['Dana Smith'])
+  })
+
   // 12-09: "IN THE MEETING" was added to a Meet call's people. The People panel's section headings sit in boxes of their
   // own like a name, and Meet writes them in capitals, so every word starts with one
   it("the People panel's own labels are never people: its section headings, in capitals or not, and the words on its rows", () => {

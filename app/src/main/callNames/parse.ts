@@ -208,7 +208,8 @@ const TILE_UP = 7
 const NOT_A_NAME = /^\d{1,2}[:.]\d{2}(\s?[AP]M)?$|^[a-z]{3}-[a-z]{4}-[a-z]{3}$|says in chat|^(AM|PM)$|^\d+$/i
 
 /** Google marks what people typed (a name) "notranslate", so Translate leaves it; Meet's own words, which it translates
- * into each language, never carry it. On a page that gives its classes, only text under that mark can be a name. */
+ * into each language, never carry it. Not yet seen in a real tree, so it counts only on a page that uses it somewhere:
+ * there only text under that mark can be a name, and a page without it is read as before. */
 const MEET_NAME_MARK = 'notranslate'
 /** a control: its text is its label, never a name (Close, Mute, in whatever language) */
 const CONTROL = new Set(['AXButton', 'AXLink', 'AXMenuItem', 'AXCheckBox', 'AXRadioButton', 'AXPopUpButton', 'AXMenuButton', 'AXTab',
@@ -252,12 +253,12 @@ function readMeet(windows: AxWindow[], o: { talkingClasses?: string[] }): CallRe
   for (const w of windows) {
     if (w.title && !/\bMeet\b/.test(w.title)) continue
     const skip = new Set((w.title ?? '').split(/\s+[-–—]\s+/).map(low))
-    let classed = false
-    walk(w.tree, (n) => { if (n.c?.length) classed = true })
+    let marked = false
+    walk(w.tree, (n) => { if (n.c?.includes(MEET_NAME_MARK)) marked = true })
     walk(w.tree, (n, up) => {
       if (!STATIC_TEXT.has(n.r) || up.length < TILE_UP || up.some(isLive) || up.some((a) => !MEET_PAGE.has(a.r) && MEET_CHAT.test(a.d ?? a.t ?? ''))) return
       const tile = up.slice(-TILE_UP)
-      if (tile.some((a) => CONTROL.has(a.r)) || (classed && !tile.some((a) => a.c?.includes(MEET_NAME_MARK)))) return
+      if (tile.some((a) => CONTROL.has(a.r)) || (marked && !tile.some((a) => a.c?.includes(MEET_NAME_MARK)))) return
       const text = n.v ?? n.t
       if (!text) return
       const name = meetName(text)
