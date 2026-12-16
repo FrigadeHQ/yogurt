@@ -163,7 +163,7 @@ describe('Google Meet', () => {
       for (let i = 0; i < 7; i++) n = node('AXGroup', {}, n)
       return node('AXGroup', { d: 'In-call messages' }, node('AXList', { d: 'Chat messages' }, n))
     }
-    const r = readCall('meet', [meetWindow([meetTile('You'), meetTile('May Wang', ['v5h6Xc']), meetLabel('reCAPTCHA'), meetLabel('Upgrade'), chatMessage('lightsage')])])
+    const r = readCall('meet', [meetWindow([meetTile('You'), meetTile('May Wang', ['v5h6Xc']), meetTile('reCAPTCHA'), meetTile('Upgrade'), chatMessage('lightsage')])])
     expect(r).toEqual({ speaking: ['May Wang'], participants: ['You', 'May Wang'], me: 'You' })
   })
   it('a meeting named after a chat still reads its tiles', () => {
@@ -187,7 +187,7 @@ describe('Google Meet', () => {
       'Reducing noise', 'Continuous chat is turned off', 'Messages will not be saved', 'Presentation is starting...', 'Select a tab to share',
       'Share with tab audio', 'Quarterly plan - Google Docs', 'Alex Doe has left the meeting', 'No one else is in this meeting',
       'Returning to home screen in 60 seconds.', 'Meet', 'Reframe', 'Turn off camera (⌘ + e)', 'Learn more about Gemini in Meetings.', 'Chat / People panel is open']
-    const r = readCall('meet', [meetWindow([meetTile('Dana Smith'), ...ui.map((u) => meetLabel(u))])])
+    const r = readCall('meet', [meetWindow([meetTile('Dana Smith'), ...ui.map((u) => meetTile(u))])])
     expect(r.participants).toEqual(['Dana Smith'])
   })
 
@@ -212,6 +212,14 @@ describe('Google Meet', () => {
     expect(r).toEqual({ speaking: ['Dana Smith'], participants: ['Dana Smith', 'Ann Lee'], me: null })
   })
 
+  // until the name mark is seen in a real tree, a page without it keeps the English word list (#355, 12-09)
+  it("a page with no name mark still drops Meet's own words: the People panel's headings and a tile's controls", () => {
+    const tile = (name: string, classes: string[] = []) => node('AXGroup', { c: ['oZRSLe', ...classes] }, meetLabel(name).k![0])
+    const words = ['IN THE MEETING', 'Contributors', 'Mute', 'Unmute', 'Unpin', 'Admit']
+    const r = readCall('meet', [meetWindow([tile('Dana Smith', ['v5h6Xc']), ...words.map((w) => tile(w, ['v5h6Xc']))])])
+    expect(r).toEqual({ speaking: ['Dana Smith'], participants: ['Dana Smith'], me: null })
+  })
+
   it('a page that marks names reads only the marked text in a tile, never an unmarked label beside it', () => {
     const label = node('AXGroup', { c: ['oZRSLe'] }, meetLabel('Dołącza Bo Park').k![0])
     expect(readCall('meet', [meetWindow([meetTile('Dana Smith'), label])]).participants).toEqual(['Dana Smith'])
@@ -222,7 +230,7 @@ describe('Google Meet', () => {
   it("the People panel's own labels are never people: its section headings, in capitals or not, and the words on its rows", () => {
     const labels = ['IN THE MEETING', 'In the meeting', 'Contributors', 'CONTRIBUTORS', 'WAITING TO JOIN', 'Admit', 'Deny', 'RAISED HANDS',
       'Hands raised', 'Viewers', 'Meeting host', 'MEETING HOST', 'Host', 'Co-host', '2']
-    const panel = node('AXGroup', { d: 'People' }, ...labels.map((t) => meetLabel(t)), meetTile('Dana Smith'), meetTile('Theo Lane (You)'))
+    const panel = node('AXGroup', { d: 'People' }, ...[...labels, 'Dana Smith', 'Theo Lane (You)'].map((t) => meetTile(t)))
     expect(readCall('meet', [meetWindow([meetTile('Dana Smith', ['v5h6Xc']), panel])])).toEqual({ speaking: ['Dana Smith'], participants: ['Dana Smith', 'Theo Lane'], me: 'Theo Lane' })
   })
 
@@ -230,7 +238,7 @@ describe('Google Meet', () => {
   // a tile's own controls stand alone like a name
   it("the words on a tile's controls are never people", () => {
     const controls = ['Mute', 'Unmute', 'Muted', 'MUTE', 'Unpin', 'Remove']
-    const tiles = [meetTile('Dana Smith', ['v5h6Xc']), meetTile('Theo Lane (You)'), ...controls.map((t) => meetLabel(t))]
+    const tiles = [meetTile('Dana Smith', ['v5h6Xc']), meetTile('Theo Lane (You)'), ...controls.map((t) => meetTile(t, ['v5h6Xc']))]
     expect(readCall('meet', [meetWindow(tiles)])).toEqual({ speaking: ['Dana Smith'], participants: ['Dana Smith', 'Theo Lane'], me: 'Theo Lane' })
   })
 

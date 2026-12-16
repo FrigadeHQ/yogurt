@@ -211,6 +211,14 @@ const NOT_A_NAME = /^\d{1,2}[:.]\d{2}(\s?[AP]M)?$|^[a-z]{3}-[a-z]{4}-[a-z]{3}$|s
  * into each language, never carry it. Not yet seen in a real tree, so it counts only on a page that uses it somewhere:
  * there only text under that mark can be a name, and a page without it is read as before. */
 const MEET_NAME_MARK = 'notranslate'
+/** Meet's own words that stand alone like a name, English only. The People panel's section headings are written in capitals
+ * ("IN THE MEETING"), so every word starts with one; any case of these is never a person. The fallback for Meet as
+ * Chrome reads it today, kept until the name mark is seen in a real tree (#392); then it can go. Issues are referenced
+ * by number in this file, like the others. */
+const MEET_WORDS = new Set(['meet', 'reframe', 'captions', 'chat', 'people', 'activities', 'host controls', 'present', 'raise hand', 'reactions', 'recaptcha', 'upgrade',
+  'in the meeting', 'contributors', 'waiting to join', 'raised hands', 'hands raised', 'viewers', 'meeting host', 'host', 'co-host', 'admit', 'deny',
+  // the words on a tile's own controls (#355: "Mute" was given lines of the transcript)
+  'mute', 'unmute', 'muted', 'unpin', 'remove'])
 /** a control: its text is its label, never a name (Close, Mute, in whatever language) */
 const CONTROL = new Set(['AXButton', 'AXLink', 'AXMenuItem', 'AXCheckBox', 'AXRadioButton', 'AXPopUpButton', 'AXMenuButton', 'AXTab',
   'push button', 'toggle button', 'link', 'menu item', 'check box', 'radio button', 'combo box', 'button'])
@@ -232,7 +240,7 @@ function meetName(text: string): string | null {
   // what Meet writes in brackets after a name is its status, in every language ("(Presenting)", "(You)")
   const name = text.normalize('NFKC').replace(/\s*\([^()]*\)\s*$/, '').trim()
   if (name.length < 2 || name.length > 60 || !/\p{L}/u.test(name) || NOT_A_NAME.test(name)) return null
-  if (/\d|[?!…:/⌘]|\.\.|\s[-–—|]\s/.test(name)) return null
+  if (/\d|[?!…:/⌘]|\.\.|\s[-–—|]\s/.test(name) || MEET_WORDS.has(low(name))) return null
   const words = name.split(/\s+/)
   // "Jr." and initials end with a period; a sentence does
   if (/\.$/.test(name) && words.at(-1)!.replace(/\.$/, '').length > 2) return null
