@@ -20,10 +20,10 @@ it('never grows off the screen it was dragged to', () => {
   expect(pillBounds(area, 360, 40, { x: 1090, bottom: 900 })).toEqual({ x: 740, y: 710, width: 360, height: 40 })
 })
 
-it('only the pill window drags, by its capsule, and its buttons stay buttons', () => {
+it('only the pill window shows the capsule as draggable, and its buttons stay buttons', () => {
   const css = readFileSync(new URL('../src/renderer/src/styles.css', import.meta.url), 'utf8')
-  expect(css).toMatch(/html\.dictation \.dictation-capsule \{[^}]*-webkit-app-region:drag/)
-  expect(css).toMatch(/html\.dictation \.dictation-pill-action \{[^}]*-webkit-app-region:no-drag/)
+  expect(css).toMatch(/html\.dictation \.dictation-capsule \{[^}]*cursor:grab/)
+  expect(css).toMatch(/html\.dictation \.dictation-pill-action \{[^}]*cursor:default/)
   // the same pill drawn in onboarding is part of a page, not a window to move
-  expect(css).not.toMatch(/^\.dictation-capsule \{[^}]*app-region/m)
+  expect(css).not.toMatch(/^\.dictation-capsule \{[^}]*cursor:grab/m)
 })

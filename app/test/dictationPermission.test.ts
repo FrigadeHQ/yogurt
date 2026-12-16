@@ -19,7 +19,7 @@ const ipc = vi.hoisted(() => ({
     return { on: (e: string, f: () => void) => { of(e).add(f) }, off: (e: string, f: () => void) => { of(e).delete(f) },
       emit: (e: string) => { for (const f of of(e)) f() }, listenerCount: (e: string) => of(e).size }
   })(), owner: vi.fn(), hide: vi.fn(),
-  show: vi.fn(), bounds: vi.fn(), ignoreMouse: vi.fn(), sound: vi.fn<(cue: 'start' | 'done', signal: AbortSignal, started?: (at: number) => void) => Promise<void>>(),
+  show: vi.fn(), bounds: vi.fn(), ignoreMouse: vi.fn(), cursor: { x: 0, y: 0 }, sound: vi.fn<(cue: 'start' | 'done', signal: AbortSignal, started?: (at: number) => void) => Promise<void>>(),
   mute: vi.fn<(ready?: (muted: boolean) => void) => () => void>(),
 }))
 vi.mock('electron', () => ({
@@ -29,11 +29,11 @@ vi.mock('electron', () => ({
     static getAllWindows() { return [] }
     static fromWebContents(sender: object) { return ipc.owner(sender) }
     webContents = contents
-    setIgnoreMouseEvents = ipc.ignoreMouse; on() {} getBounds() { return { x: 0, y: 0, width: 0, height: 0 } } loadFile() {} setBounds = ipc.bounds; showInactive = ipc.show; hide = ipc.hide; destroy() {} isDestroyed() { return false }
+    setIgnoreMouseEvents = ipc.ignoreMouse; getBounds() { return { x: 400, y: 600, width: 200, height: 40 } } loadFile() {} setBounds = ipc.bounds; showInactive = ipc.show; hide = ipc.hide; destroy() {} isDestroyed() { return false }
   },
   systemPreferences: { getMediaAccessStatus: () => 'granted' },
   powerMonitor: { on: (e: string, f: () => void) => ipc.power.on(e, f), off: (e: string, f: () => void) => ipc.power.off(e, f) },
-  screen: { getCursorScreenPoint: () => ({}), getDisplayNearestPoint: () => ({ workArea: { x: 0, y: 0, width: 1000, height: 700 } }) },
+  screen: { getCursorScreenPoint: () => ipc.cursor, getDisplayNearestPoint: () => ({ workArea: { x: 0, y: 0, width: 1000, height: 700 } }) },
 }))
 vi.mock('../src/main/dictation/speech', async original => ({ ...await original<object>(), hasDictationSpeech: async () => true }))
 vi.mock('../src/main/dictation/sound', () => ({ playDictationSound: ipc.sound }))
@@ -342,23 +342,38 @@ it.each(['darwin', 'win32'])('leaves Escape to the app in front, watches it only
 
 it('lets clicks pass through the overlay except over its capsule, to drag it, or when it offers a recovery action', async () => {
   const { service, press, call } = soundFixture()
-  const through = { forward: true }
   // floats like the recording pill: over full-screen apps, out of Mission Control
   expect(ipc.float).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ setIgnoreMouseEvents: ipc.ignoreMouse }))
-  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(true, through)
+  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(true)
   press(); await vi.advanceTimersByTimeAsync(0)
-  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(true, through)
-  // the pointer over the capsule: the pill takes the mouse so it can be dragged, and lets it go again off it
-  call('pointer', contents, true)
-  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(false, through)
-  call('pointer', contents, false)
-  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(true, through)
+  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(true)
+  // the page says where the capsule is in the window (at 400, 600): the cursor over it lets the pill take the mouse
+  call('capsule', contents, { x: 20, y: 4, width: 120, height: 30 })
+  ipc.cursor = { x: 480, y: 615 }; await vi.advanceTimersByTimeAsync(60)
+  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(false)
+  ipc.cursor = { x: 590, y: 615 }; await vi.advanceTimersByTimeAsync(60)
+  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(true)
+  ipc.cursor = { x: 0, y: 0 }
   call('mic-error', contents, true)
-  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(false, through) // Open Settings is clickable.
+  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(false) // Open Settings is clickable.
   press(); await vi.advanceTimersByTimeAsync(0)
-  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(true, through)
+  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(true)
   call('mic-error', contents, false)
-  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(true, through)
+  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(true)
+  service.stop()
+})
+
+it('a press on the capsule moves the pill with the cursor, and it stays there as it resizes, until the next dictation', async () => {
+  const { service, press, call } = soundFixture()
+  press(); await vi.advanceTimersByTimeAsync(0)
+  ipc.cursor = { x: 480, y: 615 }
+  call('drag', contents, true)
+  ipc.cursor = { x: 380, y: 315 }; await vi.advanceTimersByTimeAsync(20)
+  expect(ipc.bounds).toHaveBeenLastCalledWith({ x: 300, y: 300, width: 200, height: 40 })
+  call('drag', contents, false)
+  ipc.bounds.mockClear(); ipc.cursor = { x: 0, y: 0 }
+  await vi.advanceTimersByTimeAsync(100)
+  expect(ipc.bounds).not.toHaveBeenCalled()
   service.stop()
 })
 

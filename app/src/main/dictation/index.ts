@@ -44,8 +44,12 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
   let dragged: { x: number; bottom: number } | undefined
   /** the pointer is over the capsule, or the pill shows a button: either way it takes the mouse */
   let overCapsule = false, hasAction = false
-  /** a move the person started, told apart from the pill's own resizes */
-  let dragging = false
+  /** the capsule's place in the pill window (CSS px), as the page last measured it */
+  let capsule: { x: number; y: number; width: number; height: number } | undefined
+  /** while the pill shows: where the cursor is, checked here (a window that never takes focus isn't told) */
+  let watchPointer: ReturnType<typeof setInterval> | undefined
+  /** a drag in progress: where the cursor and the window started */
+  let drag: { cursor: Electron.Point; at: Electron.Rectangle; follow: ReturnType<typeof setInterval> } | undefined
   let registered: string | null = null
   let picker: BrowserWindow | undefined
   let stopFn: (() => void) | undefined, watching: string | undefined
@@ -91,22 +95,16 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
   const pill = (): BrowserWindow => {
     if (win && !win.isDestroyed()) return win
     win = newWindow({
-      width: W, height: H, show: false, frame: false, transparent: true, roundedCorners: false, hasShadow: false, resizable: false, movable: true,
+      width: W, height: H, show: false, frame: false, transparent: true, roundedCorners: false, hasShadow: false, resizable: false, movable: false,
       minimizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true, focusable: false,
+      // a Mac window that never becomes key still gets the press that starts a drag, or a button's click
+      acceptFirstMouse: true,
       // a Mac panel that never takes focus: the app the person is typing in keeps it, so paste lands there
       type: floatingType(process.platform, 'panel', false),
       webPreferences: { preload: join(__dirname, '../preload/index.cjs'), sandbox: false, backgroundThrottling: false },
     })
     floatOverFullScreen(win)
     takeMouse()
-    // the person drags the capsule (app-region drag): it stays where they put it until the next dictation
-    win.on('will-move', () => { dragging = true })
-    win.on('moved', () => {
-      if (!dragging || !win || win.isDestroyed()) return
-      dragging = false
-      const b = win.getBounds()
-      dragged = { x: b.x + b.width / 2, bottom: b.y + b.height }
-    })
     workArea = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
     fit(W, H)
     const hash = 'dictation'
@@ -123,12 +121,36 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
     win.setBounds(pillBounds(workArea, width, height, dragged))
   }
   /**
-   * Clicks go through the pill's transparent window to the app under it, except on the capsule while the pointer is over
-   * it (to drag it) or when it shows a button. The pointer's moves still reach the page, which says when it is over the
-   * capsule.
+   * Clicks go through the pill's transparent window to the app under it, except on the capsule while the cursor is over
+   * it (to drag it) or when it shows a button.
    */
   function takeMouse() {
-    if (win && !win.isDestroyed()) win.setIgnoreMouseEvents(!(overCapsule || hasAction), { forward: true })
+    if (win && !win.isDestroyed()) win.setIgnoreMouseEvents(!(overCapsule || hasAction))
+  }
+  const pointerCheck = () => {
+    if (!win || win.isDestroyed() || !capsule || drag) return
+    const p = screen.getCursorScreenPoint(), b = win.getBounds(), z = win.webContents.getZoomFactor()
+    const over = p.x >= b.x + capsule.x * z && p.x <= b.x + (capsule.x + capsule.width) * z
+      && p.y >= b.y + capsule.y * z && p.y <= b.y + (capsule.y + capsule.height) * z
+    if (over !== overCapsule) { overCapsule = over; takeMouse() }
+  }
+  /** A press on the capsule moves the window with the cursor until it is let go; it then stays there for this dictation. */
+  function startDrag() {
+    if (!win || win.isDestroyed() || drag) return
+    const cursor = screen.getCursorScreenPoint(), at = win.getBounds()
+    drag = { cursor, at, follow: setInterval(() => {
+      if (!drag || !win || win.isDestroyed()) return
+      const p = screen.getCursorScreenPoint()
+      win.setBounds({ ...drag.at, x: drag.at.x + p.x - drag.cursor.x, y: drag.at.y + p.y - drag.cursor.y })
+    }, 16) }
+  }
+  function endDrag() {
+    if (!drag) return
+    clearInterval(drag.follow)
+    drag = undefined
+    if (!win || win.isDestroyed()) return
+    const b = win.getBounds()
+    dragged = { x: b.x + b.width / 2, bottom: b.y + b.height }
   }
 
   /** Start at the key edge; only an interrupted sound's helper must finish closing first. */
@@ -161,13 +183,15 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
       shownAt = Date.now()
       cueing = true
       // each dictation starts back at the bottom centre, as a drag lasts only for the one it moved
-      dragged = undefined; dragging = false; overCapsule = false; takeMouse()
+      endDrag(); dragged = undefined; overCapsule = false; takeMouse()
+      clearInterval(watchPointer); watchPointer = setInterval(pointerCheck, 50)
       // the screen the person is working on (the mouse is there), a little above the bottom
       workArea = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
       fit(conf().showWords ? LIVE_W : W, H)
     },
     hide() {
       latest = undefined
+      endDrag(); clearInterval(watchPointer); watchPointer = undefined
       overCapsule = false; takeMouse()
       if (win && !win.isDestroyed()) {
         win.hide()
@@ -380,10 +404,14 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
     if (latest) send('dictation:view', onCue(latest))
     if (listening) send('dictation:listen')
   })
-  ipcMain.on('dictation:pointer', (event, over: unknown) => {
-    if (event.sender !== win?.webContents || typeof over !== 'boolean' || over === overCapsule) return
-    overCapsule = over
-    takeMouse()
+  ipcMain.on('dictation:capsule', (event, r: unknown) => {
+    if (event.sender !== win?.webContents || !r || typeof r !== 'object') return
+    const { x, y, width, height } = r as Record<string, unknown>
+    if ([x, y, width, height].every(v => typeof v === 'number' && Number.isFinite(v))) capsule = { x, y, width, height } as typeof capsule
+  })
+  ipcMain.on('dictation:drag', (event, down: unknown) => {
+    if (event.sender !== win?.webContents) return
+    if (down === true) startDrag(); else endDrag()
   })
   ipcMain.on('dictation:size', (event, problem, width, height) => {
     if (event.sender !== win?.webContents || latest?.state !== 'error' || latest.problem !== problem) return
@@ -421,5 +449,5 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
   powerMonitor.on('suspend', asleep)
   powerMonitor.on('lock-screen', asleep)
   apply()
-  return { apply, stop() { powerMonitor.off('suspend', asleep); powerMonitor.off('lock-screen', asleep); cue?.abort(); leavePicker(); stopFn?.(); session.cancel(); if (registered) globalShortcut.unregister(registered); win?.destroy() } }
+  return { apply, stop() { endDrag(); clearInterval(watchPointer); powerMonitor.off('suspend', asleep); powerMonitor.off('lock-screen', asleep); cue?.abort(); leavePicker(); stopFn?.(); session.cancel(); if (registered) globalShortcut.unregister(registered); win?.destroy() } }
 }
