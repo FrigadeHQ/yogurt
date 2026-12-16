@@ -81,7 +81,7 @@ export function sameWords(shown: string, next: string): boolean {
 export const wordsPaused = (heard: number, spokeAt: number, readTo: number) => heard - spokeAt >= 16000 && readTo >= spokeAt
 
 export const DEFAULT_SHORTCUT = 'CommandOrControl+Shift+Space'
-/** Mac: Control and Option held together with nothing else, the way Wispr Flow starts dictation (yogurt-mac fn-watch ctrl-option) */
+/** Mac: Control and Option held together with nothing else, the way other dictation apps start it (yogurt-mac fn-watch ctrl-option) */
 export const CONTROL_OPTION = 'Control+Option'
 
 export const DICTATION_SHORTCUTS: Readonly<Record<string, readonly string[]>> = {

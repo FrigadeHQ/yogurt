@@ -75,6 +75,30 @@ private func expect(_ got: [String], _ want: [String], _ what: String) {
         step = c.modifiers([.maskCommand, .maskControl, .maskAlternate])
         precondition(!step.holdOff && step.edges.isEmpty, "Command+Control+Option")
         expect(c.holdOffEnded(), [], "no hold-off for Command+Control+Option")
+        // ...and letting Command go first, as another shortcut ends, doesn't start a press either
+        step = c.modifiers(ctrlOption)
+        precondition(!step.holdOff && step.edges.isEmpty, "Command let go first")
+        expect(c.modifiers(.maskAlternate).edges, [], "Control let go after Command")
+        expect(c.modifiers([]).edges, [], "Option let go last")
+        precondition(c.modifiers(ctrlOption).holdOff, "a fresh press once all three were up")
+
+        // Shift down before the chord is whole, then let go first: nothing, however the keys come up
+        c = ChordPress(ctrlOption)
+        _ = c.modifiers(.maskShift)
+        _ = c.modifiers([.maskShift, .maskControl])
+        step = c.modifiers(ctrlOption.union(.maskShift))
+        precondition(!step.holdOff && step.edges.isEmpty, "Shift+Control+Option")
+        step = c.modifiers(ctrlOption)
+        precondition(!step.holdOff && step.edges.isEmpty, "Shift let go first")
+        expect(c.holdOffEnded(), [], "no hold-off after Shift was let go")
+        expect(c.modifiers(ctrl).edges, [], "Option let go after Shift")
+
+        // Shift let go before the chord is whole: a fresh press
+        c = ChordPress(ctrlOption)
+        _ = c.modifiers(.maskShift)
+        _ = c.modifiers([.maskShift, .maskControl])
+        _ = c.modifiers(ctrl)
+        precondition(c.modifiers(ctrlOption).holdOff, "the chord made after Shift came up")
 
         // Keys typed while the chord isn't held tell nothing
         c = ChordPress(ctrlOption)

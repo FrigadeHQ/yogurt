@@ -24,7 +24,7 @@ it('names the key for the Mac helper, and labels it', () => {
   expect(shortcutLabel('RightCommand', true)).toBe('Right ⌘')
 })
 
-// Control and Option held together alone (Wispr Flow's shortcut) start dictation on a Mac, watched by the helper like Fn
+// Control and Option held together alone (the way other dictation apps do it) start dictation on a Mac, watched by the helper like Fn
 it('records Control+Option held alone, on a Mac only', () => {
   const down = (key: string, extra: Partial<{ ctrlKey: boolean; altKey: boolean; shiftKey: boolean; metaKey: boolean }> = {}) =>
     ({ key, ctrlKey: true, altKey: true, shiftKey: false, metaKey: false, ...extra })

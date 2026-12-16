@@ -744,7 +744,7 @@ private final class FnWatch {
     }
   }
 }
-// A chord of modifiers held alone (Control+Option, the way Wispr Flow does it), told like a solo key. What each input means
+// A chord of modifiers held alone (Control+Option, the way other dictation apps do it), told like a solo key. What each input means
 // is in Chord.swift (ChordPress). The tap sees key-downs and clicks itself, in order with the modifier changes, so a key
 // pressed a few ms after the chord is never missed (the system's key-down counter can lag behind a fast chord).
 private let chordKeys: [String: CGEventFlags] = ["ctrl-option": [.maskControl, .maskAlternate]]
