@@ -1256,5 +1256,13 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "Valitse {settings} maapallonäppäimelle ”Älä tee mitään”.",
   "Keyboard settings": "näppäimistöasetuksissa",
   "Turn on Yogurt": "Ota Yogurt käyttöön",
-  "If it’s missing, drag the icon into the list.": "Jos Yogurt puuttuu, vedä kuvake luetteloon."
+  "If it’s missing, drag the icon into the list.": "Jos Yogurt puuttuu, vedä kuvake luetteloon.",
+  "Downloading {name} · {percent}": "Ladataan {name} · {percent}",
+  "{name} takes over once nothing is being transcribed.": "{name} otetaan käyttöön, kun mitään ei enää litteroida.",
+  "Couldn't download it. {error}": "Lataus epäonnistui. {error}",
+  "Transcribing with {name}.": "Litteroidaan mallilla {name}.",
+  "Transcription": "Litterointi",
+  "Always on this computer.": "Aina tällä tietokoneella.",
+  "Auto ({name})": "Automaattinen ({name})",
+  "Auto takes over the next time Yogurt starts.": "Automaattinen otetaan käyttöön, kun Yogurt käynnistyy seuraavan kerran."
 }

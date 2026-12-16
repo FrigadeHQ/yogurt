@@ -1334,5 +1334,13 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "في {settings}، اضبط مفتاح الكرة الأرضية على «عدم القيام بأي شيء».",
   "Keyboard settings": "إعدادات لوحة المفاتيح",
   "Turn on Yogurt": "فعّل Yogurt",
-  "If it’s missing, drag the icon into the list.": "إذا لم يظهر، فاسحب الأيقونة إلى القائمة."
+  "If it’s missing, drag the icon into the list.": "إذا لم يظهر، فاسحب الأيقونة إلى القائمة.",
+  "Downloading {name} · {percent}": "جارٍ تنزيل {name} · {percent}",
+  "{name} takes over once nothing is being transcribed.": "سيتولى {name} المهمة عندما لا يكون هناك تفريغ نصي جارٍ.",
+  "Couldn't download it. {error}": "تعذّر التنزيل. {error}",
+  "Transcribing with {name}.": "جارٍ التفريغ النصي باستخدام {name}.",
+  "Transcription": "التفريغ النصي",
+  "Always on this computer.": "دائمًا على هذا الكمبيوتر.",
+  "Auto ({name})": "تلقائي ({name})",
+  "Auto takes over the next time Yogurt starts.": "سيعمل الخيار «تلقائي» عند بدء تشغيل Yogurt في المرة القادمة."
 }

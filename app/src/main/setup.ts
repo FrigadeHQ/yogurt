@@ -3,7 +3,7 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { ChecksumError, DiskSpaceError, ensureFile, fileNameFor, isVerified, partialDownloadGB, type DownloadDeps } from './downloader'
-import type { SetupState } from '../shared/types'
+import type { SetupState, SpeechModels } from '../shared/types'
 import { t } from '../shared/i18n'
 import { tooSlow, tooWeak } from './localCheck'
 import type { Spoken } from '../shared/spoken'
@@ -42,6 +42,12 @@ export type SetupDeps = {
   speed?: SpeedDeps
   /** Parakeet for the languages it covers (asr/parakeet.ts); left out: whisper only, as before it existed */
   parakeet?: ParakeetDeps
+  /** Settings → Transcription: the catalog id picked, instead of Auto (Parakeet, or the pick for this computer and its speed check) */
+  speechChoice?: () => string | undefined
+  /** something is being recorded or transcribed: a new speech model waits, so no meeting changes model halfway */
+  speechBusy?: () => boolean
+  /** how often a waiting speech model looks again (5 s) */
+  speechWaitMs?: number
 }
 
 export type ParakeetDeps = {
@@ -75,6 +81,11 @@ export function asrFor(i: Installed, spoken: Spoken): { path: string; cpu: boole
   if (spoken !== 'en' && i.asrMulti) return { path: i.asrMulti, cpu: !!i.asrMultiCpu, afterMeeting: true }
   return { path: i.asr, cpu: !!i.asrCpu, afterMeeting: !!i.asrAfterMeeting }
 }
+
+/** the speech part of what is installed: replaced while a model picked in Settings reads every language, and Auto's again after */
+const SPEECH_PATHS = ['asr', 'asrCpu', 'asrAfterMeeting', 'asrMulti', 'asrMultiCpu', 'smallerAsr', 'parakeet', 'lid'] as const
+const speechPart = (i: Installed): Partial<Installed> => Object.fromEntries(SPEECH_PATHS.filter((k) => i[k] !== undefined).map((k) => [k, i[k]]))
+const withoutSpeech = (i: Installed): Installed => { const o: Partial<Installed> = { ...i }; for (const k of SPEECH_PATHS) delete o[k]; return o as Installed }
 
 /** the first notes model keeps being tried after ready: a minute, five, then every ten (a download picks up where it stopped) */
 const NOTES_RETRY_MS = [60_000, 5 * 60_000, 10 * 60_000]
@@ -125,6 +136,15 @@ export class SetupController {
   private whisperLater: (() => Promise<void>) | undefined
   private whisperAsked = false
   private whisperListeners = new Set<() => void>()
+  /** what the last check found: the catalog to switch within, and what Auto means here */
+  private catalog: Catalog | undefined
+  private autoAsr: CatalogAsr | undefined
+  /** the speech model picked in Settings that reads now (catalog id); left out: Auto */
+  private onPick: string | undefined
+  /** what Auto had (Parakeet, its whisper models) while a picked model reads, so Auto can have it back */
+  private autoPaths: Partial<Installed> | undefined
+  private speechAbort: AbortController | undefined
+  private speechTimer: NodeJS.Timeout | undefined
 
   constructor(private deps: SetupDeps) {}
 
@@ -320,12 +340,17 @@ export class SetupController {
 
       // Speech first: ready (recording works) once it is in. The notes models come after.
       let asr = pickAsr(hw, catalog)
+      // Auto: what Parakeet and this computer's pick make of it. One picked in Settings reads every language by itself: no Parakeet, no speed check
+      this.catalog = catalog
+      const chosen = catalog.asr.find((a) => a.id === this.deps.speechChoice?.())
+      const autoWhisper = asr.model
+      if (chosen) asr = { model: chosen, ...(asr.model !== chosen ? { fallback: asr.model } : {}) }
       const asrItem = (m: CatalogAsr): Item => ({ url: m.url, sha256: m.sha256, bytes: m.bytes, dir: dirs.asr, fileName: fileNameFor(m.url) })
       const here = (i: Item) => isVerified(i.dir, i.fileName, this.sha(i))
       const pathOf = (i: Item) => join(i.dir, i.fileName)
       // Parakeet for the languages it covers, with the small whisper that hears which language a track is in
       const lidModel = catalog.parakeet && catalog.asr.find((a) => a.id === catalog.parakeet!.languageId)
-      const off = !this.deps.parakeet ? 'off' : !catalog.parakeet || !lidModel ? 'it is not in this catalog' : this.deps.parakeet.off()
+      const off = !this.deps.parakeet ? 'off' : chosen ? 'a speech model is picked in Settings' : !catalog.parakeet || !lidModel ? 'it is not in this catalog' : this.deps.parakeet.off()
       if (this.deps.parakeet && off) console.info('ASR', `Parakeet is not used, whisper reads every language: ${off}`)
       const pk = off || !catalog.parakeet || !lidModel ? undefined : { deps: this.deps.parakeet!, item: asrItem(catalog.parakeet), lid: asrItem(lidModel), lidId: lidModel.id }
       this.whisperLater = undefined
@@ -341,7 +366,7 @@ export class SetupController {
       const embedItem: Item = { url: e.url, sha256: e.sha256, bytes: e.bytes, dir: dirs.embed, fileName: fileNameFor(e.url) }
 
       // Windows and Linux: the speed check's stored pick for this computer, or the models it will time, best first
-      const speed = hw.os === 'darwin' ? undefined : this.deps.speed
+      const speed = hw.os === 'darwin' || chosen ? undefined : this.deps.speed
       const key = speedKey(hw)
       const saved = speed && !this.recheck ? speed.load() : undefined
       this.recheck = false
@@ -457,7 +482,12 @@ export class SetupController {
         this.paths.recommendedLlm = join(bigger!.dir, bigger!.fileName)
         if (isVerified(starterItem.dir, starterItem.fileName, this.sha(starterItem))) this.paths.llm = join(starterItem.dir, starterItem.fileName)
       }
-      this.set({ phase: 'ready', fraction: 1, notesUpgradeBytes: bigger?.bytes, notesUpgradeSkipped: skipped, notesUpgradeInstalled: hasUpgrade })
+      // with Parakeet around, what Auto would be is only known when Auto is what reads
+      this.autoAsr = chosen && this.deps.parakeet ? undefined : hw.os === 'darwin' ? autoWhisper : keep
+      const speechModel = parakeet.parakeet ? 'parakeet' : picked >= 0 ? catalog.asr[picked].id : asr.model.id
+      this.onPick = chosen?.id
+      this.autoPaths = undefined
+      this.set({ phase: 'ready', fraction: 1, speechModel, notesUpgradeBytes: bigger?.bytes, notesUpgradeSkipped: skipped, notesUpgradeInstalled: hasUpgrade })
       this.startNotes(starterItem, embedItem)
       if (pk) this.startSpeech({ pk, existing, speed, key, pkRtf, whisperTimed, candidates, asrItem, hw, big: asrItem(asr.model) })
     } catch (err) {
@@ -528,13 +558,16 @@ export class SetupController {
         }
         if (!speed) this.markTested(pk.item)
       }
+      // a model picked in Settings reads every language: Parakeet waits in Auto's part for when Auto is back
+      if (this.onPick) { if (this.autoPaths) this.autoPaths = { ...this.autoPaths, parakeet: model, lid }; return }
       if (!this.paths) return
       this.paths = { ...this.paths, parakeet: model, lid }
       console.info('ASR', 'Parakeet is in and checked: from the next meeting it reads the languages it covers')
+      this.set({ ...this._state, speechModel: 'parakeet' })
     }
     // a bigger whisper for the languages Parakeet doesn't cover, where the small one is all there is
     if (!a.existing) this.whisperLater = async () => {
-      if (!this.paths?.parakeet || this.paths.asr !== this.paths.lid) return
+      if (this.onPick || !this.paths?.parakeet || this.paths.asr !== this.paths.lid) return
       if (!speed) {
         if (!here(a.big)) console.info('ASR', `downloading ${a.big.fileName} in the background for the languages Parakeet does not cover`)
         const path = await this.fetch(a.big)
@@ -650,6 +683,80 @@ export class SetupController {
       this.set({ ...this._state, notesUpgradeDownloading: undefined, notesUpgradeEtaSec: undefined, notesUpgradeError: friendly(err) })
     }).finally(() => { this.upgradeAbort = undefined })
     return this.upgradeDownload
+  }
+
+  /** Settings → Transcription: what Auto means here (Parakeet where it reads, else the pick for this computer), and every model there is to pick */
+  speechModels(): SpeechModels | undefined {
+    if (!this.catalog?.asr.length) return undefined
+    const choice = this.deps.speechChoice?.()
+    const auto = this.autoPaths ?? (this.onPick ? undefined : this.paths)
+    return {
+      choice: this.catalog.asr.some((a) => a.id === choice) ? choice! : null,
+      auto: auto?.parakeet ? { id: 'parakeet', name: 'NVIDIA Parakeet', ...(this.catalog.parakeet ? { bytes: this.catalog.parakeet.bytes } : {}) } : this.autoAsr && { id: this.autoAsr.id, name: this.autoAsr.name },
+      models: this.catalog.asr.map((a) => ({ id: a.id, name: a.name, bytes: a.bytes })),
+    }
+  }
+
+  /**
+   * The Transcription choice changed. A model picked there reads every language (Parakeet is not used): it downloads
+   * now, while Yogurt goes on with what it has, and takes over once nothing is recorded or transcribed (no meeting
+   * changes model halfway). Auto gets back what it had; a computer that started with a pick has it from the next start.
+   */
+  async switchSpeech() {
+    if (this._state.phase !== 'ready' || !this.catalog || !this.paths) return
+    clearTimeout(this.speechTimer)
+    this.speechAbort?.abort()
+    const settled = { speechSwitch: undefined, speechSwitchPending: undefined, speechSwitchError: undefined, speechNextStart: undefined }
+    const target = this.catalog.asr.find((a) => a.id === this.deps.speechChoice?.())
+    if (!target ? !this.onPick : target.id === this.onPick) return this.set({ ...this._state, ...settled })
+    const abort = new AbortController()
+    this.speechAbort = abort
+    if (!target) {
+      if (!this.autoPaths) return this.set({ ...this._state, ...settled, speechNextStart: true })
+      return this.useSpeech(undefined, undefined, abort.signal)
+    }
+    const item: Item = { url: target.url, sha256: target.sha256, bytes: target.bytes, dir: join(this.deps.modelsDir, 'asr'), fileName: fileNameFor(target.url) }
+    this.set({ ...this._state, ...settled, speechSwitch: { id: target.id, fraction: 0 } })
+    try {
+      await this.checkDisk([item])
+      const path = await this.fetch(item, (p) => { if (!abort.signal.aborted) this.set({ ...this._state, speechSwitch: { id: target.id, fraction: p.fraction } }) }, abort.signal)
+      this.useSpeech(target.id, path, abort.signal)
+    } catch (err) {
+      if (abort.signal.aborted) return
+      console.warn('the speech model did not download', err)
+      this.set({ ...this._state, speechSwitch: undefined, speechSwitchError: friendly(err) })
+    }
+  }
+
+  /** id and path: that model reads every language from now on; neither: Auto has its models back */
+  private useSpeech(id: string | undefined, path: string | undefined, signal: AbortSignal) {
+    if (signal.aborted) return
+    if (this.deps.speechBusy?.()) {
+      const waiting = id ?? 'auto'
+      if (this._state.speechSwitchPending !== waiting) this.set({ ...this._state, speechSwitch: undefined, speechSwitchPending: waiting })
+      this.speechTimer = setTimeout(() => this.useSpeech(id, path, signal), this.deps.speechWaitMs ?? 5000)
+      return
+    }
+    const before = this.paths!
+    const pickedFile = this.onPick ? before.asr : undefined
+    let model: string
+    if (id && path) {
+      // leaving Auto: what it had is kept (on disk and here) for when it comes back
+      if (!this.onPick) this.autoPaths = speechPart(before)
+      this.paths = { ...withoutSpeech(before), asr: path }
+      this.onPick = id
+      model = id
+    } else {
+      this.paths = { ...withoutSpeech(before), ...this.autoPaths! } as Installed
+      this.autoPaths = undefined
+      this.onPick = undefined
+      model = this.paths.parakeet ? 'parakeet' : this.catalog?.asr.find((a) => fileNameFor(a.url) === basename(this.paths!.asr))?.id ?? this.autoAsr?.id ?? ''
+    }
+    // the model picked before goes, unless Auto reads with it
+    const kept = [this.paths, this.autoPaths ?? {}].flatMap((i) => Object.values(i).flat())
+    if (pickedFile && !kept.includes(pickedFile)) { try { this.removeFiles(pickedFile) } catch (e) { console.warn('could not remove the earlier speech model', e) } }
+    console.info('SPEECH', id ? `transcribing with ${id} from now on` : `Auto transcribes from now on (${model})`)
+    this.set({ ...this._state, speechModel: model, speechSwitch: undefined, speechSwitchPending: undefined, speechNextStart: undefined })
   }
 
   private async checkDisk(items: Item[]) {

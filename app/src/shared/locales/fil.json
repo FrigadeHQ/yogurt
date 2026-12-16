@@ -1232,5 +1232,13 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "Sa {settings}, piliin ang “Do Nothing” para sa Globe key.",
   "Keyboard settings": "mga setting ng Keyboard",
   "Turn on Yogurt": "I-on ang Yogurt",
-  "If it’s missing, drag the icon into the list.": "Kung wala ito, i-drag ang icon sa listahan."
+  "If it’s missing, drag the icon into the list.": "Kung wala ito, i-drag ang icon sa listahan.",
+  "Downloading {name} · {percent}": "Dina-download ang {name} · {percent}",
+  "{name} takes over once nothing is being transcribed.": "Papalit ang {name} kapag wala nang tina-transcribe.",
+  "Couldn't download it. {error}": "Hindi ito ma-download. {error}",
+  "Transcribing with {name}.": "Tina-transcribe gamit ang {name}.",
+  "Transcription": "Transkripsiyon",
+  "Always on this computer.": "Palaging nasa computer na ito.",
+  "Auto ({name})": "Auto ({name})",
+  "Auto takes over the next time Yogurt starts.": "Magsisimula ang Auto sa susunod na pagbukas ng Yogurt."
 }

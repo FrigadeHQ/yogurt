@@ -1175,5 +1175,13 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "ใน{settings} ให้เลือก “ไม่ต้องทำอะไร” สำหรับปุ่มลูกโลก",
   "Keyboard settings": "การตั้งค่าแป้นพิมพ์",
   "Turn on Yogurt": "เปิดใช้ Yogurt",
-  "If it’s missing, drag the icon into the list.": "หากไม่พบ ให้ลากไอคอนไปไว้ในรายการ"
+  "If it’s missing, drag the icon into the list.": "หากไม่พบ ให้ลากไอคอนไปไว้ในรายการ",
+  "Downloading {name} · {percent}": "กำลังดาวน์โหลด {name} · {percent}",
+  "{name} takes over once nothing is being transcribed.": "{name} จะเริ่มทำงานเมื่อไม่มีการถอดเสียงอยู่",
+  "Couldn't download it. {error}": "ดาวน์โหลดไม่ได้ {error}",
+  "Transcribing with {name}.": "กำลังถอดเสียงด้วย {name}",
+  "Transcription": "การถอดเสียง",
+  "Always on this computer.": "อยู่บนคอมพิวเตอร์เครื่องนี้เสมอ",
+  "Auto ({name})": "อัตโนมัติ ({name})",
+  "Auto takes over the next time Yogurt starts.": "อัตโนมัติจะมีผลเมื่อเปิด Yogurt ครั้งถัดไป"
 }

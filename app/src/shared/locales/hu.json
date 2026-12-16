@@ -1205,5 +1205,13 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "A {settings} állítsd a Földgömb gombot „Semmittevés” értékre.",
   "Keyboard settings": "billentyűzet beállításaiban",
   "Turn on Yogurt": "Kapcsold be a Yogurtot",
-  "If it’s missing, drag the icon into the list.": "Ha hiányzik, húzd az ikont a listába."
+  "If it’s missing, drag the icon into the list.": "Ha hiányzik, húzd az ikont a listába.",
+  "Downloading {name} · {percent}": "{name} letöltése · {percent}",
+  "{name} takes over once nothing is being transcribed.": "{name} akkor veszi át a feladatot, amikor épp nincs átírás folyamatban.",
+  "Couldn't download it. {error}": "Nem sikerült letölteni. {error}",
+  "Transcribing with {name}.": "Átírás ezzel: {name}.",
+  "Transcription": "Átírás",
+  "Always on this computer.": "Mindig ezen a számítógépen.",
+  "Auto ({name})": "Automatikus ({name})",
+  "Auto takes over the next time Yogurt starts.": "Az Automatikus beállítás a Yogurt következő indításakor lép érvénybe."
 }

@@ -1253,5 +1253,13 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "Kies in de {settings} ‘Doe niets’ voor de wereldboltoets.",
   "Keyboard settings": "toetsenbordinstellingen",
   "Turn on Yogurt": "Schakel Yogurt in",
-  "If it’s missing, drag the icon into the list.": "Ontbreekt Yogurt? Sleep het pictogram naar de lijst."
+  "If it’s missing, drag the icon into the list.": "Ontbreekt Yogurt? Sleep het pictogram naar de lijst.",
+  "Downloading {name} · {percent}": "{name} downloaden · {percent}",
+  "{name} takes over once nothing is being transcribed.": "{name} neemt het over zodra er niets meer wordt getranscribeerd.",
+  "Couldn't download it. {error}": "Kon het niet downloaden. {error}",
+  "Transcribing with {name}.": "Wordt getranscribeerd met {name}.",
+  "Transcription": "Transcriptie",
+  "Always on this computer.": "Altijd op deze computer.",
+  "Auto ({name})": "Automatisch ({name})",
+  "Auto takes over the next time Yogurt starts.": "Automatisch wordt toegepast zodra Yogurt de volgende keer start."
 }

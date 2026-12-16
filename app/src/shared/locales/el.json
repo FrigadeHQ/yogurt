@@ -1256,5 +1256,13 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "Στις {settings}, επιλέξτε «Καμία ενέργεια» για το πλήκτρο υδρογείου.",
   "Keyboard settings": "ρυθμίσεις πληκτρολογίου",
   "Turn on Yogurt": "Ενεργοποιήστε το Yogurt",
-  "If it’s missing, drag the icon into the list.": "Αν λείπει, σύρετε το εικονίδιο στη λίστα."
+  "If it’s missing, drag the icon into the list.": "Αν λείπει, σύρετε το εικονίδιο στη λίστα.",
+  "Downloading {name} · {percent}": "Γίνεται λήψη του {name} · {percent}",
+  "{name} takes over once nothing is being transcribed.": "Το {name} αναλαμβάνει μόλις δεν γίνεται καμία απομαγνητοφώνηση.",
+  "Couldn't download it. {error}": "Δεν ήταν δυνατή η λήψη. {error}",
+  "Transcribing with {name}.": "Απομαγνητοφώνηση με {name}.",
+  "Transcription": "Απομαγνητοφώνηση",
+  "Always on this computer.": "Πάντα σε αυτόν τον υπολογιστή.",
+  "Auto ({name})": "Αυτόματα ({name})",
+  "Auto takes over the next time Yogurt starts.": "Η επιλογή Αυτόματα θα ισχύσει στην επόμενη εκκίνηση του Yogurt."
 }

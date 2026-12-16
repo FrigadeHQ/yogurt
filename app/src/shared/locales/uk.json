@@ -1303,5 +1303,13 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "У {settings} виберіть «Нічого не робити» для клавіші з глобусом.",
   "Keyboard settings": "параметрах клавіатури",
   "Turn on Yogurt": "Увімкніть Yogurt",
-  "If it’s missing, drag the icon into the list.": "Якщо його немає, перетягніть іконку до списку."
+  "If it’s missing, drag the icon into the list.": "Якщо його немає, перетягніть іконку до списку.",
+  "Downloading {name} · {percent}": "Завантаження {name} · {percent}",
+  "{name} takes over once nothing is being transcribed.": "{name} почне працювати, коли нічого не транскрибуватиметься.",
+  "Couldn't download it. {error}": "Не вдалося завантажити. {error}",
+  "Transcribing with {name}.": "Транскрибує {name}.",
+  "Transcription": "Транскрибування",
+  "Always on this computer.": "Завжди на цьому комп’ютері.",
+  "Auto ({name})": "Авто ({name})",
+  "Auto takes over the next time Yogurt starts.": "Авто почне діяти під час наступного запуску Yogurt."
 }

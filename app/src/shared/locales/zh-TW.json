@@ -1175,5 +1175,13 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "在{settings}中，將地球儀鍵設為「不執行任何動作」。",
   "Keyboard settings": "鍵盤設定",
   "Turn on Yogurt": "開啟 Yogurt",
-  "If it’s missing, drag the icon into the list.": "若列表中沒有 Yogurt，請將圖像拖入列表。"
+  "If it’s missing, drag the icon into the list.": "若列表中沒有 Yogurt，請將圖像拖入列表。",
+  "Downloading {name} · {percent}": "正在下載 {name} · {percent}",
+  "{name} takes over once nothing is being transcribed.": "沒有正在轉錄的內容時，將改用 {name}。",
+  "Couldn't download it. {error}": "無法下載。{error}",
+  "Transcribing with {name}.": "正在使用 {name} 轉錄。",
+  "Transcription": "轉錄",
+  "Always on this computer.": "始終在這台電腦上。",
+  "Auto ({name})": "自動（{name}）",
+  "Auto takes over the next time Yogurt starts.": "「自動」將在下次啟動 Yogurt 時生效。"
 }

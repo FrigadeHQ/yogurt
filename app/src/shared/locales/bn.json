@@ -1211,5 +1211,13 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "{settings} গ্লোব কী-এর জন্য «কিছুই করবেন না» বেছে নিন।",
   "Keyboard settings": "কীবোর্ড সেটিংসে",
   "Turn on Yogurt": "Yogurt চালু করুন",
-  "If it’s missing, drag the icon into the list.": "তালিকায় না থাকলে আইকনটি টেনে সেখানে রাখুন।"
+  "If it’s missing, drag the icon into the list.": "তালিকায় না থাকলে আইকনটি টেনে সেখানে রাখুন।",
+  "Downloading {name} · {percent}": "{name} ডাউনলোড হচ্ছে · {percent}",
+  "{name} takes over once nothing is being transcribed.": "কোনো কিছুর প্রতিলিপি না চললে {name} কাজ শুরু করবে।",
+  "Couldn't download it. {error}": "ডাউনলোড করা যায়নি। {error}",
+  "Transcribing with {name}.": "{name} দিয়ে প্রতিলিপি তৈরি হচ্ছে।",
+  "Transcription": "ট্রান্সক্রিপশন",
+  "Always on this computer.": "সবসময় এই কম্পিউটারে।",
+  "Auto ({name})": "অটো ({name})",
+  "Auto takes over the next time Yogurt starts.": "পরের বার Yogurt চালু হলে অটো কাজ শুরু করবে।"
 }

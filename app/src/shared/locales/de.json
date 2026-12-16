@@ -1256,5 +1256,13 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "Wähle in den {settings} für die Globustaste „Keine Aktion“.",
   "Keyboard settings": "Tastatureinstellungen",
   "Turn on Yogurt": "Yogurt aktivieren",
-  "If it’s missing, drag the icon into the list.": "Fehlt Yogurt, ziehe das Symbol in die Liste."
+  "If it’s missing, drag the icon into the list.": "Fehlt Yogurt, ziehe das Symbol in die Liste.",
+  "Downloading {name} · {percent}": "{name} wird heruntergeladen · {percent}",
+  "{name} takes over once nothing is being transcribed.": "{name} übernimmt, sobald nichts mehr transkribiert wird.",
+  "Couldn't download it. {error}": "Es ließ sich nicht herunterladen. {error}",
+  "Transcribing with {name}.": "Wird mit {name} transkribiert.",
+  "Transcription": "Transkription",
+  "Always on this computer.": "Immer auf diesem Computer.",
+  "Auto ({name})": "Automatisch ({name})",
+  "Auto takes over the next time Yogurt starts.": "Automatisch gilt ab dem nächsten Start von Yogurt."
 }

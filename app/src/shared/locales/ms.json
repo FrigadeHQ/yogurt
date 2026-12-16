@@ -1175,5 +1175,13 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "Dalam {settings}, pilih “Jangan Buat Apa-apa” untuk kekunci Glob.",
   "Keyboard settings": "seting papan kekunci",
   "Turn on Yogurt": "Hidupkan Yogurt",
-  "If it’s missing, drag the icon into the list.": "Jika tiada, seret ikon ke dalam senarai."
+  "If it’s missing, drag the icon into the list.": "Jika tiada, seret ikon ke dalam senarai.",
+  "Downloading {name} · {percent}": "Memuat turun {name} · {percent}",
+  "{name} takes over once nothing is being transcribed.": "{name} mengambil alih apabila tiada apa-apa yang sedang ditranskripsi.",
+  "Couldn't download it. {error}": "Tidak dapat memuat turunnya. {error}",
+  "Transcribing with {name}.": "Mentranskripsi dengan {name}.",
+  "Transcription": "Transkripsi",
+  "Always on this computer.": "Sentiasa pada komputer ini.",
+  "Auto ({name})": "Auto ({name})",
+  "Auto takes over the next time Yogurt starts.": "Auto akan digunakan pada kali seterusnya Yogurt dimulakan."
 }
