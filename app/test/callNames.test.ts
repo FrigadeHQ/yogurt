@@ -101,6 +101,9 @@ describe('watchIds: only the call app the meeting is in', () => {
     // Dia (The Browser Company, Chromium) too (#131)
     expect(watchIds('Dia')).toEqual(['company.thebrowser.dia'])
     expect(watchIds(null)).toContain('company.thebrowser.dia')
+    // Helium, a Chromium browser on the Mac (#255)
+    expect(watchIds('Helium')).toEqual(['net.imput.helium'])
+    expect(watchIds(null)).toContain('net.imput.helium')
   })
 })
 
@@ -198,6 +201,20 @@ describe('hookCallNames', () => {
     s.emit({ t: 1_000_000, app: 'chrome.exe', windows: [{ title: 'Weekly sync | Microsoft Teams - Google Chrome', tree: teamsTree() }] })
     expect(s.logs.some((l) => l.startsWith('call names: reading chrome.exe (teams)'))).toBe(true)
     expect(s.logs).toContain('call names: teams talking 1 of 3, me known')
+  })
+  it('Teams in a Helium tab on a Mac: its video tiles give who is in the call (#255)', () => {
+    // the shape read from a live call in Helium 0.23 (new Teams on the web), the browser's own toolbars left out
+    const tile = (name: string): AxNode => ({ r: 'AXMenuItem', t: name, k: [{ r: 'AXGroup', k: [{ r: 'AXGroup', k: [{ r: 'AXImage' }, { r: 'AXStaticText', v: name }] }] }] })
+    const tree: AxNode = { r: 'AXWindow', k: [{ r: 'AXWebArea', t: 'Meeting with Alex Morgan | Microsoft Teams', k: [
+      { r: 'AXGroup', k: [tile('Dana Smith'), tile('Alex Morgan')] },
+      { r: 'AXGroup', t: 'Calling controls', k: [{ r: 'AXButton', t: 'Leave', i: 'hangup-button' }] },
+    ] }] }
+    const s = setup({ app: 'Helium' })
+    s.start()
+    s.emit({ t: 1_000_000, app: 'net.imput.helium', windows: [{ title: 'Calendar | Meeting with Alex Morgan | Microsoft Teams - Helium', tree }] })
+    expect(s.logs.some((l) => l.startsWith('call names: reading net.imput.helium (teams)'))).toBe(true)
+    expect(readCall('teams', [{ title: 'Calendar | Meeting with Alex Morgan | Microsoft Teams - Helium', tree }], { myNames: ['Alex Morgan'] }))
+      .toMatchObject({ participants: expect.arrayContaining(['Dana Smith', 'Alex Morgan']), me: 'Alex Morgan', speaking: [] })
   })
   it('a Teams call whose window comes from a program not on the list (its web view) is still read as Teams, and the log names it', () => {
     const s = setup({ app: 'Teams' })

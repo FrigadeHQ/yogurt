@@ -31,6 +31,7 @@ const APPS: Record<string, { kind: CallKind; ids: string[] }> = {
   Ardia: { kind: 'meet', ids: ['com.ardia.browser'] },
   Dia: { kind: 'meet', ids: ['company.thebrowser.dia'] },
   Brave: { kind: 'meet', ids: ['com.brave.Browser', 'brave', 'brave.exe'] },
+  Helium: { kind: 'meet', ids: ['net.imput.helium'] },
   Edge: { kind: 'meet', ids: ['com.microsoft.edgemac', 'msedge', 'com.microsoft.Edge', 'msedge.exe'] },
   Safari: { kind: 'meet', ids: ['com.apple.Safari'] },
   Firefox: { kind: 'meet', ids: ['org.mozilla.firefox', 'firefox', 'firefox-bin', 'firefox.exe'] },

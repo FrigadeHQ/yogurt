@@ -32,7 +32,7 @@ describe('call-watch on the Teams desktop app (#111)', () => {
     expect(swift).toMatch(/readDataToEndOfFile\(\); DispatchQueue\.main\.sync \{ resetTrees\(\) \}; exit\(0\)/)
   })
   it("reads a Meet tab in a browser whose window title is only the browser's name, and asks the window itself for the page (#123)", () => {
-    expect(swift).toMatch(/"com\.ardia\.browser", "company\.thebrowser\.dia", "com\.microsoft\.edgemac", "com\.brave\.Browser", "com\.apple\.Safari"\]\.contains\(id\)/)
+    expect(swift).toMatch(/"com\.ardia\.browser", "company\.thebrowser\.dia", "com\.microsoft\.edgemac", "com\.brave\.Browser", "net\.imput\.helium", "com\.apple\.Safari"\]\.contains\(id\)/)
     const windows = swift.slice(swift.indexOf('func callWindows'), swift.indexOf('func watchCalls'))
     expect(windows).toContain('browserTitle(id)')
     expect(windows).toContain('kAXFocusedWindowAttribute')
@@ -79,5 +79,11 @@ describe('call-watch on the Teams desktop app (#111)', () => {
     const copy = swift.slice(swift.indexOf('func axCopy'), swift.indexOf('let callControls'))
     expect(copy).toMatch(/n\["i"\] = x/)
     expect(copy).toContain('at(9)')
+  })
+  it('reads a Teams call in a browser tab: the browser is asked for its page first, and the tab counts only with a call control (#255)', () => {
+    const ask = swift.slice(swift.indexOf('func askTree'), swift.indexOf('func resetTrees'))
+    expect(ask).toContain('!teamsTabs(app).isEmpty')
+    const windows = swift.slice(swift.indexOf('// a browser: only windows'), swift.indexOf('func owningApp'))
+    expect(windows).toMatch(/guard isTeamsTitle\(title\) else \{ return isMeetTitle\(title\) \}[\s\S]*AXManualAccessibility[\s\S]*return hasCallControl\(w\)/)
   })
 })
