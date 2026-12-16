@@ -744,49 +744,49 @@ private final class FnWatch {
     }
   }
 }
-// A chord of modifiers held alone (Control+Option, the way Wispr Flow does it), told like a solo key: down once all its keys
-// are held and no other modifier is, up when one of them is let go. Another modifier, or any key pressed while it's held
-// (Control+Option+arrow stays the app's), cancels it; it then waits until all its keys are up before it can start again.
+// A chord of modifiers held alone (Control+Option, the way Wispr Flow does it), told like a solo key. What each input means
+// is in Chord.swift (ChordPress). The tap sees key-downs and clicks itself, in order with the modifier changes, so a key
+// pressed a few ms after the chord is never missed (the system's key-down counter can lag behind a fast chord).
 private let chordKeys: [String: CGEventFlags] = ["ctrl-option": [.maskControl, .maskAlternate]]
+/** How long the chord is held alone before down is told: a key pressed within it cancels without a sound or the pill */
+private let chordHoldOff: DispatchTimeInterval = .milliseconds(100)
 private final class ChordWatch {
   var tap: CFMachPort?
-  var downAt: UInt32?
-  var held: Timer?
-  /** cancelled while its keys are still down: no new press until they are all up */
-  var spoiled = false
-  let chord: CGEventFlags
-  init(_ chord: CGEventFlags) { self.chord = chord }
-  func send(_ edge: String) { FileHandle.standardOutput.write(Data((edge + "\n").utf8)) }
-  func cancel() { if downAt != nil { downAt = nil; spoiled = true; held?.invalidate(); send("cancel") } }
+  var press: ChordPress
+  var settle: DispatchSourceTimer?
+  init(_ chord: CGEventFlags) { press = ChordPress(chord) }
+  func send(_ edges: [String]) { for edge in edges { FileHandle.standardOutput.write(Data((edge + "\n").utf8)) } }
   func update(_ type: CGEventType, _ event: CGEvent) {
-    if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-      cancel()
+    switch type {
+    case .tapDisabledByTimeout, .tapDisabledByUserInput:
+      send(press.cancel())
       if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
-      return
-    }
-    guard type == .flagsChanged else { return }
-    let now = event.flags.intersection([.maskCommand, .maskControl, .maskAlternate, .maskShift])
-    if now.intersection(chord).isEmpty { spoiled = false }
-    let count = CGEventSource.counterForEventType(.combinedSessionState, eventType: .keyDown)
-    if now == chord {
-      guard downAt == nil, !spoiled else { return }
-      downAt = count; send("down")
-      held?.invalidate()
-      held = Timer.scheduledTimer(withTimeInterval: 0.01, repeats: true) { [weak self] timer in
-        guard let self, let down = self.downAt else { timer.invalidate(); return }
-        if CGEventSource.counterForEventType(.combinedSessionState, eventType: .keyDown) != down { self.cancel() }
+    case .keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown:
+      send(press.cancel())
+    case .flagsChanged:
+      let step = press.modifiers(event.flags)
+      send(step.edges)
+      if step.holdOff {
+        // strict: a plain timer in a background helper is coalesced and fired ~70 ms late
+        let timer = DispatchSource.makeTimerSource(flags: .strict, queue: .main)
+        timer.schedule(deadline: .now() + chordHoldOff, leeway: .milliseconds(2))
+        timer.setEventHandler { [weak self] in guard let self else { return }; self.send(self.press.holdOffEnded()) }
+        settle = timer
+        timer.resume()
       }
-    } else if let down = downAt {
-      // a modifier added to the chord makes it another shortcut; one of its keys let go ends the press
-      if !now.subtracting(chord).isEmpty || down != count { cancel(); return }
-      downAt = nil; held?.invalidate(); send("up")
+    default: break
     }
+    if !press.pressed { settle?.cancel(); settle = nil }
   }
 }
 func watchChord(_ chord: CGEventFlags) {
   guard AXIsProcessTrusted() else { exit(2) }
+  // no App Nap or timer coalescing: the hold-off must end on time for push to talk to feel immediate
+  let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep, .latencyCritical],
+                                                      reason: "Control+Option dictation shortcut")
   let watch = ChordWatch(chord)
-  let mask = CGEventMask(1) << CGEventType.flagsChanged.rawValue
+  let mask = [CGEventType.flagsChanged, .keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown]
+    .reduce(CGEventMask(0)) { $0 | CGEventMask(1) << $1.rawValue }
   guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
     eventsOfInterest: mask, callback: { _, type, event, context in
       if let context { Unmanaged<ChordWatch>.fromOpaque(context).takeUnretainedValue().update(type, event) }
@@ -796,8 +796,8 @@ func watchChord(_ chord: CGEventFlags) {
   CFRunLoopAddSource(CFRunLoopGetCurrent(), CFMachPortCreateRunLoopSource(nil, tap, 0), .commonModes)
   CGEvent.tapEnable(tap: tap, enable: true)
   DispatchQueue.global().async { while readLine() != nil {}; exit(0) }
-  watch.send("ready")
-  withExtendedLifetime(watch) { CFRunLoopRun() }
+  watch.send(["ready"])
+  withExtendedLifetime((watch, activity)) { CFRunLoopRun() }
 }
 func watchFn(_ name: String) {
   if let chord = chordKeys[name] { watchChord(chord); return }
