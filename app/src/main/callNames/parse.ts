@@ -213,8 +213,7 @@ const NOT_A_NAME = /^\d{1,2}[:.]\d{2}(\s?[AP]M)?$|^[a-z]{3}-[a-z]{4}-[a-z]{3}$|s
 const MEET_NAME_MARK = 'notranslate'
 /** Meet's own words that stand alone like a name, English only. The People panel's section headings are written in capitals
  * ("IN THE MEETING"), so every word starts with one; any case of these is never a person. The fallback for Meet as
- * Chrome reads it today, kept until the name mark is seen in a real tree (#392); then it can go. Issues are referenced
- * by number in this file, like the others. */
+ * Chrome reads it today, kept until the name mark is seen in a real tree (#392); then it can go. */
 const MEET_WORDS = new Set(['meet', 'reframe', 'captions', 'chat', 'people', 'activities', 'host controls', 'present', 'raise hand', 'reactions', 'recaptcha', 'upgrade',
   'in the meeting', 'contributors', 'waiting to join', 'raised hands', 'hands raised', 'viewers', 'meeting host', 'host', 'co-host', 'admit', 'deny',
   // the words on a tile's own controls (#355: "Mute" was given lines of the transcript)
