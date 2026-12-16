@@ -129,11 +129,12 @@ describe('hookReadAhead', () => {
       },
       readAhead: async (text) => { read.push(text); order.push(`read ${text}`); await o.gate },
     }
+    let loads = 0
     const ticks: Array<() => void> = []
     const starts: Array<(m: Meeting) => void> = []
     const stops: Array<(m: Meeting) => void> = []
     const ahead = hookReadAhead({
-      store, queue: createQueue({ recording: () => true, smallMac: o.smallMac ?? false, backlogMs: o.backlog }), model: { llm: async () => llm },
+      store, queue: createQueue({ recording: () => true, smallMac: o.smallMac ?? false, backlogMs: o.backlog }), model: { llm: async () => { loads++; return llm } },
       live: o.live ?? true, backlogMs: o.backlog ?? (() => 0), language: () => 'english', transcribed: async () => {},
       now: () => now, every: (fn) => { ticks.push(fn); return () => {} }, onStart: (fn) => starts.push(fn), onStop: (fn) => stops.push(fn),
     })
@@ -149,8 +150,23 @@ describe('hookReadAhead', () => {
       await new Promise((r) => setTimeout(r, 5))
     }
     const stop = async () => { store.updateMeeting(m.id, { state: 'stopped', endedAt: now }); stops.forEach((f) => f({ ...m, endedAt: now })); await new Promise((r) => setTimeout(r, 5)) }
-    return { m, store, read, chats, order, at, stop, ahead, starts }
+    return { m, store, read, chats, order, at, stop, ahead, starts, loads: () => loads }
   }
+
+  // a meeting too short for the first read ahead (about 4 minutes in) had its notes wait ~50 s for a cold model load
+  it('loads the notes model as soon as recording starts, so even a short meeting\'s notes need not wait for it', async () => {
+    const s = setup()
+    await new Promise((r) => setTimeout(r, 5))
+    expect(s.loads()).toBe(1)
+    expect(s.read).toEqual([])
+  })
+  it('loads nothing at the start where it may not read ahead, or the notes are written by hand', async () => {
+    for (const o of [{ live: false }, { summaryManual: true }]) {
+      const s = setup(o)
+      await new Promise((r) => setTimeout(r, 5))
+      expect(s.loads()).toBe(0)
+    }
+  })
 
   it('does no summary read-ahead or final prefill in manual mode', async () => {
     const s = setup({ summaryManual: true })
