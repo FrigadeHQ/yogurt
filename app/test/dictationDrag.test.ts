@@ -23,6 +23,8 @@ it('never grows off the screen it was dragged to', () => {
 it('only the pill window shows the capsule as draggable, and its buttons stay buttons', () => {
   const css = readFileSync(new URL('../src/renderer/src/styles.css', import.meta.url), 'utf8')
   expect(css).toMatch(/html\.dictation \.dictation-capsule \{[^}]*cursor:grab/)
+  // dragging it never starts selecting its words
+  expect(css).toMatch(/html\.dictation \.dictation-capsule \{[^}]*user-select:none/)
   expect(css).toMatch(/html\.dictation \.dictation-pill-action \{[^}]*cursor:default/)
   // the same pill drawn in onboarding is part of a page, not a window to move
   expect(css).not.toMatch(/^\.dictation-capsule \{[^}]*cursor:grab/m)

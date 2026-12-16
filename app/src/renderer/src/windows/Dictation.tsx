@@ -93,6 +93,8 @@ export function DictationPill({ view, illustration = false }: { view: DictationV
     seen.observe(pill); tell()
     const down = (e: PointerEvent) => {
       if (e.button !== 0 || (e.target as Element).closest('button')) return
+      // a drag, not the start of a text selection
+      e.preventDefault()
       window.yogurt.dictation.drag(true)
       const up = () => { window.yogurt.dictation.drag(false); window.removeEventListener('pointerup', up); window.removeEventListener('blur', up) }
       window.addEventListener('pointerup', up); window.addEventListener('blur', up)
