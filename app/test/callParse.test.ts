@@ -684,6 +684,14 @@ describe('summarize: a short picture of the tree for the log', () => {
     expect(s).toContain('AXGroup#captions')
     for (const secret of ['Dana', 'Alex', 'renewal', 'Acme', 'Friday']) expect(s).not.toContain(secret)
   })
+  // #392: a Safari dump could not tell whether a name sat under Meet's name mark, since a wrapper with no words was left
+  // out, nor whether the copy stopped at the helper's depth limit (40)
+  it("shows where Meet's name mark sits, words or not, and how deep the tree goes", () => {
+    const s = summarize([meetWindow([meetTile('Dana Smith')])])
+    expect(s.split('\n')[0]).toMatch(/^roles: .*; deepest 12$/)
+    expect(s).toMatch(/AXGroup \.notranslate/)
+    expect(s).not.toContain('Dana')
+  })
   it('keeps at most max lines, and a window title only as words the app owns', () => {
     const s = summarize([win(node('AXWindow', {}, node('AXButton', { d: 'Leave' }), node('AXStaticText', { v: 'Budget review' })), 'Meet - abc-defg-hij')], 2)
     expect(s.split('\n')).toHaveLength(3)

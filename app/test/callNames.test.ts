@@ -611,6 +611,22 @@ describe('hookCallNames', () => {
     expect(s.logs.join('\n')).not.toContain('Dana Smith')
   })
 
+  // #392: Meet in Safari read someone in the lobby, then nobody for most of the call, and the only picture was the lobby's
+  it('pictures a call window again, at length, the first time it reads nobody after it read someone', () => {
+    const s = setup({ app: 'Safari' })
+    s.start()
+    let n: AxNode = { r: 'AXStaticText', v: 'Dana Smith' }
+    for (let i = 0; i < 7; i++) n = { r: 'AXGroup', k: [n] }
+    const page = (k: AxNode[]): WatchLine['windows'] => [{ title: 'Meet - abc-defg-hij', tree: { r: 'AXWindow', k: [{ r: 'AXWebArea', k }] } }]
+    const buttons = Array.from({ length: 150 }, (_, i): AxNode => ({ r: 'AXButton', d: `Button ${i}` }))
+    s.emit({ t: 1_000_000, app: 'com.apple.Safari', windows: page([n]) })
+    s.emit({ t: 1_000_500, app: 'com.apple.Safari', windows: page(buttons) })
+    s.emit({ t: 1_001_000, app: 'com.apple.Safari', windows: page(buttons) })
+    const pictures = s.logs.filter((l) => l.startsWith('call names: reading com.apple.Safari (meet), its window in short'))
+    expect(pictures).toHaveLength(2)
+    expect(pictures[1].split('\n').length).toBeGreaterThan(150)
+  })
+
   it('pictures a Zoom window again the first time three or more are in the call and nobody is marked talking, so a log shows where the mark went (#230)', () => {
     const s = setup({ app: 'Zoom' })
     s.start()

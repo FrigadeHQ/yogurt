@@ -592,21 +592,24 @@ export function redact(text: string): string {
  * A short picture of the call window for main.log: role counts, then each element's role, id, classes and words.
  * main.log is pasted into public issues, so names, captions and titles never go in: only the app's own words do.
  */
-const MARKS = new Set([...MEET_TALKING_CLASSES, TEAMS_TALKING_CLASS])
+const MARKS = new Set([...MEET_TALKING_CLASSES, TEAMS_TALKING_CLASS, MEET_NAME_MARK])
 export function summarize(windows: AxWindow[], max = 60): string {
   const roles = new Map<string, number>()
   const lines: string[] = []
+  // how deep the copy went: the helper stops at 40, so a name below that can't be read
+  let deepest = 0
   for (const w of windows) {
     lines.push(`window "${redact(w.title ?? '')}"${w.id ? ` id=${w.id}` : ''}${w.minimized ? ' minimized' : ''}`)
     walk(w.tree, (n, up) => {
       roles.set(n.r, (roles.get(n.r) ?? 0) + 1)
+      deepest = Math.max(deepest, up.length)
       const said = texts(n).map(redact)
-      // an element carrying a talking mark shows too, words or not, so the log says where the marks sit (#112)
+      // an element carrying a talking mark or Meet's name mark shows too, words or not, so the log says where the marks sit (#112, #392)
       const mark = n.c?.some((c) => MARKS.has(c))
       // past the indent cap the depth is written out, since a Meet tile is told from the page by how deep its name is
       const indent = `${'  '.repeat(Math.min(up.length, 12))}${up.length > 12 ? `@${up.length} ` : ''}`
       if ((said.length || n.i || mark) && lines.length < max) lines.push(`${indent}${n.r}${n.i ? `#${n.i}` : ''}${said.map((x) => ` ${JSON.stringify(x)}`).join('')}${n.c?.length ? ` .${n.c.slice(0, 6).join('.')}` : ''}`)
     })
   }
-  return [`roles: ${[...roles].sort((a, b) => b[1] - a[1]).map(([r, n]) => `${r}=${n}`).join(' ')}`, ...lines].join('\n')
+  return [`roles: ${[...roles].sort((a, b) => b[1] - a[1]).map(([r, n]) => `${r}=${n}`).join(' ')}; deepest ${deepest}`, ...lines].join('\n')
 }
