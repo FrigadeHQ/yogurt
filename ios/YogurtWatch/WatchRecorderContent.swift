@@ -126,7 +126,7 @@ struct WatchRecorderContent: View {
             .contentShape(Circle())
         }
         .buttonStyle(WatchRoundButtonStyle())
-        .handGestureShortcut(.primaryAction)
+        .watchPrimaryAction()
         .disabled(recorder.starting)
         .accessibilityLabel("Record")
         .accessibilityHint("Starts recording on this watch.")

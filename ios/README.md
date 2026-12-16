@@ -17,7 +17,7 @@ On iOS 18, recording uses the older on-device speech recognizer, with support de
 
 Draft notes and Ask on the phone require iOS 26 and Apple Intelligence; a paired computer can provide notes and answers on iOS 18. Recording shortcuts and the Record control retain background recording when permitted; when the app must open, iOS 18 uses the older foreground continuation prompt.
 
-The Apple Watch app still requires watchOS 26. Saved Watch recordings receive on-phone transcripts on iOS 26; on iOS 18 their audio syncs to the computer for transcription.
+The Apple Watch app supports watchOS 10 and later. Saved Watch recordings receive on-phone transcripts on iOS 26; on iOS 18 their audio syncs to the computer for transcription.
 
 ## Install it on your iPhone
 
@@ -93,3 +93,22 @@ Useful launch arguments (DEBUG builds only):
 `LaunchGradient.storyboard` and `LaunchCover` share the 48 pt white mark and `LaunchPurple`, which matches the Record button in light and dark. After Face ID succeeds and the lock window hides, the cover drips into the actual Record capsule over 640 ms. If the button is absent or covered by a sheet, the cover drains below the screen; if it disappears mid-flight, the reveal clears. Reduce Motion keeps the stationary 200 ms fade. The app keeps its current screen and the real Record control throughout.
 
 Run `python3 ios/Tests/check-lock.py` to check the launch resources and the lock controller's lifecycle without opening the app or a simulator. Add `--disable-macro-sandbox` if the Swift macro host can't create a nested sandbox.
+
+### Apple Watch compatibility
+
+The Watch app supports watchOS 10.0 and later, including 10.6.2. Recording, pause/resume,
+local recovery, and transfer to the paired iPhone use the same implementation on all supported versions.
+The Record, Pause, and Resume double-tap shortcuts require watchOS 11 and compatible hardware;
+on watchOS 10, use the on-screen buttons. The companion iPhone requires iOS 18 or later.
+
+Build the Watch app without signing:
+
+```sh
+xcodebuild -project ios/Yogurt.xcodeproj -scheme YogurtWatch -destination 'generic/platform=watchOS' CODE_SIGNING_ALLOWED=NO build
+```
+
+Before release, test on a watchOS 10 device: microphone permission (allow/deny), recording
+with the screen asleep, pause/resume/stop, interrupted recording recovery, and queued delivery
+when the iPhone reconnects. Confirm receipt on iPhone and check animation performance and
+battery use during a longer recording. A build with a watchOS 10 deployment target does not
+replace these device checks.
