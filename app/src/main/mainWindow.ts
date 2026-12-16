@@ -50,3 +50,13 @@ export function keepMainWindow(window: BrowserWindow, d: { background: boolean; 
   })
   return show
 }
+
+/**
+ * Sends the main window to a route. Without presenting (notes started from the menu bar or the recording shortcut) the
+ * window stays as it is, hidden, minimised, behind other apps or not made yet, and is on the route when next opened.
+ */
+export function sendTo(d: { window(): BrowserWindow | undefined; create(): void; present(): void }, route: string, resume: boolean, present: boolean) {
+  if (present && !d.window()) d.create()
+  d.window()?.webContents.send('nav:go', route, resume)
+  if (present) d.present()
+}

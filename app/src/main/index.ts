@@ -25,7 +25,7 @@ import { createFolderSuggestions } from './folderSuggestions'
 import { speakerColor } from '../shared/speakerColors'
 import { createNotificationPermission } from './notificationPermission'
 import { createRecordingReminder } from './recordingReminder'
-import { closeAction, keepMainWindow } from './mainWindow'
+import { closeAction, keepMainWindow, sendTo } from './mainWindow'
 import { setDockVisible } from './dock'
 import { hookRecordingIcon } from './recordingIcon'
 import { titleBarOverlay, windowChrome } from './windowChrome'
@@ -392,15 +392,12 @@ function askFromMenu() {
   showMain()
   win?.webContents.send('nav:ask')
 }
-function goTo(next: string, resume = false) {
+function goTo(next: string, resume = false, present = true) {
   quietStart?.opened()
   route = next
   resumeRequested = resume
-  if (!win) createWindow()
-  win?.webContents.send('nav:go', route, resumeRequested)
-  presented++
   // The card and widget never take focus, so their explicit navigation brings Yogurt forward.
-  presentMain(true)
+  sendTo({ window: () => win, create: createWindow, present: () => { presented++; presentMain(true) } }, route, resumeRequested, present)
 }
 function openSettings() { goTo('/settings') }
 /** how many times the window was asked to come forward (tests run it hidden, so they check this) */
@@ -456,7 +453,7 @@ const fakeCallWatch: Watch = (ids, onLine) => {
 const macName = () => (isFake() ? process.env.YOGURT_FAKE_FULL_NAME ?? 'Sam Rivera' : macFullName())
 
 /** starting and pausing a recording the way home and the widget do, for AI apps (set once detection starts) */
-let recordingControls: { start(o: { eventId?: string; title?: string }): Promise<StartResult>; pause(id: unknown, paused: unknown): boolean } | undefined
+let recordingControls: { start(o: { eventId?: string; title?: string }, present?: boolean): Promise<StartResult>; pause(id: unknown, paused: unknown): boolean } | undefined
 
 /** the processes of a call app on the mic at the last reading (set once detection starts): names come only from them (#98) */
 let micPidsNow: (app: string) => number[] = () => []
@@ -627,26 +624,26 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   pillInBackground = widget.inBackground; isPillWindow = widget.isWindow
   sendWidgetTranscript = widget.transcript
   /** The one way notes start: the card's Take notes, and home's Start notes and New note. Opens the note. */
-  function begin(p: { title: string; event: CalEvent | null; app: string | null; folderId?: string }) {
+  function begin(p: { title: string; event: CalEvent | null; app: string | null; folderId?: string }, present = true) {
     const alreadyRecording = !!activeMeeting()
     const m = startMeeting(p)
     const resume = resumesNote(m)
-    prompts.hide(); watcher.cleared(); goTo(`/note/${m.id}`, resume)
+    prompts.hide(); watcher.cleared(); goTo(`/note/${m.id}`, resume, present)
     return { id: m.id, ...(resume ? { resumeRequested: true as const } : {}), ...(alreadyRecording ? { alreadyRecording: true as const } : {}) }
   }
   // home: Start notes for a calendar event (looked up here, never taken from the page), or New note with none; an AI
   // app's start_recording the same way, with its own title if it gave one
   // gone: the event left the calendar since the page showed it (moved, cancelled); failed: anything else, in plain words on the page
-  const startNotes = async (o: { eventId?: string; title?: string; folderId?: string }): Promise<StartResult> => {
+  const startNotes = async (o: { eventId?: string; title?: string; folderId?: string }, present = true): Promise<StartResult> => {
     try {
       const cur = activeMeeting()
-      if (cur) { goTo(`/note/${cur.id}`); return { id: cur.id, alreadyRecording: true } }
+      if (cur) { goTo(`/note/${cur.id}`, false, present); return { id: cur.id, alreadyRecording: true } }
       let event: CalEvent | null = null
       if (o.eventId !== undefined) {
         event = (await comingUp()).find((e) => matchesEvent(e, o.eventId!)) ?? null
         if (!event) return { error: 'gone' }
       }
-      return begin({ title: o.title ?? event?.title ?? '', event, app: null, folderId: o.folderId })
+      return begin({ title: o.title ?? event?.title ?? '', event, app: null, folderId: o.folderId }, present)
     } catch (e) {
       console.error('start notes failed', e)
       return { error: 'failed' }
@@ -706,7 +703,8 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     recordingIndicatorVisible: () => recordingIndicator !== 'off',
     namesHidden: hiddenWhenSharing,
     open: () => { presented++; showMain() },
-    newNote: () => { if (!activeMeeting()) begin({ title: '', event: null, app: null }) },
+    // started from the menu bar, the window stays where it is: hidden, behind other apps or in front
+    newNote: () => { if (!activeMeeting()) begin({ title: '', event: null, app: null }, false) },
     stop: (id) => { stopMeeting(id, 'menu') },
     pause: pauseRecording,
     ask: askFromMenu, settings: openSettings,
@@ -727,7 +725,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     os: platform,
     host: process.platform === 'linux' && !BACKGROUND ? linuxTrayHost : undefined,
     event: (event, join) => {
-      const m = begin({ title: event.title, event, app: null })
+      const m = begin({ title: event.title, event, app: null }, false)
       if (join && m) watcher.joined(m.id)
       if (join && event.url) openExternally(event.url.trim())
     },
@@ -1408,7 +1406,8 @@ app.whenReady().then(() => {
     setSummaryTiming: v => preferences.setSummaryTiming(v),
   }
   const recordingShortcut = hookRecordingShortcut({ settingsFile, recording: meetingActions.recording,
-    start: () => meetingActions.startRecording({}), stop: id => stopMeeting(id, 'shortcut') })
+    // like the menu bar's start, the shortcut leaves the window where it is
+    start: () => recordingControls?.start({}, false), stop: id => stopMeeting(id, 'shortcut') })
   app.on('will-quit', () => recordingShortcut.stop())
   const importer = meetingImporter({ store, me, app: meetingActions }, () => undefined, () => {})
   const granolaRows = () => store.db.prepare("SELECT source_id, attendees FROM meetings WHERE source = 'import' AND source_id GLOB 'granola:*'").all() as { source_id: string; attendees: string }[]
