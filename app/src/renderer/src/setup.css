@@ -788,11 +788,12 @@ button.settings-row:focus-visible { --arrow-offset:2px;background-color:var(--ro
 @media (max-width:800px) {
   .settings-modal.app-modal { width:calc(100vw - 32px);height:calc(100dvh - 32px); }
 }
-/* A Mac draws its window buttons over the top left corner, above everything in the page. In a window too short to
-   centre the panel below them, the panel starts under their 52px bar instead. */
-:root:not([data-chrome=overlay],[data-fullscreen]) .settings-modal.app-modal { --settings-height:min(760px,calc(100dvh - 84px));top:max(50%,calc(52px + var(--settings-height) / 2));height:var(--settings-height); }
+/* The system draws the window buttons above everything in the page: a Mac's over the top left corner, Windows' and
+   Linux's over the top right. In a window too short to centre the panel below them, the panel starts under their 52px
+   bar instead, so its close button never sits under theirs. */
+:root:not([data-fullscreen]) .settings-modal.app-modal { --settings-height:min(760px,calc(100dvh - 84px));top:max(50%,calc(52px + var(--settings-height) / 2));height:var(--settings-height); }
 @media (max-width:800px) {
-  :root:not([data-chrome=overlay],[data-fullscreen]) .settings-modal.app-modal { --settings-height:calc(100dvh - 68px); }
+  :root:not([data-fullscreen]) .settings-modal.app-modal { --settings-height:calc(100dvh - 68px); }
 }
 @container (max-width:500px) {
   .settings-screen .settings-row { gap:10px 16px; }
