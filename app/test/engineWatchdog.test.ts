@@ -121,7 +121,7 @@ describe('the notes engine on a Mac', () => {
     expect(procs[0].sent).toHaveLength(1)
   })
 
-  it('releases an interrupted load for dictation and retries the queued job once afterwards', async () => {
+  it('a dictation pauses a job while it loads; the load carries on and the job uses it once afterwards', async () => {
     const engine = new UtilityEngine('engine.js')
     const model = createNotesModel({ engine, modelPath: () => 'notes.gguf' })
     let dictating = false
@@ -131,15 +131,15 @@ describe('the notes engine on a Mac', () => {
     await vi.waitFor(() => expect(procs[0]?.sent[0]?.type).toBe('load'))
     dictating = true
     queue.dictationChanged()
-    expect(procs[0].killed).toBe(true)
+    expect(procs[0].killed).toBe(false)
+    procs[0].answer('load', { contextSize: 32768 })
     await vi.runAllTimersAsync()
-    expect(procs).toHaveLength(1)
-    expect(model.loaded()).toBeUndefined()
+    expect(completed).not.toHaveBeenCalled()
     dictating = false
     queue.dictationChanged()
-    await vi.waitFor(() => expect(procs[1]?.sent[0]?.type).toBe('load'))
-    procs[1].answer('load', { contextSize: 32768 })
     await job
+    expect(procs).toHaveLength(1)
+    expect(procs[0].sent.filter(m => m.type === 'load')).toHaveLength(1)
     expect(completed).toHaveBeenCalledOnce()
     expect(model.loaded()).toBe('notes.gguf')
     expect(queue.busy()).toBe(false)

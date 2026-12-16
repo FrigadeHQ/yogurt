@@ -228,11 +228,13 @@ export class UtilityEngine implements Engine {
     const model = req.type === 'load', load = model || req.type === 'probe'
     const done = new Promise<T>((resolve, reject) => this.pending.set(id, { resolve: resolve as (v: unknown) => void, reject, onToken, ...(load ? { load, model } : {}) }))
     this.ensure().postMessage({ ...req, id })
-    // Native evaluation may not yield to an abort message; stopping its process releases the model too.
+    // Native evaluation may not yield to an abort message; stopping its process releases the model too. A load or a
+    // count paused for other work finishes instead: the next job needs the same model, and killing it meant loading
+    // the whole model again at the end of every meeting.
     const abort = () => {
       if (!this.pending.has(id)) return
-      if (signal?.reason === CANCEL_MODEL || req.type === 'load' || req.type === 'count') this.drop(() => new Error('Stopped'))
-      else this.call({ type: 'abort', targetId: id }).done.catch(() => {})
+      if (signal?.reason === CANCEL_MODEL) this.drop(() => new Error('Stopped'))
+      else if (req.type !== 'load' && req.type !== 'count') this.call({ type: 'abort', targetId: id }).done.catch(() => {})
     }
     signal?.addEventListener('abort', abort, { once: true })
     return { id, done: signal ? done.finally(() => signal.removeEventListener('abort', abort)) : done }

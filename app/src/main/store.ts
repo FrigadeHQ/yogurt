@@ -14,6 +14,7 @@ import { unusedPreparedNote } from '../shared/agendaNote'
 import { speakerOrder } from '../shared/speakerColors'
 import type { RailRow } from '../shared/meetingRail'
 import { DatabaseSync } from 'node:sqlite'
+import { noteSlow } from './log'
 import { randomUUID } from 'node:crypto'
 import { sourceOf, type TitleSource } from './titles'
 import { libraryTables } from './library/store'
@@ -250,12 +251,35 @@ function companionTables(db: DatabaseSync) {
   } catch (e) { db.exec('ROLLBACK'); throw e }
 }
 
+/**
+ * Every statement on this connection is timed, so a main thread stall names a slow one. The label is the SQL's start
+ * with any quoted text cut out: values are bound, never in the label.
+ */
+export function timeQueries(db: DatabaseSync, note: (what: string, ms: number) => void = noteSlow) {
+  const label = (sql: string) => `db ${sql.replace(/'[^']*'/g, "'…'").replace(/\s+/g, ' ').trim().slice(0, 80)}`
+  const timed = <T>(what: string, run: () => T): T => {
+    const t0 = performance.now()
+    try { return run() } finally { note(what, performance.now() - t0) }
+  }
+  const prepare = db.prepare.bind(db), exec = db.exec.bind(db)
+  db.exec = (sql) => timed(label(sql), () => exec(sql))
+  db.prepare = ((sql: string) => {
+    const s = prepare(sql), what = label(sql)
+    for (const name of ['run', 'get', 'all'] as const) {
+      const call = s[name].bind(s) as (...a: unknown[]) => unknown
+      Object.defineProperty(s, name, { value: (...a: unknown[]) => timed(what, () => call(...a)) })
+    }
+    return s
+  }) as DatabaseSync['prepare']
+}
+
 /** Meetings, transcripts and notes in one SQLite file, with full-text search. */
 export class Store {
   /** public only so tests can poke at tables */
   readonly db: DatabaseSync
   constructor(file: string, o: { readOnly?: boolean } = {}) {
     this.db = o.readOnly ? new DatabaseSync(file, { readOnly: true }) : new DatabaseSync(file)
+    timeQueries(this.db)
     // a second connection that only reads (search's thread): the app's own connection set the tables up
     if (o.readOnly) return
     this.db.exec(`

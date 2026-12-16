@@ -1,3 +1,5 @@
+import { CANCEL_MODEL } from '../../shared/engine-protocol'
+
 function wait<T>(done: Promise<T>, signal?: AbortSignal, leave?: () => void): Promise<T> {
   if (!signal) return done
   return new Promise<T>((resolve, reject) => {
@@ -30,7 +32,8 @@ export class ModelLoad<T> {
     }
     const load = this.active
     load.callers++
-    // Only the last caller to leave can stop the worker. A later job gets a fresh signal.
-    return wait(load.done, signal, () => { if (--load.callers === 0) load.stop.abort(signal?.reason) })
+    // Only the last caller to leave can stop the worker, and only when the work is cancelled: a job paused for other
+    // work leaves the load running for the next one, which joins it. A later job gets a fresh signal.
+    return wait(load.done, signal, () => { if (--load.callers === 0 && signal?.reason === CANCEL_MODEL) load.stop.abort(signal.reason) })
   }
 }

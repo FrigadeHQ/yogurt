@@ -204,7 +204,8 @@ export function createQueue(o: {
       if (o.recording() && o.smallMac) {
         // a read ahead waiting would be stale by the time the meeting ends
         for (const e of waiting.filter((x) => x.kind === 'readahead')) { waiting.splice(waiting.indexOf(e), 1); e.resolve() }
-        running?.abort.abort()
+        // cancelled, not paused: a load in progress stops too, so the speech models get the memory (it runs again later)
+        running?.abort.abort(CANCEL_MODEL)
         void release()
       }
       pump()
@@ -217,7 +218,7 @@ export function createQueue(o: {
     dictationChanged() {
       if (o.dictating?.()) {
         disarmIdle()
-        running?.abort.abort()
+        running?.abort.abort(o.smallMac ? CANCEL_MODEL : undefined)
         if (o.smallMac) void release()
       }
       pump()
