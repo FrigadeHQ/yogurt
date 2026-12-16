@@ -256,6 +256,7 @@ export function createWidget(d: { open(meetingId: string): void; stop(meetingId:
       model.micState = e.state
       push()
     } else if (e.t === 'paused' && e.meetingId === model.meetingId) { model.pause(e.paused, e.at); push() }
+    else if (e.t === 'mic-signal') { model.micSignal(e.silent); push() }
     else if (e.t === 'warn') {
       model.warn(e.code); push()
       // a notice about the transcript lets the recorder close again by itself

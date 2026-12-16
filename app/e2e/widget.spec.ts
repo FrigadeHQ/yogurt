@@ -545,6 +545,27 @@ test('hints retain both unavailable recording inputs', async () => {
   } finally { await app.close() }
 })
 
+test('a mic that hears nothing says so in the pill and the note, with no Settings button (#169)', async () => {
+  const { app, page } = await launch()
+  try {
+    const w = await record(app, page)
+    await fake(app, 'micSilent', true)
+    const preview = await windowOf(app, '#widget')
+    await expect(preview.getByTestId('widget-note')).toHaveText('Yogurt hears nothing from your microphone. Check which mic is selected.')
+    // its permission is already on, so there is no pane to send the person to
+    await expect(preview.locator('.widget-settings')).toHaveCount(0)
+    const hint = page.getByTestId('rec-hint')
+    await expect(hint).toHaveAttribute('data-code', 'no-signal')
+    await expect(hint).toContainText('Yogurt hears nothing from your microphone.')
+    await fake(app, 'micSilent', false)
+    await expect(preview.getByTestId('widget-note')).toHaveCount(0)
+    await expect(hint).toHaveCount(0)
+    // signal can go quiet again later in the same meeting
+    await fake(app, 'micSilent', true)
+    await expect(preview.getByTestId('widget-note')).toContainText('hears nothing')
+  } finally { await app.close() }
+})
+
 test('the card and the widget speak the interface language, like the main window', async () => {
   // Hebrew reads right to left, so the page's direction shows the language took even before its table exists
   const { app, page } = await launch({ language: 'he' })
