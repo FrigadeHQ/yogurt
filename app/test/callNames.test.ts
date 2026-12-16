@@ -596,7 +596,7 @@ describe('hookCallNames', () => {
     s.start()
     const tile = (name: string, talking: boolean): AxNode => {
       let n: AxNode = { r: 'AXStaticText', v: name }
-      for (let i = 0; i < 6; i++) n = { r: 'AXGroup', k: [n] }
+      for (let i = 0; i < 6; i++) n = { r: 'AXGroup', ...(i === 3 ? { c: ['notranslate'] } : {}), k: [n] }
       return { r: 'AXGroup', c: talking ? ['v5h6Xc'] : [], k: [n] }
     }
     const page = (tiles: AxNode[]): WatchLine['windows'] => [{ title: 'Meet - abc-defg-hij', tree: { r: 'AXWindow', k: [{ r: 'AXWebArea', k: [{ r: 'AXGroup', k: [

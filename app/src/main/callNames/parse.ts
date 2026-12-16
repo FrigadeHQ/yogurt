@@ -207,12 +207,12 @@ const TILE_UP = 7
 /** text in Meet's window that is never a person: times, the meeting code, chat */
 const NOT_A_NAME = /^\d{1,2}[:.]\d{2}(\s?[AP]M)?$|^[a-z]{3}-[a-z]{4}-[a-z]{3}$|says in chat|^(AM|PM)$|^\d+$/i
 
-/** Meet's own words that stand alone like a name. The People panel's section headings are written in capitals ("IN THE
- * MEETING"), so every word starts with one; any case of these is never a person. English only, like the rest of the reader. */
-const MEET_WORDS = new Set(['meet', 'reframe', 'captions', 'chat', 'people', 'activities', 'host controls', 'present', 'raise hand', 'reactions', 'recaptcha', 'upgrade',
-  'in the meeting', 'contributors', 'waiting to join', 'raised hands', 'hands raised', 'viewers', 'meeting host', 'host', 'co-host', 'admit', 'deny',
-  // the words on a tile's own controls (#355: "Mute" was given lines of the transcript)
-  'mute', 'unmute', 'muted', 'unpin', 'remove'])
+/** Google marks what people typed (a name) "notranslate", so Translate leaves it; Meet's own words, which it translates
+ * into each language, never carry it. On a page that gives its classes, only text under that mark can be a name. */
+const MEET_NAME_MARK = 'notranslate'
+/** a control: its text is its label, never a name (Close, Mute, in whatever language) */
+const CONTROL = new Set(['AXButton', 'AXLink', 'AXMenuItem', 'AXCheckBox', 'AXRadioButton', 'AXPopUpButton', 'AXMenuButton', 'AXTab',
+  'push button', 'toggle button', 'link', 'menu item', 'check box', 'radio button', 'combo box', 'button'])
 /** the chat panel: its messages stand alone like names (a one-word message, "lightsage", was taken for a person) */
 const MEET_CHAT = /\b(chat|messages?)\b/i
 /** the window and the page carry the meeting's name ("Weekly chat"): only what's inside them is checked for the chat panel */
@@ -228,9 +228,10 @@ const PARTICLES = new Set(['de', 'del', 'della', 'der', 'den', 'di', 'da', 'das'
  * wrong means Them for their lines, never another name.
  */
 function meetName(text: string): string | null {
-  const name = text.normalize('NFKC').replace(/\s*\((presenting|presentation|you)[^)]*\)\s*$/i, '').trim()
+  // what Meet writes in brackets after a name is its status, in every language ("(Presenting)", "(You)")
+  const name = text.normalize('NFKC').replace(/\s*\([^()]*\)\s*$/, '').trim()
   if (name.length < 2 || name.length > 60 || !/\p{L}/u.test(name) || NOT_A_NAME.test(name)) return null
-  if (/\d|[?!…:/⌘]|\.\.|\s[-–—|]\s/.test(name) || MEET_WORDS.has(low(name))) return null
+  if (/\d|[?!…:/⌘]|\.\.|\s[-–—|]\s/.test(name)) return null
   const words = name.split(/\s+/)
   // "Jr." and initials end with a period; a sentence does
   if (/\.$/.test(name) && words.at(-1)!.replace(/\.$/, '').length > 2) return null
@@ -251,8 +252,12 @@ function readMeet(windows: AxWindow[], o: { talkingClasses?: string[] }): CallRe
   for (const w of windows) {
     if (w.title && !/\bMeet\b/.test(w.title)) continue
     const skip = new Set((w.title ?? '').split(/\s+[-–—]\s+/).map(low))
+    let classed = false
+    walk(w.tree, (n) => { if (n.c?.length) classed = true })
     walk(w.tree, (n, up) => {
       if (!STATIC_TEXT.has(n.r) || up.length < TILE_UP || up.some(isLive) || up.some((a) => !MEET_PAGE.has(a.r) && MEET_CHAT.test(a.d ?? a.t ?? ''))) return
+      const tile = up.slice(-TILE_UP)
+      if (tile.some((a) => CONTROL.has(a.r)) || (classed && !tile.some((a) => a.c?.includes(MEET_NAME_MARK)))) return
       const text = n.v ?? n.t
       if (!text) return
       const name = meetName(text)

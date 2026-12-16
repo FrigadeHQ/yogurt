@@ -143,6 +143,13 @@ const meetTile = (name: string, classes: string[] = []) => {
   for (let i = 0; i < 6; i++) n = node('AXGroup', i === 3 ? { c: ['notranslate'] } : {}, n)
   return node('AXGroup', { c: ['oZRSLe', ...classes] }, node('AXGroup', { d: 'More options for ' + name }), n)
 }
+/** Meet's own text in a box of its own, as deep as a tile's name: Google marks only what people typed "notranslate",
+ * never its own words, which it translates */
+const meetLabel = (text: string, role = 'AXGroup') => {
+  let n = node('AXStaticText', { v: text })
+  for (let i = 0; i < 7; i++) n = node(i === 0 ? role : 'AXGroup', {}, n)
+  return n
+}
 const meetWindow = (tiles: AxNode[], title = 'Meet - abc-defg-hij') => win(node('AXWindow', { t: title },
   node('AXGroup', {}, node('AXWebArea', { t: title }, node('AXGroup', {}, node('AXGroup', {}, ...tiles)),
     // the meeting code and the clock are text too, never people
@@ -156,7 +163,7 @@ describe('Google Meet', () => {
       for (let i = 0; i < 7; i++) n = node('AXGroup', {}, n)
       return node('AXGroup', { d: 'In-call messages' }, node('AXList', { d: 'Chat messages' }, n))
     }
-    const r = readCall('meet', [meetWindow([meetTile('You'), meetTile('May Wang', ['v5h6Xc']), meetTile('reCAPTCHA'), meetTile('Upgrade'), chatMessage('lightsage')])])
+    const r = readCall('meet', [meetWindow([meetTile('You'), meetTile('May Wang', ['v5h6Xc']), meetLabel('reCAPTCHA'), meetLabel('Upgrade'), chatMessage('lightsage')])])
     expect(r).toEqual({ speaking: ['May Wang'], participants: ['You', 'May Wang'], me: 'You' })
   })
   it('a meeting named after a chat still reads its tiles', () => {
@@ -180,7 +187,21 @@ describe('Google Meet', () => {
       'Reducing noise', 'Continuous chat is turned off', 'Messages will not be saved', 'Presentation is starting...', 'Select a tab to share',
       'Share with tab audio', 'Quarterly plan - Google Docs', 'Alex Doe has left the meeting', 'No one else is in this meeting',
       'Returning to home screen in 60 seconds.', 'Meet', 'Reframe', 'Turn off camera (⌘ + e)', 'Learn more about Gemini in Meetings.', 'Chat / People panel is open']
-    const r = readCall('meet', [meetWindow([meetTile('Dana Smith'), ...ui.map((u) => meetTile(u))])])
+    const r = readCall('meet', [meetWindow([meetTile('Dana Smith'), ...ui.map((u) => meetLabel(u))])])
+    expect(r.participants).toEqual(['Dana Smith'])
+  })
+
+  // https://github.com/FrigadeHQ/yogurt/issues/392: a Meet call of three in Polish added six people: "Dołącza <name>"
+  // (is joining), "<name> (Prezentowanie)" (presenting) and "Zamknij" (Close). Meet's own words, in any language, are
+  // no name: only text Google marks as typed by someone is, and a button's text never is
+  it("Meet's own words in any language are never people, and a status in brackets is no part of a name (#392)", () => {
+    const tiles = [meetTile('Dana Smith (Prezentowanie)'), meetTile('Ann Lee (she/her)'), meetLabel('Dołącza Bo Park'), meetLabel('Zamknij'), meetLabel('Close', 'AXButton')]
+    expect(readCall('meet', [meetWindow(tiles)]).participants).toEqual(['Dana Smith', 'Ann Lee'])
+  })
+
+  it('a page that gives no classes is read by its words, never its buttons', () => {
+    const plain = (t: string, role?: string) => meetLabel(t, role)
+    const r = readCall('meet', [meetWindow([plain('Dana Smith'), plain('Zamknij', 'AXButton'), plain('Ann Lee', 'push button')])])
     expect(r.participants).toEqual(['Dana Smith'])
   })
 
@@ -189,7 +210,7 @@ describe('Google Meet', () => {
   it("the People panel's own labels are never people: its section headings, in capitals or not, and the words on its rows", () => {
     const labels = ['IN THE MEETING', 'In the meeting', 'Contributors', 'CONTRIBUTORS', 'WAITING TO JOIN', 'Admit', 'Deny', 'RAISED HANDS',
       'Hands raised', 'Viewers', 'Meeting host', 'MEETING HOST', 'Host', 'Co-host', '2']
-    const panel = node('AXGroup', { d: 'People' }, ...[...labels, 'Dana Smith', 'Theo Lane (You)'].map((t) => meetTile(t)))
+    const panel = node('AXGroup', { d: 'People' }, ...labels.map((t) => meetLabel(t)), meetTile('Dana Smith'), meetTile('Theo Lane (You)'))
     expect(readCall('meet', [meetWindow([meetTile('Dana Smith', ['v5h6Xc']), panel])])).toEqual({ speaking: ['Dana Smith'], participants: ['Dana Smith', 'Theo Lane'], me: 'Theo Lane' })
   })
 
@@ -197,7 +218,7 @@ describe('Google Meet', () => {
   // a tile's own controls stand alone like a name
   it("the words on a tile's controls are never people", () => {
     const controls = ['Mute', 'Unmute', 'Muted', 'MUTE', 'Unpin', 'Remove']
-    const tiles = [meetTile('Dana Smith', ['v5h6Xc']), meetTile('Theo Lane (You)'), ...controls.map((t) => meetTile(t, ['v5h6Xc']))]
+    const tiles = [meetTile('Dana Smith', ['v5h6Xc']), meetTile('Theo Lane (You)'), ...controls.map((t) => meetLabel(t))]
     expect(readCall('meet', [meetWindow(tiles)])).toEqual({ speaking: ['Dana Smith'], participants: ['Dana Smith', 'Theo Lane'], me: 'Theo Lane' })
   })
 
