@@ -54,9 +54,10 @@ export function createAskTools(d: Deps, o: { now: number; scope?: string[]; loca
       const titleWords = (title: string) => title.split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 3 && !/^(meeting|call|review|weekly|customer|session)$/i.test(w))
       const titleQuestion = period ? filters.rest : question
       const byTitle = meetings.filter(m => titleMatch(titleQuestion, m.title) || titleWords(m.title).some(w => !filters.people.some(p => titleMatch(p, w)) && titleMatch(titleQuestion, w)))
-      const titled = byTitle.length && narrows(d.library, byTitle.map(m => m.title), filters.rest, byTitle.map(m => m.id)) ? byTitle : []
-      if (titled.length) meetings = titled
-      if (filters.from !== undefined) meetings = meetings.filter(m => m.startedAt >= filters.from! && m.startedAt < filters.to!)
+      const inPeriod = (m: typeof meetings[number]) => filters.from === undefined || (m.startedAt >= filters.from && m.startedAt < filters.to!)
+      // A title only narrows a dated question when one of its meetings is in the period: "next steps this week" is not about last month's "Next steps".
+      const titled = (byTitle.length && narrows(d.library, byTitle.map(m => m.title), filters.rest, byTitle.map(m => m.id)) ? byTitle : []).filter(inPeriod)
+      meetings = titled.length ? titled : meetings.filter(inPeriod)
       if (filters.people.length) {
         const theirs = meetings.filter(m => filters.people.every(p => names(m).includes(p)))
         if (narrows(d.library, filters.people, filters.rest, theirs.map(m => m.id))) meetings = theirs

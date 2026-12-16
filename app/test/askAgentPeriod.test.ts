@@ -103,6 +103,15 @@ it('keeps an explicitly named meeting inside the period without matching date wo
   expect(r.tools.headStart('Recap Standup this week').meetings?.map(m => m.id)).toEqual([r.ids[0]])
   expect(r.tools.headStart('What happened this week?').meetings).toHaveLength(3)
 })
+it('answers a dated question from that period when an older meeting is titled with its words', () => {
+  const r = rig(3)
+  for (const title of ['Next steps', 'Product next steps', 'Steps to launch']) {
+    r.store.updateMeeting(r.outside[0], { title })
+    expect(r.tools.headStart('What are my next steps this week?').meetings?.map(m => m.id).sort()).toEqual([...r.ids].sort())
+  }
+  r.store.updateMeeting(r.ids[0], { title: 'Next steps' })
+  expect(r.tools.headStart('What are my next steps this week?').meetings?.map(m => m.id)).toContain(r.ids[0])
+})
 
 it('still searches the transcript when a dated recap asks what a named person said', async () => {
   const r = rig(1)
