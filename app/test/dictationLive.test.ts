@@ -62,7 +62,7 @@ describe('when the dots after the words rest', () => {
 describe('showing what is being said', () => {
   const second = (s = 1) => new Float32Array(16000 * s).fill(0.1)
   let views: DictationView[]
-  const make = (o: { live?: boolean; quick?: (samples: Float32Array, signal: AbortSignal) => Promise<string>; warm?: () => Promise<void> | undefined } = {}) => {
+  const make = (o: { live?: boolean; english?: boolean; quick?: (samples: Float32Array, signal: AbortSignal) => Promise<string>; warm?: () => Promise<void> | undefined } = {}) => {
     views = []
     const d = {
       hasSpeech: async () => true,
@@ -74,6 +74,7 @@ describe('showing what is being said', () => {
       save: vi.fn(),
       warm: o.warm,
       live: () => o.live !== false,
+      english: () => o.english === true,
       quick: vi.fn(o.quick ?? (async (s: Float32Array) => `heard ${Math.round(s.length / 16000)} s`)),
     }
     return { d, s: createDictation(d) }
@@ -131,6 +132,22 @@ describe('showing what is being said', () => {
     expect(d.read).toHaveBeenCalledOnce()
     expect(d.type.mock.calls.map(([text]) => text)).toEqual(['The final words.'])
     expect(d.save).toHaveBeenCalledWith('The final words.', expect.any(Number))
+  })
+
+  // the pill shows what will be typed: fillers and stutters come out of each quick reading as they do from the final one
+  // a reading of only fillers is told apart from words only where the spoken language is set to English, as when typed
+  it('shows each quick reading without its fillers, and a reading of only fillers adds nothing', async () => {
+    const reads: Array<(text: string) => void> = []
+    const { s } = make({ english: true, quick: () => new Promise(resolve => { reads.push(resolve) }) })
+    s.press(); s.release()
+    s.audio(second())
+    reads[0]('Um, uh')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(views).toEqual([{ state: 'listening', words: '', held: 0 }])
+    s.audio(second())
+    reads[1]('Um, so please, uh, send the the report to the team')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(views.at(-1)).toEqual({ state: 'listening', words: 'So please send the report to the team', held: 0 })
   })
 
   it('a pause rests the dots once what was said has been read, and going on brings them back', async () => {

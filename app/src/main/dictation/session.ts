@@ -115,7 +115,8 @@ export function createDictation(d: {
     }
     const from = Date.now(), upTo = r.length
     d.quick!(parakeetPasses(tail).at(-1)!.samples, r.quick.signal).then((text) => {
-      const words = text.replace(/\s+/g, ' ').trim()
+      // read clean like the final words, so a filler never shows on the pill only to vanish from what is typed
+      const words = cleanSpoken(text.replace(/\s+/g, ' ').trim(), d.english?.())
       if (run !== r || r.finishing || r.quick.signal.aborted) return
       r.readTo = upTo
       const paused = wordsPaused(r.length, r.spokeAt, r.readTo)
