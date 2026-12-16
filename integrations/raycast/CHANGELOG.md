@@ -6,3 +6,4 @@
 - Start, stop, pause and resume recording.
 - Ask Yogurt across your meetings.
 - @yogurt in Raycast AI.
+- A Yogurt Key preference, for Yogurt's "Only apps added here" switch.

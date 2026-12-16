@@ -19,6 +19,7 @@ MCP server `yogurt`, started through `npx yogurt-mcp`. The server is inside the 
 
 - "Yogurt isn't installed": the user downloads it at https://yogurt.so, opens it, then restarts Hermes.
 - "connecting AI apps turned off": the user turns on Settings → AI apps → Let AI apps read your meetings, in Yogurt.
+- "only shares meetings with AI apps added": the user adds Hermes in Yogurt (Settings → AI apps → Add an app), puts its key in `~/.hermes/.env` as `YOGURT_MCP_TOKEN`, then restarts Hermes.
 - "not change them": changes are a second switch, "Let AI apps make changes". Don't ask for it unless the user wants something changed.
 
 ## Changes

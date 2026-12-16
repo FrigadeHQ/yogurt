@@ -16,7 +16,7 @@ import { AboutYogurt } from '../components/AboutYogurt'
 import { retryToast, toasts } from '../components/TrashToast'
 import { LoadingContent } from '../components/LoadingContent'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ChevronLeft, Check, Copy, Download, Upload } from '../components/Icons'
+import { ChevronLeft, Check, Copy, Download, Upload, X } from '../components/Icons'
 import type { RecordingIndicator, AppVisibility, CalendarStatus, AutoExportState, McpStatus, PermissionKind, PermissionStatus, SetupState, Theme, UpdateStatus } from '../../../shared/types'
 import { notesDownloadText, notesUpgradeSize } from '../notesSetup'
 import { PermissionRow } from '../components/PermissionRow'
@@ -715,10 +715,23 @@ function AutoExport({ summary = false }: { summary?: boolean } = {}) {
   )
 }
 
-/** AI apps on this Mac using meetings through MCP: reading off until turned on, changes off until turned on too, with what that means */
+/** a copy button whose label says Copied for a moment after a successful copy */
+function CopyButton({ text, testId, label }: { text: string | (() => Promise<string | null>); testId: string; label?: string }) {
+  const [copied, setCopied] = useState(false)
+  const copy = () => void Promise.resolve(typeof text === 'function' ? text() : text).then((v) => { if (v) void navigator.clipboard.writeText(v).then(() => setCopied(true)) })
+  const idle = label ?? t('Copy')
+  return (
+    <button data-testid={testId} onClick={copy} className="workspace-button shrink-0">
+      <Swap show={copied ? 'done' : 'copy'} options={{ copy: <Copy size={14} className="text-muted" />, done: <Check size={14} className="text-muted" /> }} /><SwapText text={copied ? t('Copied') : idle} widest={t('Copied').length > idle.length ? t('Copied') : idle} />
+    </button>
+  )
+}
+
+/** AI apps on this Mac using meetings through MCP: reading off until turned on, changes off until turned on too, with what that means; each app added here gets its own key */
 function AiApps({ heading = true, summary = false }: { heading?: boolean; summary?: boolean } = {}) {
   const [status, setStatus] = useState<McpStatus | null>()
-  const [copied, setCopied] = useState(false)
+  const [name, setName] = useState('')
+  const [added, setAdded] = useState<{ name: string; setup: string; key: string }>()
   useEffect(() => {
     void window.yogurt.mcp.status().then(setStatus, () => setStatus(null))
     return window.yogurt.mcp.onClients((clients) => setStatus((s) => s && { ...s, clients }))
@@ -732,8 +745,26 @@ function AiApps({ heading = true, summary = false }: { heading?: boolean; summar
     const next = await window.yogurt.mcp.setChanges(!status.changes)
     setStatus(s => s && { ...s, changes: next.changes })
   }, 'ai-apps-changes-retry') }
-  const copy = () => { if (status) void navigator.clipboard.writeText(status.command).then(() => setCopied(true)) }
+  const toggleKeys = () => { if (status) return change.save(async () => {
+    const next = await window.yogurt.mcp.requireKey(!status.requiresKey)
+    setStatus(s => s && { ...s, requiresKey: next.requiresKey })
+  }, 'ai-apps-keys-retry') }
+  const add = () => {
+    const label = name.trim()
+    if (label) void change.save(async () => {
+      const r = await window.yogurt.mcp.add(label)
+      setStatus(s => s && { ...s, apps: r.status.apps })
+      if (r.setup && r.key) { setAdded({ name: label, setup: r.setup, key: r.key }); setName('') }
+    }, 'ai-apps-app-retry')
+  }
+  const remove = (a: { id: string; name: string }) => change.save(async () => {
+    if (added?.name === a.name) setAdded(undefined)
+    const next = await window.yogurt.mcp.remove(a.id)
+    // its connection ended with it: the reply's list of connected apps is already without it
+    setStatus(s => s && { ...s, apps: next.apps, clients: next.clients })
+  }, 'ai-apps-app-retry')
   const on = !!status?.enabled
+  const keys = !!status?.requiresKey
   if (summary) return <SettingsDetailLink section="connections" detail="ai-apps" label={t('AI apps')} description={t('Choose how AI apps can use your meetings.')}
     value={status === null ? t('Unavailable') : status && (on ? t('On') : t('Off'))} />
   return (
@@ -761,20 +792,53 @@ function AiApps({ heading = true, summary = false }: { heading?: boolean; summar
             </SettingsToggle>
           </div>
         }
-        {on && status &&
+        {on && status && <>
+          <div className="settings-row">
+            <div className="settings-row-copy">
+              <span className="settings-label">{t('Only apps added here')}</span>
+              <SettingsInfo>{osWords({ mac: t('Each app gets its own key, and other apps on this Mac can’t read anything.'), other: t('Each app gets its own key, and other apps on this computer can’t read anything.') })}</SettingsInfo>
+            </div>
+            <SettingsToggle data-testid="ai-apps-keys-toggle" role="switch" aria-checked={keys} aria-label={t('Only apps added here')} onClick={toggleKeys} className="settings-toggle">
+              <span className="settings-toggle-knob" />
+            </SettingsToggle>
+          </div>
           <div className="settings-row">
             <div className="settings-row-copy">
               <span className="settings-label">{t('MCP command')}</span>
-              <SettingsInfo>{t('Copy this command and add it as a local MCP server in your AI app.')}</SettingsInfo>
+              <SettingsInfo>{keys ? t('Add each app here, then paste its setup into the app as a local MCP server.') : t('Copy this command and add it as a local MCP server in your AI app.')}</SettingsInfo>
+              {keys && <SettingsInfo>{t('Raycast, Obsidian and other apps with a key field take just the key.')}</SettingsInfo>}
               <div className="mt-3 flex min-w-0 items-center gap-2 rounded-md border border-line bg-bg p-1.5">
                 <input data-testid="ai-apps-command" data-settings-item aria-label={t('MCP command')} dir="ltr" readOnly value={status.command} className="min-w-0 flex-1 bg-transparent px-2 font-mono text-[12px] text-muted" />
-                <button data-testid="ai-apps-copy" onClick={copy} className="workspace-button shrink-0">
-                  <Swap show={copied ? 'done' : 'copy'} options={{ copy: <Copy size={14} className="text-muted" />, done: <Check size={14} className="text-muted" /> }} /><SwapText text={copied ? t('Copied') : t('Copy')} widest={t('Copied')} />
-                </button>
+                <CopyButton testId="ai-apps-copy" text={status.command} />
               </div>
+              {keys && <>
+                <ul data-testid="ai-apps-list" aria-label={t('Only apps added here')} className="mt-3 flex flex-col gap-1.5">
+                  {status.apps.length === 0 && <li data-testid="ai-apps-empty" className="text-[12px] leading-[18px] text-muted">{t('No apps added yet.')}</li>}
+                  {status.apps.map((a) => (
+                    <li key={a.id} data-testid="ai-apps-app" className="flex min-w-0 items-center gap-2">
+                      <span data-testid="ai-apps-app-name" dir="auto" className="min-w-0 flex-1 truncate text-[13px]">{a.name}</span>
+                      <CopyButton testId="ai-apps-app-setup" label={t('Copy setup')} text={() => window.yogurt.mcp.setup(a.id)} />
+                      <CopyButton testId="ai-apps-app-key" label={t('Copy key')} text={() => window.yogurt.mcp.key(a.id)} />
+                      <button data-testid="ai-apps-app-remove" aria-label={t('Remove {name}', { name: a.name })} disabled={change.busy('ai-apps-app-retry')} onClick={() => remove(a)} className="workspace-button shrink-0">
+                        <X size={14} aria-hidden="true" className="text-muted" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-3 flex min-w-0 items-center gap-2">
+                  <input data-testid="ai-apps-name" data-settings-item aria-label={t('App name')} placeholder={t('App name')} value={name} maxLength={60} autoComplete="off" spellCheck={false}
+                    onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add() }} className="settings-name-field min-w-0 flex-1" />
+                  <button data-testid="ai-apps-add" onClick={add} disabled={!name.trim() || change.busy('ai-apps-app-retry')} className="workspace-button shrink-0">{t('Add an app')}</button>
+                </div>
+                {added && <div data-testid="ai-apps-added" className="mt-3 flex min-w-0 items-center gap-2 rounded-md border border-line bg-bg p-1.5">
+                  <p dir="auto" className="min-w-0 flex-1 px-2 text-[12px] leading-[18px] text-muted">{t('Paste this setup into {name}. It holds the app’s key, so keep it private.', { name: added.name })}</p>
+                  <CopyButton testId="ai-apps-added-copy" label={t('Copy setup')} text={added.setup} />
+                  <CopyButton testId="ai-apps-added-key" label={t('Copy key')} text={added.key} />
+                </div>}
+              </>}
             </div>
           </div>
-        }
+        </>}
         {on && status && [...new Set(status.clients)].map(client => <div className="settings-row" data-testid="ai-apps-clients" aria-live="polite" key={client}>
             <span className="settings-label settings-row-copy" data-settings-item>{client}</span>
             <span className="settings-row-status settings-description">{t('Connected')}</span>

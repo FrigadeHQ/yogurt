@@ -6,6 +6,9 @@ export const states = {
   closed: "Yogurt is not running. You can open it and try again.",
   reads:
     "Yogurt has AI access turned off. You can turn on “Let AI apps read your meetings” in Yogurt Settings › Connections.",
+  key: "Yogurt only shares meetings with apps you add in its Settings. You can open Yogurt Settings › Connections, add Raycast under “AI apps”, then copy its key into this extension’s preferences.",
+  badKey:
+    "The Yogurt key in this extension’s preferences isn’t one Yogurt gave. You can copy the key again from Yogurt Settings › Connections.",
   writes:
     "Yogurt has changes turned off. You can turn on “Let AI apps make changes” in Yogurt Settings › Connections.",
   calendar:
@@ -23,6 +26,8 @@ export function refusal(message: string): YogurtError {
   let text =
     "Yogurt could not complete this request. You can check the app and try again.";
   if (lower.includes("connecting ai apps turned off")) text = states.reads;
+  else if (lower.includes("only shares meetings with ai apps added"))
+    text = states.key;
   else if (lower.includes("not change them")) text = states.writes;
   else if (lower.includes("isn't running") || lower.includes("is closed"))
     text = states.closed;

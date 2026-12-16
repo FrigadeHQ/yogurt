@@ -46,6 +46,8 @@ test('a Markdown table in My notes shows as a table: written over MCP, pasted, a
     await ai!.ask('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'Test client', version: '1' } })
     await openFromCorner(page, 'settings-open', 'connections', 'ai-apps')
     await page.getByTestId('ai-apps-toggle').click()
+    // this app has no key: keys are on for a new profile, so turn them off
+    await page.getByTestId('ai-apps-keys-toggle').click()
     await page.getByTestId('ai-apps-changes-toggle').click()
     await expect(page.getByTestId('ai-apps-changes-toggle')).toHaveAttribute('aria-checked', 'true')
     const [first, second] = JSON.parse((await ai!.tool('list_meetings')).text) as Array<{ id: string }>

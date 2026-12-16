@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { importMeetings } from "../src/sync.ts";
-import { connect, problems } from "../src/yogurt.ts";
+import { connect, helperEnv, keyFrom, problems } from "../src/yogurt.ts";
 import { findHelper } from "../src/find.ts";
 
 process.env.TZ = "UTC";
@@ -150,6 +150,48 @@ test("AI apps access off: says where to turn it on", async () => {
   }
   assert.match(problems.access, /Settings › Connections/);
   assert.match(problems.access, /Let AI apps read your meetings/);
+});
+
+const KEY = "yog_Qm3x8Zk2Vn7Lp0Ra5Td9Wy1Hc4Bf6Js_Ue-GiOo";
+
+test("Yogurt asks for a key: without it, or with one it doesn't know, the plugin says where to get it; with it, meetings come through", async () => {
+  const keyed = { FAKE_SCENARIO: "needs-key", FAKE_KEY: KEY };
+  for (const given of [undefined, "yog_NotTheKeyOfAnyAppAddedInYogurt0000"]) {
+    const yogurt = await yogurtWith({ ...keyed, ...(given ? { YOGURT_MCP_TOKEN: given } : {}) });
+    try {
+      await assert.rejects(yogurt.call("list_meetings", { limit: 5 }), { message: problems.key });
+    } finally {
+      yogurt.close();
+    }
+  }
+  const yogurt = await yogurtWith({ ...keyed, YOGURT_MCP_TOKEN: KEY });
+  try {
+    assert.equal(JSON.parse(await yogurt.call("list_meetings", { limit: 5 })).length, 3);
+  } finally {
+    yogurt.close();
+  }
+  assert.match(problems.key, /Settings › Connections/);
+  assert.match(problems.key, /Obsidian/);
+});
+
+test("a key that isn't shaped like Yogurt's stops the helper: the plugin says to copy the key again", async () => {
+  await assert.rejects(yogurtWith({ FAKE_SCENARIO: "needs-key", FAKE_KEY: KEY, YOGURT_MCP_TOKEN: "not a key" }), { message: problems.badKey });
+});
+
+test("the key pasted into settings: the key alone, or the whole setup Yogurt copies, with stray spaces or quotes", () => {
+  assert.equal(keyFrom(undefined), undefined);
+  assert.equal(keyFrom("   "), undefined);
+  assert.equal(keyFrom(`  ${KEY}\n`), KEY);
+  assert.equal(keyFrom(`"${KEY}"`), KEY);
+  assert.equal(keyFrom(JSON.stringify({ mcpServers: { yogurt: { command: "/x/yogurt-mcp", env: { YOGURT_MCP_TOKEN: KEY } } } }, null, 2)), KEY);
+  assert.equal(keyFrom("not a key"), "not a key");
+});
+
+test("the helper gets the key in its environment only when the plugin has one", () => {
+  assert.equal(helperEnv(KEY, { PATH: "/bin" }).YOGURT_MCP_TOKEN, KEY);
+  assert.equal(helperEnv(`  ${KEY} `, {}).YOGURT_MCP_TOKEN, KEY);
+  assert.deepEqual(helperEnv("", { PATH: "/bin" }), { PATH: "/bin" });
+  assert.deepEqual(helperEnv(undefined, { PATH: "/bin" }), { PATH: "/bin" });
 });
 
 test("Yogurt closed: says to open it", async () => {

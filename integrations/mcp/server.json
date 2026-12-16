@@ -17,7 +17,15 @@
       "version": "0.1.0",
       "transport": {
         "type": "stdio"
-      }
+      },
+      "environmentVariables": [
+        {
+          "name": "YOGURT_MCP_TOKEN",
+          "description": "The key Yogurt made for this app (Settings, AI apps, Add an app). Needed unless Only apps added here is off in Yogurt.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
     }
   ]
 }
