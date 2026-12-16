@@ -83,6 +83,21 @@ export function DictationPill({ view, illustration = false }: { view: DictationV
     line.style.transform = `translateX(${getComputedStyle(line).direction === 'rtl' ? over : -over}px)`
     line.parentElement!.dataset.over = String(over > 0)
   }, [illustration, live?.words, live?.paused, view.state])
+  // The pill's own window passes clicks through to the app under it except on the capsule, which the person can drag
+  // (main/dictation): its moves still reach this page, so it says when the pointer is over the capsule.
+  useEffect(() => {
+    if (illustration) return
+    let over = false
+    const tell = (now: boolean) => { if (now !== over) window.yogurt.dictation.pointer(over = now) }
+    const move = (e: MouseEvent) => {
+      const r = capsule.current?.getBoundingClientRect()
+      tell(!!r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom)
+    }
+    const leave = () => tell(false)
+    document.addEventListener('mousemove', move)
+    document.documentElement.addEventListener('mouseleave', leave)
+    return () => { document.removeEventListener('mousemove', move); document.documentElement.removeEventListener('mouseleave', leave) }
+  }, [illustration])
   if (view.state === 'hidden') return null
   const note = view.state === 'error' ? {
     'microphone-blocked': t('Allow microphone access to dictate.'),

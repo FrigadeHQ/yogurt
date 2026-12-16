@@ -249,6 +249,8 @@ export type YogurtApi = {
     audio(samples: Float32Array, startedAt: number): void
     micError(blocked: boolean): void
     size(problem: import('./dictation').DictationProblem, width: number, height: number): void
+    /** the pill window: whether the pointer is over its capsule, so it takes the mouse there (to drag it) and nowhere else */
+    pointer(over: boolean): void
     onView(fn: (v: import('./dictation').DictationView) => void): () => void
     onLevel(cb: (packet: MeterPacket) => void): () => void
     onListen(fn: (on: boolean) => void): () => void

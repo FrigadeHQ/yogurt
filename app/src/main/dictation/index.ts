@@ -1,7 +1,7 @@
 import { newWindow } from '../windows'
 import { BrowserWindow, globalShortcut, ipcMain, powerMonitor, screen, systemPreferences } from 'electron'
 import { join } from 'node:path'
-import { DEFAULT_SHORTCUT, dictationAvailable, dictationUnanswered, heldKeys, sameShortcut, soloKeyOf, type DictationSettings, type DictationView } from '../../shared/dictation'
+import { DEFAULT_SHORTCUT, dictationAvailable, pillBounds, dictationUnanswered, heldKeys, sameShortcut, soloKeyOf, type DictationSettings, type DictationView } from '../../shared/dictation'
 import { floatingType, floatOverFullScreen } from '../float'
 import { loadSettings, updateSettings } from '../settings'
 import { isFake } from '../paths'
@@ -40,6 +40,12 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
   }
   let win: BrowserWindow | undefined
   let workArea: Electron.Rectangle | undefined
+  /** where the person dragged the pill to (its centre and bottom), for the rest of this dictation */
+  let dragged: { x: number; bottom: number } | undefined
+  /** the pointer is over the capsule, or the pill shows a button: either way it takes the mouse */
+  let overCapsule = false, hasAction = false
+  /** a move the person started, told apart from the pill's own resizes */
+  let dragging = false
   let registered: string | null = null
   let picker: BrowserWindow | undefined
   let stopFn: (() => void) | undefined, watching: string | undefined
@@ -85,14 +91,22 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
   const pill = (): BrowserWindow => {
     if (win && !win.isDestroyed()) return win
     win = newWindow({
-      width: W, height: H, show: false, frame: false, transparent: true, roundedCorners: false, hasShadow: false, resizable: false, movable: false,
+      width: W, height: H, show: false, frame: false, transparent: true, roundedCorners: false, hasShadow: false, resizable: false, movable: true,
       minimizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true, focusable: false,
       // a Mac panel that never takes focus: the app the person is typing in keeps it, so paste lands there
       type: floatingType(process.platform, 'panel', false),
       webPreferences: { preload: join(__dirname, '../preload/index.cjs'), sandbox: false, backgroundThrottling: false },
     })
     floatOverFullScreen(win)
-    win.setIgnoreMouseEvents(true)
+    takeMouse()
+    // the person drags the capsule (app-region drag): it stays where they put it until the next dictation
+    win.on('will-move', () => { dragging = true })
+    win.on('moved', () => {
+      if (!dragging || !win || win.isDestroyed()) return
+      dragging = false
+      const b = win.getBounds()
+      dragged = { x: b.x + b.width / 2, bottom: b.y + b.height }
+    })
     workArea = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
     fit(W, H)
     const hash = 'dictation'
@@ -106,9 +120,15 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
     const zoom = win.webContents.getZoomFactor()
     const width = Math.min(workArea.width, Math.ceil(Math.min(RECOVERY_W, Math.max(W, cssWidth)) * zoom))
     const height = Math.min(workArea.height, Math.ceil(Math.min(RECOVERY_H, Math.max(H, cssHeight)) * zoom))
-    // Four pixels of transparent inset put the capsule at the original 38 px bottom offset.
-    win.setBounds({ x: workArea.x + Math.round((workArea.width - width) / 2),
-      y: workArea.y + Math.max(0, workArea.height - height - 34), width, height })
+    win.setBounds(pillBounds(workArea, width, height, dragged))
+  }
+  /**
+   * Clicks go through the pill's transparent window to the app under it, except on the capsule while the pointer is over
+   * it (to drag it) or when it shows a button. The pointer's moves still reach the page, which says when it is over the
+   * capsule.
+   */
+  function takeMouse() {
+    if (win && !win.isDestroyed()) win.setIgnoreMouseEvents(!(overCapsule || hasAction), { forward: true })
   }
 
   /** Start at the key edge; only an interrupted sound's helper must finish closing first. */
@@ -140,12 +160,15 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
       pill().showInactive()
       shownAt = Date.now()
       cueing = true
+      // each dictation starts back at the bottom centre, as a drag lasts only for the one it moved
+      dragged = undefined; dragging = false; overCapsule = false; takeMouse()
       // the screen the person is working on (the mouse is there), a little above the bottom
       workArea = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
       fit(conf().showWords ? LIVE_W : W, H)
     },
     hide() {
       latest = undefined
+      overCapsule = false; takeMouse()
       if (win && !win.isDestroyed()) {
         win.hide()
         win.webContents.send('dictation:view', { state: 'hidden' })
@@ -207,8 +230,8 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
           fit(RECOVERY_W, RECOVERY_H)
           view = { ...view, maxWidth: Math.min(RECOVERY_W, Math.floor(workArea.width / win.webContents.getZoomFactor())) }
         }
-        const hasAction = view.state === 'error' && (view.problem === 'microphone-blocked' || view.problem === 'model')
-        win.setIgnoreMouseEvents(!hasAction)
+        hasAction = view.state === 'error' && (view.problem === 'microphone-blocked' || view.problem === 'model')
+        takeMouse()
       }
       latest = view
       if (view.state !== 'listening' && view.state !== 'loading') cueing = false
@@ -356,6 +379,11 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
     if (event.sender !== win?.webContents) return
     if (latest) send('dictation:view', onCue(latest))
     if (listening) send('dictation:listen')
+  })
+  ipcMain.on('dictation:pointer', (event, over: unknown) => {
+    if (event.sender !== win?.webContents || typeof over !== 'boolean' || over === overCapsule) return
+    overCapsule = over
+    takeMouse()
   })
   ipcMain.on('dictation:size', (event, problem, width, height) => {
     if (event.sender !== win?.webContents || latest?.state !== 'error' || latest.problem !== problem) return

@@ -165,3 +165,16 @@ export function heldKeys(accel: string, mac: boolean): string {
   const names: Record<string, string> = { CommandOrControl: mac ? 'cmd' : 'ctrl', Command: 'cmd', Control: 'ctrl', Alt: 'alt', Shift: 'shift', Super: 'win' }
   return accel.split('+').flatMap((k) => names[k] ?? []).join(',')
 }
+
+type Area = { x: number; y: number; width: number; height: number }
+/**
+ * Where the pill window goes: bottom centre of the work area, a little above its edge (the capsule's 38 px offset, less
+ * 4 px of transparent inset). Once dragged it keeps that centre and bottom as it grows, inside the same work area, until
+ * the next dictation puts it back.
+ */
+export function pillBounds(area: Area, width: number, height: number, anchor?: { x: number; bottom: number }): Area {
+  const x = anchor ? anchor.x - width / 2 : area.x + (area.width - width) / 2
+  const y = anchor ? anchor.bottom - height : area.y + area.height - height - 34
+  const clamp = (v: number, lo: number, hi: number) => Math.round(Math.min(Math.max(v, lo), Math.max(lo, hi)))
+  return { x: clamp(x, area.x, area.x + area.width - width), y: clamp(y, area.y, area.y + area.height - height), width, height }
+}

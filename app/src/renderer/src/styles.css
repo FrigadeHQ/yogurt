@@ -171,6 +171,9 @@ html.widget, html.widget body, html.widget #root { background: transparent; }
 html.dictation, html.dictation body, html.dictation #root { background:transparent; }
 html.dictation #root { display:grid;grid-template-columns:minmax(0,1fr);place-items:end center; }
 .dictation-stage { width:max-content;max-width:100vw;padding:4px; }
+/* The pill's own window moves by its capsule (dragged with the mouse); its buttons stay buttons. */
+html.dictation .dictation-capsule { -webkit-app-region:drag;cursor:grab; }
+html.dictation .dictation-pill-action { -webkit-app-region:no-drag; }
 .dictation-capsule { display:flex;align-items:center;justify-content:center;gap:12px;min-height:30px;padding:5px 12px;border-radius:9999px;color:var(--pill-ink); }
 .dictation-meter { display:grid;place-items:center;color:var(--pill-accent); }
 .dictation-meter > * { grid-area:1/1; }

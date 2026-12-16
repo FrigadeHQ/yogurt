@@ -29,7 +29,7 @@ vi.mock('electron', () => ({
     static getAllWindows() { return [] }
     static fromWebContents(sender: object) { return ipc.owner(sender) }
     webContents = contents
-    setIgnoreMouseEvents = ipc.ignoreMouse; loadFile() {} setBounds = ipc.bounds; showInactive = ipc.show; hide = ipc.hide; destroy() {} isDestroyed() { return false }
+    setIgnoreMouseEvents = ipc.ignoreMouse; on() {} getBounds() { return { x: 0, y: 0, width: 0, height: 0 } } loadFile() {} setBounds = ipc.bounds; showInactive = ipc.show; hide = ipc.hide; destroy() {} isDestroyed() { return false }
   },
   systemPreferences: { getMediaAccessStatus: () => 'granted' },
   powerMonitor: { on: (e: string, f: () => void) => ipc.power.on(e, f), off: (e: string, f: () => void) => ipc.power.off(e, f) },
@@ -340,19 +340,25 @@ it.each(['darwin', 'win32'])('leaves Escape to the app in front, watches it only
   expect(ipc.keys.has('Escape')).toBe(false)
 })
 
-it('lets clicks pass through the overlay except when it offers a recovery action', async () => {
+it('lets clicks pass through the overlay except over its capsule, to drag it, or when it offers a recovery action', async () => {
   const { service, press, call } = soundFixture()
+  const through = { forward: true }
   // floats like the recording pill: over full-screen apps, out of Mission Control
   expect(ipc.float).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ setIgnoreMouseEvents: ipc.ignoreMouse }))
-  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(true)
+  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(true, through)
   press(); await vi.advanceTimersByTimeAsync(0)
-  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(true)
+  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(true, through)
+  // the pointer over the capsule: the pill takes the mouse so it can be dragged, and lets it go again off it
+  call('pointer', contents, true)
+  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(false, through)
+  call('pointer', contents, false)
+  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(true, through)
   call('mic-error', contents, true)
-  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(false) // Open Settings is clickable.
+  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(false, through) // Open Settings is clickable.
   press(); await vi.advanceTimersByTimeAsync(0)
-  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(true)
+  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(true, through)
   call('mic-error', contents, false)
-  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(true)
+  expect(ipc.ignoreMouse).toHaveBeenLastCalledWith(true, through)
   service.stop()
 })
 
