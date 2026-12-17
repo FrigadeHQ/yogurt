@@ -70,6 +70,8 @@ export const CatalogSchema = z.object({
   parakeetServer: Binary.optional(),
   embedding: Embedding,
   voices: Voices.optional(),
+  // Cohere Transcribe 2 Nano: one file with its credit, like the voice model
+  cohere: Voices.optional(),
 })
 
 export function validateCatalog(raw: unknown, allowedLicenses: string[]): { ok: true; catalog: Catalog } | { ok: false; errors: string[] } {
@@ -87,8 +89,7 @@ export function validateCatalog(raw: unknown, allowedLicenses: string[]): { ok: 
   if (pk && !allowedLicenses.includes(pk.license)) errors.push(`${pk.id}: license ${pk.license} not allowed`)
   if (pk && !parsed.data.asr.some((a) => a.id === pk.languageId)) errors.push(`${pk.id}: languageId ${pk.languageId} is not a speech model in the catalog`)
   if (!allowedLicenses.includes(parsed.data.embedding.license)) errors.push(`${parsed.data.embedding.id}: license ${parsed.data.embedding.license} not allowed`)
-  const vo = parsed.data.voices
-  if (vo && !allowedLicenses.includes(vo.license)) errors.push(`${vo.id}: license ${vo.license} not allowed`)
+  for (const m of [parsed.data.voices, parsed.data.cohere]) if (m && !allowedLicenses.includes(m.license)) errors.push(`${m.id}: license ${m.license} not allowed`)
   if (!parsed.data.models.some((m) => m.starter)) errors.push('catalog needs at least one starter model')
   return errors.length ? { ok: false, errors } : { ok: true, catalog: parsed.data as Catalog }
 }

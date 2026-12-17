@@ -818,6 +818,7 @@
   "Your current models keep working, and Yogurt downloads this one again if needed.": "目前的模型仍可正常使用，Yogurt 會在需要時重新下載此模型。",
   "Writes summaries and answers questions.": "撰寫摘要並回答問題。",
   "Transcribes English and 24 other languages.": "轉錄英語和其他 24 種語言。",
+  "Transcribes Spanish and 12 other languages.": "轉錄西班牙語和其他 12 種語言。",
   "Detects the language and transcribes when Parakeet can’t.": "偵測語言，並在 Parakeet 無法轉錄時接手。",
   "Detects the spoken language for transcription.": "偵測語音使用的語言以便轉錄。",
   "Transcribes languages Parakeet doesn’t cover and takes over if needed.": "轉錄 Parakeet 不支援的語言，並在需要時接手。",

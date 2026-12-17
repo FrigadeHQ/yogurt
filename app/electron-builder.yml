@@ -68,6 +68,11 @@ asarUnpack:
   # from disk too. On a Mac they are signed with the app (every binary in the bundle is); on Windows as .node and .dll (signExts)
   - "**/node_modules/sherpa-onnx-node/**"
   - "**/node_modules/sherpa-onnx-*/**"
+  # Cohere Transcribe (src/main/asr/cohereWorker.ts): transcribe.cpp's libraries, and koffi, which loads them
+  - "**/node_modules/transcribe-cpp/**"
+  - "**/node_modules/@transcribe-cpp/**"
+  - "**/node_modules/koffi/**"
+  - "**/node_modules/@koromix/**"
 mac:
   # a platform's files list replaces the one above, so it repeats it
   files:

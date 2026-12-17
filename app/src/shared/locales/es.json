@@ -880,6 +880,7 @@
   "Your current models keep working, and Yogurt downloads this one again if needed.": "Tus modelos actuales siguen funcionando y Yogurt vuelve a descargar este modelo si hace falta.",
   "Writes summaries and answers questions.": "Escribe resúmenes y responde preguntas.",
   "Transcribes English and 24 other languages.": "Transcribe inglés y otros 24 idiomas.",
+  "Transcribes Spanish and 12 other languages.": "Transcribe español y otros 12 idiomas.",
   "Detects the language and transcribes when Parakeet can’t.": "Detecta el idioma y transcribe cuando Parakeet no puede.",
   "Detects the spoken language for transcription.": "Detecta el idioma hablado para la transcripción.",
   "Transcribes languages Parakeet doesn’t cover and takes over if needed.": "Transcribe los idiomas que Parakeet no cubre y toma el relevo si hace falta.",

@@ -42,6 +42,8 @@ export type SetupDeps = {
   speed?: SpeedDeps
   /** Parakeet for the languages it covers (asr/parakeet.ts); left out: whisper only, as before it existed */
   parakeet?: ParakeetDeps
+  /** Cohere is wanted from the start: the spoken language picked, or the computer's own, is one it reads first (asr/routes.ts) */
+  cohereWanted?: () => boolean
 }
 
 export type ParakeetDeps = {
@@ -65,6 +67,7 @@ export type ParakeetDeps = {
 export type Installed = { asr: string; /** whisper runs on the processor: it kept up there and not on the graphics */ asrCpu?: true; /** whisper can't keep up live here: meetings are transcribed after they end */ asrAfterMeeting?: true; /** asr is weak outside English: meetings in other languages are read with this one after they end (#107) */ asrMulti?: string; /** asrMulti runs on the processor */ asrMultiCpu?: true; /** smaller speech models already on disk, best first: one takes over when the processor is too slow for asr (#156) */ smallerAsr?: string[]
   /** Parakeet's model, once it is downloaded, checked and (Windows and Linux) fast enough: it reads the languages it covers, asr the rest */ parakeet?: string
   /** with parakeet: the small whisper that hears which language a track is in (asr itself until a bigger one is there) */ lid?: string
+  /** Cohere Transcribe, once downloaded: it reads the languages it is best at (asr/routes.ts) */ cohere?: string
   llm?: string; recommendedLlm?: string; /** meaning search across meetings; word search works without it */ embed?: string }
 
 /**
@@ -125,6 +128,10 @@ export class SetupController {
   private whisperLater: (() => Promise<void>) | undefined
   private whisperAsked = false
   private whisperListeners = new Set<() => void>()
+  /** Cohere Transcribe's file, where the catalog has it; fetched the first time it is wanted */
+  private cohereItem: Item | undefined
+  private cohereAsked = false
+  private cohereListeners = new Set<() => void>()
 
   constructor(private deps: SetupDeps) {}
 
@@ -252,6 +259,27 @@ export class SetupController {
     this.trackSpeech((this.speech ?? Promise.resolve()).then(run).catch((err) => { this.whisperAsked = false; console.warn('ASR', 'the bigger whisper model did not download; it is tried again at the next start', err) }))
   }
 
+  /**
+   * A meeting is in a language Cohere reads first (or the computer's own language is one): it is fetched in the
+   * background, once. Until it is in, today's readers read those meetings, and they are read again once it is.
+   */
+  wantCohere() {
+    const item = this.cohereItem
+    if (this.cohereAsked || !item || this.paths?.cohere) return
+    this.cohereAsked = true
+    this.trackSpeech((this.speech ?? Promise.resolve()).then(async () => {
+      console.info('ASR', `downloading Cohere Transcribe (${(item.bytes / 1e6).toFixed(0)} MB) in the background for the languages it reads best`)
+      const path = await this.fetch(item)
+      if (!this.paths) return
+      this.paths = { ...this.paths, cohere: path }
+      console.info('ASR', 'Cohere Transcribe is in: from the next meeting it reads the languages it is best at')
+      for (const l of this.cohereListeners) { try { l() } catch (e) { console.error('Cohere listener failed', e) } }
+    }).catch((err) => { this.cohereAsked = false; console.warn('ASR', 'Cohere Transcribe did not download; it is tried again when it is next wanted', err) }))
+  }
+
+  /** called when Cohere is in (meetings read without it can be read again) */
+  onCohere(cb: () => void) { this.cohereListeners.add(cb); return () => this.cohereListeners.delete(cb) }
+
   /** called when the bigger whisper is in next to Parakeet (meetings the small one had to read can be read again) */
   onWhisper(cb: () => void) { this.whisperListeners.add(cb); return () => this.whisperListeners.delete(cb) }
   private whisperLanded() { for (const l of this.whisperListeners) { try { l() } catch (e) { console.error('bigger whisper listener failed', e) } } }
@@ -330,6 +358,8 @@ export class SetupController {
       const pk = off || !catalog.parakeet || !lidModel ? undefined : { deps: this.deps.parakeet!, item: asrItem(catalog.parakeet), lid: asrItem(lidModel), lidId: lidModel.id }
       this.whisperLater = undefined
       this.whisperAsked = false
+      this.cohereItem = catalog.cohere && { url: catalog.cohere.url, sha256: catalog.cohere.sha256, bytes: catalog.cohere.bytes, dir: dirs.asr, fileName: fileNameFor(catalog.cohere.url) }
+      this.cohereAsked = false
       // whisper-server is built into the app (catalog.whisperServer.bundled), so only the speech model is downloaded for it.
       const starterItem = llmItem(dirs.llm, starter)
       this.firstItem = starterItem
@@ -451,7 +481,8 @@ export class SetupController {
       const smallerAsr = picked < 0 ? [] : catalog.asr.slice(picked + 1).map(asrItem).filter((i) => isVerified(i.dir, i.fileName, this.sha(i))).map((i) => join(i.dir, i.fileName))
       // an earlier start already fetched (and timed) Parakeet next to the whisper this computer had
       if (pk && existing && !parakeet.parakeet && here(pk.item) && here(pk.lid) && (!pk.deps.measure || (speed ? parakeetKeepsUp(pkRtf) : this.tested(pk.item)))) parakeet = { parakeet: pathOf(pk.item), lid: pathOf(pk.lid) }
-      this.paths = { asr: asrPath, ...how, ...multi, ...(smallerAsr.length ? { smallerAsr } : {}), ...parakeet }
+      const cohere = this.cohereItem && here(this.cohereItem) ? { cohere: pathOf(this.cohereItem) } : {}
+      this.paths = { asr: asrPath, ...how, ...multi, ...(smallerAsr.length ? { smallerAsr } : {}), ...parakeet, ...cohere }
       console.info('ASR', parakeet.parakeet ? `Parakeet reads the languages it covers, whisper (${basename(asrPath)}) the rest` : `whisper (${basename(asrPath)}) reads every language`)
       if (hasUpgrade) {
         this.paths.recommendedLlm = join(bigger!.dir, bigger!.fileName)
@@ -460,6 +491,7 @@ export class SetupController {
       this.set({ phase: 'ready', fraction: 1, notesUpgradeBytes: bigger?.bytes, notesUpgradeSkipped: skipped, notesUpgradeInstalled: hasUpgrade })
       this.startNotes(starterItem, embedItem)
       if (pk) this.startSpeech({ pk, existing, speed, key, pkRtf, whisperTimed, candidates, asrItem, hw, big: asrItem(asr.model) })
+      if (this.deps.cohereWanted?.()) this.wantCohere()
     } catch (err) {
       console.error('setup failed', err)
       this.set({ phase: 'error', fraction: this._state.fraction, message: friendly(err) })

@@ -885,6 +885,7 @@
   "Your current models keep working, and Yogurt downloads this one again if needed.": "Modelele actuale funcționează în continuare, iar Yogurt descarcă din nou acest model dacă este nevoie.",
   "Writes summaries and answers questions.": "Scrie rezumate și răspunde la întrebări.",
   "Transcribes English and 24 other languages.": "Transcrie engleza și alte 24 de limbi.",
+  "Transcribes Spanish and 12 other languages.": "Transcrie spaniola și alte 12 limbi.",
   "Detects the language and transcribes when Parakeet can’t.": "Detectează limba și transcrie când Parakeet nu poate.",
   "Detects the spoken language for transcription.": "Detectează limba vorbită pentru transcriere.",
   "Transcribes languages Parakeet doesn’t cover and takes over if needed.": "Transcrie limbile pe care Parakeet nu le acoperă și preia sarcina la nevoie.",

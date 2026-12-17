@@ -866,6 +866,7 @@
   "Your current models keep working, and Yogurt downloads this one again if needed.": "De nåværende modellene fungerer fortsatt, og Yogurt laster ned denne på nytt ved behov.",
   "Writes summaries and answers questions.": "Skriver sammendrag og svarer på spørsmål.",
   "Transcribes English and 24 other languages.": "Transkriberer engelsk og 24 andre språk.",
+  "Transcribes Spanish and 12 other languages.": "Transkriberer spansk og 12 andre språk.",
   "Detects the language and transcribes when Parakeet can’t.": "Gjenkjenner språket og transkriberer når Parakeet ikke kan.",
   "Detects the spoken language for transcription.": "Gjenkjenner talespråket for transkripsjon.",
   "Transcribes languages Parakeet doesn’t cover and takes over if needed.": "Transkriberer språk som Parakeet ikke dekker, og tar over ved behov.",
