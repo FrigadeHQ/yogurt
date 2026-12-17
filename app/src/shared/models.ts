@@ -5,6 +5,8 @@ export type LocalModel = {
   purpose: string
   bytes: number
   inUse: boolean
+  /** a notes model kept as a backup while another AI writes the notes */
+  backup?: boolean
   fraction?: number
   blocked?: ModelBlock
 }

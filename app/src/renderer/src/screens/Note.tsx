@@ -684,7 +684,7 @@ export function Enhanced({ notes, presentation, activity = summaryActivity(notes
   if (presentation === 'failed') {
     return (
       <InlineError testId="note-enhanced-failed">
-        <span>{t("Yogurt couldn't generate this summary.")}</span>
+        <span>{t("Yogurt couldn't generate this summary.")}{notes.error && <> {notes.error}</>}</span>
         <button onClick={onRetry} className="workspace-button">{t('Try again')}</button>
       </InlineError>
     )
@@ -698,7 +698,7 @@ export function Enhanced({ notes, presentation, activity = summaryActivity(notes
   return (
     <div data-testid="note-enhanced" data-status={status} className={presentation === 'streaming' ? 'streaming' : ''}>
       {status === 'failed' && <InlineError testId="note-enhanced-rewrite-failed" className="mb-6">
-        <span>{t("Yogurt couldn't regenerate the summary, so your previous version is still shown.")}</span>
+        <span>{t("Yogurt couldn't regenerate the summary, so your previous version is still shown.")}{notes.error && <> {notes.error}</>}</span>
         <button onClick={onRetry} className="workspace-button">{t('Try again')}</button>
       </InlineError>}
       {rewriting && (modelWait || <SummaryWaiting outline={false} part={status === 'writing' ? notes.part : undefined} hold={summaryHold(notes)} />)}
@@ -707,6 +707,7 @@ export function Enhanced({ notes, presentation, activity = summaryActivity(notes
           <Editor pageUndo={pageUndo} focus={focus} testId="note-enhanced-editor" label={t('Summary')} className="enhanced" markdown={handoff ? notes.enhanced ?? '' : writing ? draft : notes.enhanced ?? ''} streaming={writing && !handoff} editable={!writing && !rewriting && !disabled} onChange={onChange} onBlur={onBlur} />
         </div>
       </div>
+      {notes.fallback && !writing && !rewriting && <p data-testid="note-enhanced-fallback" className="mt-6 text-[12px] text-muted">{notes.fallback}</p>}
       {/* the caret dot and the Summarizing pill show progress; a visible label here would ride the end of the text up and down */}
       {writing && <p className="sr-only" aria-live="polite">{summaryActivityLabel('summarizing')}</p>}
     </div>

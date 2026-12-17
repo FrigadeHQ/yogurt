@@ -1,17 +1,12 @@
 import { useEffect, useState } from 'react'
-import { language, t } from '../../../shared/i18n'
+import { t } from '../../../shared/i18n'
 import type { LocalModel, ModelBlock, ModelInventory } from '../../../shared/models'
-import { notesPercent } from '../notesSetup'
+import { modelSize, notesPercent } from '../notesSetup'
+import { NotesAiSettings } from './NotesAiSettings'
 import { LoadingContent } from './LoadingContent'
 import { Modal, ModalClose } from './Modal'
 import { InlineError } from './InlineError'
-import { SettingsDetailLink, SettingsStatus, titleOnOverflow } from './SettingsKit'
-
-export function modelSize(bytes: number) {
-  const unit = bytes >= 1e9 ? 'gigabyte' : bytes >= 1e6 ? 'megabyte' : bytes >= 1e3 ? 'kilobyte' : 'byte'
-  const divisor = bytes >= 1e9 ? 1e9 : bytes >= 1e6 ? 1e6 : bytes >= 1e3 ? 1e3 : 1
-  return new Intl.NumberFormat(language(), { style: 'unit', unit, unitDisplay: 'short', maximumFractionDigits: 1 }).format(bytes / divisor)
-}
+import { SettingsStatus, titleOnOverflow } from './SettingsKit'
 
 const modelName = (model: LocalModel) => model.id === 'unfinished' ? t('Unfinished downloads') : model.name
 const blockedCopy = (reason: ModelBlock) => ({
@@ -20,7 +15,7 @@ const blockedCopy = (reason: ModelBlock) => ({
   busy: t('Yogurt is preparing models, so they can’t be removed yet.'),
 })[reason]
 
-export function ModelsSettings({ heading = true, summary = false }: { heading?: boolean; summary?: boolean } = {}) {
+export function ModelsSettings({ heading = true }: { heading?: boolean } = {}) {
   const [inventory, setInventory] = useState<ModelInventory>()
   const [failed, setFailed] = useState(false)
   const [selected, setSelected] = useState<LocalModel>()
@@ -38,9 +33,7 @@ export function ModelsSettings({ heading = true, summary = false }: { heading?: 
   }, [])
   // A confirmation stays current if a download finishes or a model becomes needed while it is open.
   const confirming = selected && (inventory?.models.find(m => m.id === selected.id) ?? selected)
-  if (summary) return <SettingsDetailLink section="storage" detail="models" label={t('Models')} description={t('Manage models downloaded to this computer.')}
-    value={failed ? t('Unavailable') : inventory && t('{size} on disk', { size: modelSize(inventory.bytes) })} />
-  return <section aria-labelledby="models-heading" data-testid="settings-models">
+  return <><NotesAiSettings /><section aria-labelledby="models-heading" data-testid="settings-models">
     <div className="settings-models-heading">
       <h2 id="models-heading" className={heading ? "settings-section-heading" : "sr-only"}>{t('Models')}</h2>
       {inventory && <span className="settings-description settings-model-size">{t('{size} on disk', { size: modelSize(inventory.bytes) })}</span>}
@@ -55,7 +48,7 @@ export function ModelsSettings({ heading = true, summary = false }: { heading?: 
             <div className="settings-row-copy">
               <p className="settings-label settings-model-name" onMouseEnter={titleOnOverflow}>{name}</p>
               <p className="settings-description">{t(model.purpose)}</p>
-              <SettingsStatus className="settings-model-size">{modelSize(model.bytes)}{model.inUse ? <> · {t('In use')}</> : model.blocked === 'busy' ? <> · {t('Preparing…')}</> : null}</SettingsStatus>
+              <SettingsStatus className="settings-model-size">{modelSize(model.bytes)}{model.inUse ? <> · {t('In use')}</> : model.backup ? <> · {t('Backup')}</> : model.blocked === 'busy' ? <> · {t('Preparing…')}</> : null}</SettingsStatus>
               {progress !== undefined && <>
                 <SettingsStatus>{t('Downloading · {percent}', { percent: notesPercent(model.fraction!) })}</SettingsStatus>
                 <div className="notes-download-progress" role="progressbar" aria-label={name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
@@ -72,7 +65,7 @@ export function ModelsSettings({ heading = true, summary = false }: { heading?: 
       setInventory(current => current && { models: current.models.filter(m => m.id !== confirming.id), bytes: current.bytes - confirming.bytes })
       setSelected(undefined)
     }} />}
-  </section>
+  </section></>
 }
 
 function RemoveModel({ model, onCancel, onRemoved }: { model: LocalModel; onCancel(): void; onRemoved(): void }) {

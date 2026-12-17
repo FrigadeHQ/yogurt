@@ -61,6 +61,19 @@ export type YogurtApi = {
     list(): Promise<ModelInventory>
     remove(id: string): Promise<RemoveModelResult>
   }
+  /** Settings → Models → AI model: this computer's model, or another AI the person picked */
+  notesAi: {
+    /** what is chosen, and what this computer offers (looked for each time) */
+    state(): Promise<import('./notesAi').NotesAiState>
+    /** a server's models, for the picker; the key typed, else the one saved for that address */
+    models(url: string, key?: string): Promise<string[]>
+    /** asks the AI a short question first; only if it answers is it saved, and this computer's notes models removed */
+    use(choice: import('./notesAi').NotesAi & { key?: string }): Promise<import('./notesAi').NotesAiResult>
+    /** deletes the local notes models kept as a backup, between jobs: the space freed */
+    deleteLocal(): Promise<number>
+    /** opens a terminal running Claude Code or Codex to sign in; the command to run by hand when it can't */
+    signIn(kind: 'claude' | 'codex'): Promise<string | undefined>
+  }
   setup: {
     state(): Promise<SetupState>
     /** called with each change; returns the way to stop listening */
@@ -593,6 +606,10 @@ export type NoteView = {
    * only once the dictation has lasted a moment, and gone when the work goes on.
    */
   held?: 'dictation'
+  /** failed: why, in plain words, when another AI writes the notes (Settings → Models) */
+  error?: string
+  /** written by the local model kept as a backup because the chosen AI couldn't be reached: the line that says so */
+  fallback?: string
   /** Show the notice for a changed attendee list until this membership is dismissed. */
   peopleChanged: boolean
   /** the notes were just written again (for new people): what they replaced, so an open editor with no edits since takes them */
@@ -667,7 +684,11 @@ export type LibrarySource = {
 /** One question across meetings and its answer as it is written; sources: what [1], [2]… in the answer point to */
 /** what an answer is doing before its first words: the model loading, searching meetings, or reading what it found */
 export type AskStep = { kind: 'loading' | 'searching' | 'reading' | 'thinking'; title?: string; meetings?: number }
-export type ConversationTurn = { id: number; canUndo?: boolean; question: string; answer: string; scope?: ContextTarget[]; status: ChatTurn['status']; sources: LibrarySource[]; step?: AskStep; askBeta?: boolean; startedAt?: number; steps?: import('./askAgent').AgentStep[] }
+export type ConversationTurn = { id: number; canUndo?: boolean; question: string; answer: string; scope?: ContextTarget[]; status: ChatTurn['status']; sources: LibrarySource[]; step?: AskStep; askBeta?: boolean; startedAt?: number; steps?: import('./askAgent').AgentStep[]
+  /** failed: why, in plain words, when another AI writes the answers (Settings → Models) */
+  error?: string
+  /** written by the local model kept as a backup because the chosen AI couldn't be reached: the line that says so */
+  fallback?: string }
 export type ConversationView = {
   askBeta?: boolean
   waitsForTranscript?: boolean

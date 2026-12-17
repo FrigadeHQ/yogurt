@@ -7,7 +7,9 @@ import type { Installed } from './setup'
 import { fileNameFor } from './downloader'
 
 type ModelFile = { id: string; name: string; purpose: string; file: string; sha256: string }
-export type ModelActivity = { inUse: string[]; downloads: ReadonlyMap<string, number>; busy: boolean; installed?: Installed; parakeetOff?: boolean }
+export type ModelActivity = { inUse: string[]; downloads: ReadonlyMap<string, number>; busy: boolean; installed?: Installed; parakeetOff?: boolean
+  /** notes models kept as a backup while another AI writes the notes: not in use, and they can be removed */
+  backup?: string[] }
 
 /** The catalog owns names and files; a new model family only needs an entry here. */
 export function modelFiles(catalog: Catalog, installed?: Installed, parakeetOff = false): ModelFile[] {
@@ -73,10 +75,11 @@ export function createModelStorage(o: { dir: string; catalog: Catalog; activity(
     const inUse = new Set(activity.inUse.map(p => resolve(p)))
     const downloads = new Map([...activity.downloads].map(([p, fraction]) => [resolve(p), fraction]))
     const entries: { row: LocalModel; files: File[] }[] = []
-    const add = (model: Pick<LocalModel, 'id' | 'name' | 'purpose'>, owned: File[], using: boolean, fraction?: number) => {
+    const backup = new Set((activity.backup ?? []).map(p => resolve(p)))
+    const add = (model: Pick<LocalModel, 'id' | 'name' | 'purpose'>, owned: File[], using: boolean, fraction?: number, spare = false) => {
       owned.forEach(f => files.delete(f.path))
       entries.push({ files: owned, row: { id: model.id, name: model.name, purpose: model.purpose, bytes: owned.reduce((n, f) => n + f.bytes, 0), inUse: using,
-        ...(fraction !== undefined ? { fraction } : {}),
+        ...(fraction !== undefined ? { fraction } : {}), ...(spare && !using ? { backup: true } : {}),
         ...(using ? { blocked: 'in-use' as const } : fraction !== undefined ? { blocked: 'downloading' as const } : activity.busy ? { blocked: 'busy' as const } : {}),
       } })
     }
@@ -89,7 +92,7 @@ export function createModelStorage(o: { dir: string; catalog: Catalog; activity(
       const owned = ['', '.ok', '.tested', ...(fraction !== undefined ? ['.part'] : [])]
         .map(suffix => files.get(path + suffix)).filter((f): f is File => !!f)
       if (!owned.length && fraction === undefined) continue
-      add(model, owned, inUse.has(path), fraction)
+      add(model, owned, inUse.has(path), fraction, backup.has(path))
     }
     if (files.size) {
       const leftovers = [...files.values()]

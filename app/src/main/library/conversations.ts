@@ -16,6 +16,7 @@ import { AGENT_CPU_MS, runAgent } from './agent'
 import { createAskTools, type AskThread } from './agentTools'
 import { recordAgentStep, type AgentStep } from '../../shared/askAgent'
 import { attachContext } from '../../shared/askContext'
+import { NotesAiError } from '../notesAi/error'
 
 /** room kept for the tokenizer guessing low */
 const MARGIN_TOKENS = 256
@@ -182,7 +183,7 @@ export function hookConversations(p: Deps) {
         onStart: () => { p.library.startTurn(turn.id); turn.status = 'answering'; turn.startedAt = now(); later() },
         onStep: (step) => { turn.step = step; later() },
         onRestart: () => { written = ''; completed = undefined; turn.answer = ''; turn.status = 'waiting'; turn.startedAt = undefined; turn.step = undefined; turn.steps = keepAction(turn); later() },
-        onComplete: answer => { completed = answer },
+        onComplete: (answer, fallback) => { completed = answer; if (fallback) turn.fallback = fallback },
       })) { written += text; turn.answer = withoutPreamble(written, { streaming: true }); later() }
     })() : p.queue.enqueue(async (stop) => {
       if (ac.signal.aborted) return
@@ -244,7 +245,7 @@ export function hookConversations(p: Deps) {
           if (signal.aborted) return
           written += t; turn.answer = withoutPreamble(written, { streaming: true }); later()
         }, { maxTokens: ANSWER_TOKENS })
-        if (!signal.aborted) completed = answer
+        if (!signal.aborted) { completed = answer; const fallback = llm.fallback?.(); if (fallback) turn.fallback = fallback }
       } finally {
         // stopped by the queue alone (a recording needs the room): it starts over later, so what was written goes
         if (stop.aborted && !ac.signal.aborted) { written = ''; completed = undefined; turn.answer = ''; turn.sources = []; turn.status = 'waiting'; turn.startedAt = undefined; turn.step = undefined; turn.steps = keepAction(turn); later() }
@@ -269,13 +270,16 @@ export function hookConversations(p: Deps) {
         p.library.setTurn(turn.id, turn.answer, turn.status === 'stopped', turn.sources.filter((s) => cited.has(s.n)), turn.steps, turn.askBeta)
       } catch (e) {
         console.error('answering a question across meetings failed', e)
-        if (!beta) { turn.status = 'failed'; p.library.deleteTurn(turn.id) }
+        // another AI for notes says why in plain words; never saved, so a retry starts clean
+        const error = e instanceof NotesAiError ? e.message : undefined
+        if (!beta) { turn.status = 'failed'; if (error) turn.error = error; p.library.deleteTurn(turn.id) }
         else {
           // A failed regeneration must not destroy the answer it was replacing.
           const index = all.indexOf(turn)
           turn = previous ? { ...previous } : { ...turn, answer: '', sources: [] }
           all[index] = turn
           turn.status = 'failed'; turn.step = undefined
+          if (error) turn.error = error
           if (!previous) settleActivity()
           if (!previous?.answer) p.library.setTurn(turn.id, '', true, [], turn.steps, turn.askBeta)
         }

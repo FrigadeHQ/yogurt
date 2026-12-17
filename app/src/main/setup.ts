@@ -1,5 +1,5 @@
 import { asrCandidates, parakeetKeepsUp, pick, pickAsr, pickBySpeed, speedKey, type Catalog, type CatalogAsr, type Choice, type Hardware } from '@yogurt/picker'
-import { readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { ChecksumError, DiskSpaceError, ensureFile, fileNameFor, isVerified, partialDownloadGB, type DownloadDeps } from './downloader'
@@ -42,6 +42,8 @@ export type SetupDeps = {
   speed?: SpeedDeps
   /** Parakeet for the languages it covers (asr/parakeet.ts); left out: whisper only, as before it existed */
   parakeet?: ParakeetDeps
+  /** another AI writes the notes (Settings → Models): no notes model is downloaded */
+  notesElsewhere?: () => boolean
 }
 
 export type ParakeetDeps = {
@@ -112,6 +114,9 @@ export class SetupController {
   private upgradeChange: Promise<void> | undefined
   private backgroundFailed = false
   private retryNotes: (() => void) | undefined
+  /** the first notes model's download, while it runs, and the way to stop it */
+  private notesLoop: Promise<void> | undefined
+  private notesStop: AbortController | undefined
   private paths: Installed | undefined
   private notesListeners = new Set<() => void>()
   private embedListeners = new Set<() => void>()
@@ -168,6 +173,52 @@ export class SetupController {
   private removeFiles(path: string) {
     for (const suffix of ['.ok', '.part', '']) rmSync(path + suffix, { force: true })
   }
+
+  private elsewhere() { return this.deps.notesElsewhere?.() ?? false }
+  private notesItems() { return [this.firstItem, this.backgroundItem].filter((i): i is Item => !!i) }
+
+  /** the space this computer's notes models take, downloaded or partly */
+  notesBytes(): number {
+    let bytes = 0
+    for (const i of this.notesItems()) for (const suffix of ['', '.part']) { try { bytes += statSync(join(i.dir, i.fileName) + suffix).size } catch { /* not there */ } }
+    return bytes
+  }
+
+  /**
+   * Another AI writes the notes: this computer's notes models stop downloading and are removed. Speech, search and the
+   * voice model stay. Call between jobs, with the notes model let go.
+   */
+  async dropNotesModels() {
+    this.notesStop?.abort()
+    this.upgradeAbort?.abort()
+    await Promise.all([this.notesLoop, this.upgradeDownload].map((p) => p?.catch(() => {})))
+    for (const i of this.notesItems()) this.removeFiles(join(i.dir, i.fileName))
+    if (this.paths) this.paths = { ...this.paths, llm: undefined, recommendedLlm: undefined }
+    console.info('NOTES', 'another AI writes the notes: the notes models were removed')
+    // nothing about this computer's notes model is shown, the better one included
+    this.set({ ...this._state, notesError: undefined, notesDownloading: undefined, notesFraction: undefined, notesTotalBytes: undefined, notesEtaSec: undefined,
+      notesUpgradeBytes: undefined, notesUpgradePending: undefined, notesUpgradeDownloading: undefined, notesUpgradeFraction: undefined, notesUpgradeTotalBytes: undefined, notesUpgradeEtaSec: undefined, notesUpgradeError: undefined, notesUpgradeInstalled: false })
+  }
+
+  /** the size of the first notes model, to download again */
+  notesDownloadBytes(): number { return this.firstItem?.bytes ?? 0 }
+
+  /** a notes model kept as a backup was deleted from the Models list: nothing tries to load it */
+  forgetMissingNotes() {
+    if (!this.paths) return
+    const here = (p?: string) => (p && existsSync(p) ? p : undefined)
+    this.paths = { ...this.paths, llm: here(this.paths.llm), recommendedLlm: here(this.paths.recommendedLlm) }
+  }
+
+  /** This computer writes the notes again: its model downloads as on a first install (notes wait for it), then the better one. */
+  restoreNotes() {
+    if (!this.firstItem || this.notesPath() || this.notesLoop) return
+    this.set({ ...this._state, notesUpgradeBytes: this.backgroundItem?.bytes })
+    const loop = this.fetchNotes(this.firstItem)
+    this.background = Promise.all([this.background, loop]).then(() => this.startBigger())
+  }
+
+  private startBigger() { if (this.backgroundItem && !this.elsewhere()) return this.startBackground(this.backgroundItem) }
 
   downloadUpgrade() {
     if (!this.backgroundItem || this.upgradeChange || this.upgradeAbort || this.paths?.recommendedLlm) return
@@ -363,7 +414,7 @@ export class SetupController {
       const waitFor: Item[] = pkFirst ? [pk.item, pk.lid] : [macHas ?? asrItem(speed ? keep ?? candidates[0] : asr.model), ...(keepMulti ? [asrItem(keepMulti)] : [])]
       const total = waitFor.reduce((n, i) => n + i.bytes, 0)
       // room for the first notes model too, so it never runs out of disk after ready
-      await this.checkDisk([...waitFor, ...(hasUpgrade ? [] : [starterItem]), embedItem])
+      await this.checkDisk([...waitFor, ...(hasUpgrade || this.elsewhere() ? [] : [starterItem]), embedItem])
 
       let done = 0
       const report = (item: Item, fraction: number) => this.set({ phase: 'downloading', fraction: Math.min(1, (done + item.bytes * fraction) / total) })
@@ -457,7 +508,7 @@ export class SetupController {
         this.paths.recommendedLlm = join(bigger!.dir, bigger!.fileName)
         if (isVerified(starterItem.dir, starterItem.fileName, this.sha(starterItem))) this.paths.llm = join(starterItem.dir, starterItem.fileName)
       }
-      this.set({ phase: 'ready', fraction: 1, notesUpgradeBytes: bigger?.bytes, notesUpgradeSkipped: skipped, notesUpgradeInstalled: hasUpgrade })
+      this.set({ phase: 'ready', fraction: 1, notesUpgradeBytes: this.elsewhere() ? undefined : bigger?.bytes, notesUpgradeSkipped: skipped, notesUpgradeInstalled: hasUpgrade })
       this.startNotes(starterItem, embedItem)
       if (pk) this.startSpeech({ pk, existing, speed, key, pkRtf, whisperTimed, candidates, asrItem, hw, big: asrItem(asr.model) })
     } catch (err) {
@@ -559,12 +610,25 @@ export class SetupController {
     if (pk.deps.wantsWhisper()) this.wantWhisper()
   }
 
+  /** After ready: the first notes model (unless another AI writes the notes), the embedding model, then the bigger notes model. */
+  private startNotes(first: Item, embed: Item) {
+    this.background = this.fetchNotes(first)
+      .then(() => this.startEmbedding(embed))
+      .then(() => this.startBigger())
+  }
+
   /**
    * The first notes model downloads while Yogurt already records: it is tried until it lands (meetings recorded
-   * meanwhile get their notes then). The bigger one follows.
+   * meanwhile get their notes then), or until another AI is chosen for the notes.
    */
-  private startNotes(first: Item, embed: Item) {
-    this.background = (async () => {
+  private fetchNotes(first: Item): Promise<void> {
+    if (this.elsewhere()) {
+      // another AI writes the notes: nothing downloads, and a first model kept as a backup is found again
+      if (this.paths && isVerified(first.dir, first.fileName, this.sha(first))) this.paths = { ...this.paths, llm: join(first.dir, first.fileName) }
+      return Promise.resolve()
+    }
+    const stop = this.notesStop = new AbortController()
+    const loop = (async () => {
       const waits = this.deps.notesRetryMs ?? NOTES_RETRY_MS
       // Waiting notes show whole percents; every 10% goes in the log.
       let shown = -1, logged = -1
@@ -575,29 +639,33 @@ export class SetupController {
       }
       const already = isVerified(first.dir, first.fileName, this.sha(first))
       if (!already && !this.paths?.recommendedLlm) console.info('NOTES', `downloading the notes model ${first.fileName}`)
-      for (let i = 0; !this.paths?.recommendedLlm; i++) {
+      for (let i = 0; !this.paths?.recommendedLlm && !stop.signal.aborted; i++) {
         shown = -1
         this.set({ ...this._state, notesError: undefined, ...(already ? {} : { notesDownloading: true, notesFraction: 0, notesTotalBytes: first.bytes, notesEtaSec: undefined }) })
         try {
-          const path = await this.fetch(first, already ? undefined : progress)
+          const path = await this.fetch(first, already ? undefined : progress, stop.signal)
           if (this.paths) this.paths = { ...this.paths, llm: path }
           if (!already) console.info('NOTES', 'the notes model is in')
           this.set({ ...this._state, notesFraction: undefined, notesDownloading: undefined, notesTotalBytes: undefined, notesEtaSec: undefined, notesUpgradePending: !!this.backgroundItem && !this._state.notesUpgradeSkipped })
           break
         } catch (err) {
+          if (stop.signal.aborted) return
           console.warn('the notes model did not download yet, trying again', err)
           await new Promise<void>((resolve) => {
-            const wake = () => { clearTimeout(timer); this.retryNotes = undefined; resolve() }
+            const wake = () => { clearTimeout(timer); stop.signal.removeEventListener('abort', wake); this.retryNotes = undefined; resolve() }
             const timer = setTimeout(wake, waits[Math.min(i, waits.length - 1)])
+            stop.signal.addEventListener('abort', wake)
             this.retryNotes = wake
             this.set({ ...this._state, notesError: friendly(err), notesDownloading: undefined, notesEtaSec: undefined })
           })
         }
       }
+      if (stop.signal.aborted) return
       for (const l of this.notesListeners) { try { l() } catch (e) { console.error('notes model listener failed', e) } }
     })()
-    this.background = this.background.then(() => this.startEmbedding(embed))
-    this.background = this.background.then(() => { if (this.backgroundItem) return this.startBackground(this.backgroundItem) })
+    const tracked: Promise<void> = loop.finally(() => { if (this.notesLoop === tracked) this.notesLoop = undefined })
+    this.notesLoop = tracked
+    return tracked
   }
 
   /**

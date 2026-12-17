@@ -125,8 +125,8 @@ export function hookReadAhead(p: {
   store: Pick<Store, 'segments' | 'meeting'>
   queue: Queue
   model: Pick<NotesModel, 'llm'>
-  /** reading ahead is allowed on this Mac (readAheadAllowed) */
-  live: boolean
+  /** reading ahead is allowed on this Mac (readAheadAllowed), and this computer's model writes the notes (not another AI) */
+  live: () => boolean
   /** audio waiting for transcription, in ms */
   backlogMs: () => number
   /** the language heard most so far */
@@ -148,6 +148,7 @@ export function hookReadAhead(p: {
   const kept = new Map<string, PartSummary[]>()
 
   const job = (id: string, s: Session, final: boolean) => async (signal: AbortSignal) => {
+    if (!p.live()) return
     const { lines: stable, untilMs } = stableTurns(p.store.segments(id), now() - s.startedAt, { final })
     if (!stable.length) return
     const llm = await p.model.llm(signal)
@@ -188,13 +189,13 @@ export function hookReadAhead(p: {
   const tick = (id: string, s: Session) => {
     const { untilMs } = stableTurns(p.store.segments(id), now() - s.startedAt)
     // one still waiting or reading reads what has settled by the time it runs
-    if (s.queued || !shouldReadAhead({ live: p.live, backlogMs: p.backlogMs(), untilMs, readMs: s.readMs, everyMs: p.readEveryMs })) return
+    if (s.queued || !shouldReadAhead({ live: p.live(), backlogMs: p.backlogMs(), untilMs, readMs: s.readMs, everyMs: p.readEveryMs })) return
     s.queued = true
     p.queue.enqueue(job(id, s, false), 'readahead', id).catch((e) => console.error('reading ahead failed', id, e)).finally(() => { s.queued = false })
   }
 
   p.onStart((m) => {
-    if (!p.live) return
+    if (!p.live()) return
     // a new recording (of this id too) starts afresh
     sessions.get(m.id)?.stopTimer?.()
     kept.delete(m.id)

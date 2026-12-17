@@ -53,6 +53,13 @@ describe('downloaded models', () => {
     expect(r.storage.remove('unfinished')).toBe('removed')
     expect(readFileSync(m.path, 'utf8')).toBe('model')
   })
+  it('a notes model kept as a backup while another AI writes the notes says so, and can be removed', () => {
+    const r = rig(), m = r.install()
+    r.activity.backup = [m.path]
+    expect(r.storage.list().models[0]).toMatchObject({ inUse: false, backup: true })
+    expect(r.storage.list().models[0].blocked).toBeUndefined()
+    expect(r.storage.remove(m.id)).toBe('removed')
+  })
   it('shows downloading bytes and progress, and rechecks after a stale list', () => {
     const r = rig(), m = modelFiles(catalog)[0], path = join(r.dir, m.file)
     r.put(m.file + '.part', 'half'); r.activity.downloads = new Map([[path, 0.42]])

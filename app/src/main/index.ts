@@ -80,7 +80,7 @@ import { activeMeeting, bindMeetingApp, changeAttendee, getMeeting, initMeetings
 import { deleteMeeting } from './deleteMeeting'
 import { emptyTrash, moveToTrash, purgeTrash } from './trash'
 import { createFinishingPass } from './finishingPass'
-import { isId, text, rewriteNote } from './ipcArgs'
+import { isId, text, rewriteNote, notesAiInput } from './ipcArgs'
 import { hookMics } from './mics'
 import { activeCapture, audioHelperPath, hookCapture, joinParts, onCaptureStart, onRecordingEvent, prepareAppend, recordingFinished, recordingPaused, recordingSettled, rejoinInterrupted, setMicMuted, setRecordingPaused, settleRecording, tell, type WarnCode } from './capture'
 import { createWidget } from './widget'
@@ -100,6 +100,11 @@ import { setGenericTitles } from './titles'
 import { hideYogurt, installAppMenu } from './appMenu'
 import { backendOrder, engineShim, SHIM, UtilityEngine } from './engine'
 import { createNotesModel } from './notes/model'
+import { createNotesRouter, providerLlm, type SavedNotesAi } from './notesAi/router'
+import { createNotesAiSettings } from './notesAi/settings'
+import { detectNotesAi, findCli } from './notesAi/detect'
+import { openSignIn } from './notesAi/signIn'
+import { LOCAL_SERVERS } from '../shared/notesAi'
 import { FakeEngine } from './notes/fake'
 import { hookNotes } from './notes'
 import { hookVoices } from './voices'
@@ -328,6 +333,7 @@ function createSetup(): SetupController {
       wantsWhisper,
       quiet: () => !transcribing(),
     },
+    notesElsewhere: () => !!loadSettings(join(userDataDir(), 'settings.json')).notesAi,
   })
 }
 /** why Parakeet is not used: the kill switch (YOGURT_ASR=whisper, or "asr": "whisper" in settings.json), or a build without parakeet-server */
@@ -1041,25 +1047,41 @@ app.whenReady().then(() => {
   // fake mode: the fixed Mac (a bigger one) unless a test asks for a 16 GB one
   const smallMac = isFake() ? process.env.YOGURT_FAKE_SMALL_MAC === '1' : isSmallMac(os.totalmem())
   const memory = notesMemory(smallMac)
-  const model = createNotesModel({ engine, modelPath: () => setup.notesPath(), onLoaded: path => setup.notesModelLoaded(path), contextSize: memory.contextSize, ...(memory.releaseSpeech ? { beforeLoad: releaseIdleSpeech } : {}) })
+  const localModel = createNotesModel({ engine, modelPath: () => setup.notesPath(), onLoaded: path => setup.notesModelLoaded(path), contextSize: memory.contextSize, ...(memory.releaseSpeech ? { beforeLoad: releaseIdleSpeech } : {}) })
+  // the notes model every caller uses: this computer's, or another AI picked in Settings → Models (notesAi/).
+  // Test mode never looks in the home folder, so a real Claude Code or Codex is never found there
+  const findNotesCli = (kind: 'claude' | 'codex') => findCli(kind, { platform: process.platform, env: process.env, home: os.homedir(), common: !isFake() })
+  // Ollama and LM Studio where they always answer; test mode reaches only a stand-in a test serves (YOGURT_FAKE_OLLAMA)
+  const notesServers = isFake() ? { ollama: process.env.YOGURT_FAKE_OLLAMA } : LOCAL_SERVERS
+  const notesProvider = (ai: SavedNotesAi, signal?: AbortSignal) => providerLlm(ai, { cli: findNotesCli, servers: notesServers, signal })
+  const model = createNotesRouter({ local: localModel, localReady: () => !!setup.notesPath(), saved: () => loadSettings(settingsFile).notesAi, backupContext: memory.contextSize,
+    provider: (ai, signal) => notesProvider({ ...ai, ...(ai.key ? { key: openSecret(ai.key) } : {}) }, signal) })
   // first run: the notes model lands after recording already works; jobs wait in the queue for it
   // the embedding model (meaning search across meetings) runs in the same worker and is let go with the notes model
   const embedder = createEmbedder({ engine, modelPath: () => setup.installed()?.embed, id: bundledCatalog.embedding.id, dims: bundledCatalog.embedding.dims })
-  const queue = createQueue({ recording: () => !!activeMeeting(), smallMac, idleMs: memory.idleMs, backlogMs: transcriptionBacklogMs, onIdle: async () => { await Promise.all([model.unload().catch(e => console.error('letting the notes model go failed', e)), embedder.unload()]) }, modelReady: () => !!setup.notesPath(), dictating: () => dictating })
+  const queue = createQueue({ recording: () => !!activeMeeting(), smallMac, idleMs: memory.idleMs, backlogMs: transcriptionBacklogMs, onIdle: async () => { await Promise.all([model.unload().catch(e => console.error('letting the notes model go failed', e)), embedder.unload()]) }, modelReady: () => model.ready(), dictating: () => dictating })
   onDictation = () => queue.dictationChanged()
   // set once the voice model exists, further down
   let voiceActivity: (() => { file: string; inUse: boolean; fraction?: number } | undefined) | undefined
   const modelStorage = createModelStorage({ dir: modelsFolder(), catalog: loadCatalog({ bundled: bundledCatalog, licenses }),
     activity: () => {
-      const activity = setup.modelActivity(), voice = voiceActivity?.()
+      const activity = setup.modelActivity(), voice = voiceActivity?.(), installed = setup.installed(), loaded = model.loaded()
+      // another AI writes the notes: the local notes models are a backup, not in use, unless the backup is writing now
+      const backup = model.local() ? [] : [installed?.llm, installed?.recommendedLlm].filter((p): p is string => !!p && p !== loaded)
       // the voice model counts as in use while Tell speakers apart is on, and as downloading while it is fetched
       return { ...activity, downloads: voice?.fraction === undefined ? activity.downloads : new Map([...activity.downloads, [voice.file, voice.fraction]]),
-        inUse: [...modelsInUse(setup.installed(), model.loaded()), ...(voice?.inUse ? [voice.file] : [])], installed: setup.installed(), parakeetOff: !!parakeetOff() }
+        inUse: [...modelsInUse(installed, loaded).filter(p => !backup.includes(p)), ...(voice?.inUse ? [voice.file] : [])], backup, installed, parakeetOff: !!parakeetOff() }
     },
     ...(isFake() ? { sha256Override: 'FAKE' } : {}),
   })
   ipcMain.handle('models:list', () => modelStorage.list())
-  ipcMain.handle('models:remove', (event, id: unknown) => event.sender === win?.webContents ? modelStorage.remove(id) : 'failed')
+  ipcMain.handle('models:remove', (event, id: unknown) => {
+    if (event.sender !== win?.webContents) return 'failed'
+    const result = modelStorage.remove(id)
+    // a notes model kept as a backup was deleted: nothing tries to load it
+    setup.forgetMissingNotes()
+    return result
+  })
   ipcMain.handle('setup:remove-upgrade', () => setup.removeUpgrade(remove => queue.enqueue(async () => {
     await model.unload()
     remove()
@@ -1075,7 +1097,7 @@ app.whenReady().then(() => {
   onMeetingStop(() => queue.recordingChanged())
   // the meeting is read into the model as it happens, so its notes start within seconds of stopping
   const readAhead = hookReadAhead({
-    store, queue, model, live: readsAhead, backlogMs: transcriptionBacklogMs, language: meetingLanguage,
+    store, queue, model, live: () => readsAhead && model.local(), backlogMs: transcriptionBacklogMs, language: meetingLanguage,
     transcribed: async (id) => { await recordingFinished(id); await transcriptFinished(id) }, onStart: onMeetingStart, onStop: onMeetingStop,
   })
   const folderSuggestions = createFolderSuggestions({ store, queue, model, changed: () => win?.webContents.send('folders:changed') })
@@ -1297,16 +1319,40 @@ app.whenReady().then(() => {
     search: askThread(join(userDataDir(), 'yogurt.db')),
     betaEnabled: () => true,
     locale: () => localeTag(app.getSystemLocale()),
-    // test mode's stand-in model makes no tool calls: it answers the one-shot way
-    agentEnabled: () => !isFake() && agentEnabled(true, bundledCatalog.models.find(m => m.builds.some(b => basename(setup.notesPath() ?? '') === b.url.split('/').pop()))?.id),
+    // test mode's stand-in model makes no tool calls, and neither does another AI for notes: they answer the one-shot way
+    agentEnabled: () => !isFake() && model.local() && agentEnabled(true, bundledCatalog.models.find(m => m.builds.some(b => basename(setup.notesPath() ?? '') === b.url.split('/').pop()))?.id),
     store, library, indexer, embedder, queue, model, onProcessor: () => 'onProcessor' in engine && engine.onProcessor(),
     send: (v) => {
       win?.webContents.send('conversations:changed', v)
       if (v.chips.length === 1 && v.chips[0].kind === 'meeting') win?.webContents.send('chat:changed', { ...v, meetingId: v.chips[0].id })
     }, sendList: (l) => win?.webContents.send('conversations:list', l),
-    waitsForMeeting, waitsForModel: () => !setup.notesPath(),
-    // a meeting read in ahead during a recording only where reading ahead is allowed (32 GB and up; the fake Mac is big)
-    warmAllowed: () => !activeMeeting() || (isFake() ? !smallMac : readAheadAllowed(os.totalmem())),
+    waitsForMeeting, waitsForModel: () => !model.ready(),
+    // a meeting read in ahead during a recording only where reading ahead is allowed (32 GB and up; the fake Mac is big);
+    // never for another AI: there is nothing to warm
+    warmAllowed: () => model.local() && (!activeMeeting() || (isFake() ? !smallMac : readAheadAllowed(os.totalmem()))),
+  })
+  // Settings → Models → AI model
+  const notesAi = createNotesAiSettings({
+    file: settingsFile, seal: sealSecret, open: openSecret, router: model, provider: notesProvider, setup,
+    detect: () => detectNotesAi({ cli: findNotesCli, servers: notesServers }),
+    afterCurrentJob: job => queue.enqueue(async () => { await localModel.unload(); await job() }, 'enhance'),
+    changed: () => { queue.modelArrived(); conversations.refresh() },
+  })
+  ipcMain.handle('notes-ai:state', () => notesAi.state())
+  ipcMain.handle('notes-ai:models', (_e, url: unknown, key: unknown) => notesAi.models(text(url, 2000) ?? '', text(key, 4000)))
+  ipcMain.handle('notes-ai:use', (event, input: unknown) => {
+    const ai = notesAiInput(input)
+    if (event.sender !== win?.webContents || !ai) throw new Error('Invalid choice')
+    return notesAi.use(ai)
+  })
+  ipcMain.handle('notes-ai:delete-local', () => notesAi.deleteLocal())
+  // a terminal running Claude Code or Codex, to sign in; the command to run by hand when there is no terminal to open.
+  // Test mode never opens one
+  ipcMain.handle('notes-ai:sign-in', (_e, kind: unknown) => {
+    const file = (kind === 'claude' || kind === 'codex') && findNotesCli(kind)
+    if (!file) return undefined
+    if (isFake()) { console.info('NOTES', `test mode: would open ${kind} to sign in`); return undefined }
+    return openSignIn(kind as 'claude' | 'codex', file)
   })
   const validChips = (value: unknown): value is ContextChip[] => Array.isArray(value) && value.length <= 40 && value.every(c =>
     c && (c.kind === 'meeting' || c.kind === 'folder') && isId(c.id)) && new Set(value.map(c => `${c.kind}:${c.id}`)).size === value.length
@@ -1417,7 +1463,7 @@ app.whenReady().then(() => {
     setMyNotes: (id, md) => noteSaved(id, notes.replace(id, 'mine', md)),
     setSummary: (id, md) => noteSaved(id, notes.replace(id, 'enhanced', md)),
     rewriteSummary: (id, instruction) => (['waiting', 'writing'].includes(notes.view(id).status) || !writeAgain(id, instruction) ? 'busy' : 'queued'),
-    notesReady: () => !!setup.notesPath(),
+    notesReady: () => model.ready(),
     startRecording: (o) => recordingControls?.start(o) ?? Promise.resolve({ error: 'failed' as const }),
     pauseRecording: (id, paused) => recordingControls?.pause(id, paused) ?? false,
     stopRecording: (id) => { if (activeMeeting()?.id !== id) return false; stopMeeting(id, 'ai-app'); return true },

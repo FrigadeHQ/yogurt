@@ -6,6 +6,7 @@ import { cleanTitle, enhance, languageName, titlePrompt, type Llm, type PartSumm
 import { meetingWords } from '../vocab'
 import type { Queue } from './queue'
 import { createMeetingGists, type GistStore } from './gist'
+import { NotesAiError } from '../notesAi/error'
 
 /** The notes wait for the transcript and the names from the call, but never longer than this for the names */
 export const NAMES_WAIT_MS = 60_000
@@ -66,10 +67,12 @@ export function hookNotes(p: {
   const stopping = new Map<string, Promise<void>>()
   const resuming = new Map<string, object>()
   const gists = createMeetingGists({ ...p, resuming: id => resuming.has(id) })
-  const live = new Map<string, { status: NoteStatus; draft: string; part?: { part: number; of: number }; step?: NoteView['step']; transcriptOnly?: boolean }>()
+  const live = new Map<string, { status: NoteStatus; draft: string; part?: { part: number; of: number }; step?: NoteView['step']; transcriptOnly?: boolean; error?: string }>()
   /** a rewrite for new people, waiting for the changes to settle */
   const rewriteTimers = new Map<string, NodeJS.Timeout>()
   const rewriting = new Set<string>()
+  /** notes the local backup wrote because the chosen AI couldn't be reached: the quiet line saying so */
+  const wroteLocally = new Map<string, string>()
   /** who the notes had before a rewrite swapped new ones in: put back if the open note kept its own edits instead */
   const writingPeople = new Map<string, { stamp: string }>()
   const stampBefore = new Map<string, string | null>()
@@ -108,11 +111,11 @@ export function hookNotes(p: {
     const saved = edits.get(id)
     const saves = saved && Object.fromEntries(Object.entries(saved).map(([side, edit]) => [side, { revision: edit.revision, status: edit.status, ...(edit.reason ? { reason: edit.reason } : {}) }]))
     const membership = n.enhanced != null && !rewriteTimers.has(id) && !rewriting.has(id) ? changedMembership(id) : null
-    return { meetingId: id, mine: n.mine, enhanced: n.enhanced, edited: n.edited, status: l?.status ?? (n.enhanced != null ? 'done' : 'idle'), draft: l?.draft ?? '', peopleChanged: membership != null && !p.store.attendeeNoticeDismissed(id, membership), ...(l?.part ? { part: l.part } : {}), ...(l?.step ? { step: l.step } : {}), ...(waits ? { held: waits } : {}), ...(saves ? { saves } : {}) }
+    return { meetingId: id, mine: n.mine, enhanced: n.enhanced, edited: n.edited, status: l?.status ?? (n.enhanced != null ? 'done' : 'idle'), draft: l?.draft ?? '', peopleChanged: membership != null && !p.store.attendeeNoticeDismissed(id, membership), ...(l?.part ? { part: l.part } : {}), ...(l?.step ? { step: l.step } : {}), ...(l?.error ? { error: l.error } : {}), ...(waits ? { held: waits } : {}), ...(saves ? { saves } : {}) }
   }
-  const set = (id: string, status: NoteStatus, draft = '', part?: { part: number; of: number }, step?: NoteView['step'], transcriptOnly = false) => {
+  const set = (id: string, status: NoteStatus, draft = '', part?: { part: number; of: number }, step?: NoteView['step'], more: { transcriptOnly?: boolean; error?: string } = {}) => {
     const changed = live.get(id)?.status !== status || live.get(id)?.step !== step
-    live.set(id, { status, draft, part, step, transcriptOnly }); p.send(view(id))
+    live.set(id, { status, draft, part, step, transcriptOnly: !!more.transcriptOnly, error: more.error }); p.send(view(id))
     if (changed) p.changed(id)
   }
 
@@ -187,12 +190,15 @@ export function hookNotes(p: {
         if (wait <= 0) flush(); else timer = setTimeout(flush, wait)
       }, (part, of) => { if (!signal.aborted && !quiet) set(id, 'writing', '', { part, of }) }, p.earlier?.(id))
       if (timer) clearTimeout(timer)
+      const fallback = llm.fallback?.()
+      const lineFor = () => { if (fallback) wroteLocally.set(id, fallback); else wroteLocally.delete(id) }
       if (quiet) {
         // stopped for a recording: the queue runs it again. Edited (or written again by hand) meanwhile: theirs stands
         const now = currentNotes(id)
         if (signal.aborted || live.has(id)) return
         if (now.edited || now.enhanced !== was.enhanced) { queueTitle(id); return }
         stampBefore.set(id, p.store.writtenWith(id))
+        lineFor()
         p.store.setNotes(id, { enhanced: md, edited: false })
         void gists.schedule(id, true)
         p.store.setWrittenWith(id, used.stamp)
@@ -204,6 +210,7 @@ export function hookNotes(p: {
       signal.throwIfAborted()
       if (current && (currentNotes(id).enhanced !== current || md.length > NOTES_MAX)) throw new Error('Could not save the revised summary')
       // the person's own notes stay as they typed them, even if they typed on while this was written
+      lineFor()
       p.store.setNotes(id, { enhanced: md, edited: !!current && was.edited })
       void gists.schedule(id, true)
       p.store.setWrittenWith(id, used.stamp)
@@ -216,7 +223,8 @@ export function hookNotes(p: {
       // stopped for a recording: it runs again after
       if (signal.aborted) { if (!stopped.has(id)) set(id, 'waiting'); throw e }
       console.error('writing the notes failed', id, e)
-      set(id, 'failed')
+      // another AI for notes says why in plain words (not installed, not signed in, not running…)
+      set(id, 'failed', '', undefined, undefined, { error: e instanceof NotesAiError ? e.message : undefined })
       throw e
     } finally { if (writingPeople.get(id) === used) writingPeople.delete(id) }
   }
@@ -354,7 +362,7 @@ export function hookNotes(p: {
     finishOff(id: string, voices: Promise<void>, summary?: { note?: string }): Promise<void> {
       if (resuming.has(id) || afterStop.has(id) || writes.has(id) || p.store.meeting(id)?.state === 'recording') return Promise.resolve()
       stopped.delete(id)
-      set(id, 'waiting', '', undefined, 'transcribing', !summary)
+      set(id, 'waiting', '', undefined, 'transcribing', { transcriptOnly: !summary })
       const done = voices.catch((e) => console.error('telling the voices apart failed', e)).then(async () => {
         // stopped or recorded again meanwhile
         if (resuming.has(id) || afterStop.get(id) !== done) return

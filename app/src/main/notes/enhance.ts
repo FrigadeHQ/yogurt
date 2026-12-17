@@ -27,6 +27,8 @@ export type Llm = {
   chat(prompt: string, onToken: (text: string) => void, o?: { summary?: boolean; maxTokens?: number; before?: string[]; /** colder sampling for an answer that must come out the same each time */ temperature?: number }): Promise<string>
   /** reads the start of a prompt into the model without answering, so a prompt that starts the same way later reads only the rest */
   readAhead?(text: string, signal?: AbortSignal): Promise<void>
+  /** another AI couldn't be reached, so the local model kept as a backup wrote this: the quiet line that says so */
+  fallback?(): string | undefined
 }
 
 /** A long meeting's part summarised while it was recorded: its transcript lines and the summary */

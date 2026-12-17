@@ -1062,7 +1062,8 @@ it('jumps a mounted agenda to the day and week, closes details, and keeps arrows
   cleanup?.()
 })
 
-it.each(['dark', 'mode'])('executes the ranked result when Enter beats a slow search for %s', async term => {
+// "planning" matches only the meeting ("mode" now also finds Settings → Models)
+it.each(['dark', 'planning'])('executes the ranked result when Enter beats a slow search for %s', async term => {
   vi.useFakeTimers()
   vi.stubGlobal('document', { activeElement: null })
   vi.stubGlobal('HTMLButtonElement', class {})
@@ -3299,7 +3300,7 @@ it.each(['recording', 'dictation'] as const)('opens the old %s dictionary addres
   expect(sectionFor(focus)).toBe('dictionary')
   expect(detailFor(focus)).toBeUndefined()
   expect(find(renderer(() => Settings({ focus }))(), 'settings-page-dictionary').props.hidden).toBe(false)
-  expect(settingsGroups[1].sections).toEqual(['recording', 'dictionary', 'dictation'])
+  expect(settingsGroups[1].sections).toEqual(['recording', 'dictionary', 'dictation', 'models'])
   expect(settingsDetail('general/dictionary')).toBeUndefined()
   expect(isAppRoute('/settings/recording/dictionary/extra')).toBe(false)
 })

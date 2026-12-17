@@ -8,6 +8,7 @@ import { createQueue } from '../src/main/notes/queue'
 import { gistPrompt } from '../src/main/notes/gist'
 import { FOLLOW_UP_HEAD, type Llm } from '../src/main/notes/enhance'
 import type { NoteView } from '../src/shared/types'
+import { NotesAiError } from '../src/main/notesAi/error'
 import { attendeeMembership, matchingEmailAttendee } from '../src/shared/people'
 
 const dirs: string[] = []
@@ -547,6 +548,31 @@ describe('hookNotes', () => {
     await s.notes.writeAgain(s.m.id)
     expect(s.notes.view(s.m.id)).toMatchObject({ status: 'done' })
     expect(s.notes.view(s.m.id).enhanced).toContain('## Recovered\n- First successful notes.')
+  })
+  it('a note written by the local backup because the chosen AI couldn’t be reached says so quietly, until written again', async () => {
+    const s = setup()
+    s.transcribed()
+    s.llm.fallback = () => 'Written on this Mac because Claude couldn’t be reached.'
+    await s.notes.writeAgain(s.m.id)
+    expect(s.notes.view(s.m.id)).toMatchObject({ status: 'done', fallback: 'Written on this Mac because Claude couldn’t be reached.' })
+    delete s.llm.fallback
+    await s.notes.writeAgain(s.m.id)
+    expect(s.notes.view(s.m.id).fallback).toBeUndefined()
+  })
+  it('another AI that fails says why on the note, until the next try', async () => {
+    let failing = true
+    const s = setup({ reply: () => { if (failing) throw new NotesAiError('Yogurt couldn’t reach Ollama. Check that it’s running.'); return '## Plan\n- Ship.' } })
+    s.transcribed()
+    await s.notes.writeAgain(s.m.id)
+    expect(s.notes.view(s.m.id)).toMatchObject({ status: 'failed', error: 'Yogurt couldn’t reach Ollama. Check that it’s running.' })
+    failing = false
+    await s.notes.writeAgain(s.m.id)
+    expect(s.notes.view(s.m.id).error).toBeUndefined()
+    // anything else keeps the plain "couldn't generate" with no reason
+    s.llm.chat = async () => { throw new Error('engine crashed') }
+    await s.notes.writeAgain(s.m.id)
+    expect(s.notes.view(s.m.id)).toMatchObject({ status: 'failed' })
+    expect(s.notes.view(s.m.id).error).toBeUndefined()
   })
   it('after a restart, Write again still writes in the meeting\'s language, saved on the meeting', async () => {
     const s = setup()

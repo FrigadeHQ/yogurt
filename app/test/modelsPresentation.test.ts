@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs'
 import { afterEach, expect, it, vi } from 'vitest'
 import { LOCALES, setLanguage, t } from '../src/shared/i18n'
 import type { LocalModel, ModelInventory } from '../src/shared/models'
-import { ModelsSettings, modelSize } from '../src/renderer/src/components/ModelsSettings'
+import { ModelsSettings } from '../src/renderer/src/components/ModelsSettings'
+import { modelSize } from '../src/renderer/src/notesSetup'
 
 const state = vi.hoisted(() => ({ inventory: undefined as ModelInventory | undefined, selected: undefined as LocalModel | undefined, call: 0 }))
 vi.mock('react', async importOriginal => {
