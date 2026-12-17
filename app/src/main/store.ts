@@ -345,6 +345,8 @@ export class Store {
         added_at INTEGER NOT NULL, PRIMARY KEY (folder_id, meeting_id));
       CREATE INDEX IF NOT EXISTS folder_meetings_meeting ON folder_meetings(meeting_id);
     `)
+    // Removing and re-adding a meeting makes a new link that an old Ask card must never remove.
+    if (!(this.db.prepare('PRAGMA table_info(folder_meetings)').all() as Row[]).some(r => r.name === 'ask_move')) this.db.exec('ALTER TABLE folder_meetings ADD COLUMN ask_move TEXT')
     const folderCols = (this.db.prepare('PRAGMA table_info(folders)').all() as Row[]).map((r) => r.name)
     if (!folderCols.includes('icon')) this.db.exec("ALTER TABLE folders ADD COLUMN icon TEXT NOT NULL DEFAULT 'folder'")
     if (!folderCols.includes('color')) this.db.exec("ALTER TABLE folders ADD COLUMN color TEXT NOT NULL DEFAULT 'default'")
@@ -1162,11 +1164,15 @@ export class Store {
     })
   }
   /** in a folder already: nothing changes */
-  addToFolder(folderId: string, meetingId: string) {
+  addToFolder(folderId: string, meetingId: string, moveId?: string) {
     this.writeAtomically(() => {
-      this.db.prepare('INSERT OR IGNORE INTO folder_meetings (folder_id, meeting_id, added_at) VALUES (?, ?, ?)').run(folderId, meetingId, Date.now())
+      this.db.prepare('INSERT OR IGNORE INTO folder_meetings (folder_id, meeting_id, added_at, ask_move) VALUES (?, ?, ?, ?)').run(folderId, meetingId, Date.now(), moveId ?? null)
       this.db.prepare("UPDATE meetings SET suggestion_state = CASE WHEN suggested_folder_id = ? THEN 'accepted' ELSE 'dismissed' END WHERE id = ? AND (suggestion_state IS NULL OR suggestion_state = 'pending')").run(folderId, meetingId)
     })
+  }
+  canUndoMove(folderId: string, meetingId: string, moveId: string) {
+    return !!this.db.prepare(`SELECT 1 FROM folder_meetings f JOIN meetings m ON m.id = f.meeting_id
+      WHERE f.folder_id = ? AND f.meeting_id = ? AND f.ask_move = ? AND m.trashed_at IS NULL`).get(folderId, meetingId, moveId)
   }
   folderSuggestion(id: string): FolderSuggestionRecord {
     const r = this.db.prepare('SELECT suggested_folder_id, suggestion_state, suggestion_confidence, suggestion_attempt FROM meetings WHERE id = ?').get(id) as Row | undefined

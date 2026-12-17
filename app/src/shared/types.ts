@@ -384,6 +384,7 @@ export type YogurtApi = {
     ask(id: string | null, question: string, openMeetingId?: string): Promise<string | null | { waitsForMeeting: true } | { waitsForTranscript: true }>
     /** a conversation about one meeting opened: its meeting is read into the model ahead of a question */
     warm(id: string): void
+    decideAction(id: string, turnId: number, approve: boolean): Promise<boolean>
     undoAction(id: string, turnId: number): Promise<boolean>
     regenerate(id: string, turnId: number): Promise<string | { waitsForMeeting: true } | { waitsForTranscript: true } | null>
     stop(id: string): void

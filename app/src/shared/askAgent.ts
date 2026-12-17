@@ -1,13 +1,22 @@
 import { t, language } from './i18n'
 
-// Future approval steps belong in this discriminated union, linked to a tool call and its exact proposed change.
-// Keep awaiting approval, dismissed and applied (with Undo) distinct; a proposed change is never a completed step.
-export type AskAction = { kind: 'rename'; meetingId: string; before: Pick<import('../main/store').Meeting, 'title' | 'titleSource'>; title: string; undone?: boolean }
+// A move is only a proposal until the exact folder link has been created and given a moveId.
+export type AskAction =
+  | { kind: 'rename'; meetingId: string; before: Pick<import('../main/store').Meeting, 'title' | 'titleSource'>; title: string; undone?: boolean }
+  | { kind: 'move'; meetingId: string; folderId: string; folderName: string; moveId?: string; undone?: boolean }
 export type AgentMeeting = { meetingId: string; title: string; startedAt: number }
-export type AgentCallState = { id: string; name: string; status: 'running' | 'done' | 'error' | 'cancelled'; startedAt: number; durationMs?: number; query?: string; needsApproval: boolean }
-export type AgentStep = ({ kind: 'rename' } | { kind: 'found'; count: number } | { kind: 'summary' | 'transcript'; title: string } | { kind: 'words' | 'meaning'; query: string; count: number } | { kind: 'limit' | 'failed' | 'shortened' }) & { action?: AskAction; period?: { from: number; to: number }; runDurationMs?: number; call?: AgentCallState; meetings?: AgentMeeting[] }
+export type AgentCallState = { id: string; name: string; status: 'running' | 'pending' | 'dismissed' | 'done' | 'error' | 'cancelled'; startedAt: number; durationMs?: number; query?: string; needsApproval: boolean }
+export type AgentStep = ({ kind: 'rename' | 'move' } | { kind: 'found'; count: number } | { kind: 'summary' | 'transcript'; title: string } | { kind: 'words' | 'meaning'; query: string; count: number } | { kind: 'limit' | 'failed' | 'shortened' }) & { action?: AskAction; period?: { from: number; to: number }; runDurationMs?: number; call?: AgentCallState; meetings?: AgentMeeting[] }
 export function agentStepText(step: AgentStep): string {
   if (step.call?.status === 'cancelled') return t('Stopped')
+  if (step.kind === 'move') {
+    if (step.call?.status === 'error') return t("Yogurt couldn't make that change.")
+    if (step.call?.status === 'dismissed') return t('Meeting not moved.')
+    if (step.action?.kind !== 'move') return t('Add to folder')
+    if (step.action.undone) return t('Move undone.')
+    const folder = step.action.folderName
+    return step.call?.status === 'done' ? t('Moved to {folder}.', { folder }) : t('Move to {folder}?', { folder })
+  }
   if (step.kind === 'rename') {
     if (step.call?.status === 'error') return t("Yogurt couldn't make that change.")
     return step.call?.status === 'running' ? t('Renaming meeting…') : t('Renamed meeting.')

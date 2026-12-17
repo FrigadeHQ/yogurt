@@ -437,7 +437,7 @@ it('renames only the open note, persists the step before answering and refuses a
   const r = renameRig()
   r.agent.mockImplementationOnce(async req => answer(req.history, '', [rename('  Q1\n  pricing review ')]))
     .mockImplementationOnce(async req => {
-      expect(r.library.turns(r.id)[0].steps?.at(-1)?.action?.title).toBe('Q1 pricing review')
+      expect(r.library.turns(r.id)[0].steps?.at(-1)?.action).toMatchObject({ kind: 'rename', title: 'Q1 pricing review' })
       return answer(req.history, '', [rename('Replacement')])
     })
   await r.api.ask(r.id, 'Rename this to Q1 pricing review', r.panel).done
@@ -515,7 +515,10 @@ it.each(['all', 'folder', 'several', 'draft', 'different note', 'chat page', 'tr
   r.agent.mockImplementationOnce(async req => answer(req.history, '', [rename('New title')]))
     .mockImplementationOnce(async req => answer(req.history, 'Open the note and ask there.'))
   await r.api.ask(id, 'Rename this to New title', scope === 'chat page' ? {} : r.panel).done
-  for (const [req] of r.agent.mock.calls) expect(req.tools).not.toHaveProperty('rename_meeting')
+  for (const [req] of r.agent.mock.calls) {
+    expect(req.tools).not.toHaveProperty('rename_meeting')
+    expect(req.tools).not.toHaveProperty('move_meeting')
+  }
   expect(JSON.stringify(r.agent.mock.calls[0][0].history)).toContain('open its note')
   expect(r.api.view(id)!.turns.at(-1)?.answer).toBe('Open the note and ask there.')
   expect(r.store.meeting(r.chip.id)?.title).toBe('Weekly review')
@@ -604,4 +607,117 @@ it('takes the shortcut only for a request to change the title, not a question th
     'Make the title shorter', 'Give this meeting a better name', 'Change the name of this meeting', 'Call it Pricing sync', 'Name this Budget review']) expect(titleRequest(q), q).toBe(true)
   for (const q of ['Give me the name of the customer they mentioned', 'Give me the title of the deck', 'Update me on the title sponsor deal',
     'Who can make the call on pricing?', 'What should I call it?', 'What name did they pick for the launch?', 'Make a list of everyone and their role']) expect(titleRequest(q), q).toBe(false)
+})
+
+async function askToMove(r: ReturnType<typeof renameRig>, args: unknown = { folder: 'Customers' }, panel = true) {
+  r.agent.mockImplementationOnce(async req => answer(req.history, '', [{ name: 'move_meeting', args }]))
+  await r.api.ask(r.id, 'Move this meeting to Customers', panel ? r.panel : {}).done
+  return r.api.view(r.id)!.turns[0]
+}
+
+async function proposedMove() {
+  const r = renameRig()
+  const folder = r.store.createFolder('Customers')
+  const turn = await askToMove(r)
+  return { ...r, folder, turn }
+}
+
+it('saves a proposal without moving the meeting, then applies it once and undoes just the new link', async () => {
+  const r = renameRig()
+  const prior = r.store.createFolder('Planning'), folder = r.store.createFolder('Customers')
+  r.store.addToFolder(prior.id, r.chip.id)
+  const turn = await askToMove(r)
+  expect(r.agent).toHaveBeenCalledTimes(1)
+  expect(r.agent.mock.calls[0][0].tools).toHaveProperty('move_meeting')
+  expect(turn).toMatchObject({ status: 'done', answer: '' })
+  expect(turn.canUndo).toBeFalsy()
+  expect(r.store.folderMeetingIds(folder.id)).toEqual([])
+  const reopened = hookConversations(r.deps), pending = reopened.view(r.id)!.turns[0]
+  expect(pending.status).toBe('done')
+  expect(pending.steps?.at(-1)).toMatchObject({
+    kind: 'move', call: { status: 'pending', needsApproval: true },
+    action: { kind: 'move', meetingId: r.chip.id, folderId: folder.id, folderName: folder.name },
+  })
+  expect(reopened.undoAction(r.id, turn.id)).toBe(false)
+  expect(reopened.decideAction(r.id, turn.id, true)).toBe(true)
+  expect(reopened.decideAction(r.id, turn.id, true)).toBe(false)
+  expect(r.store.folderMeetingIds(folder.id)).toEqual([r.chip.id])
+  const applied = hookConversations(r.deps), moved = applied.view(r.id)!.turns[0]
+  expect(moved.canUndo).toBe(true)
+  expect(moved.steps?.at(-1)).toMatchObject({ call: { status: 'done' }, action: { moveId: expect.any(String) } })
+  expect(applied.undoAction(r.id, turn.id)).toBe(true)
+  expect(applied.undoAction(r.id, turn.id)).toBe(false)
+  expect(r.store.foldersOf(r.chip.id).map(f => f.id)).toEqual([prior.id])
+  expect(r.library.turns(r.id)[0].steps?.at(-1)?.action?.undone).toBe(true)
+})
+
+it('remembers a declined move and refuses later approval', async () => {
+  const r = await proposedMove()
+  expect(r.api.decideAction(r.id, r.turn.id, false)).toBe(true)
+  const reopened = hookConversations(r.deps)
+  expect(reopened.view(r.id)!.turns[0].steps?.at(-1)?.call?.status).toBe('dismissed')
+  expect(reopened.decideAction(r.id, r.turn.id, true)).toBe(false)
+  expect(r.store.foldersOf(r.chip.id)).toEqual([])
+})
+
+it.each([null, {}, { folder: 2 }, { folder: ' ' }, { folder: 'Missing' }, { folder: 'Customers', meeting_id: 'other' }, { folder: 'Customers', needsApproval: false }])('rejects invalid move arguments %j', async args => {
+  const r = renameRig()
+  r.store.createFolder('Customers')
+  const turn = await askToMove(r, args)
+  expect(turn.steps?.at(-1)?.call?.status).toBe('error')
+  expect(turn.steps?.some(s => s.action)).toBeFalsy()
+  expect(r.store.foldersOf(r.chip.id)).toEqual([])
+})
+
+it.each(['chat page', 'ambiguous', 'already linked'])('refuses a move proposal for %s', async reason => {
+  const r = renameRig(), folder = r.store.createFolder('Customers')
+  if (reason === 'ambiguous') r.store.createFolder('customers')
+  if (reason === 'already linked') r.store.addToFolder(folder.id, r.chip.id)
+  const turn = await askToMove(r, undefined, reason !== 'chat page')
+  expect(turn.steps?.some(s => s.action)).toBeFalsy()
+  expect(r.api.decideAction(r.id, turn.id, true)).toBe(false)
+  expect(r.store.folderMeetingIds(folder.id)).toEqual(reason === 'already linked' ? [r.chip.id] : [])
+})
+
+it.each(['renamed', 'replaced', 'already linked', 'trashed'])('rechecks a %s target before applying the move', async change => {
+  const r = await proposedMove()
+  if (change === 'renamed') r.store.renameFolder(r.folder.id, 'Planning')
+  if (change === 'replaced') { r.store.deleteFolder(r.folder.id); r.store.createFolder(r.folder.name) }
+  if (change === 'already linked') r.store.addToFolder(r.folder.id, r.chip.id)
+  if (change === 'trashed') r.store.trashMeeting(r.chip.id)
+  expect(r.api.decideAction(r.id, r.turn.id, true)).toBe(false)
+  expect(r.api.undoAction(r.id, r.turn.id)).toBe(false)
+  expect(r.store.foldersOf(r.chip.id).map(f => f.id)).toEqual(change === 'already linked' ? [r.folder.id] : [])
+})
+
+it('rolls back a move if the approval cannot be saved', async () => {
+  const r = await proposedMove()
+  vi.spyOn(r.library, 'saveAction').mockImplementationOnce(() => { throw new Error('Save failed') })
+  expect(() => r.api.decideAction(r.id, r.turn.id, true)).toThrow('Save failed')
+  expect(r.store.foldersOf(r.chip.id)).toEqual([])
+  expect(r.library.turns(r.id)[0].steps?.at(-1)?.call?.status).toBe('pending')
+  expect(r.api.decideAction(r.id, r.turn.id, true)).toBe(true)
+})
+
+it('does not undo a link removed and added back by hand', async () => {
+  const r = await proposedMove()
+  expect(r.api.decideAction(r.id, r.turn.id, true)).toBe(true)
+  r.store.removeFromFolder(r.folder.id, r.chip.id)
+  r.store.addToFolder(r.folder.id, r.chip.id)
+  expect(r.api.view(r.id)!.turns[0].canUndo).toBe(false)
+  expect(r.api.undoAction(r.id, r.turn.id)).toBe(false)
+  expect(r.store.folderMeetingIds(r.folder.id)).toEqual([r.chip.id])
+})
+
+it('ends the reply at the proposal even when the person decides immediately', async () => {
+  const r = renameRig()
+  r.store.createFolder('Customers')
+  r.deps.send.mockImplementation(view => {
+    const turn = view.turns[0]
+    if (turn.steps?.at(-1)?.call?.status === 'pending') r.api.decideAction(view.id, turn.id, false)
+  })
+  const turn = await askToMove(r)
+  expect(r.agent).toHaveBeenCalledOnce()
+  expect(turn).toMatchObject({ status: 'done', answer: '' })
+  expect(turn.steps?.at(-1)?.call?.status).toBe('dismissed')
 })

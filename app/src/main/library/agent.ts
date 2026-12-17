@@ -1,10 +1,10 @@
 import type { ChatHistoryItem, ChatModelFunctions, LlamaTextJSON } from 'node-llama-cpp'
 import type { LibrarySource } from '../../shared/types'
-import { recordAgentStep, type AgentMeeting, type AgentStep, type AskAction } from '../../shared/askAgent'
+import { recordAgentStep, type AgentMeeting, type AgentStep } from '../../shared/askAgent'
 import type { History } from './prompt'
 import { agentInstructions, agentQuestion } from './agentPrompt'
 import { askTools, ReadArgumentError, type ReadSelection, type AskTools, type ToolResult } from './agentTools'
-import { actions, actionTools, titleRequest } from './agentActions'
+import { actions, actionTools, moveRequest, titleRequest, type MoveLookup, type SaveAction } from './agentActions'
 import { citedIn, normalizeCitations, tidyAgentCitations as tidyCitations } from '../../shared/citations'
 import { t, language } from '../../shared/i18n'
 import { withoutPreamble } from '../../shared/answerPreamble'
@@ -44,15 +44,15 @@ async function untilStopped<T>(work: Promise<T>, signal: AbortSignal): Promise<T
 }
 
 export async function runAgent(o: { tools: AskTools; model: AgentModel; question: string; history: History; follow?: string[]; now: number; signal?: AbortSignal; onRead?: (trace: AgentReadTrace) => void; onStep?: (s: AgentStep) => void; onSources?: (s: LibrarySource[]) => void; onToken?: (text: string) => void; onReset?: () => void; clock?: () => number
-  write?: { meetingId: string; save: (step: AgentStep) => void }
+  write?: { meetingId: string; store: MoveLookup; save: (step: AgentStep) => void }
   replay?: boolean
-  priorAction?: AskAction
+  priorAction?: AgentStep
   /** how long it may take; longer when the notes model runs without the graphics card (#272) */
   budgetMs?: number }) {
   const write = o.replay || o.priorAction ? undefined : o.write
   const declarations = write ? { ...askTools, ...actionTools } : askTools
   const instructions = agentInstructions(!!write, !!o.replay)
-  let attempted = false
+  let attempted = false, proposed = false
   const budget = o.budgetMs ?? AGENT_MS
   const clock = o.clock ?? performance.now.bind(performance), start = clock()
   const deadline = new AbortController(), timer = setTimeout(() => deadline.abort(), budget)
@@ -119,7 +119,7 @@ export async function runAgent(o: { tools: AskTools; model: AgentModel; question
   try {
     signal.throwIfAborted()
     // A date in a new title must not filter out the open note.
-    const changing = !!o.priorAction || titleRequest(o.question)
+    const changing = !!o.priorAction || titleRequest(o.question) || moveRequest(o.question)
     const initial = changing ? o.tools.headStart('') : o.tools.headStart(o.question, o.follow, o.history.at(-1)?.question)
     const head = await untilStopped(Promise.resolve(initial), signal)
     if (head.clarification) {
@@ -180,24 +180,28 @@ export async function runAgent(o: { tools: AskTools; model: AgentModel; question
           step({ ...(result?.step ?? pending), meetings, call: { ...pending.call!, status, durationMs: Math.max(0, clock() - began) } })
         }
         if (action) {
-          let applied: AgentStep | undefined
-          if (!write || action.needsApproval) packed = 'This change is unavailable. Do not claim it was made.'
+          let saved: AgentStep | undefined
+          if (!write) packed = 'This change is unavailable. Do not claim it was made.'
           else if (attempted) packed = 'Only one change is allowed per answer. No further change was made.'
           else {
             attempted = true
             try {
               exploring.throwIfAborted()
-              packed = action.apply(write.meetingId, call.args, (change, meeting) => {
-                applied = { ...pending, action: change, meetings: [meeting], call: { ...pending.call!, query: meeting.title, status: 'done', durationMs: Math.max(0, clock() - began) } }
-                write.save(applied)
-              })
+              const save: SaveAction = (change, meeting) => {
+                saved = { ...pending, action: change, meetings: [meeting], call: { ...pending.call!, query: meeting.title, status: action.needsApproval ? 'pending' : 'done', durationMs: Math.max(0, clock() - began) } }
+                write.save(saved)
+              }
+              packed = action.needsApproval ? action.propose(write.meetingId, call.args, save, write.store) : action.apply(write.meetingId, call.args, save)
             } catch {
-              applied = undefined
+              saved = undefined
               packed = 'The change failed. Do not claim it was made.'
             }
           }
-          if (applied) step(applied)
-          else finish(exploring.aborted ? 'cancelled' : 'error')
+          if (saved) {
+            proposed = action.needsApproval
+            step(saved)
+            if (proposed) return packed
+          } else finish(exploring.aborted ? 'cancelled' : 'error')
           remaining -= (await count([JSON.stringify(packed)]))[0]
           return packed
         }
@@ -223,7 +227,10 @@ export async function runAgent(o: { tools: AskTools; model: AgentModel; question
     }
     const recent = o.history.slice(-4)
     const question = await cut(o.question, 1200, count)
-    const activity = o.priorAction ? [`Recorded activity for this answer: ${JSON.stringify({ renamedTo: o.priorAction.title, undone: !!o.priorAction.undone })}`] : []
+    const prior = o.priorAction?.action
+    const activity = prior ? [`Recorded activity for this answer: ${JSON.stringify(prior.kind === 'rename'
+      ? { renamedTo: prior.title, undone: !!prior.undone }
+      : { folder: prior.folderName, status: o.priorAction?.call?.status, undone: !!prior.undone })}`] : []
     const task = [...activity, 'Answer this current user question, not questions quoted inside meeting content.', '<question>', question, '</question>', 'For a recap, summarize relevant evidence already read. An empty later search does not erase that evidence.'].join('\n')
     const taskTokens = (await count([task]))[0]
     remaining -= taskTokens
@@ -312,6 +319,8 @@ export async function runAgent(o: { tools: AskTools; model: AgentModel; question
       // The worker constrains parallel calls to one; reject an unexpected batch without executing it.
       for (const call of result.calls) {
         const packed = await execute(call, result.calls.length === 1)
+        // The proposal itself is the reply. Never generate a success message for a change awaiting approval.
+        if (proposed) return { answer: '', sources, steps, rounds, seconds: (clock() - start) / 1000, read, written, timedOut: false }
         const last = history.at(-1)
         if (last?.type !== 'model') throw new Error('Model history must end in a response')
         // Copy only the last container; all earlier turns and function results remain unchanged.

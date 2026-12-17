@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+import { moveTarget } from './agentActions'
 import { restoreMeetingTitle } from '../meeting'
 import type { Store } from '../store'
 import type { NotesModel } from '../notes/model'
@@ -36,12 +38,13 @@ type AskOptions = { scope?: string[]; openMeetingId?: string }
 
 type Deps = {
   search?: AskThread
-  store: Pick<Store, 'meeting' | 'notes' | 'segments' | 'segmentHits' | 'speakerOrder' | 'searchLines' | 'searchMatches' | 'folders' | 'folderMeetingIds'>; library: Library; indexer: Pick<Indexer, 'ensure' | 'vectors'>; embedder: Pick<Embedder, 'query' | 'ready'>
+  store: Pick<Store, 'meeting' | 'notes' | 'segments' | 'segmentHits' | 'speakerOrder' | 'searchLines' | 'searchMatches' | 'folders' | 'folderMeetingIds' | 'writeAtomically' | 'addToFolder' | 'removeFromFolder' | 'canUndoMove'>; library: Library; indexer: Pick<Indexer, 'ensure' | 'vectors'>; embedder: Pick<Embedder, 'query' | 'ready'>
   queue: Pick<Queue, 'enqueue'>; model: Pick<NotesModel, 'llm'> & Partial<Pick<NotesModel, 'needsLoad'>>
   /** the notes model runs without the graphics card: Ask gets AGENT_CPU_MS */
   onProcessor?: () => boolean
   send: (v: ConversationView) => void
   sendList: (l: ConversationSummary[]) => void
+  foldersChanged?: () => void
   /** a small Mac is recording: answers wait for the meeting to end */
   waitsForMeeting: () => boolean
   /** first run: the notes model is still downloading */
@@ -68,18 +71,24 @@ export function hookConversations(p: Deps) {
     let list = open.get(id)
     if (!list) {
       // Only a question that was waiting for the download resumes after a restart.
-      list = p.library.turns(id)
-        .map((t) => ({ id: t.id, question: t.question, answer: t.answer, scope: t.scope, askBeta: t.askBeta, steps: t.steps, status: t.waitingModel ? 'waiting' as const : t.stopped || !t.answer ? 'stopped' as const : 'done' as const, sources: t.sources }))
+      list = p.library.turns(id).map((t): ConversationTurn => {
+        // For a move the card is the whole reply.
+        const answered = t.answer || t.steps?.some(s => s.action?.kind === 'move')
+        return { id: t.id, question: t.question, answer: t.answer, scope: t.scope, askBeta: t.askBeta, steps: t.steps,
+          status: t.waitingModel ? 'waiting' : t.stopped || !answered ? 'stopped' : 'done', sources: t.sources }
+      })
       open.set(id, list)
     }
     return list
   }
   const waitsForTranscript = (chips: import('../../shared/askContext').ContextChip[]) =>
     chips.some(chip => chip.kind === 'meeting' && p.store.meeting(chip.id)?.transcriptionDeferred)
-  const applied = (turn: ConversationTurn) => turn.steps?.find(s => s.action)
+  const actionStep = (turn: ConversationTurn) => turn.steps?.find(s => s.action)
   const canUndo = (turn: ConversationTurn) => {
-    const change = applied(turn)?.action
-    return change && !change.undone && p.library.canUndoRename(turn.id, change.meetingId, change.title)
+    const change = actionStep(turn)?.action
+    if (!change || change.undone) return false
+    if (change.kind === 'move') return !!change.moveId && p.store.canUndoMove(change.folderId, change.meetingId, change.moveId)
+    return p.library.canUndoRename(turn.id, change.meetingId, change.title)
   }
   const view = (id: string): ConversationView | undefined => {
     const c = p.library.conversation(id)
@@ -143,7 +152,7 @@ export function hookConversations(p: Deps) {
     // asking again after a failure replaces the failed turn
     while (all.at(-1)?.status === 'failed') {
       const last = all.at(-1)!
-      if (applied(last) || beta && (previous || last.answer)) break
+      if (actionStep(last) || beta && (previous || last.answer)) break
       if (beta) p.library.deleteTurn(last.id)
       all.pop()
     }
@@ -198,10 +207,10 @@ export function hookConversations(p: Deps) {
           turn.steps = keepAction(turn) ?? []; turn.step = { kind: 'thinking' }
           agentStarted = turn.startedAt
           later()
-          const priorAction = applied(turn)?.action
+          const priorAction = actionStep(turn)
           const save = (step: AgentStep) => p.library.saveAction(turn.id, recordAgentStep(turn.steps ?? [], step))
           const got = await runAgent({
-            write: target ? { meetingId: target, save } : undefined,
+            write: target ? { meetingId: target, store: p.store, save } : undefined,
             replay: !!previous || !!priorAction, priorAction,
             tools: createAskTools(p, { now: now(), scope, locale: p.locale?.() }, p.search),
             model: { contextSize: llm.contextSize, count: llm.count, turn: llm.agent },
@@ -301,15 +310,43 @@ export function hookConversations(p: Deps) {
     list,
     view,
     ask: (id: string | null, raw: string, o: AskOptions = {}) => ask(id, raw, o),
+    decideAction(id: string, turnId: number, approve: boolean) {
+      const turn = turns(id).find(t => t.id === turnId)
+      const step = turn && actionStep(turn)
+      const change = step?.action
+      if (!turn || change?.kind !== 'move' || !step?.call?.needsApproval || step.call.status !== 'pending' || change.moveId) return false
+      const next: AgentStep = { ...step, call: { ...step.call, status: approve ? 'done' : 'dismissed' } }
+      const saved = p.store.writeAtomically(() => {
+        if (approve) {
+          const target = moveTarget(p.store, change.meetingId, change.folderName)
+          if (!target || target.folder.id !== change.folderId || target.folder.name !== change.folderName) return false
+          const moveId = randomUUID()
+          p.store.addToFolder(change.folderId, change.meetingId, moveId)
+          next.action = { ...change, moveId }
+        }
+        p.library.saveAction(turnId, turn.steps!.map(s => s === step ? next : s))
+        return true
+      })
+      if (!saved) return false
+      Object.assign(step, next)
+      push(id)
+      if (approve) p.foldersChanged?.()
+      return true
+    },
     undoAction(id: string, turnId: number) {
       const turn = turns(id).find(t => t.id === turnId)
       if (!turn || !canUndo(turn)) { push(id); return false }
-      const step = applied(turn)!, change = step.action!
+      const step = actionStep(turn)!, change = step.action!
       const undone = { ...change, undone: true }
-      restoreMeetingTitle(change.meetingId, change.before, () => {
-        p.library.saveAction(turnId, turn.steps!.map(s => s === step ? { ...s, action: undone } : s))
-      })
+      const save = () => p.library.saveAction(turnId, turn.steps!.map(s => s === step ? { ...s, action: undone } : s))
+      if (change.kind === 'move') {
+        p.store.writeAtomically(() => {
+          p.store.removeFromFolder(change.folderId, change.meetingId)
+          save()
+        })
+      } else restoreMeetingTitle(change.meetingId, change.before, save)
       step.action = undone
+      if (change.kind === 'move') p.foldersChanged?.()
       push(id); p.sendList(list())
       return true
     },

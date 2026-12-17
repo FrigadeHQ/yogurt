@@ -227,3 +227,34 @@ it('shows both saved titles and sends only the conversation and turn for Undo wh
   expect(undone.indexOf('Pricing review')).toBeLessThan(undone.indexOf('Weekly review'))
   expect(card.indexOf('Weekly review')).toBeLessThan(card.indexOf('Pricing review'))
 })
+
+it('asks before moving, sends just the decision and offers Undo only after approval', async () => {
+  const decideAction = vi.fn().mockResolvedValue(true), undoAction = vi.fn().mockResolvedValue(true)
+  vi.stubGlobal('window', { yogurt: { conversations: { decideAction, undoAction } } })
+  const render = (status: 'pending' | 'dismissed' | 'done', undone = false) => {
+    vi.mocked(jsxDEV).mockClear()
+    const step: AgentStep = {
+      kind: 'move', call: { id: '1', name: 'move_meeting', status, needsApproval: true, startedAt: 0 },
+      action: { kind: 'move', meetingId: 'note', folderId: 'folder', folderName: 'Customers', moveId: status === 'done' ? 'link' : undefined, undone },
+    }
+    const turn: ConversationTurn = { id: 7, question: '', answer: '', status: 'done', sources: [], steps: [step], canUndo: status === 'done' && !undone }
+    const html = renderToStaticMarkup(createElement(AskActionCard, { turn, id: 'chat' }))
+    const buttons = vi.mocked(jsxDEV).mock.calls.filter(([type]) => type === 'button').map(([, props]) => props as ComponentProps<'button'>)
+    return { text: html.replace(/<[^>]+>/g, ''), buttons }
+  }
+  for (const approve of [true, false]) {
+    const asking = render('pending')
+    expect(asking.text).toContain('Move to Customers?')
+    expect(asking.buttons.map(b => b.children)).toEqual(['Move', 'Not now'])
+    await asking.buttons[approve ? 0 : 1].onClick!({} as React.MouseEvent<HTMLButtonElement>)
+    expect(decideAction).toHaveBeenLastCalledWith('chat', 7, approve)
+  }
+  expect(undoAction).not.toHaveBeenCalled()
+  expect(render('dismissed')).toEqual({ text: 'Meeting not moved.', buttons: [] })
+  const moved = render('done')
+  expect(moved.text).toContain('Moved to Customers.')
+  expect(moved.buttons.map(b => b.children)).toEqual(['Undo'])
+  await moved.buttons[0].onClick!({} as React.MouseEvent<HTMLButtonElement>)
+  expect(undoAction).toHaveBeenCalledWith('chat', 7)
+  expect(render('done', true)).toEqual({ text: 'Move undone.', buttons: [] })
+})

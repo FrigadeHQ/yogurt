@@ -244,6 +244,7 @@ const api: YogurtApi = {
     list: () => ipcRenderer.invoke('conversations:list'),
     get: (id) => ipcRenderer.invoke('conversations:get', id),
     ask: (id, q, openMeetingId) => ipcRenderer.invoke('conversations:ask', id, q, openMeetingId),
+    decideAction: (id, turnId, approve) => ipcRenderer.invoke('conversations:decide-action', id, turnId, approve),
     undoAction: (id, turnId) => ipcRenderer.invoke('conversations:undo-action', id, turnId),
     regenerate: (id, turnId) => ipcRenderer.invoke('conversations:regenerate', id, turnId),
     stop: (id) => { ipcRenderer.send('conversations:stop', id) },

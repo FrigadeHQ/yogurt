@@ -1326,6 +1326,7 @@ app.whenReady().then(() => {
   const conversations = hookConversations({
     search: askThread(join(userDataDir(), 'yogurt.db')),
     betaEnabled: () => true,
+    foldersChanged: () => foldersChanged(),
     locale: () => localeTag(app.getSystemLocale()),
     // test mode's stand-in model makes no tool calls, and neither does another AI for notes: they answer the one-shot way
     agentEnabled: () => !isFake() && model.local() && agentEnabled(true, bundledCatalog.models.find(m => m.builds.some(b => basename(setup.notesPath() ?? '') === b.url.split('/').pop()))?.id),
@@ -1402,6 +1403,8 @@ app.whenReady().then(() => {
     return result.waitsForTranscript ? { waitsForTranscript: true } : result.id
   })
   ipcMain.on('conversations:stop', (_e, id: unknown) => { if (isId(id)) conversations.stop(id) })
+  ipcMain.handle('conversations:decide-action', (_e, id: unknown, turnId: unknown, approve: unknown) =>
+    isId(id) && typeof turnId === 'number' && Number.isSafeInteger(turnId) && turnId > 0 && typeof approve === 'boolean' && conversations.decideAction(id, turnId, approve))
   ipcMain.handle('conversations:undo-action', (_e, id: unknown, turnId: unknown) =>
     isId(id) && typeof turnId === 'number' && Number.isSafeInteger(turnId) && turnId > 0 && conversations.undoAction(id, turnId))
   ipcMain.handle('conversations:regenerate', (_e, id: unknown, turnId: unknown) => {
