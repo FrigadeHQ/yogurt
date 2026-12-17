@@ -1,0 +1,31 @@
+import { utilityProcess } from 'electron'
+import type { ChildProcess } from 'node:child_process'
+import { EventEmitter } from 'node:events'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
+
+/**
+ * transcribe.cpp's library for this computer, outside app.asar (see asarUnpack): the bindings would look for it inside
+ * the archive, where it can't be loaded. undefined: the package isn't there (it then looks for itself).
+ */
+function library(): string | undefined {
+  const tuple = ({ darwin: 'darwin-arm64-metal', win32: 'win32-x64-cpu-vulkan', linux: 'linux-x64-cpu-vulkan' } as Record<string, string>)[process.platform]
+  const file = ({ darwin: 'libtranscribe.dylib', win32: 'transcribe.dll', linux: 'libtranscribe.so' } as Record<string, string>)[process.platform]
+  try { return join(dirname(createRequire(import.meta.url).resolve(`@transcribe-cpp/${tuple}/package.json`)), file).replace(/app\.asar(?=[\\/])/, 'app.asar.unpacked') } catch { return undefined }
+}
+
+/**
+ * cohere-server (cohereWorker.ts, bundled as workerPath) started in a utility process of Electron's, looking to
+ * asr/server.ts like a program of its own: Yogurt's Electron can't run scripts as Node (its runAsNode fuse is off).
+ */
+export const forkCohere = (workerPath: string) => (args: string[]): ChildProcess => {
+  const lib = library()
+  const p = utilityProcess.fork(workerPath, args, { serviceName: 'Yogurt Speech', stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, ...(lib ? { TRANSCRIBE_LIBRARY: lib } : {}) } })
+  const child = Object.assign(new EventEmitter(), {
+    stderr: p.stderr, exitCode: null as number | null, signalCode: null as string | null,
+    get pid() { return p.pid },
+    kill: () => p.kill(),
+  })
+  p.once('exit', (code) => { child.exitCode = code; child.emit('exit', code, null) })
+  return child as unknown as ChildProcess
+}

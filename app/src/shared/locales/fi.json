@@ -882,6 +882,7 @@
   "Your current models keep working, and Yogurt downloads this one again if needed.": "Nykyiset mallit toimivat edelleen, ja Yogurt lataa tämän mallin tarvittaessa uudelleen.",
   "Writes summaries and answers questions.": "Kirjoittaa yhteenvedot ja vastaa kysymyksiin.",
   "Transcribes English and 24 other languages.": "Litteroi englantia ja 24 muuta kieltä.",
+  "Transcribes Spanish and 12 other languages.": "Litteroi espanjaa ja 12 muuta kieltä.",
   "Detects the language and transcribes when Parakeet can’t.": "Tunnistaa kielen ja litteroi, kun Parakeet ei pysty siihen.",
   "Detects the spoken language for transcription.": "Tunnistaa puhutun kielen litterointia varten.",
   "Transcribes languages Parakeet doesn’t cover and takes over if needed.": "Litteroi kielet, joita Parakeet ei tue, ja korvaa sen tarvittaessa.",

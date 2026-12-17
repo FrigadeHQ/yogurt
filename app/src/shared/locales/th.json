@@ -828,6 +828,7 @@
   "Your current models keep working, and Yogurt downloads this one again if needed.": "โมเดลปัจจุบันยังคงทำงานได้ และ Yogurt จะดาวน์โหลดโมเดลนี้ใหม่เมื่อจำเป็น",
   "Writes summaries and answers questions.": "เขียนสรุปและตอบคำถาม",
   "Transcribes English and 24 other languages.": "ถอดเสียงภาษาอังกฤษและอีก 24 ภาษา",
+  "Transcribes Spanish and 12 other languages.": "ถอดเสียงภาษาสเปนและอีก 12 ภาษา",
   "Detects the language and transcribes when Parakeet can’t.": "ตรวจจับภาษาและถอดเสียงเมื่อ Parakeet ทำไม่ได้",
   "Detects the spoken language for transcription.": "ตรวจจับภาษาที่พูดเพื่อถอดเสียง",
   "Transcribes languages Parakeet doesn’t cover and takes over if needed.": "ถอดเสียงภาษาที่ Parakeet ไม่รองรับและรับช่วงต่อเมื่อจำเป็น",

@@ -6,7 +6,8 @@ import { tokens } from './echo'
 import { joinSaid, unspaced } from '../../shared/said'
 import { isPromptEcho, isSilenceGuess, isSubtitleCredit, withoutPromptLabel } from './hallucination'
 import { isPhantom, lineLevel } from './phantom'
-import { engineFor, garbageSignal, garbageWatch, GARBAGE_MIN_CLEAR_MS, judgeable, parakeetCovers, parakeetPasses, parakeetSegments, shortAndUnsure, type Engine, type ParakeetToken } from './parakeet'
+import { garbageSignal, garbageWatch, GARBAGE_MIN_CLEAR_MS, judgeable, parakeetCovers, parakeetPasses, parakeetSegments, shortAndUnsure, type ParakeetToken } from './parakeet'
+import { codeOf, cohereFirst, engineFor, type Engine } from './routes'
 
 /** What a chunk turns into: lines on meeting time. The meeting and the speaker are added where they are saved. */
 export type Line = Omit<Segment, 'id' | 'meetingId' | 'speaker'> & {
@@ -114,6 +115,16 @@ type Opts = Target & {
     /** whisper has both tracks from now on: Parakeet can't keep up here and whisper can (asr/index.ts) */
     handedOff?: () => boolean
   }
+  /**
+   * Cohere's server, for tracks in a language it reads first (asr/routes.ts), always told that language. None: it is
+   * not downloaded yet (or failed in an earlier meeting), and the readers before it read those languages.
+   */
+  cohere?: Target & {
+    /** cohere-server failed twice in a row on a track: the next reader in the table has the track for the rest of the meeting. never: it did not answer once in this meeting */
+    onFailed?: (f: { track: Track; error: unknown; never: boolean }) => void
+  }
+  /** a track is in a language Cohere reads first while Cohere is not there: it may be fetched (told once) */
+  wantCohere?: () => void
 }
 
 /** a chunk takes well under its own length to transcribe: 4 times that (at least 30 s) means the server hung */
@@ -212,6 +223,51 @@ export function createParakeetReader(t: Target, o: { signal?: AbortSignal; fetch
   }
 }
 
+/** Cohere misreads clips under 4 s: a shorter chunk is sent with the audio before it on its track */
+export const COHERE_MIN_MS = 4000
+/**
+ * Cohere has no repeat guard: a loop runs on to 512 tokens. Its tokens are capped by the audio's length instead (the
+ * 6 of its prompt, and 12 a second: fast speech is about 4 words a second, and Japanese about 8 characters), and a
+ * reading that hits the cap is taken for a loop.
+ */
+export const cohereMaxTokens = (seconds: number): number => Math.min(512, 6 + Math.ceil(seconds * 12))
+/** failures of cohere-server in a row on a track before the next reader in the table takes the track for the rest of the meeting */
+export const COHERE_FAILURES = 2
+
+/**
+ * A chunk under 4 s with the end of the audio before it on its track in front (silence where there is none), and
+ * how many seconds were put in front: Cohere's words there are not the chunk's.
+ */
+export function leadIn(samples: Float32Array, before: Float32Array | undefined): { samples: Float32Array; leadS: number } {
+  const min = (COHERE_MIN_MS / 1000) * 16000
+  if (samples.length >= min) return { samples, leadS: 0 }
+  const out = new Float32Array(min)
+  const lead = min - samples.length
+  const from = before ? before.subarray(Math.max(0, before.length - lead)) : new Float32Array(0)
+  out.set(from, lead - from.length)
+  out.set(samples, lead)
+  return { samples: out, leadS: lead / 16000 }
+}
+
+/**
+ * Sends a chunk to cohere-server, always told the language (a code from the routing table), and makes lines of its
+ * words like Parakeet's. null: the reading ran into the token cap (a loop), so the next reader should read the chunk.
+ */
+export function createCohereReader(t: Target, o: { signal?: AbortSignal; fetchFn?: typeof fetch } = {}) {
+  return async (c: Chunk, language: string, before?: Float32Array, opt?: { partial?: boolean }): Promise<Line[] | null> => {
+    const { samples, leadS } = leadIn(c.samples, before)
+    const body = (await post(t, samples, { language, max_tokens: String(cohereMaxTokens(samples.length / 16000)) }, { ...o, timed: !opt?.partial, name: 'cohere-server' })) as { text?: string; truncated?: boolean; words?: Array<{ text: string; start: number; end: number }> }
+    if (body.truncated) return null
+    // Chinese and Japanese are written without spaces between words
+    const unspaced = language === 'zh' || language === 'ja'
+    // no word times (their alignment failed): the whole text over the chunk
+    const words = body.words?.length ? body.words : body.text?.trim() ? [{ text: body.text.trim(), start: leadS, end: samples.length / 16000 }] : []
+    const tokens = words.filter((w) => (w.start + w.end) / 2 >= leadS)
+      .map((w, i) => ({ text: `${i && unspaced ? '' : '▁'}${w.text}`, start: Math.max(0, w.start - leadS), end: Math.max(0, w.end - leadS), logprob: 0 }))
+    return linesOf(c, parakeetSegments(tokens), '')
+  }
+}
+
 /**
  * Sends chunks to whisper-server's /inference. Auto-detecting the language on every short chunk flips on short sentences,
  * so once a track has been heard clearly in one language, later chunks on it are told that language.
@@ -252,11 +308,56 @@ export function createTranscriber(o: Opts): Transcribe {
     toldUncovered.add(language)
     try { pk.onUncovered?.(language) } catch (e) { console.error('noting a language Parakeet does not cover failed', e) }
   }
-  const route = (track: Track, language: string | undefined): Engine => {
-    const r = engineFor({ parakeet: !!pk, language, fellBack: fell[track] || !!pk?.handedOff?.() })
+  const co = o.cohere
+  const readCohere = co && createCohereReader(co, { signal: o.signal, fetchFn: o.fetchFn })
+  /** tracks Cohere failed on twice in a row: the next reader in the table keeps them */
+  const coFell: Partial<Record<Track, boolean>> = {}
+  const coFailures: Partial<Record<Track, number>> = {}
+  let coAnswered = false
+  /** the end of the audio last read on each track: a short chunk goes to Cohere after it (leadIn) */
+  const tails: Partial<Record<Track, Float32Array>> = {}
+  let toldWanted = false
+  const best = (track: Track, language: string | undefined, skip?: Engine) =>
+    engineFor({ parakeet: !!pk, cohere: !!co && !coFell[track], language, fellBack: fell[track] || !!pk?.handedOff?.(), skip })
+  /** who reads a track in this language; skip: a reader set aside for this chunk only (not told) */
+  const route = (track: Track, language: string | undefined, skip?: Engine): Engine => {
+    const r = best(track, language, skip)
+    if (!co && !toldWanted && cohereFirst(language)) {
+      toldWanted = true
+      try { o.wantCohere?.() } catch (e) { console.error('asking for Cohere failed', e) }
+    }
     // not known yet: whisper only hears the language, nobody has the track
-    if (pk && language && reader[track] !== r.engine) { reader[track] = r.engine; try { pk.onEngine?.(track, r.engine, r.why) } catch (e) { console.error('telling who reads a track failed', e) } }
+    if ((pk || co) && language && !skip && reader[track] !== r.engine) { reader[track] = r.engine; try { pk?.onEngine?.(track, r.engine, r.why) } catch (e) { console.error('telling who reads a track failed', e) } }
     return r.engine
+  }
+  /**
+   * Cohere's lines for a chunk in this language, or null when it gave none: it looped (ran into its token cap), or
+   * cohere-server failed (it won't start, crashed, answered with an error). The next reader in the table then reads
+   * the chunk, so no audio goes unread over it. Two failures in a row and that reader keeps the track for the rest of
+   * the meeting.
+   */
+  /** heard: the track's language as onLanguage names it, for a finished chunk read in it */
+  const viaCohere = async (c: Chunk, language: string, opt?: { partial?: boolean; heard?: string }): Promise<Line[] | null> => {
+    try {
+      const lines = await readCohere!(c, codeOf(language)!, tails[c.track], opt)
+      coFailures[c.track] = 0
+      coAnswered = true
+      if (lines?.length && opt?.heard && !opt.partial) o.onLanguage?.(c.track, opt.heard, joinSaid(lines.map((l) => l.text)).length, true)
+      if (!lines) console.warn(`ASR ${c.track}: Cohere ran into its token cap on ${Math.round(c.samples.length / 16)} ms (a loop): the next reader reads this chunk`)
+      return lines
+    } catch (error) {
+      // stopped by the person: nothing failed
+      o.signal?.throwIfAborted()
+      const n = (coFailures[c.track] = (coFailures[c.track] ?? 0) + 1)
+      const last = n >= COHERE_FAILURES
+      console.warn(`ASR ${c.track}: cohere-server failed (${error instanceof Error ? error.message : String(error)}): the next reader reads this chunk${last ? ', and the track for the rest of this meeting' : ''}`)
+      if (last && !coFell[c.track]) {
+        coFell[c.track] = true
+        try { co!.onFailed?.({ track: c.track, error, never: !coAnswered }) } catch (e) { console.error('telling that Cohere failed did not work', e) }
+        route(c.track, language)
+      }
+      return null
+    }
   }
 
   const call = async (c: Chunk, language: string, partial = false, guess = !partial, target: Target = o): Promise<{ lines: Line[]; text: string; language: string; prob: number }> => {
@@ -347,7 +448,13 @@ export function createTranscriber(o: Opts): Transcribe {
   const read: Transcribe = async (c, opt) => {
     const forced = o.language?.()
     if (forced) {
-      if (route(c.track, forced) === 'parakeet') {
+      let engine = route(c.track, forced)
+      if (engine === 'cohere') {
+        const lines = await viaCohere(c, forced, { ...opt, heard: languageName(forced) })
+        if (lines) return lines
+        engine = route(c.track, forced, 'cohere')
+      }
+      if (engine === 'parakeet') {
         const p = opt?.partial ? await tryParakeet(c, opt) : await viaParakeet(c, forced)
         if (p && p !== 'failed') {
           if (!opt?.partial && p.text.trim()) o.onLanguage?.(c.track, languageName(forced), p.text.length, true)
@@ -371,7 +478,13 @@ export function createTranscriber(o: Opts): Transcribe {
     const had = locked[c.track]
     /** Parakeet has this track but not this chunk: whisper reads it with the language open, and the lock stays */
     let aside = false
-    if (had && route(c.track, had) === 'parakeet') {
+    let engine = had && route(c.track, had)
+    if (had && engine === 'cohere') {
+      const lines = await viaCohere(c, had, { ...opt, heard: had })
+      if (lines) return lines
+      engine = route(c.track, had, 'cohere')
+    }
+    if (had && engine === 'parakeet') {
       const p = opt?.partial ? await tryParakeet(c, opt) : await viaParakeet(c, had)
       if (p && p !== 'failed') {
         if (!opt?.partial && p.text.trim()) o.onLanguage?.(c.track, had, p.text.length, true)
@@ -385,7 +498,13 @@ export function createTranscriber(o: Opts): Transcribe {
     const listener = hears()
     if (opt?.partial) return (await call(c, had ?? 'auto', true, false, had ? o : listener)).lines
     let r = await call(c, aside || !had ? 'auto' : had, false, true, aside || !had ? listener : o)
-    if (pk && (aside || !had) && r.language !== 'auto' && r.text.trim()) {
+    // whisper clearly heard a language Cohere reads first: Cohere's reading of the chunk, in that language, is the better one
+    let byCohere = false
+    if (co && !aside && !had && r.language !== 'auto' && r.text.trim() && r.prob >= MIN_LOCK_PROB && best(c.track, r.language).engine === 'cohere') {
+      const lines = await viaCohere(c, r.language)
+      if (lines) { r = { ...r, lines, text: joinSaid(lines.map((l) => l.text)) }; byCohere = true }
+    }
+    if (pk && !byCohere && (aside || !had) && r.language !== 'auto' && r.text.trim()) {
       if (parakeetCovers(r.language) && !aside && r.prob >= MIN_LOCK_PROB) {
         // whisper clearly heard a language Parakeet covers: Parakeet's reading of the chunk is the better one, unless
         // it looks unsure itself (the track is not locked yet, so even a short chunk's doubt counts here)
@@ -441,6 +560,7 @@ export function createTranscriber(o: Opts): Transcribe {
    */
   return async (c, opt) => {
     const lines = await read(c, opt)
+    if (co && !opt?.partial) tails[c.track] = c.samples.slice(-(COHERE_MIN_MS / 1000) * 16000)
     const levels = c.levels
     if (c.track !== 'them' || !levels) return lines
     const language = o.language?.() ?? locked[c.track] ?? evidence[c.track]?.language
@@ -449,9 +569,8 @@ export function createTranscriber(o: Opts): Transcribe {
     return kept
   }
 
-  /** a track is locked on a language: with Parakeet, that says who reads it from here on */
+  /** a track is locked on a language: that says who reads it from here on */
   function lockedOn(track: Track, language: string) {
-    if (!pk) return
     watch.reset(track)
     if (route(track, language) === 'whisper' && !parakeetCovers(language)) uncovered(language)
   }

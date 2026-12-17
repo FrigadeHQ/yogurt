@@ -35,6 +35,8 @@ export function modelFiles(catalog: Catalog, installed?: Installed, parakeetOff 
   return [
     ...(catalog.parakeet ? [{ id: catalog.parakeet.id, name: catalog.parakeet.name,
       purpose: msg('Transcribes English and 24 other languages.'), file: join('asr', fileNameFor(catalog.parakeet.url)), sha256: catalog.parakeet.sha256 }] : []),
+    ...(catalog.cohere ? [{ id: catalog.cohere.id, name: catalog.cohere.name,
+      purpose: msg('Transcribes Spanish and 12 other languages.'), file: join('asr', fileNameFor(catalog.cohere.url)), sha256: catalog.cohere.sha256 }] : []),
     ...catalog.asr.map(m => ({
       id: m.id, name: m.name, purpose: whisperPurpose(fileNameFor(m.url)), file: join('asr', fileNameFor(m.url)), sha256: m.sha256,
     })),
@@ -51,7 +53,7 @@ export function modelFiles(catalog: Catalog, installed?: Installed, parakeetOff 
 /** Selected models stay protected while idle too: a recording or queued job can load them at any time. */
 export function modelsInUse(installed?: Installed, loadedNotes?: string): string[] {
   if (!installed) return loadedNotes ? [loadedNotes] : []
-  return [installed.asr, installed.asrMulti, installed.parakeet, installed.lid, ...(installed.smallerAsr ?? []),
+  return [installed.asr, installed.asrMulti, installed.parakeet, installed.lid, installed.cohere, ...(installed.smallerAsr ?? []),
     installed.llm, installed.recommendedLlm, installed.embed, loadedNotes].filter((p): p is string => !!p)
 }
 

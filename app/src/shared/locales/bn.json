@@ -858,6 +858,7 @@
   "Your current models keep working, and Yogurt downloads this one again if needed.": "আপনার বর্তমান মডেলগুলো কাজ করতে থাকবে, আর প্রয়োজনে Yogurt এটি আবার ডাউনলোড করবে।",
   "Writes summaries and answers questions.": "সারাংশ লেখে এবং প্রশ্নের উত্তর দেয়।",
   "Transcribes English and 24 other languages.": "ইংরেজি ও আরও ২৪টি ভাষায় কথার প্রতিলিপি তৈরি করে।",
+  "Transcribes Spanish and 12 other languages.": "স্প্যানিশ ও আরও ১২টি ভাষায় কথার প্রতিলিপি তৈরি করে।",
   "Detects the language and transcribes when Parakeet can’t.": "ভাষা শনাক্ত করে এবং Parakeet না পারলে প্রতিলিপি তৈরি করে।",
   "Detects the spoken language for transcription.": "প্রতিলিপি তৈরির জন্য কথ্য ভাষা শনাক্ত করে।",
   "Transcribes languages Parakeet doesn’t cover and takes over if needed.": "Parakeet সমর্থন করে না এমন ভাষায় প্রতিলিপি তৈরি করে এবং প্রয়োজনে কাজটি সামলায়।",

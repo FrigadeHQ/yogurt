@@ -879,6 +879,7 @@
   "Your current models keep working, and Yogurt downloads this one again if needed.": "Τα τρέχοντα μοντέλα σας συνεχίζουν να λειτουργούν και το Yogurt κατεβάζει ξανά αυτό το μοντέλο αν χρειαστεί.",
   "Writes summaries and answers questions.": "Γράφει περιλήψεις και απαντά σε ερωτήσεις.",
   "Transcribes English and 24 other languages.": "Απομαγνητοφωνεί αγγλικά και άλλες 24 γλώσσες.",
+  "Transcribes Spanish and 12 other languages.": "Απομαγνητοφωνεί ισπανικά και άλλες 12 γλώσσες.",
   "Detects the language and transcribes when Parakeet can’t.": "Αναγνωρίζει τη γλώσσα και απομαγνητοφωνεί όταν το Parakeet δεν μπορεί.",
   "Detects the spoken language for transcription.": "Αναγνωρίζει την ομιλούμενη γλώσσα για την απομαγνητοφώνηση.",
   "Transcribes languages Parakeet doesn’t cover and takes over if needed.": "Απομαγνητοφωνεί γλώσσες που δεν καλύπτει το Parakeet και αναλαμβάνει όταν χρειάζεται.",

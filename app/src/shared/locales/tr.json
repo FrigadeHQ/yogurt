@@ -858,6 +858,7 @@
   "Your current models keep working, and Yogurt downloads this one again if needed.": "Mevcut modelleriniz çalışmaya devam eder ve Yogurt gerektiğinde bu modeli yeniden indirir.",
   "Writes summaries and answers questions.": "Özet yazar ve soruları yanıtlar.",
   "Transcribes English and 24 other languages.": "İngilizceyi ve 24 başka dili yazıya döker.",
+  "Transcribes Spanish and 12 other languages.": "İspanyolcayı ve 12 başka dili yazıya döker.",
   "Detects the language and transcribes when Parakeet can’t.": "Dili algılar ve Parakeet yapamadığında konuşmayı yazıya döker.",
   "Detects the spoken language for transcription.": "Yazıya dökmek için konuşulan dili algılar.",
   "Transcribes languages Parakeet doesn’t cover and takes over if needed.": "Parakeet’in kapsamadığı dilleri yazıya döker ve gerektiğinde devralır.",

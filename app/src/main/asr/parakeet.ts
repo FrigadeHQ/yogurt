@@ -35,19 +35,6 @@ export function asrKillSwitch(env: Record<string, string | undefined>, settings:
   return null
 }
 
-export type Engine = 'parakeet' | 'whisper'
-/**
- * Who reads a track: Parakeet when it is there and the language (the one the person picked, or the one the track was
- * heard in) is one of its 25; whisper for every other language, for a track Parakeet read as gibberish, and while the
- * language is not known yet. `why` goes in the log.
- */
-export function engineFor(o: { /** Parakeet is downloaded, checked and allowed here */ parakeet: boolean; /** picked or heard; none: not known yet */ language?: string | null; /** Parakeet wrote gibberish on this track */ fellBack?: boolean }): { engine: Engine; why: string } {
-  if (!o.parakeet) return { engine: 'whisper', why: 'Parakeet is not in use here' }
-  if (o.fellBack) return { engine: 'whisper', why: 'Parakeet could not read this track' }
-  if (!o.language) return { engine: 'whisper', why: 'the language is not known yet' }
-  return parakeetCovers(o.language) ? { engine: 'parakeet', why: `Parakeet knows ${o.language}` } : { engine: 'whisper', why: `Parakeet does not know ${o.language}` }
-}
-
 /** a token as parakeet-server gives it: SentencePiece text ("▁Hello", "ver", ","), seconds into the audio, log-probability */
 export type ParakeetToken = { text: string; start: number; end: number; logprob: number }
 /** a line as whisper-server's verbose_json has it, so everything after reads both the same way */

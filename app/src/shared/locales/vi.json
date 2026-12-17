@@ -828,6 +828,7 @@
   "Your current models keep working, and Yogurt downloads this one again if needed.": "Các mô hình hiện tại vẫn hoạt động và Yogurt sẽ tải lại mô hình này khi cần.",
   "Writes summaries and answers questions.": "Viết bản tóm tắt và trả lời câu hỏi.",
   "Transcribes English and 24 other languages.": "Chép lời tiếng Anh và 24 ngôn ngữ khác.",
+  "Transcribes Spanish and 12 other languages.": "Chép lời tiếng Tây Ban Nha và 12 ngôn ngữ khác.",
   "Detects the language and transcribes when Parakeet can’t.": "Nhận diện ngôn ngữ và chép lời khi Parakeet không làm được.",
   "Detects the spoken language for transcription.": "Nhận diện ngôn ngữ được nói để chép lời.",
   "Transcribes languages Parakeet doesn’t cover and takes over if needed.": "Chép lời các ngôn ngữ Parakeet không hỗ trợ và thay thế khi cần.",

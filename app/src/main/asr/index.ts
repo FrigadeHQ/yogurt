@@ -16,7 +16,9 @@ import { createWhisperServer, parakeetServerPath, recoverer, vadModelPath, whisp
 import { clipStart, hearsClip } from './speedCheck'
 import { MissingDictationModel } from '../../shared/dictation'
 import { createParakeetReader, createTranscriber, type Line, type Target, type Transcribe } from './transcribe'
-import { engineFor, parakeetCovers } from './parakeet'
+import { parakeetCovers } from './parakeet'
+import { cohereFirst, engineFor } from './routes'
+import { forkCohere } from './cohere'
 import { meetingWords, respell, whisperPrompt } from '../vocab'
 import { applyDictionary, type DictionaryEntry } from '../../shared/dictionary'
 import type { TranscriptPartial } from '../../shared/types'
@@ -118,14 +120,16 @@ type SessionStore = Pick<Store, 'updateMeeting'> & Partial<Pick<Store, 'segments
  * The speech servers while meetings need them: whisper (the model for this computer), and with Parakeet in use
  * parakeet-server and, where the main whisper is a bigger model, a small whisper that hears which language a track is in.
  */
-type Slot = 'whisper' | 'parakeet' | 'lid'
+type Slot = 'whisper' | 'parakeet' | 'lid' | 'cohere'
 /**
  * parakeet-server never answered in a meeting (it won't start here): the next meetings start on whisper instead of
  * finding that out again. Only until Yogurt is started again, when it gets another try.
  */
 let parakeetTrouble: string | null = null
+/** cohere-server never answered in a meeting: the same, for Cohere */
+let cohereTrouble: string | null = null
 /** for tests */
-export const forgetParakeetTrouble = (): void => { parakeetTrouble = null }
+export const forgetParakeetTrouble = (): void => { parakeetTrouble = null; cohereTrouble = null }
 const servers = new Map<Slot, { srv: WhisperServer; key: string }>()
 const sessions = new Map<string, Session>()
 let deferredInput: { id: string; live: NonNullable<Session['live']> } | undefined
@@ -247,6 +251,8 @@ function serverFor(model: string, pidFile: string | undefined, make?: (model: st
   // Parakeet: Metal on a Mac; on Windows and Linux always the processor, where it was timed (never Vulkan, which nobody measured)
   const srv = make ? make(model, pidFile)
     : slot === 'parakeet' ? createWhisperServer({ binary: parakeetServerPath(), engine: 'parakeet', model, pidFile, cpuOnly: process.platform !== 'darwin' })
+    // Cohere: the same (Metal on a Mac, the processor elsewhere), in a utility process that goes with Yogurt
+    : slot === 'cohere' ? createWhisperServer({ binary: 'cohere-server', engine: 'cohere', model, fork: forkCohere(join(__dirname, 'cohere.js')), cpuOnly: process.platform !== 'darwin' })
     : createWhisperServer({ binary: whisperServerPath(), model, pidFile, vadModel: vadModelPath(), gpuFallback: process.platform !== 'darwin' && !o.keepCpu, cpuOnly: o.cpuOnly || o.keepCpu, onGpuOff: () => gpuOffListener?.(), checkGpu: async (url) => { const clip = clipStart(); return !clip || hearsClip(url, clip) } })
   servers.set(slot, { srv, key })
   return srv
@@ -299,6 +305,13 @@ export function hookTranscription(p: {
   parakeet?: () => { model: string; lid: string } | undefined
   /** why Parakeet is switched off (YOGURT_ASR=whisper), for the log; null: it is not */
   parakeetOff?: () => string | null
+  /** Cohere Transcribe's model, once setup has it downloaded: it reads the languages it is best at (asr/routes.ts) */
+  cohere?: () => string | undefined
+  /**
+   * a meeting is in a language Cohere reads first, and Cohere is not downloaded yet: it is fetched, and the meeting
+   * (none: a saved recording) is read again from its recording once it is in
+   */
+  wantCohere?: (meetingId: string | undefined) => void
   /** a track was heard in a language Parakeet doesn't cover: a bigger whisper may be fetched for the next meetings */
   uncovered?: (language: string) => void
   /** whisper has to read where Parakeet should have (parakeet-server failed): the bigger whisper is fetched where it is missing */
@@ -455,7 +468,7 @@ export function hookTranscription(p: {
             try { p.wantWhisper?.() } catch (e) { console.error('asking for the bigger whisper failed', e) }
           },
           onEngine: (track: Track, engine: string, why: string) => {
-            console.info('ASR', `${track}: ${engine === 'parakeet' ? 'Parakeet' : 'whisper'} reads this track: ${why}`)
+            console.info('ASR', `${track}: ${engine} reads this track: ${why}`)
             // the small whisper is all there is yet: this meeting is read again once the bigger one is in
             if (engine === 'whisper' && !later && pk!.lid === model) { try { p.weakWhisper?.(id) } catch (e) { console.error('noting a meeting to read again failed', e) } }
             // whisper can't keep up live on this computer (the speed check): the track's meeting is read from its recording
@@ -463,7 +476,23 @@ export function hookTranscription(p: {
           },
           onUncovered: (language: string) => { try { p.uncovered?.(language) } catch (e) { console.error('noting a language Parakeet does not cover failed', e) } },
         }
-        transcribe = createTranscriber({ ...(parakeet ? { parakeet } : {}), url: () => url(srv), recover: (reason, used) => recoverer(srv, { slow: tooSlow, gaveUp })(reason, used),
+        // Cohere for the languages it reads first, once downloaded (asr/routes.ts): started now when the language picked is one
+        const coModel = cohereTrouble ? undefined : p.cohere?.()
+        const coSrv = coModel ? serverFor(coModel, undefined, p.server, { slot: 'cohere' }) : undefined
+        coSrv?.resetBudget()
+        if (coSrv) {
+          console.info('ASR', `Cohere (${basename(coModel!)}) reads the languages it is best at, told which`)
+          if (told && cohereFirst(told)) url(coSrv).catch((e) => console.error('cohere-server did not start', e))
+        }
+        const cohere = coSrv && {
+          ...beside(coSrv, 'cohere-server'),
+          onFailed: (f: { error: unknown; never: boolean }) => {
+            const why = f.error instanceof Error ? f.error.message : String(f.error)
+            if (f.never && !cohereTrouble) { cohereTrouble = why; console.warn('ASR', `cohere-server never answered in this meeting (${why}): the next meetings start without it, and it is tried again when Yogurt is next started`) }
+          },
+        }
+        const wantCohere = () => { try { p.wantCohere?.(later ? undefined : id) } catch (e) { console.error('asking for Cohere failed', e) } }
+        transcribe = createTranscriber({ ...(parakeet ? { parakeet } : {}), ...(cohere ? { cohere } : {}), wantCohere, url: () => url(srv), recover: (reason, used) => recoverer(srv, { slow: tooSlow, gaveUp })(reason, used),
           // a saved recording has no hurry: on the processor a request may take 10 times its audio
           timeoutMs: (n) => (later && srv.cpuOnly ? Math.max(srv.timeoutMs(n), Math.round((n / 16) * 10)) : srv.timeoutMs(n)),
           onTimed: (n, ms, used) => { srv.timed(n, ms, used); tooSlow() },

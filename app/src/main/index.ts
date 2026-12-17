@@ -67,6 +67,7 @@ import { asrFor, SetupController } from './setup'
 import { fakeMeasure, fakeParakeetMeasure, fakeParakeetTry, measureParakeet, measureSpeed, speedClipPath, speedStore, stopTiming } from './asr/speedCheck'
 import { killStale, parakeetServerPath, vadModelPath, whisperServerPath } from './asr/server'
 import { asrKillSwitch, needsWhisper } from './asr/parakeet'
+import { cohereFirst } from './asr/routes'
 import { createRereads } from './asr/reread'
 import { openStore, type Store } from './store'
 import { calendars, eventIds, linkMissLine, matchesEvent, setCalendarEnabled, setCalendarSelection, setCalendarOwnEmail, calendarStatus, createCalendarWatch, createHelperRunner, helperPath, killAllHelpers, refreshCalendarStatus, requestCalendarAccess, runHelper, setCalendarLinkSource, systemCalendarStatus, setCalendarSupported, setHelper, upcoming, type CalEvent } from './calendar'
@@ -334,7 +335,15 @@ function createSetup(): SetupController {
       quiet: () => !transcribing(),
     },
     notesElsewhere: () => !!loadSettings(join(userDataDir(), 'settings.json')).notesAi,
+    cohereWanted,
   })
+}
+/** Cohere is switched off with Parakeet by the kill switch: whisper reads everything, as before either existed */
+const cohereOff = (): string | null => asrKillSwitch(process.env, loadSettings(join(userDataDir(), 'settings.json')))
+/** Cohere is wanted now: the spoken language picked, or (Multi-language) the computer's own, is one it reads first */
+const cohereWanted = (): boolean => {
+  const s = loadSettings(join(userDataDir(), 'settings.json')), spoken = spokenSetting(s)
+  return !cohereOff() && cohereFirst(spoken === 'multi' ? localeOf(s, systemLocale()) : spoken)
 }
 /** why Parakeet is not used: the kill switch (YOGURT_ASR=whisper, or "asr": "whisper" in settings.json), or a build without parakeet-server */
 const parakeetOff = (): string | null => asrKillSwitch(process.env, loadSettings(join(userDataDir(), 'settings.json')))
@@ -891,7 +900,7 @@ app.whenReady().then(() => {
       return true
     },
     slowStartMs: isFake() ? Number(process.env.YOGURT_FAKE_BOOT_MS ?? 0) : 0,
-    onSpoken: () => { spokenChanged(); if (wantsWhisper()) setup.wantWhisper() },
+    onSpoken: () => { spokenChanged(); if (wantsWhisper()) setup.wantWhisper(); if (cohereWanted()) setup.wantCohere() },
   })
   // Music and Spotify pause while a meeting records, and play again after
   const media = createMedia({ helper: runHelper })
@@ -958,6 +967,7 @@ app.whenReady().then(() => {
   // the speech model for the spoken language: where base keeps up live but is poor outside English, Multi-language
   // meetings are read with a better one from the recording after they end (#107)
   let rereads: ReturnType<typeof createRereads> | undefined
+  let cohereRereads: ReturnType<typeof createRereads> | undefined
   const asrNow = (language?: string | null) => { const i = setup.installed(); return i && asrFor(i, language === undefined ? spokenSetting(loadSettings(settingsFile)) : language === 'en' ? 'en' : 'multi') }
   // Abort notes before any recording path can warm speech (including capture restarts and Resume).
   onMeetingStart(() => queue.recordingChanged())
@@ -970,6 +980,10 @@ app.whenReady().then(() => {
     wantWhisper: () => setup.wantWhisper(),
     // read by the small whisper because the bigger one is still on its way: read again from the recording once it is in
     weakWhisper: (id) => rereads?.note(id),
+    // Cohere for the languages it reads first, once downloaded (and not switched off)
+    cohere: () => (cohereOff() ? undefined : setup.installed()?.cohere),
+    // a meeting in one of them before Cohere is in: it is fetched, and the meeting read again from its recording once it is
+    wantCohere: (id) => { if (cohereOff()) return; setup.wantCohere(); if (id) cohereRereads?.note(id) },
     // a language Parakeet doesn't cover: remembered, and the bigger whisper is fetched where there is only the small one
     uncovered: (language) => {
       if (!loadSettings(settingsFile).asrWhisperWanted) { console.info('ASR', `a meeting is in ${language}, which Parakeet does not cover: the bigger whisper is kept for it`); updateSettings(settingsFile, { asrWhisperWanted: true }) }
@@ -1234,20 +1248,28 @@ app.whenReady().then(() => {
     prepared: id => {void savedTranscriptions.start(id)}, changed: () => win?.webContents.send('meetings:changed'),
   })
   // meetings the small whisper read while the bigger one downloaded (a language Parakeet doesn't cover on a new install)
-  rereads = createRereads({
-    load: () => loadSettings(settingsFile).asrReread ?? [], save: (ids) => { updateSettings(settingsFile, { asrReread: ids }) },
-    ready: () => { const i = setup.installed(); return !!i?.lid && i.asr !== i.lid },
-    meeting: (id) => {
+  const rereadDeps = {
+    meeting: (id: string) => {
       const m = store.meeting(id)
       if (!m || m.trashedAt != null) return null
       return { busy: m.state === 'recording' || transcriptOpen(id) || savedTranscriptions.owns(id) || !!m.transcriptionPending, audio: (['me', 'them'] as const).some((t) => !!trackFile(meetingDir(id), t, audioKinds)) }
     },
-    start: (id) => savedTranscriptions.start(id, true),
+    start: (id: string) => savedTranscriptions.start(id, true),
+  }
+  rereads = createRereads({
+    ...rereadDeps, load: () => loadSettings(settingsFile).asrReread ?? [], save: (ids) => { updateSettings(settingsFile, { asrReread: ids }) },
+    ready: () => { const i = setup.installed(); return !!i?.lid && i.asr !== i.lid },
   })
   setup.onWhisper(() => void rereads?.run())
-  onMeetingStopSaved((m) => { void recordingFinished(m.id).then(() => transcriptFinished(m.id)).then(() => { savedTranscriptions.resume(); return rereads?.run() }).catch((e) => console.error('reading a meeting again failed', e)) })
+  // meetings read without Cohere while it downloaded: the same, once Cohere is in
+  cohereRereads = createRereads({
+    ...rereadDeps, load: () => loadSettings(settingsFile).asrRereadCohere ?? [], save: (ids) => { updateSettings(settingsFile, { asrRereadCohere: ids }) },
+    ready: () => !!setup.installed()?.cohere,
+  })
+  setup.onCohere(() => void cohereRereads?.run())
+  onMeetingStopSaved((m) => { void recordingFinished(m.id).then(() => transcriptFinished(m.id)).then(() => { savedTranscriptions.resume(); return Promise.all([rereads?.run(), cohereRereads?.run()]) }).catch((e) => console.error('reading a meeting again failed', e)) })
   let rereadAtStart = false
-  setup.onState((s) => { if (s.phase === 'ready' && !rereadAtStart) { rereadAtStart = true; void rereads?.run() } })
+  setup.onState((s) => { if (s.phase === 'ready' && !rereadAtStart) { rereadAtStart = true; void rereads?.run(); void cohereRereads?.run() } })
   setup.onState(() => {uploads.resume();savedTranscriptions.resume()})
   onMeetingStart(m => {store.clearTranscriptionState(m.id);savedTranscriptions.pause()})
   onMeetingStopSaved(() => {uploads.resume();savedTranscriptions.resume()})
