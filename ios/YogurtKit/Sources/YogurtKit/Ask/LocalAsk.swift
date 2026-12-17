@@ -269,7 +269,64 @@ public struct LocalAsk: Sendable {
     }
 }
 
+/// One printed part of a citation, including its brackets, in the answer's coordinates.
+public struct CitationMark: Equatable, Sendable {
+    let number: Int?
+    let bounds: CGRect
+
+    public init(number: Int?, bounds: CGRect) {
+        self.number = number
+        self.bounds = bounds
+    }
+
+    /// Give each mark 14 points on either side and at least 44 in height. In an overlap
+    /// the nearest printed mark wins, even when it has no source.
+    public static func number(at point: CGPoint, in marks: [CitationMark]) -> Int? {
+        var nearest: Int?
+        var best = CGFloat.infinity
+        for mark in marks {
+            let rect = mark.bounds
+            if rect.contains(point) { return mark.number }
+            let dx = max(0, abs(point.x - rect.midX) - rect.width / 2)
+            let y = abs(point.y - rect.midY)
+            guard dx <= 14, y <= max(22, rect.height / 2) else { continue }
+            let dy = max(0, y - rect.height / 2)
+            let distance = dx * dx + dy * dy
+            if distance < best {
+                best = distance
+                nearest = mark.number
+            }
+        }
+        return nearest
+    }
+}
+
 extension AskAnswer {
+    public enum InlinePart: Equatable, Sendable {
+        case text(String)
+        case citation(String, AskSource?)
+    }
+
+    /// Keep the line intact for copying. Each number in a group points to its own source
+    /// in this answer, even when several passages come from the same meeting.
+    public func inlineParts(_ line: String) -> [InlinePart] {
+        var parts: [InlinePart] = []
+        var start = line.startIndex
+        for mark in line.matches(of: citation) {
+            if start < mark.range.lowerBound { parts.append(.text(String(line[start..<mark.range.lowerBound]))) }
+            start = mark.range.lowerBound
+            let group = mark.output.1
+            for digits in group.matches(of: /\d+/) {
+                let end = digits.range.upperBound == group.endIndex ? mark.range.upperBound : digits.range.upperBound
+                let source = Int(digits.output).flatMap { n in sources.first { $0.n == n } }
+                parts.append(.citation(String(line[start..<end]), source))
+                start = end
+            }
+        }
+        if start < line.endIndex { parts.append(.text(String(line[start...]))) }
+        return parts
+    }
+
     /// The computer's answer. Each source carries the number its citations use. An older desktop sent them without:
     /// then, when it sent fewer than the answer's biggest number, the nth smallest number cited is the nth source.
     public init(remote r: RemoteAnswer) {

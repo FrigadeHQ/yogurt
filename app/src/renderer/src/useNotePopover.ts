@@ -16,15 +16,15 @@ export function useNotePopover(card: RefObject<HTMLDivElement | null>, chip: Ref
 /** Align identifying ink to the name's capital height without changing its line box. */
 export function alignNoteGlyphs(button: HTMLElement | null) {
   if (!button?.closest('.note-properties')) return
-  const glyphs = Array.from(button.querySelectorAll<HTMLElement | SVGSVGElement>('.note-date-chip-icon,.note-people-icon,.folder-glyph,.meeting-folder-dot'))
+  const glyphs = Array.from(button.querySelectorAll<HTMLElement | SVGSVGElement>('.note-date-chip-icon,.note-people-icon,.folder-glyph'))
   if (!glyphs.length) return
   for (const glyph of glyphs) glyph.style.translate = 'none'
   const measure = document.createElement('canvas').getContext('2d')
   if (!measure) return
   for (const glyph of glyphs) {
-    const text = glyph.matches('.note-date-chip-icon') ? button.querySelector('.note-date-chip-name')
+    if (!glyph.getClientRects().length) continue
+    const text = glyph.matches('.note-date-chip-icon') ? button.querySelector('.note-date-chip-name:not([hidden]),.note-date-chip-time')
       : glyph.matches('.note-people-icon') ? button.querySelector('[data-testid=note-attendees-summary]>span')
-      : glyph.nextElementSibling?.matches('.truncate,.meeting-folder-name') ? glyph.nextElementSibling
       : button.querySelector('[data-testid=note-folders-summary] .truncate')
     if (!text) continue
     const probe = document.createElement('span')

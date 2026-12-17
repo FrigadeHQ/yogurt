@@ -26,6 +26,7 @@
 //   yogurt-mac media-resume ID...    → {"resumed":[bundle ids]}: plays those again, unless they are already playing
 //   yogurt-mac mic-devices           → {"devices":[{"uid","name","default":bool}]}: every microphone, and which one the Mac uses now
 //   yogurt-mac ax-auth               → asks for Accessibility once (the system's own prompt), then {"trusted":bool}
+//   yogurt-mac settings-watch        → visible System Settings window bounds as they change, or {}, until stdin closes
 //   yogurt-mac fn-watch [KEY]        → standalone Fn (or right-shift, right-option, right-command, right-control) down/up/cancel until stdin closes; requires Accessibility
 //   yogurt-mac escape-watch          → "escape" at each Escape key-down (not its repeats) until stdin closes; the key still reaches the app in front; requires Accessibility
 //   yogurt-mac held cmd,shift        → returns once one of those keys is let go (dictation's push to talk)
@@ -173,6 +174,36 @@ func audioApps(input: Bool) -> [[String: Any]] {
 }
 
 // MARK: permissions
+
+// WindowServer supplies the owner and frame even before Accessibility is granted. Ignore titles and window contents.
+func settingsWindow() -> CGRect? {
+  guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.systempreferences").first?.processIdentifier,
+        let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]
+  else { return nil }
+  // A confirmation sheet can be in front of the pane.
+  return windows.compactMap { window -> CGRect? in
+    guard window[kCGWindowOwnerPID as String] as? Int == Int(pid), window[kCGWindowLayer as String] as? Int == 0,
+          let frame = window[kCGWindowBounds as String] as? NSDictionary,
+          let rect = CGRect(dictionaryRepresentation: frame), !rect.isEmpty else { return nil }
+    return rect
+  }.max { $0.width * $0.height < $1.width * $1.height }
+}
+
+func watchSettingsWindow() {
+  DispatchQueue.global().async { _ = FileHandle.standardInput.readDataToEndOfFile(); exit(0) }
+  var last: CGRect?
+  let timer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { _ in
+    let rect = settingsWindow()
+    guard rect != last else { return }
+    last = rect
+    let bounds = rect.map { ["x": $0.minX, "y": $0.minY, "width": $0.width, "height": $0.height] } ?? [:]
+    if let data = try? JSONSerialization.data(withJSONObject: bounds) {
+      FileHandle.standardOutput.write(data + Data([10]))
+    }
+  }
+  timer.fire()
+  RunLoop.current.run()
+}
 
 func micStatus() -> String {
   switch AVCaptureDevice.authorizationStatus(for: .audio) {
@@ -888,6 +919,8 @@ case "media-resume":
   out(["resumed": resumePlayers(Array(args.dropFirst()))])
 case "ax-auth":
   out(["trusted": AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)])
+case "settings-watch":
+  watchSettingsWindow()
 case "dictation-sound":
   let upAt = Date()
   guard args.count == 2, let (file, fallback) = ["start": ("dictation-start", "Purr"), "done": ("dictation-done", "Glass")][args[1]] else { fail("dictation-sound start|done") }

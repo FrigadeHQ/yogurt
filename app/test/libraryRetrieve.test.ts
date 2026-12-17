@@ -183,7 +183,7 @@ describe('speed', () => {
     }
     const model = embedder.model()
     store.db.exec('BEGIN')
-    for (const c of library.unembedded(model, 100_000)) library.setVector(c.id, model, toVector(rand(), dims))
+    for (const m of library.finished()) for (const c of library.unembedded(m.id, model)) library.setVector(c.id, model, toVector(rand(), dims))
     store.db.exec('COMMIT')
     const ask = () => retrieve({ store, library, indexer, embedder }, 'what did we say about the pricing plan?', { now })
     await ask()

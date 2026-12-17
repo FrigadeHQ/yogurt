@@ -89,6 +89,52 @@ it.each([
   expect(vi.getTimerCount()).toBe(0)
 })
 
+it('replays a solo phrase until handoff, ignoring interrupted phrases and never accessing audio', () => {
+  const media = Object.assign(new EventTarget(), { matches: false })
+  const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' })
+  vi.stubGlobal('window', { matchMedia: () => media })
+  vi.stubGlobal('document', doc)
+  const effects: { onfinish?: () => void; cancel: () => void; play: () => void }[] = []
+  const bars = Array.from({ length: 5 }, () => ({
+    style: {},
+    animate() {
+      const effect = { cancel: vi.fn(), play: vi.fn() }
+      effects.push(effect)
+      return effect
+    },
+  }))
+  const svg = { querySelectorAll: () => bars, dataset: { live: '' } }
+  vi.mocked(useRef).mockImplementation((value: unknown) => ({ current: value === null ? svg : value }) as never)
+  const handOff = vi.fn().mockReturnValueOnce('repeat')
+  LevelBars({ height: 16, source: 'illustration', onPhraseEnd: handOff, stillBars: true, testId: 'meter' })
+  const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
+  const finish = () => effects.forEach(effect => effect.onfinish?.())
+
+  expect(svg.dataset.live).toBe('1')
+  doc.visibilityState = 'hidden'
+  doc.dispatchEvent(new Event('visibilitychange'))
+  finish()
+  expect(svg.dataset.live).toBe('0')
+  doc.visibilityState = 'visible'
+  doc.dispatchEvent(new Event('visibilitychange'))
+  media.matches = true
+  media.dispatchEvent(new Event('change'))
+  finish()
+  expect(svg.dataset.live).toBe('0')
+  expect(handOff).not.toHaveBeenCalled()
+  media.matches = false
+  media.dispatchEvent(new Event('change'))
+  const phrase = effects.filter(effect => !vi.mocked(effect.cancel).mock.calls.length)
+  finish()
+  expect(handOff).toHaveBeenCalledOnce()
+  expect(phrase.length).toBeGreaterThan(0)
+  for (const bar of phrase) expect(bar.play).toHaveBeenCalledOnce()
+  finish()
+  expect(handOff).toHaveBeenCalledTimes(2)
+  for (const bar of phrase) expect(bar.play).toHaveBeenCalledOnce()
+  if (typeof cleanup === 'function') cleanup()
+})
+
 // Model replacement compositing, including delayed effects and forwards fill, from the real submitted keyframes.
 function meterTimeline({ height = 16, restOpacity = .45, reduced = false, stillBars = false, paused = false } = {}) {
   vi.useFakeTimers(); vi.setSystemTime(0)

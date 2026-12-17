@@ -14,11 +14,19 @@ export function rememberPeople(db: DatabaseSync, people: Person[], at = Date.now
     put.run(email, JSON.stringify(names), at, at)
   }
 }
-export function resolvePeople(db: DatabaseSync, people: Person[]): Person[] {
-  const get = db.prepare('SELECT * FROM people WHERE email = ?')
+/** Resolve a whole library against a single snapshot, keeping the name supplied by each meeting. */
+export function peopleDirectory(db: DatabaseSync) {
+  const rows = db.prepare('SELECT email, display_name, seen_names FROM people').all() as (PersonRow & { email: string })[]
+  const directory = new Map(rows.map(r => [r.email, r]))
+  return (people: Person[]) => resolvePeople(db, people, directory)
+}
+
+export function resolvePeople(db: DatabaseSync, people: Person[], directory?: Map<string, PersonRow>): Person[] {
+  // prepared at the first address: most calls are one of many (a meeting each) and many meetings have none
+  let get: ReturnType<DatabaseSync['prepare']> | undefined
   return people.map(p => {
     if (!p.email?.trim()) return p
-    const email = personEmail(p.email), row = get.get(email) as PersonRow | undefined
+    const email = personEmail(p.email), row = directory ? directory.get(email) : (get ??= db.prepare('SELECT * FROM people WHERE email = ?')).get(email) as PersonRow | undefined
     return { email, name: resolvedPersonName(email, row?.display_name ?? null, row ? [...JSON.parse(row.seen_names), p.name] : [p.name]) }
   })
 }
@@ -27,7 +35,7 @@ export function resolvePeople(db: DatabaseSync, people: Person[]): Person[] {
 export function searchPeopleIndex(db: DatabaseSync) {
   const rows = db.prepare('SELECT attendees FROM meetings WHERE trashed_at IS NULL ORDER BY started_at DESC, id DESC').all()
   const meetings = rows.map(row => (JSON.parse(String(row.attendees)) as Person[]).filter(p => !isRoom(p)))
-  const people = resolvePeople(db, uniqueSearchPeople(meetings.flat()))
+  const people = peopleDirectory(db)(uniqueSearchPeople(meetings.flat()))
   const byKey = new Map(people.map(p => [searchPersonKey(p), p]))
   const aliases = new Map<string, Person | null>()
   for (const person of people) {

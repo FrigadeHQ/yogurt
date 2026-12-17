@@ -115,7 +115,10 @@ export function createWidget(d: { open(meetingId: string): void; stop(meetingId:
     if (!win || win.isDestroyed()) return false
     const cursor = screen.getCursorScreenPoint(), bounds = win.getBounds()
     const x = cursor.x - bounds.x, y = cursor.y - bounds.y
-    const ignore = !shown || (!pressed && (!surface || !widgetContains(surface, x, y)))
+    // Hover can reach transparent space and the camera, but neither should take a click.
+    const camera = layout?.notch
+    const behindCamera = camera && x >= camera.x && x < camera.x + camera.width && y >= camera.y && y < camera.y + camera.height
+    const ignore = !shown || (!pressed && (!surface || behindCamera || !widgetContains(surface, x, y)))
     if (ignore !== ignoring) { ignoring = ignore; win.setIgnoreMouseEvents(ignore, { forward: true }) }
     // Only a pointer over the window matters; a still or distant pointer sends nothing.
     const over = x >= 0 && y >= 0 && x < bounds.width && y < bounds.height, key = over ? `${x},${y}` : ''

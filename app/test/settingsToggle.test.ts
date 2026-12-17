@@ -141,17 +141,18 @@ it('explains the missing permission in the automatic paste row', () => {
   expect(elements(settings()).find(e => e.props['data-testid'] === 'dictation-allow-paste')?.props.disabled).toBe(false)
 })
 
-function shortcutHost(kind: 'dictation' | 'mic' | 'recording' | 'open' = 'dictation', platform = 'darwin', shortcut = DEFAULT_SHORTCUT) {
-  const api = { dictation: { pick: vi.fn(), onFnPicked: vi.fn((_listener: (valid: boolean) => void) => vi.fn()), fnSystemAction: vi.fn(async () => false) }, micShortcut: { pick: vi.fn() }, recordingShortcut: { pick: vi.fn() }, openShortcut: { pick: vi.fn() } }
-  vi.stubGlobal('window', { yogurt: { platform, ...api }, addEventListener: vi.fn(), removeEventListener: vi.fn() })
+function shortcutHost(kind: 'dictation' | 'mic' | 'recording' | 'open' = 'dictation', platform = 'darwin', shortcut = DEFAULT_SHORTCUT, onboarding = false) {
+  const api = { dictation: { pick: vi.fn(), onFnPicked: vi.fn((_listener: (valid: boolean) => void) => vi.fn()), fnSystemAction: vi.fn(async (): Promise<boolean | null> => false), openKeyboardSettings: vi.fn(async () => {}) }, micShortcut: { pick: vi.fn() }, recordingShortcut: { pick: vi.fn() }, openShortcut: { pick: vi.fn() } }
+  const openPermission = vi.fn(async (_kind: string) => {})
+  vi.stubGlobal('window', { yogurt: { platform, ...api, permissions: { open: openPermission } }, addEventListener: vi.fn(), removeEventListener: vi.fn() })
   let saved = { on: true, canPaste: true, shortcut, taken: false }
   const onChange = vi.fn(async (shortcut: string): Promise<typeof saved> => (saved = { ...saved, shortcut, taken: false }))
-  const render = host(() => ShortcutSetting({ kind, s: saved, onChange }))
+  const render = host(() => ShortcutSetting({ kind, s: saved, onChange, onboarding }))
   const nodes = () => elements(render())
   const find = (id: string) => nodes().find(e => e.props['data-testid'] === `${kind}-${id}`)!
   const root = () => nodes().find(e => e.type === Popover.Root)!
   const isRecording = () => root().props.open
-  const open = () => { root().props.onOpenChange(true, { reason: 'trigger-press' }); nodes()[0].props.onFocus() }
+  const open = () => root().props.onOpenChange(true, { reason: 'trigger-press' })
   const close = (reason = 'outside-press') => root().props.onOpenChange(false, { reason })
   const event = (patch: object) => ({ key: 'm', code: 'KeyM', metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, getModifierState: () => false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...patch })
   const press = (patch: object = {}) => find('shortcut-recorder')?.props.onKeyDown(event(patch))
@@ -170,9 +171,54 @@ function shortcutHost(kind: 'dictation' | 'mic' | 'recording' | 'open' = 'dictat
   const hint = () => find('shortcut-hint').props.children
   const cue = () => find('recorder-cue')?.props.children
   const keys = () => nodes().find(e => e.props.className === 'settings-shortcut-display')?.props.children.props.value
-  return { nodes, find, isRecording, open, close, press, release, save, clear, onChange, choices, select, hint, cue, keys, api,
+  return { nodes, find, isRecording, open, close, press, release, save, clear, onChange, choices, select, hint, cue, keys, api, openPermission,
     setSaved: (patch: Partial<typeof saved>) => { saved = { ...saved, ...patch } } }
 }
+
+it.each([true, false])('groups just the remaining Fn setup actions below the Mac shortcut (onboarding %s)', async onboarding => {
+  const ui = shortcutHost('dictation', 'darwin', DEFAULT_SHORTCUT, onboarding)
+  ui.setSaved({ canPaste: false })
+  ui.api.dictation.fnSystemAction.mockResolvedValue(true)
+  expect(ui.find('fn-info')).toBeUndefined()
+  await ui.select('Fn')
+  hooks.effects = []
+  ui.nodes()
+  const cleanups = hooks.effects.map(fn => fn())
+  await Promise.resolve()
+  const box = ui.find('fn-info')
+  expect(elements(box).filter(el => el.props.role === 'link').map(el => el.props.children)).toEqual(['Accessibility', 'Keyboard settings'])
+  for (const name of ['shortcut', 'shortcut-presets']) {
+    expect(ui.find(name).props['aria-describedby']).toBe(`dictation-shortcut-hint ${box.props.id}`)
+  }
+  ui.find('accessibility-settings').props.onClick()
+  expect(ui.openPermission).toHaveBeenCalledExactlyOnceWith('accessibility')
+  ui.setSaved({ canPaste: true })
+  expect(ui.find('accessibility-settings')).toBeUndefined()
+  const link = ui.find('keyboard-settings')
+  expect(link.props).toMatchObject({ role: 'link', children: 'Keyboard settings' })
+  link.props.onClick()
+  expect(ui.api.dictation.openKeyboardSettings).toHaveBeenCalledExactlyOnceWith()
+  expect(ui.onChange).toHaveBeenCalledExactlyOnceWith('Fn')
+  await ui.select('RightOption')
+  expect(ui.find('fn-info')).toBeUndefined()
+  expect(ui.find('shortcut').props['aria-describedby']).toBe('dictation-shortcut-hint')
+  for (const cleanup of cleanups) cleanup?.()
+})
+
+it.each([true, false, null])('offers Keyboard settings when Fn may still have a system action (%s)', async action => {
+  const ui = shortcutHost('dictation', 'darwin', 'Fn')
+  ui.api.dictation.fnSystemAction.mockResolvedValue(action)
+  hooks.effects = []
+  ui.nodes()
+  const cleanups = hooks.effects.map(fn => fn())
+  await Promise.resolve()
+  expect(!!ui.find('keyboard-settings')).toBe(action !== false)
+  expect(!!ui.find('fn-info')).toBe(action !== false)
+  ui.setSaved({ shortcut: DEFAULT_SHORTCUT })
+  expect(ui.find('fn-info')).toBeUndefined()
+  expect(ui.find('shortcut').props['aria-describedby']).toBe('dictation-shortcut-hint')
+  for (const cleanup of cleanups) cleanup?.()
+})
 
 it.each(['dictation', 'mic', 'recording', 'open'] as const)('keeps %s conflict feedback separate from its normal description', kind => {
   const ui = shortcutHost(kind)
@@ -446,17 +492,15 @@ it('explains unavailable shortcuts on Linux without a recorder', () => {
   expect(mic.some(e => e.props.children === 'Global shortcuts are not available on Linux.')).toBe(true)
 })
 
-it('keeps the Fn permission hint in the layout when focus moves to another setting', () => {
-  vi.stubGlobal('window', { yogurt: { platform: 'darwin' } })
-  const settings = dictationSettingsHost([{ on: true, available: true, canPaste: false, shortcut: 'F8' }, []])
-  const row = elements(settings()).find(e => e.props.className === 'settings-row' && e.props.onFocus)!
-  const hint = () => elements(settings()).find(e => e.props.inert !== undefined &&
-    elements(e.props.children).some(child => child.props.children === 'Allow Accessibility to use Fn.'))
-
-  row.props.onFocus()
-  expect(hint()?.props.inert).toBe(false)
-  row.props.onBlur({ currentTarget: { contains: () => false }, relatedTarget: null })
-  expect(hint()?.props).toMatchObject({ className: 'invisible', inert: true })
+it('keeps the Fn instructions out of unrelated shortcut pickers, including while recording keys', () => {
+  for (const [kind, platform, shortcut] of [['dictation', 'darwin', 'F8'], ['dictation', 'win32', 'Fn'], ['mic', 'darwin', 'Fn']] as const) {
+    const ui = shortcutHost(kind, platform, shortcut)
+    ui.setSaved({ canPaste: false })
+    ui.open()
+    expect(ui.find('fn-info')).toBeUndefined()
+    ui.close()
+    expect(ui.find('fn-info')).toBeUndefined()
+  }
 })
 
 it('uses the approved dictation label and keeps the missing-shortcut suffix until a shortcut is set', () => {
@@ -685,7 +729,10 @@ it('opens shared info on click without toggling closed, and dismisses on leave o
   expect(root().props.open).toBe(true)
   trigger().props.onMouseLeave(); expect(root().props.open).toBe(false)
   root().props.onOpenChange(true, { reason: 'trigger-focus' }); expect(root().props.open).toBe(true)
-  root().props.onOpenChange(false, { reason: 'escape-key' }); expect(root().props.open).toBe(false)
+  // Escape is passed on, so the same press closes Settings too.
+  const allowPropagation = vi.fn()
+  root().props.onOpenChange(false, { reason: 'escape-key', allowPropagation }); expect(root().props.open).toBe(false)
+  expect(allowPropagation).toHaveBeenCalledOnce()
   expect(elements(draw()).find(e => e.props.id === 'info-description')?.props.children).toBe('Details')
 })
 

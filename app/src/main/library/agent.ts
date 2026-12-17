@@ -110,7 +110,7 @@ export async function runAgent(o: { tools: AskTools; model: AgentModel; question
   }
   try {
     signal.throwIfAborted()
-    const head = o.tools.headStart(o.question, o.follow, o.history.at(-1)?.question)
+    const head = await untilStopped(Promise.resolve(o.tools.headStart(o.question, o.follow, o.history.at(-1)?.question)), signal)
     if (head.clarification) {
       if ('unresolved' in head.clarification) answer = t('Which meeting do you mean?')
       else {

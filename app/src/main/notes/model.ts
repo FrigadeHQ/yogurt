@@ -1,5 +1,6 @@
 import { CONTEXT, MIN_CONTEXT, type EngineMessage } from '../../shared/engine-protocol'
 import { GraphicsFullError, GraphicsGaveUpError, type Engine } from '../engine'
+import { ModelLoad } from './modelLoad'
 import type { Llm } from './enhance'
 import { readInSteps } from './readAhead'
 
@@ -34,25 +35,27 @@ export function createNotesModel(o: { engine: Engine; modelPath: () => string | 
   beforeLoad?: () => Promise<void>
 }) {
   let loaded: { path: string; contextSize: number } | undefined
-  let loading: Promise<{ path: string; contextSize: number }> | undefined
+  const loading = new ModelLoad<{ path: string; contextSize: number }>()
   /** the text the model's sequence starts with (the first message of what it last read): what a read ahead builds on */
   let held = ''
-  o.engine.onExit(() => { loaded = undefined; loading = undefined; held = '' })
+  o.engine.onExit(() => { loaded = undefined; held = '' })
 
   const ensure = async (signal?: AbortSignal): Promise<{ path: string; contextSize: number }> => {
     signal?.throwIfAborted()
     const path = o.modelPath()
     if (!path) throw new Error('No notes model yet')
     if (loaded?.path === path) return loaded
-    held = ''
-    loaded = undefined
-    const t0 = performance.now()
-    loading ??= (async () => { await o.beforeLoad?.().catch((e) => console.error('letting go before the notes model loads failed', e)) })().then(() => o.engine.load(path, o.contextSize ?? CONTEXT, MIN_CONTEXT, signal)).then((r) => {
+    return loading.run(path, signal, async stop => {
+      held = ''
+      loaded = undefined
+      const t0 = performance.now()
+      await o.beforeLoad?.().catch((e) => console.error('letting go before the notes model loads failed', e))
+      stop.throwIfAborted()
+      const r = await o.engine.load(path, o.contextSize ?? CONTEXT, MIN_CONTEXT, stop)
       console.info('TIMING', `load ${((performance.now() - t0) / 1000).toFixed(1)} s`)
       o.onLoaded?.(path)
       return (loaded = { path, contextSize: r.contextSize })
-    }).finally(() => { loading = undefined })
-    return loading
+    })
   }
   /**
    * Windows and Linux: the graphics card gave up (stuck or crashed while starting); the engine now runs without it, once
@@ -60,7 +63,7 @@ export function createNotesModel(o: { engine: Engine; modelPath: () => string | 
    */
   const again = <T>(run: () => Promise<T>, ok = () => true, full = 0): Promise<T> => run().catch((e) => {
     if (!(e instanceof GraphicsGaveUpError) || !ok()) throw e
-    loaded = undefined; loading = undefined; held = ''
+    loaded = undefined; held = ''
     if (e instanceof GraphicsFullError && full < FULL_TRIES) return again(run, ok, full + 1)
     return run()
   })
@@ -94,7 +97,7 @@ export function createNotesModel(o: { engine: Engine; modelPath: () => string | 
       }
     },
     async unload() {
-      await loading?.catch(() => {})
+      await loading.pending?.catch(() => {})
       await o.engine.unload()
       loaded = undefined
       held = ''

@@ -160,7 +160,6 @@ export function trayItems(active: { id?: string; eventId?: string | null; title:
     if (active && lead) {
       meeting.push({ id: 'day', label: lead.start > now ? t('Upcoming in {time}', { time: countdown(lead.start, now, false, true) }) : t('Now'), enabled: false }, row(lead))
       if (lead.url?.trim()) meeting.push({ id: 'join-only', label: joinLabel(lead.url), enabled: true, eventId: lead.id })
-      meeting.push({ id: 'record', label: t('Record'), enabled: !active, eventId: lead.id })
     }
     // Keep the recording layout; idle shows one complete day in time order.
     const dayOf = (event: CalEvent) => new Date(Math.max(now, event.start)).toDateString()

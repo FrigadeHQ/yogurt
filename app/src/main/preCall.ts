@@ -20,6 +20,14 @@ export function preCallIneligible(event: CalEvent): string | null {
 }
 export const preCallEligible = (event: CalEvent): boolean => preCallIneligible(event) === null
 const same = (a: CalEvent, b: CalEvent) => matchesEvent(a, b.id) && a.start === b.start && a.end === b.end && a.url === b.url && preCallEligible(a)
+/**
+ * Another event with a call that is live while this one is, or will be once this one starts: microphone use cannot say
+ * whose call it is. An earlier event that ends by this start does not count: the click joined this event's call.
+ */
+const collides = (events: CalEvent[], event: CalEvent, at: number) => {
+  const when = Math.max(at, event.start)
+  return events.some(e => e.id !== event.id && preCallEligible(e) && e.start <= when && e.end > when)
+}
 
 /** A reminder never arms capture. Only its click can prepare a note and arm one bounded start. */
 export function createPreCall(d: {
@@ -27,6 +35,8 @@ export function createPreCall(d: {
   enabled(): boolean
   ready(): boolean | string
   diagnose?(event: CalEvent, gate: string): void
+  /** why an accepted countdown has not started yet, for the log */
+  held?(event: CalEvent, why: string): void
   read(): Promise<Reading>
   freshEvents(): Promise<CalEvent[]>
   available(event: CalEvent): boolean
@@ -111,9 +121,12 @@ export function createPreCall(d: {
         d.observe(pending.earlyStart ? call : null, reading)
         const early = now < event.start
         update({ ...pending, phase: early ? 'countdown' : 'waiting' })
-        if (!call?.app || !oneCall(reading) || early && (!pending.earlyStart || !d.othersPresent())) return
-        // Overlapping calls cannot be assigned from microphone use alone.
-        if (reading.events.some(e => e.id !== event.id && preCallEligible(e) && e.start <= now && e.end > now)) return
+        // Before the scheduled time only a joined call with someone else in it starts the recording.
+        const hold = !call?.app ? 'no-call' : !oneCall(reading) ? 'several-call-apps'
+          : early && !pending.earlyStart ? 'no-early-start' : early && !d.othersPresent() ? 'nobody-else'
+          : collides(reading.events, event, now) ? 'another-event' : null
+        d.held?.(event, hold ?? 'ready')
+        if (hold || !call?.app) return
         const r = revision
         try {
           const fresh = (await d.freshEvents()).find(e => same(e, event))
@@ -127,7 +140,7 @@ export function createPreCall(d: {
           const current = decide({ ...latest, recording: false }, at, new Set())
           d.observe(pending.earlyStart ? current : null, latest)
           if (!current?.app || !oneCall(latest) || current.app !== call.app || at < event.start && !d.othersPresent()) return
-          if (latest.events.some(e => e.id !== event.id && preCallEligible(e) && e.start <= at && e.end > at)) return
+          if (collides(latest.events, event, at)) return
           armed = null
           d.observe(null, { micApps: [], events: [] })
           if (d.start(pending.meetingId, current.app)) update(null)

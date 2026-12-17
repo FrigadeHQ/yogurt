@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screenCopy } from '../src/renderer/src/permissionCopy'
+import { permissionCopy } from '../src/renderer/src/permissionCopy'
 import { forOs } from '../src/shared/platform'
 // @ts-expect-error plain JS script
 import { i18nKeys } from '../scripts/i18n-keys.mjs'
@@ -36,7 +36,6 @@ describe('Mac text', () => {
     'Saved on this Mac',
     'This conversation is removed from this Mac for good. Your meetings stay as they are.',
     'Yogurt needs a Mac with at least 8 GB of memory.',
-    "Your Mac's sound",
     'this Mac',
     '{count} meetings, with their notes, transcripts and recordings, are removed from this Mac for good.',
   ]
@@ -61,7 +60,7 @@ it('names the Accessibility permission only on platforms that request it', () =>
   try {
     for (const os of ['darwin', 'win32', 'linux']) {
       vi.stubGlobal('window', { yogurt: { os } })
-      const text = screenCopy('accessibility').text
+      const text = permissionCopy('accessibility').reason
       expect(text).toContain('reads speaker names from supported call windows')
       expect(text.includes('Accessibility')).toBe(os === 'darwin')
     }

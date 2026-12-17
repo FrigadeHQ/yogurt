@@ -19,7 +19,8 @@ enum SampleData {
         var folders: [String] = []
     }
 
-    private static let folders = [("product", "Product"), ("hiring", "Hiring"), ("one-on-ones", "1:1s")]
+    /// in the order the pretend computer lists them
+    private static let folders = [("one-on-ones", "1:1s", "users", "violet"), ("hiring", "Hiring", "briefcase", "amber"), ("product", "Product", "rocket", "teal")]
 
     private static let samples: [Sample] = [
         Sample(id: "sample-product-sync", title: "Weekly product sync", daysAgo: 0, hour: 10, minute: 0, minutes: 42,
@@ -214,8 +215,13 @@ enum SampleData {
                 },
             ] as [String: Any]])
         }
-        for (id, name) in folders {
-            out.append(["entity": "folder", "id": id, "record": ["id": id, "name": name, "createdAt": 1_700_000_000_000.0]])
+        // for captures of Home before the first folder: `-sampleFolders NO` leaves the sample folders out
+        let d = UserDefaults.standard
+        let withFolders = d.object(forKey: "sampleFolders") == nil || d.bool(forKey: "sampleFolders")
+        for (position, (id, name, icon, color)) in folders.enumerated() where withFolders {
+            out.append(["entity": "folder", "id": id, "record": [
+                "id": id, "name": name, "createdAt": 1_700_000_000_000.0, "icon": icon, "color": color, "position": position,
+            ] as [String: Any]])
             out.append(["entity": "folderMembers", "id": id, "record": [
                 "folderId": id, "meetingIds": samples.filter { $0.folders.contains(id) }.map(\.id),
             ] as [String: Any]])

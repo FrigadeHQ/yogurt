@@ -1,9 +1,10 @@
-import { openFromCorner } from './cornerNavigation'
+import { openDetail, openFromCorner } from './cornerNavigation'
 import { _electron as electron, expect, test } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { backgroundPixel } from './backgroundPixel'
+import { finishFirstRun, permissionRow } from './firstRun'
 
 // @everywhere: these also run on the Windows and Linux CI. YOGURT_FAKE_PLATFORM lets the Mac try those screens too.
 const main = join(import.meta.dirname, '../out/main/index.js')
@@ -46,7 +47,7 @@ for (const platform of ['win32', 'linux']) {
       await expect(page.getByTestId('home')).toBeVisible({ timeout: 15_000 })
       expect(await page.evaluate(() => window.yogurt.capabilities)).toEqual({ calendar: true, calendarLink: true, callNames: names, permissionPrompts: false, mediaPause: false })
       await expect(page.getByRole('complementary', { name: 'Agenda' })).toBeVisible()
-      await openFromCorner(page, 'settings-open', 'recording')
+      await openFromCorner(page, 'settings-open', 'connections')
       await expect(page.getByTestId('settings')).toBeVisible()
       await expect(page.getByTestId('permission-row')).toHaveCount(names ? 3 : 2)
       await expect(page.locator('[data-testid="permission-row"][data-kind="accessibility"]')).toHaveCount(names ? 1 : 0)
@@ -57,6 +58,7 @@ for (const platform of ['win32', 'linux']) {
       await expect(page.getByTestId('permission-row')).toHaveCount(1)
       await expect(page.getByTestId('permission-open')).toHaveCount(platform === 'win32' ? 1 : 0)
       await page.getByTestId('settings-nav-connections').click()
+      await openDetail(page, 'connections', 'calendars')
       await expect(page.getByTestId('calendar-settings')).toBeVisible()
       await expect(page.getByTestId('calendar-link-form')).toBeVisible()
       await expect(page.locator('[data-testid="permission-row"][data-kind="calendar"]')).toHaveCount(0)
@@ -68,11 +70,12 @@ for (const platform of ['win32', 'linux']) {
     try {
       const page = await app.firstWindow()
       await page.getByTestId('intro-next').click()
-      const calendar = page.locator('[data-testid="onboarding-step"][data-step="calendar"]')
-      await expect(calendar).toBeVisible({ timeout: 15_000 })
-      await calendar.getByTestId('step-later').click()
-      await expect(page.getByTestId('home')).toBeVisible({ timeout: 15_000 })
-      await expect(page.getByTestId('onboarding-step')).toHaveCount(0)
+      await expect(permissionRow(page, 'calendar')).toBeVisible({ timeout: 15_000 })
+      // the page's only row
+      await expect(page.getByTestId('onboarding-permissions').getByTestId('permission-row')).toHaveCount(1)
+      await page.getByTestId('step-later').click()
+      await finishFirstRun(page, platform)
+      await expect(page.getByTestId('onboarding')).toHaveCount(0)
     } finally { await app.close() }
   })
 }
@@ -84,12 +87,14 @@ test('@everywhere a Mac keeps the agenda and every permission', async () => {
     await expect(page.getByTestId('home')).toBeVisible({ timeout: 15_000 })
     expect(await page.evaluate(() => window.yogurt.capabilities)).toEqual({ calendar: true, calendarLink: false, callNames: true, permissionPrompts: true, mediaPause: true })
     await expect(page.getByRole('complementary', { name: 'Agenda' })).toBeVisible()
-    await openFromCorner(page, 'settings-open', 'recording')
+    await openFromCorner(page, 'settings-open', 'connections')
     await expect(page.getByTestId('permission-row')).toHaveCount(3)
     await page.getByTestId('settings-nav-notifications').click()
     await expect(page.getByTestId('permission-row')).toHaveCount(1)
     await page.getByTestId('settings-nav-connections').click()
-    await expect(page.getByTestId('permission-row')).toHaveCount(1)
-    await expect(page.getByTestId('calendar-settings')).toBeVisible()
+    await openDetail(page, 'connections', 'calendars')
+    // the calendar's own row, on the Calendars page
+    await expect(page.getByTestId('calendar-settings').getByTestId('permission-row')).toHaveCount(1)
+    await expect(page.getByTestId('calendar-settings').getByTestId('permission-row')).toHaveAttribute('data-kind', 'calendar')
   } finally { await app.close() }
 })

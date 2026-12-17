@@ -104,6 +104,68 @@ private func library() throws -> Store {
         #expect(none.sources.isEmpty)
     }
 
+    @Test func inlineCitationsUseThisAnswersNumbersAndKeepTheOriginalText() {
+        let notes = AskSource(n: 1, meetingId: "a", title: "Plan", atMs: nil, excerpt: "notes")
+        let later = AskSource(n: 12, meetingId: "a", title: "Plan", atMs: 90000, excerpt: "later")
+        let answer = AskAnswer(text: "**Plan** [12, 1] and [12].", sources: [later, notes], by: .computer)
+        #expect(answer.inlineParts(answer.text) == [
+            .text("**Plan** "), .citation("[12", later), .citation(", 1]", notes),
+            .text(" and "), .citation("[12]", later), .text("."),
+        ])
+        let other = AskSource(n: 1, meetingId: "b", title: "Review", atMs: 0, excerpt: "")
+        let followUp = AskAnswer(text: "[1]", sources: [other], by: .phone)
+        #expect(followUp.inlineParts(followUp.text) == [.citation("[1]", other)])
+    }
+
+    @Test func missingCitationsHaveNoTargetEvenBesideAValidOne() {
+        let source = AskSource(n: 2, meetingId: "a", title: "", atMs: 0, excerpt: "")
+        let answer = AskAnswer(text: "[1, 2][9]", sources: [source], by: .phone)
+        #expect(answer.inlineParts(answer.text) == [
+            .citation("[1", nil), .citation(", 2]", source), .citation("[9]", nil),
+        ])
+        let empty = AskAnswer(text: "Limit [1]", sources: [], by: .computer)
+        #expect(empty.inlineParts(empty.text) == [.text("Limit "), .citation("[1]", nil)])
+        #expect(empty.inlineParts("**Plain** [word]") == [.text("**Plain** [word]")])
+    }
+
+    @Test func citationIncludesBothBracketsAndRoomAroundTheLine() {
+        let marks = [CitationMark(number: 2, bounds: CGRect(x: 40, y: 22, width: 18, height: 16))]
+        for x in [26, 40, 49, 58, 72] {
+            #expect(CitationMark.number(at: CGPoint(x: x, y: 30), in: marks) == 2)
+        }
+        for y in [8, 52] {
+            #expect(CitationMark.number(at: CGPoint(x: 49, y: y), in: marks) == 2)
+        }
+        #expect(CitationMark.number(at: CGPoint(x: 25, y: 30), in: marks) == nil)
+        #expect(CitationMark.number(at: CGPoint(x: 49, y: 53), in: marks) == nil)
+    }
+
+    @Test func neighbouringCitationsShareTheGapEvenWhenOneIsWider() {
+        let first = CitationMark(number: 1, bounds: CGRect(x: 0, y: 0, width: 16, height: 16))
+        let next = CitationMark(number: 12, bounds: CGRect(x: 22, y: 0, width: 24, height: 16))
+        for marks in [[first, next], [next, first]] {
+            #expect(CitationMark.number(at: CGPoint(x: 18, y: 8), in: marks) == 1)
+            #expect(CitationMark.number(at: CGPoint(x: 20, y: 8), in: marks) == 12)
+        }
+        let touching = CitationMark(number: 2, bounds: CGRect(x: 16, y: 0, width: 16, height: 16))
+        #expect(CitationMark.number(at: CGPoint(x: 15, y: -4), in: [first, touching]) == 1)
+        #expect(CitationMark.number(at: CGPoint(x: 16, y: 8), in: [first, touching]) == 2)
+        #expect(CitationMark.number(at: CGPoint(x: 17, y: -4), in: [first, touching]) == 2)
+        let missing = CitationMark(number: nil, bounds: touching.bounds)
+        #expect(CitationMark.number(at: CGPoint(x: 17, y: 8), in: [first, missing]) == nil)
+    }
+
+    @Test func citationsOnDifferentLinesUseTheCloserLineAndKeepLargeTextTappable() {
+        let marks = [
+            CitationMark(number: 1, bounds: CGRect(x: 0, y: 0, width: 18, height: 16)),
+            CitationMark(number: 2, bounds: CGRect(x: 0, y: 24, width: 18, height: 16)),
+            CitationMark(number: 3, bounds: CGRect(x: 0, y: 60, width: 64, height: 56)),
+        ]
+        #expect(CitationMark.number(at: CGPoint(x: 9, y: 19), in: marks) == 1)
+        #expect(CitationMark.number(at: CGPoint(x: 9, y: 21), in: marks) == 2)
+        #expect(CitationMark.number(at: CGPoint(x: 63, y: 115), in: marks) == 3)
+    }
+
     @Test func asksTheModelAndShrinksWhenItDoesNotFit() async throws {
         let store = try library()
         let passages = LocalAsk.passages(for: "Acme budget", scope: nil, in: store)

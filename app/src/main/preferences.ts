@@ -5,7 +5,8 @@ import { BETA_FEATURES, betaOn, isBetaKey, type BetaKey } from '../shared/beta'
 import { meetingRemindersSetting, detectsMeetings, includesRecordingCredit, loadSettings, localeOf, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, visibilityOf, summaryLanguageSetting, transcriptionTimingSetting, summaryTimingSetting, tellsSpeakersApart } from './settings'
 import { systemLocale } from './locale'
 import { PERMISSION_KINDS, type PermissionKind, type Permissions } from './permissions'
-import { firstRunPlan, missing, nudge } from '../shared/onboarding'
+import { firstRunPlan, missing, nudge, pagesOf } from '../shared/onboarding'
+import { dictationUnanswered } from '../shared/dictation'
 import type { OnboardingPlan } from '../shared/types'
 import { cleanJargon } from '../shared/jargon'
 import { dictionaryError, dictionaryOf, dictionaryText, type DictionaryEntry } from '../shared/dictionary'
@@ -54,14 +55,20 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     if (d.slowStartMs) await new Promise((r) => setTimeout(r, d.slowStartMs))
     const s = loadSettings(d.file)
     if (!d.ask || s.welcomed) return { intro: false, steps: [] }
-    const p = await firstRunPlan({ granola: d.usedGranola && !s.granolaPromptHidden, ask: d.ask, welcomed: !!s.welcomed, introSeen: !!s.introSeen, status: await d.permissions.status(), kinds, ...(d.calendarLinked ? { calendarLink: { linked: d.calendarLinked() } } : {}) })
-    firstRunShowing = p.intro || p.steps.length > 0 || !!p.granola
-    if (!firstRunShowing && s.reminderOnboarding) await finishOnboarding()
+    const p = await firstRunPlan({ granola: d.usedGranola && !s.granolaPromptHidden, ask: d.ask, welcomed: !!s.welcomed, introSeen: !!s.introSeen, status: await d.permissions.status(), kinds, ...(d.calendarLinked ? { calendarLink: { linked: d.calendarLinked() } } : {}),
+      dictation: dictationUnanswered(s, os) })
+    // an unfinished first run always has its last page left, so it shows until that page's button is pressed
+    firstRunShowing = pagesOf(p).length > 0
     return p
   })()))
   ipcMain.handle('onboarding:intro-seen', () => { updateSettings(d.file, { introSeen: true }) })
-  async function finishOnboarding() {
+  async function finishOnboarding(o?: { openAtLogin?: unknown }) {
     const before = loadSettings(d.file)
+    // The last page's Open at login switch, as it stood when its button was pressed. Only the first run decides this.
+    if (d.ask && !before.welcomed && typeof o?.openAtLogin === 'boolean') {
+      updateSettings(d.file, { openAtLogin: o.openAtLogin })
+      d.setLogin(o.openAtLogin)
+    }
     let enroll = false
     if (d.ask && !before.welcomed && before.reminderOnboarding === 'notifications' && before.meetingReminders === undefined && detectsMeetings(before)) {
       try { enroll = (await d.permissions.status()).notifications === 'granted' && await d.calendarConnected?.() === true } catch { /* Unknown permission or calendar leaves today's default. */ }
@@ -73,7 +80,7 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     firstRunShowing = false
     if (enroll) d.detectionChanged?.(true)
   }
-  ipcMain.handle('onboarding:done', finishOnboarding)
+  ipcMain.handle('onboarding:done', (_e, o: unknown) => finishOnboarding(typeof o === 'object' && o ? o : undefined))
   // home's Finish setup: what wasn't put away (fake mode, like the first run, only when a test sets the permissions)
   ipcMain.handle('onboarding:nudge', async () => (d.ask ? nudge(await d.permissions.status(), loadSettings(d.file).setupDismissed ?? [], kinds) : []))
   ipcMain.handle('onboarding:dismiss-nudge', async () => {
@@ -149,6 +156,8 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     if (!isAppIcon(value)) return
     updateSettings(d.file, { appIcon: value === 'dynamic' ? undefined : value })
     d.appIconChanged?.(value)
+    // Yogurt's own cards draw the tile too, and one may be open now.
+    for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('settings:app-icon', value)
   })
   ipcMain.handle('settings:theme', (_e, v: unknown) => {
     if (v !== 'light' && v !== 'dark' && v !== 'system') return

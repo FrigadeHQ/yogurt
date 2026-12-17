@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { Prompt, PromptCard } from '../src/renderer/src/windows/Prompt'
+import { applyAppIcon } from '../src/renderer/src/appIcon'
 import type { PromptAction, PromptView } from '../src/shared/types'
 
-vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useEffect: vi.fn(), useRef: vi.fn(), useState: vi.fn() }))
-afterEach(() => { vi.resetAllMocks(); vi.useRealTimers(); vi.unstubAllGlobals() })
+vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useEffect: vi.fn(), useRef: vi.fn(), useState: vi.fn(), useSyncExternalStore: vi.fn() }))
+afterEach(() => { vi.resetAllMocks(); vi.useRealTimers(); vi.unstubAllGlobals(); applyAppIcon('dynamic') })
 
 // The component's actual hooks and handlers, with a deterministic clock and no browser or native window.
 function hooks() {
@@ -17,6 +18,8 @@ function hooks() {
     return [slots[at], (next: any) => { slots[at] = typeof next === 'function' ? next(slots[at]) : next }] as any
   })
   vi.mocked(useRef).mockImplementation(initial => slots[cursor++] ??= { current: initial })
+  // a store outside React: each render reads what it holds now
+  vi.mocked(useSyncExternalStore).mockImplementation((_subscribe, read) => read())
   vi.mocked(useEffect).mockImplementation((fn, deps) => {
     const at = cursor++, old = slots[at]
     if (!old || deps?.some((v, i) => !Object.is(v, old.deps[i]))) effects.push(() => {
@@ -97,6 +100,13 @@ it.each([['Zoom', 'Zoom call'], [null, 'Meeting']] as const)('keeps the %s fallb
   h.unmount()
 })
 
+it.each([['ribbon', true], ['sprout', true], ['dynamic', undefined], ['tiers', undefined]] as const)('with the %s icon picked, the card is marked plain: %s', (icon, plain) => {
+  const h = hooks()
+  applyAppIcon(icon)
+  expect(h.render(() => PromptCard({ view: reminder, onAction: vi.fn() })).props['data-plain']).toBe(plain)
+  h.unmount()
+})
+
 it('does not start a dismissal timer when a previously focused reminder becomes Take notes?', () => {
   const h = hooks(), onAction = vi.fn()
   h.render(() => PromptCard({ view: reminder, onAction })).props.onFocusCapture()
@@ -104,6 +114,16 @@ it('does not start a dismissal timer when a previously focused reminder becomes 
   vi.advanceTimersByTime(60_000)
   expect(tree.props['data-paused']).toBe(true)
   expect(onAction).not.toHaveBeenCalled()
+  h.unmount()
+})
+
+it('does not keep the next call offer open because an earlier reminder was hovered', () => {
+  const h = hooks(), onAction = vi.fn()
+  h.render(() => PromptCard({ view: reminder, onAction })).props.onPointerEnter()
+  h.render(() => PromptCard({ view: { ...reminder, key: 'another' }, onAction }))
+  h.render(() => PromptCard({ view: start, onAction }))
+  vi.advanceTimersByTime(12_000)
+  expect(onAction).toHaveBeenCalledExactlyOnceWith('close')
   h.unmount()
 })
 

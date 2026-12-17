@@ -347,7 +347,7 @@ import Testing
         #expect(await eventually { rig.engine.status == .offline("Test Mac", lastSync: last) })
     }
 
-    @Test func theHandshakeShowsConnectingThenPullingShowsHowManyMeetings() async throws {
+    @Test func theHandshakeShowsConnectingThenPullingShowsSyncing() async throws {
         let rig = try Rig { d in for i in 1...3 { d.addMeeting("m\(i)", title: "Meeting \(i)") } }
         let handshake = Gate(), secondPage = Gate()
         rig.network.holdOpen = { await handshake.wait() }
@@ -356,7 +356,7 @@ import Testing
         #expect(await eventually { rig.engine.status == .connecting("Test Mac") })
         handshake.open()
         #expect(await eventually { rig.engine.status == .connected("Test Mac", syncing: 2) })
-        #expect(rig.engine.status.label == "Syncing 2 meetings…")
+        #expect(rig.engine.status.label == "Syncing…")
         secondPage.open()
         #expect(await eventually { rig.engine.status == .connected("Test Mac", syncing: nil) })
         #expect(rig.engine.status.label == "Connected to Test Mac · Synced just now")

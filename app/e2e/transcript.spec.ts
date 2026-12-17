@@ -150,6 +150,75 @@ test('Transcript is a primary page: Escape keeps it open and Notes switches away
   } finally { await app.close() }
 })
 
+test('selecting a heavier note tab keeps all three labels and buttons in place', async () => {
+  const { app, page } = await launch()
+  try {
+    await page.setViewportSize({ width: 1100, height: 760 })
+    const id = await fake<string>(app, 'bigMeeting', 20)
+    await page.evaluate(id => window.yogurt.notes.setEnhanced(id, 'Review the draft.', 1), id)
+    await fake(app, 'go', `/note/${id}`)
+    const list = page.getByRole('tablist', { name: 'Meeting view' })
+    const tabs = list.getByRole('tab')
+    await expect(tabs).toHaveText(['Summary', 'My notes', 'Transcript'])
+    await expect(page.getByTestId('note-summary-tab')).toHaveAttribute('aria-selected', 'true')
+    await page.evaluate(async () => { await document.fonts.ready })
+    const boxes = () => tabs.evaluateAll(buttons => buttons.flatMap(button =>
+      [button, button.querySelector('.note-tab-label')!].map(el => {
+        const { x, width } = el.getBoundingClientRect()
+        return { x, width }
+      })))
+    const initial = await boxes()
+    for (const name of ['My notes', 'Transcript', 'Summary']) {
+      const tab = list.getByRole('tab', { name, exact: true })
+      await tab.click()
+      await expect(tab).toHaveAttribute('aria-selected', 'true')
+      await expect(tab).toHaveCSS('font-weight', '600')
+      expect(await boxes()).toEqual(initial)
+    }
+  } finally { await app.close() }
+})
+
+test('the note and player stay centred between the sidebar and Agenda as panels and tabs change', async () => {
+  const { app, page } = await launch()
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const id = await fake<string>(app, 'bigMeeting', 80)
+    await page.evaluate(id => window.yogurt.notes.setEnhanced(id, '## Launch\n- Review the draft.', 1), id)
+    await fake(app, 'go', `/note/${id}`)
+    await page.getByTestId('note-transcript-toggle').click()
+
+    const check = async (body: 'transcript-turn' | 'note-enhanced-editor' | 'note-mine' = 'transcript-turn') => {
+      const parts = [page.getByTestId('note-title'), page.locator('.note-primary-tabs'), page.getByTestId(body).first()]
+      if (body === 'transcript-turn') parts.push(page.getByTestId('player'))
+      for (const part of parts) {
+        await expect(part).toBeVisible()
+        await expect.poll(() => part.evaluate(el => {
+          const pane = el.closest('.workspace-page')!.getBoundingClientRect()
+          const box = el.getBoundingClientRect()
+          return Math.abs((box.left + box.right - pane.left - pane.right) / 2)
+        })).toBeLessThan(1)
+        expect((await part.boundingBox())!.width).toBeLessThanOrEqual(740)
+      }
+    }
+    await check()
+    await page.getByTestId('sidebar-collapse').press('Enter')
+    await expect(page.getByTestId('note-title')).toHaveCSS('width', '740px')
+    await check()
+    await page.getByRole('button', { name: 'Show Agenda' }).press('Enter')
+    await expect(page.getByRole('button', { name: 'Hide Agenda' })).toBeVisible()
+    await check()
+    await page.getByTestId('sidebar-expand').press('Enter')
+    await check()
+    await page.setViewportSize({ width: 1100, height: 760 })
+    await page.getByTestId('note-summary-tab').click()
+    await check('note-enhanced-editor')
+    await page.getByRole('button', { name: 'Hide Agenda' }).press('Enter')
+    await page.getByTestId('note-notes-tab').click()
+    await check('note-mine')
+  } finally { await app.close() }
+})
+
 test('transcription trouble shows in the widget in plain words', async () => {
   const { app, page } = await launch({ YOGURT_BACKGROUND: '1' })
   try {
@@ -213,12 +282,26 @@ test('each line shows when it was said, from the start of the meeting; no player
       getSelection()!.removeAllRanges(); getSelection()!.addRange(r)
       document.execCommand('copy')
     })
-    const copied = await app.evaluate(({ clipboard }) => clipboard.readText())
-    expect(copied).toContain('Can we go over the launch plan')
-    expect(copied).toContain('The site goes live on Tuesday')
-    // a turn's heading (who, and when) is shown, so it comes too, on its own line
-    expect(copied).not.toMatch(/\S\d+:\d\d|\d:\d\d\S/)
-    expect(copied).toMatch(/^Ann Lee\n0:05$/m)
+    const copied = await app.evaluate(async ({ clipboard }) => {
+      const item = (await clipboard.read())[0]
+      const get = async (type: string) => (item?.types.includes(type) ? (await item.getType(type) as Blob).text() : '')
+      return { text: await get('text/plain'), html: await get('text/html') }
+    })
+    // one line per turn, with when and who, and no blank lines between them
+    expect(copied.text).toMatch(/^\[0:00\] [^\n:]+: [^\n]*Can we go over the launch plan/)
+    expect(copied.text).toMatch(/^\[0:05\] Ann Lee: [^\n]*The site goes live on Tuesday/m)
+    expect(copied.text).not.toContain('\n\n')
+    expect(copied.html).toMatch(/<p>\[0:05\] <strong>Ann Lee<\/strong>: [^<]*The site goes live on Tuesday/)
+
+    // words picked inside one line are just those words
+    await page.evaluate(() => {
+      const text = [...document.querySelectorAll('[data-testid="transcript-text"]')].find((l) => l.textContent?.includes('The site goes live on Tuesday'))!.firstChild!
+      const r = document.createRange()
+      r.setStart(text, text.textContent!.indexOf('goes live')); r.setEnd(text, text.textContent!.indexOf('goes live') + 'goes live'.length)
+      getSelection()!.removeAllRanges(); getSelection()!.addRange(r)
+      document.execCommand('copy')
+    })
+    expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toBe('goes live')
   } finally { await app.close() }
 })
 

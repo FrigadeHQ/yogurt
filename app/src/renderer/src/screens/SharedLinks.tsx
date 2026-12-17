@@ -1,3 +1,4 @@
+import { ActionTooltip } from '../components/ActionTooltip'
 import { useEffect, useRef, useState } from 'react'
 import { Link, Search, X } from '../components/Icons'
 import { ShareDialog, shareDate } from '../components/ShareDialog'
@@ -63,7 +64,7 @@ export function SharedLinks() {
       }}>{(['open', 'ended'] as const).map(tab => <button key={tab} id={`links-${tab}-tab`} role="tab" aria-selected={scope === tab} tabIndex={scope === tab ? 0 : -1} aria-controls="links-panel" onClick={() => changeScope(tab)}>
         {tab === 'open' ? t('Open') : t('No longer shared')} <span>{tab === 'open' ? open.length : ended.length}</span>
       </button>)}</div>{searchable && <div className="ghost-btn links-search"><Search size={16} aria-hidden="true" /><input ref={search} maxLength={200} aria-label={t('Search shared links')} placeholder={t('Search shared links')} value={query} onChange={e => { setQuery(e.target.value); reset() }} />
-        {query && <button aria-label={t('Clear search')} onClick={() => { setQuery(''); reset(); search.current?.focus() }}><X size={14} aria-hidden="true" /></button>}
+        {query && <ActionTooltip><button aria-label={t('Clear search')} onClick={() => { setQuery(''); reset(); search.current?.focus() }}><X size={14} aria-hidden="true" /></button></ActionTooltip>}
       </div>}</div><span className="sr-only" role="status" data-testid="links-results">{term ? matching.length ? t('{count} links', { count: matching.length }) : t('No matches') : ''}</span></div>
       <section id="links-panel" role="tabpanel" aria-labelledby={`links-${scope}-tab`} className={`links-group ${scope === 'ended' ? 'ended' : ''}`}>
         {scope === 'open' && rows.length > 0 && <div ref={installSharedLinkHover} className="links-hover" aria-hidden="true" data-paused={!!manage} />}

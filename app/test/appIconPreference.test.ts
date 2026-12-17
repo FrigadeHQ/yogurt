@@ -5,12 +5,13 @@ import { join } from 'node:path'
 import { APP_ICON_ALTERNATES, appIconOf } from '../src/shared/appIcon'
 
 const handlers = vi.hoisted(() => new Map<string, (...args: any[]) => any>())
-vi.mock('electron', () => ({ app: { getPreferredSystemLanguages: () => ['en-US'] }, ipcMain: { handle: (name: string, fn: (...args: any[]) => any) => handlers.set(name, fn) }, BrowserWindow: {}, nativeTheme: {} }))
+const windows = vi.hoisted(() => [] as { isDestroyed(): boolean; webContents: { send(channel: string, value: unknown): void } }[])
+vi.mock('electron', () => ({ app: { getPreferredSystemLanguages: () => ['en-US'] }, ipcMain: { handle: (name: string, fn: (...args: any[]) => any) => handlers.set(name, fn) }, BrowserWindow: { getAllWindows: () => windows }, nativeTheme: {} }))
 import { hookPreferences } from '../src/main/preferences'
 import { loadSettings, updateSettings } from '../src/main/settings'
 
 const dirs: string[] = []
-afterEach(() => { dirs.splice(0).forEach(dir => rmSync(dir, { recursive: true, force: true })); handlers.clear() })
+afterEach(() => { dirs.splice(0).forEach(dir => rmSync(dir, { recursive: true, force: true })); handlers.clear(); windows.length = 0 })
 const fixture = (os = 'darwin') => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-icon-pref-')); dirs.push(dir)
   const file = join(dir, 'settings.json'), changed = vi.fn()
@@ -62,4 +63,12 @@ it.each(['win32', 'linux'])('persists and applies icons on %s', os => {
   f.set('sprout')
   expect(loadSettings(f.file)).toEqual({ appIcon: 'sprout' })
   expect(f.changed).toHaveBeenCalledWith('sprout')
+})
+
+it('tells every open window the new icon, and nothing when the value is rejected', () => {
+  const f = fixture(), open = vi.fn(), closed = vi.fn()
+  windows.push({ isDestroyed: () => false, webContents: { send: open } }, { isDestroyed: () => true, webContents: { send: closed } })
+  f.set('frost'); f.set('../dock'); f.set('dynamic')
+  expect(open.mock.calls).toEqual([['settings:app-icon', 'frost'], ['settings:app-icon', 'dynamic']])
+  expect(closed).not.toHaveBeenCalled()
 })

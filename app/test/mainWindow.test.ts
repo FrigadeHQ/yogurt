@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events'
 import type { BrowserWindow } from 'electron'
 import { expect, it, vi } from 'vitest'
-import { closeAction, keepMainWindow } from '../src/main/mainWindow'
+import { closeAction, keepMainWindow, sendTo } from '../src/main/mainWindow'
 
 function fixture(background = false, more: { closeTo?(): 'hide' | 'minimize'; glass?: boolean; lift?: boolean; maximize?: boolean } = {}) {
   let quitting = false
@@ -114,4 +114,34 @@ it('a plain show, Windows and Linux never float the window', () => {
   const other = fixture()
   other.window.emit('ready-to-show'); other.show(true)
   expect(other.window.setAlwaysOnTop).not.toHaveBeenCalled()
+})
+
+it('notes started from the menu bar or the recording shortcut go to the new note and leave a hidden, minimised or background window alone, with nothing activated', () => {
+  const { window, show, activate } = fixture()
+  window.emit('ready-to-show')
+  window.isMinimized.mockReturnValue(true)
+  const create = vi.fn()
+  sendTo({ window: () => window as unknown as BrowserWindow, create, present: () => show(true) }, '/note/m1', false, false)
+  expect(window.webContents.send).toHaveBeenLastCalledWith('nav:go', '/note/m1', false)
+  for (const raised of [window.show, window.focus, window.restore, window.moveTop, window.setAlwaysOnTop, activate, create]) expect(raised).not.toHaveBeenCalled()
+})
+
+it('notes started with no window made yet make none; the window opened later asks for the route', () => {
+  const create = vi.fn(), present = vi.fn()
+  expect(() => sendTo({ window: () => undefined, create, present }, '/note/m1', false, false)).not.toThrow()
+  expect(create).not.toHaveBeenCalled()
+  expect(present).not.toHaveBeenCalled()
+})
+
+it('notes started inside the window, from a card or the pill still bring it forward on the new note, making the window when there is none', () => {
+  const { window, show, activate } = fixture()
+  window.emit('ready-to-show')
+  let made: typeof window | undefined
+  const create = vi.fn(() => { made = window })
+  sendTo({ window: () => made as unknown as BrowserWindow | undefined, create, present: () => show(true) }, '/note/m2', true, true)
+  expect(create).toHaveBeenCalledOnce()
+  expect(window.webContents.send).toHaveBeenLastCalledWith('nav:go', '/note/m2', true)
+  expect(window.show).toHaveBeenCalledOnce()
+  expect(window.moveTop).toHaveBeenCalledOnce()
+  expect(activate).toHaveBeenCalledOnce()
 })

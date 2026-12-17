@@ -3,6 +3,7 @@ import { createElement, useEffect, useState } from 'react'
 import { SettingsActions, SettingsInfo, SettingsStatus } from './SettingsKit'
 import type { CompanionStatus } from '../../../shared/companion'
 import { language, t } from '../../../shared/i18n'
+import { onMac, osWords } from '../keys'
 
 /** m:ss left on the code */
 const countdown = (ms: number) => {
@@ -21,7 +22,7 @@ function lastSeen(at: number, now: number) {
 
 /** Settings → iPhone */
 export function PhoneSettings({ heading = true }: { heading?: boolean } = {}) {
-  return globalThis.window?.yogurt?.phone ? createElement(PhoneSection, { heading }) : null
+  return createElement(PhoneSection, { heading })
 }
 
 /** pair the iPhone app with a code, see the paired phone, unpair it */
@@ -63,17 +64,18 @@ function PhoneSection({ heading }: { heading: boolean }) {
   const unpair = () => act(async () => { setConfirming(false); return window.yogurt.companion.unpair() })
 
   const pairing = status?.pairing
+  const firewall = osWords({ mac: '', windows: t("If your iPhone doesn't find this computer, make this Wi-Fi a private network in Windows settings, and allow Yogurt through Windows Firewall."), linux: '' })
   const paired = status?.paired
   // the phone can't find this computer: say what to allow, in this computer's words
   const network = status?.error !== 'network' ? null
     : <div role="alert" data-testid="phone-network" className="settings-row">
       <div className="settings-row-copy">
-        {globalThis.window?.yogurt?.platform === 'darwin' ? <>
+        {onMac() ? <>
           <p className="settings-label">{t('Yogurt needs Local Network access')}</p>
           <p className="settings-description">{t('Allow Yogurt in Local Network settings. If it isn’t listed, restart Yogurt.')}</p>
         </> : <p className="settings-description">{t("Your iPhone can't see this computer. Allow Yogurt through your firewall on private networks.")}</p>}
       </div>
-      {globalThis.window?.yogurt?.platform === 'darwin' && <button type="button" data-settings-item data-testid="phone-network-settings" className="workspace-button" onClick={() => void window.yogurt.companion.openNetworkSettings().catch(() => {})}>{t('Open Privacy & Security settings')}</button>}
+      {onMac() && <button type="button" data-settings-item data-testid="phone-network-settings" className="workspace-button" onClick={() => void window.yogurt.companion.openNetworkSettings().catch(() => {})}>{t('Open Privacy & Security settings')}</button>}
     </div>
   const notice = status?.error === 'keychain' ? t("Yogurt couldn't reach this computer's secure storage, so it can't pair right now.")
     : failed || status?.error === 'listen' ? t("Yogurt couldn't start pairing.")
@@ -92,6 +94,8 @@ function PhoneSection({ heading }: { heading: boolean }) {
             <span>{pairing.code.slice(0, 3)}</span><span>{pairing.code.slice(3)}</span>
           </p>
           <p data-testid="phone-countdown" aria-live="off" className="settings-description">{t('Code works for {time}', { time: countdown(pairing.expiresAt - now) })}</p>
+          {/* Windows asks once whether Yogurt may take connections, and only on a private network; a no blocks the phone */}
+          {firewall && <p data-testid="phone-firewall" className="settings-description">{firewall}</p>}
         </div>
         <button type="button" data-testid="phone-cancel" disabled={busy} onClick={() => void cancel()} className="workspace-button settings-action">{t('Cancel')}</button>
       </div>

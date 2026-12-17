@@ -4,6 +4,7 @@ import { PassThrough } from 'node:stream'
 import { Capture, activeCapture, hookCapture, recordingFinished, type CaptureProc } from '../src/main/capture'
 import { openStore, type Store } from '../src/main/store'
 import { matchesEvent, parseEvents } from '../src/main/calendar'
+import { meetingListTime } from '../src/shared/dates'
 import { activeMeeting, bindMeetingApp, changeAttendee, getMeeting, initMeetings, onMeetingChange, onMeetingStart, onMeetingStop, onMeetingStopSaved, createFolderNote, prepareMeeting, startPreparedMeeting, resumeMeeting, pauseMeetingClock, renameMeeting, retryStopSave, setAttendees, refreshEventSnapshots, linkEvent, unlinkEvent, startMeeting, stopMeeting, withStopState } from '../src/main/meeting'
 
 let store: Store
@@ -209,6 +210,25 @@ describe('meeting lifecycle', () => {
     startPreparedMeeting(m.id)
     stopMeeting(m.id)
     expect(prepareMeeting(event).id).toBe(m.id)
+  })
+  it('keeps a prepared note at its scheduled time in the list when recording starts late', () => {
+    const scheduled = { ...event, start: +new Date(2026, 11, 14, 10, 45), end: +new Date(2026, 11, 14, 11, 15) }
+    const recordedAt = +new Date(2026, 11, 14, 11, 19)
+    const now = vi.spyOn(Date, 'now').mockReturnValue(+new Date(2026, 11, 13, 9))
+    try {
+      const prepared = prepareMeeting(scheduled)
+      expect(prepared.eventStartedAt).toBe(scheduled.start)
+      expect(meetingListTime(prepared)).toBe(scheduled.start)
+      now.mockReturnValue(+new Date(2026, 11, 14, 11, 17))
+      const laterNote = createFolderNote()
+      now.mockReturnValue(recordedAt)
+      expect(startPreparedMeeting(prepared.id)).toMatchObject({ state: 'recording', startedAt: recordedAt, eventStartedAt: scheduled.start })
+
+      const cards = store.meetingCards({ limit: 2 })
+      expect(cards.map(card => card.id)).toEqual([laterNote.id, prepared.id])
+      expect(cards[1]).toMatchObject({ startedAt: recordedAt, eventStartedAt: scheduled.start })
+      expect(meetingListTime(cards[1])).toBe(scheduled.start)
+    } finally { now.mockRestore() }
   })
   it('recording a prepared note reuses its id and typed notes; a second click cannot restart a finished capture', () => {
     const m = prepareMeeting(event)

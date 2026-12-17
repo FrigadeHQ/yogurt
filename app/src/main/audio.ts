@@ -39,6 +39,18 @@ export function trackFile(dir: string, track: string, exts: readonly AudioExt[])
   return null
 }
 
+/** When a meeting's audio was last written, or null with none: where a recording cut off by a crash or quit ended (#394) */
+export function lastRecordedAt(dir: string): number | null {
+  try {
+    const times = readdirSync(dir).flatMap((file) => {
+      if (!/^(me|them)(\.\d+)?\.(m4a|ogg|wav)$/.test(file)) return []
+      const s = statSync(join(dir, file))
+      return s.size > 0 ? [s.mtimeMs] : []
+    })
+    return times.length ? Math.max(...times) : null
+  } catch { return null }
+}
+
 /** Includes open recording parts; availability does not make them safe to play or transcribe yet. */
 export function hasRecordedAudio(dir: string): boolean {
   try { return readdirSync(dir).some(file => /^(me|them)(\.\d+)?\.(m4a|ogg|wav)$/.test(file) && statSync(join(dir, file)).size > 0) }

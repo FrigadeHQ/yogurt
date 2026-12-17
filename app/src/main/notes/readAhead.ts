@@ -203,6 +203,9 @@ export function hookReadAhead(p: {
     sessions.set(m.id, s)
     kept.set(m.id, s.parts)
     s.stopTimer = every(() => tick(m.id, s), CHECK_MS)
+    // the notes model loads now, in the background: a meeting too short for a read ahead would otherwise have its notes
+    // wait for a cold load (about 50 s for the big model). Last in the queue, and dropped when anything needs the model.
+    p.queue.enqueue(async (signal) => { await p.model.llm(signal) }, 'readahead', m.id).catch(() => { /* loaded again later */ })
   })
 
   // once the transcript is all in, the rest is read; then the session goes

@@ -116,6 +116,8 @@ public final class SyncEngine: SyncEngineProtocol {
     public private(set) var revision = 0
     /// iOS refuses the local network for Yogurt: nothing can be found until it's allowed in Settings
     public private(set) var localNetworkDenied = false
+    /// Whether the paired computer takes folder edits, as of its last hello. Nil until its first hello.
+    public private(set) var takesFolderEdits: Bool?
 
     @ObservationIgnored private let store: Store
     @ObservationIgnored private let vault: PairingVault
@@ -159,6 +161,15 @@ public final class SyncEngine: SyncEngineProtocol {
     @ObservationIgnored public var holdsUpload: @MainActor (String) -> Bool = { _ in false }
 
     private static let lastSyncKey = "yogurt.sync.lastSync"
+    private static let folderEditsKey = "yogurt.sync.folderEdits"
+    /// what the hello reply's `can` list holds when the computer takes changes to folders
+    static let folderEdits = "folderEdits"
+
+    private func rememberFolderEdits(_ takes: Bool?) {
+        guard takes != takesFolderEdits else { return }
+        takesFolderEdits = takes
+        if let takes { defaults.set(takes, forKey: Self.folderEditsKey) } else { defaults.removeObject(forKey: Self.folderEditsKey) }
+    }
     var lastSync: Date? {
         get { (defaults.object(forKey: Self.lastSyncKey) as? Double).map { Date(timeIntervalSince1970: $0) } }
         set { defaults.set(newValue?.timeIntervalSince1970, forKey: Self.lastSyncKey) }
@@ -174,6 +185,7 @@ public final class SyncEngine: SyncEngineProtocol {
         pairing = vault.load()
         status = .notPaired
         if let pairing { status = .offline(pairing.desktopName, lastSync: lastSync) }
+        if pairing != nil { takesFolderEdits = defaults.object(forKey: Self.folderEditsKey) as? Bool }
         network.watchPath { [weak self] in self?.networkChanged() }
         network.watchLocalNetwork { [weak self] in self?.localNetworkChanged($0) }
     }
@@ -377,6 +389,7 @@ public final class SyncEngine: SyncEngineProtocol {
             try? vault.save(p)
             pairing = p
         }
+        rememberFolderEdits(s.hello.can.contains(Self.folderEdits))
         // this computer's database was replaced or started afresh: what is here came from another log
         if let epoch = s.hello.epoch, let mine = store.epoch, epoch != mine {
             try? store.resetForNewEpoch()
@@ -411,6 +424,12 @@ public final class SyncEngine: SyncEngineProtocol {
 
     private var name: String { pairing?.desktopName ?? "" }
 
+    /// The paired computer's name, also while the status has no room for it (looking for it, or a problem).
+    public var pairedComputerName: String? {
+        guard let name = pairing?.desktopName, !name.isEmpty else { return nil }
+        return name
+    }
+
     // MARK: - Pairing
 
     public func pair(with desktop: DiscoveredDesktop, code: String) async throws {
@@ -428,6 +447,7 @@ public final class SyncEngine: SyncEngineProtocol {
             try? store.forgetDesktop()
             dropAudio()
             lastSync = nil
+            rememberFolderEdits(nil)
         }
         pairing = p
         revision += 1
@@ -444,6 +464,7 @@ public final class SyncEngine: SyncEngineProtocol {
         try? store.forgetDesktop()
         dropAudio()
         lastSync = nil
+        rememberFolderEdits(nil)
         revision += 1
         status = .notPaired
         if !looking { stopBrowsing() }
@@ -571,29 +592,72 @@ public final class SyncEngine: SyncEngineProtocol {
         var answered = false
         // a meeting whose op has to wait keeps its later ops waiting too, so they arrive in order
         var held = Set<String>()
-        for p in store.pendingOps() where !held.contains(p.op.meetingId) {
-            if let meetingIDs, !meetingIDs.contains(p.op.meetingId) { continue }
-            if store.staysOnPhone(p.op.meetingId) { continue }
+        // the same for a folder whose change has to wait
+        var heldFolders = Set<String>()
+        // folders made here that have to wait: a meeting goes into one only after the folder itself has gone
+        var unmade = Set<String>()
+        // changes to folders the computer has answered. They stay queued, and so stay showing, until its folders are
+        // here: the list never shows a moment with neither the change nor the computer's answer to it.
+        var answeredFolderOps: [String] = []
+        let folderEdits = s.hello.can.contains(Self.folderEdits)
+        for p in store.pendingOps() {
+            let folderEdit = p.op.kind.isFolderEdit
+            if folderEdit {
+                // a change to a folder itself waits for a computer that takes them (an older one would refuse it for
+                // good), for the round that sends everything, and behind an earlier change to the same folder
+                let folder = p.op.folderId ?? ""
+                if !folderEdits || meetingIDs != nil || heldFolders.contains(folder) {
+                    heldFolders.insert(folder)
+                    if p.op.kind == .createFolder { unmade.insert(folder) }
+                    continue
+                }
+            } else {
+                if held.contains(p.op.meetingId) { continue }
+                if let meetingIDs, !meetingIDs.contains(p.op.meetingId) { continue }
+                if store.staysOnPhone(p.op.meetingId) { continue }
+                if let folder = p.op.folderId, unmade.contains(folder) { continue }
+            }
             let body = try JSONSerialization.jsonObject(with: JSONEncoder().encode(p.op)) as? [String: Any] ?? [:]
             do {
                 let r = try await s.request("op", body, timeout: .seconds(30))
                 try still(s)
-                let merged = r["merged"] as? Bool == true
-                try store.markSent(p.id, merged: merged)
-                // both sides had changed My notes: the desktop may not echo, so its text is fetched again
-                if merged { fullPull = true }
+                // a change the computer did not take because its own is newer (`kept`) ends like one it took: the
+                // queued change goes, and the computer's folder is what shows
+                if p.op.folderId != nil {
+                    answeredFolderOps.append(p.id)
+                } else {
+                    let merged = r["merged"] as? Bool == true
+                    try store.markSent(p.id, merged: merged)
+                    // both sides had changed My notes: the desktop may not echo, so its text is fetched again
+                    if merged { fullPull = true }
+                }
             } catch SyncError.remote(let code) {
                 try still(s)
                 if code == "busy" || code == "failed" || (code == "gone" && notUploaded(p.op.meetingId)) {
-                    held.insert(p.op.meetingId)
+                    if folderEdit {
+                        heldFolders.insert(p.op.folderId ?? "")
+                        if p.op.kind == .createFolder { unmade.insert(p.op.folderId ?? "") }
+                    } else {
+                        held.insert(p.op.meetingId)
+                    }
                     continue
                 }
                 // refused for good: dropped, and (unless the meeting is gone) the desktop's copy replaces the phone's
                 log.notice("op \(p.op.kind.rawValue, privacy: .public) refused: \(code, privacy: .public)")
-                try store.markSent(p.id)
-                if code != "gone" { fullPull = true }
+                if p.op.folderId != nil {
+                    // nothing of it was written into the computer's folders here, so there is nothing to fetch again
+                    answeredFolderOps.append(p.id)
+                } else {
+                    try store.markSent(p.id)
+                    if code != "gone" { fullPull = true }
+                }
             }
             answered = true
+            revision += 1
+        }
+        if !answeredFolderOps.isEmpty {
+            try await pull(s, from: nil)
+            for id in answeredFolderOps { try store.markSent(id) }
             revision += 1
         }
         return answered

@@ -1,4 +1,4 @@
-import { closeSettings, openFromCorner } from './cornerNavigation'
+import { closeSettings, openFromCorner, openTrash } from './cornerNavigation'
 import { expectBesideAsk } from './toastPosition'
 import { _electron as electron, expect, test } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
@@ -17,8 +17,8 @@ async function launch() {
 test('first reads have skeletons; a loaded transcript stays mounted across tabs', async ({}, testInfo) => {
   const { app, page } = await launch()
   try {
-    const heading = page.getByTestId('home').getByRole('heading', { name: 'Your meetings', exact: true })
-    const startX = (await heading.boundingBox())!.x
+    const heading = page.getByTestId('home').getByRole('heading', { name: 'Meetings', exact: true })
+    await expect(heading).toBeVisible()
     const id = await app.evaluate(() => (globalThis as any).__fake__.bigMeeting(40))
     await app.evaluate(({ ipcMain }) => {
       for (const channel of ['meetings:cards', 'meetings:trashed', 'meetings:get', 'notes:get', 'transcript:get', 'settings:get', 'permissions:status', 'conversations:list', 'conversations:get']) {
@@ -36,15 +36,18 @@ test('first reads have skeletons; a loaded transcript stays mounted across tabs'
     await closeSettings(page)
     await expect(page.getByTestId('home')).toBeVisible()
     await expect(page.getByTestId('meetings-loading')).toHaveCount(0)
-    await openFromCorner(page, 'nav-trash')
+    await openTrash(page)
     await expect(page.getByTestId('meetings-loading')).toBeVisible()
     await expect(page.getByTestId('trash-none')).toHaveCount(0)
     await expect(page.getByTestId('trash-none')).toBeVisible()
     await page.getByTestId('nav-home').click()
-    await expect(page.getByTestId('meetings-loading')).toBeVisible()
+    // Meetings was read at launch: it comes back as it was left, with no skeleton while the slowed read is on its way.
+    expect(await page.getByTestId('meetings-loading').count()).toBe(0)
     await expect(page.getByTestId('new-note')).toBeVisible()
-    expect((await heading.boundingBox())!.x).toBe(startX)
+    await expect(heading).toBeVisible()
+    const loadingHeading = await heading.elementHandle()
     await expect(page.getByTestId('meetings-loading')).toHaveCount(0)
+    expect(await heading.evaluate((current, previous) => current === previous, loadingHeading)).toBe(true)
     await page.getByTestId('nav-chat').click()
     await expect(page.getByTestId('chat-loading')).toBeVisible()
     await expect(page.getByTestId('chat-loading')).toHaveCount(0)
@@ -84,8 +87,7 @@ test('the same Undo toast clears docked controls across pages and stays reachabl
     await page.getByTestId('nav-home').click()
     await page.evaluate(id => window.yogurt.meetings.rename(id, 'Toast test removal'), ids[1])
     const removal = page.locator('.native-meeting-row').filter({ hasText: 'Toast test removal' })
-    await removal.hover()
-    await removal.getByTestId('past-note-more').click()
+    await removal.click({ button: 'right' })
     await page.getByTestId('past-note-trash').click()
     const toast = page.getByTestId('trash-toast')
     const expectPosition = (bar?: string) => expect.poll(() => toast.evaluate((el, selector) => {

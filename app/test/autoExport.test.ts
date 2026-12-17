@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { openStore, type Store } from '../src/main/store'
 import { audioName, createAutoExporter, Debounce, exportMarkdown, exportStem, idInFile, keepFrontMatter, pickName, recordingLine } from '../src/main/autoExport'
 import type { Meeting, Segment } from '../src/shared/types'
+import { importMeetings } from '../../integrations/obsidian/src/sync'
 
 const at = new Date(2026, 2, 7, 9, 5).getTime()
 
@@ -74,28 +75,52 @@ describe('keepFrontMatter', () => {
   const generated = '---\nyogurt-id: m1\n---\n\n# Roadmap\n'
   it('keeps the properties the person added, and only one yogurt-id', () => {
     const kept = keepFrontMatter('---\nproject: Atlas\nyogurt-id: m1\nstatus: draft\n---\n\n# Old\n', generated)
-    expect(kept).toBe('---\nyogurt-id: m1\nproject: Atlas\nstatus: draft\n---\n\n# Roadmap\n')
+    expect(kept).toBe('---\nproject: Atlas\nyogurt-id: m1\nstatus: draft\n---\n\n# Roadmap\n')
   })
   it('the folders in the file are Yogurt’s too: the generated ones take their place', () => {
     const kept = keepFrontMatter('---\nyogurt-id: m1\nfolders:\n  - "Old"\n  - "Older"\nstatus: draft\n---\n\n# Old\n', '---\nyogurt-id: m1\nfolders:\n  - "New"\n---\n\n# Roadmap\n')
     expect(kept).toBe('---\nyogurt-id: m1\nfolders:\n  - "New"\nstatus: draft\n---\n\n# Roadmap\n')
     expect(keepFrontMatter('---\nfolders: [Old]\nyogurt-id: m1\ntags:\n  - work\n---\n\n# Old\n', generated)).toBe('---\nyogurt-id: m1\ntags:\n  - work\n---\n\n# Roadmap\n')
   })
-  it('takes the generated body and the generated id when the file had none', () => {
+  it('replaces legacy times and people, removes absent optional keys, and keeps custom properties in place', () => {
+    const old = '---\nyogurt-id: m1\nstart: 2026-03-07T09:05\n"date": old\nend: old\nproject: Atlas\nevent-title: Old\nattendees:\n  - name: Ada\n    email: null\n# my comment\nattendee-emails: [old@example.com]\nstatus: draft\nconstructor: personal\n---\n\n# Old\n'
+    const fresh = '---\nyogurt-id: m1\ndate: 2026-03-07T09:05\nattendees: []\nattendee-emails: []\nfolders: []\n---\n\n# Roadmap\n'
+    expect(keepFrontMatter(old, fresh)).toBe('---\nyogurt-id: m1\ndate: 2026-03-07T09:05\nproject: Atlas\nattendees: []\n# my comment\nattendee-emails: []\nstatus: draft\nconstructor: personal\nfolders: []\n---\n\n# Roadmap\n')
+  })
+  it('takes the generated body and id while preserving an existing custom front matter block', () => {
     expect(keepFrontMatter('# Notes\n', generated)).toBe(generated)
-    expect(keepFrontMatter('---\nproject: Atlas\n---\n\n# Old\n', generated)).toBe(generated)
+    expect(keepFrontMatter('---\nproject: Atlas\n---\n\n# Old\n', generated)).toBe('---\nproject: Atlas\nyogurt-id: m1\n---\n\n# Roadmap\n')
   })
 })
 
 const meeting = (over: Partial<Meeting> = {}): Meeting => ({ id: 'm1', title: 'Roadmap', startedAt: at, endedAt: at + 60_000, eventId: null, app: 'Zoom',
   attendees: [{ name: 'Ada', email: null }, { name: 'Lin', email: null }], state: 'done', language: null, titleSource: 'manual', ...over } as Meeting)
+/** the fixture meeting's front matter up to its folders: started 9:05, ended a minute later, two people with no email */
+const front = '---\nyogurt-id: m1\ndate: 2026-03-07T09:05\nend: 2026-03-07T09:06\nattendees:\n  - Ada\n  - Lin\nattendee-emails: []\n'
 const seg = (startMs: number, track: 'me' | 'them', text: string, speaker: string | null = null): Segment => ({ id: startMs, meetingId: 'm1', track, startMs, endMs: startMs + 1000, text, speaker })
 
 describe('exportMarkdown', () => {
   const segments = [seg(0, 'me', 'Hello there.'), seg(65_000, 'them', 'Hi!', 'Ada')]
+  it.each([false, true])('writes the same front matter as the Obsidian import, linked event %s', async linked => {
+    const m = meeting({ eventId: linked ? 'event-1' : null, eventTitle: linked ? 'Clients: "Q3"' : null, endedAt: linked ? at + 60_000 : null,
+      attendees: [{ name: ' Smith, Jane ', email: ' jane@example.com ' }, { name: 'No', email: null }, { name: '', email: 'only@example.com' }, { name: '2026-03-07', email: null }] })
+    const folders = ['Client work', '#important'], files: string[] = [], calls: string[] = []
+    const summary = { id: m.id, title: m.title, start: new Date(m.startedAt).toISOString(), end: m.endedAt == null ? null : new Date(m.endedAt).toISOString(), attendees: m.attendees, folders: folders.map(name => ({ name })) }
+    await importMeetings({ call: async name => {
+      calls.push(name)
+      if (name === 'list_meetings') return JSON.stringify([summary])
+      if (name === 'get_meeting') return JSON.stringify({ ...summary, calendar_event: linked ? { title: m.eventTitle } : null })
+      return '# Roadmap\n\nNotes\n'
+    } }, { notes: () => [], read: async () => '', write: async (_path, text) => { files.push(text) }, create: async (_path, text) => { files.push(text) } }, { folder: '', includeTranscript: false })
+    const exported = exportMarkdown(m, { mine: 'Notes', enhanced: null, edited: false }, [], false, {}, folders)
+    const head = (text: string) => text.split('\n---\n')[0]
+    expect(files).toHaveLength(1)
+    expect(head(files[0])).toBe(head(exported))
+    expect(calls).toContain('get_meeting')
+  })
   it('has the id up front, then title, date, people, summary, own notes and the transcript with names and times', () => {
     const out = exportMarkdown(meeting(), { mine: 'call the bank', enhanced: '## Summary\n- ship it', edited: false }, segments, false)
-    expect(out.startsWith('---\nyogurt-id: m1\n---\n\n# Roadmap\n')).toBe(true)
+    expect(out.startsWith(`${front}folders: []\n---\n\n# Roadmap\n`)).toBe(true)
     expect(out).toContain('With: Ada, Lin')
     expect(out.indexOf('## Summary')).toBeLessThan(out.indexOf('## My notes'))
     expect(out.indexOf('call the bank')).toBeGreaterThan(out.indexOf('## My notes'))
@@ -110,10 +135,20 @@ describe('exportMarkdown', () => {
     expect(out).not.toContain('## My notes')
     expect(out).not.toContain('## Transcript')
   })
-  it('names the meeting’s folders under the id, each as text whatever it holds, and has no such lines without any', () => {
+  it('names the meeting’s folders as text, including an explicit empty list', () => {
     const out = exportMarkdown(meeting(), { mine: 'x', enhanced: null, edited: false }, [], false, {}, ['Client work', 'a: "b"\n---'])
-    expect(out.startsWith('---\nyogurt-id: m1\nfolders:\n  - "Client work"\n  - "a: \\"b\\"\\n---"\n---\n\n# Roadmap\n')).toBe(true)
-    expect(exportMarkdown(meeting(), { mine: 'x', enhanced: null, edited: false }, [], false).startsWith('---\nyogurt-id: m1\n---\n\n# Roadmap\n')).toBe(true)
+    expect(out.startsWith(`${front}folders:\n  - Client work\n  - "a: \\"b\\"\\n---"\n---\n\n# Roadmap\n`)).toBe(true)
+    expect(exportMarkdown(meeting(), { mine: 'x', enhanced: null, edited: false }, [], false).startsWith(`${front}folders: []\n---\n\n# Roadmap\n`)).toBe(true)
+  })
+  it('lists names and emails separately, trimming blanks without losing an email-only attendee', () => {
+    const out = exportMarkdown(meeting({ attendees: [{ name: ' Smith, Jane ', email: ' jane@acme.com ' }, { name: '', email: 'x@y.z' }, { name: '  ', email: null }, { name: 'a: "b"\n---', email: ' ' }] }), { mine: 'x', enhanced: null, edited: false }, [], false)
+    expect(out.split('\n---\n')[0]).toContain(`attendees:\n  - Smith, Jane\n  - ${JSON.stringify('a: "b"\n---')}\nattendee-emails:\n  - jane@acme.com\n  - x@y.z`)
+    expect(exportMarkdown(meeting({ attendees: [] }), { mine: 'x', enhanced: null, edited: false }, [], false)).toContain('attendees: []\nattendee-emails: []')
+  })
+  it('has the linked event’s title, and no end while it has none', () => {
+    const out = exportMarkdown(meeting({ eventId: 'event-1', eventTitle: 'Q3 "planning"', endedAt: null, attendees: [] }), { mine: 'x', enhanced: null, edited: false }, [], false)
+    expect(out.startsWith('---\nyogurt-id: m1\ndate: 2026-03-07T09:05\nevent-title: Q3 "planning"\nattendees: []\nattendee-emails: []\nfolders: []\n---\n')).toBe(true)
+    expect(exportMarkdown(meeting({ eventTitle: 'Stale title' }), { mine: 'x', enhanced: null, edited: false }, [], false)).not.toContain('event-title')
   })
   it('adds the credit when the setting is on, like Export Markdown', () => {
     expect(exportMarkdown(meeting(), { mine: '', enhanced: null, edited: false }, [], true)).toContain('Recorded with')
@@ -235,6 +270,34 @@ describe('createAutoExporter', () => {
     expect(after.match(/^yogurt-id:/gm)).toHaveLength(1)
   })
 
+  it('keeps the people in the file up as they change, each key once, beside the person’s own properties', async () => {
+    const x = make(); x.start()
+    const m = add('Standup', { attendees: [{ name: 'Ada', email: null }] })
+    await settle(x)
+    const file = join(folder, files()[0])
+    writeFileSync(file, readFileSync(file, 'utf8').replace(`yogurt-id: ${m.id}`, `project: Atlas\nyogurt-id: ${m.id}`))
+    store.updateMeeting(m.id, { attendees: [{ name: 'Ada', email: 'ada@acme.com' }, { name: 'Lin', email: null }] }); await settle(x)
+    const head = readFileSync(file, 'utf8').split('\n---\n')[0]
+    expect(head).toContain('attendees:\n  - Ada\n  - Lin\nattendee-emails:\n  - ada@acme.com')
+    expect(head).toContain('project: Atlas')
+    for (const key of ['yogurt-id', 'date', 'end', 'attendees', 'attendee-emails']) expect(head.match(new RegExp(`^${key}:`, 'gm'))).toHaveLength(1)
+    expect(head.match(/^  - Ada$/gm)).toHaveLength(1)
+  })
+
+  it('rewrites its file when a quoted id and custom properties extend past the first read', async () => {
+    const x = make(); x.start()
+    const m = add('Standup')
+    await settle(x)
+    const file = join(folder, files()[0]), custom = `description: "${'Café 😀 '.repeat(800)}"`
+    writeFileSync(file, readFileSync(file, 'utf8').replace(`yogurt-id: ${m.id}`, `${custom}\n"yogurt-id": "${m.id}"`))
+    store.setNotes(m.id, { mine: 'later' }); await settle(x)
+    expect(files()).toEqual(['2026-03-07 0905 Standup.md'])
+    const after = readFileSync(file, 'utf8')
+    expect(after).toContain(custom)
+    expect(after).toContain('later')
+    expect(idInFile(after)).toBe(m.id)
+  })
+
   it('leaves a file whose front matter never closes as it is, and writes beside it', async () => {
     const x = make(); x.start()
     const m = add('Standup')
@@ -348,17 +411,108 @@ describe('createAutoExporter', () => {
     const head = () => readFileSync(join(folder, '2026-03-07 0905 Plan.md'), 'utf8').split('\n---\n')[0]
     let x = make(); x.start()
     const m = add('Plan'); await settle(x)
-    expect(head()).not.toContain('folders')
+    expect(head()).toContain('folders: []')
     const a = store.createFolder('Acme'), b = store.createFolder('Client work')
     store.addToFolder(a.id, m.id); store.addToFolder(b.id, m.id); await settle(x)
-    expect(head()).toContain('folders:\n  - "Acme"\n  - "Client work"')
+    expect(head()).toContain('folders:\n  - Acme\n  - Client work')
     store.renameFolder(a.id, 'Acme Corp'); await settle(x)
-    expect(head()).toContain('folders:\n  - "Acme Corp"\n  - "Client work"')
+    expect(head()).toContain('folders:\n  - Acme Corp\n  - Client work')
     x = make()
     store.removeFromFolder(a.id, m.id); await settle(x)
-    expect(head()).toContain('folders:\n  - "Client work"')
+    expect(head()).toContain('folders:\n  - Client work')
     store.deleteFolder(b.id); await settle(x)
-    expect(head()).not.toContain('folders')
+    expect(head()).toContain('folders: []')
+  })
+
+  describe('folder changes that are not a new name', () => {
+    const text = (title: string) => readFileSync(join(folder, `2026-03-07 0905 ${title}.md`), 'utf8')
+    /** two folders with a meeting each, both written */
+    const two = async (x: ReturnType<typeof make>) => {
+      const a = store.createFolder('Acme'), b = store.createFolder('Board')
+      const m1 = add('Plan'), m2 = add('Review')
+      store.addToFolder(a.id, m1.id); store.addToFolder(b.id, m2.id)
+      await settle(x)
+      return { a, b, m1, m2 }
+    }
+    /** the meetings looked at again from here on */
+    const looked = () => { const spy = vi.spyOn(store, 'meeting'); return () => [...new Set(spy.mock.calls.map((c) => c[0]))] }
+
+    it('a new colour or icon, and a new order, look at no meeting and write nothing', async () => {
+      const x = make(); x.start()
+      const { a, b } = await two(x)
+      const before = [text('Plan'), text('Review')], written = statSync(join(folder, '2026-03-07 0905 Plan.md')).mtimeMs
+      const seen = looked()
+      store.setFolderAppearance(a.id, { icon: 'rocket', color: 'teal' }); await settle(x)
+      store.reorderFolders([b.id, a.id]); await settle(x)
+      expect(seen()).toEqual([])
+      expect([text('Plan'), text('Review')]).toEqual(before)
+      expect(statSync(join(folder, '2026-03-07 0905 Plan.md')).mtimeMs).toBe(written)
+    })
+
+    it('a new name looks at that folder\'s meetings only, though every folder is logged again', async () => {
+      const x = make(); x.start()
+      const { a, m1 } = await two(x)
+      const review = text('Review')
+      const seen = looked()
+      store.renameFolder(a.id, 'Zenith'); await settle(x)
+      expect(seen()).toEqual([m1.id])
+      expect(text('Plan')).toContain('folders:\n  - Zenith')
+      expect(text('Review')).toBe(review)
+      // the same name again is no new name
+      store.setFolderAppearance(a.id, { icon: 'star', color: 'amber' }); await settle(x)
+      expect(seen()).toEqual([m1.id])
+    })
+
+    it('a new folder with no meetings looks at none, and a deleted one only at the meetings it held', async () => {
+      const x = make(); x.start()
+      const { b, m2 } = await two(x)
+      const seen = looked()
+      store.createFolder('Aardvark'); await settle(x)
+      expect(seen()).toEqual([])
+      store.deleteFolder(b.id); await settle(x)
+      expect(seen()).toEqual([m2.id])
+      expect(text('Review')).toContain('folders: []')
+      expect(text('Plan')).toContain('folders:\n  - Acme')
+    })
+
+    it('an index from before names were kept looks once at the files it wrote, rewrites only one whose folder was renamed, then stays quiet', async () => {
+      const file = join(root, 'yogurt.db')
+      store = openStore(file)
+      const a = store.createFolder('Acme'), b = store.createFolder('Board')
+      // in a folder since before this was turned on, and never written
+      const early = add('Early'), m1 = add('Plan'), m2 = add('Review')
+      store.addToFolder(a.id, early.id); store.addToFolder(a.id, m1.id); store.addToFolder(b.id, m2.id)
+      let x = make(); x.start()
+      store.setNotes(m1.id, { mine: 'plan' }); store.setNotes(m2.id, { mine: 'review' }); await settle(x)
+      expect(text('Plan')).toContain('folders:\n  - Acme')
+      const indexFile = join(root, 'auto-export.json')
+      const { names, ...old } = JSON.parse(readFileSync(indexFile, 'utf8'))
+      expect(names).toEqual({ [a.id]: 'Acme', [b.id]: 'Board' })
+      writeFileSync(indexFile, JSON.stringify(old))
+      // renamed just before quitting, so the earlier version never wrote it out
+      store.renameFolder(a.id, 'Zenith')
+      const review = text('Review'), written = statSync(join(folder, '2026-03-07 0905 Review.md')).mtimeMs
+      // as that version left the database: opening it logs every folder again
+      store.db.prepare("UPDATE companion_meta SET value = '1' WHERE key = 'triggers'").run()
+      store.close()
+      store = openStore(file)
+      x = make()
+      const spy = vi.spyOn(store, 'meeting')
+      await settle(x)
+      expect(spy.mock.calls.map((c) => c[0]).sort()).toEqual([m1.id, m2.id].sort())
+      expect(text('Plan')).toContain('folders:\n  - Zenith')
+      expect(text('Review')).toBe(review)
+      expect(statSync(join(folder, '2026-03-07 0905 Review.md')).mtimeMs).toBe(written)
+      expect(files()).toEqual(['2026-03-07 0905 Plan.md', '2026-03-07 0905 Review.md'])
+      // the names are kept now: a new colour and a new order look at nothing
+      store.setFolderAppearance(a.id, { icon: 'rocket', color: 'teal' }); await settle(x)
+      store.reorderFolders(store.folders().map((f) => f.id).reverse()); await settle(x)
+      expect(spy.mock.calls).toHaveLength(2)
+      x = make()
+      store.setFolderAppearance(a.id, { icon: 'star', color: 'amber' }); await settle(x)
+      expect(spy.mock.calls).toHaveLength(2)
+      store.close()
+    })
   })
 
   describe('with recordings saved too', () => {

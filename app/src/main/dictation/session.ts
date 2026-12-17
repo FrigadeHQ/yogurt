@@ -1,4 +1,4 @@
-import { MissingDictationModel, type DictationProblem, type DictationView } from '../../shared/dictation'
+import { heldWords, sameWords, wordsPaused, MissingDictationModel, type DictationProblem, type DictationView } from '../../shared/dictation'
 import { cleanSpoken } from '../../shared/cleanRead'
 import { pcmLevel, micFloor, silentSpeech, speechSample, type MeterPacket, type SpeechAnchor } from '../../shared/speechWave'
 import type { DictationDelivery } from './clipboard'
@@ -6,6 +6,7 @@ import { spellWords } from './words'
 import { applyDictionary, type DictionaryEntry } from '../../shared/dictionary'
 import { duckPurr, findPurr, outsidePurr } from './purr'
 import { removeStartCue, startCueMs } from './startCue'
+import { PARAKEET_MAX_PASS_S, parakeetPasses } from '../asr/parakeet'
 
 export type { DictationView }
 
@@ -19,6 +20,14 @@ const TOO_SHORT = 16000 * 0.3
 export const HOLD_MS = 400
 /** a take still being read when the next one starts is typed if its words come this soon after that press; later, Recent only */
 const QUICK_MS = 2000
+/** "Show what you're saying": a quick reading for every this much new audio, as a meeting's live words get */
+const LIVE_EVERY = 16000 * 0.8
+/** a quick reading slower than this means the computer is busy: the next one waits for as much new audio again */
+const SLOW_LIVE_MS = 800
+/** quick readings go on until one has heard this much quiet after the last sound of speech (a soft last syllable is under the meter's level), then stop until there is more */
+const LIVE_TRAIL = 16000 * 0.5
+/** the pill's dots come back for speech that lasts this long (four of the microphone's 64 ms pieces): a click or a key is shorter, the shortest word ("no") longer */
+const SPOKE_FOR = 16000 * 0.2
 
 /**
  * Capture one dictation, then read the complete recording and deliver it with the person's preferred spelling.
@@ -44,6 +53,10 @@ export function createDictation(d: {
   /** starts the speech model if it isn't loaded: settles once it is (undefined: loaded already) */
   warm?(): Promise<void> | undefined
   save(text: string, ms: number): void
+  /** "Show what you're saying" is on (Settings → Dictation options) */
+  live?(): boolean
+  /** a quick reading of the newest audio for the pill: shown, never typed or kept */
+  quick?(samples: Float32Array, signal: AbortSignal): Promise<string>
 }) {
   type Run = {
     chunks: Float32Array[]; length: number; firstSampleAt?: number
@@ -55,6 +68,16 @@ export function createDictation(d: {
     replacedAt?: number
     /** its start cue came back through the microphone: the cue is muted in a password field, so it didn't start in one */
     cueHeard?: boolean
+    /** the words on the pill and how much of them was there before; undefined: the pill shows none */
+    words?: string; held: number
+    /** quick readings: none before the speech model is loaded, one at a time, the next once there is audio past quickFrom */
+    ready: boolean; quickFrom: number; quick: AbortController; reading: boolean
+    /** how much had been heard when the person last spoke, how far the newest finished quick reading reached, and whether the pill's dots rest */
+    spokeAt: number; readTo: number; paused: boolean
+    /** how much had been heard at the last sound of speech, however short, and how long the speech going on now has lasted */
+    voiceAt: number; voiced: number
+    /** how many quick readings came back, and the slowest (ms): what the live words cost, for the log */
+    quickReads: number; quickSlowest: number
   }
   let run: Run | undefined
   let noteTimer: ReturnType<typeof setTimeout> | undefined
@@ -76,8 +99,42 @@ export function createDictation(d: {
     if (onset !== undefined) duckPurr(samples, onset)
     return d.read(samples, r.abort.signal)
   }
+  const listening = (r: Run): DictationView => ({ state: 'listening', ...(r.words === undefined ? {} : { words: r.words, held: r.held, ...(r.paused ? { paused: true } : {}) }) })
+  /**
+   * The newest audio read quickly for the pill: 15 s at most, from a quiet moment, so a long take costs no more than a
+   * short one. The server reads one thing at a time, so a reading on its way when the person stops is given up.
+   */
+  const readLive = (r: Run) => {
+    r.reading = true
+    r.quickFrom = r.length + LIVE_EVERY
+    const max = PARAKEET_MAX_PASS_S * 16000 * 2
+    const tail = new Float32Array(Math.min(r.length, max))
+    for (let i = r.chunks.length - 1, at = tail.length; at > 0; i--) {
+      const chunk = r.chunks[i].subarray(Math.max(0, r.chunks[i].length - at))
+      tail.set(chunk, at -= chunk.length)
+    }
+    const from = Date.now(), upTo = r.length
+    d.quick!(parakeetPasses(tail).at(-1)!.samples, r.quick.signal).then((text) => {
+      // read clean like the final words, so a filler never shows on the pill only to vanish from what is typed
+      const words = cleanSpoken(text.replace(/\s+/g, ' ').trim(), d.english?.())
+      if (run !== r || r.finishing || r.quick.signal.aborted) return
+      r.readTo = upTo
+      const paused = wordsPaused(r.length, r.spokeAt, r.readTo)
+      // the same words written differently are not news: the ones on the pill stay as they are
+      const fresh = !!words && !sameWords(r.words!, words)
+      if (!fresh && paused === r.paused) return
+      if (fresh) { r.held = heldWords(r.words!, words); r.words = words }
+      r.paused = paused
+      if (r.words) d.send(listening(r))
+    }, () => { /* the pill stays as it is */ }).finally(() => {
+      const ms = Date.now() - from
+      r.reading = false
+      r.quickReads++; r.quickSlowest = Math.max(r.quickSlowest, ms)
+      if (ms > SLOW_LIVE_MS) r.quickFrom = r.length + LIVE_EVERY
+    })
+  }
   const end = (r: Run) => {
-    r.abort.abort()
+    r.abort.abort(); r.quick.abort()
     // a finishing one stopped the microphone already
     if (!r.finishing) d.stopListening()
     if (run === r) { run = undefined; d.active?.(false) }
@@ -94,6 +151,7 @@ export function createDictation(d: {
   const finish = async (r: Run) => {
     d.stopListening()
     r.finishing = true
+    r.quick.abort()
     d.doneSound()
     const ms = Math.round(r.length / 16)
     if (r.length < TOO_SHORT) { end(r); d.hide(); return }
@@ -138,7 +196,8 @@ export function createDictation(d: {
     // they can be copied again from there
     if (typed !== 'secure' && keepable) keep(text, ms)
     // where a slow dictation's time went (a summary being written alongside made it lag, 12-07): numbers only
-    console.info(`DICTATION took ${ms} ms of audio: read ${deliverFrom - readFrom} ms, delivered in ${deliveredIn} ms (${typed})`)
+    console.info(`DICTATION took ${ms} ms of audio: read ${deliverFrom - readFrom} ms, delivered in ${deliveredIn} ms (${typed})`
+      + (r.quickReads ? `, ${r.quickReads} quick readings for the pill (slowest ${r.quickSlowest} ms)` : ''))
   }
 
   const cancel = () => {
@@ -165,15 +224,17 @@ export function createDictation(d: {
       holding = true
       pressedAt = Date.now()
       clearTimeout(noteTimer)
-      const r: Run = { chunks: [], length: 0, floor: [], speech: silentSpeech, abort: new AbortController(), escapeAt: 0, finishing: false }
+      const r: Run = { chunks: [], length: 0, floor: [], speech: silentSpeech, abort: new AbortController(), escapeAt: 0, finishing: false,
+        words: d.quick && d.live?.() ? '' : undefined, held: 0, ready: false, spokeAt: 0, readTo: 0, paused: false, voiceAt: 0, voiced: 0, quickFrom: LIVE_EVERY, quick: new AbortController(), reading: false, quickReads: 0, quickSlowest: 0 }
       run = r
       d.show()
       d.listen(r.abort.signal)
       d.active?.(true)
       // the speech model loads while the person talks (it took 14 s cold, 12-08); the pill shows it's loading meanwhile
       const warming = d.warm?.()
-      d.send({ state: warming ? 'loading' : 'listening' })
-      warming?.then(() => { if (run === r && !r.finishing) d.send({ state: 'listening' }) }, () => { /* the read says what went wrong */ })
+      r.ready = !warming
+      d.send(warming ? { state: 'loading' } : listening(r))
+      warming?.then(() => { if (run === r && !r.finishing) { r.ready = true; d.send(listening(r)) } }, () => { /* the read says what went wrong */ })
       return r.abort.signal
     },
     /** the shortcut's keys came up: after a hold, that's the end of the dictation */
@@ -205,6 +266,15 @@ export function createDictation(d: {
       const levels = { me: cue !== undefined && end > cue && startedAt < cue + startCueMs() ? 0 : pcmLevel(samples), them: 0 }
       run.speech = speechSample(run.speech, levels, performance.timeOrigin + performance.now(), micFloor(run.floor, levels))
       d.level({ ...levels, speech: run.speech })
+      // the pill's dots rest in a pause and come back as the person goes on
+      run.voiced = run.speech.speaking ? run.voiced + samples.length : 0
+      if (run.speech.speaking) run.voiceAt = run.length
+      if (run.voiced >= SPOKE_FOR) run.spokeAt = run.length
+      const paused = wordsPaused(run.length, run.spokeAt, run.readTo)
+      if (paused !== run.paused) { run.paused = paused; if (run.words) d.send(listening(run)) }
+      // nothing said since the last reading: reading the same audio again could only write the same words differently
+      const unread = !run.words || run.readTo < run.voiceAt + LIVE_TRAIL
+      if (run.words !== undefined && run.ready && !run.reading && run.length >= run.quickFrom && unread) readLive(run)
     },
     escape() {
       const r = run

@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { useState } from 'react'
 import { Search, X } from './Icons'
 import { t } from '../../../shared/i18n'
@@ -36,7 +37,7 @@ export function Shortcuts(props: { inline: true } | { inline?: false; onClose():
     </div>
   </>
   return props.inline ? content : <Modal testId="shortcuts-dialog" title={t('Keyboard shortcuts')} onCancel={props.onClose}>
-    <ModalClose className="ghost-btn workspace-icon shortcuts-close" aria-label={t('Close')}><X size={17} aria-hidden="true" /></ModalClose>
+    <ActionTooltip><ModalClose className="ghost-btn workspace-icon shortcuts-close" aria-label={t('Close')}><X size={17} aria-hidden="true" /></ModalClose></ActionTooltip>
     {content}
   </Modal>
 }

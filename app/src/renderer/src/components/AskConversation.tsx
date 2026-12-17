@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { useSmoothText } from '../useSmoothText'
 import { stepText, STEP_EVERY_MS } from '../../../shared/askStep'
 import type { AskStep } from '../../../shared/types'
@@ -76,6 +77,8 @@ export function AskConversation({ id, pendingDraftKey, initial, loadError = fals
   const chips = chat ? attachContext(chat.chips, chat.draftChips) : []
   const chooseScope = t('Choose meetings or folders')
   const scopeName = chips.length > 1 ? `${chooseScope} · ${chipTitle(chips[0])} ${moreItems(chips.length - 1)}` : chooseScope
+  // the label may be cut short; hovering it gives every title in full
+  const scopeTitle = chips.length ? chips.map(chipTitle).join('\n') : chooseScope
   const inScope = (c: ContextTarget) => chips.some(x => x.kind === c.kind && x.id === c.id)
   const items = (targetResults?.items ?? []).filter(c => query ? true : !inScope(c))
   const meetings = items.filter(c => c.kind === 'meeting')
@@ -332,8 +335,8 @@ export function AskConversation({ id, pendingDraftKey, initial, loadError = fals
       <h2 id={panel ? 'meeting-chat-title' : undefined} title={[chat?.title || t('New chat'), ...(chat?.chips.map(chipTitle) ?? [])].join('\n')}>{chat?.title || t('New chat')}</h2>
       <div className="ask-header-actions">
         {chat && <ConversationActions id={id} title={chat.title} onNew={fresh} onDeleted={onDeleted} />}
-        {onExpand && <button type="button" data-testid="chat-expand" className="ghost-btn workspace-icon" onClick={onExpand} aria-label={t('Open in Ask')} title={t('Open in Ask')}><Maximize2 size={15} aria-hidden="true" /></button>}
-        {onClose && <button type="button" data-testid="chat-close" className="ghost-btn workspace-icon" onClick={onClose} aria-label={t('Close')} title={t('Close')}><X size={16} aria-hidden="true" /></button>}
+        {onExpand && <ActionTooltip><button type="button" data-testid="chat-expand" className="ghost-btn workspace-icon" onClick={onExpand} aria-label={t('Open in Ask')}><Maximize2 size={15} aria-hidden="true" /></button></ActionTooltip>}
+        {onClose && <ActionTooltip><button type="button" data-testid="chat-close" className="ghost-btn workspace-icon" onClick={onClose} aria-label={t('Close')}><X size={16} aria-hidden="true" /></button></ActionTooltip>}
       </div>
     </header>}
     <div className="ask-thread-wrap">
@@ -346,7 +349,7 @@ export function AskConversation({ id, pendingDraftKey, initial, loadError = fals
         {panel && suggestions}
         </div>
       </div></ScrollFade>
-      {follow.behind && <button className="workspace-button workspace-icon chat-latest" data-testid="chat-latest" aria-label={t('Back to latest')} onClick={follow.latest}><ArrowDown size={15} /></button>}
+      {follow.behind && <ActionTooltip><button className="workspace-button workspace-icon chat-latest" data-testid="chat-latest" aria-label={t('Back to latest')} onClick={follow.latest}><ArrowDown size={15} /></button></ActionTooltip>}
     </div>
     <div className={`ask-composer${panel ? ' chat-composer' : ''}`}>
       {readFailed && <InlineError testId="conversation-read-error"><span>{t("Couldn't load this conversation.")}</span>
@@ -356,7 +359,7 @@ export function AskConversation({ id, pendingDraftKey, initial, loadError = fals
       <LoadingContent pending={!panel && loadingChat} onReady={() => { if (chat) input.current?.focus({ preventScroll: true }) }} testId={landing ? "chat-loading" : undefined}><form ref={composer} className="ask-box" data-busy={busy || undefined} data-testid={`${prefix}-box`} onSubmit={e => { e.preventDefault(); send(text) }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setMention(undefined) }}>
         <div className="ask-field">
         <Tooltip.Root disabled={!recordingWait}>
-          <Tooltip.Trigger render={<div />} delay={180} closeOnClick={false}>
+          <Tooltip.Trigger render={<div />} closeOnClick={false}>
             <textarea autoFocus={panel} ref={input} id={panel ? 'meeting-question' : 'library-question'} data-testid={`${prefix}-input`} rows={1} maxLength={4000}
               placeholder={chat?.waitsForTranscript ? waitReason : landing ? undefined : panel ? t('Ask anything') : t('Ask about your meetings')} aria-label={panel ? t('Ask anything') : t('Ask about your meetings')} value={text} disabled={!panel && !chat} readOnly={recordingWait || sending || changing}
               aria-disabled={recordingWait || undefined} aria-description={waitReason}
@@ -382,9 +385,9 @@ export function AskConversation({ id, pendingDraftKey, initial, loadError = fals
             setSelector(open ? { query: '' } : undefined)
           }}>
             <span className="ask-scope-group">
-              <Popover.Trigger type="button" className={chips.length ? 'ask-scope ask-scope-selected' : 'ask-scope ghost-btn'} data-testid="ask-scope" onPointerEnter={prefetch} onFocus={prefetch} disabled={busy} aria-label={scopeName} title={chooseScope}><AskContext chips={chips} /></Popover.Trigger>
-              {!!chips.length && <button type="button" className="ask-scope-clear" data-testid="ask-scope-clear" disabled={busy} aria-label={t('Clear meetings')} title={t('Clear meetings')}
-                onClick={() => { void remove(chips); input.current?.focus({ preventScroll: true }) }}><X size={12} aria-hidden="true" /></button>}
+              <Popover.Trigger type="button" className="ask-scope" data-testid="ask-scope" onPointerEnter={prefetch} onFocus={prefetch} disabled={busy} aria-label={scopeName} title={scopeTitle}><AskContext chips={chips} /></Popover.Trigger>
+              {!!chips.length && <ActionTooltip><button type="button" className="ask-scope-clear" data-testid="ask-scope-clear" disabled={busy} aria-label={t('Clear meetings')}
+                onClick={() => { void remove(chips); input.current?.focus({ preventScroll: true }) }}><X size={12} aria-hidden="true" /></button></ActionTooltip>}
             </span>
             <Popover.Portal container={input.current?.closest('dialog') ?? undefined}>
               <Popover.Positioner anchor={composer} side={landing ? 'bottom' : 'top'} align="start" collisionAvoidance={{ fallbackAxisSide: 'none' }} sideOffset={6} collisionPadding={16} positionMethod="fixed" className="ask-selector-positioner">
@@ -398,8 +401,8 @@ export function AskConversation({ id, pendingDraftKey, initial, loadError = fals
               </Popover.Positioner>
             </Popover.Portal>
           </Popover.Root>
-          {answering ? <button type="button" data-testid={`${prefix}-stop`} className="ask-toolbar-button ask-stop" aria-label={chat?.waitsForModel ? t('Cancel question') : t('Stop')} title={chat?.waitsForModel ? t('Cancel question') : t('Stop')} onClick={() => { keepTyping(); window.yogurt.conversations.stop(id) }}><Square size={10} fill="currentColor" /></button>
-            : <button type="submit" data-testid={`${prefix}-send`} className="ask-toolbar-button ask-send" disabled={busy || !text.trim()} aria-label={t('Ask')}><span className="orb-material" aria-hidden="true" /><ArrowUp size={16} /></button>}
+          {answering ? <ActionTooltip><button type="button" data-testid={`${prefix}-stop`} className="ask-toolbar-button ask-stop" aria-label={chat?.waitsForModel ? t('Cancel question') : t('Stop')} onClick={() => { keepTyping(); window.yogurt.conversations.stop(id) }}><Square size={10} fill="currentColor" /></button></ActionTooltip>
+            : <ActionTooltip><button type="submit" data-testid={`${prefix}-send`} className="ask-toolbar-button ask-send" disabled={busy || !text.trim()} aria-label={t('Ask')}><span className="orb-material" aria-hidden="true" /><ArrowUp size={16} /></button></ActionTooltip>}
         </div>
         </div>
         {mention && createPortal(<div ref={mentionMenu} className="ask-picker ask-mention" id={`${prefix}-contexts`} role="listbox" aria-label={t('Add context')}>{results}</div>, input.current?.closest('dialog') ?? document.body)}
@@ -427,7 +430,7 @@ function Turn({ turn, chat, panel, showCopy, onSource, onRetry, retryDisabled }:
     {answer && <div data-testid={`${prefix}-answer`} dir="auto" data-streaming={revealing || undefined} className={`note-prose chat-answer${revealing ? ' stream-caret' : ''}${reveal.animate ? ' answer-enter' : ''}`}><AnswerText md={answer} live={live} wordLimit={reveal.limit} animate={reveal.animate} sources={turn.sources} onSource={onSource} /></div>}
     {answer && !revealing && turn.status !== 'waiting' && <div className="chat-answer-actions">
       <Tooltip.Root>
-        <Tooltip.Trigger type="button" className="ghost-btn workspace-icon" data-testid="chat-copy-answer" aria-label={copied ? t('Copied') : t('Copy')} delay={180} onClick={() => {
+        <Tooltip.Trigger type="button" className="ghost-btn workspace-icon" data-testid="chat-copy-answer" aria-label={copied ? t('Copied') : t('Copy')} onClick={() => {
           const { text, html } = questionAnswerClipboard(turn.question, turn.answer)
           void navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([text], { type: 'text/plain' }), 'text/html': new Blob([html], { type: 'text/html' }) })])
             .then(() => { setCopied(true); setFailed(false) }).catch(() => { setCopied(false); setFailed(true) })
@@ -435,7 +438,7 @@ function Turn({ turn, chat, panel, showCopy, onSource, onRetry, retryDisabled }:
         <ActionTooltipPopup label={copied ? t('Copied') : t('Copy')} />
       </Tooltip.Root>
       <Tooltip.Root>
-        <Tooltip.Trigger type="button" render={<button disabled={retryDisabled} />} className="ghost-btn workspace-icon" data-testid="chat-regenerate-answer" aria-label={t('Regenerate')} delay={180} onClick={onRetry}>
+        <Tooltip.Trigger type="button" render={<button disabled={retryDisabled} />} className="ghost-btn workspace-icon" data-testid="chat-regenerate-answer" aria-label={t('Regenerate')} onClick={onRetry}>
           <RotateCcw size={14} aria-hidden="true" />
         </Tooltip.Trigger>
         <ActionTooltipPopup label={t('Regenerate')} />

@@ -1,4 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react'
+import { meetingListTime } from '../../shared/dates'
+import { meetingStatus } from '../../shared/meetingStatus'
 import type { MeetingCard } from '../../shared/types'
 import { motion, useReducedMotion } from './motion'
 
@@ -64,7 +66,7 @@ export function captureMeetingRows(root: HTMLElement, next: MeetingCard[], pendi
   }
   pending.clear()
   if (!removed.size && !entering.size) return
-  const headings = new Set(next.map(c => new Date(c.startedAt).toDateString()))
+  const headings = new Set(next.map(c => new Date(meetingListTime(c)).toDateString()))
   const box = root.getBoundingClientRect(), rows = new Map<string, Row>(), copies: Snapshot['removed'] = []
   let shift = 0
   for (const el of elements) {
@@ -114,10 +116,47 @@ export function playMeetingRows(root: HTMLElement, snapshot: Snapshot): () => vo
   return () => { for (const animation of animations) animation.cancel(); for (const { element } of snapshot.removed) element.remove() }
 }
 
-/** Capture before React removes rows; move the live controls so hit targets follow their visible positions. */
+type Previews = { heights: Map<HTMLElement, number>; days: Map<HTMLElement, number> }
+
+/** Only a refresh can add a preview to a visible card. Paging and scrolling mount rows at full height. */
+function capturePreviews(root: HTMLElement, cards: MeetingCard[]): Previews | undefined {
+  if (root.hasAttribute('data-scrolling')) return
+  const next = new Map(cards.map(c => [c.id, c]))
+  const heights = new Map<HTMLElement, number>()
+  for (const row of root.querySelectorAll<HTMLElement>('[data-row-id]:not(:has(.meeting-excerpt))')) {
+    const card = next.get(row.dataset.rowId!)
+    if (!card || !(card.gist ?? card.preview) || meetingStatus(card)) continue
+    const box = root.getBoundingClientRect(), rect = row.getBoundingClientRect()
+    if (rect.bottom > box.top && rect.top < box.bottom) heights.set(row, rect.height)
+  }
+  if (!heights.size) return
+  const days = new Map<HTMLElement, number>()
+  for (const day of root.querySelectorAll<HTMLElement>('.meeting-history > .native-meeting-day')) days.set(day, day.offsetTop)
+  return { heights, days }
+}
+
+function playPreviews({ heights, days }: Previews) {
+  const timing = { duration: motion.surface, easing: motion.ease }
+  const animations: Animation[] = []
+  for (const [row, height] of heights) {
+    const line = row.querySelector<HTMLElement>('.meeting-excerpt')
+    if (!row.isConnected || !line) continue
+    animations.push(line.animate([{ opacity: 0 }, { opacity: 1 }], timing))
+    const end = row.getBoundingClientRect().height
+    if (end > height) animations.push(row.animate([{ height: `${height}px` }, { height: `${end}px` }], timing))
+  }
+  // Siblings flow with the growing row. In the virtual list each day has its own absolute position.
+  for (const [day, top] of days) {
+    const y = top - day.offsetTop
+    if (day.isConnected && y) animations.push(day.animate([{ transform: `translateY(${y}px)` }, { transform: 'translateY(0)' }], timing))
+  }
+  return () => { for (const animation of animations) animation.cancel() }
+}
+
+/** Capture before React updates rows; move the live controls so hit targets follow their visible positions. */
 export function useMeetingRowMotion(root: RefObject<HTMLElement | null>, scope: string) {
   const reduced = useReducedMotion(), pending = useRef(new Map<string, boolean>())
-  const snapshot = useRef<Snapshot | undefined>(undefined), stop = useRef<(() => void) | undefined>(undefined)
+  const snapshot = useRef<Snapshot | Previews | undefined>(undefined), stop = useRef<(() => void) | undefined>(undefined)
   useLayoutEffect(() => {
     const listen = ({ kind, ids }: Change) => {
       const present = scope === 'trash' ? kind === 'trash' : kind === 'restore'
@@ -129,12 +168,14 @@ export function useMeetingRowMotion(root: RefObject<HTMLElement | null>, scope: 
   useLayoutEffect(() => {
     if (reduced) { stop.current?.(); snapshot.current = undefined; pending.current.clear() }
     if (snapshot.current && root.current) {
-      stop.current = playMeetingRows(root.current, snapshot.current)
+      stop.current = 'heights' in snapshot.current ? playPreviews(snapshot.current) : playMeetingRows(root.current, snapshot.current)
       snapshot.current = undefined
     }
   })
   return useCallback((cards: MeetingCard[]) => {
-    const captured = !reduced && root.current ? captureMeetingRows(root.current, cards, pending.current) : undefined
+    const captured = !reduced && root.current
+      ? captureMeetingRows(root.current, cards, pending.current) ?? (scope !== 'trash' ? capturePreviews(root.current, cards) : undefined)
+      : undefined
     // Measure an interrupted transition before cancelling it, so the next one starts where it was visible.
     if (!captured && !reduced && root.current) {
       const current = rowsIn(root.current).filter(el => el.dataset.rowId).map(el => el.dataset.rowId)
@@ -143,5 +184,5 @@ export function useMeetingRowMotion(root: RefObject<HTMLElement | null>, scope: 
     stop.current?.(); stop.current = undefined
     snapshot.current = captured
     pending.current.clear()
-  }, [reduced, root])
+  }, [reduced, root, scope])
 }

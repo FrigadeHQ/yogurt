@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { callAppId, callOnMic, micPids, tabTitleApp, CALL_GONE_MS, callGone, watchEveryMs, windowGone, decide, ended, isOwnMicApp, useCallApps, type Signals } from '../src/main/detect'
+import { callAppId, callAppIds, callAppName, callOnMic, micPids, tabTitleApp, CALL_GONE_MS, callGone, watchEveryMs, windowGone, decide, ended, isOwnMicApp, useCallApps, type Signals } from '../src/main/detect'
 import type { CalEvent } from '../src/main/calendar'
 
 const NOW = Date.parse('2026-10-29T15:00:00Z')
@@ -140,6 +140,15 @@ describe('callGone', () => {
 })
 
 
+// macOS 26 answers a FaceTime call from its banner: the Phone app runs the call, and the FaceTime app never starts (#380)
+it('takes FaceTime\'s audio service as a FaceTime call while the Phone app or FaceTime runs, and not without either', () => {
+  expect(callAppName('com.apple.avconferenced', ['com.apple.mobilephone'])).toBe('FaceTime')
+  expect(callAppName('com.apple.avconferenced', ['com.apple.FaceTime'])).toBe('FaceTime')
+  expect(callAppName('com.apple.avconferenced', [])).toBeNull()
+  expect(callAppIds('com.apple.avconferenced')).toEqual(['com.apple.FaceTime', 'com.apple.mobilephone'])
+  expect(callAppIds('us.zoom.CptHost')).toEqual(['us.zoom.xos'])
+})
+
 describe('audio helpers need their running owner', () => {
   it.each([
     ['com.apple.avconferenced', 'com.apple.FaceTime', 'FaceTime'],
@@ -216,6 +225,13 @@ describe('call apps on Windows and Linux', () => {
 })
 
 describe('micPids: the processes of a call app on the mic (#98)', () => {
+  // Safari's sound and pages run in WebKit's shared services, started by the system and not by Safari: from their process
+  // the reader finds no app and no window, and read nothing in a whole Meet call (#392). The app's front window it is.
+  it('leaves out WebKit\'s shared services, so a Safari call is read from Safari\'s own window', () => {
+    const mic = [{ bundleId: 'com.apple.WebKit.GPU', name: 'Safari Graphics and Media', pid: 65034 }, { bundleId: 'com.apple.WebKit.WebContent', name: 'meet.google.com', pid: 65047 }]
+    expect(micPids(mic, ['com.apple.Safari'], 'Safari')).toEqual([])
+    expect(micPids([{ bundleId: 'com.google.Chrome', name: 'Google Chrome', pid: 900 }], [], 'Chrome')).toEqual([900])
+  })
   it('the app\'s own processes and its helpers, never another app\'s', () => {
     const mic = [
       { bundleId: 'us.zoom.xos', name: 'zoom.us', pid: 501 },

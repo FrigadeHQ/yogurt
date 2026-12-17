@@ -1,11 +1,13 @@
 {
   "name": "@yogurt/app",
-  "version": "0.3.117",
+  "version": "0.3.122",
   "private": true,
   "type": "module",
   "main": "out/main/index.js",
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "preview": "node scripts/dev.mjs --preview",
+    "dev:real": "node scripts/dev.mjs --real",
     "build": "node scripts/native.mjs && electron-vite build",
     "test": "vitest run",
     "e2e": "node scripts/native.mjs && electron-vite build && playwright test",
@@ -53,7 +55,7 @@
     "react-dom": "19.3.1",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3",
-    "vite": "8.3.4",
+    "vite": "8.3.7",
     "vitest": "5.0.4",
     "yauzl": "3.4.0",
     "yazl": "3.3.1"

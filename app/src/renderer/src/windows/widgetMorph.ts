@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { WidgetIntent, WidgetRow, widgetContains, widgetExpanded, widgetSizedPill, type WidgetLayout, type WidgetSurface } from '../../../shared/widgetMorph'
+import { WidgetIntent, WidgetRow, widgetContains, widgetExpanded, widgetHoverArea, widgetSizedPill, type WidgetLayout, type WidgetSurface } from '../../../shared/widgetMorph'
 
 /** Measure compact content, never an interpolated timer or the stretched open row. */
 export function widgetPillWidth(readout: HTMLElement, withMic = false) {
@@ -27,11 +27,12 @@ export function useWidgetLayout() {
 }
 
 export function useWidgetMorph(card: React.RefObject<HTMLDivElement | null>, layout: WidgetLayout, warning: boolean, time: string, muted: boolean, micOnly = false) {
-  const intent = useRef(new WidgetIntent(layout.notch ? 0 : 120)).current
+  const intent = useRef(new WidgetIntent()).current
   const [open, setOpen] = useState(false)
   const pointer = useRef({ x: -1, y: -1 })
   const keyboardFocus = useRef(false)
   const surface = useRef<WidgetSurface | null>(null)
+  const hoverArea = useRef<WidgetSurface | null>(null)
   const collapsedWidth = useRef(0)
   const row = useRef(new WidgetRow()).current
   const wake = useRef(() => {})
@@ -66,6 +67,7 @@ export function useWidgetMorph(card: React.RefObject<HTMLDivElement | null>, lay
   useLayoutEffect(() => {
     const el = card.current
     if (!el) return
+    hoverArea.current = widgetHoverArea(layout)
     if (layout.notch) {
       const measure = () => { publishSurface(); wake.current() }
       measure()
@@ -114,12 +116,13 @@ export function useWidgetMorph(card: React.RefObject<HTMLDivElement | null>, lay
       frame = 0
       if (surface.current) {
         publishSurface()
-        const p = pointer.current
-        // Skimming the screen's top 4pt should not open a closed notch.
-        const inside = keyboardFocus.current || (widgetContains(surface.current, p.x, p.y)
-          && (intent.open || !surface.current.notch || p.y >= surface.current.y + 4))
-        if (inside !== intent.over) inside ? intent.enter(now) : intent.leave(now)
-        else if (inside && (p.x !== lastPoint.x || p.y !== lastPoint.y)) intent.move(now)
+        const p = pointer.current, area = hoverArea.current
+        const direct = keyboardFocus.current || ((intent.open || !area || p.y >= area.y) && widgetContains(surface.current, p.x, p.y))
+        const inside = direct || (!!area && widgetContains(area, p.x, p.y))
+        // Dwell anywhere in the margin. Reaching the notch itself still opens immediately.
+        if (direct && surface.current.notch && !intent.open) intent.enter(now, 0)
+        else if (inside !== intent.over) inside ? intent.enter(now) : intent.leave(now)
+        else if (inside && !surface.current.notch && (p.x !== lastPoint.x || p.y !== lastPoint.y)) intent.move(now)
         lastPoint = p
         const next = intent.tick(now)
         if (next !== null) setOpen(next)

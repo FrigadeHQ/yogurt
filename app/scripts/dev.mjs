@@ -7,6 +7,7 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -15,6 +16,21 @@ export function electronArgs(platform, env, args) {
   if (platform !== 'linux' || env.YOGURT_FAKE === '1') return args
   if (!env.WAYLAND_DISPLAY || !env.DISPLAY || args.some((a) => a.startsWith('--ozone-platform'))) return args
   return ['--ozone-platform=x11', ...args]
+}
+
+/**
+ * pnpm dev:real: the real recorder and models, in a profile of its own, never the one an installed Yogurt has.
+ * On a Mac Electron is opened the way Finder opens it (scripts/dev-real.sh, run in Electron's place), so the
+ * microphone and the computer's sound are asked for, and allowed, in Electron's name and not the terminal's.
+ */
+export function realRun({ env, home, electronDir, scripts }) {
+  return {
+    // real, even from a terminal that is set up for test mode
+    YOGURT_FAKE: '',
+    YOGURT_USER_DATA: env.YOGURT_USER_DATA || join(home, 'Library', 'Application Support', 'Yogurt Dev'),
+    YOGURT_DEV_ELECTRON: join(electronDir, 'dist', 'Electron.app'),
+    ELECTRON_EXEC_PATH: join(scripts, 'dev-real.sh'),
+  }
 }
 
 /** what stops Chromium's setuid sandbox from starting, each with its fix; empty when it will start */
@@ -30,10 +46,17 @@ export function sandboxProblems({ platform, env, usernsRestricted, sandbox, elec
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const app = join(dirname(fileURLToPath(import.meta.url)), '..')
+  const scripts = dirname(fileURLToPath(import.meta.url))
+  const app = join(scripts, '..')
   const resolve = createRequire(join(app, 'package.json')).resolve
   const electronDir = dirname(resolve('electron/package.json'))
-  const run = (cmd, args) => spawnSync(cmd, args, { cwd: app, stdio: 'inherit' }).status ?? 1
+  const real = process.argv.includes('--real')
+  if (real && process.platform !== 'darwin') {
+    console.error('pnpm dev:real is for a Mac. Elsewhere a profile of its own does it: YOGURT_USER_DATA=<a folder> pnpm dev')
+    process.exit(1)
+  }
+  const env = real ? { ...process.env, ...realRun({ env: process.env, home: homedir(), electronDir, scripts }) } : process.env
+  const run = (cmd, args) => spawnSync(cmd, args, { cwd: app, stdio: 'inherit', env }).status ?? 1
 
   if (!existsSync(join(electronDir, 'path.txt'))) {
     console.log("Electron's download is missing: fetching it")
@@ -50,7 +73,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(1)
   }
 
-  const args = electronArgs(process.platform, process.env, process.argv.slice(2))
+  if (real) {
+    // the recorder and the transcriber, built when they are missing or older than their source
+    if (run(process.execPath, [join(scripts, 'native.mjs')]) !== 0) process.exit(1)
+    console.log(`Profile: ${env.YOGURT_USER_DATA}\nWhat Electron prints: ${join(env.YOGURT_USER_DATA, 'logs', 'main.log')}`)
+  }
+  const args = electronArgs(process.platform, process.env, process.argv.slice(2).filter((a) => a !== '--real'))
   const electronVite = join(dirname(resolve('electron-vite/package.json')), 'bin', 'electron-vite.js')
   process.exit(run(process.execPath, [electronVite, 'dev', ...(args.length ? ['--', ...args] : [])]))
 }

@@ -55,6 +55,7 @@ it.each([
 it.each([null, 'event'])('shows the linked event date or the unlinked creation date in the sole picker trigger (event %s)', eventId => {
   state.values = []
   state.index = 0
+  vi.stubGlobal('window', { yogurt: { capabilities: { calendar: true } } })
   const nextDay = +new Date(2026, 10, 11, 12)
   state.details = undefined
   const m = { ...meeting, eventId, eventTitle: 'Launch planning', eventStartedAt: eventId ? nextDay : null }
@@ -62,14 +63,15 @@ it.each([null, 'event'])('shows the linked event date or the unlinked creation d
   const buttons = html.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? []
   expect(buttons).toHaveLength(1)
   expect(buttons[0]).toContain('aria-haspopup="dialog"')
-  expect(buttons[0]?.replace(/<[^>]*>/g, '')).toBe(eventId ? `Launch planning, Wed, Nov 11, ${eventTimeRange(nextDay, null)}` : `Link a calendar event · Created Nov 10, ${eventTimeRange(at, null)}`)
+  expect(buttons[0]?.replace(/<[^>]*>/g, '')).toBe(eventId ? `Launch planning, Wed, Nov 11, ${eventTimeRange(nextDay, null)}` : `Created Nov 10, ${eventTimeRange(at, null)}`)
+  if (!eventId) expect(buttons[0]).toContain(`aria-label="Link a calendar event · Created Nov 10, ${eventTimeRange(at, null)}"`)
 })
 
 it('uses the creation time instead of a later recording start and keeps the year for older notes', () => {
   const createdAt = +new Date(2025, 11, 11, 10, 52)
   const html = render('granted', { snapshot: { createdAt } })
   const button = html.match(/<button\b[^>]*>[\s\S]*?<\/button>/)![0]
-  expect(button.replace(/<[^>]*>/g, '')).toBe('Link a calendar event · Created Dec 11, 2025, 10:52 AM')
+  expect(button.replace(/<[^>]*>/g, '')).toBe('Created Dec 11, 2025, 10:52 AM')
 })
 
 it('shows empty-day choices and navigation immediately', () => {

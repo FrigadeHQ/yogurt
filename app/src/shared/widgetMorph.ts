@@ -118,6 +118,18 @@ export function widgetContains(rect: WidgetSurface, x: number, y: number): boole
   return dx * dx + dy * dy <= radius * radius
 }
 
+export const NOTCH_HOVER_MARGIN = { below: 12, side: 4 }
+
+/** Anchor hover to the compact pill even while the painted surface changes size. */
+export function widgetHoverArea({ notch, pill }: WidgetLayout, { below, side } = NOTCH_HOVER_MARGIN): WidgetSurface | null {
+  if (!notch) return null
+  const top = 4 // Leave room to skim the screen edge.
+  return {
+    x: pill.x - side, y: pill.y + top, width: pill.width + 2 * side, height: pill.height + below - top,
+    radius: 12 + side, notch: true,
+  }
+}
+
 export const widgetSettings = (note: WidgetView['note']) => note?.code === 'no-mic' ? 'mic' : note?.code === 'no-system-audio' ? 'systemAudio' : null
 
 /** Hover deadlines stop during a press and wait for quiet after a drag. */
@@ -129,7 +141,7 @@ export class WidgetIntent {
   warning = false
   quiet = 0
   due: { at: number; open: boolean } | null = null
-  enter(now: number) { this.over = true; this.due = !this.pressed && !this.open ? { at: Math.max(now + this.openDelay, this.quiet), open: true } : null }
+  enter(now: number, delay = this.openDelay) { this.over = true; this.due = !this.pressed && !this.open ? { at: Math.max(now + delay, this.quiet), open: true } : null }
   move(now: number) { if (!this.open && !this.pressed) this.enter(now) }
   leave(now: number) { this.over = false; this.due = !this.pressed && this.open && !this.warning ? { at: Math.max(now + 480, this.quiet), open: false } : null }
   press() { this.pressed = true; this.due = null }

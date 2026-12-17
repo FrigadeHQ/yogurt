@@ -1,10 +1,11 @@
+import { ActionTooltip } from './ActionTooltip'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { language, t } from '../../../shared/i18n'
 import { settingsRoute, settingsDetailRoute, settingsSections, type SettingsSection, type SettingsDetail } from '../../../shared/routes'
 import { command, keys, onMac, pressed } from '../keys'
 import { sectionFor, sections, settingsGroups } from '../settingsSections'
-import { Search, X } from './Icons'
+import { Keyboard, RotateCw, Search, X } from './Icons'
 import { titleOnOverflow } from './SettingsKit'
 
 type Hit = { detail?: SettingsDetail; section: SettingsSection; label: string; words: string; target: HTMLElement }
@@ -84,6 +85,7 @@ export function SettingsSidebar({ focus, go, onFilter }: {
     flushSync(() => go(hit.detail ? settingsDetailRoute(hit.section, hit.detail) : settingsRoute(hit.section)))
     if (hit.target.isConnected) reveal(hit.target)
   }
+  const shortcut = focus === 'general/keyboard-shortcuts' || focus === 'general/updates'
   return <nav className="settings-nav" aria-label={t('Settings')}>
     <h1 className="settings-nav-title" data-testid="settings-heading">{t('Settings')}</h1>
     <div className="workspace-search settings-filter">
@@ -97,7 +99,7 @@ export function SettingsSidebar({ focus, go, onFilter }: {
           if (first.items.length && normalize(sections[first.id].label()) !== term) pick(first.items[0])
           else go(settingsRoute(first.id))
         }} />
-      {query && <button className="ghost-btn settings-filter-clear" aria-label={t('Clear')} onClick={clear}><X size={13} aria-hidden="true" /></button>}
+      {query && <ActionTooltip><button className="ghost-btn settings-filter-clear" aria-label={t('Clear')} onClick={clear}><X size={13} aria-hidden="true" /></button></ActionTooltip>}
     </div>
     <div id="settings-nav-results" className="settings-nav-list">
       {settingsGroups.map(group => {
@@ -107,7 +109,7 @@ export function SettingsSidebar({ focus, go, onFilter }: {
           {shown.map(({ id, items }) => {
             const { icon: Icon, label } = sections[id]
             return <Fragment key={id}>
-              <button className="workspace-nav" data-testid={`settings-nav-${id}`} aria-label={label()} aria-current={id === section ? 'page' : undefined} onClick={() => go(settingsRoute(id))}>
+              <button className="workspace-nav" data-testid={`settings-nav-${id}`} aria-label={label()} aria-current={id === section && (!shortcut || searching) ? 'page' : undefined} onClick={() => go(settingsRoute(id))}>
                 <Icon size={16} aria-hidden="true" />
                 <span onMouseEnter={titleOnOverflow}>{label()}</span>
               </button>
@@ -116,6 +118,14 @@ export function SettingsSidebar({ focus, go, onFilter }: {
           })}
         </section>
       })}
+      {!searching && <div className="settings-quick-links">
+        <button className="workspace-nav" aria-current={focus === 'general/keyboard-shortcuts' ? 'page' : undefined} onClick={() => go(settingsDetailRoute('general', 'keyboard-shortcuts'))}>
+          <Keyboard size={16} /><span>{t('Keyboard shortcuts')}</span>
+        </button>
+        <button className="workspace-nav" aria-current={focus === 'general/updates' ? 'page' : undefined} onClick={() => go(settingsDetailRoute('general', 'updates'))}>
+          <RotateCw size={16} /><span>{t('Updates')}</span>
+        </button>
+      </div>}
       {groups.length === 0 && <p className="settings-nav-empty" role="status">{t('No settings match')}</p>}
     </div>
   </nav>

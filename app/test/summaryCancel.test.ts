@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { afterEach, expect, it, vi } from 'vitest'
-import { openStore } from '../src/main/store'
+import { openStore, type Meeting } from '../src/main/store'
 import { hookNotes } from '../src/main/notes'
 import { createNotesModel } from '../src/main/notes/model'
 import { CANCEL_MODEL } from '../src/shared/engine-protocol'
@@ -26,6 +26,31 @@ class Proc extends EventEmitter {
 vi.mock('electron', () => ({ utilityProcess: { fork: () => { const proc = new Proc(); processes.push(proc); return proc } } }))
 const { UtilityEngine } = await import('../src/main/engine')
 afterEach(() => { processes.splice(0).forEach(proc => proc.kill()); vi.restoreAllMocks() })
+
+it('joins two requests for the same meeting while the summary is queued, loading and saving once', async () => {
+  held = 'none'
+  const store = openStore(':memory:')
+  const engine = new UtilityEngine('fixture-worker')
+  const model = createNotesModel({ engine, modelPath: () => 'fixture.gguf' })
+  let ready = false, stop!: (meeting: Meeting) => void
+  const queue = createQueue({ recording: () => false, smallMac: false, modelReady: () => ready })
+  const summarized = vi.fn()
+  const notes = hookNotes({ store, queue, model, transcribed: async () => {}, language: () => 'en',
+    onStop: fn => { stop = fn }, send: () => {}, changed: () => {}, summarized })
+  const meeting = store.createMeeting({ title: 'Planning', startedAt: 1, endedAt: 2, eventId: null, app: null, attendees: [], state: 'stopped' })
+  store.setNotes(meeting.id, { mine: 'Review the schedule.' })
+  try {
+    const requested = notes.writeAgain(meeting.id)
+    stop(meeting)
+    const automatic = notes.written(meeting.id)
+    ready = true
+    queue.modelArrived()
+    await Promise.all([requested, automatic])
+    expect(processes.flatMap(p => p.sent).filter(r => r.type === 'load')).toHaveLength(1)
+    expect(summarized).toHaveBeenCalledExactlyOnceWith(meeting.id)
+    expect(notes.view(meeting.id).status).toBe('done')
+  } finally { await notes.stopGists(); engine.dispose(); store.close() }
+})
 
 it.each(['load', 'count', 'chat'])('stopping during %s releases generation before Resume, without waiting for native work', async stage => {
   held = stage
@@ -103,6 +128,43 @@ it('aborting a finished job cannot kill a later job on the same worker', async (
   expect(processes[0].sent.some(request => request.type === 'abort')).toBe(false)
   await next
   engine.dispose()
+})
+
+// A meeting's end queues its notes while its last read ahead loads the model or counts tokens: pausing that job for
+// the notes killed the worker, and the notes loaded the whole model again (11 to 25 s at a meeting's end)
+it.each(['load', 'count'])('pausing a job during %s for other work keeps the worker, and the next job shares the load', async stage => {
+  held = stage
+  const engine = new UtilityEngine('fixture-worker'), abort = new AbortController()
+  const model = createNotesModel({ engine, modelPath: () => 'fixture.gguf' })
+  try {
+    const paused = model.llm(abort.signal).then(llm => llm.count(['Synthetic line'])).catch(error => error)
+    await vi.waitFor(() => expect(processes[0]?.sent.some(request => request.type === 'count')).toBe(true), { interval: 1 })
+    abort.abort()
+    expect(processes[0].killed).toBe(false)
+    await paused
+    expect((await model.llm()).contextSize).toBe(32_768)
+    expect(processes).toHaveLength(1)
+    expect(processes[0].sent.filter(request => request.type === 'load')).toHaveLength(1)
+  } finally { engine.dispose() }
+})
+
+it('a small Mac starting a recording still stops a load at once, so the speech models have the memory', async () => {
+  held = 'load'
+  let recording = false
+  const engine = new UtilityEngine('fixture-worker')
+  const model = createNotesModel({ engine, modelPath: () => 'fixture.gguf' })
+  const queue = createQueue({ recording: () => recording, smallMac: true, onIdle: () => model.unload() })
+  try {
+    const job = queue.enqueue(async signal => { await model.llm(signal) }, 'enhance')
+    await vi.waitFor(() => expect(processes[0]?.sent.some(request => request.type === 'load')).toBe(true), { interval: 1 })
+    recording = true
+    queue.recordingChanged()
+    expect(processes[0].killed).toBe(true)
+    recording = false
+    held = 'none'
+    queue.recordingChanged()
+    await job
+  } finally { engine.dispose() }
 })
 
 it('a scheduling pause still aborts cooperatively and keeps the loaded worker', async () => {

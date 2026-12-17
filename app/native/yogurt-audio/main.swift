@@ -673,6 +673,14 @@ func speechLocale(_ wanted: String, in list: [Locale]) -> Locale? {
 
 #endif
 
+/// The mic to go back to: the chosen one that went away during this recording (left), once it is here again and the
+/// recording is still on Auto (using is nil). The Mac's own mic is off with the lid closed, so staying on it lost the
+/// person's side (#363).
+func micBack(using: String?, left: String?, here: (String) -> Bool) -> String? {
+  guard using == nil, let left, here(left) else { return nil }
+  return left
+}
+
 // MARK: recorder
 
 let testing = ProcessInfo.processInfo.environment["YOGURT_AUDIO_TEST"] == "1"
@@ -689,6 +697,8 @@ final class Recorder {
   var micTries = 0
   /// the microphone the person chose (its UID); nil is Auto, the Mac's default input, followed as it changes
   var micUID: String? = argValue("--mic")
+  /// the chosen microphone that was unplugged during this recording, gone back to when it is plugged in again
+  var micLeft: String?
   /// Apple's live speech per track (macOS 26, when asked for with --speech), as Any so older Macs never see the type
   var speech: [String: Any] = [:]
   var wantedSpeech = argValue("--speech")
@@ -769,8 +779,15 @@ final class Recorder {
     listen(kAudioHardwarePropertyDefaultOutputDevice) { [unowned self] in self.rebuildSystem() }
     // Auto follows the Mac's input; a chosen mic stays put
     listen(kAudioHardwarePropertyDefaultInputDevice) { [unowned self] in if self.micUID == nil { self.rebuildMic() } }
-    // a chosen mic unplugged: back to Auto
-    listen(kAudioHardwarePropertyDevices) { [unowned self] in if let uid = self.micUID, micDevice(uid: uid) == nil { self.rebuildMic() } }
+    // a chosen mic unplugged: back to Auto; plugged in again: back to it
+    listen(kAudioHardwarePropertyDevices) { [unowned self] in
+      if let uid = self.micUID, micDevice(uid: uid) == nil { self.rebuildMic() }
+      else if let uid = micBack(using: self.micUID, left: self.micLeft, here: { micDevice(uid: $0) != nil }) {
+        log("the chosen microphone is back: using it again")
+        self.micUID = uid; self.micLeft = nil
+        self.rebuildMic()
+      }
+    }
     NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: nil) { [weak self] n in
       guard let self, (n.object as? AVAudioEngine) === self.mic.engine else { return }
       work.async { self.restartMic() }
@@ -826,6 +843,7 @@ final class Recorder {
       guard !self.finishing else { return }
       if let uid = self.micUID, micDevice(uid: uid) == nil {
         log("the chosen microphone went away: using the Mac's")
+        self.micLeft = uid
         self.micUID = nil
         send(["t": "warn", "code": "mic-gone"])
       }
@@ -863,6 +881,8 @@ final class Recorder {
   func chooseMic(_ arg: String) {
     let uid: String? = arg == "auto" ? nil : arg
     if let uid, micDevice(uid: uid) == nil { log("no microphone \(uid) here"); reportMic(); return }
+    // the person's own choice stands, Auto too
+    micLeft = nil
     if uid == micUID && mic.engine != nil { reportMic(); return }
     micUID = uid
     me.resync()
@@ -1192,6 +1212,15 @@ if args.count >= 3, args[1] == "speech-clock", let rate = Double(args[2]) {
     let p = line.split(separator: " ")
     guard p.count == 2, let ms = Double(p[0]), let n = Int(p[1]) else { continue }
     print(c.place(atMs: ms, frames: n))
+  }
+  exit(0)
+}
+// Tests: the mic to go back to, "USING LEFT HERE..." lines in (- for none), its UID or - per line out
+if args.count >= 2, args[1] == "mic-back" {
+  while let line = readLine() {
+    let p = line.split(separator: " ").map(String.init)
+    guard p.count >= 2 else { continue }
+    print(micBack(using: p[0] == "-" ? nil : p[0], left: p[1] == "-" ? nil : p[1], here: { p.dropFirst(2).contains($0) }) ?? "-")
   }
   exit(0)
 }

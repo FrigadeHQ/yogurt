@@ -33,7 +33,7 @@ Yogurt ist kostenlos für [Mac](https://github.com/FrigadeHQ/yogurt/releases/lat
 Auf dem Mac kannst du Yogurt auch mit [Homebrew](https://brew.sh) installieren.
 
 ```sh
-brew install --cask frigadehq/yogurt/yogurt
+brew install yogurt
 ```
 
 ## Das kann Yogurt
@@ -78,6 +78,14 @@ Deine Meetingdaten bleiben auf deinem Rechner, sofern du keine Notiz teilst, und
 <br>
 
 > Einen Mac mit Apple-Chip und macOS 14.4 oder neuer, einen 64-Bit-PC mit Windows 10 (Version 2004) oder neuer oder einen 64-Bit-Linux-Rechner mit Ubuntu 22.04 oder neuer. In allen Fällen brauchst du mindestens 8 GB Arbeitsspeicher. Ist dein Rechner für die Live-Transkription zu langsam, transkribiert Yogurt jedes Meeting direkt im Anschluss. Unter Windows und Linux bindest du deinen Kalender über einen privaten Kalenderlink ein.
+
+</details>
+
+<details><summary><strong>Warum meldet Windows, dass es meinen PC geschützt hat?</strong></summary>
+
+<br>
+
+> Windows zeigt diese blaue Warnung bei Installationsprogrammen, die erst wenige Leute ausgeführt haben, und jede neue Version von Yogurt fängt so an. Das Installationsprogramm ist von Frigade Inc. signiert. Klicke auf den Link für weitere Informationen, prüfe, dass als Herausgeber Frigade Inc. steht, und führe es dann trotzdem aus.
 
 </details>
 
@@ -248,4 +256,4 @@ Deine Meetingdaten bleiben auf deinem Rechner, sofern du keine Notiz teilst, und
 
 ---
 
-Entwickelt von [Frigade](https://frigade.com?utm_source=github&utm_medium=readme&utm_campaign=yogurt), veröffentlicht unter der [MIT-Lizenz](LICENSE).
+Entwickelt von [Frigade](https://frigade.com?utm_source=github&utm_medium=readme&utm_campaign=yogurt), veröffentlicht unter der [MIT-Lizenz](LICENSE). Yogurt und das Logo sind [Marken](TRADEMARKS.md) von Frigade Inc.

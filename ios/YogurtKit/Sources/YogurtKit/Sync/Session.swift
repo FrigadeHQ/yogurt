@@ -7,8 +7,12 @@ public struct DesktopHello: Sendable, Equatable {
     public var desktopVersion: String
     /// names the desktop's change log; another one means its database was replaced
     public var epoch: String?
-    public init(desktopId: String, desktopName: String, desktopVersion: String = "", epoch: String?) {
+    /// what this version of the desktop can take from the phone beyond the first edits, by name: "folderEdits" when
+    /// it accepts folders made, changed and deleted on the phone. Empty from an older desktop, which sends no list.
+    public var can: [String]
+    public init(desktopId: String, desktopName: String, desktopVersion: String = "", epoch: String?, can: [String] = []) {
         self.desktopId = desktopId; self.desktopName = desktopName; self.desktopVersion = desktopVersion; self.epoch = epoch
+        self.can = can
     }
 }
 
@@ -78,7 +82,8 @@ public final class NoiseSession: DesktopSession {
             body["phoneModel"] = phoneModel
             let h = try await s.request("hello", body, timeout: .seconds(10))
             s.hello = DesktopHello(desktopId: h["desktopId"] as? String ?? "", desktopName: h["desktopName"] as? String ?? "",
-                                   desktopVersion: h["desktopVersion"] as? String ?? "", epoch: h["epoch"] as? String)
+                                   desktopVersion: h["desktopVersion"] as? String ?? "", epoch: h["epoch"] as? String,
+                                   can: (h["can"] as? [Any])?.compactMap { $0 as? String } ?? [])
         } catch {
             s.close()
             throw error

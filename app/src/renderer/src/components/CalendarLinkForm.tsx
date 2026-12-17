@@ -62,7 +62,7 @@ export function CalendarLinkForm({ onConnected, onCancel, onBusyChange, autoFocu
   const connect = (className: string) => <button data-testid="calendar-link-connect" type="submit" disabled={busy || !valid} aria-busy={busy || undefined} className={className}>
     {busy && <LoaderCircle size={13} aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}{t('Connect')}
   </button>
-  const note = <p id={`${id}-note`} className="calendar-link-note">{t('The address stays on this computer.')}</p>
+  const note = <p id={`${id}-note`} className="calendar-link-note">{t('Yogurt saves the address on this computer.')}</p>
   return (
     <form data-testid="calendar-link-form" className="calendar-link-form" noValidate onSubmit={(e) => void submit(e)} onKeyDown={e => {
       if (e.key === 'Escape' && onCancel) { e.preventDefault(); e.stopPropagation(); if (!busy) onCancel() }

@@ -6,7 +6,7 @@ import type { DictationView } from '../shared/dictation'
 import type { WidgetLayout } from '../shared/widgetMorph'
 import { contextBridge, ipcRenderer } from 'electron'
 import { capabilities, platformOf } from '../shared/platform'
-import { phoneCompanionOn, type CompanionStatus } from '../shared/companion'
+import type { CompanionStatus } from '../shared/companion'
 import type { AutoExportState, ChatView, ConversationSummary, ConversationView, NoteView, PromptAction, PromptView, SetupState, UpdateStatus, WidgetView, YogurtApi } from '../shared/types'
 
 function onLevel(channel: 'widget:level' | 'dictation:level', cb: (packet: MeterPacket) => void) {
@@ -21,7 +21,6 @@ const api: YogurtApi = {
   os: platformOf(process.platform, process.env),
   capabilities: capabilities(platformOf(process.platform, process.env)),
   fake: process.env.YOGURT_FAKE === '1',
-  phone: phoneCompanionOn(process.env),
   models: {
     list: () => ipcRenderer.invoke('models:list'),
     remove: id => ipcRenderer.invoke('models:remove', id),
@@ -54,7 +53,14 @@ const api: YogurtApi = {
       ipcRenderer.on('prompt:state', on)
       return () => { ipcRenderer.removeListener('prompt:state', on) }
     },
-    act: (a: PromptAction) => { void ipcRenderer.invoke('prompt:act', a) },
+    size: (key, width) => {
+      void ipcRenderer.invoke('prompt:size', key, width).then(version => {
+        if (version === undefined) return
+        // Let the resized card paint a frame before it appears.
+        requestAnimationFrame(() => requestAnimationFrame(() => { void ipcRenderer.invoke('prompt:painted', version) }))
+      })
+    },
+    act: (a: PromptAction, reminderKey) => { void ipcRenderer.invoke('prompt:act', a, reminderKey) },
   },
   widget: {
     state: () => ipcRenderer.invoke('widget:state'),
@@ -91,6 +97,7 @@ const api: YogurtApi = {
     takeRecordingReminder: () => ipcRenderer.invoke('meetings:take-recording-reminder'),
     get: (id) => ipcRenderer.invoke('meetings:get', id),
     cards: (o) => ipcRenderer.invoke('meetings:cards', o),
+    rail: () => ipcRenderer.invoke('meetings:rail'),
     start: (eventId, folderId) => ipcRenderer.invoke('meetings:start', eventId, folderId),
     createFolderNote: folderId => ipcRenderer.invoke('meetings:folder-note', folderId),
     prepare: (eventId, day) => ipcRenderer.invoke('meetings:prepare', eventId, day),
@@ -262,12 +269,14 @@ const api: YogurtApi = {
     status: () => ipcRenderer.invoke('permissions:status'),
     request: (k) => ipcRenderer.invoke('permissions:request', k),
     open: (k) => ipcRenderer.invoke('permissions:open', k),
+    accessibilityPanel: show => ipcRenderer.send('permissions:accessibility-panel', show),
+    dragApplication: () => ipcRenderer.send('permissions:drag-application'),
     relaunch: () => ipcRenderer.invoke('permissions:relaunch'),
   },
   onboarding: {
     plan: () => ipcRenderer.invoke('onboarding:plan'),
     introSeen: () => ipcRenderer.invoke('onboarding:intro-seen'),
-    done: () => ipcRenderer.invoke('onboarding:done'),
+    done: (o) => ipcRenderer.invoke('onboarding:done', o),
     nudge: () => ipcRenderer.invoke('onboarding:nudge'),
     dismissNudge: () => ipcRenderer.invoke('onboarding:dismiss-nudge'),
     restoreNudge: () => ipcRenderer.invoke('onboarding:restore-nudge'),
@@ -296,6 +305,7 @@ const api: YogurtApi = {
     settings: () => ipcRenderer.invoke('dictation:settings'),
     pick: (start) => ipcRenderer.send('dictation:pick', start),
     fnSystemAction: () => ipcRenderer.invoke('dictation:fn-system-action'),
+    openKeyboardSettings: () => ipcRenderer.invoke('dictation:open-keyboard-settings'),
     onFnPicked: (cb) => { const f = (_e: unknown, valid: boolean) => cb(valid); ipcRenderer.on('dictation:fn-picked', f); return () => { ipcRenderer.off('dictation:fn-picked', f) } },
     set: (patch) => ipcRenderer.invoke('dictation:set', patch),
     history: () => ipcRenderer.invoke('dictation:history'),
@@ -308,6 +318,8 @@ const api: YogurtApi = {
     audio: (samples, startedAt) => ipcRenderer.send('dictation:audio', samples, startedAt),
     micError: (blocked) => ipcRenderer.send('dictation:mic-error', blocked),
     size: (problem, w, h) => ipcRenderer.send('dictation:size', problem, w, h),
+    capsule: (rect) => ipcRenderer.send('dictation:capsule', rect),
+    drag: (down) => ipcRenderer.send('dictation:drag', down),
     onView: (fn) => { const f = (_e: unknown, v: DictationView) => fn(v); ipcRenderer.on('dictation:view', f); return () => { ipcRenderer.off('dictation:view', f) } },
     onLevel: (cb) => onLevel('dictation:level', cb),
     onListen: (fn) => { const on = () => fn(true), off = () => fn(false); ipcRenderer.on('dictation:listen', on); ipcRenderer.on('dictation:stop-listening', off); ipcRenderer.send('dictation:ready'); return () => { ipcRenderer.off('dictation:listen', on); ipcRenderer.off('dictation:stop-listening', off) } },
@@ -389,6 +401,7 @@ const api: YogurtApi = {
       return () => { ipcRenderer.off('settings:notch-available', on) }
     },
     setAppIcon: value => ipcRenderer.invoke('settings:app-icon', value),
+    onAppIcon: cb => { const f = (_e: unknown, value: import('../shared/appIcon').AppIcon) => cb(value); ipcRenderer.on('settings:app-icon', f); return () => { ipcRenderer.off('settings:app-icon', f) } },
     setAppVisibility: (choice) => ipcRenderer.invoke('settings:visibility', choice),
     setOpenAtLogin: (on) => ipcRenderer.invoke('settings:login', on),
     setName: (name) => ipcRenderer.invoke('settings:name', name),

@@ -14,7 +14,7 @@
 
 ## Introduction
 
-Yogurt records your microphone and call audio, then transcribes and summarizes on your Mac, Windows or Linux computer. It names speakers from Zoom, Teams and Meet and answers questions across meetings with sources.
+Yogurt records your microphone and call audio, then transcribes and summarizes on your Mac, Windows or Linux computer. It also supports dictation into any input as well as naming speakers from Zoom, Teams and Google Meet.
 
 ## Why
 
@@ -31,12 +31,13 @@ Yogurt is free for [Mac](https://github.com/FrigadeHQ/yogurt/releases/latest/dow
 On a Mac you can also use [Homebrew](https://brew.sh).
 
 ```sh
-brew install --cask frigadehq/yogurt/yogurt
+brew install yogurt
 ```
 
 ## What it does
 
 - **Live transcripts.** Yogurt records calls and turns speech into text as you talk.
+- **Speak wherever you type.** Press a shortcut, talk, then press again. Yogurt will type your words in any app.
 - **Meeting summaries.** Yogurt writes up the conversation and any notes you add.
 - **Private by default.** Your audio, transcripts and AI processing stay on your computer.
 - **Free and open source.** You can use Yogurt without an account.
@@ -76,6 +77,14 @@ Meeting data stays local unless you share a note; Yogurt goes online for model d
 <br>
 
 > A Mac with Apple silicon and macOS 14.4 or newer, a 64-bit PC with Windows 10 (version 2004) or newer, or a 64-bit Linux computer with Ubuntu 22.04 or newer. Each needs at least 8 GB of memory. On a computer too slow to transcribe live, Yogurt transcribes each meeting right after it ends. On Windows and Linux, you connect your calendar with a private calendar link.
+
+</details>
+
+<details><summary><strong>Why does Windows say it protected my PC?</strong></summary>
+
+<br>
+
+> Windows shows that blue warning for an installer that few people have run yet, and each new version of Yogurt starts out as one. The installer is signed by Frigade Inc. Click **More info**, check that the publisher is Frigade Inc., then click **Run anyway**.
 
 </details>
 
@@ -246,4 +255,4 @@ Meeting data stays local unless you share a note; Yogurt goes online for model d
 
 ---
 
-Made by [Frigade](https://frigade.com?utm_source=github&utm_medium=readme&utm_campaign=yogurt), [MIT license](LICENSE).
+Made by [Frigade](https://frigade.com?utm_source=github&utm_medium=readme&utm_campaign=yogurt), [MIT license](LICENSE). Yogurt and its logo are [trademarks](TRADEMARKS.md) of Frigade Inc.

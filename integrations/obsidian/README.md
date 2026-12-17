@@ -12,11 +12,16 @@ Each note has these properties, which Yogurt keeps up to date:
 | Property | What it holds |
 | --- | --- |
 | `yogurt-id` | The meeting in Yogurt. This is how the plugin finds the note again. |
-| `date` | When the meeting started. |
-| `attendees` | Who was invited. |
-| `folders` | The Yogurt folders the meeting is in. |
+| `date` | When the meeting started, in local time as `YYYY-MM-DDTHH:mm`. |
+| `end` | When the meeting ended, in the same format; absent until known. |
+| `event-title` | The linked calendar event's title, when available. |
+| `attendees` | A list of attendee names, one name per item. |
+| `attendee-emails` | A separate list of known attendee email addresses. |
+| `folders` | A list of the Yogurt folders the meeting is in. |
 
-Any other property you add (tags, status, links) stays exactly as you left it. You can rename a note or move it to another folder; the next import still finds it and updates it there. The note's text is rewritten when the meeting changes in Yogurt, so keep your own writing in the properties or in another note that links to it.
+The dates describe the meeting, not its scheduled calendar times. The three lists are `[]` when empty. Names and emails are independent lists: an unknown name or email is left out, so their positions need not match. Text is quoted when YAML could otherwise read it as something else.
+
+Any other property you add (tags, status, links) stays exactly as you left it. The older folder export's `start` property is replaced by `date` on rewrite. You can rename a note or move it to another folder; the next import still finds it and updates it there. The note's text is rewritten when the meeting changes in Yogurt, so keep your own writing in the properties or in another note that links to it.
 
 ## Setup
 
@@ -33,13 +38,15 @@ Any other property you add (tags, status, links) stays exactly as you left it. Y
 
 ## Already saving a copy of each meeting to your vault?
 
-Yogurt's own "Save a copy of each meeting to a folder" writes the same kind of notes. Use one or the other for the same vault: both would keep rewriting the same notes.
+Yogurt's own "Save a copy of each meeting to a folder" writes the same front matter, including quoting and preservation of your own properties. Use one or the other for the same vault: both would keep rewriting the same notes.
 
 ## Privacy
 
 The plugin talks only to Yogurt on this computer, through the helper program that comes with Yogurt. It never uses the network, sends nothing anywhere, and only reads from Yogurt: it can't change or delete your meetings. Desktop only (Mac, Windows and Linux).
 
 ## Build
+
+From this directory in a checkout of the Yogurt repository. The shared front matter formatter in `app/src/shared/frontMatter.ts` is bundled into the plugin.
 
 ```sh
 npm ci

@@ -53,6 +53,7 @@ struct LAError: Error {
     var subviews: [UIView] = [] { didSet { for child in subviews { child.superview = self } } }
     var window: UIWindow? { (self as? UIWindow) ?? superview?.window }
     func addSubview(_ view: UIView) { subviews.append(view) }
+    func isDescendant(of view: UIView) -> Bool { self === view || superview?.isDescendant(of: view) == true }
     func convert(_ rect: CGRect, to other: UIView) -> CGRect {
         func origin(_ view: UIView) -> CGPoint {
             let parent = view.superview.map(origin) ?? .zero
@@ -293,6 +294,39 @@ extension Double { static var alert: Double { 2000 }; static var normal: Double 
             precondition(!focused && interrupted.rootView.state.recordTarget == nil)
             UIAccessibility.isVoiceOverRunning = false
         }
+        // The app receives Record and presents RecordView before Face ID releases its cover.
+        do {
+            let scene = UIWindowScene()
+            UIApplication.shared.connectedScenes = [scene]
+            let base = UIWindow(windowScene: scene)
+            base.isHidden = false
+            let home = UIViewController(), recording = UIViewController()
+            base.rootViewController = home
+            home.presentedViewController = recording
+            base.addSubview(recording.view)
+            let record = RecordRevealTarget(), stop = RecordRevealTarget()
+            record.available = true; stop.available = true
+            home.view.addSubview(record)
+            recording.view.addSubview(stop)
+            var focusedStop = false
+            stop.focus = { focusedStop = true }
+            UIAccessibility.isVoiceOverRunning = true
+            let lock = LockController(); lock.attach()
+            let overlay = scene.windows.last!
+            let reveal = (overlay.rootViewController as! UIHostingController<UnlockReveal>).rootView
+            let attempt = await begin(lock)
+            attempt.finish(.success(true)); await waitUntil { !lock.locked }
+            precondition(reveal.state.recordTarget === stop, "Recording's Stop receives the same reveal as Home's Record")
+            let language = UIViewController()
+            recording.presentedViewController = language
+            precondition(RecordRevealTarget.find(in: overlay) == nil, "Do not land behind the language sheet")
+            recording.presentedViewController = nil
+            reveal.finished()
+            await waitUntil { focusedStop }
+            precondition(!lock.revealing && base.isKey)
+            UIAccessibility.isVoiceOverRunning = false
+        }
+        print("PASS: frontmost recording Stop receives unlock reveal and VoiceOver focus; covering sheet rejects both targets")
         for size in [CGSize(width: 375,height: 667), CGSize(width: 402,height: 874), CGSize(width: 874,height: 402)] {
             let rect = CGRect(origin: .zero,size: size)
             for target in [CGRect(x: 20,y: size.height-98,width: size.width-40,height: 52),

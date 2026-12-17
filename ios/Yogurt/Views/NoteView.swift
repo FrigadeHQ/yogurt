@@ -14,12 +14,21 @@ struct NoteView: View {
     /// where the transcript says the claim; looked up before the note shows, so it opens there without a flash
     @State private var found: Int?
     var trashed: (String) -> Void = { _ in }
+    /// Ask about this meeting: opens the Ask sheet over the note
+    var ask: (String) -> Void = { _ in }
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var tab: Tab?
+    /// the line under the tab showing: it slides to the next one, and the words stay where they are
+    @Namespace private var tabLine
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var renaming = false
     @State private var confirmDeleteAudio = false
+    /// folders on the phone: the folder picker, from the pills under the title or the menu
+    @State private var pickingFolder = false
     @State private var newTitle = ""
+    /// the launch arguments that open a card have been read
+    @State private var launched = false
     @State private var toast: String?
     @State private var toastTask: Task<Void, Never>?
     /// read off the main thread, again each time sync lands something
@@ -78,11 +87,13 @@ struct NoteView: View {
         let folders = loaded.folders
         let inFolders = folders.filter { loaded.inFolders.contains($0.id) }
         let shown = tab ?? defaultTab(notes)
-        return ScrollViewReader { proxy in ScrollView {
+        return GeometryReader { page in ScrollViewReader { proxy in ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 header(meeting, folders: inFolders)
                 if meeting.trashedAt != nil { trashBanner }
                 tabs(shown)
+                // swapped in place, with no animation. Each pane is at least a screen tall, so going from a long one
+                // to a short one never pulls the page back down and the tab names stay where they are.
                 Group {
                     switch shown {
                     case .summary: SummaryPane(notes: notes)
@@ -91,51 +102,78 @@ struct NoteView: View {
                                                      atMs: tab == nil ? moment : nil, proxy: proxy, player: player)
                     }
                 }
-                .padding(.top, 24)
+                .padding(.top, 18)
+                .frame(maxWidth: .infinity, minHeight: max(0, page.size.height), alignment: .topLeading)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 40)
-        } }
+        } } }
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom) {
-            PlayerBar(player: player) { player.load(meetingId: meetingId, model: model) }
-        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { dock }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink(S.ask, value: Route.ask(meetingId))
-                    .accessibilityIdentifier("note-ask")
-            }
             ToolbarItem(placement: .topBarTrailing) { menu(meeting, folders: folders, inFolders: inFolders) }
         }
-        .alert(S.deleteAudioQuestion, isPresented: $confirmDeleteAudio) {
-            Button(S.cancel, role: .cancel) {}
-            Button(S.deleteAudio, role: .destructive) {
-                do { try player.deleteAudio(meetingId: meetingId, model: model) }
-                catch { say(S.deleteAudioFailed) }
+        // the question before the audio is deleted, in the card
+        .modalCard(isPresented: $confirmDeleteAudio) { close in
+            ModalCard(title: S.deleteAudioQuestion,
+                      primary: CardAction(title: S.deleteAudio, kind: .destructive, identifier: "delete-audio-confirm") {
+                          do { try player.deleteAudio(meetingId: meetingId, model: model) }
+                          catch { say(S.deleteAudioFailed) }
+                          close()
+                      },
+                      secondary: CardAction(title: S.cancel, kind: .secondary, identifier: "delete-audio-cancel", action: close),
+                      close: close) {
+                VStack(alignment: .leading, spacing: CardLayout.gap) {
+                    CardText(text: S.deleteAudioBody)
+                    if model.store.awaitsFirstUpload(meetingId) { CardText(text: S.unsyncedAudioBody) }
+                }
             }
-        } message: {
-            let unsent = model.store.awaitsFirstUpload(meetingId)
-            Text(unsent ? S.deleteAudioBody + "\n\n" + S.unsyncedAudioBody : S.deleteAudioBody)
         }
-        .alert(S.renameTitle, isPresented: $renaming) {
-            TextField(S.title, text: $newTitle)
-            Button(S.save) {
-                let title = Op.title(newTitle)
+        // the meeting's title, in the card: the keyboard is up on it, and Return saves
+        .modalCard(isPresented: $renaming) { close in
+            RenameCard(title: newTitle, close: close) { typed in
+                let title = Op.title(typed)
                 if !title.isEmpty, title != meeting.title { change(Op(kind: .rename, meetingId: meetingId, title: title)) }
             }
-            Button(S.cancel, role: .cancel) {}
         }
+        .modalCard(isPresented: $pickingFolder) { close in FolderPickerSheet(meetingId: meetingId, close: close) }
         .onAppear {
             #if DEBUG
             if tab == nil, let t = UserDefaults.standard.string(forKey: "openTab") { tab = Tab(rawValue: t) }
+            // for captures: `-renameMeeting YES` and `-confirmDeleteAudio YES` open those cards over the note
+            if !launched {
+                launched = true
+                if UserDefaults.standard.bool(forKey: "renameMeeting") { newTitle = meeting.title; renaming = true }
+                if UserDefaults.standard.bool(forKey: "confirmDeleteAudio") { confirmDeleteAudio = true }
+            }
             #endif
         }
     }
 
+    /// The audio, when this note has any, with Ask beside it at the thumb.
+    private var dock: some View {
+        HStack(alignment: .center, spacing: 10) {
+            PlayerBar(player: player) { player.load(meetingId: meetingId, model: model) }
+                .frame(maxWidth: .infinity)
+            RoundIconButton(symbol: "bubble.left", label: S.ask, size: Theme.Size.largeRoundButton) { ask(meetingId) }
+                .accessibilityIdentifier("note-ask")
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+        .background {
+            LinearGradient(stops: [.init(color: Theme.bg.opacity(0), location: 0),
+                                   .init(color: Theme.bg, location: 0.45)],
+                           startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea(edges: .bottom)
+                .allowsHitTesting(false)
+        }
+    }
+
     private func header(_ m: Meeting, folders: [Folder]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(m.title.isEmpty ? S.personalNotes : m.title)
-                .font(.largeTitle.weight(.semibold))
+                .font(Theme.Typo.noteTitle)
                 .accessibilityAddTraits(.isHeader)
                 .foregroundStyle(Theme.heading)
                 .onTapGesture { newTitle = m.title; renaming = true }
@@ -143,18 +181,30 @@ struct NoteView: View {
                 .accessibilityHint(S.rename)
             Text([Format.day(m.startedAt), Format.time(m.startedAt), Format.duration(m)]
                 .compactMap { $0 }.joined(separator: " · "))
-                .font(.subheadline)
+                .font(.footnote)
                 .foregroundStyle(Theme.muted)
-            if !m.attendees.isEmpty {
-                Label(Format.people(m.attendees), systemImage: "person.2")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.muted)
-            }
-            if !folders.isEmpty {
-                HStack(spacing: 6) { ForEach(folders) { MeetingFolderLabel(name: $0.name) } }.padding(.top, 2)
+                .padding(.top, 5)
+            if FolderFeature.isOn || !folders.isEmpty || !m.attendees.isEmpty {
+                // side by side when they fit, else one under the other
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) { pills(m, folders: folders) }
+                    VStack(alignment: .leading, spacing: 6) { pills(m, folders: folders) }
+                }
+                .padding(.top, 12)
             }
         }
         .padding(.top, 4)
+    }
+
+    /// the folders this note is in, then who was there
+    @ViewBuilder private func pills(_ m: Meeting, folders: [Folder]) -> some View {
+        if FolderFeature.isOn {
+            // folders on the phone: each folder in its colour, or a quiet Add to folder; a tap opens the picker
+            NoteFolderPills(meetingId: meetingId) { pickingFolder = true }
+        } else {
+            ForEach(folders) { FolderPill(folder: $0) }
+        }
+        if !m.attendees.isEmpty { MeetingPeoplePill(names: Format.people(m.attendees)) }
     }
 
     private var trashBanner: some View {
@@ -171,19 +221,29 @@ struct NoteView: View {
     }
 
     private func tabs(_ shown: Tab) -> some View {
-        HStack(spacing: 2) {
-            ForEach(Tab.allCases, id: \.self) { t in
-                Button(label(t)) {
-                    withAnimation(.easeOut(duration: 0.18)) { tab = t }
+        HStack(spacing: 20) {
+            ForEach([Tab.summary, Tab.transcript, Tab.mine], id: \.self) { t in
+                // no animation around the change itself: what is under the tabs is swapped, not moved
+                Button(label(t)) { tab = t }
+                .buttonStyle(UnderlineTabStyle(selected: shown == t))
+                .overlay(alignment: .bottom) {
+                    if shown == t {
+                        Rectangle().fill(Theme.ink).frame(height: 2)
+                            .matchedGeometryEffect(id: "line", in: tabLine)
+                            .allowsHitTesting(false)
+                    }
                 }
-                .buttonStyle(MeetingTabStyle(selected: shown == t))
                 .accessibilityAddTraits(shown == t ? .isSelected : [])
                 .accessibilityIdentifier("tab-\(t.rawValue)")
             }
+            Spacer(minLength: 0)
         }
-        .padding(3)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
-        .padding(.top, 20)
+        // only this row animates, and in it only the line and the ink: every name keeps its weight and its place
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: shown)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Theme.line.opacity(0.7)).frame(height: 1)
+        }
+        .padding(.top, 12)
     }
 
     private func label(_ t: Tab) -> String {
@@ -202,12 +262,15 @@ struct NoteView: View {
     }
 
     private func menu(_ m: Meeting, folders: [Folder], inFolders: [Folder]) -> some View {
-        Menu {
+        let canTrash = m.canMoveToTrash(recordingID: RecordingController.active?.id)
+        return Menu {
             shareItems(m)
             Divider()
             Button { newTitle = m.title; renaming = true } label: { Label(S.rename, systemImage: "pencil") }
-            // folders are made on the computer: a phone on its own has none, so no menu that points there
-            if model.engine.status.isPaired || !folders.isEmpty {
+            if FolderFeature.isOn {
+                Button { pickingFolder = true } label: { Label(S.addToFolder, systemImage: "folder") }
+            } else if model.engine.status.isPaired || !folders.isEmpty {
+                // folders are made on the computer: a phone on its own has none, so no menu that points there
                 Menu {
                     if folders.isEmpty { Text(S.noFolders) }
                     ForEach(folders) { f in
@@ -220,13 +283,13 @@ struct NoteView: View {
                     }
                 } label: { Label(S.addToFolder, systemImage: "folder") }
             }
-            if player.canDeleteAudio || m.trashedAt == nil { Divider() }
+            if player.canDeleteAudio || canTrash { Divider() }
             if player.canDeleteAudio {
                 Button(S.deleteAudio, systemImage: "waveform.slash", role: .destructive) { confirmDeleteAudio = true }
                     .tint(Color(uiColor: .systemRed))
                     .disabled(audioShare != nil || model.sync.uploadingId == meetingId)
             }
-            if m.trashedAt == nil {
+            if canTrash {
                 Button(S.moveToTrash, systemImage: "trash", role: .destructive) {
                     do { try model.send(Op(kind: .trash, meetingId: meetingId)) }
                     catch { say(S.notSaved); return }
@@ -236,8 +299,12 @@ struct NoteView: View {
                 .tint(Color(uiColor: .systemRed))
             }
         } label: {
-            Image(systemName: "ellipsis").accessibilityLabel(S.more)
+            Image(systemName: "ellipsis")
+                .contentShape(.contextMenuPreview, Capsule())
+                .accessibilityLabel(S.more)
         }
+        .buttonStyle(.plain)
+        .tint(Theme.ink)
         .accessibilityLabel(S.more)
         .accessibilityIdentifier("note-more")
     }
@@ -358,6 +425,45 @@ struct NoteView: View {
     }
 }
 
+/// A meeting's title being changed, in the card: one field with the title in it and the keyboard up, Cancel and Save.
+/// Return saves. A title of nothing but spaces can't be saved.
+private struct RenameCard: View {
+    let close: () -> Void
+    let save: (String) -> Void
+    @State private var text: String
+    @FocusState private var focused: Bool
+
+    init(title: String, close: @escaping () -> Void, save: @escaping (String) -> Void) {
+        self.close = close
+        self.save = save
+        _text = State(initialValue: title)
+    }
+
+    private var blank: Bool { Op.title(text).isEmpty }
+
+    var body: some View {
+        ModalCard(title: S.renameTitle,
+                  primary: CardAction(title: S.save, disabled: blank, identifier: "rename-save", action: done),
+                  secondary: CardAction(title: S.cancel, kind: .secondary, identifier: "rename-cancel", action: close),
+                  close: close) {
+            TextField(S.title, text: $text)
+                .focused($focused)
+                .submitLabel(.done)
+                .onSubmit { if blank { focused = false } else { done() } }
+                .foregroundStyle(Theme.ink)
+                .accessibilityIdentifier("rename-title")
+                .cardField(lit: focused)
+                .animation(.easeOut(duration: 0.12), value: focused)
+        }
+        .onAppear { focused = true }
+    }
+
+    private func done() {
+        save(text)
+        close()
+    }
+}
+
 struct NoteToast: View {
     let text: String
 
@@ -381,6 +487,7 @@ struct SummaryPane: View {
     @Environment(AppModel.self) private var model
     var body: some View {
         if let summary = notes?.summary, !summary.isEmpty {
+            let next = NextSteps.find(in: markdownBlocks(summary))
             VStack(alignment: .leading, spacing: 14) {
                 if let notes, notes.summarySource == .phoneDraft {
                     let localOnly = model.store.staysOnPhone(notes.meetingId)
@@ -388,8 +495,16 @@ struct SummaryPane: View {
                         .font(.footnote)
                         .foregroundStyle(Theme.muted)
                 }
-                MarkdownView(markdown: summary, color: Theme.written)
-                    .lineSpacing(3)
+                if let next {
+                    NextStepsBox(title: next.title, steps: next.steps)
+                    if !next.rest.isEmpty {
+                        MarkdownView(markdown: "", color: Theme.written, blocks: next.rest)
+                            .lineSpacing(3)
+                    }
+                } else {
+                    MarkdownView(markdown: summary, color: Theme.written)
+                        .lineSpacing(3)
+                }
             }
         } else if let notes, notes.summarySource == .phoneDraft {
             PhoneDraftNotice(meetingId: notes.meetingId)
@@ -402,7 +517,56 @@ struct SummaryPane: View {
     }
 }
 
+/// Next steps as text in a soft box: an arrow, what is to be done, and who does it, quiet at the end. Nothing to tick:
+/// the note doesn't keep track of them.
+struct NextStepsBox: View {
+    let title: String
+    let steps: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(Theme.Typo.sectionTitle)
+                .foregroundStyle(Theme.heading)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(Array(steps.enumerated()), id: \.offset) { _, step in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: "arrow.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                        .accessibilityHidden(true)
+                    Text(line(step))
+                        .font(.body)
+                        .foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.Radius.box, style: .continuous))
+        .textSelection(.enabled)
+    }
+
+    private func line(_ step: String) -> AttributedString {
+        guard let parts = NextSteps.ownerAndAction(step) else { return inline(step) }
+        var out = inline(String(parts.action.prefix(1)).uppercased() + String(parts.action.dropFirst()))
+        var owner = AttributedString(" · " + parts.owner)
+        owner.foregroundColor = Theme.muted
+        out += owner
+        return out
+    }
+
+    private func inline(_ text: String) -> AttributedString {
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+    }
+}
+
 /// My notes, saved a second after typing stops (and on leaving or switching apps), as one queued edit for the computer.
+/// Saving is silent, like everything else in a note: nothing is said while it works. One quiet line shows only when it
+/// matters: the notes are waiting for the computer to be in reach, or they could not be saved.
 struct MyNotesPane: View {
     let meetingId: String
     /// My notes as the Store has them now; a sync can change it while this is open
@@ -426,6 +590,9 @@ struct MyNotesPane: View {
     }
 
     var body: some View {
+        // read again when sync lands or the computer comes into reach, so the waiting line goes by itself
+        let _ = model.revision
+        let note = stateLabel
         VStack(alignment: .leading, spacing: 10) {
             TextField(S.myNotesPlaceholder, text: $text, axis: .vertical)
                 .textFieldStyle(.plain)
@@ -438,12 +605,23 @@ struct MyNotesPane: View {
                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
                 .accessibilityLabel(S.myNotes)
                 .accessibilityIdentifier("my-notes")
-            Text(stateLabel)
-                .font(.caption)
-                .foregroundStyle(state == .failed ? Theme.danger : Theme.muted)
-                .contentTransition(.opacity)
+            if let note {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(state == .failed ? Theme.danger : Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("my-notes-state")
+            }
         }
         .onChange(of: text) { _, new in if new != base { schedule() } }
+        .onAppear {
+            #if DEBUG
+            // for captures: `-typeMyNotes <words>` adds the words as if typed, so what shows after typing can be seen
+            if let words = UserDefaults.standard.string(forKey: "typeMyNotes"), !words.isEmpty, !text.hasSuffix(words) {
+                text = text.isEmpty ? words : text + "\n" + words
+            }
+            #endif
+        }
         .onDisappear { if state == .saving { save() } }
         // leaving Yogurt (home swipe, a call, the lock) saves what's typed now, not a second later
         .onChange(of: phase) { _, now in if now != .active, state == .saving { save() } }
@@ -455,11 +633,17 @@ struct MyNotesPane: View {
         }
     }
 
-    private var stateLabel: String {
+    /// Nothing while saving or saved. Paired with a computer that isn't in reach, and with notes typed here that it
+    /// doesn't have yet: they go over when the two next connect. A phone on its own keeps everything here and says
+    /// nothing about it.
+    private var stateLabel: String? {
         switch state {
-        case .saved: S.savedHere
-        case .saving: S.saving
-        case .failed: S.notSaved
+        case .failed: return S.notSaved
+        case .saving: return nil
+        case .saved:
+            guard model.waitsToSync(meetingId) else { return nil }
+            let waiting = model.store.pendingOps().contains { $0.op.meetingId == meetingId && $0.op.kind == .setMine }
+            return waiting ? S.changeQueued : nil
         }
     }
 
@@ -625,10 +809,12 @@ struct TranscriptRow: View {
 struct MarkdownView: View {
     let markdown: String
     var color: Color = Theme.ink
+    /// already read into blocks (a summary with its Next steps lifted out); else `markdown` is read
+    var blocks: [MarkdownBlock]? = nil
 
     var body: some View {
-        let blocks = markdownBlocks(markdown)
-        VStack(alignment: .leading, spacing: 8) {
+        let blocks = self.blocks ?? markdownBlocks(markdown)
+        VStack(alignment: .leading, spacing: 7) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { i, block in
                 view(block).padding(.top, topSpace(block, first: i == 0))
             }
@@ -640,7 +826,7 @@ struct MarkdownView: View {
     @ViewBuilder private func view(_ block: MarkdownBlock) -> some View {
         switch block {
         case .heading(let level, let text):
-            inline(text, font: level == 1 ? .title2.weight(.semibold) : level == 2 ? .title3.weight(.semibold) : .body.weight(.semibold), color: Theme.heading)
+            inline(text, font: level == 1 ? Font.title3.weight(.bold) : Theme.Typo.sectionTitle, color: Theme.heading)
                 .accessibilityAddTraits(.isHeader)
         case .bullet(let level, let text):
             item(level == 0 ? "•" : "–", level: level, text: text)
@@ -661,7 +847,7 @@ struct MarkdownView: View {
 
     private func item(_ marker: String, level: Int, text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(marker).foregroundStyle(Theme.muted).frame(minWidth: 12, alignment: .leading)
+            Text(marker).foregroundStyle(Theme.faint).frame(minWidth: 12, alignment: .leading)
             inline(text)
         }
         .padding(.leading, indent(level))
@@ -682,13 +868,16 @@ struct MarkdownView: View {
 
     private func topSpace(_ block: MarkdownBlock, first: Bool) -> CGFloat {
         guard !first, case .heading(let level, _) = block else { return 0 }
-        return level == 1 ? 18 : 16
+        return level == 1 ? 18 : 14
     }
 }
 
 #Preview("Markdown") {
     ScrollView {
-        MarkdownView(markdown: "## Decisions\n- Ship on **Thursday**\n  - after review\n1. Write the post\n- [x] Done thing\n\nA closing line.", color: Theme.written)
-            .padding()
+        VStack(alignment: .leading, spacing: 14) {
+            NextStepsBox(title: "Next steps", steps: ["**Leo:** share the beta numbers by Wednesday", "Book a design review"])
+            MarkdownView(markdown: "## Decisions\n- Ship on **Thursday**\n  - after review\n1. Write the post\n- [x] Done thing\n\nA closing line.", color: Theme.written)
+        }
+        .padding()
     }
 }

@@ -1,4 +1,4 @@
-import { openFromCorner } from './cornerNavigation'
+import { openDetail, openFromCorner } from './cornerNavigation'
 import { _electron as electron, expect, test } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -16,10 +16,10 @@ test('calendar disclosure summarizes the enabled selection and stays useful when
       id: `event-${i}`, title: name, calendarId: name.toLowerCase(), calendar: name, calendarSource: 'Example account', calendarColor: '#3478F6', start: new Date().toISOString(), end: new Date(Date.now() + 3600000).toISOString(),
     }))))
     await openFromCorner(page, 'settings-open')
-    if (!before) await page.getByTestId('settings-nav-connections').click()
+    if (!before) { await page.getByTestId('settings-nav-connections').click(); await openDetail(page, 'connections', 'calendars') }
     const toggle = page.getByTestId('calendar-settings-toggle'), section = page.getByTestId('calendar-settings'), summary = page.getByTestId('calendar-settings-summary')
     if (!before) {
-      await expect(section.getByRole('heading', { name: 'Calendars', exact: true })).toBeVisible()
+      await expect(page.getByTestId('settings-page-connections-calendars').getByRole('heading', { name: 'Calendars', exact: true })).toBeVisible()
       await expect(section.locator('.settings-group')).toBeVisible()
       await toggle.focus()
       await toggle.press('Enter')

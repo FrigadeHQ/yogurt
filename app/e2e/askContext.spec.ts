@@ -157,6 +157,13 @@ test('the note panel and full conversation expose Rename and a single Delete con
     await page.getByTestId('chat-delete-cancel').click()
     await expect(page.getByTestId('chat-delete-confirm')).toHaveCount(0)
     await expect(page.getByTestId('chat-panel')).toBeVisible()
+    // Focus is back on More: with its hover label showing, Esc puts the label away first, then the panel
+    await expect(page.getByTestId('chat-menu')).toBeFocused()
+    await page.getByTestId('chat-menu').hover()
+    await expect(page.getByRole('tooltip')).toHaveText('More')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('tooltip')).toBeHidden()
+    await expect(page.getByTestId('chat-panel')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('chat-panel')).toHaveCount(0)
     await page.getByTestId('sidebar-expand').press('ArrowDown')
@@ -231,20 +238,29 @@ test('Ask anchors context growth and retains picker results between searches', a
       const dark = colorScheme === 'dark'
       const ink = dark ? 'rgb(231, 230, 235)' : 'rgb(41, 41, 41)'
       const muted = dark ? 'rgb(167, 164, 173)' : 'rgb(81, 81, 81)'
+      // At rest the scope is a quiet label with no fill, and Clear stays out of sight.
       await input.hover()
-      await expect(group).toHaveCSS('background-color', dark ? 'rgb(59, 59, 62)' : 'rgb(228, 228, 228)')
+      await expect(group).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
       await expect(scope).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-      await expect(clear).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-      await expect(scope).toHaveCSS('color', ink)
-      await expect(scope.locator('[data-icon="FileText"]')).toHaveCSS('color', dark ? 'rgb(183, 128, 255)' : 'rgb(111, 0, 255)')
+      await expect(scope).toHaveCSS('color', muted)
+      await expect(scope.locator('[data-icon="FileText"]')).toHaveCSS('color', muted)
       await expect(scope.locator('[data-icon="ChevronDown"]')).toHaveCSS('color', muted)
+      await expect(clear).toHaveCSS('opacity', '0')
+      // Pointing at it brings Clear out.
+      await scope.hover()
+      await expect(clear).toHaveCSS('opacity', '1')
       await expect(clear).toHaveCSS('color', muted)
       await clear.hover()
       await expect(clear).toHaveCSS('color', ink)
     }
+    // With the pointer away, the keyboard alone brings Clear out.
+    await input.hover()
+    await expect(clear).toHaveCSS('opacity', '0')
     await scope.focus()
+    await expect(clear).toHaveCSS('opacity', '1')
     await scope.press('Tab')
     await expect(clear).toBeFocused()
+    await expect(clear).toHaveCSS('opacity', '1')
     await clear.press('Space')
     await expect(scope).toHaveText('All meetings')
     await expect(input).toBeFocused()

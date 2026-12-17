@@ -28,6 +28,12 @@ it('keeps self markers and derives initials from the first and last words', () =
   expect(initials('参会 者')).toBe('参者')
   expect(initials('𐐨 Test')).toBe('𐐀T')
 })
+it('matches whole provider domains and their subdomains when grouping people', () => {
+  const rows = [row('one@TEAM.Gmx.De', 0), row('two@pm.me', 1), row('three@hey.example', 2)]
+  const groups = groupPeople(rows)
+  expect(groups.map(g => g.domain)).toEqual(['hey.example', ''])
+  expect(groups[1].people).toEqual(rows.slice(0, 2))
+})
 it('keeps a hyphen in a company name and makes underscores spaces', () => {
   expect(groupPeople([row('a@q-r.example', 0), row('b@acme.example', 1), row('c@blue_sky.example', 2)]).map(g => g.label)).toEqual(['Acme', 'Blue Sky', 'Q-R'])
 })

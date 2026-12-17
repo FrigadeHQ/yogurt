@@ -8,6 +8,8 @@ import Network
     let id = "desk-1"
     var name = "Test Mac"
     var epoch = "epoch-1"
+    /// the hello reply's `can` list; empty for an older computer
+    var can = ["folderEdits"]
     /// the change log; a change's seq is its index + 1
     var log: [[String: Any]] = []
     var requests: [(type: String, body: [String: Any])] = []
@@ -33,6 +35,10 @@ import Network
     func addMeeting(_ id: String, title: String, startedAt: Int = 1000, trashedAt: Int? = nil) {
         log.append(["entity": "meeting", "id": id, "record": ["id": id, "title": title, "startedAt": startedAt, "endedAt": startedAt + 1000,
                                                              "attendees": [], "app": NSNull(), "trashedAt": trashedAt as Any? ?? NSNull(), "language": NSNull()]])
+    }
+
+    func addFolder(_ id: String, name: String, icon: String = "folder", color: String = "default", position: Int) {
+        log.append(["entity": "folder", "id": id, "record": ["id": id, "name": name, "createdAt": 300, "icon": icon, "color": color, "position": position]])
     }
 
     func addNotes(_ id: String, mine: String) {
@@ -88,7 +94,7 @@ import Network
 
     init(_ desktop: FakeDesktop) {
         self.desktop = desktop
-        hello = DesktopHello(desktopId: desktop.id, desktopName: desktop.name, epoch: desktop.epoch)
+        hello = DesktopHello(desktopId: desktop.id, desktopName: desktop.name, epoch: desktop.epoch, can: desktop.can)
     }
 
     func request(_ type: String, _ body: [String: Any], timeout: Duration) async throws -> [String: Any] {

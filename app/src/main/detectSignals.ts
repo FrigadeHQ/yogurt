@@ -1,5 +1,5 @@
 import type { CalEvent, Helper } from './calendar'
-import { callAppId, tabTitleApp, type MicApp } from './detect'
+import { callAppId, callAppIds, tabTitleApp, type MicApp } from './detect'
 
 const MIN = 60_000
 /**
@@ -28,7 +28,7 @@ export function createSignals(d: { helper: Helper; micApps?: () => Promise<unkno
     /** tests and fake mode: pretend the Mac said this (undefined: ask the Mac again) */
     override(r: Reading | undefined) { override = r },
     /** micOnly: the mic and its owners, no tab names or calendar (hide when sharing with call detection off) */
-    async read(now: number, o?: { micOnly?: boolean }): Promise<Reading> {
+    async read(now: number, o?: { micOnly?: boolean; /** apps to ask about too, whatever is on the mic (watch.ts) */ owners?: string[] }): Promise<Reading> {
       if (override) return override
       let micApps: MicApp[] = []
       try {
@@ -39,10 +39,7 @@ export function createSignals(d: { helper: Helper; micApps?: () => Promise<unkno
           ...(typeof r.pid === 'number' ? { pid: r.pid } : {}),
         }] : [])
       } catch { /* no helper: no signal */ }
-      const owners = [...new Set(micApps.flatMap(m => {
-        const id = callAppId(m.bundleId)
-        return id && id !== m.bundleId ? [id] : []
-      }))]
+      const owners = [...new Set([...micApps.flatMap(m => callAppId(m.bundleId) === m.bundleId ? [] : callAppIds(m.bundleId)), ...(o?.owners ?? [])])]
       let runningApps: string[] = []
       if (owners.length) {
         const result = await d.helper(['running-apps', ...owners])

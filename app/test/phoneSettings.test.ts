@@ -1,13 +1,17 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createElement, useState } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { PhoneSettings } from '../src/renderer/src/components/PhoneSettings'
+import { sections } from '../src/renderer/src/settingsSections'
 import { LOCALES, setLanguage, t } from '../src/shared/i18n'
+import { settingsDetails } from '../src/shared/routes'
 import type { CompanionStatus } from '../src/shared/companion'
 
 vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useState: vi.fn() }))
 const NOW = Date.UTC(2026, 10, 20, 12)
-beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW); vi.stubGlobal('window', { yogurt: { phone: true } }) })
+beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW); vi.stubGlobal('window', { yogurt: {} }) })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); setLanguage('en') })
 
 const idle: CompanionStatus = { paired: null, pairing: null, pairingClosed: null, error: null, connected: false, syncing: false }
@@ -94,7 +98,7 @@ const NETWORK_BUTTON = 'Open Privacy & Security settings'
 const PC_NETWORK = "Your iPhone can't see this computer. Allow Yogurt through your firewall on private networks."
 
 it('an advert the network refused says how to let the iPhone see this computer, while pairing and once paired', async () => {
-  vi.stubGlobal('window', { yogurt: { phone: true, platform: 'darwin' } })
+  vi.stubGlobal('window', { yogurt: { os: 'darwin' } })
   try {
     const pairing = await render({ ...idle, error: 'network', pairing: { code: '482913', expiresAt: NOW + 102_000, attemptsLeft: 5 } })
     expect(pairing).toContain(MAC_NETWORK)
@@ -108,17 +112,17 @@ it('an advert the network refused says how to let the iPhone see this computer, 
     expect(paired).toContain(MAC_NETWORK)
     expect(paired).not.toContain(WIFI)
     for (const platform of ['win32', 'linux']) {
-      vi.stubGlobal('window', { yogurt: { phone: true, platform } })
+      vi.stubGlobal('window', { yogurt: { os: platform } })
       const other = await render({ ...idle, error: 'network', paired: { name: 'Test iPhone', lastSeen: NOW } })
       expect(other).toContain(PC_NETWORK)
       expect(other).not.toContain(MAC_NETWORK)
       expect(other).not.toContain(NETWORK_BUTTON)
     }
-  } finally { vi.stubGlobal('window', { yogurt: { phone: true } }) }
+  } finally { vi.stubGlobal('window', { yogurt: {} }) }
 })
 
 it('keeps the callout while the network error persists, and removes it when the error clears', async () => {
-  vi.stubGlobal('window', { yogurt: { phone: true, platform: 'darwin' } })
+  vi.stubGlobal('window', { yogurt: { os: 'darwin' } })
   for (const pairingClosed of [null, 'expired', 'tooMany'] as const) {
     const status = { ...idle, pairingClosed, error: 'network' as const }
     const html = await render(status)
@@ -130,14 +134,40 @@ it('keeps the callout while the network error persists, and removes it when the 
   expect(await render({ ...idle, paired: { name: 'Test iPhone', lastSeen: NOW }, connected: true })).not.toContain(MAC_NETWORK)
 })
 
+const FIREWALL = "If your iPhone doesn't find this computer, make this Wi-Fi a private network in Windows settings, and allow Yogurt through Windows Firewall."
+
+it('on Windows, pairing says how to let the iPhone through the firewall; a Mac and Linux need no such line', async () => {
+  const pairing = { ...idle, pairing: { code: '482913', expiresAt: NOW + 102_000, attemptsLeft: 5 } }
+  vi.stubGlobal('window', { yogurt: { os: 'win32' } })
+  expect(await render(pairing)).toContain(FIREWALL)
+  // paired over the network already: the firewall let it through
+  expect(await render({ ...idle, paired: { name: 'Test iPhone', lastSeen: NOW } })).not.toContain(FIREWALL)
+  for (const os of ['darwin', 'linux']) {
+    vi.stubGlobal('window', { yogurt: { os } })
+    expect(await render(pairing)).not.toContain(FIREWALL)
+  }
+})
+
 it('shows nothing when the companion is not running', async () => {
   expect(await render(null)).toBe('')
+})
+
+it('names the desktop settings page and button in every translation of the iPhone pairing step', () => {
+  const catalog = JSON.parse(readFileSync(join(__dirname, '../../ios/Yogurt/Localizable.xcstrings'), 'utf8'))
+  const step = catalog.strings['Go to Settings, then Permissions & connections, and click Pair a phone.']
+  const page = sections[settingsDetails.phone[0]]
+  for (const { id } of LOCALES) {
+    setLanguage(id)
+    const language = id === 'zh-CN' ? 'zh-Hans' : id === 'zh-TW' ? 'zh-Hant' : id
+    const text = step.localizations[language].stringUnit.value
+    for (const label of [t('Settings'), page.label(), t('Pair a phone')]) expect(text, id).toContain(label)
+  }
 })
 
 it('translates the Phone section in every interface language', () => {
   for (const { id } of LOCALES) {
     setLanguage(id)
-    for (const key of ['Already have Yogurt on your iPhone?', 'Pair a phone', 'Open Yogurt on your iPhone and type this code', WIFI, 'Unpair your iPhone? It keeps its copy until you pair again.', MAC_NETWORK, NETWORK_HELP, NETWORK_BUTTON, PC_NETWORK]) {
+    for (const key of ['Already have Yogurt on your iPhone?', 'Pair a phone', 'Open Yogurt on your iPhone and type this code', WIFI, 'Unpair your iPhone? It keeps its copy until you pair again.', MAC_NETWORK, NETWORK_HELP, NETWORK_BUTTON, PC_NETWORK, FIREWALL]) {
       expect(t(key).trim()).not.toBe('')
       if (id !== 'en') expect(t(key)).not.toBe(key)
     }

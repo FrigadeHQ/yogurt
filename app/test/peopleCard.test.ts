@@ -106,7 +106,8 @@ it.each([null, 'one@zeta.example'])('opens a dedicated form only from the pencil
   const buttons = contents.filter(n => n.type === 'button')
   expect(buttons.map(n => n.props['data-testid'])).toEqual(['people-edit', 'people-remove'])
   const [pencil, trash] = buttons
-  expect(trash.props).toMatchObject({ 'aria-label': 'Remove from meeting', title: 'Remove from meeting' })
+  expect(trash.props['aria-label']).toBe('Remove from meeting')
+  expect(trash.props.title).toBeUndefined()
   expect(contents.some(n => n.type === 'input')).toBe(false)
   pencil.props.onClick()
   const detail = nodes(render())

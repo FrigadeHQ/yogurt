@@ -318,7 +318,7 @@ it('offers the Link explainer through a focusable hover tooltip and screen-reade
     const tree = c.draw(), info = find(tree, 'share-link-info')
     const sentence = 'The shared page updates when you edit or rename this meeting.'
     expect(info.type).toBe(Tooltip.Trigger)
-    expect(info.props).toMatchObject({ tabIndex: 0, role: 'img', 'aria-label': 'Link information', 'aria-description': sentence, delay: 180, closeOnClick: false })
+    expect(info.props).toMatchObject({ tabIndex: 0, role: 'img', 'aria-label': 'Link information', 'aria-description': sentence, closeOnClick: false })
     expect(info.props.render.type).toBe('span')
     expect(info.props.onClick).toBeUndefined()
     expect(info.props.disabled).toBeUndefined()

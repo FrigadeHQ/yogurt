@@ -4,8 +4,10 @@ import { copyFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, extname, join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 import { toMarkdownFile } from '../shared/exportNotes'
+import { keepFrontMatter, meetingProperties, noteWithProperties, yogurtIdOf } from '../shared/frontMatter'
 import { t } from '../shared/i18n'
 import type { Meeting, Notes, Segment, Store } from './store'
+export { keepFrontMatter } from '../shared/frontMatter'
 
 /**
  * A copy of each meeting in a folder the person picked (Obsidian, Dropbox, Google Drive): one Markdown file per meeting,
@@ -46,24 +48,7 @@ export function pickName(stem: string, id: string, taken: Set<string>, onDisk: (
 
 /** the meeting id a file of ours carries in its front matter, wherever in it the person put it */
 export function idInFile(head: string): string | null {
-  const front = frontMatter(head)
-  return front ? /^yogurt-id: *([\w-]+) *$/m.exec(front)?.[1] ?? null : null
-}
-
-/** the lines of a file's front matter, or undefined when it has none or the one it has never closes */
-function frontMatter(text: string): string | undefined {
-  return /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)?.[1]
-}
-
-/** The generated text, keeping the properties the person added to the file of ours it replaces */
-export function keepFrontMatter(previous: string, generated: string): string {
-  const old = frontMatter(previous)
-  const fresh = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)$/.exec(generated)
-  if (old === undefined || !fresh || !/^yogurt-id:/m.test(old)) return generated
-  // ours: the id, and the folders with the list under them
-  let ours = false
-  const kept = old.split(/\r?\n/).filter((line) => !(ours = /^(yogurt-id|folders):/.test(line) || (ours && /^[\s-]/.test(line))))
-  return ['---', fresh[1], ...kept, '---', fresh[2]].join('\n')
+  return yogurtIdOf(head) ?? null
 }
 
 const TRACKS = ['me', 'them'] as const
@@ -86,13 +71,14 @@ export function recordingLine(audio: AudioCopies): string {
   return links.length ? `${t('Recording')}: ${links.join(' · ')}` : ''
 }
 
-/** Export Markdown's file, with the meeting's id and its folders' names up front (Obsidian shows them as properties) and the person's own notes under the summary */
+/**
+ * Export Markdown's file, with the same properties as the Obsidian plugin. The person's own notes follow the summary.
+ */
 export function exportMarkdown(m: Meeting, notes: Notes, segments: Segment[], credit: boolean, audio: AudioCopies = {}, folders: string[] = []): string {
   const summary = notes.enhanced != null
   const body = toMarkdownFile(m, summary ? notes.enhanced! : notes.mine, segments, credit, summary ? notes.mine : '', recordingLine(audio))
-  // quoted the JSON way, which YAML reads too: no name can end the front matter
-  const inFolders = folders.length ? `folders:\n${folders.map((f) => `  - ${JSON.stringify(f)}\n`).join('')}` : ''
-  return `---\nyogurt-id: ${m.id}\n${inFolders}---\n\n${body}`
+  const own = meetingProperties({ ...m, eventTitle: m.eventId ? m.eventTitle : null }, folders)
+  return noteWithProperties(undefined, own, body)
 }
 
 /** Write once a meeting has been quiet for quietMs, but at least every maxMs while it keeps changing */
@@ -112,12 +98,11 @@ export class Debounce {
 }
 
 type Entry = { name: string; stem: string; hash: string; audio?: AudioCopies; folders?: string[] }
-type Index = { folder?: string; cursor: number; files: Record<string, Entry> }
+/** names: each folder's name as the files last had it, by folder id */
+type Index = { folder?: string; cursor: number; files: Record<string, Entry>; names: Record<string, string> }
 export type AutoExportStatus = { failed: boolean }
 
 const ENTITIES = new Set(['meeting', 'notes', 'segments'])
-/** logged under the folder's id: a new name, or a meeting put in or taken out */
-const FOLDER_ENTITIES = new Set(['folder', 'folderMembers'])
 
 export function createAutoExporter(d: {
   store: Pick<Store, 'meeting' | 'notes' | 'segments' | 'foldersOf' | 'folderMeetingIds'> & { db: DatabaseSync }
@@ -144,11 +129,14 @@ export function createAutoExporter(d: {
   let failed = false
   let running: Promise<unknown> = Promise.resolve()
 
+  /** every folder's name as it is now: where turning this on starts from */
+  const folderNames = (): Record<string, string> => Object.fromEntries(d.store.db.prepare('SELECT id, name FROM folders').all().map((r) => [String(r.id), String(r.name)]))
   const load = (): Index => {
     try {
       const j = JSON.parse(readFileSync(d.indexFile, 'utf8'))
-      return { folder: typeof j.folder === 'string' ? j.folder : undefined, cursor: Number(j.cursor) || 0, files: j.files && typeof j.files === 'object' ? j.files : {} }
-    } catch { return { cursor: 0, files: {} } }
+      return { folder: typeof j.folder === 'string' ? j.folder : undefined, cursor: Number(j.cursor) || 0, files: j.files && typeof j.files === 'object' ? j.files : {},
+        names: j.names && typeof j.names === 'object' ? j.names : {} }
+    } catch { return { cursor: 0, files: {}, names: {} } }
   }
   let index = load()
   const save = () => {
@@ -163,7 +151,24 @@ export function createAutoExporter(d: {
   }
   /** a new folder starts with no files of ours */
   const forFolder = (folder: string) => {
-    if (index.folder !== folder) { index = { folder, cursor: index.cursor, files: {} }; save() }
+    if (index.folder !== folder) { index = { folder, cursor: index.cursor, files: {}, names: index.names }; save() }
+  }
+  /** the meetings in a folder now, and those whose file still names it */
+  const ofFolder = (id: string) => [...d.store.folderMeetingIds(id), ...Object.keys(index.files).filter((k) => index.files[k].folders?.includes(id))]
+  /**
+   * The meetings a logged folder reaches. It is logged for more than its name: its icon, colour and place in the list,
+   * and every folder again when one is made, renamed or deleted. The files carry only the names, so a folder whose
+   * name is the one last seen reaches none; a new name, or a folder that is gone, reaches them all.
+   */
+  const ofLoggedFolder = (id: string): string[] => {
+    const name = d.store.db.prepare('SELECT name FROM folders WHERE id = ?').get(id)?.name
+    const was = index.names[id]
+    if (name === undefined) delete index.names[id]
+    else index.names[id] = String(name)
+    if (name !== undefined && was === name) return []
+    // no name kept for it (an index from before they were kept, or a folder just made): its name may be new, and only
+    // a file already written can hold an old one, so those are looked at once and no other meeting is written for it
+    return name !== undefined && was === undefined ? ofFolder(id).filter((m) => index.files[m]) : ofFolder(id)
   }
 
   /** whose file this is: undefined when there is none, null when it isn't one of ours (or can't be read) */
@@ -171,8 +176,15 @@ export function createAutoExporter(d: {
     let fd: number
     try { fd = openSync(join(folder, name), 'r') } catch (e) { return (e as NodeJS.ErrnoException).code === 'ENOENT' ? undefined : null }
     try {
-      const buf = Buffer.alloc(2048) // the front matter, with the person's own properties in it
-      return idInFile(buf.subarray(0, readSync(fd, buf, 0, 2048, 0)).toString('utf8'))
+      const buf = Buffer.alloc(2048), decoder = new TextDecoder('utf-8', { ignoreBOM: true })
+      let head = ''
+      // Attendee lists and the person's own properties can extend past a single read.
+      for (;;) {
+        const size = readSync(fd, buf)
+        head += decoder.decode(buf.subarray(0, size), { stream: size > 0 })
+        if (size === 0 || /\r?\n---[ \t]*\r?\n/.test(head)) return idInFile(head)
+        if (!/^---\r?\n/.test(head)) return null
+      }
     } catch { return null } finally { closeSync(fd) }
   }
 
@@ -284,6 +296,7 @@ export function createAutoExporter(d: {
       if (!folder) return
       forFolder(folder)
       index.cursor = head()
+      index.names = folderNames()
       waiting.clear(); retry.clear()
       save()
       setFailed(false)
@@ -301,9 +314,8 @@ export function createAutoExporter(d: {
         const rows = d.store.db.prepare('SELECT entity, entity_id FROM companion_changes WHERE seq > ? AND seq <= ?').all(index.cursor, top)
         for (const r of rows) {
           const entity = String(r.entity), id = String(r.entity_id)
-          // a folder's change reaches the meetings in it now, and those whose file still names it
-          const ids = ENTITIES.has(entity) ? [id] : !FOLDER_ENTITIES.has(entity) ? []
-            : [...d.store.folderMeetingIds(id), ...Object.keys(index.files).filter((k) => index.files[k].folders?.includes(id))]
+          // a meeting put into a folder or taken out reaches the folder's meetings; the folder itself only with a new name
+          const ids = ENTITIES.has(entity) ? [id] : entity === 'folderMembers' ? ofFolder(id) : entity === 'folder' ? ofLoggedFolder(id) : []
           for (const m of ids) { debounce.touch(m, now()); moved = true }
         }
         index.cursor = top

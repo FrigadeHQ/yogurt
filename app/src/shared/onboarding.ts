@@ -9,32 +9,34 @@ export const isEssential = (k: PermissionKind) => ESSENTIAL.includes(k)
 const open = (a: Access) => a === 'unknown' || a === 'denied'
 
 /**
- * The first run: the intro (once, even if Yogurt reopens halfway), then one step per permission still open, in order.
+ * The first run: the intro (once, even if Yogurt reopens halfway), the permissions still open (in order, on one page),
+ * meeting import, dictation where it hasn't been answered, and the last page that finishes it.
  * ask: whether this run may show it at all (fake mode only when a test sets the permissions).
  * kinds: the permissions this computer has (supportedKinds in platform.ts); a Mac has them all.
  */
 export function firstRunPlan(o: { granola?: boolean; ask: boolean; welcomed: boolean; introSeen: boolean; status: PermissionStatus; kinds?: readonly PermissionKind[]
-  /** Windows and Linux: the calendar is a calendar link; its screen asks for one while none is connected */
-  calendarLink?: { linked: boolean } }): OnboardingPlan {
+  /** Windows and Linux: the calendar is a calendar link; its row asks for one while none is connected */
+  calendarLink?: { linked: boolean }
+  /** dictation works here and was neither turned on nor put off (dictationUnanswered) */
+  dictation?: boolean }): OnboardingPlan {
   if (!o.ask || o.welcomed) return { intro: false, steps: [] }
   const steps: OnboardingStep[] = (o.kinds ?? PERMISSION_KINDS).filter((k) => open(o.status[k])).map((kind) => ({ kind, status: o.status[kind] }))
   if (o.calendarLink && !o.calendarLink.linked) steps.push({ kind: 'calendar', status: 'unknown' })
-  return { intro: !o.introSeen, steps, ...(o.granola && { granola: true }) }
+  return { intro: !o.introSeen, steps, ...(o.granola && { granola: true }), ...(o.dictation && { dictation: true }), finish: true }
 }
 
-/** The first run's screens: the mic and the call audio are one idea (hearing the call), so one screen asks for both */
-export type ScreenId = 'record' | 'calendar' | 'notifications' | 'accessibility'
-export const SCREENS: readonly { id: ScreenId; kinds: readonly PermissionKind[] }[] = [
-  { id: 'record', kinds: ['mic', 'systemAudio'] },
-  { id: 'calendar', kinds: ['calendar'] },
-  { id: 'notifications', kinds: ['notifications'] },
-  { id: 'accessibility', kinds: ['accessibility'] },
-]
-export type OnboardingScreen = { id: ScreenId; kinds: readonly PermissionKind[]; steps: OnboardingStep[] }
-/** the screens with something still to ask, each with only what is left */
-export function screensOf(steps: readonly OnboardingStep[]): OnboardingScreen[] {
-  return SCREENS.map((s) => ({ ...s, steps: steps.filter((x) => s.kinds.includes(x.kind)) })).filter((s) => s.steps.length > 0)
+/** The first run's pages, in order. Every permission still open shares one page; a finished first run has none. */
+export type OnboardingPage = 'welcome' | 'permissions' | 'import' | 'dictation' | 'ready'
+export function pagesOf(plan: OnboardingPlan): OnboardingPage[] {
+  const pages: (OnboardingPage | false | undefined)[] = [plan.intro && 'welcome', plan.steps.length > 0 && 'permissions', plan.granola && 'import', plan.dictation && 'dictation', plan.finish && 'ready']
+  return pages.filter((p): p is OnboardingPage => !!p)
 }
+/** Where Back goes: the page before this one; nowhere from the first page shown */
+export const pageBefore = (pages: readonly OnboardingPage[], page: OnboardingPage): OnboardingPage | undefined => pages[pages.indexOf(page) - 1]
+
+/** What still holds the permissions page's Continue: the rows recording needs that are not on yet. The other rows never hold it. */
+export const stillNeeded = (steps: readonly OnboardingStep[], on: readonly PermissionKind[]): PermissionKind[] =>
+  steps.filter((s) => isEssential(s.kind) && !on.includes(s.kind)).map((s) => s.kind)
 
 /** Accessibility is only ever turned on in System Settings; anything turned off before can only be turned back on there */
 export const viaSystemSettings = (k: PermissionKind, a: Access) => a === 'denied' || k === 'accessibility'

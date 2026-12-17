@@ -29,6 +29,13 @@ describe('companyOf', () => {
 })
 
 describe('meetingWords', () => {
+  it('keeps personal mail out of company spellings without dropping work domains with similar names', () => {
+    noteOwnEmail('owner@WEB.DE')
+    const attendees = [{ name: 'Guest One', email: 'one@inbox.Orange.FR' }, { name: 'Guest Two', email: 'two@hey.example' }]
+    expect(meetingWords({ title: '', titleSource: 'generic', attendees })).toEqual({
+      title: '', names: ['Guest One', 'Guest Two'], companies: ['Hey'],
+    })
+  })
   it('has the names, the companies of everyone on the invite (the person using Yogurt too) and a title that came from them', () => {
     setOwnerName(() => 'Alex Morgan')
     noteOwnEmail('alex@zentrik.example')

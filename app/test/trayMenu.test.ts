@@ -143,7 +143,7 @@ it('keeps recording controls first and details available while recording or paus
   const later = { ...event, id: 'later', title: 'Review' }
   for (const paused of [false, true]) {
     const items = trayItems({ elapsedMs: 723000, title: 'Standup', paused }, [later, next])
-    expect(items.map(i => i.id)).toEqual(['status', 'pause', 'stop', 'sep', 'day', 'next', 'join-only', 'record', 'day', 'next', 'sep', 'ask', 'sep', 'open', 'settings', 'sep', 'quit'])
+    expect(items.map(i => i.id)).toEqual(['status', 'pause', 'stop', 'sep', 'day', 'next', 'join-only', 'day', 'next', 'sep', 'ask', 'sep', 'open', 'settings', 'sep', 'quit'])
     expect(items[0]).toMatchObject({ enabled: false, label: `${paused ? 'Paused' : 'Recording'} · Standup · 12:03` })
     expect(items[1].label).toBe(paused ? 'Resume recording' : 'Pause recording')
     expect(items[2].label).toBe('Stop recording')

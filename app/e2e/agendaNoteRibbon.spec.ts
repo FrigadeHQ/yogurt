@@ -3,7 +3,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-test('an event with notes gets a muted notes icon and only a live event gets a purple line', async () => {
+test('Agenda marks a saved note without mistaking it for the live meeting', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
     ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-agenda-ribbon-')),
   } })
@@ -18,26 +18,24 @@ test('an event with notes gets a muted notes icon and only a live event gets a p
     await app.evaluate((_e, events) => (globalThis as any).__fake__.calendarEvents(events), events)
     await page.reload()
     const row = (title: string) => page.getByTestId('event').filter({ has: page.getByRole('button', { name: title, exact: true }) })
-    const line = (title: string) => row(title).locator('.agenda-event-body').evaluate(el => getComputedStyle(el).borderInlineStartColor)
-    const { accent, muted } = await page.evaluate(() => {
-      const s = document.createElement('span'); document.body.append(s)
-      s.style.color = 'var(--accent)'; const accent = getComputedStyle(s).color
-      s.style.color = 'var(--muted)'; const muted = getComputedStyle(s).color
-      s.remove(); return { accent, muted }
-    })
-    await expect.poll(() => line('Planning')).not.toBe(accent)
+    await expect(row('Current review').getByRole('button')).toHaveCount(1)
+    await expect(row('Current review').getByRole('img', { name: 'Has notes' })).toHaveCount(0)
     await expect(row('Planning').getByRole('img', { name: 'Has notes', exact: true })).toHaveCount(0)
-    await expect.poll(() => line('Current review')).toBe(accent)
 
-    // notes made for the event (Prepare note in its card)
-    expect(await page.evaluate(day => window.yogurt.meetings.prepare('event-0', day), +now)).toHaveProperty('id')
+    const details = page.getByTestId('event-details-content')
+    await row('Planning').getByTestId('event-details').click()
+    await details.getByRole('button', { name: 'Prepare note', exact: true }).click()
     await expect(page.getByTestId('note-title')).toHaveText('Planning')
     await page.getByTestId('nav-home').click()
     await expect(row('Planning')).toHaveAttribute('data-has-note', 'true')
-    await expect(row('Planning').getByRole('img', { name: 'Has notes', exact: true })).toHaveCSS('color', muted)
-    expect(await line('Planning')).not.toBe(accent)
-    expect(await line('Current review')).toBe(accent)
-    expect(await line('Retro')).not.toBe(accent)
+    await expect(row('Planning').getByRole('img', { name: 'Has notes', exact: true })).toBeVisible()
+    await expect(row('Current review').getByRole('img', { name: 'Has notes' })).toHaveCount(0)
     await expect(row('Retro').getByRole('img', { name: 'Has notes', exact: true })).toHaveCount(0)
+    await row('Planning').getByTestId('event-details').click()
+    await expect(details.getByRole('button', { name: 'Open note', exact: true })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(details).toHaveCount(0)
+    await row('Current review').getByTestId('event-details').click()
+    await expect(details.getByRole('button', { name: 'Take notes', exact: true })).toBeVisible()
   } finally { await app.close() }
 })

@@ -1,5 +1,7 @@
 import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createNotesModel } from '../src/main/notes/model'
+import { createQueue } from '../src/main/notes/queue'
 
 /** a stand-in utility process: records what it was sent and how it was started; answers only when told */
 class Proc extends EventEmitter {
@@ -89,6 +91,60 @@ describe('the notes engine off a Mac: a graphics card that hangs', () => {
 })
 
 describe('the notes engine on a Mac', () => {
+  it('shares a pending load and waits for it before loading a different model', async () => {
+    const e = new UtilityEngine('engine.js')
+    const first = e.load('small.gguf', 16384, 8192)
+    const same = e.load('small.gguf', 16384, 8192)
+    const next = e.load('large.gguf', 32768, 8192)
+    const proc = procs[0]
+    expect(proc.sent.map(m => m.modelPath)).toEqual(['small.gguf'])
+    proc.answer('load', { contextSize: 16384 })
+    expect(await Promise.all([first, same])).toEqual([{ contextSize: 16384 }, { contextSize: 16384 }])
+    expect(proc.sent.map(m => m.modelPath)).toEqual(['small.gguf', 'large.gguf'])
+    proc.emit('message', { id: proc.sent[1].id, type: 'result', data: { contextSize: 32768 } })
+    await expect(next).resolves.toEqual({ contextSize: 32768 })
+  })
+
+  it('lets a caller leave a shared load or cancel a switch without interrupting other callers', async () => {
+    const e = new UtilityEngine('engine.js')
+    const caller = new AbortController(), change = new AbortController()
+    const first = e.load('small.gguf', 16384, 8192, caller.signal)
+    const same = e.load('small.gguf', 16384, 8192)
+    const next = e.load('large.gguf', 32768, 8192, change.signal)
+    caller.abort()
+    await expect(first).rejects.toThrow()
+    change.abort()
+    await expect(next).rejects.toThrow()
+    expect(procs[0].killed).toBe(false)
+    procs[0].answer('load', { contextSize: 16384 })
+    await expect(same).resolves.toEqual({ contextSize: 16384 })
+    expect(procs[0].sent).toHaveLength(1)
+  })
+
+  it('a dictation pauses a job while it loads; the load carries on and the job uses it once afterwards', async () => {
+    const engine = new UtilityEngine('engine.js')
+    const model = createNotesModel({ engine, modelPath: () => 'notes.gguf' })
+    let dictating = false
+    const queue = createQueue({ smallMac: false, recording: () => false, dictating: () => dictating })
+    const completed = vi.fn()
+    const job = queue.enqueue(async signal => { await model.llm(signal); completed() }, 'enhance', 'meeting')
+    await vi.waitFor(() => expect(procs[0]?.sent[0]?.type).toBe('load'))
+    dictating = true
+    queue.dictationChanged()
+    expect(procs[0].killed).toBe(false)
+    procs[0].answer('load', { contextSize: 32768 })
+    await vi.runAllTimersAsync()
+    expect(completed).not.toHaveBeenCalled()
+    dictating = false
+    queue.dictationChanged()
+    await job
+    expect(procs).toHaveLength(1)
+    expect(procs[0].sent.filter(m => m.type === 'load')).toHaveLength(1)
+    expect(completed).toHaveBeenCalledOnce()
+    expect(model.loaded()).toBe('notes.gguf')
+    expect(queue.busy()).toBe(false)
+  })
+
   it('has no time limits: a slow load still finishes, nothing is restarted', async () => {
     const e = new UtilityEngine('engine.js')
     const load = e.load('m.gguf', 32768, 8192)

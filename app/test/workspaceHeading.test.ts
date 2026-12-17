@@ -3,12 +3,15 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Workspace } from '../src/renderer/src/components/Workspace'
+import { saveAgendaOpen } from '../src/renderer/src/agenda'
 
-afterEach(() => vi.unstubAllGlobals())
+const storage = new Map<string, string>()
+afterEach(() => { storage.clear(); vi.unstubAllGlobals() })
 
 const folders = [{ id: 's1', name: 'Acme & co', createdAt: 1, count: 2, icon: 'folder' as const, color: 'default' as const }]
 function workspace(route: string, meeting?: { id: string; title: string }, calendar = false) {
-  vi.stubGlobal('window', { yogurt: { capabilities: { calendar } }, matchMedia: () => ({ matches: false }), innerWidth: 1200, addEventListener() {}, removeEventListener() {} })
+  const localStorage = { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value) }
+  vi.stubGlobal('window', { localStorage, yogurt: { capabilities: { calendar } }, matchMedia: () => ({ matches: false }), innerWidth: 1200, addEventListener() {}, removeEventListener() {} })
   vi.stubGlobal('document', { getElementById: () => null })
   return renderToStaticMarkup(createElement(Workspace, { route, meeting, folders, go() {}, search() {}, shortcuts() {}, dismissDialogs() {}, collapsed: false, sidebarMotion: false, toggleSidebar() {}, children: null }))
 }
@@ -72,11 +75,26 @@ it('keeps the calendar controller around every workspace page, independent of th
   }
 })
 
-it('offers the calendar on every workspace page when supported', () => {
+function expectAgenda(route: string, open: boolean) {
+  const html = workspace(route, undefined, true)
+  const panel = html.match(/<div id="home-agenda"[^>]*>/)?.[0]
+  expect(panel, route).toBeDefined()
+  expect(panel?.includes('inert'), route).toBe(!open)
+  expect(html.includes('aria-label="Agenda"'), route).toBe(open)
+}
+
+it('offers the calendar on supported pages and starts notes with Agenda closed', () => {
   for (const route of ['', '/meetings', '/note/a', '/chat', '/chat/a', '/folder/s1', '/search', '/shared-links', '/trash']) {
-    const html = workspace(route, undefined, true)
-    expect(html).toContain('data-agenda-open="true"')
-    expect(html).toContain('id="home-agenda"')
+    expectAgenda(route, route !== '/note/a')
     expect(workspace(route, undefined, false)).not.toContain('id="home-agenda"')
   }
+})
+
+it('remembers Agenda separately for notes and the rest of the workspace', () => {
+  expectAgenda('/meetings', true)
+  saveAgendaOpen(false)
+  saveAgendaOpen(true, true)
+  expectAgenda('/note/b', true)
+  expectAgenda('/meetings', false)
+  expectAgenda('/folder/s1', false)
 })

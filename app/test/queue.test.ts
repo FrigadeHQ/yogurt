@@ -75,6 +75,155 @@ describe('notes queue', () => {
       await q.enqueue(ran, 'enhance')
       expect(ran).toHaveBeenCalledOnce()
     })
+
+    // What a meeting shows while its work waits for the dictation: said only once the dictation has lasted a moment
+    const held = (o: Partial<Parameters<typeof createQueue>[0]> = {}) => {
+      const state = { dictating: false }
+      const q = createQueue({ recording: () => false, smallMac: false, dictating: () => state.dictating, heldAfterMs: 30, ...o })
+      const told: string[] = []
+      q.onHeld((id) => told.push(id))
+      /** a job that runs until finished, and gives up when stopped */
+      const job = (starts: string[] = []) => {
+        let finish!: () => void
+        return { starts, finish: () => finish(), run: async (signal: AbortSignal) => {
+          starts.push('start')
+          await new Promise<void>((resolve, reject) => { finish = resolve; signal.addEventListener('abort', () => reject(new Error('stopped'))) })
+        } }
+      }
+      const dictate = (on: boolean) => { state.dictating = on; q.dictationChanged() }
+      return { q, told, job, dictate }
+    }
+    const moment = () => new Promise((r) => setTimeout(r, 80))
+
+    it('a summary stopped for a dictation is held by it once the dictation has lasted a moment, until it runs again', async () => {
+      const { q, told, job, dictate } = held()
+      const summary = job(), done = q.enqueue(summary.run, 'enhance', 'm1')
+      await tick()
+      expect(q.heldByDictation('m1', 'enhance')).toBe(false)
+      dictate(true)
+      await tick()
+      expect(q.heldByDictation('m1', 'enhance')).toBe(false)
+      expect(told).toEqual([])
+      await moment()
+      expect(q.heldByDictation('m1', 'enhance')).toBe(true)
+      expect(q.heldByDictation('m1', 'voices')).toBe(false)
+      expect(q.heldByDictation('m2', 'enhance')).toBe(false)
+      expect(told).toEqual(['m1'])
+      dictate(false)
+      expect(q.heldByDictation('m1', 'enhance')).toBe(false)
+      expect(told).toEqual(['m1', 'm1'])
+      await tick()
+      expect(summary.starts).toHaveLength(2)
+      // the next dictation has to last a moment again
+      dictate(true); await tick()
+      expect(q.heldByDictation('m1', 'enhance')).toBe(false)
+      dictate(false); await tick()
+      expect(summary.starts).toHaveLength(3)
+      summary.finish(); await done
+      expect(told).toEqual(['m1', 'm1'])
+    })
+    it('a job that takes a while to stop is held while it winds down, and still once it waits again', async () => {
+      const { q, told, dictate } = held()
+      let wound!: () => void, finish!: () => void, starts = 0
+      const done = q.enqueue(async (signal) => {
+        if (++starts > 1) return new Promise<void>((resolve) => { finish = resolve })
+        await new Promise<void>((resolve) => { wound = resolve })
+        signal.throwIfAborted()
+      }, 'enhance', 'm1')
+      await tick()
+      dictate(true); await moment()
+      expect(q.heldByDictation('m1', 'enhance')).toBe(true)
+      wound(); await tick()
+      expect(q.heldByDictation('m1', 'enhance')).toBe(true)
+      expect(told).toEqual(['m1'])
+      dictate(false); await tick()
+      expect(q.heldByDictation('m1', 'enhance')).toBe(false)
+      expect(starts).toBe(2)
+      finish(); await done
+    })
+    it('a dictation shorter than that never holds anything', async () => {
+      const { q, told, job, dictate } = held()
+      const summary = job(), done = q.enqueue(summary.run, 'enhance', 'm1')
+      await tick()
+      dictate(true); await tick(); dictate(false)
+      await moment()
+      expect(told).toEqual([])
+      expect(q.heldByDictation('m1', 'enhance')).toBe(false)
+      // the next one has to last a moment too
+      dictate(true); await tick()
+      expect(q.heldByDictation('m1', 'enhance')).toBe(false)
+      dictate(false); await tick()
+      summary.finish(); await done
+      expect(told).toEqual([])
+    })
+    it('work queued during a long dictation is held at once: every kind with a meeting, and nothing without one', async () => {
+      const { q, told, job, dictate } = held()
+      dictate(true); await moment()
+      const voices = job(), index = job()
+      const jobs = [q.enqueue(voices.run, 'voices', 'm1'), q.enqueue(index.run, 'index')]
+      expect(q.heldByDictation('m1', 'voices')).toBe(true)
+      expect(q.heldByDictation('m1', 'enhance')).toBe(false)
+      expect(told).toEqual(['m1'])
+      dictate(false); await tick()
+      expect(q.heldByDictation('m1', 'voices')).toBe(false)
+      voices.finish(); await tick(); index.finish(); await Promise.all(jobs)
+      expect(told).toEqual(['m1', 'm1'])
+    })
+    it('work that waits for something else as well is not held by the dictation', async () => {
+      // a recording on a small Mac
+      let recording = true
+      const small = held({ smallMac: true, recording: () => recording })
+      const summary = small.job(), done = small.q.enqueue(summary.run, 'enhance', 'm1')
+      small.dictate(true); await moment()
+      expect(small.q.heldByDictation('m1', 'enhance')).toBe(false)
+      expect(small.told).toEqual([])
+      // the recording stops while the dictation goes on: now only the dictation is in the way
+      recording = false; small.q.recordingChanged()
+      expect(small.q.heldByDictation('m1', 'enhance')).toBe(true)
+      small.dictate(false); await tick(); summary.finish(); await done
+
+      // the first notes model still downloading: the summary waits for that, the voices (their own model) only for the dictation
+      let ready = false
+      const first = held({ modelReady: () => ready })
+      const waits = first.job(), voices = first.job()
+      const jobs = [first.q.enqueue(waits.run, 'enhance', 'm1'), first.q.enqueue(voices.run, 'voices', 'm1')]
+      first.dictate(true); await moment()
+      expect(first.q.heldByDictation('m1', 'enhance')).toBe(false)
+      expect(first.q.heldByDictation('m1', 'voices')).toBe(true)
+      first.dictate(false); await tick(); voices.finish(); await tick()
+      ready = true; first.q.modelArrived(); await tick(); waits.finish(); await Promise.all(jobs)
+
+      // transcription far behind during a recording on a bigger Mac
+      let backlog = 60_000
+      const behind = held({ recording: () => true, backlogMs: () => backlog })
+      const late = behind.job(), queued = behind.q.enqueue(late.run, 'enhance', 'm1')
+      behind.dictate(true); await moment()
+      expect(behind.q.heldByDictation('m1', 'enhance')).toBe(false)
+      backlog = 0; behind.dictate(false); await tick(); late.finish(); await queued
+    })
+    it('with no dictation, a summary behind another meeting\'s is not held', async () => {
+      const { q, told, job } = held()
+      const first = job(), second = job()
+      const jobs = [q.enqueue(first.run, 'enhance', 'm1'), q.enqueue(second.run, 'enhance', 'm2')]
+      await moment()
+      expect(q.heldByDictation('m2', 'enhance')).toBe(false)
+      first.finish(); await tick(); second.finish(); await Promise.all(jobs)
+      expect(told).toEqual([])
+    })
+    it('a held summary that is stopped, or whose meeting is deleted, is no longer held', async () => {
+      const { q, told, job, dictate } = held()
+      const jobs = [q.enqueue(job().run, 'enhance', 'm1'), q.enqueue(job().run, 'enhance', 'm2')]
+      await tick()
+      dictate(true); await moment()
+      expect(told.sort()).toEqual(['m1', 'm2'])
+      await q.cancelAnalysis('m1', 'enhance')
+      expect(q.heldByDictation('m1', 'enhance')).toBe(false)
+      expect(q.heldByDictation('m2', 'enhance')).toBe(true)
+      q.cancel('m2')
+      expect(q.heldByDictation('m2', 'enhance')).toBe(false)
+      expect(told.sort()).toEqual(['m1', 'm1', 'm2', 'm2'])
+      dictate(false); await Promise.all(jobs)
+    })
   })
 
   it('on a 16 GB Mac, an enhance job waits while recording, then runs when recording stops', async () => {

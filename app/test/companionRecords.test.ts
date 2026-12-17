@@ -1,11 +1,12 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { randomUUID } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openStore, type Store } from '../src/main/store'
 import { initMeetings } from '../src/main/meeting'
 import { AUDIO_SPEAKER } from '../src/shared/audioUpload'
-import { applyOp, changesSince, FROM_IPHONE, notesHash, type Change } from '../src/main/companion/records'
+import { applyOp, changesSince, FROM_IPHONE, notesHash, phoneFolderEditWins, type Change } from '../src/main/companion/records'
 
 let store: Store
 beforeEach(() => { store = openStore(':memory:'); initMeetings(store) })
@@ -35,7 +36,7 @@ describe('companion change log', () => {
     expect(rec('meeting')).toEqual({ id: m.id, title: 'Banana sync', startedAt: 1000, endedAt: 2000, attendees: [{ name: 'Ada Example', email: 'ada@example.com' }], app: 'Zoom', trashedAt: null, language: null })
     expect(rec('notes')).toEqual({ meetingId: m.id, mine: 'second', summary: '## Summary', mineHash: notesHash('second') })
     expect(rec('segments')).toEqual({ meetingId: m.id, oneMic: false, segments: [{ startMs: 0, endMs: 900, speaker: 'me', text: 'hello there' }, { startMs: 1000, endMs: 1900, speaker: null, text: 'hi back' }] })
-    expect(rec('folder')).toEqual({ id: f.id, name: 'Fruit', createdAt: f.createdAt })
+    expect(rec('folder')).toEqual({ id: f.id, name: 'Fruit', createdAt: f.createdAt, icon: 'folder', color: 'default', position: 0 })
     expect(rec('folderMembers')).toEqual({ folderId: f.id, meetingIds: [m.id] })
     expect(rec('people')).toEqual({ email: 'ada@example.com', displayName: null })
     // nothing new: nothing after the cursor
@@ -144,6 +145,71 @@ describe('companion change log', () => {
   })
 })
 
+describe('companion folder records', () => {
+  const folders = (changes: Change[]) => changes.filter((c) => c.entity === 'folder').map((c) => c.deleted ? `${c.id}:deleted` : `${(c.record as { name: string }).name}:${(c.record as { position: number }).position}`).sort()
+
+  it('a new icon and colour reach the phone, for that folder alone', () => {
+    const a = store.createFolder('Apples'), b = store.createFolder('Berries', { icon: 'star', color: 'amber' })
+    const since = head()
+    store.setFolderAppearance(a.id, { icon: 'rocket', color: 'teal' })
+    const { changes } = changesSince(store, since, 100)
+    expect(keys(changes)).toEqual([`folder:${a.id}`])
+    expect(changes[0].record).toEqual({ id: a.id, name: 'Apples', createdAt: a.createdAt, icon: 'rocket', color: 'teal', position: 0 })
+    expect(changesSince(store, 0, 100).changes.find((c) => c.entity === 'folder' && c.id === b.id)?.record).toMatchObject({ icon: 'star', color: 'amber', position: 1 })
+  })
+
+  it('a new order reaches the phone as each folder\'s place in the list', () => {
+    const a = store.createFolder('Apples'), b = store.createFolder('Berries'), c = store.createFolder('Cherries')
+    const since = head()
+    store.reorderFolders([c.id, a.id, b.id])
+    expect(folders(changesSince(store, since, 100).changes)).toEqual(['Apples:1', 'Berries:2', 'Cherries:0'])
+  })
+
+  it('a folder made, renamed or deleted sends the others again with the places they moved to', () => {
+    store.createFolder('Berries'); const c = store.createFolder('Cherries')
+    let since = head()
+    // by name until the first reorder: a new one can land in front
+    const a = store.createFolder('Apples')
+    expect(folders(changesSince(store, since, 100).changes)).toEqual(['Apples:0', 'Berries:1', 'Cherries:2'])
+    since = head()
+    store.renameFolder(a.id, 'Zucchini')
+    expect(folders(changesSince(store, since, 100).changes)).toEqual(['Berries:0', 'Cherries:1', 'Zucchini:2'])
+    since = head()
+    store.deleteFolder(c.id)
+    expect(folders(changesSince(store, since, 100).changes)).toEqual(['Berries:0', 'Zucchini:1', `${c.id}:deleted`].sort())
+    // each still once in the log
+    const all = keys(changesSince(store, 0, 100).changes)
+    expect(new Set(all).size).toBe(all.length)
+  })
+
+  it('folders from before their look and place were logged are sent once more, and count as last changed when made', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'yogurt-companion-'))
+    try {
+      const a = openStore(join(dir, 'yogurt.db'))
+      const f = a.createFolder('Fruit', { icon: 'flask', color: 'rose' })
+      const gone = a.createFolder('Gone')
+      a.deleteFolder(gone.id)
+      const since = changesSince(a, 0, 100).cursor
+      // as an earlier version left it: triggers for the name only, no edit times
+      a.db.prepare("UPDATE companion_meta SET value = '1' WHERE key = 'triggers'").run()
+      a.db.exec('ALTER TABLE folders DROP COLUMN name_changed_at; ALTER TABLE folders DROP COLUMN appearance_changed_at')
+      a.close()
+      const b = openStore(join(dir, 'yogurt.db'))
+      const { changes } = changesSince(b, since, 100)
+      expect(changes).toEqual([{ entity: 'folder', id: f.id, record: { id: f.id, name: 'Fruit', createdAt: f.createdAt, icon: 'flask', color: 'rose', position: 0 } }])
+      expect(b.folderChangedAt(f.id)).toEqual({ name: f.createdAt, appearance: f.createdAt })
+      // the deleted folder's row is still there for a phone that hasn't heard
+      expect(changesSince(b, 0, 100).changes).toContainEqual({ entity: 'folder', id: gone.id, deleted: true })
+      const top = changesSince(b, 0, 100).cursor
+      b.close()
+      // and only that once
+      const c = openStore(join(dir, 'yogurt.db'))
+      expect(changesSince(c, top, 100).changes).toEqual([])
+      c.close()
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+})
+
 describe('companion one-mic meetings', () => {
   it('an uploaded or phone recording says oneMic and names nobody, never the reserved audio speaker', () => {
     const m = store.createMeeting({ ...base, title: 'Room chat', startedAt: 1000, source: 'audio-file' })
@@ -227,5 +293,151 @@ describe('companion ops', () => {
     expect(() => applyOp(store, { kind: 'addToFolder', meetingId: rec.id, folderId: 'nope' }, deps())).toThrow('gone')
     expect(() => applyOp(store, { kind: 'trash', meetingId: rec.id }, deps())).toThrow('recording')
     expect(store.meeting(rec.id)?.trashedAt).toBeUndefined()
+  })
+})
+
+describe('companion folder ops', () => {
+  const ID = '0b6e2f0a-5c1d-4e8b-9a3f-7d2c4e6f8a10'
+  /** the computer's clock for these ops */
+  const at = (now: number, changed?: () => void) => ({ ...deps(), nowMs: () => now, foldersChanged: changed })
+  /** a folder here whose name and look were last changed at `when` */
+  const folder = (when: number, name = 'Fruit') => store.createFolder(name, { icon: 'folder', color: 'default' }, { id: randomUUID(), at: when })
+
+  it('createFolder makes the phone\'s folder with its id, name and look, last in a chosen order, and tells the windows', () => {
+    const a = store.createFolder('Apples'), b = store.createFolder('Berries')
+    store.reorderFolders([b.id, a.id])
+    const since = head()
+    let told = 0
+    expect(applyOp(store, { kind: 'createFolder', folderId: ID, name: '  Phone   folder ', icon: 'rocket', color: 'teal', at: 3000 }, at(5000, () => { told++ }))).toEqual({ applied: true })
+    expect(told).toBe(1)
+    expect(store.folders().map((f) => f.id)).toEqual([b.id, a.id, ID])
+    expect(store.folder(ID)).toMatchObject({ id: ID, name: 'Phone folder', icon: 'rocket', color: 'teal', createdAt: 3000 })
+    expect(store.folderChangedAt(ID)).toEqual({ name: 3000, appearance: 3000 })
+    expect(changesSince(store, since, 100).changes.find((c) => c.id === ID)?.record).toEqual({ id: ID, name: 'Phone folder', createdAt: 3000, icon: 'rocket', color: 'teal', position: 2 })
+    // a meeting goes into it like any other folder
+    const m = store.createMeeting({ ...base, title: 'Melon', startedAt: 1000 })
+    applyOp(store, { kind: 'addToFolder', meetingId: m.id, folderId: ID }, deps())
+    expect(store.folderMeetingIds(ID)).toEqual([m.id])
+  })
+
+  it('createFolder sent again changes nothing', () => {
+    applyOp(store, { kind: 'createFolder', folderId: ID, name: 'Phone folder', icon: 'rocket', color: 'teal', at: 3000 }, at(5000))
+    store.renameFolder(ID, 'Renamed here', 4000)
+    const since = head()
+    let told = 0
+    expect(applyOp(store, { kind: 'createFolder', folderId: ID, name: 'Phone folder', icon: 'rocket', color: 'teal', at: 3000 }, at(5000, () => { told++ }))).toEqual({ applied: true })
+    expect(store.folder(ID)).toMatchObject({ name: 'Renamed here' })
+    expect(store.folders()).toHaveLength(1)
+    expect(told).toBe(0)
+    expect(changesSince(store, since, 100).changes).toEqual([])
+  })
+
+  it('createFolder for a folder that was deleted here does not bring it back', () => {
+    applyOp(store, { kind: 'createFolder', folderId: ID, name: 'Phone folder', icon: 'rocket', color: 'teal', at: 3000 }, at(5000))
+    store.deleteFolder(ID)
+    expect(() => applyOp(store, { kind: 'createFolder', folderId: ID, name: 'Phone folder', icon: 'rocket', color: 'teal', at: 3000 }, at(5000))).toThrow('gone')
+    expect(store.folder(ID)).toBeUndefined()
+  })
+
+  it('the later change wins, for the name and for the look apart; the same moment goes to the phone', () => {
+    const f = folder(1000)
+    // a later rename on the phone
+    expect(applyOp(store, { kind: 'renameFolder', folderId: f.id, name: ' Phone  name ', at: 2000 }, at(9000))).toEqual({ applied: true })
+    expect(store.folder(f.id)?.name).toBe('Phone name')
+    expect(store.folderChangedAt(f.id)).toEqual({ name: 2000, appearance: 1000 })
+    // renamed here after the phone's next rename was made: this computer keeps its own
+    store.renameFolder(f.id, 'Desk name', 4000)
+    const since = head()
+    let told = 0
+    expect(applyOp(store, { kind: 'renameFolder', folderId: f.id, name: 'Older phone name', at: 3000 }, at(9000, () => { told++ }))).toEqual({ applied: true, kept: true })
+    expect(store.folder(f.id)?.name).toBe('Desk name')
+    expect(told).toBe(0)
+    expect(changesSince(store, since, 100).changes).toEqual([])
+    // the look was not touched here since 1000, so the phone's colour from 3000 stays beside the desk's name
+    expect(applyOp(store, { kind: 'setFolderAppearance', folderId: f.id, icon: 'star', color: 'amber', at: 3000 }, at(9000, () => { told++ }))).toEqual({ applied: true })
+    expect(store.folder(f.id)).toMatchObject({ name: 'Desk name', icon: 'star', color: 'amber' })
+    expect(told).toBe(1)
+    store.setFolderAppearance(f.id, { icon: 'flag', color: 'blue' }, 6000)
+    expect(applyOp(store, { kind: 'setFolderAppearance', folderId: f.id, icon: 'heart', color: 'rose', at: 5999 }, at(9000))).toEqual({ applied: true, kept: true })
+    expect(store.folder(f.id)).toMatchObject({ icon: 'flag', color: 'blue' })
+    expect(applyOp(store, { kind: 'setFolderAppearance', folderId: f.id, icon: 'heart', color: 'rose', at: 6000 }, at(9000))).toEqual({ applied: true })
+    expect(store.folder(f.id)).toMatchObject({ name: 'Desk name', icon: 'heart', color: 'rose' })
+    expect(applyOp(store, { kind: 'renameFolder', folderId: f.id, name: 'Same moment', at: 4000 }, at(9000))).toEqual({ applied: true })
+    expect(store.folder(f.id)?.name).toBe('Same moment')
+  })
+
+  it('a change made on this computer is remembered at the time it was made, and a change that changes nothing is none', () => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1000)
+    try {
+      const f = store.createFolder('Fruit')
+      expect(store.folderChangedAt(f.id)).toEqual({ name: 1000, appearance: 1000 })
+      clock.mockReturnValue(2000)
+      store.renameFolder(f.id, 'Fruit')
+      store.setFolderAppearance(f.id, { icon: 'folder', color: 'default' })
+      expect(store.folderChangedAt(f.id)).toEqual({ name: 1000, appearance: 1000 })
+      store.renameFolder(f.id, 'Vegetables')
+      clock.mockReturnValue(3000)
+      store.setFolderAppearance(f.id, { icon: 'folder', color: 'green' })
+      expect(store.folderChangedAt(f.id)).toEqual({ name: 2000, appearance: 3000 })
+      // the phone's rename from before the one made here is dropped
+      expect(applyOp(store, { kind: 'renameFolder', folderId: f.id, name: 'Phone name', at: 1500 }, at(9000))).toEqual({ applied: true, kept: true })
+      expect(store.folder(f.id)?.name).toBe('Vegetables')
+    } finally { clock.mockRestore() }
+  })
+
+  it('a time later than this computer\'s clock counts as now', () => {
+    const f = folder(1000)
+    expect(applyOp(store, { kind: 'renameFolder', folderId: f.id, name: 'From the future', at: 8_000_000 }, at(5000))).toEqual({ applied: true })
+    expect(store.folderChangedAt(f.id)?.name).toBe(5000)
+    // so a rename made here a moment later still wins over the phone's next one from before it
+    store.renameFolder(f.id, 'Desk name', 6000)
+    expect(applyOp(store, { kind: 'renameFolder', folderId: f.id, name: 'Phone again', at: 5500 }, at(7000))).toEqual({ applied: true, kept: true })
+    applyOp(store, { kind: 'createFolder', folderId: ID, name: 'Made ahead', icon: 'folder', color: 'default', at: 8_000_000 }, at(7000))
+    expect(store.folder(ID)?.createdAt).toBe(7000)
+    expect(store.folderChangedAt(ID)).toEqual({ name: 7000, appearance: 7000 })
+  })
+
+  it('deleteFolder beats a change made here, even a later one, and leaves the meetings', () => {
+    const f = folder(1000)
+    const m = store.createMeeting({ ...base, title: 'Melon', startedAt: 1000 })
+    store.addToFolder(f.id, m.id)
+    store.renameFolder(f.id, 'Renamed after the delete', 4000)
+    const since = head()
+    let told = 0
+    expect(applyOp(store, { kind: 'deleteFolder', folderId: f.id, at: 2000 }, at(9000, () => { told++ }))).toEqual({ applied: true })
+    expect(store.folder(f.id)).toBeUndefined()
+    expect(store.meeting(m.id)).toMatchObject({ title: 'Melon' })
+    expect(told).toBe(1)
+    expect(changesSince(store, since, 100).changes).toContainEqual({ entity: 'folder', id: f.id, deleted: true })
+    // sent again, or for a folder deleted here already
+    expect(applyOp(store, { kind: 'deleteFolder', folderId: f.id, at: 2000 }, at(9000, () => { told++ }))).toEqual({ applied: true })
+    expect(told).toBe(1)
+    // a change to it, or a meeting put into it, is dropped
+    expect(() => applyOp(store, { kind: 'renameFolder', folderId: f.id, name: 'Late', at: 9000 }, at(9000))).toThrow('gone')
+    expect(() => applyOp(store, { kind: 'setFolderAppearance', folderId: f.id, icon: 'star', color: 'amber', at: 9000 }, at(9000))).toThrow('gone')
+    expect(() => applyOp(store, { kind: 'addToFolder', meetingId: m.id, folderId: f.id }, deps())).toThrow('gone')
+  })
+
+  it('refuses a blank name, an icon or colour it does not know, and an id that is not a lowercase UUID', () => {
+    const f = folder(1000)
+    const make = { kind: 'createFolder' as const, folderId: ID, name: 'Phone folder', icon: 'rocket', color: 'teal', at: 3000 }
+    for (const op of [{ ...make, name: ' \n ' }, { ...make, name: undefined }, { ...make, icon: 'unicorn' }, { ...make, color: 'chartreuse' }, { ...make, color: undefined },
+      { ...make, folderId: ID.toUpperCase() }, { ...make, folderId: 'my-folder' }, { ...make, at: Number.NaN }]) {
+      expect(() => applyOp(store, op, at(9000))).toThrow('bad-op')
+    }
+    expect(store.folder(ID)).toBeUndefined()
+    expect(() => applyOp(store, { kind: 'renameFolder', folderId: f.id, name: '   ', at: 3000 }, at(9000))).toThrow('bad-op')
+    expect(() => applyOp(store, { kind: 'setFolderAppearance', folderId: f.id, icon: 'star', color: 'gold', at: 3000 }, at(9000))).toThrow('bad-op')
+    expect(() => applyOp(store, { kind: 'setFolderAppearance', folderId: f.id, icon: 'star', at: 3000 }, at(9000))).toThrow('bad-op')
+    expect(store.folder(f.id)).toMatchObject({ name: 'Fruit', icon: 'folder', color: 'default' })
+  })
+
+  it('the rule: the later change wins, the same moment goes to the phone, and a delete always wins', () => {
+    for (const what of ['name', 'look'] as const) {
+      expect(phoneFolderEditWins(what, 2000, 1000)).toBe(true)
+      expect(phoneFolderEditWins(what, 1000, 1000)).toBe(true)
+      expect(phoneFolderEditWins(what, 999, 1000)).toBe(false)
+    }
+    expect(phoneFolderEditWins('delete', 1, 1000)).toBe(true)
   })
 })

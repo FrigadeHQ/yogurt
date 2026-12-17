@@ -6,6 +6,9 @@ vi.mock('electron', () => ({
     options: any; dead = false; listeners = new Map<string, Array<() => void>>()
     webContents = { send: vi.fn() }
     setBackgroundColor = vi.fn()
+    setBounds = vi.fn()
+    showInactive = vi.fn()
+    ready() { this.listeners.get('ready-to-show')?.forEach(fn => fn()) }
     setAlwaysOnTop = vi.fn(); setVisibleOnAllWorkspaces = vi.fn(); setHiddenInMissionControl = vi.fn()
     constructor(options: any) { this.options = options; state.windows.push(this) }
     on(event: string, fn: () => void) { this.listeners.set(event, [...this.listeners.get(event) ?? [], fn]) }
@@ -35,7 +38,7 @@ beforeEach(async () => {
   const { createPrompts } = await import('../src/main/prompts')
   prompts = createPrompts({ windowVisible:()=>true,takeNotes:vi.fn(),stop:vi.fn(),dismissed:vi.fn(),keepGoing:vi.fn(),dismissStop:vi.fn(),open:vi.fn()})
 })
-afterEach(() => { prompts.hide(); vi.unstubAllEnvs() })
+afterEach(() => { prompts.hide(); vi.useRealTimers(); vi.unstubAllEnvs() })
 it('gives both prompts the same compact frame and top-right placement', () => {
   prompts.offer({key:'call',app:'Zoom',title:'Design review'} as any)
   expect(state.windows[0].options).toMatchObject({width:381,height:60,x:803,y:12,focusable:false,backgroundColor:'#FFFFFF'})
@@ -218,17 +221,206 @@ it('a withdrawn call-ended notification can no longer open its note', async () =
 const reminder = { id: 'fixture', title: 'Standup', start: 1_000_000, end: 4_000_000, url: 'https://call.example/fixture', attendees: [{ name: 'Guest', email: 'guest@example.test' }] }
 const liveCall = { key: 'fixture', app: 'Zoom', title: 'Standup', event: reminder }
 
-it('uses one wider card for the reminder and its handoff, with no native banner on either', async () => {
+function measure(card: { webContents: unknown }, width: unknown, key = `${reminder.id}:${reminder.start}`) {
+  return state.handlers.get('prompt:size')!({ sender: card.webContents }, key, width)
+}
+
+function paint(card: { webContents: unknown }, version: number) {
+  state.handlers.get('prompt:painted')!({ sender: card.webContents }, version)
+}
+
+it.each([
+  ['darwin', 'panel', 318, 380],
+  ['win32', 'toolbar', 427.3, 428],
+  ['linux', 'notification', 704, 520],
+] as const)('fits the %s reminder before showing it and keeps its right edge fixed', async (os, type, measured, width) => {
+  const { createPrompts } = await import('../src/main/prompts')
+  prompts = createPrompts({ os, windowVisible: () => true, takeNotes: vi.fn(), stop: vi.fn(), dismissed: vi.fn(), keepGoing: vi.fn(), dismissStop: vi.fn(), open: vi.fn() })
+  prompts.remind(reminder, vi.fn())
+  const card = state.windows[0]
+  expect(card.options).toMatchObject({ show: false, focusable: false, type })
+  card.ready()
+  expect(card.showInactive).not.toHaveBeenCalled()
+  const version = measure(card, measured)
+  expect(card.setBounds).toHaveBeenCalledWith({ width, height: 60, x: 1200 - 16 - width, y: 12 })
+  expect(card.showInactive).not.toHaveBeenCalled()
+  paint(card, version)
+  expect(card.setBounds).toHaveBeenCalledBefore(card.showInactive)
+  expect(card.showInactive).toHaveBeenCalledOnce()
+})
+
+it('waits for the window when the measurement arrives first and refits a translation without showing twice', () => {
+  prompts.remind(reminder, vi.fn())
+  const card = state.windows[0]
+  paint(card, measure(card, 415))
+  expect(card.showInactive).not.toHaveBeenCalled()
+  card.ready()
+  expect(card.showInactive).toHaveBeenCalledOnce()
+  paint(card, measure(card, 490))
+  expect(card.setBounds).toHaveBeenLastCalledWith({ width: 490, height: 60, x: 694, y: 12 })
+  expect(card.showInactive).toHaveBeenCalledOnce()
+})
+
+it('shows an unmeasured reminder once at full width after a short wait from window readiness', () => {
+  vi.useFakeTimers()
+  prompts.remind(reminder, vi.fn())
+  const card = state.windows[0]
+  vi.advanceTimersByTime(1000)
+  card.ready()
+  vi.advanceTimersByTime(299)
+  expect(card.showInactive).not.toHaveBeenCalled()
+  vi.advanceTimersByTime(1)
+  expect(card.setBounds).toHaveBeenLastCalledWith({ width: 520, height: 60, x: 664, y: 12 })
+  expect(card.setBounds).toHaveBeenCalledBefore(card.showInactive)
+  vi.advanceTimersByTime(1000)
+  expect(card.showInactive).toHaveBeenCalledOnce()
+})
+
+it('fits a late measurement in place after showing the full-width reminder', () => {
+  vi.useFakeTimers()
+  prompts.remind(reminder, vi.fn())
+  const card = state.windows[0]
+  card.ready()
+  vi.advanceTimersByTime(300)
+  expect(card.showInactive).toHaveBeenCalledOnce()
+  paint(card, measure(card, 412))
+  vi.advanceTimersByTime(1000)
+  expect(card.setBounds).toHaveBeenLastCalledWith({ width: 412, height: 60, x: 772, y: 12 })
+  expect(card.showInactive).toHaveBeenCalledOnce()
+})
+
+it('uses full width if the frame is missing and restores the measured width when it arrives', () => {
+  vi.useFakeTimers()
+  prompts.remind(reminder, vi.fn())
+  const card = state.windows[0]
+  card.ready()
+  vi.advanceTimersByTime(250)
+  const version = measure(card, 418)
+  vi.advanceTimersByTime(50)
+  expect(card.setBounds).toHaveBeenLastCalledWith(expect.objectContaining({ width: 520 }))
+  expect(card.showInactive).toHaveBeenCalledOnce()
+  paint(card, version)
+  expect(card.setBounds).toHaveBeenLastCalledWith(expect.objectContaining({ width: 418 }))
+  expect(card.showInactive).toHaveBeenCalledOnce()
+})
+
+it('discards the old deadline and measurement when a new reminder takes its place before the first show', () => {
+  vi.useFakeTimers()
+  prompts.remind(reminder, vi.fn())
+  const card = state.windows[0]
+  card.ready()
+  vi.advanceTimersByTime(200)
+  prompts.remind({ ...reminder, id: 'next', title: 'Rehearsal' }, vi.fn())
+  measure(card, 420)
+  vi.advanceTimersByTime(100)
+  expect(card.showInactive).not.toHaveBeenCalled()
+  expect(card.setBounds).not.toHaveBeenCalled()
+  paint(card, measure(card, 460, `next:${reminder.start}`))
+  vi.advanceTimersByTime(1000)
+  expect(card.setBounds).toHaveBeenCalledExactlyOnceWith({ width: 460, height: 60, x: 724, y: 12 })
+  expect(card.showInactive).toHaveBeenCalledOnce()
+})
+
+it('widens an already visible card if the next reminder never reports its size', () => {
+  vi.useFakeTimers()
+  prompts.remind(reminder, vi.fn())
+  const card = state.windows[0]
+  card.ready()
+  const old = measure(card, 392)
+  paint(card, old)
+  prompts.remind({ ...reminder, id: 'next' }, vi.fn())
+  paint(card, old)
+  vi.advanceTimersByTime(300)
+  expect(card.setBounds).toHaveBeenLastCalledWith({ width: 520, height: 60, x: 664, y: 12 })
+  expect(card.showInactive).toHaveBeenCalledOnce()
+})
+
+it('keeps the live offer compact when the reminder hands off before either frame arrives', () => {
+  vi.useFakeTimers()
+  const handoff = prompts.remind(reminder, vi.fn())
+  const card = state.windows[0]
+  card.ready()
+  handoff(liveCall)
+  vi.advanceTimersByTime(1000)
+  expect(card.setBounds).toHaveBeenCalledExactlyOnceWith({ width: 381, height: 60, x: 803, y: 12 })
+  expect(card.showInactive).toHaveBeenCalledOnce()
+})
+
+it('never reveals a withdrawn reminder when its deadline passes', () => {
+  vi.useFakeTimers()
+  const withdraw = prompts.remind(reminder, vi.fn())
+  const card = state.windows[0]
+  card.ready()
+  withdraw()
+  vi.advanceTimersByTime(1000)
+  expect(card.showInactive).not.toHaveBeenCalled()
+})
+
+it('ignores late or invalid measurements, including ones from a closed window for the same event', () => {
+  prompts.remind(reminder, vi.fn())
+  const previous = state.windows[0]
+  prompts.hide()
+  prompts.remind(reminder, vi.fn())
+  const card = state.windows[1]
+  card.ready()
+  measure(previous, 400)
+  for (const width of [NaN, Infinity, 0, -1, '400']) measure(card, width)
+  expect(card.setBounds).not.toHaveBeenCalled()
+  expect(card.showInactive).not.toHaveBeenCalled()
+  prompts.hide()
+  measure(card, 400)
+  expect(card.showInactive).not.toHaveBeenCalled()
+})
+
+it('fits a replacement reminder in place and discards the previous measurement and click', () => {
+  const closeFirst = prompts.remind(reminder, vi.fn())
+  const card = state.windows[0]
+  card.ready()
+  paint(card, measure(card, 612))
+  const accept = vi.fn()
+  prompts.remind({ ...reminder, id: 'next', title: 'Sketches' }, accept)
+  closeFirst()
+  expect(state.windows).toHaveLength(1)
+  expect(card.webContents.send).toHaveBeenCalledWith('prompt:state', expect.objectContaining({ title: 'Sketches' }))
+  paint(card, measure(card, 399, `next:${reminder.start}`))
+  measure(card, 612)
+  expect(card.setBounds).toHaveBeenLastCalledWith({ width: 399, height: 60, x: 785, y: 12 })
+  expect(card.showInactive).toHaveBeenCalledOnce()
+  state.handlers.get('prompt:act')!({}, 'join-record', `${reminder.id}:${reminder.start}`)
+  expect(accept).not.toHaveBeenCalled()
+  state.handlers.get('prompt:act')!({}, 'join-record', `next:${reminder.start}`)
+  expect(accept).toHaveBeenCalledOnce()
+})
+
+it('waits for the live offer if a reminder is replaced before its first frame', () => {
+  const handoff = prompts.remind(reminder, vi.fn())
+  const card = state.windows[0]
+  card.ready()
+  const previous = measure(card, 440)
+  handoff(liveCall)
+  paint(card, previous)
+  measure(card, 510)
+  expect(card.showInactive).not.toHaveBeenCalled()
+  expect(card.setBounds).toHaveBeenLastCalledWith({ width: 381, height: 60, x: 803, y: 12 })
+  paint(card, measure(card, undefined, liveCall.key))
+  expect(card.showInactive).toHaveBeenCalledOnce()
+})
+
+it('returns the same card to the compact width on handoff, with no native banner on either', async () => {
   const { createPrompts } = await import('../src/main/prompts')
   prompts = createPrompts({ windowVisible:()=>false,takeNotes:vi.fn(),stop:vi.fn(),dismissed:vi.fn(),keepGoing:vi.fn(),dismissStop:vi.fn(),open:vi.fn() })
   const closeReminder = prompts.remind(reminder, vi.fn())
   const card = state.windows.at(-1)
-  expect(card.options).toMatchObject({ width: 520, height: 60, type: 'panel', focusable: false })
+  expect(card.options).toMatchObject({ height: 60, type: 'panel', focusable: false })
+  card.ready()
+  paint(card, measure(card, 472))
   expect(state.handlers.get('prompt:state')!()).toMatchObject({ kind: 'reminder', title: 'Standup', start: reminder.start, end: reminder.end })
   closeReminder(liveCall)
   prompts.offer(liveCall) // Watcher's offer follows its read/pre-call tick.
   expect(state.windows).toHaveLength(1)
   expect(card.dead).toBe(false)
+  expect(card.setBounds).toHaveBeenLastCalledWith({ width: 381, height: 60, x: 803, y: 12 })
+  expect(card.showInactive).toHaveBeenCalledOnce()
   expect(card.webContents.send).toHaveBeenCalledExactlyOnceWith('prompt:state', expect.objectContaining({ kind: 'start', key: liveCall.key }))
   closeReminder()
   expect(card.dead).toBe(false)
@@ -240,7 +432,7 @@ it('keeps every card out of Mission Control: the reminder, Take notes and the st
   prompts.remind(reminder, vi.fn()); prompts.hide()
   prompts.offer({key:'call',app:'Zoom',title:''} as any)
   prompts.askStop({id:'meeting',title:'Design review'} as any)
-  expect(state.windows.map(w => w.options.width)).toEqual([520, 381, 381])
+  expect(state.windows).toHaveLength(3)
   for (const w of state.windows) {
     expect(w.setVisibleOnAllWorkspaces).toHaveBeenCalledWith(true, expect.objectContaining({ visibleOnFullScreen: true }))
     expect(w.setHiddenInMissionControl).toHaveBeenCalledExactlyOnceWith(true)

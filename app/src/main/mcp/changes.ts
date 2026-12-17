@@ -41,7 +41,7 @@ export const changeTools: Tool[] = [
     { id: idArg, markdown: { type: 'string' }, mode: { type: 'string', enum: ['replace', 'append'] } }, ['id', 'markdown'], true),
   tool('set_summary', "Replaces Yogurt's written summary of a meeting with this Markdown. It counts as the person's edit, so Yogurt won't rewrite it by itself.",
     { id: idArg, markdown: { type: 'string' } }, ['id', 'markdown'], true),
-  tool('rewrite_summary', "Has Yogurt write a meeting's summary again from its transcript and notes, like its Write again button, optionally with an instruction (\"shorter\", \"focus on decisions\"). It replaces the summary there is, and takes a while: get_meeting shows it once done.",
+  tool('rewrite_summary', "With an instruction, revises only the requested parts of the current summary, starting from the person's edits. With no instruction or no summary, writes a new summary from the transcript and notes. Check the meeting later for the result.",
     { id: idArg, instruction: { type: 'string', description: `At most ${REWRITE_NOTE_MAX} characters` } }, ['id'], true),
   tool('start_recording', "Starts taking notes of a call now: Yogurt records the microphone and the call's sound on this computer and transcribes it. Optional title, or event_id (from upcoming_meetings) to take notes for that calendar event. Only one recording at a time. The person should have asked for it: everyone in the call should know they are recorded.",
     { title: { type: 'string', description: 'At most 200 characters' }, event_id: { type: 'string' } }),

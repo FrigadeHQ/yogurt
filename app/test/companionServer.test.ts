@@ -33,6 +33,8 @@ async function paired(o: Partial<CompanionDeps> = {}) {
     deviceName: () => 'Test Mac', appVersion: '9.9.9', log: (...p) => lines.push(p.join(' ')),
     ops: { notesRewrite: (id, mine) => store.setNotes(id, { mine }) },
     host: '127.0.0.1', advertiser: { publish: () => {}, stop: () => {} }, pollMs: 20,
+    // a Mac decodes an older phone's m4a; the tests that send one are about other things
+    platform: 'darwin',
     ...o,
   })
   open.push({ c, dir })
@@ -97,7 +99,7 @@ describe('companion sessions', () => {
     const m = store.createMeeting({ ...base, title: 'Kiwi review', startedAt: 1000 })
     const s = await connect()
     const hello = await s.request('hello', { appVersion: '1.0', schema: 1 })
-    expect(hello).toMatchObject({ type: 'ok', body: { desktopId: c.desktopId, desktopName: 'Test Mac', desktopVersion: '9.9.9' } })
+    expect(hello).toMatchObject({ type: 'ok', body: { desktopId: c.desktopId, desktopName: 'Test Mac', desktopVersion: '9.9.9', can: ['folderEdits'] } })
     expect(typeof (hello.body as { epoch: string }).epoch).toBe('string')
     const pull = await s.request('pull', { since: 0, limit: 100 })
     expect(pull.type).toBe('ok')
@@ -245,6 +247,35 @@ describe('companion sessions', () => {
     expect((pull.body as { changes: { record: { title: string } }[] }).changes[0].record.title).toBe('Fresh')
   })
 
+  it('folder edits need no meeting: made, renamed, restyled and deleted from the phone, with the windows told', async () => {
+    let told = 0
+    const store = openStore(':memory:')
+    const { connect } = await paired({ store, now: () => 9000, ops: { notesRewrite: () => {}, foldersChanged: () => { told++ } } })
+    const s = await connect()
+    const folderId = '0b6e2f0a-5c1d-4e8b-9a3f-7d2c4e6f8a10'
+    expect(await s.request('op', { kind: 'createFolder', folderId, name: 'Phone folder', icon: 'rocket', color: 'teal', at: 3000 })).toEqual(expect.objectContaining({ type: 'ok', body: { applied: true } }))
+    expect(store.folder(folderId)).toMatchObject({ name: 'Phone folder', icon: 'rocket', color: 'teal' })
+    expect(await s.request('op', { kind: 'renameFolder', folderId, name: 'Renamed', at: 4000 })).toMatchObject({ type: 'ok', body: { applied: true } })
+    expect(await s.request('op', { kind: 'renameFolder', folderId, name: 'From before', at: 3500 })).toEqual(expect.objectContaining({ type: 'ok', body: { applied: true, kept: true } }))
+    expect(await s.request('op', { kind: 'setFolderAppearance', folderId, icon: 'star', color: 'amber', at: 4000 })).toMatchObject({ type: 'ok', body: { applied: true } })
+    expect(store.folder(folderId)).toMatchObject({ name: 'Renamed', icon: 'star', color: 'amber' })
+    const pull = await s.request('pull', { since: 0, limit: 100 })
+    expect((pull.body as { changes: object[] }).changes).toContainEqual({ entity: 'folder', id: folderId, record: { id: folderId, name: 'Renamed', createdAt: 3000, icon: 'star', color: 'amber', position: 0 } })
+    expect(told).toBe(3)
+    // what can't be read as a folder edit, and what the folder rules refuse
+    expect(await s.request('op', { kind: 'renameFolder', folderId, name: 'No time' })).toMatchObject({ type: 'error', body: { code: 'bad-request' } })
+    expect(await s.request('op', { kind: 'renameFolder', name: 'No folder', at: 5000 })).toMatchObject({ type: 'error', body: { code: 'bad-request' } })
+    expect(await s.request('op', { kind: 'renameFolder', folderId, name: 'x'.repeat(201), at: 5000 })).toMatchObject({ type: 'error', body: { code: 'bad-request' } })
+    expect(await s.request('op', { kind: 'renameFolder', folderId, name: '  ', at: 5000 })).toMatchObject({ type: 'error', body: { code: 'bad-op' } })
+    expect(await s.request('op', { kind: 'setFolderAppearance', folderId, icon: 'unicorn', color: 'amber', at: 5000 })).toMatchObject({ type: 'error', body: { code: 'bad-op' } })
+    expect(await s.request('op', { kind: 'renameFolder', folderId: 'missing', name: 'x', at: 5000 })).toMatchObject({ type: 'error', body: { code: 'gone' } })
+    expect(await s.request('op', { kind: 'deleteFolder', folderId, at: 5000 })).toEqual(expect.objectContaining({ type: 'ok', body: { applied: true } }))
+    expect(store.folder(folderId)).toBeUndefined()
+    expect(await s.request('op', { kind: 'deleteFolder', folderId, at: 5000 })).toMatchObject({ type: 'ok', body: { applied: true } })
+    expect(await s.request('op', { kind: 'createFolder', folderId, name: 'Phone folder', icon: 'rocket', color: 'teal', at: 3000 })).toMatchObject({ type: 'error', body: { code: 'gone' } })
+    expect(told).toBe(4)
+  })
+
   it('ops go through the desktop rules; a trash the desktop would refuse is refused', async () => {
     let blocked = true
     const trashed: string[] = []
@@ -314,6 +345,31 @@ describe('companion sessions', () => {
     expect(await s.request('uploadAudio', part(1, 'audio/wav'))).toMatchObject({ type: 'ok', body: { done: true, imported: true } })
     expect(paths).toHaveLength(1)
     expect(paths[0].endsWith('.wav')).toBe(true)
+  })
+
+  it.each(['win32', 'linux'] as const)('on %s an older phone\'s m4a is refused at its first chunk, so the phone keeps it; its WAV goes through', async (platform) => {
+    const imported: string[] = []
+    const store = openStore(':memory:')
+    const { connect, lines } = await paired({
+      store, platform,
+      importRecording: async (meeting, audioPath) => {
+        imported.push(audioPath)
+        store.createMeeting({ ...base, title: meeting.title, startedAt: meeting.startedAt, source: 'audio-file' }, meeting.id)
+      },
+    })
+    const meeting = { id: 'phone-meeting-m4a', title: 'Hallway chat', startedAt: 1000, endedAt: 2000, attendees: [] }
+    const part = (index: number, mime?: string) => ({ meetingId: meeting.id, chunk: Buffer.from(`made-up ${index}`).toString('base64'), index, of: 2, ...(mime ? { mime } : {}) })
+    const s = await connect()
+    await s.request('uploadMeeting', { meeting, myNotes: '' })
+    // an older phone says audio/mp4, or nothing at all
+    for (const mime of ['audio/mp4', undefined]) expect(await s.request('uploadAudio', part(0, mime))).toMatchObject({ type: 'error', body: { code: 'failed' } })
+    expect(lines.some((l) => l.includes('m4a needs a Mac'))).toBe(true)
+    expect(imported).toEqual([])
+    expect(store.meeting(meeting.id)).toBeUndefined()
+    // sent again as WAV (the phone converts it when it can): imported
+    expect(await s.request('uploadAudio', part(0, 'audio/wav'))).toMatchObject({ type: 'ok', body: { received: 0 } })
+    expect(await s.request('uploadAudio', part(1, 'audio/wav'))).toMatchObject({ type: 'ok', body: { done: true, imported: true } })
+    expect(imported).toHaveLength(1)
   })
 
   it("an upload says the language it was spoken in: the import gets its code; one left out or made up is no language", async () => {

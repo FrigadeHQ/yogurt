@@ -11,6 +11,7 @@ import type { WidgetLayout, WidgetSurface } from './widgetMorph'
 import type { ContextChip, ContextTarget } from './askContext'
 import type { FolderAppearance } from './folderAppearance'
 import type { LiveWord } from './liveWords'
+import type { RailRow } from './meetingRail'
 import type { Meeting, MeetingCard as StoredMeetingCard, Person, Segment, SnippetPart, Folder } from '../main/store'
 import type { CalEvent, CalendarSource, CalendarStatus } from '../main/calendar'
 /** a connected calendar link, as the window sees it: never its address */
@@ -21,7 +22,11 @@ export type { Access, PermissionKind, PermissionStatus }
 /** one first-run question: a permission, or open at login last */
 export type OnboardingStep = { kind: PermissionKind; status: Access }
 /** the first run: the intro screens (once), then one step per permission still open */
-export type OnboardingPlan = { granola?: boolean; intro: boolean; steps: OnboardingStep[] }
+export type OnboardingPlan = { granola?: boolean; intro: boolean; steps: OnboardingStep[]
+  /** dictation works here and was neither turned on nor put off: its page asks once */
+  dictation?: boolean
+  /** the first run isn't finished: it ends on the page with the download, Open at login and what to do next */
+  finish?: boolean }
 /** a permission still off after the first run, for home's Finish setup */
 export type MissingPermission = { kind: PermissionKind; status: Access; essential: boolean }
 export type DeleteRecordingResult = 'deleted' | 'missing' | 'recording' | 'not-transcribed' | 'kept' | 'failed'
@@ -33,7 +38,14 @@ export type AppVisibility = 'both' | 'menu-bar' | 'dock' | 'none'
 /** The capture has stopped, but its final database state may still need an explicit retry. */
 export type MeetingView = Meeting & { stopSavePending?: true; paused?: true }
 export type FolderMeetingChoice = Pick<Meeting, 'id' | 'title' | 'startedAt'> & { inFolder: boolean }
-export type MeetingCard = StoredMeetingCard & { paused?: true; summaryStatus?: NoteStatus | 'transcribing' }
+export type MeetingCard = StoredMeetingCard & { paused?: true; summaryStatus?: NoteStatus | 'transcribing'; /** NoteView.held, for the row */ summaryHeld?: NoteView['held'] }
+export type MeetingCursor = { at: number; id: string }
+/** Keep pages newest first. Use from to include the first meeting when jumping or restoring a saved position. */
+export type MeetingCardsRequest = { limit: number; folder?: string } & (
+  | { before?: MeetingCursor; after?: never; from?: never }
+  | { after: MeetingCursor; before?: never; from?: never }
+  | { from: MeetingCursor; before?: never; after?: never }
+)
 
 /** What the window sees of the app: window.yogurt (the preload bridge, contextIsolation on) */
 export type YogurtApi = {
@@ -45,8 +57,6 @@ export type YogurtApi = {
   capabilities: Capabilities
   /** test mode: stand-ins for models, audio and calendars */
   fake: boolean
-  /** whether to show iPhone pairing in Settings */
-  phone: boolean
   models: {
     list(): Promise<ModelInventory>
     remove(id: string): Promise<RemoveModelResult>
@@ -69,7 +79,9 @@ export type YogurtApi = {
   prompt: {
     state(): Promise<PromptView | null>
     onState(cb: (view: PromptView) => void): () => void
-    act(action: PromptAction): void
+    /** A reminder fits its content. The live call offer returns to its fixed width. */
+    size(key: string, width?: number): void
+    act(action: PromptAction, reminderKey?: string): void
   }
   /** the small recording widget */
   widget: {
@@ -96,8 +108,9 @@ export type YogurtApi = {
     /** consumes the initial recording reminder once, never on Resume */
     takeRecordingReminder(): Promise<string | null>
     get(id: string): Promise<MeetingView | undefined>
-    /** past and current meetings for home, newest first, a page at a time (before: the last card already shown) */
-    cards(o: { before?: { at: number; id: string }; limit: number; /** only the meetings in this folder */ folder?: string }): Promise<MeetingCard[]>
+    cards(o: MeetingCardsRequest): Promise<MeetingCard[]>
+    /** A compact preview of each listed meeting in card order, including unloaded pages. */
+    rail(): Promise<RailRow[]>
     /** creates a written note without starting the microphone */
     createFolderNote(folderId?: string): Promise<string>
     /** starts notes or opens the event's existing note with a guarded resume request */
@@ -220,8 +233,9 @@ export type YogurtApi = {
     settings(): Promise<import('./dictation').DictationSettings>
     pick(start: boolean): void
     fnSystemAction(): Promise<boolean | null>
+    openKeyboardSettings(): Promise<void>
     onFnPicked(cb: (valid: boolean) => void): () => void
-    set(patch: { on?: boolean; shortcut?: string; playSounds?: boolean; pasteAutomatically?: boolean; restoreClipboard?: boolean; muteOthers?: boolean }): Promise<import('./dictation').DictationSettings>
+    set(patch: { on?: boolean; shortcut?: string; playSounds?: boolean; pasteAutomatically?: boolean; restoreClipboard?: boolean; muteOthers?: boolean; showWords?: boolean }): Promise<import('./dictation').DictationSettings>
     history(): Promise<import('./dictation').Dictation[]>
     copy(id: string): Promise<boolean>
     remove(id: string): Promise<import('./dictation').Dictation[]>
@@ -233,6 +247,10 @@ export type YogurtApi = {
     audio(samples: Float32Array, startedAt: number): void
     micError(blocked: boolean): void
     size(problem: import('./dictation').DictationProblem, width: number, height: number): void
+    /** the pill window: where its capsule is (CSS px), so it takes the mouse there, to drag it, and nowhere else */
+    capsule(rect: { x: number; y: number; width: number; height: number }): void
+    /** the pill window: a press on the capsule starts (true) or ends (false) moving the window with the cursor */
+    drag(down: boolean): void
     onView(fn: (v: import('./dictation').DictationView) => void): () => void
     onLevel(cb: (packet: MeterPacket) => void): () => void
     onListen(fn: (on: boolean) => void): () => void
@@ -383,6 +401,8 @@ export type YogurtApi = {
     status(): Promise<PermissionStatus>
     request(kind: PermissionKind): Promise<Access>
     open(kind: PermissionKind): Promise<void>
+    accessibilityPanel(show: boolean): void
+    dragApplication(): void
     /** quit and open Yogurt again, for a permission the Mac applies only then; false while recording */
     relaunch(): Promise<boolean>
   }
@@ -391,7 +411,8 @@ export type YogurtApi = {
     plan(): Promise<OnboardingPlan>
     /** the intro was read or skipped: never shown again */
     introSeen(): Promise<void>
-    done(): Promise<void>
+    /** the last page's button: the first run never shows again. openAtLogin: its switch, on unless turned off */
+    done(o?: { openAtLogin: boolean }): Promise<void>
     /** what home's Finish setup lists now (empty: nothing missing, or put away) */
     nudge(): Promise<MissingPermission[]>
     /** put Finish setup away until something else goes missing */
@@ -418,6 +439,8 @@ export type YogurtApi = {
     setRecordingIndicator(value: RecordingIndicator): Promise<void>
     onNotchAvailable(cb: (available: boolean) => void): () => void
     setAppIcon(value: AppIcon): Promise<void>
+    /** the icon was changed in Settings: every open window hears it */
+    onAppIcon(cb: (value: AppIcon) => void): () => void
     setAppVisibility(choice: AppVisibility): Promise<void>
     setStopWhenCallEnds(on: boolean): Promise<void>
     setLiveTranscript(on: boolean): Promise<void>
@@ -542,6 +565,7 @@ export type MeetingSearch = {
 export type MeetingSearchPage = { results: SearchResult[]; total: number }
 export type SearchResult = {
   meetingId: string; title: string; startedAt: number; attendees: Person[]; folder?: Pick<Folder, 'id' | 'name' | 'color'> & Partial<Pick<Folder, 'icon'>>
+  folders?: MeetingCard['folders']
   preview: string; parts: SnippetPart[]; confident?: boolean; snippetField?: Exclude<SearchField, 'title'>
 }
 
@@ -563,6 +587,11 @@ export type NoteView = {
    * transcribing: after Stop, until the summary is queued: the transcript is finished and the speakers told apart.
    */
   step?: 'loading' | 'transcribing'
+  /**
+   * A waiting note's work is held for now: the person is dictating, and the summary or the speakers wait for that. Set
+   * only once the dictation has lasted a moment, and gone when the work goes on.
+   */
+  held?: 'dictation'
   /** Show the notice for a changed attendee list until this membership is dismissed. */
   peopleChanged: boolean
   /** the notes were just written again (for new people): what they replaced, so an open editor with no edits since takes them */

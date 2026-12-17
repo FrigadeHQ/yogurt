@@ -3,59 +3,33 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { MARK_FIT } from '../src/shared/logo'
+import { finishFirstRun, permissionRow } from './firstRun'
 
 const before = process.env.YOGURT_UI_REVIEW === 'before'
 const main = join(import.meta.dirname, '../out/main/index.js')
 
-test('first-run notification stands alone and help stays in a bounded disclosure', async ({}, info) => {
+test('first-run help stays in a bounded disclosure', async ({}, info) => {
+  test.skip(before, 'The one-page permissions are only in the current build.')
   const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_FAKE_PERMISSIONS: 'unknown', YOGURT_FAKE_CALENDAR: 'notDetermined', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-first-run-polish-')) } })
   try {
     const page = await app.firstWindow()
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.getByTestId('intro-next').click()
-    await page.getByTestId('step-later').click()
-    await page.getByTestId('step-later').click()
-    await expect(page.getByTestId('onboarding-step')).toHaveAttribute('data-step', 'notifications')
-    if (!before) {
-      await expect(page.getByTestId('notice-art').locator('img')).toBeVisible()
-      await expect(page.locator('.ob-desk')).toHaveCount(0)
-      await expect(page.locator('.ob-prompt-countdown')).toHaveCount(0)
-      const illustration = page.locator('.ob-stage-art')
-      for (const reducedMotion of ['no-preference', 'reduce'] as const) {
-        await page.emulateMedia({ reducedMotion })
-        await expect(illustration).toHaveCSS('animation-name', 'none')
-        expect(await illustration.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0)
-      }
-    }
-    for (const colorScheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme })
-      if (!before) {
-        const tile = page.locator('.ob-prompt-icon img')
-        await expect(tile).toBeVisible()
-        await expect.poll(() => tile.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBe(128)
-        await expect.poll(() => tile.evaluate(el => (el as HTMLImageElement).currentSrc.endsWith('/prompt-icon-dark.png'))).toBe(colorScheme === 'dark')
-      }
-      await page.screenshot({ path: info.outputPath(`notification-art-${before ? 'before' : 'after'}-${colorScheme}.png`) })
-      expect(await page.locator('.setup-screen').evaluate(el => getComputedStyle(el).backgroundColor)).toMatch(/^rgb\(/)
-    }
-    await page.getByTestId('step-later').click()
-    await page.getByTestId('step-allow').click()
+    await permissionRow(page, 'accessibility').getByTestId('permission-allow').click()
     const help = page.locator('.ob-guide-help')
     await help.locator('summary').click()
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
-      if (!before) expect(await help.evaluate(el => getComputedStyle(el).borderTopWidth)).toBe('1px')
-      await page.screenshot({ path: info.outputPath(`permission-help-${before ? 'before' : 'after'}-${colorScheme}.png`) })
+      expect(await help.evaluate(el => getComputedStyle(el).borderTopWidth)).toBe('1px')
+      await page.screenshot({ path: info.outputPath(`permission-help-after-${colorScheme}.png`) })
     }
     await page.getByTestId('step-later').click()
-    await expect(page.getByTestId('home')).toBeVisible()
+    await finishFirstRun(page)
     await page.getByTestId('finish-setup-open').click()
-    if (!before) {
-      await expect(page.locator('[data-kind="accessibility"] .finish-setup-detail')).toHaveText('Names speakers in your transcript.')
-      await expect(page.getByTestId('finish-setup')).toHaveAccessibleName('Finish setup')
-      await expect(page.getByTestId('finish-setup').getByRole('heading', { name: 'Finish setup' })).toBeVisible()
-    }
-    await page.screenshot({ path: info.outputPath(`finish-setup-${before ? 'before' : 'after'}.png`) })
+    await expect(page.locator('[data-kind="accessibility"] .finish-setup-detail')).toHaveText('Adds speaker names to your transcript.')
+    await expect(page.getByTestId('finish-setup')).toHaveAccessibleName('Finish setup')
+    await expect(page.getByTestId('finish-setup').getByRole('heading', { name: 'Finish setup' })).toBeVisible()
+    await page.screenshot({ path: info.outputPath('finish-setup-after.png') })
   } finally { await app.close() }
 })
 
@@ -121,15 +95,17 @@ test('permission help starts collapsed and uses the same secondary action in onb
     const page = await app.firstWindow()
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.getByTestId('intro-next').click()
-    await expect(page.getByTestId('onboarding-step')).toHaveAttribute('data-step', 'accessibility')
-    await page.getByTestId('step-allow').click()
+    await permissionRow(page, 'accessibility').getByTestId('permission-allow').click()
     for (const surface of ['onboarding', 'settings'] as const) {
       const help = page.locator('.ob-guide-help')
       await expect(help).toBeVisible()
       await expect(help).not.toHaveAttribute('open', '')
       for (const colorScheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme })
-        await expect(page.locator('.ob-switch-on')).toHaveCSS('background-color', 'rgb(111, 0, 255)')
+        const switchColor = surface === 'onboarding'
+          ? await page.locator('.ob-steps [data-done=true]').first().evaluate(el => getComputedStyle(el).backgroundColor)
+          : 'rgb(111, 0, 255)'
+        await expect(page.locator('.ob-switch-on')).toHaveCSS('background-color', switchColor)
         await expect(page.getByTestId('settings-guide-relaunch')).not.toBeVisible()
         if (surface === 'settings') expect(await help.evaluate(el => {
           const r = el.getBoundingClientRect()
@@ -142,13 +118,13 @@ test('permission help starts collapsed and uses the same secondary action in onb
         await expect(restart).toHaveCSS('height', '30px')
         await expect(restart).toHaveClass(/workspace-button/)
         await expect(restart.locator('svg')).toHaveCount(0)
-        if (surface === 'onboarding') await expect(page.getByTestId('step-later')).toHaveCSS('height', '26px')
         await page.screenshot({ path: info.outputPath(`help-${surface}-${colorScheme}-expanded.png`) })
         await help.locator('summary').click()
       }
       if (surface === 'onboarding') {
-        await page.getByTestId('step-later').click()
-        await expect(page.getByTestId('home')).toBeVisible()
+        // only Accessibility is open, and it is optional: Continue goes on while its row still waits
+        await page.getByTestId('step-continue').click()
+        await finishFirstRun(page)
         await expect(page.getByTestId('finish-setup-open')).toHaveAccessibleName('Finish setup')
         const rocket = page.getByTestId('finish-setup-open').locator('svg[data-icon="Rocket"]')
         await expect(rocket).toBeVisible()

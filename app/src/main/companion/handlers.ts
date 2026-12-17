@@ -5,7 +5,7 @@ import { createReadStream } from 'node:fs'
 import { mkdir, open, rm, stat, type FileHandle } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import type { Store } from '../store'
-import { applyOp, changesSince, type Op, type OpDeps } from './records'
+import { applyOp, changesSince, FOLDER_OP_KINDS, type FolderOp, type Op, type OpDeps } from './records'
 import { CHUNK_BYTES } from './frames'
 
 export type Scope = { folderId?: string; meetingIds?: string[] }
@@ -29,9 +29,14 @@ export type HandlerDeps = {
   ops: Omit<OpDeps, 'nowMs'> & { /** a trash the desktop's own UI would refuse right now (saving, resuming) */ trashBlocked?: (meetingId: string) => boolean }
   now: () => number
   log: (...parts: unknown[]) => void
+  /** only a Mac decodes an older phone's m4a */
+  platform?: NodeJS.Platform
 }
 
 export type Hello = { desktopId: string; desktopName: string; desktopVersion: string }
+/** What this version takes beyond the first requests, said in the hello reply: a phone offers making, changing and
+ * deleting folders only to a computer that says folderEdits */
+export const CAN = ['folderEdits']
 
 /** Where an upload's audio collects until all of it is in */
 export const MAX_AUDIO = 2 * 1024 ** 3
@@ -106,7 +111,7 @@ function draftOf(body: Record<string, unknown>): PhoneDraft {
 }
 
 type Upload = { meeting: UploadMeeting; draft: PhoneDraft; file?: FileHandle; base: string; path: string; mime: string; next: number; of: number; size: number }
-/** what a phone may send: WAV (16 kHz mono, every platform transcribes it), or m4a from an older phone (Mac only) */
+/** what a phone may send: WAV (16 kHz mono, every platform transcribes it), or m4a from an older phone (only a Mac decodes it) */
 const AUDIO_TYPES: Record<string, string> = { 'audio/wav': '.wav', 'audio/mp4': '.m4a' }
 
 /** One phone's requests. `uploadDir` holds audio being received; it's emptied when the handlers are made. */
@@ -150,6 +155,8 @@ export function createHandlers(d: HandlerDeps & { hello: (phoneModel?: unknown) 
     const index = int(body.index, 0, MAX_CHUNKS), of = int(body.of, 1, MAX_CHUNKS)
     const mime = body.mime === undefined ? 'audio/mp4' : body.mime
     if (index >= of || typeof mime !== 'string' || !AUDIO_TYPES[mime]) throw bad()
+    // refused before it is sent: the phone keeps the recording and tries again, as WAV once it can make one
+    if (mime === 'audio/mp4' && (d.platform ?? process.platform) !== 'darwin') { d.log('COMPANION', 'm4a needs a Mac', meetingId); throw new RequestError('failed') }
     if (importing.has(meetingId)) {
       if (await imported(meetingId)) return { received: index, done: true, imported: true }
       throw new RequestError('gone')
@@ -187,8 +194,15 @@ export function createHandlers(d: HandlerDeps & { hello: (phoneModel?: unknown) 
 
   async function op(body: Record<string, unknown>) {
     const kinds = ['setMine', 'rename', 'addToFolder', 'removeFromFolder', 'trash', 'restore']
-    if (typeof body.kind !== 'string' || !kinds.includes(body.kind)) throw bad()
-    const o: Op = {
+    const folderKinds: readonly string[] = FOLDER_OP_KINDS
+    if (typeof body.kind !== 'string' || !(kinds.includes(body.kind) || folderKinds.includes(body.kind))) throw bad()
+    // an edit to a folder itself names the folder and when it was made, and no meeting
+    const o: Op | FolderOp = folderKinds.includes(body.kind) ? {
+      kind: body.kind as FolderOp['kind'], folderId: id(body.folderId), at: ms(body.at),
+      ...(body.name !== undefined ? { name: str(body.name, 200) } : {}),
+      ...(body.icon !== undefined ? { icon: str(body.icon, 64) } : {}),
+      ...(body.color !== undefined ? { color: str(body.color, 64) } : {}),
+    } : {
       kind: body.kind as Op['kind'], meetingId: id(body.meetingId),
       ...(body.folderId !== undefined ? { folderId: id(body.folderId) } : {}),
       ...(body.text !== undefined ? { text: str(body.text, 1_000_000) } : {}),
@@ -233,7 +247,7 @@ export function createHandlers(d: HandlerDeps & { hello: (phoneModel?: unknown) 
       switch (msg.type) {
         case 'hello': {
           if (body.schema !== 1) throw new RequestError('schema')
-          return await ok({ ...d.hello(body.phoneModel), epoch: changesSince(d.store, Number.MAX_SAFE_INTEGER, 1).epoch })
+          return await ok({ ...d.hello(body.phoneModel), epoch: changesSince(d.store, Number.MAX_SAFE_INTEGER, 1).epoch, can: CAN })
         }
         case 'pull': {
           const since = int(body.since ?? 0), limit = int(body.limit ?? 200, 1, 10_000)

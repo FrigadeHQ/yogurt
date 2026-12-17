@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { ActionTooltip } from '../components/ActionTooltip'
+import { useEffect, useRef, useState, type Ref } from 'react'
 import { X } from '../components/Icons'
 import type { PromptAction, PromptView } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { eventTimeRange } from '../../../shared/dates'
 import { AppIcon } from '../components/Logo'
+import { colouredAppIcon } from '../../../shared/appIcon'
+import { useAppIcon } from '../appIcon'
+import { reportRendererError } from '../rendererErrors'
 
 /** The small card stays mounted when a calendar reminder becomes a live-call offer. */
 export function Prompt() {
@@ -14,7 +18,19 @@ export function Prompt() {
     void window.yogurt.prompt.state().then(initial => { if (!changed) setView(initial) })
     return () => { changed = true; off() }
   }, [])
-  return view ? <PromptCard view={view} onAction={action => window.yogurt.prompt.act(action)} /> : <div className="h-full bg-bg" />
+  if (!view) return <div className="h-full bg-bg" />
+  // Measure on a new reminder or language, independently of the clock ticking inside the card.
+  const measure = (card: HTMLDivElement | null) => {
+    if (!card || view.kind === 'stop') return
+    try {
+      window.yogurt.prompt.size(view.key, view.kind === 'reminder' ? reminderWidth(card) : undefined)
+    } catch (error) {
+      // Leave the reminder usable at full width if it cannot be measured.
+      reportRendererError(error)
+    }
+  }
+  const act = (action: PromptAction) => window.yogurt.prompt.act(action, view.kind === 'reminder' ? view.key : undefined)
+  return <PromptCard ref={measure} view={view} onAction={act} />
 }
 
 /** "in 3m" before the start, "Now" for the first three minutes, then "3m ago" until the reminder closes. */
@@ -24,13 +40,31 @@ export function reminderTime(start: number, now: number): string {
   return late < 3 ? t('Now') : t('{count}m ago', { count: late })
 }
 
-export function PromptCard({ view, onAction }: { view: PromptView; onAction(action: PromptAction): void }) {
+/** Allow for the widest clock label so the card stays still as the meeting starts. */
+function reminderWidth(card: HTMLElement): number {
+  const sample = card.cloneNode(true) as HTMLElement
+  sample.style.cssText = 'position:absolute;visibility:hidden;width:max-content'
+  const time = sample.querySelector('.call-prompt-title')!
+  // The countdown and elapsed minutes use single, tabular digits.
+  for (const label of [t('in {count}m', { count: 3 }), t('Now'), t('{count}m ago', { count: 3 })]) {
+    const row = time.cloneNode(true) as HTMLElement
+    row.querySelector('[role=timer]')!.textContent = label
+    time.after(row)
+  }
+  card.after(sample)
+  try { return sample.getBoundingClientRect().width }
+  finally { sample.remove() }
+}
+
+export function PromptCard({ view, onAction, ref }: { view: PromptView; onAction(action: PromptAction): void; ref?: Ref<HTMLDivElement> }) {
   const [pinned, setPinned] = useState(false)
   const [now, setNow] = useState(Date.now)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const action = useRef(onAction)
   action.current = onAction
   const start = view.kind === 'start', reminder = view.kind === 'reminder'
+  const [fromReminder] = useState(reminder)
+  const reminderKey = reminder ? view.key : undefined
   const pin = () => {
     clearTimeout(timer.current)
     setPinned(true)
@@ -41,15 +75,18 @@ export function PromptCard({ view, onAction }: { view: PromptView; onAction(acti
     return () => clearTimeout(timer.current)
   }, [start, pinned])
   useEffect(() => {
-    if (!reminder) return
+    if (reminderKey === undefined) return
+    setPinned(false)
     setNow(Date.now())
     const tick = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(tick)
-  }, [reminder])
+  }, [reminderKey])
 
   const name = view.title || (start && view.app ? t('{app} call', { app: view.app }) : t('Meeting'))
+  // Beside a green or red icon the purple countdown and time read as a second, stray colour: they go neutral.
+  const plain = colouredAppIcon(useAppIcon())
   return (
-    <div data-testid="prompt" data-kind={view.kind} data-paused={pinned} className="call-prompt"
+    <div ref={ref} data-testid="prompt" data-kind={view.kind} data-from-reminder={fromReminder} data-paused={pinned} data-plain={plain || undefined} className="call-prompt"
       onPointerEnter={pin} onFocusCapture={pin}>
       {start && <span data-testid="prompt-countdown" className="call-prompt-countdown" aria-hidden="true" />}
       <div className="call-prompt-heading">
@@ -85,9 +122,9 @@ export function PromptCard({ view, onAction }: { view: PromptView; onAction(acti
           </>
         )}
       </div>
-      {!reminder && <button data-testid={start ? 'prompt-close' : 'prompt-dismiss-stop'} aria-label={t(start ? 'Not now' : 'Close')} title={start ? undefined : t('Close')} className="ghost-btn workspace-icon" onClick={() => onAction('close')}>
+      {!reminder && <ActionTooltip><button data-testid={start ? 'prompt-close' : 'prompt-dismiss-stop'} aria-label={t(start ? 'Not now' : 'Close')} className="ghost-btn workspace-icon" onClick={() => onAction('close')}>
         <X size={16} aria-hidden="true" />
-      </button>}
+      </button></ActionTooltip>}
     </div>
   )
 }

@@ -41,7 +41,9 @@ export async function importMeetings(
   const taken = new Set(notes.map((n) => n.path.toLowerCase()));
   let created = 0;
   let updated = 0;
-  for (const m of meetings) {
+  for (const listed of meetings) {
+    // The linked calendar event is only included in the meeting detail.
+    const m = JSON.parse(await yogurt.call("get_meeting", { id: listed.id })) as Meeting;
     const body = noteBody(await yogurt.call("export_meeting", { id: m.id }), settings.includeTranscript);
     const path = byId.get(m.id);
     if (path) {

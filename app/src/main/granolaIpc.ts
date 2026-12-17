@@ -7,6 +7,7 @@ import { Refusal, type Args } from './mcp/args'
 import { connectGranola, refreshGranola, GranolaReconnect, GranolaDenied, signInAgain, type GranolaConnection } from './granolaOAuth'
 import { GranolaLimit, granolaMcpItems } from './granolaMcp'
 import { tidyPeople } from './meeting'
+import { isPreview } from './paths'
 import { loadSettings, updateSettings } from './settings'
 
 export function hookGranola(d: {
@@ -35,7 +36,7 @@ export function hookGranola(d: {
 
   const keyFailure = () => new Refusal(t("Yogurt couldn't open secure storage."))
   const secure = () => {
-    if (!safeStorage.isEncryptionAvailable() || (process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text')) throw keyFailure()
+    if (isPreview() || !safeStorage.isEncryptionAvailable() || (process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text')) throw keyFailure()
   }
   const seal = (value: string) => {
     secure()

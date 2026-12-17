@@ -1,8 +1,9 @@
 """Dictation's start and done sounds (resources/sounds), our own: Python stdlib only (wave, math, array).
 
 Usage: python3 scripts/dictation-sounds.py [OUT_DIR]   (default: resources/sounds)
-Running it again makes the same files, byte for byte. Two notes 60 ms apart: up a fifth to start, the same two notes
-back down to finish, the last one ringing longer. The Mac and Windows helpers play the files at full volume; the app reads the start file's length and
+Running it again makes the same files, byte for byte. To start, two notes 60 ms apart, up a fifth. To finish, three
+notes 70 ms apart that fall home through the chord, the last one ringing longer: a different count and rhythm, so the
+finish can't be taken for the start. The Mac and Windows helpers play the files at full volume; the app reads the start file's length and
 takes its echo out of the recording (src/main/dictation/startCue.ts), so a new start sound is just a new file.
 """
 import wave, math, array, os, sys
@@ -45,14 +46,14 @@ def write(path, x, peak):
     with wave.open(path, 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
 
-A4, E5 = 440.0, 659.26
+A4, Cs5, E5 = 440.0, 554.37, 659.26
 
 def sounds():
     """name: (samples, file peak at full volume). Each peak puts the loudest 100 ms (A-weighted) level with the Mac
     sounds the app played before, at their 0.3."""
     return {
         'dictation-start': (mix([(0.0, 1.0, note(A4, 0.030, 0.250)), (0.060, 0.9, note(E5, 0.037, 0.190))], 0.250), 0.165),
-        'dictation-done': (mix([(0.0, 0.9, note(E5, 0.030, 0.330)), (0.060, 1.0, note(A4, 0.052, 0.270))], 0.330), 0.179),
+        'dictation-done': (mix([(0.0, 0.8, note(E5, 0.028, 0.480)), (0.070, 0.85, note(Cs5, 0.030, 0.410)), (0.140, 1.0, note(A4, 0.070, 0.340))], 0.480), 0.1715),
     }
 
 if __name__ == '__main__':

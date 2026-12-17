@@ -4,6 +4,7 @@ import { micIsOff, type MicShortcutSettings } from '../shared/types'
 import { recordingMicState, setMicMuted } from './capture'
 import { activeMeeting, onMeetingStart, onMeetingStop } from './meeting'
 import { loadSettings, updateSettings } from './settings'
+import { registerShortcut } from './systemShortcut'
 
 export function hookMicShortcut(settingsFile: string) {
   const available = dictationAvailable(process.platform)
@@ -25,7 +26,7 @@ export function hookMicShortcut(settingsFile: string) {
     taken = !!keys && conflict(keys)
     if (available && running && keys && !picker && !registered && !taken && !soloKeyOf(keys)) {
       try {
-        taken = !globalShortcut.register(keys, () => {
+        taken = !registerShortcut(keys, () => {
           if (registered !== keys) return
           const id = activeMeeting()?.id
           const state = id && recordingMicState(id)

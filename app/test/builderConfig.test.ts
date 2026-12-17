@@ -37,23 +37,17 @@ it('ships the compact and titled Mac tray templates at both display scales', () 
   }
 })
 
-it('ships every Mac Dock icon and recording variant, and Windows overlays at both display scales', () => {
+it('ships every app icon choice for the Dock and for windows', () => {
   const block = (name: string) => config.match(new RegExp(`^${name}:\\n((?:  .*\\n|\\n)*)`, 'm'))?.[1] ?? ''
   expect(config.split(/^electronFuses:$/m)[0]).toContain('{ from: resources/app-icons, to: app-icons }')
   expect(block('mac')).toContain('icon: build/AppIcon.icon')
   expect(existsSync(join(__dirname, '../build/AppIcon.icon/icon.json'))).toBe(true)
   for (const name of ['dynamic-light', 'dynamic-dark', ...Object.keys(APP_ICON_ALTERNATES)]) {
-    for (const suffix of ['', '-recording']) expect(existsSync(join(__dirname, '../resources/app-icons', `${name}${suffix}.png`))).toBe(true)
+    expect(existsSync(join(__dirname, '../resources/app-icons', `${name}.png`))).toBe(true)
     expect(existsSync(join(__dirname, '../src/renderer/src/assets/app-icons', `${name}.png`))).toBe(true)
   }
   expect(block('win')).toContain('icon: build/icon.png')
   expect(block('linux')).toContain('icon: build/icons')
-  expect(block('win')).toContain('filter: ["recording-overlay*.png"]')
-  for (const [file, size] of [['recording-overlay.png', 16], ['recording-overlay@2x.png', 32]] as const) {
-    const png = readFileSync(join(__dirname, '../resources', file))
-    expect(png.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
-    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([size, size])
-  }
 })
 
 it("only Windows and Linux carry the colour tray icons (the Mac's package keeps its own files)", () => {

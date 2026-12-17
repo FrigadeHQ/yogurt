@@ -64,3 +64,47 @@ private func block(_ line: String, level: Int) -> MarkdownBlock? {
 }
 
 private func trimmed(_ s: Substring) -> String { s.trimmingCharacters(in: .whitespaces) }
+
+/// Only a named, flat list can be shown as outstanding actions. Keep completion,
+/// numbering and nesting in the regular Markdown view.
+public struct NextSteps: Sendable {
+    public let title: String
+    public let steps: [String]
+    public let rest: [MarkdownBlock]
+
+    public static func find(in blocks: [MarkdownBlock]) -> NextSteps? {
+        for (start, block) in blocks.enumerated() {
+            guard case .heading(let level, let title) = block,
+                  title.trimmingCharacters(in: .whitespaces).lowercased() == "next steps" else { continue }
+            var end = start + 1
+            var steps: [String] = []
+            items: while end < blocks.count {
+                switch blocks[end] {
+                case .bullet(0, let text), .task(false, 0, let text):
+                    steps.append(text)
+                    end += 1
+                case .heading(let nextLevel, _) where nextLevel <= level:
+                    break items
+                default:
+                    return nil
+                }
+            }
+            guard !steps.isEmpty else { return nil }
+            var rest = blocks
+            rest.removeSubrange(start..<end)
+            return NextSteps(title: title, steps: steps, rest: rest)
+        }
+        return nil
+    }
+
+    /// The colon separating the owner from the action can be inside or outside the bold span.
+    public static func ownerAndAction(_ step: String) -> (owner: String, action: String)? {
+        guard step.hasPrefix("**"), let close = step.range(of: ":**") ?? step.range(of: "**:") else { return nil }
+        let nameStart = step.index(step.startIndex, offsetBy: 2)
+        guard nameStart <= close.lowerBound else { return nil }
+        let owner = String(step[nameStart..<close.lowerBound]).trimmingCharacters(in: .whitespaces)
+        let action = String(step[close.upperBound...]).trimmingCharacters(in: .whitespaces)
+        guard !owner.isEmpty, !owner.contains("**"), !action.isEmpty else { return nil }
+        return (owner, action)
+    }
+}

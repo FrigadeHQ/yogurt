@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { Clock } from '../src/renderer/src/components/Icons'
+import { CalendarDays, Clock } from '../src/renderer/src/components/Icons'
 import { NoteDate } from '../src/renderer/src/components/NoteDate'
 import type { Meeting } from '../src/shared/types'
 import { eventTimeRange } from '../src/shared/dates'
@@ -84,8 +84,9 @@ it.each(['en', 'fr', 'de', 'ja'])('localizes linked event ranges and unlinked cr
   const createdAt = start - 3_600_000
   const recordedValue = NoteDate({ m: { ...unlinked, startedAt: start, endedAt: end, createdAt } })
   const created = t('Created {date}', { date: new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(createdAt) })
-  expect(find(recordedValue, node => node.props?.className === 'note-date-chip-name').props.children).toBe(t('Link a calendar event'))
-  expect(find(recordedValue, node => node.props?.className === 'note-date-chip-time').props.children).toEqual([' · ', created])
+  expect(find(recordedValue, node => node.props?.className === 'note-date-chip-name')).toBeUndefined()
+  expect(byId(recordedValue, 'note-date').props.title).toBe(`${t('Link a calendar event')} · ${created}`)
+  expect(find(recordedValue, node => node.props?.className === 'note-date-chip-time').props.children).toEqual(['', created])
   expect(byId(recordedValue, 'note-date').props['aria-label']).toBe(`${t('Link a calendar event')} · ${created}`)
 })
 it('shows the unchanged creation date after unlinking or starting a recording, including today', () => {
@@ -94,15 +95,15 @@ it('shows the unchanged creation date after unlinking or starting a recording, i
   const value = (m: Meeting) => {
     h.values = []; h.index = 0
     const tree = NoteDate({ m })
-    return { name: find(tree, node => node.props?.className === 'note-date-chip-name').props.children,
+    return { name: find(tree, node => node.props?.className === 'note-date-chip-name')?.props.children,
       time: find(tree, node => node.props?.className === 'note-date-chip-time').props.children.join('') }
   }
   expect(value({ ...recorded, eventId: 'event', eventTitle: 'Planning', eventStartedAt: at - 86_400_000 }).name).toBe('Planning')
-  expect(value(recorded)).toEqual({ name: 'Link a calendar event', time: ' · Created Nov 10, 11:24 AM' })
+  expect(value(recorded)).toEqual({ name: undefined, time: 'Created Nov 10, 11:24 AM' })
   expect(value({ ...recorded, endedAt: null, state: 'recording' })).toEqual(value(recorded))
-  expect(value({ ...recorded, createdAt: undefined }).time).toBe(' · Created Nov 10, 12:24 PM')
+  expect(value({ ...recorded, createdAt: undefined }).time).toBe('Created Nov 10, 12:24 PM')
   vi.setSystemTime(new Date(2027, 0, 1))
-  expect(value(recorded).time).toBe(' · Created Nov 10, 2026, 11:24 AM')
+  expect(value(recorded).time).toBe('Created Nov 10, 2026, 11:24 AM')
 })
 it.each([0, 1])('opens the existing meeting picker from the whole value, click detail %s', detail => {
   setup(vi.fn())
@@ -326,17 +327,22 @@ it('opens an uploaded note on its inferred start day and offers that day’s cal
   expect(choices.props.result.events).toEqual([dayEvent])
 })
 
-it('identifies creation time with a neutral clock while linked events keep their calendar marker', () => {
+it('offers calendar linking on supported systems and keeps the calendar marker on linked events', () => {
   setup(vi.fn())
   const header = (m: Meeting) => {
     h.values = []; h.index = 0
     return byId(NoteDate({ m }), 'note-date')
   }
-  expect(find(header(unlinked), node => node.type === Clock)?.props['aria-hidden']).toBe('true')
-  expect(find(header(linked), node => node.type === Clock)).toBeUndefined()
+  expect(find(header(unlinked), node => node.type === CalendarDays)?.props['aria-hidden']).toBe('true')
+  expect(find(header(linked), node => node.type === CalendarDays)).toBeUndefined()
   h.details = { result: { status: 'granted', events: [{ ...event, calendar: { id: 'work' } }] }, colors: { work: '#438879' } }
   const ready = header(linked)
   expect(find(ready, node => node.props?.className === 'note-date-chip-dot').props.style.backgroundColor).toBe('#438879')
-  expect(find(ready, node => node.type === Clock)).toBeUndefined()
-  expect(find(header(unlinked), node => node.type === Clock)).toBeDefined()
+  expect(find(ready, node => node.type === CalendarDays)).toBeUndefined()
+  expect(find(header(unlinked), node => node.type === CalendarDays)).toBeDefined()
+  vi.stubGlobal('window', { yogurt: { capabilities: { calendar: false } } })
+  const created = header(unlinked)
+  expect(find(created, node => node.type === Clock)?.props['aria-hidden']).toBe('true')
+  expect(created.props['aria-label']).toMatch(/^Created /)
+  expect(created.props['aria-label']).not.toContain('Link a calendar event')
 })

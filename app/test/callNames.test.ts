@@ -286,6 +286,26 @@ describe('hookCallNames', () => {
     expect(s.store.segments(s.m.id).map((line) => line.speaker)).toEqual(['Ann Lee', 'Bo Park'])
   })
 
+  // During a call too: a quick word said while the person recording talks has nobody marked, and stayed Them until the
+  // call ended. It takes the last speaker's name as it is heard, where the app has named most of what was said so far.
+  it('during the call, a line the app marks no one for takes the last speaker; not where it has named only a few', () => {
+    const s = setup()
+    s.start()
+    s.audio(0, 1_005_100)
+    const who = (t: number) => (t < 1_010_000 ? 'Dana Smith' : t < 1_014_000 ? 'Ann Lee' : undefined)
+    // with no one marked, Zoom keeps the last tile for the person recording: they are the one talking
+    for (let t = 1_006_000; t < 1_030_000; t += 500) s.emit(zoomLine(t, who(t) ? ['Alex Morgan', 'Dana Smith', 'Ann Lee'] : ['Dana Smith', 'Ann Lee', 'Alex Morgan'], who(t)))
+    expect(s.hook.nameFor(s.m.id, 1500, 4000)).toBe('Dana Smith')
+    expect(s.hook.nameFor(s.m.id, 6000, 8000)).toBe('Ann Lee')
+    // nobody marked from here on
+    expect(s.hook.nameFor(s.m.id, 12_000, 12_500)).toBe('Ann Lee')
+    // asked again for the same line (a longer hearing of it): the same answer, counted once
+    expect(s.hook.nameFor(s.m.id, 12_000, 13_000)).toBe('Ann Lee')
+    // more and more lines with no one marked: once the named ones are under two thirds, the last name is no guide
+    expect(s.hook.nameFor(s.m.id, 14_000, 14_500)).toBeNull()
+    expect(s.hook.nameFor(s.m.id, 16_000, 16_500)).toBeNull()
+  })
+
   it('reads the meeting\'s app while it records, and a line of the other side gets the name talking then', () => {
     const s = setup()
     s.start()
@@ -576,7 +596,7 @@ describe('hookCallNames', () => {
     s.start()
     const tile = (name: string, talking: boolean): AxNode => {
       let n: AxNode = { r: 'AXStaticText', v: name }
-      for (let i = 0; i < 6; i++) n = { r: 'AXGroup', k: [n] }
+      for (let i = 0; i < 6; i++) n = { r: 'AXGroup', ...(i === 3 ? { c: ['notranslate'] } : {}), k: [n] }
       return { r: 'AXGroup', c: talking ? ['v5h6Xc'] : [], k: [n] }
     }
     const page = (tiles: AxNode[]): WatchLine['windows'] => [{ title: 'Meet - abc-defg-hij', tree: { r: 'AXWindow', k: [{ r: 'AXWebArea', k: [{ r: 'AXGroup', k: [
@@ -589,6 +609,22 @@ describe('hookCallNames', () => {
     expect(pictures[1]).toContain('.v5h6Xc')
     expect(pictures[1]).toContain('AXStaticText "‹10›"')
     expect(s.logs.join('\n')).not.toContain('Dana Smith')
+  })
+
+  // #392: Meet in Safari read someone in the lobby, then nobody for most of the call, and the only picture was the lobby's
+  it('pictures a call window again, at length, the first time it reads nobody after it read someone', () => {
+    const s = setup({ app: 'Safari' })
+    s.start()
+    let n: AxNode = { r: 'AXStaticText', v: 'Dana Smith' }
+    for (let i = 0; i < 7; i++) n = { r: 'AXGroup', k: [n] }
+    const page = (k: AxNode[]): WatchLine['windows'] => [{ title: 'Meet - abc-defg-hij', tree: { r: 'AXWindow', k: [{ r: 'AXWebArea', k }] } }]
+    const buttons = Array.from({ length: 150 }, (_, i): AxNode => ({ r: 'AXButton', d: `Button ${i}` }))
+    s.emit({ t: 1_000_000, app: 'com.apple.Safari', windows: page([n]) })
+    s.emit({ t: 1_000_500, app: 'com.apple.Safari', windows: page(buttons) })
+    s.emit({ t: 1_001_000, app: 'com.apple.Safari', windows: page(buttons) })
+    const pictures = s.logs.filter((l) => l.startsWith('call names: reading com.apple.Safari (meet), its window in short'))
+    expect(pictures).toHaveLength(2)
+    expect(pictures[1].split('\n').length).toBeGreaterThan(150)
   })
 
   it('pictures a Zoom window again the first time three or more are in the call and nobody is marked talking, so a log shows where the mark went (#230)', () => {
@@ -874,6 +910,48 @@ describe('the last step of a call\'s names', () => {
     // again: nothing left to give
     s.hook.fill(s.m.id)
     expect(s.changed).toEqual([s.m.id])
+  })
+  // a two-person Zoom call: the app named the other person's first lines, then could not be read for the rest (a
+  // window out of sight, slow readings, self view hidden). The one other person in the call said all of it.
+  it('in a call with only one other person ever seen, every line of the other side is theirs, however few were named', () => {
+    const s = setup()
+    const them = lines(s, ['Anna Berg', 'Anna Berg', null, null, null, null, null, null, null, null])
+    s.store.saveRecordingSpeakers(s.m.id, [
+      { ms: 0, speaking: [], participants: ['Alex Morgan', 'Anna Berg'], me: 'Alex Morgan' },
+      { ms: 5000, ok: false, speaking: [], participants: [], me: null },
+      // read again at the end: still the two of them (too slow to name the lines in between)
+      { ms: 18_500, speaking: [], participants: ['Alex Morgan', 'Anna Berg'], me: 'Alex Morgan' },
+    ])
+    s.hook.fill(s.m.id)
+    expect(them()).toEqual(Array(10).fill('Anna Berg'))
+    expect(s.logs.at(-1)).toBe('call names: 8 of 10 lines of the other side had no name; the call had one other person, so they took theirs')
+  })
+  // the count can only be trusted while the app was read: someone could have joined in a stretch it was not (Eric, 12-15)
+  it('lines after the last time the app was read stay Them, since the call may not have been two by then', () => {
+    const s = setup()
+    // 2 s per line: lines 1 to 3 start by 4 s, the last reading of the app; lines 4 to 6 start after it
+    const them = lines(s, ['Anna Berg', null, null, null, null, null])
+    s.store.saveRecordingSpeakers(s.m.id, [
+      { ms: 0, speaking: [], participants: ['Alex Morgan', 'Anna Berg'], me: 'Alex Morgan' },
+      { ms: 4000, speaking: [], participants: ['Alex Morgan', 'Anna Berg'], me: 'Alex Morgan' },
+      { ms: 4500, ok: false, speaking: [], participants: [], me: null },
+    ])
+    s.hook.fill(s.m.id)
+    expect(them()).toEqual(['Anna Berg', 'Anna Berg', 'Anna Berg', null, null, null])
+  })
+  it('a call that ever showed a third person, or more than two at once, keeps the rule for many people', () => {
+    for (const extra of [
+      [{ ms: 9000, speaking: [], participants: ['Alex Morgan', 'Anna Berg', 'Bo Park'], me: 'Alex Morgan' }],
+      [{ ms: 9000, speaking: [], participants: ['Alex Morgan', 'Anna Berg'], me: 'Alex Morgan', most: 3 }],
+      [{ ms: 9000, speaking: ['Bo Park'], participants: ['Alex Morgan', 'Anna Berg'], me: 'Alex Morgan' }],
+    ]) {
+      const s = setup()
+      const few = ['Anna Berg', null, null, null, null, null]
+      const them = lines(s, few)
+      s.store.saveRecordingSpeakers(s.m.id, [{ ms: 0, speaking: [], participants: ['Alex Morgan', 'Anna Berg'], me: 'Alex Morgan' }, ...extra])
+      s.hook.fill(s.m.id)
+      expect(them()).toEqual(few)
+    }
   })
   it('a call the app was never read on stays Them', () => {
     const s = setup()

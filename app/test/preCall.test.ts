@@ -18,7 +18,7 @@ function fixture() {
     read: vi.fn(async () => reading), freshEvents: vi.fn(async () => reading.events),
     available: vi.fn(() => true), prepare: vi.fn(() => 'note'), valid: () => valid,
     open: vi.fn(), unavailable: vi.fn(), join: vi.fn(async () => {}), canRecord: vi.fn(async () => true), earlyStart: vi.fn(async () => true), start: vi.fn(() => true),
-    diagnose: vi.fn(),
+    diagnose: vi.fn(), held: vi.fn(),
     notify: vi.fn((_event: CalEvent, accept: () => void) => { click = accept; return close }),
     observe: vi.fn(), othersPresent: () => others, changed: vi.fn(),
   }
@@ -69,6 +69,66 @@ it('can start early only with another participant and a live call', async () => 
   const f = fixture(); await f.arm(); f.others(true)
   await f.tick(); expect(f.deps.start).not.toHaveBeenCalled()
   f.call(); await f.tick(); expect(f.deps.start).toHaveBeenCalledOnce()
+})
+
+it('waits for the scheduled time while the user is alone in the call, and starts once someone else joins', async () => {
+  const f = fixture(); await f.arm(); f.call()
+  await f.tick(); await f.tick(); expect(f.deps.start).not.toHaveBeenCalled()
+  expect(f.p.state()?.phase).toBe('countdown')
+  expect(f.deps.held).toHaveBeenLastCalledWith(event, 'nobody-else')
+  f.others(true); await f.tick()
+  expect(f.deps.start).toHaveBeenCalledExactlyOnceWith('note', app)
+  expect(f.p.state()).toBeNull()
+})
+
+it('starts early once the user joins a call where someone else is already waiting', async () => {
+  const f = fixture(); await f.arm(); f.others(true)
+  await f.tick(); await f.tick(); expect(f.deps.start).not.toHaveBeenCalled()
+  expect(f.deps.held).toHaveBeenLastCalledWith(event, 'no-call')
+  f.call(); await f.tick(); expect(f.deps.start).toHaveBeenCalledOnce()
+})
+
+it('never starts a second time after an early start', async () => {
+  const f = fixture(); await f.arm(); f.call(); f.others(true)
+  await f.tick(); await f.tick()
+  f.time(event.start); await f.tick(); await f.tick()
+  expect(f.deps.start).toHaveBeenCalledOnce()
+  expect(f.deps.notify).toHaveBeenCalledOnce()
+})
+
+it('keeps a cancelled countdown cancelled when someone else joins', async () => {
+  const f = fixture(); await f.arm(); f.p.cancel(); f.call(); f.others(true)
+  await f.tick(); f.time(event.start); await f.tick()
+  expect(f.deps.start).not.toHaveBeenCalled()
+  expect(f.p.state()?.phase).toBe('cancelled')
+  expect(f.deps.notify).toHaveBeenCalledOnce()
+})
+
+it('does not start early when the other person has left again by the last check', async () => {
+  const f = fixture(); await f.arm(); f.call(); f.others(true)
+  f.deps.canRecord.mockImplementation(async () => { f.others(false); return true })
+  await f.tick(); expect(f.deps.start).not.toHaveBeenCalled()
+  expect(f.p.armed()).toBe(true)
+  f.time(event.start); await f.tick(); expect(f.deps.start).toHaveBeenCalledOnce()
+})
+
+it('starts early after a back-to-back meeting that ends as this one starts', async () => {
+  const f = fixture()
+  const earlier = { ...event, id: 'earlier', start: event.start - 1_800_000, end: event.start, url: 'https://call.example/earlier' }
+  f.events([earlier, event]); await f.arm(); f.call(); f.others(true)
+  await f.tick()
+  expect(f.deps.start).toHaveBeenCalledExactlyOnceWith('note', app)
+})
+
+it.each([
+  ['runs past this start', { start: event.start - 1_800_000, end: event.start + 60_000 }],
+  ['starts at the same time', { start: event.start, end: event.end }],
+] as const)('leaves a call for Start now when another meeting with a call %s', async (_name, times) => {
+  const f = fixture()
+  f.events([event, { ...event, ...times, id: 'other', url: 'https://call.example/other' }]); await f.arm(); f.call(); f.others(true)
+  await f.tick(); expect(f.deps.start).not.toHaveBeenCalled()
+  expect(f.deps.held).toHaveBeenLastCalledWith(event, 'another-event')
+  f.time(event.start); await f.tick(); expect(f.deps.start).not.toHaveBeenCalled()
 })
 
 it('keeps early start off when Accessibility was not granted', async () => {

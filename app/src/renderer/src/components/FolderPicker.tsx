@@ -1,9 +1,9 @@
-import { FolderGlyph, FolderPill } from './FolderAppearance'
+import { ActionTooltip } from './ActionTooltip'
+import { FolderGlyph, FolderStack } from './FolderAppearance'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Check, Folder as FolderIcon, Minus, Plus, X } from './Icons'
+import { Check, Minus, Plus, X } from './Icons'
 import type { Folder, MeetingCard } from '../../../shared/types'
-import { moreItems, t } from '../../../shared/i18n'
-import { compactCount } from '../i18n'
+import { t } from '../../../shared/i18n'
 import { useNoteGlyphAlignment } from '../useNotePopover'
 import { setMeetingsInFolder, useFolderRead, useFolders } from '../folders'
 import { folderCheck, nextFolderCheck, reconcileFolderChecks, type FolderMemberships, type PendingFolderChecks } from '../folderSelection'
@@ -117,9 +117,6 @@ export function FolderChip({ meetingId, onNew, suggestion: manualSuggestion, row
   const held = transition && !(transition.phase === 'settled' && folders?.length) ? transition : null
   const proposed = held?.folder ?? (folders?.length === 0 ? suggestion?.folder : undefined)
   const accepted = held?.phase === 'accepted' || held?.phase === 'settled'
-  const shown = proposed ? [proposed] : folders?.slice(0, 3) ?? []
-  const label = shown.map(folder => folder.name).reduce((a, b) => a ? t('{a}, {b}', { a, b }) : b, '') || t('Add to folder')
-  const more = proposed ? 0 : Math.max(0, (folders?.length ?? 0) - shown.length)
   const focusAfterSuggestion = () => row ? root.current?.closest('li')?.querySelector<HTMLButtonElement>('.native-meeting-link') : chip.current
   const clearSuggestion = (focus: HTMLButtonElement | null | undefined) => {
     focusAfterCommit.current = focus ?? null
@@ -160,27 +157,29 @@ export function FolderChip({ meetingId, onNew, suggestion: manualSuggestion, row
     const timer = setTimeout(finish, reduced ? motion.micro : motion.base)
     return () => clearTimeout(timer)
   }, [transition, reduced])
-  const appearance = proposed ?? folders?.[0]
   useNoteGlyphAlignment(chip, proposed ?? folders)
   if (row && !proposed) return children
   if (!row && !mine && !failed) return null
-  const pills = !proposed && shown.length > 0
-  const names = shown.map(folder => pills ? <FolderPill key={folder.id} folder={folder} showIcon /> : <span key={folder.id} className="truncate">{folder.name}</span>)
-  const trigger = <button ref={chip} data-testid="note-folders" data-pills={pills || undefined} data-empty={!appearance || undefined} aria-label={more ? `${label} ${moreItems(more)}` : label} aria-haspopup="menu" aria-expanded={onChoose ? undefined : !!open} onClick={(e) => { if (onChoose && proposed) onChoose(proposed.id); else setOpen((o) => o ? false : e.detail > 0 ? 'pointer' : 'keyboard') }}
-    title={proposed?.name ?? (folders?.map((s) => s.name).join(', ') || undefined)}
-    className={proposed ? 'note-folder-name' : 'note-chip flex max-w-64 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] text-muted'}>
-    {!pills && (row && proposed ? <span className="meeting-folder-dot" data-folder-color={proposed.color} aria-hidden="true" /> : appearance ? <FolderGlyph appearance={appearance} size={14} /> : <FolderIcon size={14} aria-hidden="true" className="folder-glyph" />)}<span data-testid="note-folders-summary" className="flex min-w-0 items-center gap-1.5">{shown.length ? names : <span className="truncate">{label}</span>}{more > 0 && <> {compactCount(more)}</>}</span>
-  </button>
+  const picker = {
+    ref: chip, 'aria-haspopup': 'menu' as const, 'aria-expanded': onChoose ? undefined : !!open,
+    onClick: (e: React.MouseEvent) => {
+      if (onChoose && proposed) onChoose(proposed.id)
+      else setOpen(o => o ? false : e.detail > 0 ? 'pointer' : 'keyboard')
+    },
+  }
   return (
-    <div ref={root} className={row ? 'meeting-folder-suggestion' : 'relative'} onClick={row ? e => e.stopPropagation() : undefined}>
-      {proposed ? <div data-testid="folder-suggestion" role="group" aria-label={accepted ? t('Folders') : t('Suggested')} inert={held?.phase === 'dismissed'} data-phase={held?.phase} className={row ? 'meeting-folder-pill meeting-folder-proposal' : 'note-chip note-folder-proposal flex items-center rounded-md border border-line text-[13px] text-muted'}>
-        {trigger}
+    <div ref={root} className={row ? 'meeting-folder-suggestion' : 'note-folder-control'} onClick={row ? e => e.stopPropagation() : undefined}>
+      {proposed ? <div data-testid="folder-suggestion" role="group" aria-label={accepted ? t('Folders') : t('Suggested')} inert={held?.phase === 'dismissed'} data-phase={held?.phase} className="meeting-folder-pill meeting-folder-proposal">
+        <button {...picker} className="note-folder-name" data-testid="note-folders" aria-label={proposed.name} title={proposed.name}>
+          <span className="meeting-folder-dot" data-folder-color={proposed.color} aria-hidden="true" />
+          <span data-testid="note-folders-summary" className="flex min-w-0 items-center gap-1.5"><span className="truncate">{proposed.name}</span></span>
+        </button>
         <div className="note-folder-actions" inert={accepted || held?.phase === 'dismissed'}>
-          <button data-testid="folder-suggestion-cancel" className="ghost-btn workspace-icon" disabled={adding || !!held} onClick={() => void dismissSuggestion()} aria-label={t('Dismiss suggestion')} title={t('Dismiss suggestion')}><X size={row ? 12 : 14} aria-hidden="true" /></button>
-          <button data-testid="folder-suggestion-confirm" className="ghost-btn workspace-icon" disabled={adding || !!held} onClick={() => void confirmSuggestion()} aria-label={t('Add to folder')} title={t('Add to folder')}><Check size={row ? 12 : 14} aria-hidden="true" /></button>
+          <ActionTooltip><button data-testid="folder-suggestion-cancel" className="ghost-btn workspace-icon" disabled={adding || !!held} onClick={() => void dismissSuggestion()} aria-label={t('Dismiss suggestion')}><X size={12} aria-hidden="true" /></button></ActionTooltip>
+          <ActionTooltip><button data-testid="folder-suggestion-confirm" className="ghost-btn workspace-icon" disabled={adding || !!held} onClick={() => void confirmSuggestion()} aria-label={t('Add to folder')}><Check size={12} aria-hidden="true" /></button></ActionTooltip>
         </div>
-      </div> : trigger}
-      {presence.value && <PopupLayer anchor={chip} align="start"><div ref={menu} data-testid="folder-menu" {...presence.props} data-anchor="start" role="menu" aria-label={t('Add to folder')} onKeyDown={key}
+      </div> : <FolderStack {...picker} data-testid="note-folders" folders={folders ?? []} reduced={reduced} />}
+      {presence.value && <PopupLayer anchor={root} align="end"><div ref={menu} data-testid="folder-menu" {...presence.props} data-anchor="end" role="menu" aria-label={t('Add to folder')} onKeyDown={key}
         className="menu-entry folder-chip-menu">
         <FolderPicker autoFocus testId="folder-chip-list" meetingId={meetingId} suggestedId={proposed?.id} onNew={() => { setOpen(false); onNew?.() }} />
       </div></PopupLayer>}

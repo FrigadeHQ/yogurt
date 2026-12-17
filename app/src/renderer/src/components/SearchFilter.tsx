@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Popover } from '@base-ui/react/popover'
 import { t } from '../../../shared/i18n'
@@ -42,8 +43,8 @@ export function SearchFilter({ label, values = [], choices, change, multiple = f
       <Popover.Trigger ref={trigger} className="result-filter-trigger" aria-label={ariaLabel} title={caption}>
         <span>{caption}</span><ChevronDown size={13} aria-hidden="true" />
       </Popover.Trigger>
-      {!!values.length && <button type="button" className="result-filter-clear" aria-label={t('Clear {filter}', { filter: label })}
-        onClick={() => { change([]); trigger.current?.focus({ preventScroll: true }) }}><X size={12} aria-hidden="true" /></button>}
+      {!!values.length && <ActionTooltip><button type="button" className="result-filter-clear" aria-label={t('Clear {filter}', { filter: label })}
+        onClick={() => { change([]); trigger.current?.focus({ preventScroll: true }) }}><X size={12} aria-hidden="true" /></button></ActionTooltip>}
     </span>
     <Popover.Portal>
       <Popover.Positioner side="bottom" align="start" sideOffset={6} collisionAvoidance={{ fallbackAxisSide: 'none' }} collisionPadding={12} positionMethod="fixed" className="ask-selector-positioner">

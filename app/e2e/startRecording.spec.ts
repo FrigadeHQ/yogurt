@@ -289,6 +289,8 @@ test('two live meetings open the title-bar menu; arrows, Enter and Escape choose
     await page.keyboard.press('ArrowUp')
     await expect(menu.getByTestId('recording-upload')).toBeFocused()
     await page.keyboard.press('ArrowUp')
+    await expect(menu.getByTestId('recording-new-note')).toBeFocused()
+    await page.keyboard.press('ArrowUp')
     await expect(menu.getByTestId('recording-unattached')).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')

@@ -33,7 +33,7 @@ Yogurt’u [Mac](https://github.com/FrigadeHQ/yogurt/releases/latest/download/Yo
 Mac’te kurulum için [Homebrew](https://brew.sh) da kullanabilirsiniz.
 
 ```sh
-brew install --cask frigadehq/yogurt/yogurt
+brew install yogurt
 ```
 
 ## Özellikler
@@ -78,6 +78,14 @@ Bir notu paylaşmadığınız sürece toplantı verileri bilgisayarınızda kal�
 <br>
 
 > Apple silicon çipli ve macOS 14.4 veya üstünü çalıştıran bir Mac, Windows 10 (sürüm 2004) veya üstünü çalıştıran 64 bit bir PC ya da Ubuntu 22.04 veya üstünü çalıştıran 64 bit bir Linux bilgisayar gerekir. Her biri için en az 8 GB bellek gerekir. Bilgisayarınız konuşmayı anında yazıya dökecek kadar hızlı değilse Yogurt her toplantıyı biter bitmez yazıya döker. Windows ve Linux’ta takviminizi özel bir takvim bağlantısıyla bağlayabilirsiniz.
+
+</details>
+
+<details><summary><strong>Windows neden bilgisayarımı koruduğunu söylüyor?</strong></summary>
+
+<br>
+
+> Windows bu mavi uyarıyı henüz az kişinin çalıştırdığı yükleyiciler için gösterir ve Yogurt’un her yeni sürümü böyle başlar. Yükleyici Frigade Inc. tarafından imzalanmıştır. Daha fazla bilgi bağlantısına tıklayın, yayımcının Frigade Inc. olduğunu kontrol edin, sonra yine de çalıştırmayı seçin.
 
 </details>
 
@@ -248,4 +256,4 @@ Bir notu paylaşmadığınız sürece toplantı verileri bilgisayarınızda kal�
 
 ---
 
-[Frigade](https://frigade.com?utm_source=github&utm_medium=readme&utm_campaign=yogurt) tarafından geliştirildi. [MIT lisansı](LICENSE).
+[Frigade](https://frigade.com?utm_source=github&utm_medium=readme&utm_campaign=yogurt) tarafından geliştirildi. [MIT lisansı](LICENSE). Yogurt ve logosu Frigade Inc.’in [ticari markalarıdır](TRADEMARKS.md).

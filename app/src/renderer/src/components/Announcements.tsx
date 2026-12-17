@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { t } from '../../../shared/i18n'
@@ -28,11 +29,11 @@ export function AnnouncementCard({ item, dismiss }: { item: Announcement; dismis
   const layout = item.layout ?? 'illustration'
   return <article className="announcement-card" data-layout={layout} data-announcement={item.id} aria-label={item.title}>
     {layout === 'illustration' && <div className="announcement-art" aria-hidden="true">{item.art}</div>}
-    {layout === 'media' && <button type="button" className="announcement-media" onClick={item.open} aria-label={item.action}><span aria-hidden="true">{item.art}<span className="announcement-play"><Play size={18} /></span></span></button>}
+    {layout === 'media' && <ActionTooltip><button type="button" className="announcement-media" onClick={item.open} aria-label={item.action}><span aria-hidden="true">{item.art}<span className="announcement-play"><Play size={18} /></span></span></button></ActionTooltip>}
     <div className="announcement-copy"><h2>{item.title}</h2>
       <p>{item.body}</p><button type="button" className="announcement-action text-action" onClick={item.open}>{item.action}</button>
     </div>
-    <button type="button" className="announcement-dismiss" aria-label={t('Dismiss {title}', { title: item.title })} onClick={dismiss}><X size={14} /></button>
+    <ActionTooltip><button type="button" className="announcement-dismiss" aria-label={t('Dismiss {title}', { title: item.title })} onClick={dismiss}><X size={14} /></button></ActionTooltip>
   </article>
 }
 

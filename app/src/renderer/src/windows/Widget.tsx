@@ -1,3 +1,4 @@
+import { ActionTooltip } from '../components/ActionTooltip'
 import { transcriptRowKey, transcriptSpeaker } from '../../../shared/transcript'
 import { isMine } from '../../../shared/micVoice'
 import { SPEAKER_COLORS } from '../../../shared/speakerColors'
@@ -121,13 +122,13 @@ function Recording({ view, time, layout }: RecordingProps) {
   const micOnly = !liveTranscript && !note && !showFeedback && !feedback.delayed
   const hover = useWidgetMorph(card, layout, (!!note && !note.passed) || showFeedback, time, muted, micOnly)
   const press = useDragOrClick(() => window.yogurt.widget.open(), hover)
-  return <RecordingPill ref={card} time={time} expanded={hover.open} muted={muted} data-testid="widget" data-kind="recording" role={hover.open ? 'group' : 'button'} tabIndex={0}
+  return <ActionTooltip visibleText=".widget-time"><RecordingPill ref={card} time={time} expanded={hover.open} muted={muted} data-testid="widget" data-kind="recording" role={hover.open ? 'group' : 'button'} tabIndex={0}
     className="widget-morph" data-mic-only={micOnly || undefined} {...press}
     onFocus={e => { if (e.target.matches(':focus-visible')) hover.focus(true) }}
     onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) hover.focus(false) }}
     onMouseMove={e => hover.pointer(e.clientX, e.clientY)}
     onMouseLeave={() => hover.pointer(-1, -1)}
-    aria-label={[t('Recording {title}', { title: view.title }), muted && t('Mic off in Yogurt')].filter(Boolean).join('. ')} title={view.note?.text ?? t('Recording {title}', { title: view.title })}>
+    aria-label={[t('Recording {title}', { title: view.title }), muted && t('Mic off in Yogurt')].filter(Boolean).join('. ')}>
     <div className="widget-mic-control" inert={!hover.open}><MicToggle pill id={view.meetingId} state={view.micState} /></div>
     {!micOnly && <div data-testid="widget-preview" className="widget-preview" role="region" aria-label={liveTranscript ? t('Transcript') : t('Recording')} inert={!hover.open} aria-hidden={!hover.open}>
       {feedback.message}
@@ -137,7 +138,7 @@ function Recording({ view, time, layout }: RecordingProps) {
       </div>}
       {liveTranscript && <PreviewTranscript meetingId={view.meetingId} open={hover.open} />}
     </div>}
-  </RecordingPill>
+  </RecordingPill></ActionTooltip>
 }
 
 export function RecordingNotch({ view, time, layout }: RecordingProps) {
@@ -158,17 +159,16 @@ export function RecordingNotch({ view, time, layout }: RecordingProps) {
     '--compact-height': pill.height + 'px',
     '--open-height': height + 'px', '--compact-sx': pill.width / open.width, '--compact-sy': pill.height / height,
   } as CSSProperties
-  return <section className="recording-notch" style={vars} data-open={hover.open} data-testid="recording-notch"
+  const panel = <section className="recording-notch" style={vars} data-open={hover.open} data-testid="recording-notch"
     data-state={stopping ? 'stopping' : view.paused ? 'paused' : muted ? 'muted' : 'recording'} aria-label={t('Recording {title}', { title: view.title })}
-    onMouseMove={e => hover.pointer(e.clientX, e.clientY)} onMouseLeave={() => hover.pointer(-1, -1)}
     onFocus={e => { if (e.target.matches(':focus-visible')) hover.focus(true) }}
     onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) hover.focus(false) }}>
     <div ref={card} className="notch-shape" aria-hidden="true" />
-    <button type="button" className="notch-open" aria-label={t('Open {title}', { title: view.title })} onClick={() => window.yogurt.widget.open()} />
+    <ActionTooltip><button type="button" className="notch-open" aria-label={t('Open {title}', { title: view.title })} onClick={() => window.yogurt.widget.open()} /></ActionTooltip>
     <div className="notch-ears" dir="ltr">
       <span className="notch-mark" aria-hidden="true"><Logo size={20} className="text-white" /></span>
       <div className="notch-mic" inert={!hover.open} aria-hidden={!hover.open}>
-        <MicToggle pill id={view.meetingId} state={view.micState} paused={view.paused || stopping} tooltip={muted ? t('Unmute') : t('Mute')} />
+        <MicToggle pill id={view.meetingId} state={view.micState} paused={view.paused || stopping} />
       </div>
       <div className="notch-readout">
         <span className="sr-only" role="status">{detail}</span>
@@ -191,6 +191,10 @@ export function RecordingNotch({ view, time, layout }: RecordingProps) {
       </div>}
     </div>}
   </section>
+  // Forwarded movement in the transparent window wakes hit testing before the pointer reaches the clip.
+  return <div className="h-full" onMouseMove={e => hover.pointer(e.clientX, e.clientY)} onMouseLeave={() => hover.pointer(-1, -1)}>
+    {panel}
+  </div>
 }
 
 const RECENT_LINES = 80

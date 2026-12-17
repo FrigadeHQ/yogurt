@@ -1,9 +1,12 @@
 import { join } from 'node:path'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
+import { meetingListTime } from '../shared/dates'
 import { searchPersonKey } from '../shared/searchPeople'
 import { PALETTE_MEETINGS, SEARCH_FILTER_LIMIT, shortTitleQuery, type SearchOptions } from '../shared/searchQuery'
 import type { Person, SearchResult } from '../shared/types'
 import { Store, type SearchHit } from './store'
+import { askSearch, type AskThread } from './library/agentTools'
+import { Library } from './library/store'
 import { searchPeopleIndex } from './people'
 
 export function validPeople(store: Store, people: unknown): people is Person[] | undefined {
@@ -22,9 +25,9 @@ export function resultCards(store: Store, folder?: string, hits?: SearchHit[]): 
   return (hits ?? cards.map(c => ({ meetingId: c.id, parts: [], confident: false, snippetField: undefined }))).flatMap(hit => {
     const card = byId.get(hit.meetingId)
     if (!card) return []
-    return [{ meetingId: card.id, title: card.title, startedAt: card.startedAt, attendees: card.attendees,
-      folder: card.folders?.find(f => f.id === folder) ?? card.folders?.[0],
-      preview: card.preview, parts: hit.parts, confident: hit.confident, snippetField: hit.snippetField }]
+    return [{ meetingId: card.id, title: card.title, startedAt: meetingListTime(card), attendees: card.attendees,
+      folder: card.folders?.find(f => f.id === folder) ?? card.folders?.[0], folders: card.folders,
+      preview: card.gist ?? card.preview, parts: hit.parts, confident: hit.confident, snippetField: hit.snippetField }]
   })
 }
 
@@ -36,23 +39,29 @@ export function paletteSearch(store: Store, q: string, folder: string | undefine
   return resultCards(store, folder, hits)
 }
 
-type Ask = { id: number; q: string; folder?: string; people: unknown; locale: SearchOptions }
-type Answer = { id: number; results?: SearchResult[]; error?: string }
+function searches(store: Store) {
+  return {
+    palette: (q: string, folder: string | undefined, people: unknown, locale: SearchOptions) => paletteSearch(store, q, folder, people, locale),
+    ...askSearch({ store, library: new Library(store.db) }),
+  }
+}
+type Searches = ReturnType<typeof searches>
+type Request = { id: number; name: keyof Searches; args: Parameters<Searches[keyof Searches]> }
+type Answer = { id: number; results?: unknown; error?: string }
 
-/**
- * ⌘K's search on a thread of its own, through a second connection that only reads. The app's main thread is the one
- * that hands every key press to the window, so a search there (tens to hundreds of ms in a large library) held typing up.
- */
-export function searchThread(file: string, spawn = () => new Worker(join(__dirname, 'search.js'), { workerData: { search: file } })) {
+const spawnSearch = (file: string) => new Worker(join(__dirname, 'search.js'), { workerData: { search: file } })
+
+/** One read-only connection per thread. A long transcript search mustn't queue ahead of typing in the palette. */
+function reader(spawn: () => Worker) {
   let worker: Worker | undefined, last = 0
-  const waiting = new Map<number, { resolve(results: SearchResult[]): void; reject(e: Error): void }>()
-  return (q: string, folder: string | undefined, people: unknown, locale: SearchOptions) => new Promise<SearchResult[]>((resolve, reject) => {
+  const waiting = new Map<number, { resolve(results: unknown): void; reject(e: Error): void }>()
+  return <K extends keyof Searches>(name: K) => (...args: Parameters<Searches[K]>) => new Promise<ReturnType<Searches[K]>>((resolve, reject) => {
     if (!worker) {
       const w = worker = spawn()
       w.on('message', ({ id, results, error }: Answer) => {
         const asked = waiting.get(id)
         waiting.delete(id)
-        if (results) asked?.resolve(results); else asked?.reject(new Error(error))
+        if (error !== undefined) asked?.reject(new Error(error)); else asked?.resolve(results)
       })
       w.on('error', e => console.error('search thread failed', e))
       // what waited on a stopped thread fails (the window offers Try again); the next search starts another
@@ -60,14 +69,23 @@ export function searchThread(file: string, spawn = () => new Worker(join(__dirna
       w.unref()
     }
     waiting.set(++last, { resolve, reject })
-    worker.postMessage({ id: last, q, folder, people, locale } satisfies Ask)
+    worker.postMessage({ id: last, name, args } satisfies Request)
   })
 }
 
+export function searchThread(file: string, spawn = () => spawnSearch(file)) {
+  return reader(spawn)('palette')
+}
+
+export function askThread(file: string): AskThread {
+  const read = reader(() => spawnSearch(file))
+  return { initial: read('initial'), words: read('words'), filters: read('filters'), narrows: read('narrows'), ranked: read('ranked') }
+}
+
 if (!isMainThread && workerData?.search) {
-  const store = new Store(workerData.search, { readOnly: true })
-  parentPort!.on('message', ({ id, q, folder, people, locale }: Ask) => {
-    try { parentPort!.postMessage({ id, results: paletteSearch(store, q, folder, people, locale) } satisfies Answer) }
+  const read = searches(new Store(workerData.search, { readOnly: true }))
+  parentPort!.on('message', ({ id, name, args }: Request) => {
+    try { parentPort!.postMessage({ id, results: Reflect.apply(read[name], read, args) } satisfies Answer) }
     catch (e) { parentPort!.postMessage({ id, error: String(e) } satisfies Answer) }
   })
 }

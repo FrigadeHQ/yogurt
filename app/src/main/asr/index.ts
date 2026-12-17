@@ -164,8 +164,10 @@ let dictationDeps: Pick<Parameters<typeof hookTranscription>[0], 'modelPath' | '
  * spoken language (about 0.3 s for 10 s of speech on an M-series Mac), whisper otherwise, prompted with the person's
  * own words. The servers are shared with meetings and let go after the same idle time.
  */
-export async function readDictation(samples: Float32Array, o: { signal?: AbortSignal; words: string[] }): Promise<string> {
-  if (isFake()) return (await import('./fake')).fakeDictation(samples)
+export async function readDictation(samples: Float32Array, o: { signal?: AbortSignal; words: string[]
+  /** for the pill's live words: only with a server that is up and no meeting on it, one greedy pass, nothing started or restarted for it */
+  quick?: boolean }): Promise<string> {
+  if (isFake()) return (await import('./fake')).fakeDictation(samples, o.quick)
   const p = dictationDeps
   const model = p?.modelPath()
   if (!p || !model) throw new MissingDictationModel()
@@ -176,13 +178,18 @@ export async function readDictation(samples: Float32Array, o: { signal?: AbortSi
   // the meeting's server (one that moved to a smaller model when the computer fell behind), and restarting one after a
   // slow read would cut the meeting's own requests short.
   const meeting = sessions.size > 0
+  // a meeting's own words come first: its servers are not asked for a dictation's live words too
+  if (o.quick && meeting) return ''
   const borrow = (slot: Slot, make: () => WhisperServer) => (meeting && servers.get(slot)?.srv) || make()
-  const recover = (srv: WhisperServer) => meeting ? async () => false : (reason: 'gone' | 'timeout', used?: string) => recoverer(srv)(reason, used)
+  const recover = (srv: WhisperServer) => meeting || o.quick ? async () => false : (reason: 'gone' | 'timeout', used?: string) => recoverer(srv)(reason, used)
   try {
     if (pk && (!told || parakeetCovers(told))) {
       const srv = borrow('parakeet', () => serverFor(pk.model, pidBeside('parakeet-server.pid'), p.server, { slot: 'parakeet' }))
+      if (o.quick && !srv.ready) return ''
       const read = createParakeetReader({ url: () => srv.url(), recover: recover(srv) }, { signal: o.signal })
-      const r = await read({ track: 'me', startMs: 0, samples })
+      const r = await read({ track: 'me', startMs: 0, samples }, { partial: o.quick })
+      // (whisper is never started for a quick reading: words Parakeet isn't sure of are not shown)
+      if (o.quick) return r.flagged ? '' : r.said || r.text
       // Multi-language and it sounds like a language Parakeet doesn't know: whisper reads it
       // silence or a word or two says nothing about the language: whisper (a much bigger model) isn't started for it
       if (!(r.flagged && !told && r.text.trim().split(/\s+/).length > 3)) return r.said || r.text
@@ -190,7 +197,8 @@ export async function readDictation(samples: Float32Array, o: { signal?: AbortSi
     const srv = borrow('whisper', () => serverFor(model, p.pidFile, p.server))
     const read = createTranscriber({ url: () => srv.url(), recover: recover(srv), signal: o.signal,
       prompt: () => whisperPrompt({ title: '', names: [], companies: [], jargon: o.words }), language: () => told })
-    return (await read({ track: 'me', startMs: 0, samples })).map((l) => l.text.trim()).filter(Boolean).join(' ')
+    if (o.quick && !srv.ready) return ''
+    return (await read({ track: 'me', startMs: 0, samples }, { partial: o.quick })).map((l) => l.text.trim()).filter(Boolean).join(' ')
   } finally { armServerIdle() }
 }
 

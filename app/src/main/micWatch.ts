@@ -103,7 +103,7 @@ export function createMicWatch(d: { start: () => HelperWatchProc; poll: () => Pr
 }
 
 /** A long-lived helper with line output; closing stdin ends it, including when Yogurt crashes. */
-export const spawnHelperWatch = (binary: () => string, command: 'mic-watch' | 'calendar-watch') => (): HelperWatchProc => {
+export const spawnHelperWatch = (binary: () => string, command: 'mic-watch' | 'calendar-watch' | 'settings-watch') => (): HelperWatchProc => {
   const child = spawn(binary(), [command], { stdio: ['pipe', 'pipe', 'ignore'] })
   const exits: (() => void)[] = []
   let ended = false

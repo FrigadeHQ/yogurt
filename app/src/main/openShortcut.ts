@@ -1,6 +1,7 @@
 import { BrowserWindow, globalShortcut, ipcMain } from 'electron'
 import { DEFAULT_SHORTCUT, dictationAvailable, sameShortcut, systemShortcut, type RecordingShortcutSettings } from '../shared/dictation'
 import { loadSettings, updateSettings } from './settings'
+import { registerShortcut } from './systemShortcut'
 
 /** Open Yogurt from any app: brings the main window forward, the way opening Yogurt again does. No keys until the person picks some. */
 export function hookOpenShortcut(d: { settingsFile: string; open(): void }) {
@@ -20,7 +21,7 @@ export function hookOpenShortcut(d: { settingsFile: string; open(): void }) {
     if (registered && (picker || registered !== keys || conflict(keys))) { globalShortcut.unregister(registered); registered = undefined }
     taken = conflict(keys)
     if (available && keys && !picker && !registered && !taken && !systemShortcut(keys, process.platform === 'darwin')) {
-      try { taken = !globalShortcut.register(keys, () => { if (registered === keys) d.open() }) } catch { taken = true }
+      try { taken = !registerShortcut(keys, () => { if (registered === keys) d.open() }) } catch { taken = true }
       if (!taken) registered = keys
     }
   }

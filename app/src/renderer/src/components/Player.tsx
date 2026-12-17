@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { Menu } from '@base-ui/react/menu'
 import { Modal, ModalClose } from './Modal'
@@ -123,8 +124,8 @@ function MeetingPlayer({ id, tracks, openTranscript, ref, onTime, onPlaying, onB
   if (deleted) return null
   const more = (
     <Menu.Root modal={false} onOpenChange={setMenuOpen}>
-      <Menu.Trigger ref={menuButton} data-testid="recording-menu" aria-label={t('More')} title={t('More')}
-        className="ghost-btn workspace-icon ms-auto"><Ellipsis size={17} aria-hidden="true" /></Menu.Trigger>
+      <ActionTooltip><Menu.Trigger ref={menuButton} data-testid="recording-menu" aria-label={t('More')}
+        className="ghost-btn workspace-icon ms-auto"><Ellipsis size={17} aria-hidden="true" /></Menu.Trigger></ActionTooltip>
       <Menu.Portal>
         <Menu.Positioner side="top" align="end" sideOffset={6} className="ask-menu-positioner">
           <Menu.Popup className="menu-entry ask-actions-menu player-audio-menu" aria-label={t('More')} finalFocus={confirm ? false : menuButton} onKeyDown={e => { if (e.key === 'Escape') e.stopPropagation() }}>
@@ -165,10 +166,10 @@ function MeetingPlayer({ id, tracks, openTranscript, ref, onTime, onPlaying, onB
         </div>
       </InlineError>}
       {shown.length > 0 && <div className="flex items-center gap-2">
-        <button data-testid="player-toggle" aria-label={playing ? t('Pause') : t('Play')} onClick={() => (playing ? pause() : play())}
+        <ActionTooltip><button data-testid="player-toggle" aria-label={playing ? t('Pause') : t('Play')} onClick={() => (playing ? pause() : play())}
           className="player-btn flex size-[26px] shrink-0 items-center justify-center rounded-full bg-primary text-primary-ink">
           <Swap show={playing ? 'pause' : 'play'} options={{ play: <Play size={13} fill="currentColor" strokeWidth={0} className="ms-0.5" />, pause: <Pause size={13} fill="currentColor" strokeWidth={0} /> }} />
-        </button>
+        </button></ActionTooltip>
         <span className="min-w-9 shrink-0 whitespace-nowrap text-end tabular-nums">{clock(time * 1000)}</span>
         <input data-testid="player-scrubber" type="range" min={0} max={duration || 0} step={0.1} value={Math.min(time, duration || 0)} aria-label={t('Position')}
           onChange={(e) => seek(Number(e.target.value))} className="scrubber min-w-0 flex-1" style={{ ['--fill' as string]: `${fill}%` }} />

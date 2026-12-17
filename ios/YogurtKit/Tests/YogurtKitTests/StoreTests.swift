@@ -92,6 +92,16 @@ let pageOne = """
         #expect(store.meetings(folder: "f1").isEmpty)
     }
 
+    @Test func trashIsOfferedOnlyForSavedMeetingsOutsideTheTrash() {
+        var meeting = Meeting(id: "m1", title: "", startedAt: .now, endedAt: nil, attendees: [],
+                              app: nil, trashedAt: nil, language: nil)
+        #expect(!meeting.canMoveToTrash(recordingID: "m1"))
+        #expect(meeting.canMoveToTrash(recordingID: "m2"))
+        #expect(meeting.canMoveToTrash(recordingID: nil))
+        meeting.trashedAt = .now
+        #expect(!meeting.canMoveToTrash(recordingID: nil))
+    }
+
     @Test func trashedMeetingsLeaveTheListButCanBeShown() throws {
         let store = try Store(url: tempStoreURL())
         try store.apply(changes(pageOne), cursor: 7)

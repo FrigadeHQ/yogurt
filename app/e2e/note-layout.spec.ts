@@ -1,4 +1,4 @@
-import { closeSettings } from './cornerNavigation'
+import { closeSettings, pressSettingsShortcut } from './cornerNavigation'
 import { selectNoteVersion } from './noteVersion'
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
@@ -75,7 +75,7 @@ test('the workspace keeps Meetings and Back navigation, including a return from 
     await page.getByTestId('past-note').first().click()
     await expect(page.getByTestId('note-title')).toBeVisible()
     await expect(page.getByTestId('nav-back')).toBeVisible()
-    await page.keyboard.press('Meta+,')
+    await pressSettingsShortcut(app, page)
     await expect(page.getByTestId('settings')).toBeVisible()
     await closeSettings(page)
     await expect(page.getByTestId('note-title')).toBeVisible()
@@ -83,6 +83,33 @@ test('the workspace keeps Meetings and Back navigation, including a return from 
     await page.getByTestId('nav-home').click()
     await expect(page.getByTestId('home')).toBeVisible()
     await expect.poll(() => page.evaluate(() => window.yogurt.nav.current())).toBe('')
+  } finally { await app.close() }
+})
+
+test('a narrow right-to-left note keeps its header controls and follows the visual tab order', async () => {
+  const { app, page } = await launch({ YOGURT_SYSTEM_LANGUAGES: 'ar' })
+  try {
+    await fake(app, 'manyMeetings', 1)
+    await page.reload()
+    await page.setViewportSize({ width: 720, height: 520 })
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+    await page.getByTestId('past-note').click()
+    const summary = page.getByTestId('note-summary-tab'), mine = page.getByTestId('note-notes-tab')
+    await summary.press('ArrowLeft')
+    await expect(mine).toBeFocused()
+    await expect(page.getByTestId('note-mine')).toBeVisible()
+    await mine.press('ArrowRight')
+    await expect(summary).toBeFocused()
+    await expect(page.getByTestId('note-enhanced-editor')).toBeVisible()
+    const share = page.getByTestId('share-button')
+    await share.click()
+    await expect(page.getByTestId('share-menu')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(share).toBeFocused()
+    await page.getByTestId('note-folders').click()
+    await expect(page.getByTestId('folder-new')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('note-folders')).toBeFocused()
   } finally { await app.close() }
 })
 
@@ -131,8 +158,15 @@ test('people added and removed by hand are saved, and the notes are written agai
   try {
     const id = await finished(app, page)
     const editor = page.getByTestId('note-enhanced-editor')
-    // With no calendar event linked, the value is the recording's own date and time, today included.
-    await expect(page.getByTestId('note-date')).toContainText(new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date()) + ', ')
+    // With no calendar event linked, it offers to link one and says when the note was created, today included.
+    const date = page.getByTestId('note-date')
+    await expect(date).toContainText('Created ' + new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(new Date()) + ', ')
+    await expect(date).toHaveAccessibleName(/^Link a calendar event · Created /)
+    await expect(date).not.toContainText('Link a calendar event', { useInnerText: true })
+    await date.press('Enter')
+    await expect(page.getByTestId('note-date-card')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(date).toBeFocused()
     await expect(page.getByTestId('note-attendees-summary')).toHaveText('Add attendees')
     await page.getByTestId('note-attendees').click()
     const card = page.getByTestId('people-card')
@@ -194,7 +228,9 @@ test('edited summaries can dismiss an attendee change until membership changes a
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('people-card')).toHaveCount(0)
     const close = banner.getByRole('button', { name: 'Close', exact: true })
-    await expect(close).toHaveAttribute('title', 'Close')
+    await expect(close).not.toHaveAttribute('title')
+    await close.hover()
+    await expect(page.getByRole('tooltip')).toHaveText('Close')
     await page.emulateMedia({ colorScheme: null }) // Let the window follow Yogurt's appearance setting.
     for (const theme of ['light', 'dark'] as const) {
       await page.evaluate(theme => window.yogurt.settings.setTheme(theme), theme)
@@ -202,8 +238,12 @@ test('edited summaries can dismiss an attendee change until membership changes a
       await expect(close).toBeVisible()
       await page.screenshot({ path: testInfo.outputPath(`attendee-notice-${theme}.png`) })
     }
+    // The notice floats on the Ask row: closing it gives the note no room back, so nothing moves.
+    const readingHeight = () => page.locator('.note-reading-area').evaluate(area => area.getBoundingClientRect().height)
+    const withNotice = await readingHeight()
     await close.press('Enter')
     await expect(banner).toHaveCount(0)
+    expect(await readingHeight()).toBe(withNotice)
     await page.getByTestId('nav-home').click()
     await page.getByTestId('past-note').filter({ hasText: 'Launch follow-up' }).click()
     await expect(editor).toHaveText('My edited launch plan')
@@ -222,14 +262,21 @@ test('linking an event updates the date chip, people chip and Summary separately
   const { app, page } = await launch()
   try {
     const id = await finished(app, page)
-    await page.getByTestId('note-date').click()
+    await expect(page.getByTestId('note-metadata').getByRole('term')).toHaveText(['Meeting', 'People', 'Folder'])
+    const date = page.getByTestId('note-date')
+    await date.click()
     await expect(page.getByTestId('note-date-events-toggle')).toHaveCount(0)
     await page.getByTestId('note-date-event').filter({ hasText: 'Team standup' }).click()
     await expect(page.getByTestId('note-title')).toHaveText('Team standup')
+    await expect(date).toHaveAccessibleName(/^Team standup, /)
+    await expect(date).not.toContainText('Team standup', { useInnerText: true })
     await expect(page.getByTestId('note-attendees-summary')).toHaveText('Ann, Bo')
-    // The Meeting popup now sits over the property rows below it.
     await page.keyboard.press('Escape')
-    await expect(page.getByTestId('note-date')).toBeFocused()
+    await expect(date).toBeFocused()
+    await page.getByTestId('note-title').getByRole('button').click()
+    await page.getByTestId('note-title-input').fill('Launch decisions')
+    await page.getByTestId('note-title-input').press('Enter')
+    await expect(date).toContainText('Team standup', { useInnerText: true })
     await page.getByTestId('note-attendees').click()
     await expect(page.getByTestId('people-row')).toHaveCount(3)
     expect((await page.evaluate((id) => window.yogurt.meetings.get(id), id))?.eventId).toMatch(/^fake-standup:/)

@@ -13,7 +13,7 @@ afterEach(() => { stores.splice(0).forEach(s => s.close()); vi.useRealTimers() }
 function rig(scope?: string[]) {
   const store = openStore(':memory:'); stores.push(store)
   const ids = seed(store), library = new Library(store.db)
-  const deps = { store, library, indexer: { ensure: () => {}, vectors: () => new VectorIndex() }, embedder: { ready: () => false, query: async () => undefined } }
+  const deps = { store, library, indexer: { ensure: async () => {}, vectors: () => new VectorIndex() }, embedder: { ready: () => false, query: async () => undefined } }
   return { ...deps, ids, tools: createAskTools(deps, { now, scope }) }
 }
 const model = (turn: AgentModel['turn']): AgentModel => ({ contextSize: 32768, count: async texts => texts.map(t => Math.ceil(t.length / 3)), turn })
@@ -226,7 +226,7 @@ it('filters a speaker-only fixture by metadata without matching the name in the 
   }
   const vector = new VectorIndex(), chunks = t.library.chunksOf(fixture.meetingId)
   vector.set(fixture.meetingId, chunks.map(c => ({ id: c.id, vector: new Float32Array([1]) })))
-  const semantic = createAskTools({ ...t, indexer: { ensure: () => {}, vectors: () => vector }, embedder: { ready: () => true, query: async () => new Float32Array([1]) } }, { now, scope: [fixture.meetingId] })
+  const semantic = createAskTools({ ...t, indexer: { ensure: async () => {}, vectors: () => vector }, embedder: { ready: () => true, query: async () => new Float32Array([1]) } }, { now, scope: [fixture.meetingId] })
   const result = await semantic.call('search_meaning', { question: fixture.question, meeting_ids: null }, context)
   expect(result.items.map(i => i.text).join(' ')).toContain('fifty seats')
   expect(result.items.map(i => i.text).join(' ')).not.toMatch(/Eighty|Nine hundred/)

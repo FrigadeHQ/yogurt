@@ -62,6 +62,22 @@ Finish any recording, then open **Settings → Backup** to export your meetings 
 
 Import a backup from the same section. It adds meetings that are missing and leaves existing meetings unchanged. Backups work across Mac, Windows and Linux.
 
+## Meeting copies in a folder
+
+"Save a copy of each meeting to a folder" and the [Obsidian plugin](../integrations/obsidian/README.md) write the same YAML front matter:
+
+| Property | What it holds |
+| --- | --- |
+| `yogurt-id` | The meeting's id, used to find its copy again. |
+| `date` | When the meeting started, in local time as `YYYY-MM-DDTHH:mm`. |
+| `end` | When the meeting ended, in the same format; absent until known. |
+| `event-title` | The linked calendar event's title, when available. |
+| `attendees` | A list of attendee names. |
+| `attendee-emails` | A separate list of known attendee email addresses. |
+| `folders` | A list of Yogurt folder names. |
+
+These times describe the meeting, not the calendar schedule. Lists are `[]` when empty. Names and emails omit missing values independently; their positions need not match. Text that YAML could misread is quoted. On rewrite, Yogurt updates its properties, replaces the older `start` key with `date`, and preserves other properties you added.
+
 ## Connect an AI app
 
 In **Settings → AI apps**, turn on access, copy the helper command, and add it as a local MCP server in your AI app. MCP lets that app read your meetings, notes and transcripts. It can make changes (filing, renaming, notes, recording and a few settings) only if you also turn on **Let AI apps make changes**, which is off by default; it can never delete meetings for good or change privacy settings. Yogurt does not edit the other app's configuration.

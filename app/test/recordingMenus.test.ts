@@ -8,7 +8,7 @@ import { RecordingMenuItems, type RecordingMenuActions } from '../src/renderer/s
 import { RecordingReturn } from '../src/renderer/src/components/RecordingReturn'
 import type { WidgetView } from '../src/shared/types'
 
-vi.mock('../src/renderer/src/motion', () => ({ usePopoverPresence: () => ({ value: 'button', props: {} }) }))
+vi.mock('../src/renderer/src/motion', () => ({ usePopoverPresence: () => ({ value: { x: 40, y: 40 }, props: {} }) }))
 vi.mock('react', async original => {
   const react = await original<typeof import('react')>()
   return { ...react, useState: vi.fn(react.useState), useRef: vi.fn(react.useRef), useLayoutEffect: vi.fn() }
@@ -18,11 +18,11 @@ vi.mock('../src/renderer/src/components/PopupLayer', () => ({ PopupLayer: ({ chi
 vi.mock('react-dom', async original => ({ ...await original<typeof import('react-dom')>(), createPortal: (node: unknown) => node }))
 afterEach(() => { vi.resetAllMocks(); vi.unstubAllGlobals() })
 
-it.each(['recording', 'paused', 'stopped'])('both meeting overflows put the applicable controls first (%s)', state => {
+it.each(['recording', 'paused', 'stopped'])('the row context menu and the note menu put the applicable controls first (%s)', state => {
   vi.stubGlobal('document', { body: {} })
   const recording = state !== 'stopped', paused = state === 'paused'
   const actions: RecordingMenuActions | undefined = recording ? { paused, busy: false, pause: vi.fn(), stop: vi.fn() } : undefined
-  const row = html(h(MeetingRow, { id: 'meeting', recording, paused, selected: false, targets: ['meeting'], busy: false, memberships: {}, onSelect: vi.fn(), onClick: vi.fn(), onTrash: vi.fn(), children: (_folders, more) => more }))
+  const row = html(h(MeetingRow, { id: 'meeting', recording, paused, selected: false, targets: ['meeting'], busy: false, memberships: {}, onSelect: vi.fn(), onClick: vi.fn(), onTrash: vi.fn(), children: () => null }))
   const note = html(h(NoteMenu, { recordingActions: actions, recording, onRename: vi.fn(), onDelete: vi.fn(), generation: undefined, hasSummary: false, edited: false, rewriteOpen: false, setRewriteOpen: vi.fn(), onWriteAgain: vi.fn() }))
   for (const markup of [row, note]) {
     const items = [...markup.matchAll(/<button role="menuitem"[^>]*>(.*?)<\/button>/g)].map(match => match[1].replace(/<[^>]*>/g, ''))
@@ -34,27 +34,28 @@ it.each(['recording', 'paused', 'stopped'])('both meeting overflows put the appl
     if (recording) expect(markup).toContain(`data-icon="${paused ? 'Play' : 'Pause'}"`)
   }
 })
-it('keeps Resume recording in the note menu without a microphone submenu', () => {
-  const markup = html(h(NoteMenu, { onResume: vi.fn(), recording: false, onRename: vi.fn(), onDelete: vi.fn(), generation: undefined, hasSummary: false, edited: false, rewriteOpen: false, setRewriteOpen: vi.fn(), onWriteAgain: vi.fn() }))
-  expect(markup).toContain('Resume recording')
+it('keeps Resume recording and microphone choices out of the note overflow', () => {
+  const markup = html(h(NoteMenu, { recording: false, onRename: vi.fn(), onDelete: vi.fn(), generation: undefined, hasSummary: false, edited: false, rewriteOpen: false, setRewriteOpen: vi.fn(), onWriteAgain: vi.fn() }))
+  expect(markup).toContain('Rename')
+  expect(markup).not.toContain('Resume recording')
   expect(markup).not.toContain('data-testid="recording-mic-choice"')
 })
 
-it.each([182, 380])('keeps the expanded row menu inside a 720x440 viewport with its trigger at y=%i', async y => {
+it.each([182, 380])('keeps the expanded row menu inside a 720x440 viewport when opened at y=%i', async y => {
   const position = (await import('@floating-ui/core')).computePosition
-  const reference = { x: 666, y, width: 28, height: 28 }, floating = { x: 0, y: 0, width: 224, height: 228 }
+  const reference = { x: 666, y, width: 0, height: 0 }, floating = { x: 0, y: 0, width: 224, height: 228 }
   vi.mocked(computePosition).mockImplementation((anchor, popup, options) => position(anchor, popup, { ...options, platform: {
     getElementRects: async () => ({ reference, floating }), getClippingRect: async () => ({ x: 0, y: 0, width: 720, height: 440 }),
     getDimensions: async () => floating, isRTL: async () => false,
   } }))
   const stopped = vi.fn()
   vi.mocked(autoUpdate).mockImplementation((_anchor, _popup, update) => { update(); return stopped })
-  vi.mocked(useState).mockImplementationOnce(() => ['button', vi.fn()])
+  vi.mocked(useState).mockImplementationOnce(() => [reference, vi.fn()])
   vi.stubGlobal('document', { body: {} })
-  html(h(MeetingRow, { id: 'meeting', recording: true, paused: true, selected: false, targets: ['meeting'], busy: false, memberships: {}, onSelect: vi.fn(), onClick: vi.fn(), onTrash: vi.fn(), children: (_folders, more) => more }))
+  html(h(MeetingRow, { id: 'meeting', recording: true, paused: true, selected: false, targets: ['meeting'], busy: false, memberships: {}, onSelect: vi.fn(), onClick: vi.fn(), onTrash: vi.fn(), children: () => null }))
   const focus = vi.fn(), popup = { style: {} as Record<string, string>, querySelector: () => ({ focus }) }
-  vi.mocked(useRef).mock.results[1].value.current = {}
-  vi.mocked(useRef).mock.results[2].value.current = popup
+  vi.mocked(useRef).mock.results[0].value.current = {}
+  vi.mocked(useRef).mock.results[1].value.current = popup
   const cleanup = vi.mocked(useLayoutEffect).mock.calls[0][0]()
   await vi.mocked(computePosition).mock.results[0].value
   expect(Number.parseFloat(popup.style.top)).toBeGreaterThanOrEqual(8)
@@ -80,7 +81,7 @@ it.each([false, true].flatMap(paused => [false, true].map(here => ({ paused, her
   expect(markup).toContain('workspace-recorder no-drag')
   expect(markup).toContain(`data-paused="${paused}"`)
   expect(markup).toContain(`aria-label="${paused ? 'Paused' : 'Recording'}, 0:37"`)
-  expect(markup.includes('title="Open Planning"')).toBe(!here)
+  expect(markup).not.toContain('title="Open Planning"')
   expect(markup.includes('aria-current="page"')).toBe(here)
   const opener = markup.match(/<button[^>]*data-testid="recording-return"[^>]*>(.*?)<\/button>/)![1]
   expect(opener).toContain('class="recording-return-icon" aria-hidden="true"')

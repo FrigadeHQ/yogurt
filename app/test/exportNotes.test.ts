@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fileNameFor, shareTarget, toClipboard, toMarkdownFile, toPlainText, transcriptDoc } from '../src/shared/exportNotes'
+import { fileNameFor, shareTarget, toClipboard, toMarkdownFile, toPlainText, transcriptClipboard, transcriptDoc } from '../src/shared/exportNotes'
 import { language, setLanguage } from '../src/shared/i18n'
 import { docToMd } from '../src/shared/markdown'
 import type { Meeting, Segment } from '../src/shared/types'
@@ -84,6 +84,14 @@ describe('transcriptDoc', () => {
   })
   it('puts no space between lines in a language written without spaces', () => {
     expect(toPlainText(docToMd(transcriptDoc([seg('me', 0, 'その長い顎には歯が並び'), seg('me', 3000, '郊外には別の手術があり。'), seg('me', 5000, 'つまり'), seg('me', 6000, 'OK then.'), seg('me', 7000, 'Right.')])))).toBe('You (0:00)\nその長い顎には歯が並び郊外には別の手術があり。つまり OK then. Right.')
+  })
+})
+
+describe('transcriptClipboard', () => {
+  it('gives one line per turn, and a paragraph per turn with the name in bold', () => {
+    const { text, html } = transcriptClipboard([...segments.slice(0, 3), seg('them', 9000, 'a < b & "c"', 'Ann Lee')])
+    expect(text).toBe('[0:00] You: Hi all. Starting now.\n[0:06] Maya: Hello *there*\n[0:09] Ann Lee: a < b & "c"')
+    expect(html).toBe('<p>[0:00] <strong>You</strong>: Hi all. Starting now.</p><p>[0:06] <strong>Maya</strong>: Hello *there*</p><p>[0:09] <strong>Ann Lee</strong>: a &lt; b &amp; &quot;c&quot;</p>')
   })
 })
 

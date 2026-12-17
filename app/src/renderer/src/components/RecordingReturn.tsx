@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import type { WidgetView } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { Pause, Play } from './Icons'
@@ -17,14 +18,13 @@ export function RecordingReturn({ view, go, here, stop }: { view: WidgetView; go
     if (!await controls.togglePause()) toasts.add({ type: 'error', title: view.paused ? t("Couldn't resume the recording. Try again.") : t("Couldn't pause the recording. Try again.") })
   }
   return <div className="workspace-recording-link workspace-recorder no-drag" data-testid="rec-bar" data-paused={!!view.paused}>
-    <button className="recorder-open" data-testid="recording-return" aria-current={here ? 'page' : undefined}
-      aria-label={`${view.paused ? t('Paused') : t('Recording')}, ${time}`}
-      title={here ? undefined : t('Open {title}', { title: view.title })} onClick={() => { if (!here) go(`/note/${view.meetingId}`) }}>
+    <ActionTooltip visibleText=".recording-return-time"><button className="recorder-open" data-testid="recording-return" aria-current={here ? 'page' : undefined}
+      aria-label={`${view.paused ? t('Paused') : t('Recording')}, ${time}`} onClick={() => { if (!here) go(`/note/${view.meetingId}`) }}>
     <span className="recording-return-icon" aria-hidden="true">
       <LevelBars testId="note-wave" height={16} paused={view.paused} />
     </span>
     <time data-testid="note-elapsed" className="recording-return-time" aria-hidden="true">{time}</time>
-    </button>
+    </button></ActionTooltip>
     <div className="note-recording-group" data-recording="true" role="group" aria-label={t('Meeting controls')}>
       <MicToggle id={view.meetingId} state={view.micState} paused={view.paused} />
       <RecordingAction data-testid="note-pause" disabled={controls.pausing} onClick={() => { void pause() }}

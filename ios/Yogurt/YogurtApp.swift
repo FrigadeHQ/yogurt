@@ -118,6 +118,16 @@ final class AppModel {
         return sync
     }
 
+    /// The paired computer's name, also while the status can't say it (looking for it, or a problem); nil before
+    /// one is paired.
+    var pairedComputerName: String? {
+        if let name = engine.status.computerName { return name }
+        #if DEBUG
+        if previewing { return preview.showingSamples ? PreviewSyncEngine.computerName : nil }
+        #endif
+        return sync.pairedComputerName
+    }
+
     /// The meetings the screens show: the sample file while samples are on.
     var store: Store { current.store }
     var reader: StoreReader { current.reader }
@@ -148,6 +158,17 @@ final class AppModel {
 
     static func open() -> AppModel? {
         if let current { return current }
+        #if !DEBUG
+        // Ignore launch overrides before pairing cleanup or any screen reads saved preferences.
+        let defaults = UserDefaults.standard
+        let arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        let preferences = [AskPlace.defaultsKey, "onboarded", "lockWithFaceID", RecordingActivityState.transcriptSetting,
+                           SpokenLanguage.defaultsKey, "yogurt.sync.lastSync", "yogurt.sync.folderEdits"]
+        let filtered = arguments.filter { !preferences.contains($0.key) }
+        if filtered.count != arguments.count {
+            defaults.setVolatileDomain(filtered, forName: UserDefaults.argumentDomain)
+        }
+        #endif
         guard UIApplication.shared.isProtectedDataAvailable else { return nil }
         let support = URL.applicationSupportDirectory
         // nothing can still be sharing an export from before this launch
@@ -156,6 +177,7 @@ final class AppModel {
         // the Keychain outlives deleting the app: a fresh install starts unpaired
         LeftoverPairing.forget(vault: vault, protectedDataAvailable: UIApplication.shared.isProtectedDataAvailable)
         guard let library = try? Library(folder: support.appending(path: "Yogurt", directoryHint: .isDirectory)) else { return nil }
+        FolderFeature.moveOldFile(in: library)
         var config = SyncConfig()
         config.appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
         config.phoneName = UIDevice.current.name
@@ -164,6 +186,7 @@ final class AppModel {
         sync.holdsUpload = { PhoneDrafts.shared.isWriting($0) }
         #if DEBUG
         guard let samples = try? Library(folder: support.appending(path: "Yogurt samples", directoryHint: .isDirectory)) else { return nil }
+        FolderFeature.moveOldFile(in: samples)
         let model = AppModel(library: library, sync: sync, preview: PreviewSyncEngine(store: samples.store), samples: samples)
         model.applyLaunchArguments()
         model.startWatchReceiver()
@@ -190,6 +213,9 @@ final class AppModel {
     private func applyLaunchArguments() {
         let d = UserDefaults.standard
         if d.bool(forKey: "sample"), !preview.showingSamples { preview.loadSamples() }
+        // -sample NO: put the samples away again. They stay from one launch to the next, so without this a launch
+        // meant to show the screens before a computer is connected would still show one connected.
+        if d.object(forKey: "sample") != nil, !d.bool(forKey: "sample"), preview.showingSamples { preview.unpair() }
         if d.bool(forKey: "sample"), d.string(forKey: "openMeeting") == "sample-room" {
             var transcript = LiveTranscript.roomPreview
             transcript.update("Leo said he can review it on Friday.", startMs: 56_000, endMs: 59_000, isFinal: true)
@@ -201,8 +227,13 @@ final class AppModel {
         if d.bool(forKey: "previewComputer") {
             preview.showDiscovered([PreviewSyncEngine.demoComputer, DiscoveredDesktop(id: "imac", name: "Studio iMac", pairing: false)])
         }
+        // -previewComputers 2: two computers showing a code, so the list to pick from stays up (with one, the
+        // connecting screen goes straight to typing its code)
+        if d.integer(forKey: "previewComputers") >= 2 {
+            preview.showDiscovered([PreviewSyncEngine.demoComputer, DiscoveredDesktop(id: "imac", name: "Studio iMac", pairing: true)])
+        }
         switch d.string(forKey: "previewStatus") {
-        case "offline": preview.show(.offline(PreviewSyncEngine.computerName, lastSync: Date().addingTimeInterval(-7200)))
+        case "offline": preview.show(.offline(PreviewSyncEngine.computerName, lastSync: Date().addingTimeInterval(-7200)), hold: true)
         case "syncing": preview.show(.connected(PreviewSyncEngine.computerName, syncing: 12))
         case "searching": preview.show(.searching)
         case "error": preview.show(.error(SyncEngine.unrecognised))
@@ -579,7 +610,7 @@ struct LockView: View {
 
     private var unlockButton: some View {
         Button(action: unlock) {
-            Text(S.unlock).padding(.vertical, 14)
+            WholeWords(text: S.unlock, alignment: .center).multilineTextAlignment(.center).padding(.vertical, 14)
         }
         .buttonStyle(PrimaryButtonStyle(
             background: .white,

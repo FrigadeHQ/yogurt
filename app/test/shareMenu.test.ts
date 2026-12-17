@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { isValidElement, type ReactElement, type ReactNode } from 'react'
 import { Menu } from '@base-ui/react/menu'
 import { ShareMenu } from '../src/renderer/src/components/ShareMenu'
+import { Check, CircleAlert } from '../src/renderer/src/components/Icons'
 import { retryToast, toasts } from '../src/renderer/src/components/TrashToast'
 import { flushOpenNotes } from '../src/renderer/src/noteAutosave'
 import { LOCALES, setLanguage } from '../src/shared/i18n'
@@ -166,6 +167,62 @@ it('preserves copy targets, the save guard, transcript copying and the copy shor
   key({ key: 'C', shiftKey: true, metaKey: true, ctrlKey: false, altKey: false, repeat: false, preventDefault() {} }); await settle()
   expect(copy).toHaveBeenLastCalledWith('note', 'notes', 'enhanced')
   expect(beforeUse).toHaveBeenCalledOnce()
+})
+
+it.each(['enhanced', 'mine'] as const)('confirms a %s copy at Share, announces it once, then clears feedback', async shown => {
+  props = { ...props, shown }
+  await open()
+  expect(find('note-copy')).toBeUndefined()
+  await choose(shown === 'enhanced' ? 'share-copy-summary' : 'share-copy-notes')
+  expect(copy).toHaveBeenCalledExactlyOnceWith('note', 'notes', shown)
+  expect(find('share-success').type).toBe(Check)
+  expect(find('share-said').props['data-tone']).toBe('copied')
+  expect(find('share-button').props['data-state']).toBe('copied')
+  expect(elements(tree).filter(el => el.props.role === 'status').map(el => el.props.children)).toEqual(['Copied'])
+  vi.runOnlyPendingTimers(); draw()
+  expect(find('share-success')).toBeUndefined()
+  expect(find('share-said').props.children).toBeFalsy()
+  expect(find('share-button').props['data-state']).toBe('idle')
+})
+
+it.each([
+  ['failed', "Couldn't copy. Try again."], ['nothing', 'Nothing to copy yet'], ['rejected', "Couldn't copy. Try again."],
+  ['unsaved', "Couldn't save your latest changes. Try again before copying."], ['save rejected', "Couldn't save your latest changes. Try again before copying."],
+])('reports the %s copy outcome at Share without a success indicator', async (result, text) => {
+  if (result === 'unsaved') beforeUse.mockResolvedValue(false)
+  else if (result === 'save rejected') beforeUse.mockRejectedValue(new Error('save'))
+  else if (result === 'rejected') copy.mockRejectedValue(new Error('clipboard'))
+  else copy.mockResolvedValue(result)
+  await open(); await choose('share-copy-summary')
+  expect(find('share-said').props['data-tone']).toBe(result === 'nothing' ? 'notice' : 'error')
+  expect(elements(find('share-said')).some(el => el.type === CircleAlert)).toBe(result !== 'nothing')
+  expect(find('share-success')).toBeUndefined()
+  expect(elements(tree).filter(el => el.props.role === 'status').map(el => el.props.children)).toEqual([text])
+  if (result === 'unsaved' || result === 'save rejected') expect(copy).not.toHaveBeenCalled()
+})
+
+it.each([
+  ['enhanced', 'done', 'enhanced', 'Copied'],
+  ['mine', 'done', 'mine', 'Copied'],
+  ['enhanced', 'empty', 'mine', 'Copied your notes'],
+] as const)('shows shortcut feedback at Share for %s when the summary is %s', async (shown, status, target, message) => {
+  props = { ...props, shown, status }
+  draw(); await settle()
+  const key = vi.mocked(window.addEventListener).mock.calls.filter(([name]) => name === 'keydown').at(-1)![1] as (e: unknown) => void
+  key({ key: 'C', shiftKey: true, metaKey: true, ctrlKey: false, altKey: false, repeat: false, preventDefault() {} }); await settle()
+  expect(copy).toHaveBeenCalledExactlyOnceWith('note', 'notes', target)
+  expect(find('share-success')).toBeDefined()
+  expect(find('share-said').props['data-tone']).toBe('copied')
+  expect(elements(tree).filter(el => el.props.role === 'status').map(el => el.props.children)).toEqual([message])
+})
+
+it.each(['share-copy-summary', 'share-copy-notes', 'share-copy-link'])('keeps %s feedback under Share with a single announcement', async action => {
+  list.mockResolvedValue([live])
+  await open(); await choose(action)
+  expect(find('share-said').props['data-tone']).toBe('copied')
+  expect(find('share-success')).toBeDefined()
+  expect(find('share-said').props['aria-hidden']).toBe('true')
+  expect(elements(tree).filter(el => el.props.role === 'status').map(el => el.props.children)).toEqual(['Copied'])
 })
 
 it('uses Base UI focus and delays the dialog until the menu releases focus', async () => {

@@ -24,9 +24,19 @@ struct SearchResultsView: View {
                     }
                     if total == 0 {
                         let emptyHint = hasMeetings ? S.noFilteredMeetings : S.emptyTitle
-                        Text(query.words.isEmpty ? emptyHint : S.noResults(query.words))
-                            .font(.subheadline).foregroundStyle(Theme.muted)
-                            .multilineTextAlignment(.center).padding(.top, 24).frame(maxWidth: .infinity)
+                        // nothing found: what was looked for, then what Search reads
+                        VStack(spacing: 6) {
+                            Text(query.words.isEmpty ? emptyHint : S.noResults(query.words))
+                                .font(.body.weight(.medium)).foregroundStyle(Theme.ink)
+                            if hasMeetings && !query.words.isEmpty {
+                                Text(S.searchHint).font(.subheadline).foregroundStyle(Theme.muted)
+                            }
+                        }
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 56).padding(.horizontal, 12)
+                        .frame(maxWidth: .infinity)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("search-empty")
                     }
                     ForEach(rows) { match in
                         Button { open(match.id) } label: { row(match) }

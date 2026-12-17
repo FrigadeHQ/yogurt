@@ -43,12 +43,16 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-it('keeps Trash out of the corner menu and appends the downloaded version nearest the corner button', () => {
+it('groups workspace destinations below help and keeps a downloaded update closest to the trigger', () => {
   mount(); notify(ready); render()
-  expect(cornerRows).toEqual(['news','github','discord','shortcuts','feedback','settings'])
+  expect(cornerRows).toEqual(['news','github','discord','ios','shortcuts','feedback','divider','shared-links','trash','settings'])
+  const rows = nodes(tree).filter(n => n.type === Menu.Item || n.type === Menu.LinkItem || n.type === Menu.Separator)
+  expect(rows.slice(0,-1).map(n => n.type === Menu.Separator ? 'divider' : n.props.label)).toEqual([
+    "What's new", 'Star us on GitHub', 'Join Discord', 'iOS and Watch beta', 'Keyboard shortcuts', 'Send feedback',
+    'divider', 'Shared links', 'Trash', 'Settings',
+  ])
   const items = nodes(tree).filter(n => n.type === Menu.Item || n.type === Menu.LinkItem)
-  expect(items.slice(0,-1).map(n => n.props.label)).toEqual(["What's new",'Star us on GitHub','Join Discord','Keyboard shortcuts','Send feedback','Settings'])
-  expect(props('nav-trash')).toBeUndefined()
+  expect(items.filter(n => n.type === Menu.Item).slice(0,-1).map(n => n.props['aria-label'])).toEqual(['Keyboard shortcuts', 'Shared links', 'Trash', 'Settings'])
   expect(items.at(-1)?.props['data-testid']).toBe('update-restart')
   expect(JSON.stringify(tree)).toContain('Restart to update · 0.3.10')
   const links = items.filter(n => n.type === Menu.LinkItem)
@@ -57,10 +61,10 @@ it('keeps Trash out of the corner menu and appends the downloaded version neares
     expect(trailing.map(node => isValidElement<{ className: string }>(node) ? node.props.className : node))
       .toEqual(link.props.href === cornerLinks.news ? ['corner-row-dot'] : [])
   }
-  expect(nodes(tree).filter(n => n.type === 'kbd').map(n => n.props.children)).toEqual(['⌘/', '⌘,'])
+  expect(nodes(tree).filter(n => n.type === 'kbd').map(n => n.props.children)).toEqual(['⌘/', '⌘3', '⌘,'])
   expect(links.map(n => n.props.href)).toEqual([
     'https://yogurt.so/updates', 'https://github.com/FrigadeHQ/yogurt', 'https://yogurt.so/discord',
-    'https://github.com/FrigadeHQ/yogurt/issues/new',
+    'https://testflight.apple.com/join/hRhjUzfx', 'https://github.com/FrigadeHQ/yogurt/issues/new',
   ])
   expect(props('settings-open')!['aria-current']).toBe('page')
   const focus = vi.fn()
@@ -81,6 +85,29 @@ it('keeps Trash out of the corner menu and appends the downloaded version neares
   props('settings-open')!.onClick()
   root().onOpenChangeComplete(false)
   expect(go.mock.calls).toEqual([['/settings']])
+})
+
+it.each(['shared-links', 'trash'])('opens %s once after menu focus returns and marks the current page', destination => {
+  const route = '/' + destination
+  const item = () => props('corner-' + destination)!
+  const focus = vi.fn()
+  mount()
+  props('corner-menu-button')!.ref.current = { focus }
+  root().onOpenChange(true); render()
+  expect(item()['aria-current']).toBeUndefined()
+  item().onClick(); render()
+  expect(root().open).toBe(false)
+  expect(props('corner-menu')!.finalFocus).toBe(false)
+  expect(go).not.toHaveBeenCalled()
+  root().onOpenChangeComplete(false)
+  root().onOpenChangeComplete(false)
+  expect(focus).toHaveBeenCalledBefore(go)
+  expect(go).toHaveBeenCalledExactlyOnceWith(route)
+  root().onOpenChange(true); render(false, true, route)
+  expect(item()['aria-current']).toBe('page')
+  item().onClick(); render(false, true, route)
+  root().onOpenChangeComplete(false)
+  expect(go).toHaveBeenCalledOnce()
 })
 
 it('closes the menu with its sidebar and keeps a ready update on the corner trigger', () => {

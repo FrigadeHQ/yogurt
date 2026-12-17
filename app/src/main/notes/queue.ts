@@ -5,10 +5,11 @@ import { CANCEL_MODEL, CONTEXT } from '../../shared/engine-protocol'
  * index: chunking and embedding meetings for chat across them (library/indexer.ts); it comes last, never while a
  * meeting records, and gives way to anything else (run again after: what it did stays done).
  * folder: one folder proposal per meeting, with the same priority and recording policy as indexing.
+ * gist: a short line for the Meetings list, after all other work and never during recording.
  * voices: telling a finished meeting's speakers apart by voice (voices/). It has a model of its own, so it never waits
  * for the notes model, but it takes its turn here so it never runs next to one, or while a small Mac records.
  */
-export type JobKind = 'names' | 'enhance' | 'chat' | 'readahead' | 'index' | 'folder' | 'voices'
+export type JobKind = 'names' | 'enhance' | 'chat' | 'readahead' | 'index' | 'folder' | 'voices' | 'gist'
 /** A job gets a signal: aborted when a recording starts on a small Mac. It is then run again from the start later. */
 export type Job = (signal: AbortSignal) => Promise<void>
 
@@ -40,6 +41,11 @@ export const RESUME_MS = 10_000
 export const READ_BACKLOG_MS = 10_000
 /** how often a bigger Mac looks at the transcription backlog while there is model work */
 const CHECK_MS = 1000
+/**
+ * A dictation has to last this long before a meeting's work is said to wait for it (heldByDictation): a few words
+ * dictated never change what a meeting shows.
+ */
+export const HELD_AFTER_MS = 1000
 
 /**
  * Every model job, one at a time, in order (a question first: someone is waiting on it). Recording always wins:
@@ -60,6 +66,7 @@ export function createQueue(o: {
   modelReady?: () => boolean
   /** someone is dictating: model work waits, so the dictation reads at once (and on a small Mac has the memory) */
   dictating?: () => boolean
+  heldAfterMs?: number
 }) {
   const waiting: Entry[] = []
   let running: { entry: Entry; abort: AbortController } | undefined
@@ -85,11 +92,42 @@ export function createQueue(o: {
     if (o.dictating?.()) return false
     if (o.smallMac && releasing) return false
     if (kind !== 'voices' && o.modelReady && !o.modelReady()) return false
-    if ((kind === 'index' || kind === 'folder') && o.recording()) return false
+    if ((kind === 'index' || kind === 'folder' || kind === 'gist') && o.recording()) return false
     if (kind === 'readahead' && !o.smallMac && backlog() > READ_BACKLOG_MS) return false
     if (o.smallMac) return !o.recording()
     if (yielded && backlog() < RESUME_MS) yielded = false
     return !yielded && backlog() <= BACKLOG_MS
+  }
+
+  /** what holds this kind back besides a dictation: the reasons of allowed, changing nothing */
+  const heldElsewhere = (kind: JobKind) => {
+    if (kind !== 'voices' && o.modelReady && !o.modelReady()) return true
+    if ((kind === 'index' || kind === 'folder' || kind === 'gist') && o.recording()) return true
+    if (kind === 'readahead' && !o.smallMac && backlog() > READ_BACKLOG_MS) return true
+    if (o.smallMac) return o.recording()
+    return backlog() > BACKLOG_MS || (yielded && backlog() >= RESUME_MS)
+  }
+  /** the dictation has lasted HELD_AFTER_MS */
+  let holding = false
+  let holdTimer: NodeJS.Timeout | undefined
+  /** the meetings' jobs last said to wait for the dictation, as "kind meeting" */
+  let held = new Set<string>()
+  const holdListeners: Array<(meetingId: string) => void> = []
+  /** says which meetings began or stopped waiting for the dictation, after anything that could change it */
+  const tellHeld = () => {
+    const now = new Set<string>()
+    if (holding) {
+      // one stopped for the dictation counts until it has wound down and waits again
+      for (const e of running?.abort.signal.aborted ? [running.entry, ...waiting] : waiting) {
+        if (e.meetingId && !e.cancelled && !heldElsewhere(e.kind)) now.add(`${e.kind} ${e.meetingId}`)
+      }
+    }
+    const turned = new Set<string>()
+    for (const key of [...now, ...held]) if (now.has(key) !== held.has(key)) turned.add(key.slice(key.indexOf(' ') + 1))
+    held = now
+    for (const id of turned) for (const fn of holdListeners) {
+      try { fn(id) } catch (e) { console.error('saying a meeting waits for a dictation failed', e) }
+    }
   }
 
   // bigger Macs: look at the backlog while there is model work
@@ -113,15 +151,17 @@ export function createQueue(o: {
   /** a stopped job starts over later; a stopped read ahead is dropped (the next one reads what is new by then) */
   const again = (e: Entry) => { if (e.cancelled || e.kind === 'readahead' || (e.meetingId && gone.has(e.meetingId))) e.resolve(); else waiting.unshift(e) }
 
-  const pump = () => {
+  const pump = () => { start(); tellHeld() }
+  const start = () => {
     watching()
     if (running) return
     // a question first (someone is waiting on it), reading ahead only once nothing else can run
     let i = waiting.findIndex((e) => e.kind === 'chat' && allowed(e.kind))
-    if (i === -1) i = waiting.findIndex((e) => !e.late && e.kind !== 'readahead' && e.kind !== 'index' && e.kind !== 'folder' && allowed(e.kind))
-    if (i === -1) i = waiting.findIndex((e) => e.late && allowed(e.kind))
+    if (i === -1) i = waiting.findIndex((e) => !e.late && e.kind !== 'readahead' && e.kind !== 'index' && e.kind !== 'folder' && e.kind !== 'gist' && allowed(e.kind))
+    if (i === -1) i = waiting.findIndex((e) => e.late && e.kind !== 'gist' && allowed(e.kind))
     if (i === -1) i = waiting.findIndex((e) => e.kind === 'readahead' && allowed(e.kind))
     if (i === -1) i = waiting.findIndex((e) => (e.kind === 'index' || e.kind === 'folder') && allowed(e.kind))
+    if (i === -1) i = waiting.findIndex((e) => e.kind === 'gist' && allowed(e.kind))
     if (i === -1) {
       if (!waiting.length) armIdle()
       else if (o.modelReady && !o.modelReady() && !saidWait) { saidWait = true; console.info('NOTES', 'waiting for the notes model to finish downloading') }
@@ -166,13 +206,14 @@ export function createQueue(o: {
       const done = new Promise<void>((yes, no) => { resolve = yes; reject = no })
       // Not while a small Mac records; deleted meetings never receive new work.
       if ((kind === 'readahead' && o.smallMac && o.recording()) || (meetingId && gone.has(meetingId))) { resolve(); return done }
+      if (kind !== 'gist' && running?.entry.kind === 'gist') running.abort.abort()
       if (kind === 'readahead') {
         for (const e of waiting.filter((x) => x.kind === 'readahead')) { waiting.splice(waiting.indexOf(e), 1); e.resolve() }
       } else if (kind === 'index') {
         // a pass goes over every meeting: one waiting is enough
         const queued = waiting.find((x) => x.kind === 'index')
         if (queued) { resolve(); return queued.done }
-      } else if (kind !== 'folder' && (running?.entry.kind === 'readahead' || running?.entry.kind === 'index' || running?.entry.kind === 'folder' || running?.entry.late)) running.abort.abort()
+      } else if (kind !== 'folder' && kind !== 'gist' && (running?.entry.kind === 'readahead' || running?.entry.kind === 'index' || running?.entry.kind === 'folder' || running?.entry.late)) running.abort.abort()
       waiting.push({ job, kind, meetingId, done, resolve, reject })
       pump()
       return done
@@ -186,22 +227,24 @@ export function createQueue(o: {
       if (running?.entry.meetingId === meetingId && running.entry.kind === kind) running.entry.late = true
     },
     /** Resume replaces only old analysis, without the permanent tombstone used for deletion. */
-    cancelAnalysis(meetingId: string, kind?: 'enhance'): Promise<void> {
-      const matches = (e: Entry) => e.meetingId === meetingId && (kind ? e.kind === kind : e.kind === 'enhance' || e.kind === 'readahead' || e.kind === 'folder')
+    cancelAnalysis(meetingId: string, kind?: 'enhance' | 'gist'): Promise<void> {
+      const matches = (e: Entry) => e.meetingId === meetingId && (kind ? e.kind === kind : e.kind === 'enhance' || e.kind === 'readahead' || e.kind === 'folder' || e.kind === 'gist')
       for (const e of waiting.filter(matches)) { waiting.splice(waiting.indexOf(e), 1); e.cancelled = true; e.resolve() }
-      if (!running || !matches(running.entry)) return Promise.resolve()
+      if (!running || !matches(running.entry)) { tellHeld(); return Promise.resolve() }
       const { entry, abort } = running
       entry.cancelled = true; abort.abort(CANCEL_MODEL)
+      tellHeld()
       return entry.done.catch(() => {})
     },
     /** call when any recording starts or stops */
     recordingChanged() {
       if (o.recording()) disarmIdle()
-      if (o.recording() && (running?.entry.kind === 'index' || running?.entry.kind === 'folder')) running.abort.abort()
+      if (o.recording() && (running?.entry.kind === 'index' || running?.entry.kind === 'folder' || running?.entry.kind === 'gist')) running.abort.abort()
       if (o.recording() && o.smallMac) {
         // a read ahead waiting would be stale by the time the meeting ends
         for (const e of waiting.filter((x) => x.kind === 'readahead')) { waiting.splice(waiting.indexOf(e), 1); e.resolve() }
-        running?.abort.abort()
+        // cancelled, not paused: a load in progress stops too, so the speech models get the memory (it runs again later)
+        running?.abort.abort(CANCEL_MODEL)
         void release()
       }
       pump()
@@ -214,11 +257,22 @@ export function createQueue(o: {
     dictationChanged() {
       if (o.dictating?.()) {
         disarmIdle()
-        running?.abort.abort()
+        running?.abort.abort(o.smallMac ? CANCEL_MODEL : undefined)
         if (o.smallMac) void release()
+        if (!holding) holdTimer ??= setTimeout(() => { holdTimer = undefined; holding = true; tellHeld() }, o.heldAfterMs ?? HELD_AFTER_MS)
+      } else {
+        clearTimeout(holdTimer); holdTimer = undefined; holding = false
       }
       pump()
     },
+    /**
+     * The meeting's job of this kind would run now but for a dictation that has lasted HELD_AFTER_MS: stopped for it, or
+     * waiting behind it. Never while it runs, or while something else holds it back too (a recording, the notes model
+     * still downloading, transcription behind).
+     */
+    heldByDictation: (meetingId: string, kind: JobKind) => held.has(`${kind} ${meetingId}`),
+    /** fn hears of each meeting whose jobs began or stopped waiting for a dictation (heldByDictation) */
+    onHeld(fn: (meetingId: string) => void) { holdListeners.push(fn) },
     /** the meeting was deleted: its waiting jobs are dropped, its running one stopped, and any added later never run */
     cancel(meetingId: string) {
       gone.add(meetingId)

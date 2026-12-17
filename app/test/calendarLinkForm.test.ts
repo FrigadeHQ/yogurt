@@ -197,7 +197,7 @@ it.each(['win32', 'linux'])('keeps focus on Meetings when an empty calendar form
  expect(settings.focus).toHaveBeenCalledWith({ preventScroll: true })
 })
 it('translates the shorter instruction, validation and privacy line in all locales',()=>{
- for(const {id} of LOCALES){setLanguage(id);for(const key of ['Copy the private iCal address from your calendar settings.','Enter an https:// or webcal:// calendar address.', 'The address stays on this computer.','Add a calendar by link',"Calendars from the Mac's Calendar app appear above automatically."]){expect(t(key).trim()).not.toBe('');if(id!=='en')expect(t(key)).not.toBe(key)}}
+ for(const {id} of LOCALES){setLanguage(id);for(const key of ['Copy the private iCal address from your calendar settings.','Enter an https:// or webcal:// calendar address.', 'Yogurt saves the address on this computer.','Add a calendar by link',"Calendars from the Mac's Calendar app appear above automatically."]){expect(t(key).trim()).not.toBe('');if(id!=='en')expect(t(key)).not.toBe(key)}}
 })
 
 it.each([false,true])('keeps per-calendar controls without a bulk disconnect (link-only %s)',async link=>{

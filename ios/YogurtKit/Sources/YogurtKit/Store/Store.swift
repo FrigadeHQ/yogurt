@@ -21,16 +21,16 @@ public final class Store {
         // no stored data to carry over before 1.0: version 0 is a new file
         let version = try db.query("PRAGMA user_version").first?.first?.int ?? 0
         // a file from a newer build (the app went back a version): reading it as this one could lose data
-        guard version <= 5 else { throw DatabaseError(code: SQLITE_CANTOPEN, message: "store version \(version) is newer than this app") }
+        guard version <= 6 else { throw DatabaseError(code: SQLITE_CANTOPEN, message: "store version \(version) is newer than this app") }
         if version == 1 { try addOneMic() }
-        if (1...3).contains(version) { try upgradeSearch(); return }
+        if (1...3).contains(version) { try upgradeSearch() }
         if version == 4 {
             try db.transaction {
                 try refreshSnippetLines()
                 try db.run("PRAGMA user_version = 5")
             }
-            return
         }
+        if (1...5).contains(version) { try addFolderSync(); return }
         guard version == 0 else { return }
         try db.transaction {
             for sql in [
@@ -56,6 +56,7 @@ public final class Store {
             ] { try db.run(sql) }
             try addOneMic()
             try upgradeSearch()
+            try addFolderSync()
         }
     }
 
@@ -65,6 +66,23 @@ public final class Store {
         try db.transaction {
             try db.run("CREATE TABLE one_mic (meeting_id TEXT PRIMARY KEY)")
             try db.run("PRAGMA user_version = 2")
+        }
+    }
+
+    /// Version 6: a folder's icon, colour and place in the computer's list, and what a queued change to a folder
+    /// carries (its name, its look, and when it was made). Edits queued by an earlier version stay as they are.
+    private func addFolderSync() throws {
+        try db.transaction {
+            for sql in [
+                "ALTER TABLE folders ADD COLUMN icon TEXT",
+                "ALTER TABLE folders ADD COLUMN color TEXT",
+                "ALTER TABLE folders ADD COLUMN position INTEGER",
+                "ALTER TABLE pending_ops ADD COLUMN name TEXT",
+                "ALTER TABLE pending_ops ADD COLUMN icon TEXT",
+                "ALTER TABLE pending_ops ADD COLUMN color TEXT",
+                "ALTER TABLE pending_ops ADD COLUMN at INTEGER",
+                "PRAGMA user_version = 6",
+            ] { try db.run(sql) }
         }
     }
 
@@ -118,10 +136,11 @@ public final class Store {
 
     /// Unpaired: everything from the desktop goes, and so do edits meant for it. Meetings recorded here stay (they may
     /// exist nowhere else), as drafts again, with the edits made to them: those go to whichever computer gets them.
+    /// So do folders made here that no computer has yet.
     public func forgetDesktop() throws {
         try db.transaction {
             try db.run("DELETE FROM meta WHERE key LIKE 'deletedAudio:%' AND substr(key, length('deletedAudio:') + 1) NOT IN (\(Self.notUploaded))")
-            try db.run("DELETE FROM pending_ops WHERE meeting_id NOT IN (\(Self.notUploaded))")
+            try db.run("DELETE FROM pending_ops WHERE \(Self.meantForTheComputer)")
             try db.run("DELETE FROM op_aliases WHERE live_id NOT IN (SELECT id FROM pending_ops)")
             try resetForNewEpoch()
         }
@@ -129,11 +148,19 @@ public final class Store {
 
     /// Edits waiting for the computer that unpairing would lose (those to recordings made here stay with them).
     public func unsentEdits() -> Int {
-        Int((try? db.query("SELECT COUNT(*) FROM pending_ops WHERE meeting_id NOT IN (\(Self.notUploaded))"))?.first?.first?.int ?? 0)
+        Int((try? db.query("SELECT COUNT(*) FROM pending_ops WHERE \(Self.meantForTheComputer)"))?.first?.first?.int ?? 0)
     }
 
     /// ids of the recordings made here that the computer doesn't have yet
     private static let notUploaded = "SELECT id FROM local_recordings WHERE json_extract(data, '$.uploadedAt') IS NULL"
+
+    /// Which queued edits belong to the paired computer and go when it does: those to its meetings, and changes to its
+    /// folders (a change to a folder has no meeting). What stays is for whichever computer comes next: edits to a
+    /// recording made here that no computer has, and a folder made here and not sent yet, with what was done to it.
+    private static let meantForTheComputer = """
+        CASE WHEN meeting_id = '' THEN folder_id IS NULL OR folder_id NOT IN (SELECT folder_id FROM pending_ops WHERE kind = 'createFolder' AND folder_id IS NOT NULL)
+        ELSE meeting_id NOT IN (\(notUploaded)) END
+        """
 
     private func apply(_ change: Change, touched: inout Set<String>) throws {
         let id = change.id
@@ -179,7 +206,8 @@ public final class Store {
             try setOneMic(id, r.oneMic ?? false)
             touched.insert(id)
         case .folder(let r):
-            try db.run("INSERT OR REPLACE INTO folders (id, name, created_at) VALUES (?, ?, ?)", [.text(id), .text(r.name), .int(ms(r.createdAt))])
+            try db.run("INSERT OR REPLACE INTO folders (id, name, created_at, icon, color, position) VALUES (?, ?, ?, ?, ?, ?)",
+                       [.text(id), .text(r.name), .int(ms(r.createdAt)), .of(r.icon), .of(r.color), .of(r.position.map { ms($0) })])
         case .folderMembers(let r):
             try db.run("DELETE FROM folder_members WHERE folder_id = ?", [.text(id)])
             for (i, m) in r.meetingIds.enumerated() {
@@ -254,23 +282,33 @@ public final class Store {
         !((try? db.query("SELECT 1 FROM segments WHERE meeting_id = ? LIMIT 1", [.text(meetingId)])) ?? []).isEmpty
     }
 
+    /// The computer's folders as it last sent them, in its own order. An icon or colour this version doesn't know (or
+    /// none, from an older computer) is the plain one.
     public func folders() -> [Folder] {
-        ((try? db.query("SELECT id, name, created_at FROM folders ORDER BY name COLLATE NOCASE, id")) ?? [])
-            .map { Folder(id: $0[0].string ?? "", name: $0[1].string ?? "", createdAt: date($0[2].int ?? 0)) }
+        ((try? db.query("SELECT f.id, f.name, f.created_at, f.icon, f.color FROM folders f ORDER BY \(Self.folderOrder)")) ?? [])
+            .map {
+                Folder(id: $0[0].string ?? "", name: $0[1].string ?? "", createdAt: date($0[2].int ?? 0),
+                       appearance: FolderAppearance(icon: FolderIcon(rawValue: $0[3].string ?? "") ?? .folder,
+                                                    color: FolderColor(rawValue: $0[4].string ?? "") ?? .default))
+            }
     }
 
-    /// The folders one meeting is in, by folder name.
+    /// The computer's order: by the place it gave each folder, lowest first. Folders from an older computer, which
+    /// sends no place, go by name as they always have.
+    private static let folderOrder = "f.position IS NULL, f.position, f.name COLLATE NOCASE, f.id"
+
+    /// The folders one meeting is in, in the computer's order.
     public func folderIds(of meetingId: String) -> [String] {
         ((try? db.query("""
-            SELECT f.id FROM folder_members m JOIN folders f ON f.id = m.folder_id WHERE m.meeting_id = ? ORDER BY f.name COLLATE NOCASE, f.id
+            SELECT f.id FROM folder_members m JOIN folders f ON f.id = m.folder_id WHERE m.meeting_id = ? ORDER BY \(Self.folderOrder)
             """, [.text(meetingId)])) ?? []).compactMap { $0[0].string }
     }
 
-    /// Every meeting's folders in one read, for the list (by folder name).
+    /// Every meeting's folders in one read, for the list (in the computer's order).
     public func memberships() -> [String: [String]] {
         var out: [String: [String]] = [:]
         let rows = (try? db.query("""
-            SELECT m.meeting_id, f.id FROM folder_members m JOIN folders f ON f.id = m.folder_id ORDER BY f.name COLLATE NOCASE, f.id
+            SELECT m.meeting_id, f.id FROM folder_members m JOIN folders f ON f.id = m.folder_id ORDER BY \(Self.folderOrder)
             """)) ?? []
         for r in rows { if let meeting = r[0].string, let folder = r[1].string { out[meeting, default: []].append(folder) } }
         return out
@@ -324,9 +362,12 @@ public final class Store {
                     return
                 }
             }
-            try db.run("INSERT INTO pending_ops (id, created_at, kind, meeting_id, folder_id, text, title, base_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                       [.text(pending.id), .real(pending.createdAt.timeIntervalSince1970), .text(op.kind.rawValue), .text(op.meetingId),
-                        .of(op.folderId), .of(op.text), .of(op.title), .of(op.baseHash)])
+            try db.run("""
+                INSERT INTO pending_ops (id, created_at, kind, meeting_id, folder_id, text, title, base_hash, name, icon, color, at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, [.text(pending.id), .real(pending.createdAt.timeIntervalSince1970), .text(op.kind.rawValue), .text(op.meetingId),
+                      .of(op.folderId), .of(op.text), .of(op.title), .of(op.baseHash),
+                      .of(op.name), .of(op.icon?.rawValue), .of(op.color?.rawValue), .of(op.at)])
             // rename, trash and restore show at once too, so the phone works the same offline
             if [.rename, .trash, .restore].contains(op.kind) {
                 try applyPendingMeetingEdits(op.meetingId)
@@ -360,12 +401,16 @@ public final class Store {
 
     /// Oldest first, the order to send them in.
     public func pendingOps() -> [PendingOp] {
-        ((try? db.query("SELECT id, created_at, kind, meeting_id, folder_id, text, title, base_hash FROM pending_ops ORDER BY seq")) ?? [])
+        ((try? db.query("SELECT id, created_at, kind, meeting_id, folder_id, text, title, base_hash, name, icon, color, at FROM pending_ops ORDER BY seq")) ?? [])
             .compactMap { r in
                 guard let kind = Op.Kind(rawValue: r[2].string ?? "") else { return nil }
                 let createdAt: Double = if case .real(let d) = r[1] { d } else { Double(r[1].int ?? 0) }
-                return PendingOp(Op(kind: kind, meetingId: r[3].string ?? "", folderId: r[4].string, text: r[5].string, title: r[6].string, baseHash: r[7].string),
-                                 id: r[0].string ?? "", createdAt: Date(timeIntervalSince1970: createdAt))
+                var op = Op(kind: kind, meetingId: r[3].string ?? "", folderId: r[4].string, text: r[5].string, title: r[6].string, baseHash: r[7].string)
+                op.name = r[8].string
+                op.icon = r[9].string.flatMap(FolderIcon.init(rawValue:))
+                op.color = r[10].string.flatMap(FolderColor.init(rawValue:))
+                op.at = r[11].int
+                return PendingOp(op, id: r[0].string ?? "", createdAt: Date(timeIntervalSince1970: createdAt))
             }
     }
 

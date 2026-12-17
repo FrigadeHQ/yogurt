@@ -1,14 +1,15 @@
+import { ActionTooltip } from '../components/ActionTooltip'
 import { InlineError } from '../components/InlineError'
 import { Folder as FolderIcon, Plus } from '../components/Icons'
 import { LoadingContent } from '../components/LoadingContent'
-import { LibraryEmpty, MeetingListLoading } from './Home'
-import { useRef, useState } from 'react'
+import { LibraryEmpty, MeetingListLoading, onMeetingsTop, PastNotes, usePastNotes } from './Home'
+import { useEffect, useRef, useState } from 'react'
 import { FolderGlyph } from '../components/FolderAppearance'
 import { FolderAppearanceDialog } from '../components/FolderDialogs'
 import type { Folder as FolderRow } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { useDay } from '../dates'
-import { PastNotes, usePastNotes } from './Home'
+import { landOnTop } from '../meetingDateJump'
 import { AddMeetingsDialog } from '../components/AddMeetingsDialog'
 import { keys, onMac } from '../keys'
 import { toasts } from '../components/TrashToast'
@@ -39,12 +40,14 @@ export function Folder({ folder, open, onUploaded }: { folder: FolderRow; open: 
     finally { createPending.current = false; setCreating(false) }
   }
   const past = usePastNotes(folder.id)
+  const { root } = past
+  useEffect(() => root ? onMeetingsTop(() => landOnTop(root)) : undefined, [root])
   const day = useDay()
   return <div data-testid="folder-page" className="native-folder">
     <StartRecording folderId={folder.id} onUploaded={onUploaded} emptyActions={emptyActions} />
     <div className="native-library" ref={past.setRoot} tabIndex={-1}>
       <div className="library-page-heading flex-wrap">
-        <div className="folder-heading"><button className="folder-heading-icon" data-testid="folder-heading-icon" aria-label={t('Change icon')} title={t('Change icon')} onClick={() => setAppearance(true)} data-folder-color={folder.color}><FolderGlyph appearance={folder} size={20} /></button><FolderTitle folder={folder} /></div>
+        <div className="folder-heading"><ActionTooltip><button className="folder-heading-icon" data-testid="folder-heading-icon" aria-label={t('Change icon')} onClick={() => setAppearance(true)} data-folder-color={folder.color}><FolderGlyph appearance={folder} size={20} /></button></ActionTooltip><FolderTitle folder={folder} /></div>
         <div className="flex flex-wrap items-center gap-2">
           <button id="folder-new-note" disabled={creating} aria-keyshortcuts={onMac() ? 'Meta+N' : 'Control+N'} title={`${t('New note')} (${keys('⌘N')})`} className="workspace-button" onClick={() => void newNote()}>{t('New note')}</button>
           <button ref={headerAdd} aria-haspopup="dialog" className="workspace-button" onClick={e => add(e.currentTarget)}><Plus size={14} aria-hidden="true" />{t('Add meetings')}</button>

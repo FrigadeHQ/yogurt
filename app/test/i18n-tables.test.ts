@@ -6,8 +6,8 @@ import { LOCALES, type Entry } from '../src/shared/i18n'
 import { i18nKeys } from '../scripts/i18n-keys.mjs'
 
 const keys: string[] = i18nKeys()
-// Keep the previous search and recording-indicator translations alongside their replacements.
-const retainedLabels = ['Meetings with {name}', 'Show Yogurt in the menu bar to hide the pill.', 'Show floating recording pill']
+// Keep the previous search, recording-indicator and microphone tooltip translations alongside their replacements.
+const retainedLabels = ['Meetings with {name}', 'Mute', 'Mute my mic in Yogurt', 'Show Yogurt in the menu bar to hide the pill.', 'Show floating recording pill', 'Unmute', 'Unmute my mic in Yogurt']
 const dir = join(__dirname, '../src/shared/locales')
 const load = (id: string): Record<string, Entry> => JSON.parse(readFileSync(join(dir, `${id}.json`), 'utf8'))
 const blanks = (s: string) => [...new Set(s.match(/\{\w+\}/g) ?? [])].sort()
@@ -70,13 +70,13 @@ it('translates the app location choice and removes the old Mac toggle labels', (
   }
 })
 
-it('explains the recording icon with Off in every locale and retires the menu-bar restriction', () => {
-  const old = 'Show Yogurt in the menu bar to turn this off.'
-  expect(keys).not.toContain(old)
+it('translates the background indicator and retires the Off hints in every locale', () => {
+  const retired = ['Show Yogurt in the menu bar to turn this off.', 'When off, the Dock icon shows you’re recording.', 'When off, the taskbar icon shows you’re recording.', 'Appears while you record with Yogurt in the background.']
+  for (const key of retired) expect(keys).not.toContain(key)
   for (const { id } of LOCALES) {
     const table = load(id)
-    expect(table).not.toHaveProperty(old)
-    for (const key of ['When off, the Dock icon shows you’re recording.', 'When off, the taskbar icon shows you’re recording.', 'Yogurt is recording']) {
+    for (const key of retired) expect(table).not.toHaveProperty(key)
+    for (const key of ['Appears only when you’re recording and Yogurt is in the background.', 'The Notch option uses your MacBook’s built-in screen.', 'Yogurt is recording']) {
       expect(keys).toContain(key)
       if (id === 'en' && key === 'Yogurt is recording') continue // The existing English label uses the key fallback.
       expect(table[key]).toBeTypeOf('string')
@@ -86,7 +86,7 @@ it('explains the recording icon with Off in every locale and retires the menu-ba
   }
 })
 
-it.each(['Summarizing…', 'Summary starts after the transcript'])('translates the summary waiting label in every locale (%s)', key => {
+it.each(['Summarizing…', 'Transcribing', 'Summarizing'])('translates the processing status in every locale (%s)', key => {
   expect(keys).toContain(key)
   for (const { id } of LOCALES) {
     expect(load(id)[key]).toBeTypeOf('string')
@@ -429,5 +429,18 @@ it('translates the calendar lead countdown and provider action in all locales', 
     expect(load(id)[key]).toBeTypeOf('string')
     expect(blanks(load(id)[key] as string)).toEqual(blanks(key))
     if (id !== 'en') expect(load(id)[key]).not.toBe(key)
+  }
+})
+
+it('translates the reason a meeting waits for a dictation in every locale', () => {
+  const key = 'Waiting for dictation to finish'
+  expect(keys).toContain(key)
+  for (const { id } of LOCALES) {
+    const value = load(id)[key]
+    expect(value).toBeTypeOf('string')
+    expect(value).not.toBe('')
+    if (id !== 'en') expect(value).not.toBe(key)
+    // not the wording of another wait
+    for (const other of ['Waiting', 'Waiting for recording to stop', 'Waiting for the speech model', 'Waiting for the summary…']) expect(value).not.toBe(load(id)[other])
   }
 })

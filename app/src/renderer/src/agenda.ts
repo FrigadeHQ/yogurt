@@ -1,12 +1,15 @@
 import type { AgendaEvent } from '../../shared/types'
 
-const agendaOpenKey = 'home.agendaOpen'
+const agendaOpenKey = (reading: boolean) => reading ? 'note.agendaOpen' : 'home.agendaOpen'
 
-export function readAgendaOpen(): boolean {
-  try { return window.localStorage.getItem(agendaOpenKey) !== 'false' } catch { return true }
+export function readAgendaOpen(reading = false): boolean {
+  try {
+    const saved = window.localStorage.getItem(agendaOpenKey(reading))
+    return saved === null ? !reading : saved !== 'false'
+  } catch { return !reading }
 }
-export function saveAgendaOpen(open: boolean) {
-  try { window.localStorage.setItem(agendaOpenKey, String(open)) } catch { /* The toggle still works for this visit. */ }
+export function saveAgendaOpen(open: boolean, reading = false) {
+  try { window.localStorage.setItem(agendaOpenKey(reading), String(open)) } catch { /* The toggle still works for this visit. */ }
 }
 
 /** Local noon avoids shifting the selected date at daylight-saving boundaries. */

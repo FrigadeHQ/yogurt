@@ -20,17 +20,33 @@ it('returns three recent cards without scanning attendees, with folder scope and
   const meetings = Array.from({ length: 6 }, (_, i) => make(i))
   store.trashMeeting(meetings[5].id)
   store.addToFolder(folder.id, meetings[0].id)
-  store.setNotes(meetings[0].id, { mine: 'Sample preview' })
+  store.setNotes(meetings[0].id, { mine: 'Private prep' })
   const people = vi.spyOn(peopleStore, 'searchPeopleIndex')
   const search = vi.spyOn(store, 'search')
   for (const q of ['', '   ']) {
     expect(await call('search:query', q, undefined, [])).toMatchObject([4, 3, 2].map(i => ({ meetingId: meetings[i].id, parts: [] })))
   }
+  expect(await call('search:query', '', folder.id)).toMatchObject([{ meetingId: meetings[0].id, preview: '' }])
+  store.setNotes(meetings[0].id, { enhanced: 'Sample preview' })
   expect(await call('search:query', '', folder.id)).toEqual([expect.objectContaining({ meetingId: meetings[0].id,
     attendees: [person], preview: 'Sample preview', folder: expect.objectContaining({ id: folder.id, color: 'teal' }), parts: [] })])
   expect(await call('search:query', '', 'missing')).toEqual([])
   expect(people).not.toHaveBeenCalled()
   expect(search).not.toHaveBeenCalled()
+})
+
+it('keeps all folder labels on filtered pages and the scoped folder on palette results', async () => {
+  const meeting = make(1)
+  const folders = ['Accounts', 'Projects', 'Sales'].map(name => {
+    const { id, icon, color } = store.createFolder(name, { icon: 'star', color: 'teal' })
+    store.addToFolder(id, meeting.id)
+    return { id, name, icon, color }
+  })
+  const sales = folders[2]
+  expect(call('search:page', { text: 'sample', folders: [sales.id] })).toMatchObject({
+    total: 1, results: [{ meetingId: meeting.id, folders }],
+  })
+  expect(await call('search:query', 'sample', sales.id)).toMatchObject([{ meetingId: meeting.id, folder: sales }])
 })
 
 it('keeps typed and explicit person searches and validates untrusted filters', async () => {
@@ -182,6 +198,22 @@ it.each(['', 'cobalt'])('requires all picked people, agrees with the palette and
   expect(call('search:page', { ...request, people: [], companies: ['alpha.example'] })).toMatchObject({ total: 2, results: [both, one].map(m => ({ meetingId: m.id })) })
   // The empty-query fast path also unions folders without counting a meeting twice.
   expect(call('search:page', { text: '', folders: [first.id, second.id] })).toMatchObject({ total: 4 })
+})
+
+it('counts meetings for people at personal mail providers without offering those domains as companies', () => {
+  const guest = { name: 'Guest One', email: 'one@GmAiL.com' }
+  const other = { name: 'Guest Two', email: 'two@Mail.Yahoo.Co.Uk' }
+  const work = { name: 'Guest Three', email: 'three@studio.example' }
+  const meetings = [[guest], [guest, other], [guest, work], [work]]
+  meetings.forEach((attendees, i) => store.updateMeeting(make(i).id, { attendees }))
+  expect(call('search:companies')).toEqual([{ domain: 'studio.example', count: 2 }])
+  const person = { ...guest, email: 'one@gmail.com' }
+  expect(call('search:people-with-counts')).toContainEqual({ ...person, count: 3 })
+  expect(call('search:page', { text: '', people: [person] })).toMatchObject({ total: 3 })
+  expect(call('search:page', { text: '', companies: ['studio.example'] })).toMatchObject({ total: 2 })
+  for (const domain of ['gmail.com', 'mail.yahoo.co.uk']) {
+    expect(call('search:page', { text: '', companies: [domain] })).toEqual({ total: 0, results: [] })
+  }
 })
 
 it('orders company domains by distinct live meetings, then alphabetically', () => {

@@ -5,7 +5,7 @@ import { t } from '../../shared/i18n'
 
 /**
  * What each permission gives the person: reason is the explanation Settings shows. pane and where
- * say where System Settings keeps it, for the guide. The first run's own words are in screenCopy.
+ * say where System Settings keeps it, for the guide.
  */
 export const permissionCopy = (k: PermissionKind): { icon: typeof Mic; name: string; reason: string; pane: string; where: string } => {
   switch (k) {
@@ -35,26 +35,18 @@ export const permissionCopy = (k: PermissionKind): { icon: typeof Mic; name: str
   }
 }
 
-/** Always-visible explanations for Finish setup; Settings keeps the fuller explanations. */
+/** First run and Finish setup share these short reasons. Settings has more detail. */
 export function finishSetupReason(k: PermissionKind): string {
   switch (k) {
-    case 'mic': return t('Captures your voice.')
-    case 'systemAudio': return t('Captures the other speakers.')
-    case 'notifications': return t('Asks you to record when a call starts.')
-    case 'accessibility': return t('Names speakers in your transcript.')
-    case 'calendar': return permissionCopy(k).reason
+    case 'mic': return t('Writes down what you say.')
+    case 'systemAudio': return t('Writes down what other participants say.')
+    case 'calendar': return t('Puts the meeting name and guest list in your notes.')
+    case 'notifications': return t('Alerts you before meetings and when calls start.')
+    case 'accessibility': return t('Adds speaker names to your transcript.')
   }
 }
 
-/** The first run's screens: a short headline and one sentence on why it matters */
-export const screenCopy = (id: 'welcome' | PermissionKind | 'ready'): { title: string; text: string } => {
-  switch (id) {
-    case 'welcome': return { title: t('Take note.'), text: t('Yogurt records calls without joining them and writes summaries on your computer afterward.') }
-    case 'mic': return { title: t('Microphone'), text: t('Allow microphone access to transcribe your voice.') }
-    case 'systemAudio': return { title: t('Call audio'), text: t('The permission may mention your screen. Only sound is recorded to transcribe the other speakers.') }
-    case 'calendar': return { title: t('Your calendar'), text: t("You can use calendar events to add meeting titles and attendees to your notes.") }
-    case 'notifications': return { title: t('Recording reminders'), text: t('You can get a reminder when Yogurt detects a call.') }
-    case 'accessibility': return { title: t('See who said what'), text: permissionCopy('accessibility').reason }
-    case 'ready': return { title: t('Almost ready'), text: t('Yogurt is setting up transcription on your computer.') }
-  }
-}
+/** The first run's first and last page: a short headline and one sentence on why it matters */
+export const screenCopy = (id: 'welcome' | 'ready'): { title: string; text: string } => id === 'welcome'
+  ? { title: t('Take note.'), text: t('Yogurt records calls without joining and writes notes on your computer.') }
+  : { title: t('Almost ready'), text: t('Yogurt is setting up transcription on your computer.') }

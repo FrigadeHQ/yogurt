@@ -71,11 +71,21 @@ public struct MeetingSearch: Hashable, Sendable {
         else { tokens.append(entity) }
     }
 
-    func conditions(at now: Date) -> (sql: String, values: [SQLValue]) {
+    func conditions(in store: Store, at now: Date) -> (sql: String, values: [SQLValue]) {
         var clauses = ["m.trashed_at IS NULL"], values: [SQLValue] = []
         for kind in SearchEntity.Kind.allCases {
             let keys = tokens.filter { $0.kind == kind }.map(\.key)
             guard !keys.isEmpty else { continue }
+            // Use the indexed membership table unless the phone changed one of the selected folders.
+            if kind == .folder, store.pendingOps().contains(where: { keys.contains($0.op.folderId ?? "") }) {
+                let selected = Set(keys)
+                let meetings: [String] = store.shownMemberships().compactMap { meeting, ids in
+                    selected.isDisjoint(with: ids) ? nil : meeting
+                }
+                clauses.append("m.id IN (SELECT value FROM json_each(?))")
+                values.append(.text(json(meetings)))
+                continue
+            }
             let source = switch kind {
             case .person: "search_attendees WHERE person_key"
             case .company: "search_attendees WHERE domain"
@@ -102,6 +112,7 @@ public struct SearchCatalog: Sendable {
         self.hasMeetings = hasMeetings
         groups = Dictionary(grouping: entities, by: \.kind).mapValues { group in
             group.sorted {
+                if $0.count != $1.count { return $0.count > $1.count }
                 let order = $0.name.localizedStandardCompare($1.name)
                 return order == .orderedSame ? $0.key < $1.key : order == .orderedAscending
             }
@@ -125,6 +136,28 @@ public struct SearchCatalog: Sendable {
     }
 }
 
+private let personalDomains: Set<String> = [
+    "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "msn.com",
+    "hotmail.co.uk", "hotmail.fr", "hotmail.de", "hotmail.it", "hotmail.es", "hotmail.ca", "live.co.uk", "live.fr",
+    "yahoo.com", "yahoo.co.uk", "yahoo.ca", "yahoo.fr", "yahoo.de", "yahoo.it", "yahoo.es", "yahoo.gr", "yahoo.co.jp",
+    "yahoo.com.au", "yahoo.co.nz", "yahoo.in", "yahoo.co.in", "yahoo.com.br", "yahoo.com.mx", "yahoo.com.ar",
+    "yahoo.com.hk", "yahoo.com.tw", "yahoo.com.sg", "yahoo.co.id", "yahoo.com.my", "yahoo.com.ph", "yahoo.co.th", "yahoo.com.vn",
+    "ymail.com", "rocketmail.com", "icloud.com", "me.com", "mac.com", "aol.com", "aim.com",
+    "proton.me", "protonmail.com", "protonmail.ch", "pm.me", "gmx.com", "gmx.net", "gmx.de", "hey.com", "fastmail.com",
+    "zoho.com", "yandex.com", "yandex.ru", "mail.com", "qq.com", "163.com", "126.com", "naver.com",
+    "web.de", "t-online.de", "orange.fr", "free.fr", "laposte.net", "libero.it", "comcast.net", "verizon.net",
+    "att.net", "sbcglobal.net", "btinternet.com", "mail.example",
+]
+
+private func isPersonalDomain(_ domain: String) -> Bool {
+    var suffix = domain.lowercased()[...]
+    while let dot = suffix.firstIndex(of: ".") {
+        if personalDomains.contains(String(suffix)) { return true }
+        suffix = suffix[suffix.index(after: dot)...]
+    }
+    return false
+}
+
 extension Store {
     public func searchCatalog(ownCompanyDomain: String? = nil) throws -> SearchCatalog {
         try db.transaction {
@@ -132,18 +165,20 @@ extension Store {
             let people = try db.query("""
                 SELECT person_key, coalesce(min(name), person_key), count(*) \(active) GROUP BY person_key
                 """).map { SearchEntity(kind: .person, key: $0[0].string!, name: $0[1].string!, count: Int($0[2].int!)) }
+            // Keep all addressed meetings in the denominator, including those already indexed with personal mail.
             let companies = try db.query("""
                 SELECT domain, count(DISTINCT meeting_id) AS n \(active) AND domain IS NOT NULL AND domain IS NOT ?
                 GROUP BY domain HAVING n < (SELECT count(DISTINCT meeting_id) \(active) AND domain IS NOT NULL)
-                """, [.of(ownCompanyDomain)]).map { row in
+                """, [.of(ownCompanyDomain)]).compactMap { row -> SearchEntity? in
                     let domain = row[0].string!
+                    guard !isPersonalDomain(domain) else { return nil }
                     let label = String(domain.prefix { $0 != "." }).replacing(/[-_]+/, with: " ").capitalized
                     return SearchEntity(kind: .company, key: domain, name: label.isEmpty ? domain : label, count: Int(row[1].int!))
                 }
-            let folders = try db.query("""
-                SELECT f.id, f.name, count(m.id) FROM folders f LEFT JOIN folder_members fm ON fm.folder_id = f.id
-                LEFT JOIN meetings m ON m.id = fm.meeting_id AND m.trashed_at IS NULL GROUP BY f.id
-                """).map { SearchEntity(kind: .folder, key: $0[0].string!, name: $0[1].string!, count: Int($0[2].int!)) }
+            let counts = try shownFolderCounts()
+            let folders = shownFolders().map {
+                SearchEntity(kind: .folder, key: $0.id, name: $0.name, count: counts[$0.id, default: 0])
+            }
             let hasMeetings = try !db.query("SELECT 1 FROM meetings WHERE trashed_at IS NULL LIMIT 1").isEmpty
             return SearchCatalog(people + companies + folders, hasMeetings: hasMeetings)
         }
@@ -151,7 +186,7 @@ extension Store {
 
     public func searchTitles(_ query: MeetingSearch, now: Date = .now) throws -> [Meeting] {
         guard !query.words.isEmpty else { return [] }
-        let filters = query.conditions(at: now)
+        let filters = query.conditions(in: self, at: now)
         return try db.query("""
             SELECT \(Self.meetingColumns) FROM meetings m JOIN search_documents d ON d.meeting_id = m.id
             WHERE \(filters.sql) AND instr(d.title_key, ?) > 0 ORDER BY m.started_at DESC, m.id LIMIT 3

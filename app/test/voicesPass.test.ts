@@ -6,6 +6,7 @@ import { openStore, type Store } from '../src/main/store'
 import { createQueue } from '../src/main/notes/queue'
 import { hookVoices, VOICES_VERSION, VOICES_WAIT_MS, type TellApart } from '../src/main/voices'
 import { passedMeetings } from '../src/main/voices/passed'
+import { touchedMeetings } from '../src/main/voices/touched'
 import { voiceModel } from '../src/main/voices/model'
 import { nativeDir, workerEnv } from '../src/main/voices/process'
 import type { DownloadDeps } from '../src/main/downloader'
@@ -45,7 +46,7 @@ function setup(o: { source?: string; tellApart?: TellApart; on?: () => boolean; 
   const voices = hookVoices({
     store, queue, on: o.on ?? (() => true), model: o.model ?? (() => '/models/voices/voice.onnx'),
     trackFile: (_id, track) => (o.audio ? o.audio(track) : `/meetings/${track}.ogg`), helper: () => '/bin/yogurt-audio', tellApart,
-    passed: { version: (id) => passed.get(id), add: (id, version) => { passed.set(id, version) } }, meetings: () => store.meetings({ limit: 50 }).map((x) => x.id),
+    passed: { version: (id) => passed.get(id), add: (id, version) => { passed.set(id, version) } }, meetings: () => store.meetings({ limit: 50 }).map((x) => x.id), touched: touchedMeetings(store.db),
     changed: (id) => changed.push(id), log: (s) => logs.push(s), summaryWaitMs: o.summaryWaitMs, after: (id) => after.push(id),
   })
   const them = () => store.segments(m.id).filter((s) => s.track === 'them').map((s) => s.speaker)

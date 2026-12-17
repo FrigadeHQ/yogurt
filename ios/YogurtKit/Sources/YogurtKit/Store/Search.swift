@@ -174,7 +174,7 @@ extension Store {
         guard limit > 0, offset >= 0, expression != nil || query.words.isEmpty else { return SearchPage(rows: [], total: 0) }
         let column = query.scope.column
         let match = expression.map { words in column.map { "\($0) : (\(words))" } ?? words }
-        var filters = query.conditions(at: now)
+        var filters = query.conditions(in: self, at: now)
         let tables: String
         if match != nil {
             // Resolve each FTS hit by rowid before checking memberships, avoiding a join per selected meeting per hit.

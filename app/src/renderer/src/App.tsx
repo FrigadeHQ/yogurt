@@ -20,7 +20,7 @@ import { Trash } from './screens/Trash'
 import { SharedLinks } from './screens/SharedLinks'
 import { ChatPage } from './screens/ChatPage'
 import { BootScreen, MacLaunch } from './components/BootScreen'
-import { bootHoldMs } from '../../shared/onboarding'
+import { bootHoldMs, pagesOf } from '../../shared/onboarding'
 import { Folder } from './screens/Folder'
 import { AskRecordingWait, watchRecordingWait } from './askAvailability'
 import { useFolderRead } from './folders'
@@ -91,6 +91,8 @@ export function App() {
       told = true
       // Main echoes our moves for persistence; delayed echoes must not create new history entries.
       if (echoes.current[0] === r) { echoes.current.shift(); return }
+      // A question about deleting for good keeps its answer: Settings from the menu waits, and main gets its route back.
+      if (isSettingsRoute(r) && document.querySelector('[role="alertdialog"]')) { rememberRoute(routeRef.current); return }
       setRoute(r)
       if (isSettingsRoute(r)) rememberRoute(routeRef.current)
       else setResumeRequested(!!resume)
@@ -112,7 +114,7 @@ export function App() {
   // first run: the intro and the questions still to ask; nothing on later launches
   const [plan, setPlan] = useState<OnboardingPlan>()
   useEffect(() => { void window.yogurt.onboarding.plan().then(setPlan, () => setPlan({ intro: false, steps: [] })) }, [])
-  const firstRunDone = !!plan && !plan.intro && !plan.granola && plan.steps.length === 0
+  const firstRunDone = !!plan && pagesOf(plan).length === 0
   const ready = setup?.phase === 'ready' && firstRunDone
   // the launch screen: up while Yogurt starts, and once it has shown, long enough to be seen
   // a later launch also waits for the models on disk to be checked

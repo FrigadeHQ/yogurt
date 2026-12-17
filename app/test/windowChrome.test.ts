@@ -8,9 +8,14 @@ it('centers the recorder and meeting actions with native chrome without padding 
   const workspace = readFileSync(new URL('../src/renderer/src/components/Workspace.tsx', import.meta.url), 'utf8')
   expect(css).toContain(':root { --titlebar-center:27px; }')
   expect(css).toContain(':root[data-chrome=overlay],:root[data-fullscreen] { --titlebar-center:26px; }')
-  expect(css).toMatch(/\.workspace-toolbar \{[^}]*height:52px;[^}]*align-items:center;[^}]*padding:calc\(2 \* var\(--titlebar-center\) - 52px\) 56px 0 24px;[^}]*border:0/)
-  expect(css).toContain('top:calc(var(--titlebar-center) - 14px)')
+  expect(css).toMatch(/\.workspace-toolbar \{[^}]*height:52px;[^}]*align-items:center;[^}]*padding:var\(--titlebar-padding\) 56px 0 24px;[^}]*border:0/)
+  expect(css).toContain('--titlebar-padding:calc(2 * var(--titlebar-center) - 52px)')
+  expect(css).toContain('--titlebar-icon-top:calc(var(--titlebar-center) - var(--icon-button-size) / 2)')
+  expect(css).toMatch(/\.workspace-sidebar-toggle \{[^}]*top:var\(--titlebar-icon-top\)/)
+  expect(css).toMatch(/#workspace-agenda-actions \{[^}]*top:var\(--titlebar-icon-top\)/)
+  expect(css).toMatch(/\.home-agenda-panel \.agenda-header \{[^}]*--button-height:var\(--icon-button-size\);[^}]*padding-block-start:var\(--titlebar-padding\)/)
   expect(css).toContain('.workspace-toolbar-actions { display:flex;align-items:center;')
+  expect(css).toContain('#workspace-note-actions,#workspace-actions { --icon-button-size:var(--button-height); }')
   expect(workspace).toMatch(/<header className="workspace-toolbar"[^]*id="workspace-note-actions"[^]*id="workspace-actions"[^]*<RecordingReturn[^]*<\/header>/)
   expect(css).not.toContain('.workspace-toolbar :is([aria-current]')
 })
@@ -18,6 +23,16 @@ it('centers the recorder and meeting actions with native chrome without padding 
 it('a Mac keeps its inset traffic lights and native glass, exactly as before', () => {
   expect(windowChrome('darwin', false)).toEqual({ titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 18, y: 20 }, backgroundColor: '#FFFFFF', vibrancy: 'under-window', visualEffectState: 'active' })
   expect(windowChrome('darwin', true)).toMatchObject({ backgroundColor: '#1B1B1D' })
+})
+
+// Windows and Linux too: their buttons sit over the top right of the 52px bar, and Settings' close button went under them
+it('Settings starts below the window buttons, which the system draws above the page on every computer', () => {
+  const css = readFileSync(new URL('../src/renderer/src/setup.css', import.meta.url), 'utf8')
+  const rule = css.match(/^:root:not\(\[data-fullscreen\]\) \.settings-modal\.app-modal \{([^}]+)\}/m)![1]
+  expect(rule).toContain('top:max(50%,calc(52px + var(--settings-height) / 2))')
+  expect(titleBarOverlay(false).height).toBe(52)
+  // the buttons are 14px tall from their top edge
+  expect(windowChrome('darwin', false).trafficLightPosition!.y + 14).toBeLessThan(52)
 })
 
 it('Windows and Linux: no title or menu bar; the system draws its window buttons over the top right, in the sidebar colours', () => {

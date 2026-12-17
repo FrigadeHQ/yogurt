@@ -4,7 +4,9 @@
   "packageManager": "pnpm@10.7.0",
   "scripts": {
     "test": "pnpm -r test",
-    "dev": "pnpm --filter @yogurt/app dev"
+    "dev": "pnpm --filter @yogurt/app dev",
+    "preview": "pnpm --filter @yogurt/app preview",
+    "dev:real": "pnpm --filter @yogurt/app dev:real"
   },
   "license": "MIT"
 }

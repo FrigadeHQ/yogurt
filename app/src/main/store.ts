@@ -8,11 +8,13 @@ import { labelWords, oneEdit, parseSearchQuery, searchWords, shortTitleQuery, ty
 import { echoConfidence } from './asr/echo'
 import { backfillPeople, rememberPeople, resolvePeople, searchPeopleIndex } from './people'
 import { attendeeMembership, companyDomain, isRoom, matchingOwnEmail, mergeNamedPeople, normalizedEmail, personEmail, sameAttendeeMembership } from '../shared/people'
-import type { MeetingSearch, SearchResult } from '../shared/types'
+import type { MeetingCardsRequest, MeetingSearch, SearchResult } from '../shared/types'
 import type { FolderSuggestionRecord } from '../shared/folderSuggestion'
 import { unusedPreparedNote } from '../shared/agendaNote'
 import { speakerOrder } from '../shared/speakerColors'
+import type { RailRow } from '../shared/meetingRail'
 import { DatabaseSync } from 'node:sqlite'
+import { noteSlow } from './log'
 import { randomUUID } from 'node:crypto'
 import { sourceOf, type TitleSource } from './titles'
 import { libraryTables } from './library/store'
@@ -112,12 +114,16 @@ const toFolder = (r: Row): Folder => ({ id: String(r.id), name: String(r.name), 
 const folderAppearance = (icon: unknown, color: unknown): FolderAppearance => ({ icon: isFolderIcon(icon) ? icon : 'folder', color: isFolderColor(color) ? color : 'default' })
 /** a meeting column's value is not a meeting in the Trash */
 const notTrashed = (col: string) => ` AND ${col} NOT IN (SELECT id FROM meetings WHERE trashed_at IS NOT NULL)`
+// Match meetingListTime in shared/dates. Use the same expression in the index, order and page boundary.
+const LIST_TIME = 'CASE WHEN event_id IS NOT NULL AND event_started_at IS NOT NULL THEN event_started_at ELSE started_at END'
 const FOLDER_COLS = `sp.*, (SELECT count(*) FROM folder_meetings x WHERE x.folder_id = sp.id${notTrashed('x.meeting_id')}) AS count,
   (SELECT max(m.started_at) FROM folder_meetings x JOIN meetings m ON m.id = x.meeting_id WHERE x.folder_id = sp.id AND m.trashed_at IS NULL) AS latest_at`
+/** the order folders are listed in: the chosen one, or by name until the first reorder */
+const FOLDER_ORDER = 'sp.position IS NULL, sp.position, sp.name COLLATE NOCASE, sp.created_at'
 /** a folder name: one line, trimmed, at most 200 characters; blank is no name */
 const folderName = (name: string) => name.replace(/\s+/g, ' ').trim().slice(0, 200)
 
-export type MeetingCard = Meeting & { /** the first words of the notes, plain text; empty with none yet */ preview: string; folders?: Array<Pick<Folder, 'id' | 'name' | 'icon' | 'color'>> }
+export type MeetingCard = Meeting & { /** Summary text only. Personal notes stay off list rows. */ preview: string; /** a local-model short line, only for the Meetings list */ gist?: string; folders?: Array<Pick<Folder, 'id' | 'name' | 'icon' | 'color'>> }
 export type SnippetPart = { text: string; hit: boolean }
 export type SearchHit = { meetingId: string; snippet: string; parts: SnippetPart[]; confident?: boolean; snippetField?: SearchResult['snippetField'] }
 
@@ -144,17 +150,22 @@ function plainLine(line: string): string {
   return decodeEntities(nodeText(mdToDoc(body, { inlineCode: true })))
 }
 const HEADING_LINE = /^\s*#{1,6}\s+/
+const BOLD_HEADING_LINE = /^\s*(?:\*\*(?:(?!\*\*).)+\*\*|__(?:(?!__).)+__)\s*$/
 /** a heading ends with a dot between it and what follows, so "Budget" and "The Q3 budget…" don't run together */
 const plain = (md: string) => md.split('\n').map(l => {
   const text = plainLine(l)
   return text + (HEADING_LINE.test(l) && text.trim() ? ' ·' : '')
 }).join(' ').replace(/\s+/g, ' ').replace(/\s*·\s*$/, '').trim()
 
-/** the first lines of the notes, headings left out (they say little on their own) */
-function previewOf(enhanced: string | null, mine: string): string {
-  const md = enhanced?.trim() ? enhanced : mine
-  const body = md.split('\n').filter((l) => !HEADING_LINE.test(l)).join('\n')
-  const text = plain(body.trim() ? body : md)
+/** Leave headings out of previews unless they are the only text. */
+function previewBody(md: string): string {
+  const body = md.split('\n').filter((l) => !HEADING_LINE.test(l) && !BOLD_HEADING_LINE.test(l)).join('\n')
+  return body.trim() ? body : md
+}
+function previewOf(enhanced: string | null, fallback = ''): string {
+  const md = enhanced?.trim() ? enhanced : fallback
+  if (!md) return ''
+  const text = plain(previewBody(md))
   return text.length > 240 ? text.slice(0, 240).replace(/\s+\S*$/, '') + '…' : text
 }
 
@@ -173,6 +184,8 @@ function partsOf(snippet: string): SnippetPart[] {
   return parts
 }
 const hitOf = (meetingId: string, parts: SnippetPart[]): SearchHit => ({ meetingId, parts, snippet: parts.map((p) => p.text).join('') })
+
+const segmentWords = (question: string) => [...new Set(question.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1 || CJK.test(w)))]
 
 /** pairs of characters in each run (one character alone when that is all there is) */
 const pairsOf = (runs: string[]) => [...new Set(runs.flatMap((r) => (r.length < 2 ? [r] : Array.from({ length: r.length - 1 }, (_, i) => r.slice(i, i + 2)))))]
@@ -206,12 +219,15 @@ const COMPANION_SOURCES: Array<{ table: string; entity: string; id: string; upda
   { table: 'meetings', entity: 'meeting', id: 'id', update: 'title, started_at, ended_at, attendees, app, trashed_at, language' },
   { table: 'notes', entity: 'notes', id: 'meeting_id', update: 'mine, enhanced' },
   { table: 'segments', entity: 'segments', id: 'meeting_id', update: 'start_ms, end_ms, text, speaker, hidden' },
-  { table: 'folders', entity: 'folder', id: 'id', update: 'name' },
+  { table: 'folders', entity: 'folder', id: 'id', update: 'name, icon, color, position' },
   { table: 'folder_meetings', entity: 'folderMembers', id: 'folder_id', update: 'folder_id, meeting_id' },
   { table: 'people', entity: 'people', id: 'email', update: 'display_name' },
 ]
 /** Raise when the triggers change: a database with an older set gets them made again. */
-const COMPANION_TRIGGERS = 1
+const COMPANION_TRIGGERS = 2
+/** Every folder there is, logged again */
+const LOG_ALL_FOLDERS = `DELETE FROM companion_changes WHERE entity = 'folder' AND entity_id IN (SELECT id FROM folders);
+  INSERT INTO companion_changes (entity, entity_id, at) SELECT 'folder', id, CAST(unixepoch('subsec') * 1000 AS INTEGER) FROM folders;`
 function companionTables(db: DatabaseSync) {
   // one transaction: a crash between making the log and filling it would leave old history out for good
   db.exec('BEGIN')
@@ -234,6 +250,13 @@ function companionTables(db: DatabaseSync) {
           CREATE TRIGGER companion_${s.table}_ad AFTER DELETE ON ${s.table} BEGIN ${log(s.entity, `old.${s.id}`)} END;
           CREATE TRIGGER companion_${s.table}_au AFTER UPDATE OF ${s.update} ON ${s.table} BEGIN ${log(s.entity, `old.${s.id}`)} ${log(s.entity, `new.${s.id}`)} END;`)
       }
+      // a folder's record says where it comes in the list, and one made, renamed or deleted moves the others: they all
+      // go out again, so a phone never holds two at one place (a reorder writes every folder's place itself)
+      db.exec(`CREATE TRIGGER companion_folders_order_ai AFTER INSERT ON folders BEGIN ${LOG_ALL_FOLDERS} END;
+        CREATE TRIGGER companion_folders_order_ad AFTER DELETE ON folders BEGIN ${LOG_ALL_FOLDERS} END;
+        CREATE TRIGGER companion_folders_order_au AFTER UPDATE OF name ON folders BEGIN ${LOG_ALL_FOLDERS} END;`)
+      // the first triggers logged a folder's name only: the folders already here go out once with their look and place
+      if (!fresh && !(Number(version) >= 2)) db.exec(LOG_ALL_FOLDERS)
       db.prepare("INSERT OR REPLACE INTO companion_meta (key, value) VALUES ('triggers', ?)").run(String(COMPANION_TRIGGERS))
     }
     // a database from before the log: everything in it is new to a phone
@@ -242,12 +265,35 @@ function companionTables(db: DatabaseSync) {
   } catch (e) { db.exec('ROLLBACK'); throw e }
 }
 
+/**
+ * Every statement on this connection is timed, so a main thread stall names a slow one. The label is the SQL's start
+ * with any quoted text cut out: values are bound, never in the label.
+ */
+export function timeQueries(db: DatabaseSync, note: (what: string, ms: number) => void = noteSlow) {
+  const label = (sql: string) => `db ${sql.replace(/'[^']*'/g, "'…'").replace(/\s+/g, ' ').trim().slice(0, 80)}`
+  const timed = <T>(what: string, run: () => T): T => {
+    const t0 = performance.now()
+    try { return run() } finally { note(what, performance.now() - t0) }
+  }
+  const prepare = db.prepare.bind(db), exec = db.exec.bind(db)
+  db.exec = (sql) => timed(label(sql), () => exec(sql))
+  db.prepare = ((sql: string) => {
+    const s = prepare(sql), what = label(sql)
+    for (const name of ['run', 'get', 'all'] as const) {
+      const call = s[name].bind(s) as (...a: unknown[]) => unknown
+      Object.defineProperty(s, name, { value: (...a: unknown[]) => timed(what, () => call(...a)) })
+    }
+    return s
+  }) as DatabaseSync['prepare']
+}
+
 /** Meetings, transcripts and notes in one SQLite file, with full-text search. */
 export class Store {
   /** public only so tests can poke at tables */
   readonly db: DatabaseSync
   constructor(file: string, o: { readOnly?: boolean } = {}) {
     this.db = o.readOnly ? new DatabaseSync(file, { readOnly: true }) : new DatabaseSync(file)
+    timeQueries(this.db)
     // a second connection that only reads (search's thread): the app's own connection set the tables up
     if (o.readOnly) return
     this.db.exec(`
@@ -300,10 +346,16 @@ export class Store {
     if (!folderCols.includes('icon')) this.db.exec("ALTER TABLE folders ADD COLUMN icon TEXT NOT NULL DEFAULT 'folder'")
     if (!folderCols.includes('color')) this.db.exec("ALTER TABLE folders ADD COLUMN color TEXT NOT NULL DEFAULT 'default'")
     if (!folderCols.includes('position')) this.db.exec('ALTER TABLE folders ADD COLUMN position INTEGER')
+    // when its name, and its look (icon and colour), were last changed: what settles an edit made on a phone as well.
+    // A folder from before these were kept has had both since it was made, as far as anyone can tell
+    for (const name of ['name_changed_at', 'appearance_changed_at']) {
+      if (!folderCols.includes(name)) this.db.exec(`ALTER TABLE folders ADD COLUMN ${name} INTEGER; UPDATE folders SET ${name} = created_at`)
+    }
     // notes tables made before "edited" existed (the developers' own copies) get it added
     const cols = (this.db.prepare('PRAGMA table_info(notes)').all() as Row[]).map((r) => String(r.name))
     if (!cols.includes('edited')) this.db.exec('ALTER TABLE notes ADD COLUMN edited INTEGER NOT NULL DEFAULT 0')
     const meetingCols = (this.db.prepare('PRAGMA table_info(meetings)').all() as Row[]).map((r) => String(r.name))
+    if (!meetingCols.includes('gist')) this.db.exec('ALTER TABLE meetings ADD COLUMN gist TEXT')
     if (!meetingCols.includes('created_at')) this.db.exec('ALTER TABLE meetings ADD COLUMN created_at INTEGER; UPDATE meetings SET created_at = started_at')
     if (!meetingCols.includes('dismissed_attendees')) this.db.exec('ALTER TABLE meetings ADD COLUMN dismissed_attendees TEXT')
     for (const [name, type] of [['suggested_folder_id', 'TEXT'], ['suggestion_state', 'TEXT'], ['suggestion_confidence', 'REAL'], ['suggestion_attempt', 'TEXT']]) {
@@ -317,6 +369,7 @@ export class Store {
       if (!meetingCols.includes(name)) this.db.exec(`ALTER TABLE meetings ADD COLUMN ${name} ${type}`)
     }
     if (!meetingCols.includes('event_started_at')) this.db.exec('ALTER TABLE meetings ADD COLUMN event_started_at INTEGER')
+    this.db.exec(`CREATE INDEX IF NOT EXISTS meetings_list_time ON meetings(${LIST_TIME} DESC, id DESC)`)
     if (!meetingCols.includes('transcription_state')) this.db.exec('ALTER TABLE meetings ADD COLUMN transcription_state TEXT')
     if (!meetingCols.includes('transcription_was_pending')) this.db.exec('ALTER TABLE meetings ADD COLUMN transcription_was_pending INTEGER NOT NULL DEFAULT 0')
     if (!meetingCols.includes('transcription_spoken')) this.db.exec('ALTER TABLE meetings ADD COLUMN transcription_spoken TEXT')
@@ -329,6 +382,8 @@ export class Store {
     if (!meetingCols.includes('duration_ms')) this.db.exec('ALTER TABLE meetings ADD COLUMN duration_ms INTEGER')
     if (!meetingCols.includes('language')) this.db.exec('ALTER TABLE meetings ADD COLUMN language TEXT')
     if (!meetingCols.includes('trashed_at')) this.db.exec('ALTER TABLE meetings ADD COLUMN trashed_at INTEGER')
+    // Folder counts can read the ids in Trash without scanning every meeting.
+    this.db.exec('CREATE INDEX IF NOT EXISTS meetings_trashed ON meetings(trashed_at, id) WHERE trashed_at IS NOT NULL')
     // Existing notes and older backups have no attendee edit history, including lists cleared by hand.
     if (!meetingCols.includes('keep_attendees')) this.db.exec('ALTER TABLE meetings ADD COLUMN keep_attendees INTEGER NOT NULL DEFAULT 1')
     if (!meetingCols.includes('title_source')) {
@@ -578,6 +633,11 @@ export class Store {
     const r = this.db.prepare('SELECT * FROM meetings WHERE event_id = ? AND trashed_at IS NULL ORDER BY started_at DESC, rowid DESC LIMIT 1').get(eventId) as Row | undefined
     return r ? this.readMeeting(r) : undefined
   }
+  /** the finished ones among the newest meetings not in the Trash, newest first: their ids, and nothing else is read of them */
+  finishedIds(limit: number): string[] {
+    return (this.db.prepare(`SELECT id FROM (SELECT id, state, started_at, rowid AS n FROM meetings WHERE trashed_at IS NULL ORDER BY started_at DESC, rowid DESC LIMIT ?)
+      WHERE state IN ('stopped', 'done') ORDER BY started_at DESC, n DESC`).all(limit) as Row[]).map(r => String(r.id))
+  }
   meetings({ before, limit }: { before?: number; limit: number }): Meeting[] {
     const rows = before == null
       ? this.db.prepare('SELECT * FROM meetings WHERE trashed_at IS NULL ORDER BY started_at DESC, rowid DESC LIMIT ?').all(limit)
@@ -780,24 +840,61 @@ export class Store {
       AND NOT EXISTS (SELECT 1 FROM notes n WHERE n.meeting_id = m.id AND n.enhanced IS NOT NULL) ORDER BY started_at`).all() as Row[]).map(r => this.readMeeting(r))
   }
 
-  /** Past meetings for the home screen, newest first, a page at a time: before is the last card of the page before */
-  meetingCards({ before, limit, folder, ids }: { ids?: string[]; before?: { at: number; id: string }; limit: number; /** only the meetings in this folder */ folder?: string }): MeetingCard[] {
-    const cols = `m.*, substr(n.mine, 1, 600) AS n_mine, substr(n.enhanced, 1, 600) AS n_enhanced,
+  gist(meetingId: string): string | null {
+    const r = this.db.prepare('SELECT gist FROM meetings WHERE id = ?').get(meetingId)
+    return r?.gist == null ? null : String(r.gist)
+  }
+  setGist(meetingId: string, gist: string | null) {
+    this.db.prepare('UPDATE meetings SET gist = ? WHERE id = ?').run(gist, meetingId)
+  }
+  /** Newest notes without a short line; recording and trashed meetings are never candidates. */
+  meetingsWithoutGist(limit: number): string[] {
+    return this.db.prepare(`SELECT m.id FROM meetings m JOIN notes n ON n.meeting_id = m.id
+      WHERE m.gist IS NULL AND m.trashed_at IS NULL AND m.state != 'recording'
+      AND trim(coalesce(n.enhanced, '') || n.mine, char(9) || char(10) || char(13) || ' ') != ''
+      ORDER BY m.started_at DESC, m.id DESC LIMIT ?`).all(limit).map(r => String(r.id))
+  }
+
+  /** Read adjacent cards from either side of the cursor, always returning the nearest page in list order. */
+  meetingCards({ before, after, from, limit, folder, ids }: MeetingCardsRequest & { ids?: string[] }): MeetingCard[] {
+    const cols = `m.*, substr(n.enhanced, 1, 600) AS n_enhanced,
       (SELECT json_group_array(json_object('id', id, 'name', name, 'icon', icon, 'color', color)) FROM
         (SELECT f.id, f.name, f.icon, f.color FROM folders f JOIN folder_meetings fm ON fm.folder_id = f.id
           WHERE fm.meeting_id = m.id ORDER BY f.name COLLATE NOCASE, f.created_at)) AS card_folders`
-    const from = `FROM meetings m LEFT JOIN notes n ON n.meeting_id = m.id${folder == null ? '' : ' JOIN folder_meetings sm ON sm.meeting_id = m.id AND sm.folder_id = ?'} WHERE m.trashed_at IS NULL
+    const source = `FROM meetings m LEFT JOIN notes n ON n.meeting_id = m.id${folder == null ? '' : ' JOIN folder_meetings sm ON sm.meeting_id = m.id AND sm.folder_id = ?'} WHERE m.trashed_at IS NULL
       ${ids ? 'AND m.id IN (SELECT value FROM json_each(?))' : ''}`
     const sp = [...(folder == null ? [] : [folder]), ...(ids ? [JSON.stringify(ids)] : [])]
-    const rows = before == null
-      ? this.db.prepare(`SELECT ${cols} ${from} ORDER BY m.started_at DESC, m.id DESC LIMIT ?`).all(...sp, limit)
-      : this.db.prepare(`SELECT ${cols} ${from} AND (m.started_at < ? OR (m.started_at = ? AND m.id < ?)) ORDER BY m.started_at DESC, m.id DESC LIMIT ?`)
-        .all(...sp, before.at, before.at, before.id, limit)
+    const cursor = before ?? after ?? from
+    const order = after ? 'ASC' : 'DESC'
+    // Seek directly to the requested time and use the ID to keep simultaneous meetings in order.
+    const boundary = cursor ? `AND ${LIST_TIME} ${after ? '>=' : '<='} ? AND (${LIST_TIME}, m.id) ${after ? '>' : from ? '<=' : '<'} (?, ?)` : ''
+    const rows = this.db.prepare(`SELECT ${cols} ${source} ${boundary} ORDER BY ${LIST_TIME} ${order}, m.id ${order} LIMIT ?`)
+      .all(...sp, ...(cursor ? [cursor.at, cursor.at, cursor.id] : []), limit)
+    if (after) rows.reverse()
     return (rows as Row[]).map((r) => ({
       ...this.readMeeting(r),
+      ...(r.gist == null ? {} : { gist: String(r.gist) }),
       folders: (JSON.parse(String(r.card_folders)) as Row[]).map(f => ({ id: String(f.id), name: String(f.name), ...folderAppearance(f.icon, f.color) })),
-      preview: previewOf(r.n_enhanced == null ? null : String(r.n_enhanced), r.n_mine == null ? '' : String(r.n_mine)),
+      ...(r.gist == null ? {} : { gist: String(r.gist) }),
+      preview: previewOf(r.n_enhanced == null ? null : String(r.n_enhanced)),
     }))
+  }
+  /** The rail groups these titles in card order. The list also needs a short excerpt for unloaded rows. */
+  meetingRail(): RailRow[] {
+    const query = this.db.prepare(`SELECT m.id, ${LIST_TIME} AS list_time, m.title,
+        substr(m.gist, 1, 160), substr(n.enhanced, 1, 160)
+      FROM meetings m LEFT JOIN notes n ON m.gist IS NULL AND n.meeting_id = m.id
+      WHERE m.trashed_at IS NULL ORDER BY list_time DESC, m.id DESC`)
+    // Skip mapping column names for every row in the full history.
+    query.setReturnArrays(true)
+    const rows: RailRow[] = []
+    for (const [id, at, title, gist, preview] of query.iterate() as Iterable<unknown[]>) {
+      const line = gist == null ? previewBody(String(preview ?? '')) : String(gist)
+      const first = line.trim().split(/[\r\n]/, 1)[0]
+      const summary = first && gist == null ? plain(first) : first
+      rows.push({ id: String(id), at: Number(at), title: String(title), summary })
+    }
+    return rows
   }
   /** The first words of a meeting's notes as plain text (enhanced when written, else the person's own) */
   preview(meetingId: string): string {
@@ -822,13 +919,21 @@ export class Store {
     if (browse && !q.trim() && !options.people?.length && !options.companies?.length) {
       const where = 'FROM meetings WHERE trashed_at IS NULL'
         + (folders.length ? ' AND id IN (SELECT meeting_id FROM folder_meetings WHERE folder_id IN (SELECT value FROM json_each(?)))' : '')
-        + (options.date ? ' AND started_at >= ? AND started_at < ?' : '')
+        + (options.date ? ` AND ${LIST_TIME} >= ? AND ${LIST_TIME} < ?` : '')
       const args = [...(folders.length ? [JSON.stringify(folders)] : []), ...(options.date ? [options.date.start, options.date.end] : [])]
       const total = Number(this.db.prepare('SELECT count(*) AS n ' + where).get(...args)!.n)
-      const rows = this.db.prepare('SELECT id ' + where + ' ORDER BY started_at DESC, id DESC LIMIT ? OFFSET ?')
+      const rows = this.db.prepare('SELECT id ' + where + ` ORDER BY ${LIST_TIME} DESC, id DESC LIMIT ? OFFSET ?`)
         .all(...args, limit, options.offset ?? 0)
       return { hits: rows.map(r => hitOf(String(r.id), [])), total }
     }
+    const matches = this.searchMatches(q, options, folder)
+    const start = options.offset ?? 0
+    return { hits: matches.slice(start, start + limit).map(m => m.read()), total: matches.length }
+  }
+
+  /** Ranked meetings. Only read a snippet if the caller actually needs to show it. */
+  searchMatches(q: string, options: SearchOptions & Omit<MeetingSearch, 'text'>, folder?: string) {
+    const folders = options.folders?.length ? options.folders : folder ? [folder] : []
     const { meetingCounts, resolve } = searchPeopleIndex(this.db)
     const parsedPeople = options.field ? { text: q, matches: [] } : matchSearchPeople(q, [...meetingCounts.keys()], options.people, options)
     const people = [...(options.people ?? []), ...parsedPeople.matches.map(m => m.person)].map(resolve)
@@ -839,14 +944,14 @@ export class Store {
     const date = options.date && parsed.date
       ? { start: Math.max(options.date.start, parsed.date.start), end: Math.min(options.date.end, parsed.date.end) }
       : options.date ?? parsed.date
-    if (!words.length && !date && !people.length && !options.companies?.length) return { hits: [], total: 0 }
+    if (!words.length && !date && !people.length && !options.companies?.length) return []
     const inScope = (col: string) => notTrashed(col)
       + (!folders.length ? '' : ` AND ${col} IN (SELECT meeting_id FROM folder_meetings WHERE folder_id IN (SELECT value FROM json_each(?)))`)
-      + (date ? ` AND ${col} IN (SELECT id FROM meetings WHERE started_at >= ? AND started_at < ?)` : '')
+      + (date ? ` AND ${col} IN (SELECT id FROM meetings WHERE ${LIST_TIME} >= ? AND ${LIST_TIME} < ?)` : '')
     const args = [...(folders.length ? [JSON.stringify(folders)] : []), ...(date ? [date.start, date.end] : [])]
     const rows = this.db.prepare(`SELECT id, title, attendees,
       (SELECT group_concat(f.name, char(10)) FROM folders f JOIN folder_meetings fm ON fm.folder_id = f.id WHERE fm.meeting_id = meetings.id) AS folders
-      FROM meetings WHERE 1${inScope('id')} ORDER BY started_at DESC, id DESC`).all(...args) as Row[]
+      FROM meetings WHERE 1${inScope('id')} ORDER BY ${LIST_TIME} DESC, id DESC`).all(...args) as Row[]
     const tokens = (text: string) => text.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
     const score = (tokens: string[], word: string, prefix: boolean, value: number, fuzzy = true) => {
       if (tokens.some(w => CJK.test(word) ? w.includes(word) : w === word || (prefix && w.startsWith(word)))) return value
@@ -906,8 +1011,7 @@ export class Store {
     const matches = [...found].filter(([, hit]) => hit.scores.every(s => s > 0))
     // The metadata scan supplies newest first (then ID) within each stable tier.
     if (!options.newest) matches.sort((a, b) => a[1].tier - b[1].tier)
-    const start = options.offset ?? 0
-    const hits = matches.slice(start, start + limit).map(([id, { scores, passage }]) => {
+    const read = ([id, { scores, passage }]: typeof matches[number]): SearchHit => {
       let parts: SnippetPart[] = []
       if (passage) {
         const { source, term, pairs } = passage
@@ -918,8 +1022,8 @@ export class Store {
         if (row) parts = pairs ? around(String(row.snippet), pairs) : partsOf(String(row.snippet))
       }
       return { ...hitOf(id, parts), confident: scores.every(s => s >= 29), snippetField: passage?.source.field }
-    })
-    return { hits, total: matches.length }
+    }
+    return matches.map(m => ({ meetingId: m[0], read: () => read(m) }))
   }
 
   /**
@@ -929,7 +1033,7 @@ export class Store {
    * characters come after, most pairs first.
    */
   segmentHits(meetingId: string, question: string, limit = 200, speakers: string[] = []): number[] {
-    const words = [...new Set(question.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1 || CJK.test(w)))]
+    const words = segmentWords(question)
     const bySpeaker = speakers.length ? ` AND s.speaker IN (${speakers.map(() => '?').join(',')})` : ''
     if (!words.length) return speakers.length ? (this.db.prepare(`SELECT s.id FROM segments s WHERE s.meeting_id = ? AND s.hidden = 0${bySpeaker} ORDER BY s.start_ms, s.id LIMIT ?`).all(meetingId, ...speakers, limit) as Row[]).map(r => Number(r.id)) : []
     const found = (this.db.prepare(`SELECT s.id AS id FROM segments_fts JOIN segments s ON s.id = segments_fts.rowid
@@ -943,6 +1047,40 @@ export class Store {
       .map((r) => ({ id: Number(r.id), n: pairs.filter((p) => String(r.text).includes(p)).length }))
       .filter((x) => x.n && !seen.has(x.id)).sort((a, b) => b.n - a.n)
     return [...found, ...scored.map((x) => x.id)].slice(0, limit)
+  }
+
+  /** Rank the question once across the candidate meetings. Keep the best lines of each in transcript order. */
+  searchLines(ids: string[], question: string, speakers: string[], limit: number) {
+    const lines = new Map<string, Segment[]>()
+    const words = segmentWords(question)
+    if (!ids.length || !words.length && !speakers.length) return lines
+    // Speaker-only reads and character pairs have their own ordering in segmentHits.
+    if (!words.length || CJK.test(question)) {
+      let count = 0
+      for (const id of ids) {
+        const hits = new Set(this.segmentHits(id, question, limit, speakers))
+        if (hits.size) lines.set(id, this.segments(id).filter(s => hits.has(s.id)))
+        count += hits.size
+        if (speakers.length && count >= limit) break
+      }
+      return lines
+    }
+    const bySpeaker = speakers.length ? ' AND s.speaker IN (SELECT value FROM json_each(?))' : ''
+    const ranked = this.db.prepare(`SELECT s.* FROM segments_fts JOIN segments s ON s.id = segments_fts.rowid
+      WHERE segments_fts MATCH ? AND s.hidden = 0 AND s.meeting_id IN (SELECT value FROM json_each(?))${bySpeaker}
+      ORDER BY segments_fts.rank`)
+    const match = words.map(w => `"${w}"`).join(' OR ')
+    let full = 0
+    for (const r of ranked.iterate(match, JSON.stringify(ids), ...(speakers.length ? [JSON.stringify(speakers)] : []))) {
+      const id = String(r.meeting_id), kept = lines.get(id) ?? []
+      if (kept.length === limit) continue
+      kept.push(toSegment(r))
+      lines.set(id, kept)
+      if (kept.length === limit) full++
+      if (full === ids.length) break
+    }
+    for (const kept of lines.values()) kept.sort((a, b) => a.startMs - b.startMs || a.id - b.id)
+    return lines
   }
 
   /** A meeting's chat: each question and its answer, oldest first; stopped: the person stopped it partway */
@@ -959,7 +1097,16 @@ export class Store {
 
   /** The chosen order, or alphabetical until the first reorder. */
   folders(): Folder[] {
-    return (this.db.prepare(`SELECT ${FOLDER_COLS} FROM folders sp ORDER BY sp.position IS NULL, sp.position, sp.name COLLATE NOCASE, sp.created_at`).all() as Row[]).map(toFolder)
+    return (this.db.prepare(`SELECT ${FOLDER_COLS} FROM folders sp ORDER BY ${FOLDER_ORDER}`).all() as Row[]).map(toFolder)
+  }
+  /** where a folder comes in that order, from 0 (-1: no such folder) */
+  folderPosition(id: string): number {
+    return (this.db.prepare(`SELECT sp.id FROM folders sp ORDER BY ${FOLDER_ORDER}`).all() as Row[]).findIndex((r) => r.id === id)
+  }
+  /** when its name and its look were last changed (when it was made, for a row that never had them written) */
+  folderChangedAt(id: string): { name: number; appearance: number } | undefined {
+    const r = this.db.prepare('SELECT COALESCE(name_changed_at, created_at) AS name, COALESCE(appearance_changed_at, created_at) AS appearance FROM folders WHERE id = ?').get(id) as Row | undefined
+    return r && { name: Number(r.name), appearance: Number(r.appearance) }
   }
   reorderFolders(ids: string[]): boolean {
     const current = this.folders().map(f => f.id)
@@ -977,26 +1124,29 @@ export class Store {
     const r = this.db.prepare(`SELECT ${FOLDER_COLS} FROM folders sp WHERE sp.id = ?`).get(id) as Row | undefined
     return r ? toFolder(r) : undefined
   }
-  createFolder(name: string, appearance: FolderAppearance = DEFAULT_FOLDER_APPEARANCE): Folder {
-    const s = { id: randomUUID(), name: folderName(name), createdAt: Date.now(), count: 0, icon: appearance.icon, color: appearance.color }
-    this.db.prepare('INSERT INTO folders (id, name, created_at, icon, color, position) VALUES (?, ?, ?, ?, ?, (SELECT MAX(position) + 1 FROM folders))').run(s.id, s.name, s.createdAt, s.icon, s.color)
+  /** made: a folder that was made elsewhere (a phone), with the id it has there and when it was made */
+  createFolder(name: string, appearance: FolderAppearance = DEFAULT_FOLDER_APPEARANCE, made?: { id: string; at: number }): Folder {
+    const s = { id: made?.id ?? randomUUID(), name: folderName(name), createdAt: made?.at ?? Date.now(), count: 0, icon: appearance.icon, color: appearance.color }
+    this.db.prepare(`INSERT INTO folders (id, name, created_at, icon, color, position, name_changed_at, appearance_changed_at)
+      VALUES (?, ?, ?, ?, ?, (SELECT MAX(position) + 1 FROM folders), ?, ?)`).run(s.id, s.name, s.createdAt, s.icon, s.color, s.createdAt, s.createdAt)
     return s
   }
-  setFolderAppearance(id: string, appearance: FolderAppearance) {
-    this.db.prepare('UPDATE folders SET icon = ?, color = ? WHERE id = ?').run(appearance.icon, appearance.color, id)
+  /** at: when the person chose it (now, unless it was chosen on a phone earlier); the look it already has is no change */
+  setFolderAppearance(id: string, appearance: FolderAppearance, at: number = Date.now()) {
+    this.db.prepare('UPDATE folders SET icon = ?, color = ?, appearance_changed_at = ? WHERE id = ? AND (icon <> ? OR color <> ?)').run(appearance.icon, appearance.color, at, id, appearance.icon, appearance.color)
   }
-  /** a blank name keeps the one it had */
-  renameFolder(id: string, name: string) {
+  /** a blank name keeps the one it had; at: as for the look, and the name it already has is no change */
+  renameFolder(id: string, name: string, at: number = Date.now()) {
     const n = folderName(name)
-    if (n) this.db.prepare('UPDATE folders SET name = ? WHERE id = ?').run(n, id)
+    if (n) this.db.prepare('UPDATE folders SET name = ?, name_changed_at = ? WHERE id = ? AND name <> ?').run(n, at, id, n)
   }
   /** The folder goes; its meetings stay where they are (only the links go, by ON DELETE CASCADE) */
   deleteFolder(id: string) { this.db.prepare('DELETE FROM folders WHERE id = ?').run(id) }
   folderMeetingChoices(folderId: string) {
-    const rows = this.db.prepare(`SELECT m.id, m.title, m.started_at, fm.folder_id FROM meetings m
+    const rows = this.db.prepare(`SELECT m.id, m.title, ${LIST_TIME} AS list_time, fm.folder_id FROM meetings m
       LEFT JOIN folder_meetings fm ON fm.meeting_id = m.id AND fm.folder_id = ?
-      WHERE m.trashed_at IS NULL ORDER BY m.started_at DESC, m.id DESC`).all(folderId)
-    return rows.map(row => ({ id: String(row.id), title: String(row.title), startedAt: Number(row.started_at), inFolder: row.folder_id != null }))
+      WHERE m.trashed_at IS NULL ORDER BY list_time DESC, m.id DESC`).all(folderId)
+    return rows.map(row => ({ id: String(row.id), title: String(row.title), startedAt: Number(row.list_time), inFolder: row.folder_id != null }))
   }
   addMeetingsToFolder(folderId: string, ids: string[]): boolean {
     return this.writeAtomically(() => {
@@ -1035,8 +1185,19 @@ export class Store {
     return (this.db.prepare('SELECT m.id FROM meetings m JOIN folder_meetings l ON l.meeting_id = m.id WHERE l.folder_id = ? AND m.trashed_at IS NULL ORDER BY m.started_at DESC, m.id DESC').all(folderId) as Row[]).map((r) => String(r.id))
   }
 
-  /** After a crash or quit mid-recording: those meetings are stopped, not still recording. */
-  markInterrupted(now = Date.now()): number {
+  /**
+   * After a crash or quit mid-recording: those meetings are stopped, not still recording. Each gets an end, which a
+   * stop by hand would have given it (#394: without one its note never offered Resume): when its audio was last
+   * written (lastHeard), else the end of its last line, else now.
+   */
+  markInterrupted(now = Date.now(), lastHeard: (id: string) => number | null = () => null): number {
+    const cut = this.db.prepare("SELECT id, started_at, (SELECT MAX(end_ms) FROM segments s WHERE s.meeting_id = meetings.id) AS last_ms FROM meetings WHERE state = 'recording' AND ended_at IS NULL").all() as Row[]
+    const end = this.db.prepare('UPDATE meetings SET ended_at = ? WHERE id = ?')
+    for (const r of cut) {
+      const started = Number(r.started_at)
+      const at = lastHeard(String(r.id)) ?? (r.last_ms == null ? now : started + Number(r.last_ms))
+      end.run(Math.min(now, Math.max(started, at)), String(r.id))
+    }
     // a transcript cut off by the quit or crash (no job of its own) is queued like any other if the meeting started in the
     // last week, so its summary waits for the whole of it and the note says Transcribing… from launch. An older
     // cut-off live transcript (lines, no job) is stopped instead, for the person to continue by hand.

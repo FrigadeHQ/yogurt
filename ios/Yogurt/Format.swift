@@ -5,14 +5,23 @@ import YogurtKit
 enum Format {
     /// "Today", "Yesterday", a weekday this week, else "Tue, Nov 4" (with the year when it isn't this one).
     static func day(_ date: Date, now: Date = Date()) -> String {
-        let cal = Calendar.current
-        let days = cal.dateComponents([.day], from: cal.startOfDay(for: date), to: cal.startOfDay(for: now)).day ?? 0
-        if days == 0 { return S.today }
-        if days == 1 { return S.yesterday }
-        if days > 1 && days < 7 { return date.formatted(.dateTime.weekday(.wide)) }
-        let sameYear = cal.component(.year, from: date) == cal.component(.year, from: now)
-        return sameYear ? date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
-            : date.formatted(.dateTime.month(.abbreviated).day().year())
+        switch MeetingDay(date, now: now) {
+        case .today: return S.today
+        case .yesterday: return S.yesterday
+        case .weekday: return date.formatted(.dateTime.weekday(.wide))
+        case .date: return date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        case .dateWithYear: return date.formatted(.dateTime.month(.abbreviated).day().year())
+        }
+    }
+
+    /// The date beside a day's name on Home: "Tue, Dec 15" after Yesterday, "Dec 14" after a weekday. Nothing for Today,
+    /// or for a day already written as its date.
+    static func dayDetail(_ date: Date, now: Date = Date()) -> String? {
+        switch MeetingDay(date, now: now) {
+        case .yesterday: return date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        case .weekday: return date.formatted(.dateTime.month(.abbreviated).day())
+        case .today, .date, .dateWithYear: return nil
+        }
     }
 
     static func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
@@ -30,13 +39,6 @@ enum Format {
         guard !names.isEmpty else { return S.personalNotes }
         let shown = names.prefix(limit).joined(separator: ", ")
         return names.count > limit ? S.andMore(shown, names.count - limit) : shown
-    }
-
-    /// Two letters for one person, like desktop's meeting tile.
-    static func initials(_ attendees: [Attendee]) -> String? {
-        guard attendees.count == 1, let name = attendees[0].name else { return nil }
-        let letters = name.split(separator: " ").prefix(2).compactMap(\.first)
-        return letters.isEmpty ? nil : String(letters).uppercased()
     }
 
     /// "3:05" into a transcript.

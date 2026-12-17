@@ -23,9 +23,15 @@ private func record(_ command: RecordingCommand, from intent: some AppIntent) as
         try await performRecording(command)
     } catch RecordingIntentError.openApp {
         #if RECORDING_APP
-        let mode = intent.systemContext.currentMode
-        guard mode == .foreground || mode.canContinueInForeground else { throw RecordingIntentError.openApp }
-        if mode != .foreground { try await intent.continueInForeground("Open Yogurt to start recording.", alwaysConfirm: false) }
+        if #available(iOS 26, *) {
+            let mode = intent.systemContext.currentMode
+            guard mode == .foreground || mode.canContinueInForeground else { throw RecordingIntentError.openApp }
+            if mode != .foreground { try await intent.continueInForeground("Open Yogurt to start recording.", alwaysConfirm: false) }
+        } else if let continuable = intent as? any ForegroundContinuableIntent {
+            try await continuable.requestToContinueInForeground("Open Yogurt to start recording.")
+        } else {
+            throw RecordingIntentError.openApp
+        }
         RecordingNavigation.shared.record()
         #else
         throw RecordingIntentError.openApp
@@ -37,7 +43,9 @@ private func record(_ command: RecordingCommand, from intent: some AppIntent) as
 /// control; Shortcuts lists the app's.
 struct ToggleRecordingIntent: AudioRecordingIntent, LiveActivityIntent {
     static let title: LocalizedStringResource = "Start or stop recording"
+    @available(iOS 26, *)
     static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
+    static let openAppWhenRun = false
     static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
     #if !RECORDING_APP
     static let isDiscoverable = false
@@ -52,7 +60,9 @@ struct ToggleRecordingIntent: AudioRecordingIntent, LiveActivityIntent {
 #if RECORDING_APP
 struct StartRecordingIntent: AudioRecordingIntent, LiveActivityIntent {
     static let title: LocalizedStringResource = "Start recording"
+    @available(iOS 26, *)
     static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
+    static let openAppWhenRun = false
     static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
 
     func perform() async throws -> some IntentResult {
@@ -64,6 +74,7 @@ struct StartRecordingIntent: AudioRecordingIntent, LiveActivityIntent {
 /// Stops whichever recording is going; the Live Activity's Stop names its own.
 struct StopCurrentRecordingIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Stop recording"
+    @available(iOS 26, *)
     static let supportedModes: IntentModes = .background
     static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
 
@@ -116,3 +127,8 @@ struct PauseRecordingIntent: LiveActivityIntent {
         return .result()
     }
 }
+
+#if RECORDING_APP
+extension ToggleRecordingIntent: ForegroundContinuableIntent {}
+extension StartRecordingIntent: ForegroundContinuableIntent {}
+#endif

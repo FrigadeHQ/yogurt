@@ -131,6 +131,21 @@ private final class DesktopSide: @unchecked Sendable {
         s.close()
     }
 
+    @Test func theHelloReplySaysWhatTheDesktopCanTake() async throws {
+        let (p, d) = pair()
+        let side = DesktopSide(d)
+        Task.detached { [desktop, phone] in
+            try await side.handshake(desktop: desktop, phoneKey: phone.publicKey)
+            let hello = try await side.next()
+            try await side.send(["id": hello["id"]!, "type": "ok",
+                                 "body": ["desktopId": "d1", "desktopName": "Mac", "desktopVersion": "2", "epoch": "e1", "can": ["folderEdits"]]])
+        }
+        let s = try await NoiseSession.open(p, phone: phone, desktopKey: desktop.publicKey, appVersion: "1.0")
+        // a desktop that sends no list (the other tests here) is an older one: `can` is empty
+        #expect(s.hello == DesktopHello(desktopId: "d1", desktopName: "Mac", desktopVersion: "2", epoch: "e1", can: ["folderEdits"]))
+        s.close()
+    }
+
     @Test func aDesktopThatClosesAfterTheFirstHandshakeMessageDoesNotKnowThisPhone() async throws {
         let (p, d) = pair()
         Task.detached { _ = try await d.receive(); d.close() }

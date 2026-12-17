@@ -33,7 +33,7 @@ https://github.com/user-attachments/assets/0d5ea4bd-7c03-4f00-9da4-a591dcf5c482
 على أجهزة Mac، يمكنك أيضًا تثبيته باستخدام [Homebrew](https://brew.sh).
 
 ```sh
-brew install --cask frigadehq/yogurt/yogurt
+brew install yogurt
 ```
 
 ## ما الذي يقدّمه؟
@@ -78,6 +78,14 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 <br>
 
 > جهاز Mac مزوّد بشريحة Apple silicon ويعمل بنظام macOS 14.4 أو أحدث، أو حاسوب بمعمارية 64 بت يعمل بنظام Windows 10 (الإصدار 2004) أو أحدث، أو حاسوب Linux بمعمارية 64 بت يعمل بنظام Ubuntu 22.04 أو أحدث. يحتاج كل منها إلى ذاكرة لا تقل عن 8 غيغابايت. إذا كان جهازك أبطأ من أن يحوّل الكلام إلى نص أثناء الاجتماع، يحوّل Yogurt التسجيل إلى نص فور انتهاء كل اجتماع. على Windows وLinux، يمكنك ربط تقويمك باستخدام رابط تقويم خاص.
+
+</details>
+
+<details><summary><strong>لماذا يقول Windows إنه حمى جهازي؟</strong></summary>
+
+<br>
+
+> يعرض Windows هذا التحذير الأزرق مع برامج التثبيت التي شغّلها عدد قليل من الناس حتى الآن، وكل إصدار جديد من Yogurt يبدأ هكذا. برنامج التثبيت موقّع من Frigade Inc. انقر رابط المزيد من المعلومات، وتأكد من أن الناشر هو Frigade Inc.، ثم اختر التشغيل على أي حال.
 
 </details>
 
@@ -248,4 +256,4 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 
 ---
 
-طوّرته [Frigade](https://frigade.com?utm_source=github&utm_medium=readme&utm_campaign=yogurt) بموجب [ترخيص MIT](LICENSE).
+طوّرته [Frigade](https://frigade.com?utm_source=github&utm_medium=readme&utm_campaign=yogurt) بموجب [ترخيص MIT](LICENSE). Yogurt وشعاره [علامتان تجاريتان](TRADEMARKS.md) لشركة Frigade Inc.

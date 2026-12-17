@@ -33,7 +33,7 @@ Yogurt miễn phí trên [Mac](https://github.com/FrigadeHQ/yogurt/releases/late
 Trên Mac, bạn cũng có thể cài bằng [Homebrew](https://brew.sh).
 
 ```sh
-brew install --cask frigadehq/yogurt/yogurt
+brew install yogurt
 ```
 
 ## Tính năng
@@ -78,6 +78,14 @@ Dữ liệu cuộc họp được giữ trên máy trừ khi bạn chia sẻ ghi
 <br>
 
 > Bạn cần máy Mac dùng chip Apple silicon chạy macOS 14.4 trở lên, PC 64 bit chạy Windows 10 (phiên bản 2004) trở lên hoặc máy Linux 64 bit chạy Ubuntu 22.04 trở lên. Máy cần có ít nhất 8 GB RAM. Nếu máy không đủ nhanh để chép lời trực tiếp, Yogurt sẽ chép lời ngay sau khi mỗi cuộc họp kết thúc. Trên Windows và Linux, bạn kết nối lịch bằng một liên kết lịch riêng tư.
+
+</details>
+
+<details><summary><strong>Vì sao Windows báo rằng nó đã bảo vệ máy tính của tôi?</strong></summary>
+
+<br>
+
+> Windows hiện cảnh báo màu xanh đó với những trình cài đặt mới có ít người chạy, và mỗi phiên bản Yogurt mới đều bắt đầu như vậy. Trình cài đặt được Frigade Inc. ký. Hãy bấm vào liên kết xem thêm thông tin, kiểm tra nhà phát hành là Frigade Inc., rồi chọn vẫn chạy.
 
 </details>
 
@@ -248,4 +256,4 @@ Dữ liệu cuộc họp được giữ trên máy trừ khi bạn chia sẻ ghi
 
 ---
 
-Do [Frigade](https://frigade.com?utm_source=github&utm_medium=readme&utm_campaign=yogurt) phát triển theo [giấy phép MIT](LICENSE).
+Do [Frigade](https://frigade.com?utm_source=github&utm_medium=readme&utm_campaign=yogurt) phát triển theo [giấy phép MIT](LICENSE). Yogurt và logo của Yogurt là [nhãn hiệu](TRADEMARKS.md) của Frigade Inc.

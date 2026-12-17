@@ -24,7 +24,7 @@ it('keeps Agenda full height and compacts note actions inside their own toolbar 
   expect(css).not.toMatch(/\.workspace-toolbar[^{}]*\{[^}]*grid-column:1 \/ -1/)
   expect(css).not.toMatch(/\.home-agenda-panel \{[^}]*inset-block-start:52px/)
   expect(css).toMatch(/\.home-agenda-panel \.agenda-header \{[^}]*height:52px/)
-  expect(css).toContain('#workspace-note-actions [data-testid=share-button] { width:28px;padding:0; }')
+  expect(css).toContain('#workspace-note-actions [data-testid=share-button] { width:var(--icon-button-size);padding:0; }')
   expect(css).not.toMatch(/#workspace-note-actions \{[^}]*display:none/)
 })
 
@@ -49,6 +49,11 @@ it('keeps the Agenda toggle out of the native left controls in RTL and removes i
   expect(css).toContain(':root[data-chrome=overlay] .workspace:dir(rtl) #workspace-agenda-actions { right:calc(17px + max(0px,calc(var(--controls-end) - (100vw - 100cqw)))); }')
 })
 
+it('starts the Agenda header below the native window bar, at the full panel width, on Windows and Linux', () => {
+  expect(css).toContain(':root[data-chrome=overlay]:not([data-fullscreen]) .workspace:dir(ltr) .home-agenda-panel>.native-agenda { padding-block-start:52px; }')
+  expect(css).toContain(':root[data-chrome=overlay]:not([data-fullscreen]) .workspace:dir(ltr) .home-agenda-panel .agenda-header { padding-inline-end:var(--agenda-inset); }')
+})
+
 it('keeps the event list scrolling at the native minimum height and scrolls the whole Agenda at high zoom', () => {
   const rule = css.match(/@media \(max-height:(\d+)px\) \{\s*\.home-agenda-panel>\.native-agenda \{ overflow-y:auto; \}/)!
   const maxHeight = Number(rule[1])
@@ -65,12 +70,8 @@ it('does not bring back the stacked header at high zoom', () => {
   expect(panel).toContain('border-inline-start:1px solid var(--line)')
 })
 
-it('slides the fixed calendar column with the same curve and duration as the sidebar, keeping its exit visible', () => {
+it('parks the hidden calendar beyond the trailing edge in both directions', () => {
   expect(css).toContain('justify-self:end;inline-size:var(--agenda-size)')
   expect(css).toContain('transform:translateX(100%);visibility:hidden;pointer-events:none;')
   expect(css).toContain('.workspace-agenda:dir(rtl)[data-agenda-open=false]>.home-agenda-panel { transform:translateX(-100%); }')
-  const motion = css.slice(css.indexOf('@media (prefers-reduced-motion:no-preference)', css.indexOf('.home-agenda-panel {')))
-  expect(motion).toContain('transition:transform 200ms cubic-bezier(.22,1,.36,1),visibility 0s 200ms;')
-  expect(motion).toContain('transition:grid-template-columns 200ms cubic-bezier(.22,1,.36,1);')
-  expect(motion).toContain('transition:padding-inline-end 200ms cubic-bezier(.22,1,.36,1);')
 })

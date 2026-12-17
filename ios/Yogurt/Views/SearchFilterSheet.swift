@@ -37,6 +37,54 @@ enum SearchFilter: String, CaseIterable, Identifiable {
     }
 }
 
+/// The short choices (when, where in a meeting, in what order), in the card: one list, the one in use ticked.
+/// A pick is applied at once, and the card goes.
+struct SearchChoiceCard: View {
+    let filter: SearchFilter
+    let query: MeetingSearch
+    let apply: (MeetingSearch) -> Void
+    let close: () -> Void
+
+    var body: some View {
+        ModalCard(title: filter.label, close: close) {
+            CardGroup {
+                switch filter {
+                case .date:
+                    ForEach(MeetingSearch.Period.allCases, id: \.self) { period in
+                        row(period.label, selected: query.period == period, first: period == MeetingSearch.Period.allCases.first) {
+                            $0.period = period
+                        }
+                    }
+                case .scope:
+                    ForEach(MeetingSearch.Scope.allCases, id: \.self) { scope in
+                        row(scope.label, selected: query.scope == scope, first: scope == MeetingSearch.Scope.allCases.first) {
+                            $0.scope = scope
+                        }
+                    }
+                case .sort:
+                    ForEach(MeetingSearch.Sort.allCases, id: \.self) { sort in
+                        row(sort.label, selected: query.sort == sort, first: sort == MeetingSearch.Sort.allCases.first) {
+                            $0.sort = sort
+                        }
+                    }
+                default: EmptyView()
+                }
+            }
+        }
+    }
+
+    private func row(_ title: String, selected: Bool, first: Bool, change: @escaping (inout MeetingSearch) -> Void) -> some View {
+        CardOption(title: title, selected: selected, first: first, action: {
+            var next = query
+            change(&next)
+            apply(next)
+            close()
+        }) { EmptyView() }
+    }
+}
+
+/// The long lists (people, companies, folders): a sheet with its own search, where several can be ticked before
+/// Apply. The short choices are `SearchChoiceCard`.
 struct SearchFilterSheet: View {
     let filter: SearchFilter
     let catalog: SearchCatalog
@@ -75,24 +123,6 @@ struct SearchFilterSheet: View {
                         if choices.isEmpty && !find.isEmpty { Text(S.noResults(find)).foregroundStyle(Theme.muted) }
                     }
                     .searchable(text: $find, placement: .navigationBarDrawer(displayMode: .always), prompt: kind.searchPrompt)
-                } else {
-                    List {
-                        switch filter {
-                        case .date:
-                            ForEach(MeetingSearch.Period.allCases, id: \.self) { period in
-                                choice(period.label, selected: draft.period == period) { $0.period = period }
-                            }
-                        case .scope:
-                            ForEach(MeetingSearch.Scope.allCases, id: \.self) { scope in
-                                choice(scope.label, selected: draft.scope == scope) { $0.scope = scope }
-                            }
-                        case .sort:
-                            ForEach(MeetingSearch.Sort.allCases, id: \.self) { sort in
-                                choice(sort.label, selected: draft.sort == sort) { $0.sort = sort }
-                            }
-                        default: EmptyView()
-                        }
-                    }
                 }
             }
             .listStyle(.plain)
@@ -101,14 +131,14 @@ struct SearchFilterSheet: View {
             .navigationTitle(filter.label)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if filter.kind != nil {
-                    ToolbarItem(placement: .cancellationAction) { Button(S.cancel) { dismiss() } }
-                    ToolbarItem(placement: .confirmationAction) { Button(S.apply) { apply(draft); dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(S.cancel) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(S.apply) { apply(draft); dismiss() }.tint(Theme.accent)
                 }
             }
         }
-        .tint(Theme.accent)
-        .presentationDetents(filter.kind == nil ? [.medium, .large] : [.large])
+        .tint(Theme.ink)
+        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
     }
 
@@ -117,14 +147,11 @@ struct SearchFilterSheet: View {
     }
 
     private func choice(_ title: String, detail: String? = nil, selected: Bool, change: @escaping (inout MeetingSearch) -> Void) -> some View {
-        let mark = filter.kind == nil ? "circle" : "square"
+        let mark = "square"
         return Button {
             var next = draft
             change(&next)
-            if filter.kind == nil {
-                apply(next)
-                dismiss()
-            } else { draft = next }
+            draft = next
         } label: {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {

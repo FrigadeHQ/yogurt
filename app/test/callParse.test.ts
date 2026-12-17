@@ -143,6 +143,13 @@ const meetTile = (name: string, classes: string[] = []) => {
   for (let i = 0; i < 6; i++) n = node('AXGroup', i === 3 ? { c: ['notranslate'] } : {}, n)
   return node('AXGroup', { c: ['oZRSLe', ...classes] }, node('AXGroup', { d: 'More options for ' + name }), n)
 }
+/** Meet's own text in a box of its own, as deep as a tile's name: Google marks only what people typed "notranslate",
+ * never its own words, which it translates */
+const meetLabel = (text: string, role = 'AXGroup') => {
+  let n = node('AXStaticText', { v: text })
+  for (let i = 0; i < 7; i++) n = node(i === 0 ? role : 'AXGroup', {}, n)
+  return n
+}
 const meetWindow = (tiles: AxNode[], title = 'Meet - abc-defg-hij') => win(node('AXWindow', { t: title },
   node('AXGroup', {}, node('AXWebArea', { t: title }, node('AXGroup', {}, node('AXGroup', {}, ...tiles)),
     // the meeting code and the clock are text too, never people
@@ -184,6 +191,40 @@ describe('Google Meet', () => {
     expect(r.participants).toEqual(['Dana Smith'])
   })
 
+  // https://github.com/FrigadeHQ/yogurt/issues/392: a Meet call of three in Polish added six people: "Dołącza <name>"
+  // (is joining), "<name> (Prezentowanie)" (presenting) and "Zamknij" (Close). Meet's own words, in any language, are
+  // no name: only text Google marks as typed by someone is, and a button's text never is
+  it("Meet's own words in any language are never people, and a status in brackets is no part of a name (#392)", () => {
+    const tiles = [meetTile('Dana Smith (Prezentowanie)'), meetTile('Ann Lee (she/her)'), meetLabel('Dołącza Bo Park'), meetLabel('Zamknij'), meetLabel('Close', 'AXButton')]
+    expect(readCall('meet', [meetWindow(tiles)]).participants).toEqual(['Dana Smith', 'Ann Lee'])
+  })
+
+  it('a page that gives no classes is read by its words, never its buttons', () => {
+    const plain = (t: string, role?: string) => meetLabel(t, role)
+    const r = readCall('meet', [meetWindow([plain('Dana Smith'), plain('Zamknij', 'AXButton'), plain('Ann Lee', 'push button')])])
+    expect(r.participants).toEqual(['Dana Smith'])
+  })
+
+  // the name mark is used only where the page shows it uses it: a Meet that marks no name still reads its tiles
+  it('a page with classes but no name mark anywhere still reads its tiles, never a button', () => {
+    const tile = (name: string, classes: string[] = []) => node('AXGroup', { c: ['oZRSLe', ...classes] }, meetLabel(name).k![0])
+    const r = readCall('meet', [meetWindow([tile('Dana Smith', ['v5h6Xc']), tile('Ann Lee (Prezentowanie)'), meetLabel('Zamknij', 'AXButton')])])
+    expect(r).toEqual({ speaking: ['Dana Smith'], participants: ['Dana Smith', 'Ann Lee'], me: null })
+  })
+
+  // until the name mark is seen in a real tree, a page without it keeps the English word list (#355, 12-09)
+  it("a page with no name mark still drops Meet's own words: the People panel's headings and a tile's controls", () => {
+    const tile = (name: string, classes: string[] = []) => node('AXGroup', { c: ['oZRSLe', ...classes] }, meetLabel(name).k![0])
+    const words = ['IN THE MEETING', 'Contributors', 'Mute', 'Unmute', 'Unpin', 'Admit']
+    const r = readCall('meet', [meetWindow([tile('Dana Smith', ['v5h6Xc']), ...words.map((w) => tile(w, ['v5h6Xc']))])])
+    expect(r).toEqual({ speaking: ['Dana Smith'], participants: ['Dana Smith'], me: null })
+  })
+
+  it('a page that marks names reads only the marked text in a tile, never an unmarked label beside it', () => {
+    const label = node('AXGroup', { c: ['oZRSLe'] }, meetLabel('Dołącza Bo Park').k![0])
+    expect(readCall('meet', [meetWindow([meetTile('Dana Smith'), label])]).participants).toEqual(['Dana Smith'])
+  })
+
   // 12-09: "IN THE MEETING" was added to a Meet call's people. The People panel's section headings sit in boxes of their
   // own like a name, and Meet writes them in capitals, so every word starts with one
   it("the People panel's own labels are never people: its section headings, in capitals or not, and the words on its rows", () => {
@@ -191,6 +232,14 @@ describe('Google Meet', () => {
       'Hands raised', 'Viewers', 'Meeting host', 'MEETING HOST', 'Host', 'Co-host', '2']
     const panel = node('AXGroup', { d: 'People' }, ...[...labels, 'Dana Smith', 'Theo Lane (You)'].map((t) => meetTile(t)))
     expect(readCall('meet', [meetWindow([meetTile('Dana Smith', ['v5h6Xc']), panel])])).toEqual({ speaking: ['Dana Smith'], participants: ['Dana Smith', 'Theo Lane'], me: 'Theo Lane' })
+  })
+
+  // #355: on a six-person call "Mute" was added to the people and given four lines for about 15 seconds. The words on
+  // a tile's own controls stand alone like a name
+  it("the words on a tile's controls are never people", () => {
+    const controls = ['Mute', 'Unmute', 'Muted', 'MUTE', 'Unpin', 'Remove']
+    const tiles = [meetTile('Dana Smith', ['v5h6Xc']), meetTile('Theo Lane (You)'), ...controls.map((t) => meetTile(t, ['v5h6Xc']))]
+    expect(readCall('meet', [meetWindow(tiles)])).toEqual({ speaking: ['Dana Smith'], participants: ['Dana Smith', 'Theo Lane'], me: 'Theo Lane' })
   })
 
   it('a name in a toast or status area is not a tile (#71)', () => {
@@ -654,6 +703,14 @@ describe('summarize: a short picture of the tree for the log', () => {
     expect(s).toContain('AXOutline "Participants list"')
     expect(s).toContain('AXGroup#captions')
     for (const secret of ['Dana', 'Alex', 'renewal', 'Acme', 'Friday']) expect(s).not.toContain(secret)
+  })
+  // #392: a Safari dump could not tell whether a name sat under Meet's name mark, since a wrapper with no words was left
+  // out, nor whether the copy stopped at the helper's depth limit (40)
+  it("shows where Meet's name mark sits, words or not, and how deep the tree goes", () => {
+    const s = summarize([meetWindow([meetTile('Dana Smith')])])
+    expect(s.split('\n')[0]).toMatch(/^roles: .*; deepest 12$/)
+    expect(s).toMatch(/AXGroup \.notranslate/)
+    expect(s).not.toContain('Dana')
   })
   it('keeps at most max lines, and a window title only as words the app owns', () => {
     const s = summarize([win(node('AXWindow', {}, node('AXButton', { d: 'Leave' }), node('AXStaticText', { v: 'Budget review' })), 'Meet - abc-defg-hij')], 2)

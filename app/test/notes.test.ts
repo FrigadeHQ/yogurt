@@ -5,13 +5,16 @@ import { join } from 'node:path'
 import { openStore, type Meeting, type Store } from '../src/main/store'
 import { hookNotes, NOTES_MAX } from '../src/main/notes'
 import { createQueue } from '../src/main/notes/queue'
+import { gistPrompt } from '../src/main/notes/gist'
 import { FOLLOW_UP_HEAD, type Llm } from '../src/main/notes/enhance'
 import type { NoteView } from '../src/shared/types'
 import { attendeeMembership, matchingEmailAttendee } from '../src/shared/people'
 
 const dirs: string[] = []
 const stores: Store[] = []
-afterEach(() => {
+const hooks: ReturnType<typeof hookNotes>[] = []
+afterEach(async () => {
+  await Promise.all(hooks.splice(0).map(notes => notes.stopGists()))
   stores.splice(0).forEach((s) => s.close())
   dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true }))
 })
@@ -21,7 +24,7 @@ const stopsOf = (s: { store: Store; m: Meeting; stopWith: (m: Meeting) => void }
 /** waits for what an assertion needs, up to 5 s: a fixed sleep was too short on a slow Windows runner */
 const until = (check: () => void) => vi.waitFor(check, { timeout: 5000, interval: 10 })
 
-function setup(o: { source?: string; summaryLanguage?: () => string; me?: string; named?: () => Promise<void>; namesWaitMs?: number; voiced?: (id: string) => Promise<void>; reply?: string | ((prompt: string) => string); during?: () => void; load?: Promise<void>; title?: string; recording?: () => boolean; smallMac?: boolean; showLoading?: boolean } = {}) {
+function setup(o: { source?: string; summaryLanguage?: () => string; me?: string; named?: () => Promise<void>; namesWaitMs?: number; voiced?: (id: string) => Promise<void>; reply?: string | ((prompt: string) => string); during?: () => void; load?: Promise<void>; title?: string; recording?: () => boolean; smallMac?: boolean; showLoading?: boolean; dictating?: () => boolean } = {}) {
   const d = mkdtempSync(join(tmpdir(), 'yogurt-notes-'))
   dirs.push(d)
   const store = openStore(join(d, 'yogurt.db'))
@@ -41,13 +44,16 @@ function setup(o: { source?: string; summaryLanguage?: () => string; me?: string
     // the next-steps pass after the notes (its own tests are in enhance.test.ts) finds nothing here
     chat: async (prompt, onToken) => { if (prompt.startsWith(FOLLOW_UP_HEAD)) return 'NONE'; prompts.push(prompt); o.during?.(); const r = typeof o.reply === 'function' ? o.reply(prompt) : o.reply ?? '## Plan\n- We ship Tuesday\n## Next steps\n- **Ann:** Send it.'; onToken(r); return r },
   }
-  const queue = createQueue({ recording: o.recording ?? (() => false), smallMac: o.smallMac ?? false })
+  const queue = createQueue({ recording: o.recording ?? (() => false), smallMac: o.smallMac ?? false, dictating: o.dictating, heldAfterMs: 30 })
+  const heldChanged: string[] = []
   const notes = hookNotes({
-    store, queue, model: { llm: async (signal) => { if (signal) signals.push(signal); await o.load; return llm }, needsLoad: () => true }, showLoading: o.showLoading,
+    // Short lines have their own fake-engine coverage; this stand-in answers summaries and titles.
+    store, queue, model: { llm: async (signal) => { if (signal) signals.push(signal); await o.load; return { ...llm, chat: (prompt, token, options) => prompt.startsWith(gistPrompt) ? Promise.resolve('NONE') : llm.chat(prompt, token, options) } }, needsLoad: () => true }, showLoading: o.showLoading,
     transcribed: () => transcript, named: o.named, namesWaitMs: o.namesWaitMs, voiced: o.voiced, language: () => 'spanish', summaryLanguage: o.summaryLanguage,
-    onStop: (fn) => stops.push(fn), send: (v) => sent.push(v), changed: (id) => changed.push(id), peopleRewriteMs: 30, me: () => o.me ?? '',
+    onStop: (fn) => stops.push(fn), send: (v) => sent.push(v), changed: (id) => changed.push(id), heldChanged: (id) => heldChanged.push(id), peopleRewriteMs: 30, me: () => o.me ?? '',
   })
-  return { store, m, notes, sent, prompts, changed, queue, llm, signals, stop: () => stops.forEach((f) => f(m)), stopWith: (now: Meeting) => stops.forEach((f) => f(now)), transcribed }
+  hooks.push(notes)
+  return { store, m, notes, sent, prompts, changed, heldChanged, queue, llm, signals, stop: () => stops.forEach((f) => f(m)), stopWith: (now: Meeting) => stops.forEach((f) => f(now)), transcribed }
 }
 
 describe('hookNotes', () => {
@@ -203,6 +209,85 @@ describe('hookNotes', () => {
     expect(s.notes.view(s.m.id).status).toBe('done')
     expect(s.store.notes(s.m.id).enhanced).not.toContain('Late token')
     expect(s.store.notes(s.m.id).mine).toBe(before.mine)
+  })
+
+  it('revises the saved edit and leaves the other blocks and their spacing alone', async () => {
+    const replies = ['4', '- Ship Tuesday.']
+    const s = setup({ reply: () => replies.shift()! })
+    const first = '## Plan\r\n- Ship Tuesday  \r\n\r\n'
+    const last = '## Next steps\n- **You:** <mine>Check the final copy.</mine>\n'
+    s.notes.setEnhanced(s.m.id, first + '## Timing\n- My edited date.\n\n' + last)
+    await s.notes.writeAgain(s.m.id, '  Correct the date in Timing  ')
+    expect(s.prompts).toHaveLength(2)
+    expect(s.prompts[0]).toContain('We ship Tuesday.')
+    expect(s.prompts[0]).toContain('- ship tuesday')
+    expect(s.prompts[0]).toContain('- My edited date.')
+    expect(s.prompts[0]).toContain('Check the final copy.')
+    expect(s.prompts[0]).toContain('"Correct the date in Timing"')
+    expect(s.prompts[0]).toContain('Keep everything else word for word')
+    expect(s.store.notes(s.m.id)).toEqual({ mine: '- ship tuesday', enhanced: first + '## Timing\n- Ship Tuesday.\n\n' + last, edited: true })
+    expect(s.store.meeting(s.m.id)?.title).toBe(s.m.title)
+    expect(s.notes.view(s.m.id).status).toBe('done')
+  })
+
+  it('keeps showing the saved summary and ignores a late revision after Stop', async () => {
+    const s = setup()
+    const enhanced = '## Plan\n- Keep this.\n- And this.\n- Another point.\n'
+    s.notes.setEnhanced(s.m.id, enhanced)
+    let finish!: () => void
+    const chat = vi.spyOn(s.llm, 'chat').mockResolvedValueOnce('2, 3').mockResolvedValueOnce('- First change.').mockImplementationOnce(async (_, token) => {
+      token('- Partial')
+      await new Promise<void>(resolve => { finish = resolve })
+      token(' change.')
+      return '- Partial change.'
+    })
+    const run = s.notes.writeAgain(s.m.id, 'Shorten the first two bullets')
+    await until(() => expect(chat).toHaveBeenCalledTimes(3))
+    expect(s.notes.view(s.m.id)).toMatchObject({ status: 'writing', enhanced, draft: '' })
+    const stopped = s.notes.stop(s.m.id)
+    finish(); await stopped; await run
+    expect(chat).toHaveBeenCalledTimes(3)
+    expect(s.sent.every(v => !v.draft)).toBe(true)
+    expect(s.notes.view(s.m.id)).toMatchObject({ status: 'stopped', enhanced, edited: true })
+    expect(s.store.notes(s.m.id)).toMatchObject({ enhanced, edited: true })
+  })
+
+  it('keeps the saved text and the pending edit when the person edits during a revision', async () => {
+    const s = setup()
+    const enhanced = '## Plan\n- Original.'
+    s.notes.setEnhanced(s.m.id, enhanced)
+    vi.spyOn(s.llm, 'chat').mockResolvedValueOnce('2').mockImplementationOnce(async () => {
+      s.notes.setEnhanced(s.m.id, 'Concurrent edit.')
+      return '- Replacement.'
+    })
+    await s.notes.writeAgain(s.m.id, 'Clarify the plan')
+    expect(s.store.notes(s.m.id)).toMatchObject({ enhanced, edited: true })
+    expect(s.notes.view(s.m.id)).toMatchObject({ status: 'failed', enhanced: 'Concurrent edit.', edited: true })
+    expect(s.notes.retryDrafts(s.m.id)).toBe(true)
+    expect(s.store.notes(s.m.id).enhanced).toBe('Concurrent edit.')
+  })
+
+  it('keeps the saved summary when the full rewrite after a failed retry is a refusal', async () => {
+    const replies = ['2', '## Wrong kind', '- First.\n- Second.', '## Summary\n- Sorry, I cannot revise these notes.']
+    const s = setup({ reply: () => replies.shift()! })
+    const enhanced = '## Plan\n- My exact wording.'
+    s.notes.setEnhanced(s.m.id, enhanced)
+    s.store.setWrittenWith(s.m.id, 'original')
+    await s.notes.writeAgain(s.m.id, 'Shorten the plan')
+    expect(s.prompts).toHaveLength(4)
+    expect(s.notes.view(s.m.id)).toMatchObject({ status: 'failed', draft: '', enhanced, edited: true })
+    expect(s.store.notes(s.m.id)).toMatchObject({ enhanced, edited: true })
+    expect(s.store.writtenWith(s.m.id)).toBe('original')
+  })
+
+  it('can revise a summary when it is the only meeting text left', async () => {
+    const replies = ['ALL', '- Final review on Tuesday.']
+    const s = setup({ reply: () => replies.shift()! })
+    s.store.deleteSegments(s.store.segments(s.m.id).map(x => x.id))
+    s.store.setNotes(s.m.id, { mine: '', enhanced: 'The final review is on Tuesday.' })
+    await s.notes.writeAgain(s.m.id, 'As bullets')
+    expect(s.prompts[0]).toContain('The final review is on Tuesday.')
+    expect(s.store.notes(s.m.id).enhanced).toBe('- Final review on Tuesday.')
   })
 
   it('keeps a rewrite note only in its queued job, never the next regeneration or saved notes', async () => {
@@ -600,6 +685,155 @@ describe('hookNotes', () => {
   })
 })
 
+// Model work waits while the person dictates. A meeting whose summary or speakers wait for that says so, in place of a
+// status that looks busy, once the dictation has lasted a moment (30 ms here).
+describe('while a dictation holds a meeting\'s notes', () => {
+  const moment = () => wait(80)
+  const dictation = () => {
+    const state = { on: false, queue: undefined as ReturnType<typeof createQueue> | undefined }
+    return { on: () => state.on, set: (on: boolean) => { state.on = on; state.queue!.dictationChanged() }, of: (queue: ReturnType<typeof createQueue>) => { state.queue = queue } }
+  }
+
+  it('a summary stopped for it is held, with nothing else changed, and is a waiting summary again the moment it ends', async () => {
+    const d = dictation()
+    let release!: () => void
+    const s = setup({ dictating: d.on, load: new Promise<void>((r) => { release = r }) })
+    d.of(s.queue)
+    const id = s.m.id
+    s.stop(); s.transcribed()
+    await until(() => expect(s.signals).toHaveLength(1))
+    expect(s.notes.view(id)).toMatchObject({ status: 'waiting' })
+    expect(s.notes.view(id).held).toBeUndefined()
+
+    d.set(true)
+    await wait()
+    expect(s.notes.view(id).held).toBeUndefined()
+    await moment()
+    expect(s.notes.view(id)).toMatchObject({ status: 'waiting', held: 'dictation' })
+    expect(s.notes.view(id).step).toBeUndefined()
+    expect(s.notes.status(id)).toBe('waiting')
+    expect(s.notes.held(id)).toBe('dictation')
+    expect(s.sent.at(-1)).toMatchObject({ status: 'waiting', held: 'dictation' })
+    expect(s.heldChanged).toEqual([id])
+    // the stopped job has wound down and waits in the queue: the same
+    release(); await wait(20)
+    expect(s.notes.view(id)).toMatchObject({ status: 'waiting', held: 'dictation' })
+
+    const before = s.sent.length
+    d.set(false)
+    expect(s.notes.view(id).held).toBeUndefined()
+    expect(s.notes.held(id)).toBeUndefined()
+    expect(s.sent.at(-1)).toMatchObject({ status: 'waiting' })
+    expect(s.sent.at(-1)!.held).toBeUndefined()
+    expect(s.heldChanged).toEqual([id, id])
+    await s.notes.written(id)
+    await until(() => expect(s.notes.view(id).status).toBe('done'))
+    expect(s.sent.slice(before).some((v) => v.held)).toBe(false)
+    expect(s.sent.slice(before).some((v) => v.status === 'writing')).toBe(true)
+    expect(s.prompts).toHaveLength(1)
+    expect(s.heldChanged).toEqual([id, id])
+  })
+
+  it('after Stop, the pass that tells the speakers apart is held the same way, then goes on to the summary', async () => {
+    const d = dictation()
+    const passes: string[] = []
+    const s = setup({ dictating: d.on, voiced: (id) => s.queue.enqueue(async (signal) => {
+      passes.push('start'); await wait(20); signal.throwIfAborted(); passes.push('done')
+    }, 'voices', id) })
+    d.of(s.queue)
+    const id = s.m.id
+    s.stop(); s.transcribed()
+    await until(() => expect(passes).toEqual(['start']))
+    expect(s.notes.status(id)).toBe('transcribing')
+    expect(s.notes.view(id).held).toBeUndefined()
+
+    d.set(true)
+    await moment()
+    expect(s.notes.view(id)).toMatchObject({ status: 'waiting', step: 'transcribing', held: 'dictation' })
+    expect(s.notes.status(id)).toBe('transcribing')
+    expect(s.notes.held(id)).toBe('dictation')
+    expect(s.sent.at(-1)).toMatchObject({ step: 'transcribing', held: 'dictation' })
+    expect(passes).toEqual(['start'])
+    expect(s.prompts).toHaveLength(0)
+
+    d.set(false)
+    expect(s.notes.view(id)).toMatchObject({ status: 'waiting', step: 'transcribing' })
+    expect(s.notes.view(id).held).toBeUndefined()
+    expect(s.sent.at(-1)!.held).toBeUndefined()
+    await until(() => expect(s.notes.view(id).status).toBe('done'))
+    expect(passes).toEqual(['start', 'start', 'done'])
+    expect(s.prompts).toHaveLength(1)
+    expect(s.heldChanged).toEqual([id, id])
+  })
+
+  it('a meeting stopped in the middle of a long dictation is held from the start', async () => {
+    const d = dictation()
+    const s = setup({ dictating: d.on, voiced: (id) => s.queue.enqueue(async () => {}, 'voices', id) })
+    d.of(s.queue)
+    d.set(true); await moment()
+    s.stop(); s.transcribed()
+    await until(() => expect(s.notes.view(s.m.id)).toMatchObject({ step: 'transcribing', held: 'dictation' }))
+    d.set(false)
+    await until(() => expect(s.notes.view(s.m.id).status).toBe('done'))
+    expect(s.sent.at(-1)!.held).toBeUndefined()
+  })
+
+  it('a few words dictated change nothing a meeting shows', async () => {
+    const d = dictation()
+    let release!: () => void
+    const s = setup({ dictating: d.on, load: new Promise<void>((r) => { release = r }) })
+    d.of(s.queue)
+    s.stop(); s.transcribed()
+    await until(() => expect(s.signals).toHaveLength(1))
+    d.set(true); await wait(); d.set(false)
+    release()
+    await moment()
+    await until(() => expect(s.notes.view(s.m.id).status).toBe('done'))
+    expect(s.sent.some((v) => v.held)).toBe(false)
+    expect(s.heldChanged).toEqual([])
+    expect(s.notes.held(s.m.id)).toBeUndefined()
+  })
+
+  it('a summary that waits for a recording to end is not held by the dictation', async () => {
+    const d = dictation()
+    let recording = true
+    const s = setup({ dictating: d.on, smallMac: true, recording: () => recording })
+    d.of(s.queue)
+    const id = s.m.id
+    s.stop(); s.transcribed()
+    await until(() => expect(s.notes.status(id)).toBe('waiting'))
+    d.set(true); await moment()
+    expect(s.notes.view(id).status).toBe('waiting')
+    expect(s.notes.view(id).held).toBeUndefined()
+    expect(s.sent.some((v) => v.held)).toBe(false)
+    expect(s.heldChanged).toEqual([])
+    // the recording ends first: only the dictation is in the way now
+    recording = false; s.queue.recordingChanged()
+    expect(s.notes.view(id)).toMatchObject({ status: 'waiting', held: 'dictation' })
+    d.set(false)
+    await until(() => expect(s.notes.view(id).status).toBe('done'))
+  })
+
+  it('a meeting that shows no status keeps none while its other work is held', async () => {
+    const d = dictation()
+    const s = setup({ dictating: d.on })
+    d.of(s.queue)
+    const id = s.m.id
+    s.stop(); s.transcribed()
+    await s.notes.written(id)
+    await until(() => expect(s.notes.view(id).status).toBe('done'))
+    const sent = s.sent.length
+    d.set(true); await moment()
+    const later = s.queue.enqueue(async () => {}, 'enhance', id)
+    expect(s.queue.heldByDictation(id, 'enhance')).toBe(true)
+    expect(s.notes.view(id).held).toBeUndefined()
+    expect(s.notes.held(id)).toBeUndefined()
+    d.set(false); await later
+    expect(s.sent).toHaveLength(sent)
+    expect(s.heldChanged).toEqual([])
+  })
+})
+
 describe('a title from the notes', () => {
   const reply = (prompt: string) => (/Now give this meeting a title/.test(prompt) ? '"Pricing with Dana"' : '## Purpose\n- Talk pricing\n## Next steps\n- **Ann:** Send it.')
   it('a generic title is replaced once the notes are written, and the windows hear of it', async () => {
@@ -819,9 +1053,12 @@ it('a title-only refresh follows the retained summary language when a default is
 
 
 it('combines the current summary language with a one-time rewrite note', async () => {
-  const s = setup({ summaryLanguage: () => 'fr', reply: '## Plan\n- **You:** Send the plan.' })
+  const replies = ['ALL', '## Plan\n- Enviar el plan.']
+  const s = setup({ summaryLanguage: () => 'fr', reply: prompt => prompt.includes('"in Spanish"')
+    ? replies.shift()! : '## Plan\n- **You:** Send the plan.' })
   s.stop(); s.transcribed(); await s.notes.written(s.m.id)
   await s.notes.writeAgain(s.m.id, 'in Spanish')
+  expect(s.store.notes(s.m.id).enhanced).toBe('## Plan\n- Enviar el plan.')
   expect(s.prompts.at(-1)).toContain('By default, write in French')
   expect(s.prompts.at(-1)).toContain('"in Spanish"')
   expect(s.prompts.at(-1)).toContain('take precedence over the defaults above')

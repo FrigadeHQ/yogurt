@@ -1,11 +1,12 @@
-import { Fragment, useId, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react'
 import { Select } from '@base-ui/react/select'
 import { Tooltip } from '@base-ui/react/tooltip'
 import { DirectionProvider } from '@base-ui/react/direction-provider'
 import { dirOf, language, t } from '../../../shared/i18n'
 import { Check, ChevronDown, Info } from './Icons'
 import { ActionTooltipPopup } from './ActionTooltipPopup'
-import { RecordingPill } from './RecordingPill'
+import { Logo } from './Logo'
+import { RecordingPill, StillMeter } from './RecordingPill'
 import { settingsDetailRoute, type SettingsSection, type SettingsDetail } from '../../../shared/routes'
 
 // Rows, titles and groups share the settings-* styles; these keep repeated state and action markup consistent.
@@ -26,11 +27,12 @@ export function SettingsInfo({ children, id }: { children: string; id?: string }
   const descriptionId = id ?? `${triggerId}-description`
   return <><Tooltip.Root open={open} triggerId={triggerId} onOpenChange={(next, event) => {
     if (!next && clicked.current && event.reason === 'trigger-focus') { event.cancel(); return }
+    // Escape also reaches Settings, which closes on the same press.
+    if (event.reason === 'escape-key') event.allowPropagation()
     if (!next) clicked.current = false
     setOpen(next)
   }}>
-    <Tooltip.Trigger id={triggerId} className="settings-info" aria-label={t('Learn more')} aria-describedby={descriptionId}
-      delay={150} closeDelay={0} closeOnClick={false} onClick={() => { clicked.current = true; setOpen(true) }} onMouseLeave={() => { clicked.current = false; setOpen(false) }}>
+    <Tooltip.Trigger id={triggerId} className="settings-info" aria-label={t('Learn more')} aria-describedby={descriptionId} closeDelay={0} closeOnClick={false} onClick={() => { clicked.current = true; setOpen(true) }} onMouseLeave={() => { clicked.current = false; setOpen(false) }}>
       <Info size={14} aria-hidden="true" />
     </Tooltip.Trigger>
     <ActionTooltipPopup label={children} multiline />
@@ -92,10 +94,18 @@ export function SettingsChoices({ id, value, items, onValueChange, preview, ...p
   id: string; value: string; items: { value: string; label: string }[]; onValueChange(value: string): void; preview: 'appearance' | 'indicator'
 } & Omit<ComponentProps<'fieldset'>, 'onChange'>) {
   const name = useId()
-  return <fieldset {...props} id={id} aria-labelledby={`${id}-label`} className="settings-choices" data-preview={preview}
+  const root = useRef<HTMLFieldSetElement>(null), hadFocus = useRef(false)
+  // Saving disables the choices for a moment, and a disabled field gives up the keyboard's focus to the page: the
+  // arrow keys then did nothing after the first change. Focus goes back to the chosen one once the save is done.
+  useEffect(() => {
+    if (props.disabled || !hadFocus.current) return
+    hadFocus.current = false
+    root.current?.querySelector<HTMLInputElement>('input:checked')?.focus()
+  }, [props.disabled, value])
+  return <fieldset {...props} ref={root} id={id} aria-labelledby={`${id}-label`} className="settings-choices" data-preview={preview}
     onFocus={event => { if (event.target === event.currentTarget) event.currentTarget.querySelector<HTMLInputElement>('input:checked')?.focus() }}>
     {items.map(item => <label key={item.value}>
-      <input type="radio" className="sr-only" name={name} value={item.value} checked={item.value === value} onChange={() => onValueChange(item.value)} />
+      <input type="radio" className="sr-only" name={name} value={item.value} checked={item.value === value} onChange={() => { hadFocus.current = !!root.current?.contains(root.current.ownerDocument.activeElement); onValueChange(item.value) }} />
       <span className="settings-choice-preview" data-value={item.value} aria-hidden="true">
         {preview === 'appearance' ? ['light', 'dark'].map(tone => <svg key={tone} className="settings-appearance-window" data-tone={tone} viewBox="0 0 80 48" fill="none">
           <rect width="80" height="48" fill="var(--preview-desktop)" />
@@ -106,7 +116,12 @@ export function SettingsChoices({ id, value, items, onValueChange, preview, ...p
           <rect x="10" y="21" width="13" height="4" rx="1" fill="var(--primary)" />
           <path d="M11 29h10m-10 5h7" stroke="var(--preview-mark)" strokeWidth="2" strokeLinecap="round" />
           <path d="M33 23h20m-20 6h32m-32 6h26" stroke="var(--preview-mark)" strokeWidth="2" strokeLinecap="round" />
-        </svg>) : item.value === 'pill' ? <RecordingPill time="" illustration /> : item.value === 'notch' ? <span className="settings-notch-preview" /> : null}
+        </svg>) : item.value === 'pill' ? <RecordingPill time="" illustration /> : item.value === 'notch' ? (
+          <span className="settings-notch-preview" dir="ltr">
+            <Logo size={20} className="text-white" />
+            <StillMeter />
+          </span>
+        ) : null}
       </span>
       <span>{item.label}</span>
     </label>)}

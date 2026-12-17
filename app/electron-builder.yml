@@ -125,13 +125,14 @@ win:
   # added to the extra resources above (unlike files, these merge): the word list for lowercase respelling (scripts/native.mjs; a Mac has its own)
   extraResources:
     - { from: resources/dict, to: dict }
-    - { from: resources, to: ., filter: ["recording-overlay*.png"] }
     # the tray's colour icons (tray.ts; @2x next to them), a Mac uses its template tray.png
     - { from: resources, to: ., filter: ["tray-color*.png", "tray-recording*.png"] }
   artifactName: Yogurt-windows-${arch}.${ext}
   # a release signs the DLLs and native modules too, not just the programs: with Windows Code Integrity on, an unsigned
   # whisper.dll or ggml.dll is blocked from loading and speech setup fails (#99)
   signExts: [".dll", ".node"]
+  # the installer's own small libraries (NSIS plugins) are signed by scripts/sign-installer-helpers.cjs (afterPack), and
+  # scripts/installer-signed-check.mjs looks inside the built installer: every program file in it is signed
   target:
     - target: nsis
       arch: [x64]

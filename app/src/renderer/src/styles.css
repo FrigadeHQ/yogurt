@@ -3,6 +3,7 @@
 
 :root {
   --button-height: 30px;
+  --icon-button-size: 28px;
   --column-box-inset: 12px;
   --dur-micro: 120ms;
   --dur-base: 180ms;
@@ -170,6 +171,10 @@ html.widget, html.widget body, html.widget #root { background: transparent; }
 html.dictation, html.dictation body, html.dictation #root { background:transparent; }
 html.dictation #root { display:grid;grid-template-columns:minmax(0,1fr);place-items:end center; }
 .dictation-stage { width:max-content;max-width:100vw;padding:4px; }
+/* The pill's own window moves by its capsule, dragged with the mouse (main/dictation). Its words are never selected,
+   so the cursor stays the normal arrow over them, not a text cursor. */
+html.dictation .dictation-capsule { touch-action:none;user-select:none;-webkit-user-select:none; }
+html.dictation .dictation-capsule, html.dictation .dictation-capsule * { cursor:default; }
 .dictation-capsule { display:flex;align-items:center;justify-content:center;gap:12px;min-height:30px;padding:5px 12px;border-radius:9999px;color:var(--pill-ink); }
 .dictation-meter { display:grid;place-items:center;color:var(--pill-accent); }
 .dictation-meter > * { grid-area:1/1; }
@@ -178,6 +183,25 @@ html.dictation #root { display:grid;grid-template-columns:minmax(0,1fr);place-it
 .dictation-capsule:not([data-state=listening],[data-state=starting]) .recording-wave { opacity:0; }
 /* the spinner fades in over the bars it takes over from; a pill whose speech model loads has it from its first frame */
 @starting-style { .dictation-meter:has(.recording-wave) [data-icon=LoaderCircle] { opacity:0; } }
+/* "Show what you're saying": the sizes, colours and timings of the website's dictation demo. The capsule grows with the words to 360px. */
+.dictation-capsule[data-live] { justify-content:flex-start;width:41px;overflow:hidden;transition:width var(--dur-micro) var(--ease-out); }
+/* finishing: the words fade, then the capsule shrinks back to the meter alone */
+.dictation-capsule[data-live]:not([data-state=listening]) { transition:width var(--dur-surface) var(--ease-out) var(--dur-micro); }
+.dictation-live { flex:1;min-width:0;display:flex;align-items:baseline;line-height:18px;transition:opacity var(--dur-micro) linear; }
+.dictation-capsule:not([data-state=listening]) .dictation-live { opacity:0; }
+.dictation-line { flex:1;min-width:0;position:relative;overflow:hidden; }
+.dictation-track { display:block;width:max-content;white-space:pre;transition:transform var(--dur-base) var(--ease-out); }
+.dictation-burst,.dictation-live .live-dots { animation:motion-fade var(--dur-base) var(--ease-out) backwards; }
+/* a long sentence: the oldest words fade out at the start */
+.dictation-line::before { content:'';position:absolute;z-index:1;inset-block:0;inset-inline-start:0;width:12px;background:linear-gradient(to right,var(--pill),transparent);opacity:0;transition:opacity var(--dur-base) linear; }
+.dictation-line:dir(rtl)::before { background:linear-gradient(to left,var(--pill),transparent); }
+.dictation-line[data-over=true]::before { opacity:1; }
+.dictation-live .live-dots { flex:none;width:18px;transform:translateY(-.26em);transition:opacity var(--dur-micro) linear var(--dur-micro),width var(--dur-micro) var(--ease-out),margin var(--dur-micro) var(--ease-out); }
+/* A pause: no more words are coming, so the dots fade and then the capsule closes over their place. They come back the other way round. */
+.dictation-capsule[data-paused][data-state=listening] { transition-delay:var(--dur-micro); }
+.dictation-capsule[data-paused] .live-dots { opacity:0;width:0;margin:0;transition-delay:0s,var(--dur-micro),var(--dur-micro); }
+.dictation-live .live-dots i { background:#C3C3CA; }
+@media (prefers-reduced-motion:reduce) { .dictation-capsule[data-live],.dictation-live,.dictation-live .live-dots,.dictation-track,.dictation-line::before { transition:none!important; } .dictation-burst,.dictation-live .live-dots { animation:none; } }
 .settings-row.dictation-permission { flex-flow:column nowrap;align-items:stretch;gap:10px; }
 .dictation-permission .settings-row-copy { flex:none; }
 .dictation-permission-actions { display:flex;align-items:center;gap:14px; }
@@ -333,7 +357,8 @@ html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--
 .workspace-menu :is([role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],.workspace-menu-row) { display:flex;width:100%;align-items:center;gap:10px;text-align:start;cursor:pointer;color:var(--ink);text-decoration:none; }
 .workspace-menu :is([data-highlighted],[data-active],[data-focus-ring],.workspace-menu-row:focus-visible:where(:not([data-quiet-focus]))) { background:var(--selected);outline:none; }
 .workspace-menu:where(:not([data-suppress-hover])) .workspace-menu-row:hover:not(:disabled,[aria-disabled=true]) { background:var(--control-hover); }
-.workspace-menu :is(:disabled,[aria-disabled=true]) { color:var(--muted);cursor:default; }
+/* Unavailable commands dim as a whole row, icon included, like a Mac menu. Hover still explains why. */
+.workspace-menu :is(:disabled,[aria-disabled=true]) { color:var(--ink);opacity:.4;cursor:default; }
 .workspace-menu :is(:disabled,[aria-disabled=true]):hover { background:transparent; }
 .workspace-menu svg { width:15px;height:15px;flex:none;color:var(--muted); }
 .workspace-menu .folder-glyph svg { color:inherit; }
@@ -409,7 +434,16 @@ html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--
 .note-prose .selectedCell ::selection { background: transparent; }
 .note-prose p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--muted); font-size: 14px; font-weight: 400; float: inline-start; height: 0; pointer-events: none; }
 /* enhanced: Yogurt's words a shade lighter, the person's own (and headings, names) in full ink */
-.note-prose.enhanced { color: var(--written); }
+.note-prose.enhanced { color:color-mix(in srgb,var(--written) 62%,var(--ink));line-height:1.62; }
+.note-prose.enhanced :is(h1,h2,h3) { letter-spacing:-.02em;line-height:1.3; }
+.note-prose.enhanced h2 { font-size:17px; }
+.note-prose.enhanced h1 { font-size:21px; }
+.note-prose.enhanced li::marker { color:var(--muted); }
+/* A blank line in saved Markdown is a real, editable paragraph. Count it in section spacing. */
+.note-prose.enhanced>p:has(>br:only-child) { line-height:12px;margin-block:0; }
+.note-prose.enhanced>p:has(>br:only-child)+:is(h1,h2,h3) { margin-block-start:12px; }
+.note-prose.enhanced>p:has(>br:only-child)+:is(ul,ol,p) { margin-block-start:0; }
+.note-prose.enhanced>p:has(>br:only-child)+:is(ul,ol)>li:first-child { margin-block-start:0; }
 .note-prose.enhanced h1, .note-prose.enhanced h2, .note-prose.enhanced h3 { color: var(--heading); }
 .note-prose.enhanced strong, .note-prose .mine { color: var(--ink); }
 /* the chat's answers have no gutter for the # */
@@ -695,40 +729,62 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .document-main { background: var(--bg); }
 .document-body { padding-top: 86px; }
 .document-meta { padding-bottom:18px; }
-.note-layout { min-height:0;--note-property-gap:13px;--note-tab-gap:15px; }
-.note-page-width { width:100%;max-width:860px;margin-inline:auto;padding-inline:clamp(20px,calc(10cqw - 42px),48px); }
-.note-header { flex:none;padding-top:16px; }
+.note-layout { min-height:0;--note-property-gap:8px;--note-tab-gap:11px; }
+/* Centre the same 740px reading column between the panels on every tab. */
+.note-layout,.loading-note {
+  --note-inset:max(clamp(20px,10cqw - 42px,48px),(100% - 740px) / 2);
+}
+.note-page-width { width:100%;padding-inline:var(--note-inset); }
+.note-header { flex:none;padding-top:20px; }
 .note-header,.note-properties,.note-primary-tabs { --note-heading:var(--heading);--note-name:var(--ink);--note-secondary:var(--muted);--note-label:#6a6a6a; }
 @media (prefers-color-scheme:dark) {
   .note-header,.note-properties,.note-primary-tabs { --note-heading:var(--ink);--note-name:var(--ink);--note-secondary:var(--muted);--note-label:var(--muted); }
 }
-.note-properties { margin-top:var(--note-property-gap);font-size:13px;line-height:20px; }
-.note-properties>div { display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;min-height:40px;padding-block:3px; }
-.note-properties dt { font-weight:500;color:var(--note-label); }
+/* Values stay editable on the byline. Keep each term available as its accessible label. */
+.note-properties { display:flex;align-items:center;gap:6px 12px;margin:var(--note-property-gap) -6px 0;font-size:13px;line-height:20px; }
+.note-properties>div { min-width:0; }
+.note-properties>div:first-child { flex:none;max-width:48%; }
+.note-properties>div:last-child { margin-inline-start:auto;flex:0 0 0;min-inline-size:min(164px,30%); }
+.note-properties>div:last-child:has(.meeting-folder-slot + .meeting-folder-slot) { flex:1 0 min(42%,320px); }
+/* Give the actions room, but keep the filed folder's space as they collapse. */
+.note-properties>div:has(.meeting-folder-proposal) { flex-basis:max-content;max-inline-size:65cqw; }
+.note-properties dt { position:absolute;width:1px;height:1px;white-space:nowrap;overflow:hidden;clip-path:inset(50%); }
+/* An alternate calendar title shares its own line with the time. */
+.note-properties:has(.note-date-chip-name:not([hidden])) { flex-wrap:wrap;row-gap:0; }
+.note-properties:has(.note-date-chip-name:not([hidden]))>div:first-child { flex-basis:100%;max-width:100%; }
+.note-properties:has(.note-date-chip-name:not([hidden]))>div:nth-child(2) { flex:1; }
+@container (width < 560px) {
+  .note-properties { flex-wrap:wrap;gap:0 8px; }
+  .note-properties>div:first-child { flex-basis:100%;max-width:100%; }
+  .note-properties>div:nth-child(2) { flex:1; }
+  .note-properties>div:last-child { min-inline-size:min(164px,50cqw); }
+}
 .note-properties .note-date-chip-time { font-weight:400;color:var(--note-secondary); }
 .note-properties dd { margin:0;min-width:0; }
 /* Hang glyphs in the gutter without taking them outside the button's hover area. */
-.note-properties .note-chip { position:relative;display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;min-height:30px;height:30px;margin-inline-start:-26px;padding:5px 6px;padding-inline-start:26px;border:0;border-radius:6px;background:transparent;box-shadow:none;color:var(--note-secondary);font-size:13px;font-weight:400;line-height:20px; }
-.note-properties :is(.note-chip,.note-folder-name)>:is(.note-date-chip-icon,.note-people-icon,.folder-glyph) { position:absolute;inset-inline-start:6px;top:50%;transform:translateY(-50%); }
-.note-properties .note-chip:not([data-empty]) :is(.note-date-chip-name,[data-testid=note-attendees-summary]>span,[data-testid=note-folders-summary]) { font-weight:500;color:var(--note-name); }
+.note-properties .note-chip { position:relative;display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;min-height:30px;height:30px;margin-inline-start:0;padding:5px 6px;padding-inline-start:26px;border:0;border-radius:6px;background:transparent;box-shadow:none;color:var(--note-secondary);font-size:13px;font-weight:400;line-height:20px; }
+.note-properties .note-chip>:is(.note-date-chip-icon,.note-people-icon,.folder-glyph) { position:absolute;inset-inline-start:6px;top:50%;transform:translateY(-50%); }
+.note-properties .note-chip:not([data-empty]) :is(.note-date-chip-name,[data-testid=note-attendees-summary]>span) { font-weight:500;color:var(--note-name); }
 .note-properties .note-chip:hover { background:var(--control-hover); }
-/* Keep the first pill's text on the value edge: border + padding + icon + gap. */
-.note-properties .note-chip[data-pills] { margin-inline-start:-25px;padding:0; }
+/* The picker and label end at the divider. Let the button's padding
+   extend into the same gutter as the other note controls. */
+.note-folder-control { position:relative;display:flex;align-items:center;justify-content:flex-end;min-height:var(--button-height);margin-inline-end:6px; }
+.note-folder-control .folder-stack { margin-inline-end:-6px;max-width:calc(100% + 6px); }
+.note-properties .folder-stack>.note-chip { position:static;padding-inline:6px; }
+.note-folder-control .folder-overflow { margin-inline-end:6px; }
+.note-folder-value { display:flex;align-items:center;justify-content:end;gap:5px;overflow:hidden;min-width:0; }
+.note-folder-value:has(.folder-glyph) { gap:6px;font-weight:400;color:var(--note-label); }
+/* Size the outgoing label against the slot, even when the new label is shorter. */
+.note-folder-leaving { position:absolute;inset-inline-end:0;inset-block:0;display:flex;align-items:center;max-width:calc(100% - 6px);pointer-events:none;opacity:0; }
+@media (prefers-reduced-motion:no-preference) {
+  .folder-stack:has(.note-folder-leaving) [data-testid=note-folders-summary]>.note-folder-value { animation:motion-fade var(--dur-base) ease-in-out both; }
+  .note-folder-leaving { animation:motion-fade var(--dur-base) ease-in-out reverse both; }
+}
 .note-properties [data-testid=note-folders-summary] { display:flex;align-items:center;gap:6px;min-width:0; }
 .note-properties .note-chip[data-pills]:hover { background:transparent; }
-.note-properties .note-chip[data-pills]:hover .meeting-folder-pill { border-color:var(--control-border);background:var(--control);color:var(--ink); }
-.note-properties .meeting-folder-pill { font-size:13px;font-weight:500;color:var(--note-name); }
-.note-properties .meeting-folder-pill .folder-glyph { position:relative;inset-inline-start:-2px; }
 .note-properties .note-chip[data-empty] { color:var(--note-label); }
 .note-properties .note-chip svg { width:14px;height:14px;flex:none; }
 .note-properties .note-chip svg:not(:where(.folder-glyph *)) { color:var(--muted); }
-.note-properties .meeting-folder-pill svg { width:12px;height:12px; }
-.note-properties .note-folder-proposal { max-width:min(256px,100%);padding:0;gap:0; }
-.note-properties .note-folder-proposal:hover { background:transparent; }
-.note-properties .note-folder-name { position:relative;padding-inline:26px 6px;font:inherit;color:inherit; }
-.note-properties .note-folder-actions { align-self:stretch;padding:0;width:57px;border:0; }
-.note-properties .note-folder-actions .workspace-icon { width:28px;height:100%;border-radius:0; }
-.note-properties .note-folder-actions .workspace-icon:last-child { border-start-end-radius:5px;border-end-end-radius:5px; }
 .note-properties :is([data-testid=note-attendees-summary],[data-testid=note-folders]) { min-width:0;max-width:100%; }
 .note-properties [data-testid=note-attendees-summary]>span { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
 @media (max-height:640px) {
@@ -752,19 +808,47 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 }
 .note-elapsed { font-size:11px;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap; }
 .note-tabs-header { position:relative;z-index:2;flex:none;padding-top:var(--note-tab-gap);container:note-tabs / inline-size; }
-.note-primary-tabs { position:relative;display:flex;gap:24px;border-bottom:1px solid var(--line); }
-.note-primary-tabs [role=tab] { display:flex;align-items:center;gap:4px;height:40px;padding:0 0 2px;border-bottom:2px solid transparent;color:var(--note-secondary);font-size:13px;font-weight:400; }
-.note-primary-tabs [role=tab][aria-selected=true] { color:var(--note-name); }
-.note-tab-label { text-box:trim-both cap alphabetic; }
+.note-primary-tabs { --tab-gap:24px;position:relative;display:flex;gap:var(--tab-gap);border-bottom:1px solid var(--line); }
+.note-primary-tabs [role=tab] { display:flex;align-items:center;height:40px;padding:0 0 2px;border-bottom:2px solid transparent;color:var(--note-secondary);font-size:13px;font-weight:500;min-width:0; }
+.note-primary-tabs [role=tab][aria-selected=true] { color:var(--note-name);font-weight:600; }
+.note-tab-label { display:block;text-align:start;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+/* Size each tab for its selected weight so switching tabs keeps every label in place. */
+.note-tab-label::after { content:attr(data-label);display:block;height:0;visibility:hidden;font-weight:600; }
+@container note-tabs (width < 500px) {
+  .note-primary-tabs { --tab-gap:15px; }
+}
+@media (max-height:600px) {
+  .note-header { padding-top:8px; }
+  .note-layout { --note-property-gap:5px;--note-tab-gap:5px; }
+  .note-header .note-title-type { font-size:23px; }
+}
 .note-primary-tabs [role=tab]:hover { color:var(--note-name); }
-.note-primary-tabs[data-summary-arriving=true] #note-summary-tab { animation:summary-tab-arrive var(--dur-micro) var(--ease-out) both; }
-@keyframes summary-tab-arrive { from { opacity:0; } }
+/* The label stays at its reserved width. Only the working tab takes another 17px. */
+.note-tab-loader { display:flex;align-items:center;flex:0 0 0px;min-width:0;opacity:0;color:var(--accent);pointer-events:none; }
+.note-tab-loader svg { flex:none;margin-inline-start:5px; }
+.note-primary-tabs [data-working] .note-tab-loader { flex-basis:17px;opacity:1; }
+.note-primary-tabs [role=tab]:not([data-working]) .note-tab-loader svg { animation-play-state:paused; }
+@media (prefers-reduced-motion:no-preference) {
+  .note-tab-loader { transition:flex-basis var(--dur-base) var(--ease-out),opacity var(--dur-base) var(--ease-out); }
+  /* On first insertion the spinner already has its final width. Reveal the whole tab and gap together. */
+  #note-summary-tab {
+    interpolate-size:allow-keywords;width:max-content;
+    transition:width var(--dur-base) var(--ease-out),margin-inline-end var(--dur-base) var(--ease-out),
+      flex-grow var(--dur-base) var(--ease-out),opacity var(--dur-micro) var(--ease-out) calc(var(--dur-base) - var(--dur-micro));
+  }
+  /* Let the full label and loader fade in once there is room. Restore normal truncation at the end. */
+  #note-summary-tab .note-tab-label { transition:flex-shrink var(--dur-base) step-end; }
+  @starting-style {
+    .note-primary-tabs[data-summary-arriving=true] #note-summary-tab .note-tab-label { flex-shrink:0; }
+    .note-primary-tabs[data-summary-arriving=true] #note-summary-tab { width:0;flex-grow:0;margin-inline-end:calc(-1 * var(--tab-gap));opacity:0; }
+  }
+}
 
 .note-reading-area { position:relative;display:flex;flex-direction:column;flex:1;min-height:0; }
 .note-page-scroll { flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow-y:auto;scrollbar-gutter:stable both-edges;scroll-padding-block-start:20px; }
 .note-details { flex:none; }
 .note-panels { display:flex;flex:1 0 auto;min-width:0;min-height:0;contain:layout; }
-.note-primary-tabs::after { content:'';position:absolute;inset:calc(100% + 1px) -1.25rem auto;block-size:20px;background:linear-gradient(var(--bg),transparent);pointer-events:none; }
+.note-primary-tabs::after { content:'';position:absolute;inset:calc(100% + 1px) 0 auto;block-size:20px;background:linear-gradient(var(--bg),transparent);pointer-events:none; }
 @media (forced-colors:active) { .note-primary-tabs::after { display:none; } }
 /* Reading panels must never superimpose outgoing and incoming text. */
 .ask-page::view-transition-group(root) { animation:none; }
@@ -776,16 +860,18 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-tab-indicator { position:absolute;inset-inline-start:0;bottom:-1px;height:2px;width:var(--tab-width,0px);border-radius:1px;background:var(--accent);transform:translateX(var(--tab-x,0px));pointer-events:none; }
 @media(prefers-reduced-motion:no-preference) {
   .note-layout[data-tab-pointer=true] .note-tab-indicator { transition:transform var(--dur-base) var(--ease-out),width var(--dur-base) var(--ease-out); }
+  /* The tab gap changes in compact panes. Follow the moving tab without a second glide. */
+  .workspace[data-panel-motion] .note-tab-indicator { transition:none; }
 }
 .note-content { min-height:0;min-width:0;flex:1; }
 /* The summary grows past the fold while it streams; with a classic scrollbar, a gutter that appears mid-stream would shift the centred text sideways. */
 .main-window .note-notes-pane { overflow:visible; }
 .note-notes-pane[hidden] { display:none; }
 .note-notes-body { padding-top:22px;padding-bottom:90px; }
-.note-transcript-pane { display:flex;contain:layout style;--transcript-inset:calc(max(0px,(100% - 860px)/2) + clamp(20px,calc(10cqw - 42px),48px)); }
+.note-transcript-pane { display:flex;contain:layout style; }
 .transcript-turn { contain:layout style; }
 .note-footer { position:relative;flex:none;z-index:8;anchor-name:--note-footer;pointer-events:none; }
-.note-footer:has(> :not(.note-floating-ask,.sr-only,.mic-pending-status,.transcript-player-dock,.note-latest,[data-testid=transcript-latest],[data-testid=transcript-follow],[hidden])) { padding-bottom:72px; }
+.note-footer:has(> :not(.note-floating-ask,.sr-only,.mic-pending-status,.transcript-player-dock,.note-latest,.note-notice,[data-testid=transcript-latest],[data-testid=transcript-follow],[hidden])) { padding-bottom:72px; }
 .note-footer> :not(.note-floating-ask,.sr-only) { pointer-events:auto;background:var(--bg); }
 .note-footer>.transcript-player-dock { background:transparent; }
 .note-footer>[data-testid=transcript-latest] { bottom:max(18px,anchor(--mic-pending top,0px) + 12px); }
@@ -794,6 +880,11 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-floating-ask>.chat-trigger { height:40px;padding-inline:12px; }
 .chat-trigger kbd { margin-inline-start:6px;font-family:inherit;font-size:11px;font-weight:400;color:var(--muted); }
 .note-footer>[data-testid=note-stop-unsaved] { max-width:min(760px,calc(100% - 48px));margin-inline:auto; }
+/* A notice floats on the Ask row and takes no room from the note, so showing or closing it moves nothing. It sits in the
+   middle until it would reach the Ask button, then moves aside, then wraps and grows upward. 244px is the Ask button's
+   side of the row: its inset, the longest translated label and a gap. */
+.note-footer>.note-notice { --ask-side:244px;--notice-shift:min(50%,calc(50cqw - var(--ask-side)));anchor-name:--note-notice;position:absolute;inset-block-end:18px;inset-inline-end:50%;translate:var(--notice-shift);z-index:3;width:max-content;max-width:calc(100% - var(--ask-side) - 16px);min-height:40px;padding-block:4px;border-radius:20px;background:var(--float); }
+.note-footer>.note-notice:dir(rtl) { translate:calc(-1 * var(--notice-shift)); }
 .note-record-hint { display:flex;align-items:flex-start;justify-content:center;gap:7px;max-width:760px;margin:8px auto 0;padding-inline:24px;font-size:12px;line-height:18px;color:var(--written); }
 .note-record-hint>svg { margin-top:2px; }
 .note-recording-group { display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-height:var(--button-height); }
@@ -926,7 +1017,7 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 @media (max-width: 600px) {
   .window-wordmark { display: none; }
   .note-header-actions { gap:8px; }
-  .note-primary-tabs { margin-top:12px;gap:16px;flex-wrap:wrap; }
+  .note-primary-tabs { margin-top:12px;--tab-gap:16px;flex-wrap:wrap; }
   .note-primary-tools { max-width:100%; }
 }
 /* At high zoom the transcript shares the short viewport with the reading area. */
@@ -935,10 +1026,10 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 /* The transcript continues behind the player; its last line can scroll clear of the controls. */
 [data-testid="transcript-panel"].transcript-inline { position:relative;display:flex;flex:1;flex-direction:column;min-height:0;height:auto;width:100%;border:0;border-radius:0;background:transparent;box-shadow:none; }
 .transcript-inline>.transcript-toolbar { padding-block:4px 8px;padding-inline:0;border:0; }
-.transcript-inline [data-testid="transcript"] { padding-inline:var(--transcript-inset);padding-top:22px; }
+.transcript-inline [data-testid="transcript"] { padding-inline:var(--note-inset);padding-top:22px; }
 .note-page-scroll .transcript-inline [data-testid="transcript"] { overflow:visible; }
 [data-testid="transcript-panel"] [data-testid="transcript"] { padding-bottom:max(16px,var(--playback-inset));scroll-padding-bottom:var(--playback-inset); }
-.transcript-player-dock { --player-width:412px;--player-bottom:18px;position:absolute;inline-size:min(var(--player-width),calc(100% - 32px));inset-inline-start:var(--player-chat-start,var(--player-start,max(16px,calc((100% - var(--player-width))/2))));bottom:var(--player-bottom);z-index:1;clip-path:inset(-16px -16px calc(-1 * (var(--player-bottom) + 16px))); }
+.transcript-player-dock { --player-width:412px;--player-bottom:18px;position:absolute;inline-size:min(var(--player-width),calc(100% - 32px));inset-inline:0;margin-inline:var(--player-chat-start,auto) auto;bottom:var(--player-bottom);z-index:1;clip-path:inset(-16px -16px calc(-1 * (var(--player-bottom) + 16px))); }
 .note-transcript-pane .transcript-inline [data-testid=transcript] { padding-bottom:max(118px,var(--playback-inset)); }
 .transcript-player-dock:not([data-hidden=true]) > .transcript-player { anchor-name:--transcript-player; }
 .transcript-player { padding:5px 8px;border:1px solid var(--line);border-radius:20px;background:var(--float);box-shadow:var(--shadow);opacity:1;transform:translateY(0);transition:opacity var(--dur-micro) var(--ease-out),transform var(--dur-player-return) var(--ease-player-return); }
@@ -973,7 +1064,8 @@ html:not(.widget) button:focus-visible, html:not(.widget) input:focus-visible { 
 .note-transcript-pane[hidden] { display:none!important; }
 .page-loading { pointer-events:none; }
 .loading-prose { display:grid;gap:12px;padding-block:6px; }
-.note-title-type { font-size:24px;line-height:1.25;font-weight:600;letter-spacing:-.03em;color:var(--note-heading); }
+.note-title-type { font-size:clamp(23px,3.45cqw,28px);line-height:1.22;font-weight:600;letter-spacing:-.033em;color:var(--note-heading); }
+.note-header .note-title-btn { display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden; }
 .loading-note-chip { height:var(--button-height);max-width:30%;border-radius:6px;background:var(--control); }
 .loading-transcript-turns { display:grid;gap:12px; }
 .loading-folder-icon { width:16px;height:16px;flex:none;border-radius:4px;background:var(--control); }
@@ -1000,10 +1092,10 @@ html:not(.widget) button:focus-visible, html:not(.widget) input:focus-visible { 
 .note-date-anchor { min-width:0;max-width:100%; }
 .note-date-chip { max-width:100%;white-space:nowrap; }
 .note-date-chip-icon { display:grid;place-items:center;width:14px;flex:none; }
-.note-date-chip-label { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
-.note-date-chip-time { color:var(--muted); }
+.note-date-chip-label { display:flex;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.note-date-chip-time { flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:pre;color:var(--muted); }
 .note-date-chip-dot { width:7px;height:7px;border-radius:2px;flex:none; }
-.note-date-chip-name { font-weight:inherit; }
+.note-date-chip-name { overflow:hidden;text-overflow:ellipsis;font-weight:inherit; }
 .note-date-card { --note-date-ms:var(--dur-base);--note-date-ease:var(--ease-out); }
 .note-date-swap { position:relative;overflow:hidden; }
 .note-date-retiring { position:absolute;inset:0 0 auto;pointer-events:none; }
@@ -1150,15 +1242,10 @@ html:not(.widget) button:focus-visible, html:not(.widget) input:focus-visible { 
   .summary-rewrite:is([data-rewriting=true],[data-handoff=true]) .note-prose :is(h1,h2,h3,p,li,strong,a,em) { color:transparent; }
   .summary-rewrite:is([data-rewriting=true],[data-handoff=true]) .note-prose li::marker { color:color-mix(in srgb,var(--ink) 31.5%,transparent); }
 }
-.summary-stop-icon { display:inline-grid;place-items:center;width:14px;height:14px; }
-.summary-stop-icon>* { grid-area:1/1;transition:opacity var(--dur-base) var(--ease-out); }
-.summary-stop-square { width:10px;height:10px;border-radius:2px;background:currentColor;opacity:0; }
+.summary-stop-square { flex:none;width:10px;height:10px;margin:2px;border-radius:2px;background:currentColor; }
 .note-resume-action[data-processing=true] { cursor:pointer; }
 .note-resume-action[data-processing=true]:hover { background:var(--control-hover); }
-.note-resume-action:is(:hover,:focus) .summary-stop-icon>svg { opacity:0; }
-.note-resume-action:is(:hover,:focus) .summary-stop-square { opacity:1; }
 .summary-stopped { display:flex;flex-direction:column;align-items:flex-start;gap:8px;color:var(--muted);font-size:13px; }
-@media (prefers-reduced-motion:reduce) { .summary-stop-icon>* { transition:none; } }
 
 /* Recovery remains opaque even when the rest of the React tree has been removed. */
 .renderer-recovery { position:relative;display:grid;place-items:center;height:100%;padding:72px 24px 24px;background:var(--bg);color:var(--ink); }
@@ -1179,7 +1266,7 @@ html:not(.widget) button:focus-visible, html:not(.widget) input:focus-visible { 
 [data-testid=transcript-latest] { bottom:18px; }
 .text-action:disabled,.ghost-btn:disabled,.workspace-button:disabled { opacity:.45;cursor:default; }
 .text-action:focus-visible,.ghost-btn:focus-visible,.workspace-button:focus-visible { outline:2px solid var(--focus);outline-offset:2px; }
-.workspace-icon { width:28px;height:28px;padding:0; }
+.workspace-icon { width:var(--icon-button-size);height:var(--icon-button-size);padding:0; }
 .modal-actions>.workspace-button { width:100%; }
 .widget-preview { --float:var(--pill);--ink:var(--pill-ink);--line:var(--widget-line);--control-hover:#FFFFFF14;--control-pressed:#FFFFFF20;--focus:var(--pill-accent); }
 
@@ -1257,7 +1344,7 @@ html:not(.widget) button:focus-visible, html:not(.widget) input:focus-visible { 
       .search-panel,.menu-entry,.ask-picker,.app-modal,.editor-toolbar,.transcript-player,
       .meeting-selection-bar,.app-toast,.finish-setup,.settings-jargon-suggest,.chat-morph-surface,
       .citation-mass,[role=tooltip]:not(.settings-tooltip),aside[data-testid=transcript-panel],.notes-download-menu,.settings-shortcut-popover,
-      .note-floating-ask>.chat-trigger,[data-testid=transcript-latest],[data-testid=transcript-follow],.note-latest
+      .note-floating-ask>.chat-trigger,[data-testid=transcript-latest],[data-testid=transcript-follow],.note-latest,.note-notice
     ) {
       background:var(--floating-fill);
       border-color:var(--floating-edge);
@@ -1333,16 +1420,20 @@ button.primary:disabled { background:var(--control);border-color:transparent;box
 .dictation-shortcut[data-recording=true] { border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 .dictation-shortcut[data-taken=true] { border-color:#E5484D; }
 .dictation-clear { font-size:12px;color:var(--muted); }
-.dictation-history { list-style:none;padding:0;margin:0;font-size:14px;line-height:20px; }
+/* its text is the size of a settings row's label (.settings-label) */
+.dictation-history { list-style:none;padding:0;margin:0;font-size:13px;line-height:19px; }
 .dictation-time { color:var(--muted);font-size:12px;white-space:nowrap;margin-inline-end:8px; }
 .dictation-text { margin:0;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere; }
 .dictation-actions { flex:none;display:flex;align-items:center;gap:2px; }
 .dictation-actions .ghost-btn { width:28px;height:28px;display:grid;place-items:center;border-radius:6px; }
+.dictation-actions .ghost-btn { opacity:0;transition:opacity var(--dur-micro) var(--ease-out); }
+.dictation-history .settings-row:is(:hover,:focus-within) .dictation-actions .ghost-btn { opacity:1; }
+@media (hover:none) { .dictation-actions .ghost-btn { opacity:1; } }
 
 /* Two side panels can leave less than 300px for tabs; keep each action reachable. */
 @container note-tabs (width < 300px) {
-  .note-primary-tabs { gap:12px; }
-  .note-primary-tabs [role=tab] { display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+  .note-primary-tabs { --tab-gap:12px; }
+  .note-primary-tabs [role=tab] { flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
   .note-primary-tools { flex:none;gap:4px;min-width:0; }
   .note-primary-tools [data-testid=spoken-chip] { width:20px;padding-inline:2px; }
   .note-primary-tools [data-testid=spoken-chip]>span { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
@@ -1353,4 +1444,4 @@ html.main-window, .main-window body, .main-window #root { overscroll-behavior-x:
 .main-window :is(.workspace-sidebar-body,.native-library,.note-page-scroll,[data-testid=transcript],.ask-page,.ask-thread,.chat-history,textarea,.settings-scroll,.settings-nav-list,.agenda-scroll,.agenda-inspector-scroll,.native-agenda) { overscroll-behavior-x:none; }
 
 /* Small floating surfaces use the original Player elevation. Panels retain --shadow. */
-:root.main-window :is(.transcript-player,.note-floating-ask>.chat-trigger,[data-testid=transcript-latest],[data-testid=transcript-follow],.note-latest,.app-toast,.meeting-selection-bar) { box-shadow:0 2px 8px #0000000D; }
+:root.main-window :is(.transcript-player,.note-floating-ask>.chat-trigger,[data-testid=transcript-latest],[data-testid=transcript-follow],.note-latest,.note-notice,.app-toast,.meeting-selection-bar) { box-shadow:0 2px 8px #0000000D; }

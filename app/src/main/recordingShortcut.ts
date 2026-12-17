@@ -1,6 +1,7 @@
 import { BrowserWindow, globalShortcut, ipcMain } from 'electron'
 import { DEFAULT_SHORTCUT, dictationAvailable, sameShortcut, systemShortcut, type RecordingShortcutSettings } from '../shared/dictation'
 import { loadSettings, updateSettings } from './settings'
+import { registerShortcut } from './systemShortcut'
 
 export function hookRecordingShortcut(d: { settingsFile: string; recording(): { id: string } | null; start(): unknown; stop(id: string): void }) {
   const available = dictationAvailable(process.platform)
@@ -21,7 +22,7 @@ export function hookRecordingShortcut(d: { settingsFile: string; recording(): { 
     taken = conflict(keys)
     if (available && keys && !picker && !registered && !taken && !systemShortcut(keys, process.platform === 'darwin')) {
       try {
-        taken = !globalShortcut.register(keys, () => {
+        taken = !registerShortcut(keys, () => {
           if (registered !== keys) return
           // shortcut: one toggle per second filters key repeats; use key-up tracking if longer holds need distinguishing.
           const now = Date.now()

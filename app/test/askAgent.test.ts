@@ -16,7 +16,7 @@ async function rig() {
   const ids = seed(store), library = new Library(store.db)
   const embedder = createEmbedder({ engine: new FakeEngine(), modelPath: () => undefined, id: 'fake', dims: 768 })
   const indexer = createIndexer({ store, library, embedder, queue: createQueue({ recording: () => false, smallMac: false }) })
-  indexer.ensure(library.finished().map(m => m.id))
+  await indexer.ensure(library.finished().map(m => m.id))
   const d = { store, library, embedder, indexer }
   return { ...d, ids, tools: (scope?: string[]) => createAskTools(d, { now, scope }) }
 }
@@ -126,7 +126,7 @@ it('a title match only narrows the head start when those meetings hold the rest 
   t.store.addSegments([{ meetingId: plain.id, track: 'them', speaker: null, text: 'Let us look at the roadmap.', startMs: 0, endMs: 1000 }])
   const planning = t.store.createMeeting({ title: 'Planning', startedAt: now2 - 86_400_000, endedAt: now2 - 86_340_000, eventId: null, app: null, attendees: [], state: 'done' })
   t.store.addSegments([{ meetingId: planning.id, track: 'them', speaker: null, text: 'The Lisbon offsite moves to May.', startMs: 0, endMs: 1000 }])
-  t.indexer.ensure([plain.id, planning.id])
+  await t.indexer.ensure([plain.id, planning.id])
   // "in some meeting" is not the meeting titled "Meeting" when that one never mentions Lisbon
   expect(t.tools().headStart('what was the thing about lisbon we talked about in some meeting').searchIds ?? []).not.toEqual([plain.id])
   // a title still narrows when its meeting holds the rest
@@ -136,7 +136,7 @@ it('search by meaning also counts the exact words, so a name like "lisbon" is fo
   const t = await rig(), at = now - 3_600_000
   const m = t.store.createMeeting({ title: 'Planning', startedAt: at, endedAt: at + 60_000, eventId: null, app: null, attendees: [], state: 'done' })
   t.store.addSegments([{ meetingId: m.id, track: 'them', speaker: null, text: 'The Lisbon offsite moves to May.', startMs: 0, endMs: 1000 }])
-  t.indexer.ensure([m.id])
+  await t.indexer.ensure([m.id])
   // a meaning model that finds nothing close
   const tools = createAskTools({ ...t, embedder: { ready: () => true, query: async () => undefined } }, { now })
   const got = await tools.call('search_meaning', { question: 'what was the thing about lisbon we talked about in some meeting', meeting_ids: null })
@@ -368,4 +368,43 @@ it('answers the fixture Sunday date with zero meetings without asking a model to
   const got = await runAgent({ tools: t.tools(), model: model(turn), question: cases[33].question, history: [], now })
   expect(got.rounds).toBe(0); expect(got.sources).toEqual([])
   expect(got.answer).toMatch(/There were no meetings/); expect(turn).not.toHaveBeenCalled()
+})
+
+it('keeps the ranked meetings and their exact excerpts after narrowing a broad transcript search', async () => {
+  const store = openStore(':memory:'); stores.push(store)
+  const library = new Library(store.db)
+  const meetings = Array.from({ length: 300 }, (_, i) => {
+    const m = store.createMeeting({ title: i === 1 ? 'Budget review' : 'Review', startedAt: i, endedAt: i + 1, state: 'done',
+      eventId: null, app: null, attendees: [], transcriptionDeferred: i === 24 })
+    if (i === 23) store.setNotes(m.id, { enhanced: 'The **budget** was approved.' })
+    else if (i === 22) store.addSegments([{ meetingId: m.id, track: 'me', startMs: 0, endMs: 100, speaker: null, text: 'Budgeting for next year.' }])
+    else if (i !== 1) store.addSegments([
+      { meetingId: m.id, track: 'them', startMs: 500, endMs: 600, speaker: null, text: 'The budget needs further discussion before we finish.' },
+      { meetingId: m.id, track: 'me', startMs: 1000, endMs: 1100, speaker: null, text: 'Budget ' + i },
+      { meetingId: m.id, track: 'me', startMs: 2000, endMs: 2100, speaker: null, text: 'Budget', hidden: true },
+    ])
+    return m
+  })
+  const selected = meetings.slice(0, 25)
+  const tools = createAskTools({ store, library, indexer: { ensure: async () => {}, vectors: vi.fn() }, embedder: { ready: () => false, query: vi.fn() } },
+    { now, scope: selected.map(m => m.id) })
+  const result = await tools.call('search_words', { words: 'budget' })
+  expect(result.items.map(i => [i.meetingId, i.atMs, i.text])).toEqual([
+    [meetings[1].id, null, 'Budget review'],
+    [meetings[23].id, null, 'The budget was approved.'],
+    [meetings[22].id, null, 'Budgeting for next year.'],
+    ...selected.slice(13, 22).reverse().map(m => [m.id, 1000, 'You: Budget ' + m.startedAt]),
+  ])
+  expect(store.searchPage('budget', 2, undefined, { offset: 1 }).hits.map(h => [h.meetingId, h.parts])).toEqual(
+    [299, 298].map(i => [meetings[i].id, [{ hit: true, text: 'Budget' }, { hit: false, text: ' ' + i }]]))
+  // The selected speaker only appears past the first page of matching meetings.
+  store.addSegments([
+    { meetingId: meetings[2].id, track: 'them', startMs: 400, endMs: 450, speaker: 'Presenter', text: 'Budget' },
+    { meetingId: meetings[2].id, track: 'them', startMs: 200, endMs: 250, speaker: 'Presenter', text: 'The budget is ready.' },
+  ])
+  const spoken = await tools.call('search_words', { words: 'budget' }, { people: ['Presenter'] })
+  expect(spoken.items.map(i => [i.meetingId, i.atMs, i.text])).toEqual([
+    [meetings[2].id, 200, 'Presenter: The budget is ready.'],
+    [meetings[2].id, 400, 'Presenter: Budget'],
+  ])
 })

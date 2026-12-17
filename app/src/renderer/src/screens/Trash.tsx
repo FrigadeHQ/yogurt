@@ -19,6 +19,9 @@ import { PastCard } from './Home'
 import { useMyName } from '../components/People'
 import { retryToast, toasts, useLiveLinks } from '../components/TrashToast'
 
+// The last list read stays for this app session, as on Meetings.
+let lastCards: MeetingCard[] | undefined
+
 /**
  * The Trash: most recently deleted first. Each can be restored (back in its folders) or deleted for good;
  * Empty Trash deletes them all. Main deletes one by itself once it has been here TRASH_DAYS days.
@@ -26,7 +29,8 @@ import { retryToast, toasts, useLiveLinks } from '../components/TrashToast'
 export function Trash({ open }: { open: (id: string) => void }) {
   const me = useMyName()
   const [failed, setFailed] = useState(false)
-  const [cards, setCards] = useState<MeetingCard[]>()
+  const [cards, setCards] = useState(lastCards)
+  useEffect(() => { lastCards = cards }, [cards])
   const now = useBoundaryTime(cards?.reduce<number | undefined>((soonest, c) => {
     const next = c.trashedAt == null ? undefined : nextTrashChange(c.trashedAt)
     return next == null ? soonest : Math.min(soonest ?? next, next)
@@ -67,12 +71,12 @@ export function Trash({ open }: { open: (id: string) => void }) {
         {cards?.map((c) => <li key={c.id} data-row-id={c.id} data-testid="trash-row" className="native-meeting-row trash-row row-swap" tabIndex={0} title={dayLabel(c.startedAt)}>
           <PastCard c={c} onOpen={open} me={me} fixed showFolders={false} when={c.trashedAt == null ? undefined : deletionLabel(c.trashedAt, now)} />
           <div className="trash-actions row-swap-actions" title=""><Tooltip.Root>
-            <Tooltip.Trigger data-testid="trash-restore" className="ghost-btn workspace-icon" onClick={() => void restore(c.id)} aria-label={t('Restore')} delay={1000}>
+            <Tooltip.Trigger data-testid="trash-restore" className="ghost-btn workspace-icon" onClick={() => void restore(c.id)} aria-label={t('Restore')}>
               <RotateCcw size={14} aria-hidden="true" />
             </Tooltip.Trigger>
             <ActionTooltipPopup label={t('Restore')} />
           </Tooltip.Root><Tooltip.Root>
-            <Tooltip.Trigger data-testid="trash-delete" className="ghost-btn workspace-icon meeting-delete" onClick={() => setDeleting(c)} aria-label={t('Delete now')} delay={1000}>
+            <Tooltip.Trigger data-testid="trash-delete" className="ghost-btn workspace-icon meeting-delete" onClick={() => setDeleting(c)} aria-label={t('Delete now')}>
               <Trash2 size={14} aria-hidden="true" />
             </Tooltip.Trigger>
             <ActionTooltipPopup label={t('Delete now')} />

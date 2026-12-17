@@ -4,6 +4,7 @@ import { basename, dirname, join } from 'node:path'
 import type { Hardware } from '@yogurt/picker'
 import { DiskSpaceError, type DownloadDeps } from './downloader'
 import type { Helper } from './calendar'
+import { PERMISSION_KINDS, SETTINGS_URL } from './permissions'
 import type { Reading } from './detectSignals'
 import type { Store } from './store'
 
@@ -64,6 +65,15 @@ export const fakeAccess: Record<'mic' | 'systemAudio' | 'notifications' | 'acces
 }
 /** YOGURT_FAKE_PLAYER=1: Music is running, and the Mac hasn't asked about controlling it yet */
 let playerAsked = process.env.YOGURT_FAKE_PLAYER !== '1'
+/**
+ * YOGURT_FAKE_SETTINGS_MS: the person turns a permission on in System Settings this long after Yogurt opens it there
+ * (fake mode opens nothing). Unset: it stays as it is until a test changes it.
+ */
+export function fakeSettingsOpened(url: string) {
+  const ms = process.env.YOGURT_FAKE_SETTINGS_MS, kind = PERMISSION_KINDS.find((k) => SETTINGS_URL[k] === url)
+  if (ms === undefined || !kind) return
+  setTimeout(() => { if (kind === 'calendar') calendar = 'granted'; else fakeAccess[kind] = 'granted' }, Number(ms))
+}
 /** YOGURT_FAKE_ANSWER=deny: the person says no to the Mac's prompts */
 const answer: FakeAccess = process.env.YOGURT_FAKE_ANSWER === 'deny' ? 'denied' : 'granted'
 const ask = (k: keyof typeof fakeAccess) => { if (fakeAccess[k] === 'unknown') fakeAccess[k] = answer }
@@ -225,6 +235,19 @@ export function manyMeetings(store: Store, n: number, clean = false) {
     store.db.exec('COMMIT')
   } catch (e) { store.db.exec('ROLLBACK'); throw e }
   if (first) store.addSegments([{ meetingId: first, track: 'them', startMs: 0, endMs: 2000, text: '我们下周讨论预算的问题', speaker: null }])
+}
+
+/**
+ * A preview's library (preview.ts): forty finished meetings, each with its short line in the list, and one that ended
+ * a minute ago with its summary still to write. Yogurt writes that one as it opens (Summarizing), and Resume
+ * recording is offered on it for ten minutes after its end.
+ */
+export function previewMeetings(store: Store) {
+  manyMeetings(store, 40, true)
+  for (const m of store.meetings({ limit: 40 })) store.setGist(m.id, /^- (.+)$/m.exec(NOTES[m.title] ?? '')?.[1] ?? null)
+  const id = messyMeeting(store), endedAt = Date.now() - 60_000
+  store.updateMeeting(id, { startedAt: endedAt - 10 * 60_000, endedAt, state: 'stopped' })
+  store.setNotes(id, { enhanced: null })
 }
 
 /** Fake mode: a finished meeting said the way people talk, for the clean read */

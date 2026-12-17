@@ -349,7 +349,7 @@ test('skipping from the popover confirms only success, opens Settings, and dismi
       if (dismiss === 'settings') {
         await toast.getByRole('button', { name: 'Settings', exact: true }).click()
         await expect(page.getByTestId('settings')).toBeVisible()
-        await expect(page.getByTestId('settings-page-recording')).toBeVisible()
+        await expect(page.getByTestId('settings-page-recording-summary-options')).toBeVisible()
         await expect(page.getByTestId('settings-notes-model')).toBeVisible()
       } else if (dismiss === 'close') {
         await toast.hover()
@@ -377,7 +377,7 @@ test('Settings shows restore progress without a title-bar download and keeps the
         })
       }))
     })
-    await go(page, '/settings/recording')
+    await go(page, '/settings/recording/summary-options')
     const row = page.getByTestId('settings-notes-model')
     const action = page.getByTestId('settings-notes-model-action')
     for (const fail of [true, false]) {
@@ -390,10 +390,9 @@ test('Settings shows restore progress without a title-bar download and keeps the
       ] as const) {
         await setSetup(app, { ...installed, notesUpgradeChanging: true, notesRestoreFraction: fraction, notesRestoreTotalBytes: 5.2e9, notesRestoreEtaSec: eta })
         const descriptions = row.locator('.settings-description')
-        await expect(descriptions).toHaveText([
-          `Getting the smaller model · ${detail}`,
-          'The larger model keeps running summaries and Ask until then, and is removed after.',
-        ])
+        await expect(descriptions).toHaveText([`Getting the smaller model · ${detail}`])
+        // what happens meanwhile is behind the row's info button
+        await expect(row.getByRole('button', { name: 'Learn more' })).toHaveAccessibleDescription('The larger model keeps running summaries and Ask until then, and is removed after.')
         for (const line of await descriptions.all()) {
           await expect(line).toHaveCSS('text-wrap', 'pretty')
           expect(await line.evaluate(el => {
@@ -427,11 +426,11 @@ test('Settings download, Skip, restart and Remove use the real setup controller'
   const root = mkdtempSync(join(tmpdir(), 'yogurt-upgrade-controls-'))
   let { app, page } = await launch(root, '1600')
   try {
-    await go(page, '/settings/recording')
+    await go(page, '/settings/recording/summary-options')
     const action = page.getByTestId('settings-notes-model-action')
     await expect(action).toHaveText('Remove')
     await expect(page.getByTestId('settings-notes-model')).toContainText('Removing this model restores the smaller one.')
-    await expect(page.getByTestId('settings-page-recording')).not.toContainText(/gemma|qwen|gpt-oss|gguf|\bLLM\b|quantiz/i)
+    await expect(page.getByTestId('settings-page-recording-summary-options')).not.toContainText(/gemma|qwen|gpt-oss|gguf|\bLLM\b|quantiz/i)
     await action.click()
     await expect(action).toHaveText(/^Download \([\d.]+ GB\)$/)
     await expect(page.getByTestId('settings-notes-model')).toContainText("More detailed, accurate notes. Replaces the current model, so you don't keep both.")
@@ -451,7 +450,7 @@ test('Settings download, Skip, restart and Remove use the real setup controller'
     await app.close()
     ;({ app, page } = await launch(root, '1600'))
     await expect(page.getByTestId('notes-setup-open')).toHaveCount(0)
-    await go(page, '/settings/recording')
+    await go(page, '/settings/recording/summary-options')
     const restarted = page.getByTestId('settings-notes-model-action')
     await expect(restarted).toHaveText(/^Download \([\d.]+ GB\)$/)
     await restarted.click()
@@ -459,7 +458,7 @@ test('Settings download, Skip, restart and Remove use the real setup controller'
     await expect(page.getByTestId('home')).toBeVisible()
     await expect(page.getByTestId('notes-setup-open')).toBeVisible()
     await expect(page.getByTestId('notes-setup-open')).toHaveCount(0, { timeout: 10_000 })
-    await go(page, '/settings/recording')
+    await go(page, '/settings/recording/summary-options')
     await expect(restarted).toHaveText('Remove')
     await restarted.click()
     await expect(restarted).toHaveText(/^Download \([\d.]+ GB\)$/)

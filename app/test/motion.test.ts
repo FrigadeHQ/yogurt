@@ -153,12 +153,9 @@ it('fills the peek corner while its empty top strip passes clicks through to his
   expect(css).toContain('.sidebar-collapsed .workspace-sidebar-gap { width:0px; }')
 })
 
-it('moves the sidebar and page together with the original timing and child layout', () => {
+it('keeps the divider and contents inside the sidebar in both directions', () => {
   const css = readFileSync(new URL('../src/renderer/src/workspace.css', import.meta.url), 'utf8')
   const source = readFileSync(new URL('../src/renderer/src/components/Workspace.tsx', import.meta.url), 'utf8')
-  expect(source).toContain('duration: sidebarMotion ? 0.2 : 0, ease: [0.22, 1, 0.36, 1]')
-  expect(css).toContain('.workspace-sidebar-gap:is([data-resizing],:has(.workspace-sidebar-resize:focus)) { transition-property:none!important; }')
-  expect(source).toContain('<Sidebar.Gap className="workspace-sidebar-gap" transition={sidebarTransition}')
   expect(css).toContain('.workspace-sidebar[inert] { transform:translateX(-100%)')
   expect(css).toContain('.workspace:dir(rtl) .workspace-sidebar[inert] { transform:translateX(100%)')
   expect(css).toContain('.workspace-sidebar::after { content:"";position:absolute;inset-block:0;inset-inline-end:-1px;')
@@ -168,7 +165,6 @@ it('moves the sidebar and page together with the original timing and child layou
   expect(css).toContain('.workspace-sidebar-inner { padding-top:52px; }')
   expect(css).not.toMatch(/\.sidebar-collapsed \.workspace-sidebar \{[^}]*(inset|top):/)
   expect(source + css).not.toContain('workspace-peek-shade')
-  expect(css).toContain('.workspace[data-sidebar-motion=true] .workspace-toolbar { transition:padding-inline-start 200ms cubic-bezier(.22,1,.36,1); }')
   expect(css).toMatch(/@media \(prefers-reduced-motion:reduce\)\s*\{\s*\.workspace-folder-caret,\.workspace-folder-panel,\.workspace-folder-panel>\* \{ transition:none;/)
   const styles = readFileSync(new URL('../src/renderer/src/styles.css', import.meta.url), 'utf8')
   for (const animation of ['icon-lift', 'icon-write', 'icon-turn']) expect(css + styles).not.toContain(animation)

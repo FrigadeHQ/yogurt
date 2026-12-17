@@ -1,24 +1,32 @@
-import { AudioLines, Loader } from './Icons'
+import { ActionTooltip } from './ActionTooltip'
+import { AudioLines, Circle, Loader } from './Icons'
 import { InlineError } from './InlineError'
 import { t } from '../../../shared/i18n'
 import { transcriptionLabel, type TranscriptionState } from '../../../shared/transcription'
 import { SwapText } from './Swap'
-import { StopIcon } from './StopIcon'
 import { useSwapGuard } from '../useSwapGuard'
-import { summaryActivityLabel } from '../summaryPresentation'
 
-/** Without onStop it only says so: the transcript being finished after Stop has nothing to stop (notes step 'transcribing') */
-export function TranscriptionControl({state,onStop,summarizing=false,arriving=false,leaving=false}:{state?:TranscriptionState;onStop?:()=>void;summarizing?:boolean;arriving?:boolean;leaving?:boolean}) {
+/**
+ * Without onStop it only says so: the transcript being finished after Stop has nothing to stop (notes step 'transcribing').
+ * waiting: the work is held for now, and why. It says Waiting, still, with the reason on hover; Stop stays what it was.
+ */
+export function TranscriptionControl({state,onStop,summarizing=false,waiting,arriving=false,leaving=false}:{state?:TranscriptionState;onStop?:()=>void;summarizing?:boolean;waiting?:string;arriving?:boolean;leaving?:boolean}) {
   const guard = useSwapGuard(summarizing ? 'summarizing' : 'transcribing')
   if(!onStop)return <span role="status" data-testid="transcription-status" className="ghost-btn note-resume-action pointer-events-none">
-    <Loader className="flex-none" size={14} />
+    <Loader className="flex-none" size={12} />
     <SwapText text={t('Transcribing…')}/>
   </span>
   const title=summarizing?t('Stop summarizing'):state==='preparing'?t('Cancel'):t('Stop transcription')
-  return <button {...guard} className="ghost-btn note-resume-action meeting-status" data-processing="true" aria-busy="true" data-arriving={arriving || undefined} data-leaving={leaving || undefined} inert={leaving || undefined} aria-hidden={leaving || undefined} data-testid={summarizing?'summary-stop':'transcription-stop'} aria-label={title} title={title} onClick={onStop}>
-    <StopIcon />
-    <SwapText text={summaryActivityLabel(summarizing ? 'summarizing' : 'transcribing')!}/>
-  </button>
+  return <ActionTooltip visibleText=".swap-text" label={waiting}><button {...guard} className="ghost-btn note-resume-action meeting-status" data-processing="true" aria-busy="true" aria-description={waiting} data-arriving={arriving || undefined} data-leaving={leaving || undefined} inert={leaving || undefined} aria-hidden={leaving || undefined} data-testid={summarizing?'summary-stop':'transcription-stop'} aria-label={title} onClick={onStop}>
+    {state !== 'preparing' && <span className="meeting-progress" aria-hidden="true">
+      {waiting ? <span className="meeting-waiting-dot"><Circle size={6} fill="currentColor" /></span> : <Loader size={12} />}
+      <span className="swap-text">{waiting ? t('Waiting') : summarizing ? t('Summarizing') : t('Transcribing')}</span>
+    </span>}
+    <span className="meeting-stop" aria-hidden="true">
+      <span className="summary-stop-square" />
+      <span className="swap-text">{state === 'preparing' ? t('Cancel') : t('Stop')}</span>
+    </span>
+  </button></ActionTooltip>
 }
 
 export type TranscriptNotice =

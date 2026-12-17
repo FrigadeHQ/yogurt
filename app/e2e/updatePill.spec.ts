@@ -37,12 +37,15 @@ test('The corner button opens the approved menu by keyboard and offers a ready u
       await button.focus()
       await page.keyboard.press(key)
       await expect(menu.getByRole('menuitem')).toHaveText([
-        /What's new/, 'Star us on GitHub', 'Join Discord', /Keyboard shortcuts/,
-        'Send feedback', /Settings/, /Trash/, 'Restart to update · 9.9.9',
+        /What's new/, 'Star us on GitHub', 'Join Discord', 'iOS and Watch beta', /Keyboard shortcuts/,
+        'Send feedback', 'Shared links', /Trash/, /Settings/, 'Restart to update · 9.9.9',
       ])
       await expect(badge).toBeVisible()
       await expect(tip).toBeHidden()
-      await expect(menu.getByRole('separator')).toHaveCount(0)
+      await expect(menu.getByRole('separator')).toHaveCount(1)
+      await expect(menu.getByTestId('corner-trash')).toHaveAccessibleName('Trash')
+      await expect(menu.getByTestId('corner-trash').locator('kbd')).toHaveText(process.platform === 'darwin' ? '⌘3' : 'Ctrl+3')
+      await expect(menu.getByTestId('settings-open').locator('kbd')).toHaveText(process.platform === 'darwin' ? '⌘,' : 'Ctrl+,')
       await page.keyboard.press('Home')
       await expect(menu.getByRole('menuitem').first()).toBeFocused()
       await page.keyboard.press('ArrowDown')
@@ -63,7 +66,7 @@ test('The corner button opens the approved menu by keyboard and offers a ready u
     await expect(badge).toHaveCount(0)
     await expect(menu).toHaveCount(0)
     await button.click()
-    await expect(menu.getByRole('menuitem')).toHaveCount(7)
+    await expect(menu.getByRole('menuitem')).toHaveCount(9)
     const news = menu.getByRole('menuitem', { name: "What's new", exact: true })
     await expect(news.locator('.corner-row-dot')).toBeVisible()
     await expect(badge).toHaveCount(0)
@@ -82,11 +85,11 @@ test('a row appearing beneath the pointer stays neutral and the keyboard can hig
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.addStyleTag({ content: '.menu-entry.corner-menu { transition-duration: 40s; transition-timing-function: linear; clip-path: none; }' })
     const button = page.getByTestId('corner-menu-button'), menu = page.getByTestId('corner-menu')
-    const trash = menu.getByTestId('nav-trash')
-    // The menu now opens in place above its button, so rest the pointer where Trash will appear, then open it without moving.
+    const last = menu.getByTestId('settings-open')
+    // The menu now opens in place above its button, so rest the pointer where its last row, Settings, will appear, then open it without moving.
     await button.click()
     await expect(page.getByTestId('corner-notice-dot')).toHaveCount(0)
-    const point = await trash.evaluate(el => {
+    const point = await last.evaluate(el => {
       const box = el.getBoundingClientRect()
       return { x: Math.floor(box.x + box.width / 2), y: Math.floor(box.y + box.height / 2) }
     })
@@ -102,9 +105,9 @@ test('a row appearing beneath the pointer stays neutral and the keyboard can hig
       el.dispatchEvent(new MouseEvent('mouseup', at))
       el.dispatchEvent(new MouseEvent('click', at))
     })
-    await expect.poll(() => trash.evaluate((el, p) => el.contains(document.elementFromPoint(p.x, p.y)), point)).toBe(true)
-    await expect(trash).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-    await expect(trash).not.toHaveAttribute('data-highlighted', '')
+    await expect.poll(() => last.evaluate((el, p) => el.contains(document.elementFromPoint(p.x, p.y)), point)).toBe(true)
+    await expect(last).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(last).not.toHaveAttribute('data-highlighted', '')
     // A click leaves focus on the button until the next frame, when the menu takes it. A key sent before that
     // frame goes to the button, which ignores Home. The entrance is still running, so this is still "immediately".
     await expect(menu).toBeFocused()
@@ -116,7 +119,7 @@ test('a row appearing beneath the pointer stays neutral and the keyboard can hig
     await expect(menu).toHaveAttribute('data-suppress-hover', 'true')
     await page.mouse.move(point.x + 2, point.y)
     await expect(menu).not.toHaveAttribute('data-suppress-hover', 'true')
-    await expect(trash).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(last).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   } finally { await app.close() }
 })
 
@@ -239,7 +242,7 @@ test('Later survives a renderer reload but Settings still offers Restart', async
     expect(await restarts(app)).toBe(0)
     await page.reload(); await expect(page.getByTestId('home')).toBeVisible()
     await expect(page.getByTestId('corner-notice-dot')).toBeVisible()
-    await page.evaluate(() => window.yogurt.nav.go('/settings'))
+    await page.evaluate(() => window.yogurt.nav.go('/settings/general/updates'))
     await expect(page.getByTestId('updates-restart')).toBeVisible()
     await expect(page.getByTestId('updates-state')).toHaveAttribute('data-state', 'ready')
     await expect(page.getByTestId('updates-toggle')).toHaveAttribute('aria-checked', 'true')

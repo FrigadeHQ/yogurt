@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { notchLayout, WidgetIntent, WidgetRow, widgetContains, widgetDragLayout, widgetExpanded, widgetLayout, widgetRestLayout, widgetSettings, widgetSizedPill } from '../src/shared/widgetMorph'
+import { notchLayout, WidgetIntent, WidgetRow, widgetContains, widgetDragLayout, widgetExpanded, widgetHoverArea, widgetLayout, widgetRestLayout, widgetSettings, widgetSizedPill } from '../src/shared/widgetMorph'
 import { WidgetModel } from '../src/main/widgetModel'
 
 it('keeps a wider scaled notch inside the native click target limit', () => {
@@ -106,6 +106,10 @@ describe('recorder row width', () => {
 
 describe('recorder geometry', () => {
   const area = { x: -1200, y: -100, width: 1200, height: 900 }
+  it('adds no hover area around a floating pill even at the top of a display', () => {
+    const frame = widgetLayout({ x: -600, y: area.y, width: 79, height: 42 }, area)
+    expect(widgetHoverArea(frame)).toBeNull()
+  })
   it.each([-1200, -200])('keeps the card and its shared edge fixed through mute, row growth and unmute at x=%s', x => {
     const initial = widgetLayout({ x, y: 0, width: 79, height: 42 }, area)
     const left = x === area.x

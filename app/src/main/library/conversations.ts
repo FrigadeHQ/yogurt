@@ -12,7 +12,7 @@ import { withoutPreamble } from '../../shared/answerPreamble'
 import { byMeeting, libraryPrompt, type History } from './prompt'
 import { citedIn, tidyCitations, tidyAgentCitations } from '../../shared/citations'
 import { AGENT_CPU_MS, runAgent } from './agent'
-import { createAskTools } from './agentTools'
+import { createAskTools, type AskThread } from './agentTools'
 import { recordAgentStep } from '../../shared/askAgent'
 import { attachContext } from '../../shared/askContext'
 
@@ -31,7 +31,8 @@ const titleOf = (q: string) => {
 }
 
 type Deps = {
-  store: Pick<Store, 'meeting' | 'notes' | 'segments' | 'segmentHits' | 'speakerOrder' | 'search' | 'folders' | 'folderMeetingIds'>; library: Library; indexer: Pick<Indexer, 'ensure' | 'vectors'>; embedder: Pick<Embedder, 'query' | 'ready'>
+  search?: AskThread
+  store: Pick<Store, 'meeting' | 'notes' | 'segments' | 'segmentHits' | 'speakerOrder' | 'searchLines' | 'searchMatches' | 'folders' | 'folderMeetingIds'>; library: Library; indexer: Pick<Indexer, 'ensure' | 'vectors'>; embedder: Pick<Embedder, 'query' | 'ready'>
   queue: Pick<Queue, 'enqueue'>; model: Pick<NotesModel, 'llm'> & Partial<Pick<NotesModel, 'needsLoad'>>
   /** the notes model runs without the graphics card: Ask gets AGENT_CPU_MS */
   onProcessor?: () => boolean
@@ -184,7 +185,7 @@ export function hookConversations(p: Deps) {
           agentStarted = turn.startedAt
           later()
           const got = await runAgent({
-            tools: createAskTools(p, { now: now(), scope, locale: p.locale?.() }),
+            tools: createAskTools(p, { now: now(), scope, locale: p.locale?.() }, p.search),
             model: { contextSize: llm.contextSize, count: llm.count, turn: llm.agent },
             question, history, follow: followOn(done.at(-1)), now: now(), signal, ...(p.onProcessor?.() ? { budgetMs: AGENT_CPU_MS } : {}),
             onRead: p.onAgentRead,

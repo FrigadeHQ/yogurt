@@ -445,10 +445,39 @@ it('opens the upload flow with the current destination callback without starting
   expect(dispatchEvent.mock.calls[0][0]).toMatchObject({ type: 'audio-upload-open', detail: { file, onCreated: uploaded } })
 })
 
+it('offers Resume first for an older note and keeps Record available for a new meeting', async () => {
+  const onResume = vi.fn()
+  await calendar([event('live')])
+  const config = { newNote: true, onResume }
+  const tree = render(undefined, undefined, undefined, config)
+  expect(find(tree, 'start-recording').props['aria-label']).toBe('Record')
+  expect(elements(tree).filter(el => el.type === Menu.Item).map(el => el.props['data-testid'])).toEqual([
+    'recording-resume', 'recording-meeting', 'recording-unattached', 'recording-new-note', 'recording-upload',
+  ])
+  const focus = vi.fn()
+  ;(find(tree, 'recording-choices').props.ref as { current: unknown }).current = { focus }
+  await click(find(tree, 'recording-resume'))
+  expect(onResume).not.toHaveBeenCalled()
+  const closed = render(undefined, undefined, undefined, config)
+  const finish = menuRoot(closed).props.onOpenChangeComplete as (open: boolean) => void
+  finish(false)
+  finish(false)
+  expect(focus).toHaveBeenCalledBefore(onResume)
+  expect(onResume).toHaveBeenCalledOnce()
+  expect(start).not.toHaveBeenCalled()
+  const busy = render(undefined, undefined, undefined, { ...config, primaryBusy: true })
+  expect(find(busy, 'recording-resume').props.disabled).toBe(true)
+  expect(find(busy, 'recording-choices').props.disabled).toBe(true)
+  await click(find(tree, 'start-recording'))
+  expect(start).toHaveBeenCalledExactlyOnceWith(null, undefined)
+  expect(find(render(), 'recording-resume')).toBeUndefined()
+})
+
 it('resumes the same note from the label while the chevron keeps New recording, Upload and microphone choices', async () => {
   const run = vi.fn()
   const tree = render(undefined, undefined, { busy: false, run })
   expect(find(tree, 'note-resume').type).toBe('button')
+  expect(find(tree, 'recording-resume')).toBeUndefined()
   await click(find(tree, 'note-resume'))
   expect(run).toHaveBeenCalledOnce()
   expect(start).not.toHaveBeenCalled()

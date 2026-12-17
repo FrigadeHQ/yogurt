@@ -107,48 +107,51 @@ test('keyboard, reduced motion and narrow-window sidebar changes remain immediat
   } finally { await app.close() }
 })
 
-test('a note keeps its title, transcript and controls in place at the start of both sidebar directions', async () => {
+test('opening and closing the sidebar keeps the same transcript, title and note controls available', async () => {
   const { app, page } = await launch()
   try {
     await app.evaluate(() => (globalThis as unknown as { __fake__: { manyMeetings(o: { n: number; clean: boolean }): void } }).__fake__.manyMeetings({ n: 1, clean: true }))
     await page.reload()
     await page.getByTestId('past-note').click()
-    await page.getByTestId('note-title').getByRole('button').click()
-    await page.getByTestId('note-title-input').fill('A long meeting title about launch planning, customer feedback and the next set of product improvements')
-    await page.getByTestId('note-title-input').press('Enter')
-    await page.getByTestId('note-transcript-toggle').click()
-    await page.getByTestId('transcript-panel').evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)))
-    const selectors = ['[data-testid="note-title"]', '[data-testid="note-topbar"]', '[data-testid="chat-open"]', '[data-testid="transcript-panel"]']
-    const boxes = () => page.evaluate(async (selectors) => {
-      // Let the page's resize observers settle, including after seeking the sidebar back to time zero.
-      await new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())))
-      return selectors.map(s => {
-        const b = document.querySelector(s)!.getBoundingClientRect()
-        return { x: b.x, y: b.y, width: b.width, height: b.height }
-      })
-    }, selectors)
-    const icon = await page.locator('.workspace-sidebar-toggle svg').innerHTML()
+    // Notes start with Agenda closed. Exercise both columns together at the wider sizes.
+    await page.getByRole('button', { name: 'Show Agenda', exact: true }).press('Enter')
+    await expect(page.getByRole('button', { name: 'Hide Agenda', exact: true })).toHaveAttribute('aria-expanded', 'true')
+    const title = 'A long meeting title about launch planning, customer feedback and the next set of product improvements'
+    const heading = page.getByTestId('note-title'), input = page.getByTestId('note-title-input')
+    await heading.getByRole('button').click()
+    await input.fill(title)
+    await input.press('Enter')
+    await expect(heading).toHaveText(title)
+    const toggle = page.locator('.workspace-sidebar-toggle')
+    const transcript = page.getByTestId('note-transcript-toggle')
+    const line = page.getByTestId('transcript-text').first()
+    await transcript.click()
+    await expect(line).toBeVisible()
+    const text = await line.innerText()
     for (const width of [1100, 920, 720]) {
       await app.evaluate(({ BrowserWindow }, width) => BrowserWindow.getAllWindows().find((w) => !w.webContents.getURL().includes('#'))!.setSize(width, 760), width)
       await expect.poll(() => page.evaluate(() => innerWidth)).toBe(width)
-      if (width < 900) await expect(page.locator('.workspace-sidebar-toggle')).toHaveAttribute('aria-expanded', 'false')
-      // Agenda's column and the open sidebar don't both fit at the minimum width, so opening the sidebar hides Agenda
-      // and widens the note by design. Hide it first to measure only the sidebar's own motion.
-      if (width === 720) await page.getByRole('button', { name: 'Hide Agenda' }).press('Enter')
-      for (let direction = 0; direction < 2; direction++) {
-        const before = await boxes()
-        await page.locator('.workspace-sidebar-toggle').click()
-        await page.locator('.workspace').evaluate((el) => {
-          for (const animation of el.getAnimations({ subtree: true })) { animation.pause(); animation.currentTime = 0 }
-        })
-        const start = await boxes()
-        for (let i = 0; i < start.length; i++) for (const key of ['x', 'y', 'width', 'height'] as const) {
-          expect(Math.abs(start[i][key] - before[i][key]), `${selectors[i]} ${key}, window ${width}`).toBeLessThan(1)
-        }
-        expect(await page.locator('.workspace-sidebar-toggle svg').innerHTML()).toBe(icon)
-        expect(await page.locator('.workspace-sidebar-toggle .sidebar-toggle-pane').evaluate((el) => getComputedStyle(el).opacity)).toBe('1')
-        await page.locator('.workspace').evaluate((el) => { for (const animation of el.getAnimations({ subtree: true })) if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish() })
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+      const narrow = width === 720
+      await expect(toggle).toHaveAttribute('aria-expanded', String(!narrow))
+      for (const expanded of [narrow, !narrow]) {
+        await toggle.click()
+        await expect(toggle).toHaveAttribute('aria-expanded', String(expanded))
+        // At the minimum width, opening the sidebar makes room by closing Agenda.
+        await expect(page.getByRole('button', { name: narrow ? 'Show Agenda' : 'Hide Agenda', exact: true })).toBeVisible()
+        await expect(heading).toHaveText(title)
+        await expect(transcript).toHaveAttribute('aria-selected', 'true')
+        await expect(line).toHaveText(text)
+        await expect(line).toBeInViewport()
+
+        await page.getByTestId('note-menu-button').click()
+        await page.getByTestId('note-rename').click()
+        await expect(input).toBeFocused()
+        await expect(input).toHaveValue(title)
+        await input.press('Escape')
+        await page.getByTestId('chat-open').click()
+        await expect(page.getByTestId('chat-input')).toBeFocused()
+        await page.getByTestId('chat-input').press('Escape')
+        await expect(page.getByTestId('chat-open')).toBeFocused()
       }
     }
   } finally { await app.close() }

@@ -33,7 +33,7 @@ Yogurt は [Mac](https://github.com/FrigadeHQ/yogurt/releases/latest/download/Yo
 Mac では [Homebrew](https://brew.sh) からもインストールできます。
 
 ```sh
-brew install --cask frigadehq/yogurt/yogurt
+brew install yogurt
 ```
 
 ## 主な機能
@@ -78,6 +78,14 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 <br>
 
 > Apple シリコン搭載の Mac（macOS 14.4 以降）、64 ビットの Windows PC（Windows 10 バージョン 2004 以降）、または 64 ビットの Linux PC（Ubuntu 22.04 以降）で使えます。いずれも 8 GB 以上のメモリが必要です。リアルタイムの文字起こしに処理が追いつかないパソコンでは、各会議の終了直後に文字起こしを行います。Windows と Linux では、非公開のカレンダーリンクを使ってカレンダーを連携します。
+
+</details>
+
+<details><summary><strong>Windows に「PC が保護されました」と表示されるのはなぜですか？</strong></summary>
+
+<br>
+
+> まだ実行した人が少ないインストーラーには、Windows がこの青い警告を表示します。Yogurt の新しいバージョンは毎回この状態から始まります。インストーラーには Frigade Inc. の署名が付いています。詳細情報のリンクをクリックし、発行元が Frigade Inc. であることを確かめてから、そのまま実行してください。
 
 </details>
 
@@ -248,4 +256,4 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 
 ---
 
-開発は [Frigade](https://frigade.com?utm_source=github&utm_medium=readme&utm_campaign=yogurt)、ライセンスは [MIT ライセンス](LICENSE)です。
+開発は [Frigade](https://frigade.com?utm_source=github&utm_medium=readme&utm_campaign=yogurt)、ライセンスは [MIT ライセンス](LICENSE)です。Yogurt とそのロゴは Frigade Inc. の[商標](TRADEMARKS.md)です。

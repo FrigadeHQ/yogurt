@@ -1,15 +1,21 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { FALL, REST_OPACITY, RISE, SPEECH_PACKET_TIMEOUT, WAVE_PERIOD, silentSpeech, speechAt, speechBars, type SpeechAnchor } from '../../../shared/speechWave'
+import { motion } from '../motion'
 
 const WIDTH = 15, STROKE = 1.75, STUB = 3, REST = 4
 const STILL = [.35, .525, .7, .525, .35]
-type Props = { height: number; className?: string; testId: string; paused?: boolean; stillBars?: boolean; restOpacity?: number; source?: 'widget' | 'dictation' }
+type Props = {
+  height: number; className?: string; testId: string; paused?: boolean; stillBars?: boolean; restOpacity?: number
+  source?: 'widget' | 'dictation' | 'illustration'
+  /** Return 'repeat' to replay the illustrated phrase, including its opening pause. */
+  onPhraseEnd?: () => 'repeat' | void
+}
 
 // Scale the centreline. Its non-scaling stroke retains the same round caps at every height.
 // Blend only the extra resting height, preserving the speaking wave and fixed markers.
 const scale = (value: number, height: number, rest = 1) => `scaleY(${(STUB + value * (height - STUB) + (REST - STUB) * rest - STROKE) / (height - STROKE)})`
 
-export function LevelBars({ height, className = '', testId, paused = false, stillBars = false, restOpacity = REST_OPACITY, source = 'widget' }: Props) {
+export function LevelBars({ height, className = '', testId, paused = false, stillBars = false, restOpacity = REST_OPACITY, source = 'widget', onPhraseEnd }: Props) {
   const ref = useRef<SVGSVGElement>(null)
   const recent = useRef(silentSpeech)
   useEffect(() => {
@@ -19,6 +25,7 @@ export function LevelBars({ height, className = '', testId, paused = false, stil
     const clock = () => performance.timeOrigin + performance.now()
     let playing = false, animations: Animation[] = [], deadline: ReturnType<typeof setTimeout> | undefined
     let presented: ((at: number) => ReturnType<typeof speechAt>) | undefined
+    const finishPhrase = source === 'illustration' ? onPhraseEnd : undefined
     const cancel = () => { for (const animation of animations) animation.cancel(); animations = [] }
 
     function sync() {
@@ -26,8 +33,8 @@ export function LevelBars({ height, className = '', testId, paused = false, stil
       cancel()
       const now = clock(), anchor = recent.current, voice = presented?.(now) ?? speechAt(anchor, now)
       const visible = document.visibilityState === 'visible'
-      playing = visible && !paused && anchor.speaking && now < anchor.at + SPEECH_PACKET_TIMEOUT
-      const marker = stillBars && (paused || media.matches)
+      playing = visible && !paused && (source === 'illustration' || (anchor.speaking && now < anchor.at + SPEECH_PACKET_TIMEOUT))
+      const marker = finishPhrase ? media.matches : stillBars && (paused || media.matches)
       const drive = visible && !paused ? voice.drive : 0
       const duration = playing ? (1 - drive) * RISE : drive * FALL
       const rising = playing
@@ -36,7 +43,7 @@ export function LevelBars({ height, className = '', testId, paused = false, stil
         phase: voice.phase + (rising ? ms : Math.min(ms, duration)),
       })
       // Packet gates retarget the displayed envelope; late capture anchors must not skip its rise or fall.
-      presented = at => stateAt(Math.max(0, at - now))
+      if (!finishPhrase) presented = at => stateAt(Math.max(0, at - now))
       const planAt = (ms: number) => speechBars(stateAt(ms), media.matches, restOpacity)
       const plan = planAt(0)
       bars.forEach((bar, i) => {
@@ -51,9 +58,9 @@ export function LevelBars({ height, className = '', testId, paused = false, stil
       // Submit a continuous timeline at gate changes. The display interpolates between samples
       // even when this window's JS frame callbacks run less frequently.
       const timelineStart = now - performance.timeOrigin
-      const segment = (at: number, length: number, repeat: boolean) => {
+      const segment = (at: number, length: number, repeat: boolean, sample = (ms: number) => planAt(at + ms)) => {
         const count = Math.max(1, Math.ceil(length / (1000 / 60)))
-        const samples = Array.from({ length: count + 1 }, (_, i) => planAt(at + length * i / count))
+        const samples = Array.from({ length: count + 1 }, (_, i) => sample(length * i / count))
         for (const [i, bar] of bars.entries()) {
           const frames = samples.map(sample => ({ transform: scale(sample.heights[i], height, 1 - sample.energy), opacity: sample.alpha[i] }))
           const animation = bar.animate(frames, { duration: length, delay: at, iterations: repeat ? Infinity : 1, fill: 'forwards' })
@@ -61,8 +68,23 @@ export function LevelBars({ height, className = '', testId, paused = false, stil
           animations.push(animation)
         }
       }
+      if (finishPhrase) {
+        const length = RISE + WAVE_PERIOD + FALL
+        segment(motion.surface, length, false, phase => {
+          const drive = Math.min(1, phase / RISE, (length - phase) / FALL)
+          return speechBars({ drive, phase }, false, restOpacity)
+        })
+        // All five bars share a timeline. Ignore a finish event from a cancelled phrase.
+        const last = animations.at(-1)
+        if (last) last.onfinish = () => {
+          if (animations.at(-1) !== last || finishPhrase() !== 'repeat') return
+          for (const animation of animations) animation.play()
+        }
+        return
+      }
       if (duration > 0) segment(0, duration, false)
       if (playing && !media.matches) segment(duration, WAVE_PERIOD, true)
+      if (source === 'illustration') return
       if (playing) armSilence(anchor)
       else deadline = setTimeout(sync, Math.ceil(duration) + 1)
     }
@@ -71,7 +93,8 @@ export function LevelBars({ height, className = '', testId, paused = false, stil
       clearTimeout(deadline)
       deadline = setTimeout(sync, Math.max(0, Math.ceil(anchor.at + SPEECH_PACKET_TIMEOUT - clock())))
     }
-    const off = window.yogurt[source].onLevel(({ speech }) => {
+    // Illustrations play the same speech wave without listening for live microphone levels.
+    const off = source === 'illustration' ? undefined : window.yogurt[source].onLevel(({ speech }) => {
       const previous = recent.current
       recent.current = speech
       if (paused || document.visibilityState !== 'visible') return
@@ -84,8 +107,8 @@ export function LevelBars({ height, className = '', testId, paused = false, stil
     media.addEventListener('change', sync)
     document.addEventListener('visibilitychange', sync)
     sync()
-    return () => { off(); clearTimeout(deadline); cancel(); media.removeEventListener('change', sync); document.removeEventListener('visibilitychange', sync) }
-  }, [height, paused, stillBars, restOpacity, source])
+    return () => { off?.(); clearTimeout(deadline); cancel(); media.removeEventListener('change', sync); document.removeEventListener('visibilitychange', sync) }
+  }, [height, paused, stillBars, restOpacity, source, onPhraseEnd])
 
   return <svg ref={ref} data-testid={testId} data-still-bars={stillBars || undefined} aria-hidden="true" width={WIDTH} height={height} viewBox={`0 0 ${WIDTH} ${height}`} className={`recording-wave ${className}`}>
     <g stroke="currentColor" strokeWidth={STROKE} strokeLinecap="round">

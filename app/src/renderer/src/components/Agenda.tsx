@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { InlineError } from './InlineError'
 import { ScrollFade } from './ScrollFade'
@@ -136,8 +137,8 @@ export function Agenda({ revision, recording, onStart, onOpen, jumpTo }: Actions
     </div>
     <div className="agenda-navigation">
       <span className="agenda-month">{new Date(weekAnchor).toLocaleDateString(language(), { month: 'long', year: 'numeric' })}</span>
-      <button className="ghost-btn workspace-icon" aria-label={t('Previous day')} onClick={() => step(-1)}><ChevronLeft size={15} className="rtl:-scale-x-100" /></button>
-      <button className="ghost-btn workspace-icon" aria-label={t('Next day')} onClick={() => step(1)}><ChevronRight size={15} className="rtl:-scale-x-100" /></button>
+      <ActionTooltip><button className="ghost-btn workspace-icon" aria-label={t('Previous day')} onClick={() => step(-1)}><ChevronLeft size={15} className="rtl:-scale-x-100" /></button></ActionTooltip>
+      <ActionTooltip><button className="ghost-btn workspace-icon" aria-label={t('Next day')} onClick={() => step(1)}><ChevronRight size={15} className="rtl:-scale-x-100" /></button></ActionTooltip>
     </div>
     <div className="agenda-week" aria-label={t('Choose agenda date')}>
       {weekDates(weekAnchor).map((at) => {
@@ -234,7 +235,7 @@ function EventDetails({ motionProps, event, recording, onOpen, onStart, now, onC
     const el = panel.current!
     const outside = (e: PointerEvent) => { if (!el.contains(e.target as Node) && !opener?.contains(e.target as Node)) onClose(false) }
     const escape = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || document.querySelector('[aria-modal="true"], [role="alertdialog"]')) return
+      if (e.key !== 'Escape' || document.querySelector('[aria-modal="true"], [role="alertdialog"], [role="tooltip"]:not([aria-hidden="true"])')) return
       e.preventDefault(); e.stopPropagation(); onClose()
     }
     document.addEventListener('pointerdown', outside)
@@ -247,7 +248,7 @@ function EventDetails({ motionProps, event, recording, onOpen, onStart, now, onC
     <i className="agenda-inspector-arrow" aria-hidden="true" />
     <div className="agenda-inspector-content">
     <div className="agenda-inspector-heading"><h3 id="agenda-detail-title" tabIndex={-1}>{event.title || t('Meeting')}</h3>
-      <button className="ghost-btn workspace-icon" aria-label={t('Close')} onClick={() => onClose()}><X size={16} aria-hidden="true" /></button>
+      <ActionTooltip><button className="ghost-btn workspace-icon" aria-label={t('Close')} onClick={() => onClose()}><X size={16} aria-hidden="true" /></button></ActionTooltip>
     </div>
     <div className="agenda-inspector-line agenda-inspector-time"><Clock size={15} aria-hidden="true" /><div>
       <p>{eventTimeRange(event.start, event.end)}</p>

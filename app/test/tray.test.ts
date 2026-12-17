@@ -577,7 +577,7 @@ it.each(['darwin', 'linux', 'win32'])('%s: while recording, today’s agenda kee
   const icon = state.trays[0]
   const menu = () => (icon.setContextMenu.mock.lastCall[0] as { type?: string; label?: string; enabled?: boolean }[]).map(i => i.type === 'separator' ? '—' : i.label)
   const next = () => (icon.setContextMenu.mock.lastCall[0] as { label?: string; enabled?: boolean; click?: () => void }[]).find(i => i.label?.endsWith(' · Launch planning'))!
-  expect(menu()).toEqual(['Recording · Standup · 12:03', 'Pause recording', 'Stop recording', '—', 'Now', '10:00 AM · Standup · 10m left', 'Join meeting', 'Record', 'Today', '9:00 AM · Offsite · 6h 55m left', '10:30 AM · Launch planning', '—', 'Ask Yogurt', '—', 'Open Yogurt', 'Settings…', '—', 'Quit Yogurt'])
+  expect(menu()).toEqual(['Recording · Standup · 12:03', 'Pause recording', 'Stop recording', '—', 'Now', '10:00 AM · Standup · 10m left', 'Join meeting', 'Today', '9:00 AM · Offsite · 6h 55m left', '10:30 AM · Launch planning', '—', 'Ask Yogurt', '—', 'Open Yogurt', 'Settings…', '—', 'Quit Yogurt'])
   expect(next().enabled).toBe(true)
   next().click?.()
   expect(d.event).not.toHaveBeenCalled(); expect(d.newNote).not.toHaveBeenCalled()
@@ -586,7 +586,7 @@ it.each(['darwin', 'linux', 'win32'])('%s: while recording, today’s agenda kee
   await vi.advanceTimersByTimeAsync(49_000)
   expect(icon.setContextMenu).not.toHaveBeenCalled()
   await vi.advanceTimersByTimeAsync(1_000)
-  expect(menu().slice(4, 10)).toEqual(['Now', '10:00 AM · Standup · 9m left', 'Join meeting', 'Record', 'Today', '9:00 AM · Offsite · 6h 54m left'])
+  expect(menu().slice(4, 10)).toEqual(['Now', '10:00 AM · Standup · 9m left', 'Join meeting', 'Today', '9:00 AM · Offsite · 6h 54m left', '10:30 AM · Launch planning'])
   expect(next().label).toBe('10:30 AM · Launch planning')
   // paused: still there
   state.paused = true; state.recording({ t: 'paused' })

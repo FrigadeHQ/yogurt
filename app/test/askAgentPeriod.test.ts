@@ -19,7 +19,7 @@ function rig(n: number, long = false) {
   }
   const ids = Array.from({ length: n }, (_, i) => add(`Workshop ${i}`, stamp(23 + i % 3), `Workshop ${i} approved a paper guide. ` + (long ? 'The team checked the draft. '.repeat(500) : '') + (i === 5 ? '\nQuestion from the meeting: What is the delivery checklist badge code?' : '')))
   const outside = [add('Sunday night', stamp(22, 23, 59), 'Do not include this.'), add('Next Monday', stamp(30, 0), 'Do not include this.')]
-  const tools = createAskTools({ store, library: new Library(store.db), indexer: { ensure() {}, vectors: vi.fn() }, embedder: { ready: () => false, query: vi.fn() } }, { now, locale: 'en-GB' })
+  const tools = createAskTools({ store, library: new Library(store.db), indexer: { async ensure() {}, vectors: vi.fn() }, embedder: { ready: () => false, query: vi.fn() } }, { now, locale: 'en-GB' })
   return { store, ids, outside, tools }
 }
 const initial = (history: Parameters<AgentModel['turn']>[0]['history']) => JSON.parse((history.find(h => h.type === 'user') as { text: string }).text.split('<initial_sources>\n')[1].split('\n</initial_sources>')[0])
@@ -102,6 +102,15 @@ it('keeps an explicitly named meeting inside the period without matching date wo
   r.store.updateMeeting(r.ids[1], { title: 'This week' })
   expect(r.tools.headStart('Recap Standup this week').meetings?.map(m => m.id)).toEqual([r.ids[0]])
   expect(r.tools.headStart('What happened this week?').meetings).toHaveLength(3)
+})
+it('answers a dated question from that period when an older meeting is titled with its words', () => {
+  const r = rig(3)
+  for (const title of ['Next steps', 'Product next steps', 'Steps to launch']) {
+    r.store.updateMeeting(r.outside[0], { title })
+    expect(r.tools.headStart('What are my next steps this week?').meetings?.map(m => m.id).sort()).toEqual([...r.ids].sort())
+  }
+  r.store.updateMeeting(r.ids[0], { title: 'Next steps' })
+  expect(r.tools.headStart('What are my next steps this week?').meetings?.map(m => m.id)).toContain(r.ids[0])
 })
 
 it('still searches the transcript when a dated recap asks what a named person said', async () => {

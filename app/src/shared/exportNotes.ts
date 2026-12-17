@@ -111,10 +111,18 @@ export function questionAnswerClipboard(question: string, answer: string): { tex
   return { text: `${question}\n\n${body.text}`, html: `<p style="white-space:pre-wrap">${esc(question)}</p>${body.html}` }
 }
 
+/** Turns to copy, one each: "[0:30] Ann Lee: what she said" as text, a paragraph with the name in bold as HTML */
+export function saidClipboard(said: { who: string; time: string; text: string }[]): { text: string; html: string } {
+  return {
+    text: said.map((s) => `[${s.time}] ${s.who}: ${s.text}`).join('\n'),
+    html: said.map((s) => `<p>[${esc(s.time)}] <strong>${esc(s.who)}</strong>: ${esc(s.text)}</p>`).join(''),
+  }
+}
+
 /** The same for a transcript */
 export function transcriptClipboard(lines: Segment[]): { text: string; html: string } {
-  const doc = transcriptDoc(lines)
-  return { text: docText(doc), html: docHtml(doc) }
+  const all = turns([...lines].sort((a, b) => a.startMs - b.startMs))
+  return saidClipboard(all.map((turn) => ({ who: whoSaid(turn[0]), time: clock(turn[0].startMs), text: joinSaid(turn.map((l) => l.text)) })))
 }
 
 // ---------- transcript ----------

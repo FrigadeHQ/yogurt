@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { DirectionProvider } from '@base-ui/react/direction-provider'
 import { Menu } from '@base-ui/react/menu'
 import { retryToast, toasts } from './TrashToast'
@@ -70,8 +71,8 @@ export function ShareMenu({ id, shown, status, summaryLabel, hasEnhanced, hasNot
     const { side, writing, fellBack } = shareTarget(selected, status, hasEnhanced)
     // the notes are still coming in: what is on screen is not whole, so nothing is copied
     if (what === 'notes' && writing) { say(summaryReason ?? summaryActivityLabel('summarizing')!); return }
-    if (what === 'notes' && !await beforeUse()) { say(t("Couldn't save your latest changes. Try again before copying."), 'error'); return }
-    const r = await window.yogurt.share.copy(id, what, side)
+    if (what === 'notes' && !await beforeUse().catch(() => false)) { say(t("Couldn't save your latest changes. Try again before copying."), 'error'); return }
+    const r = await window.yogurt.share.copy(id, what, side).catch(() => 'failed')
     say(r === 'failed' ? t("Couldn't copy. Try again.") : r === 'nothing' ? t('Nothing to copy yet') : what === 'notes' && fellBack ? t('Copied your notes') : t('Copied'),
       r === 'failed' ? 'error' : r === 'nothing' ? 'notice' : 'copied')
   }, [id, shown, status, hasEnhanced, beforeUse, say, summaryReason])
@@ -124,7 +125,10 @@ export function ShareMenu({ id, shown, status, summaryLabel, hasEnhanced, hasNot
 
   useEffect(() => {
     const key = (e: globalThis.KeyboardEvent) => {
-      if (!e.repeat && command(e) && e.shiftKey && !e.altKey && !(onMac() && e.ctrlKey) && e.key.toLowerCase() === 'c') { e.preventDefault(); void copy('notes') }
+      if (!e.repeat && command(e) && e.shiftKey && !e.altKey && !(onMac() && e.ctrlKey) && e.key.toLowerCase() === 'c') {
+        e.preventDefault()
+        void copy('notes')
+      }
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
@@ -133,9 +137,10 @@ export function ShareMenu({ id, shown, status, summaryLabel, hasEnhanced, hasNot
   const copied = said?.kind === 'copied'
   return (
     <DirectionProvider direction={dirOf(language())}><div data-testid="share-group" className="share-group relative flex items-center gap-0.5">
+      <span role="status" aria-live="polite" aria-atomic="true" className="sr-only">{said?.text}</span>
       {/* Feedback does not resize the titlebar controls or compete with the centered wordmark. */}
       <PopupLayer anchor={button}>
-      <span data-testid="share-said" data-tone={said?.kind} role="status" aria-live="polite" aria-atomic="true"
+      <span data-testid="share-said" data-tone={said?.kind} aria-hidden="true"
         className={`pointer-events-none flex w-max max-w-[min(280px,calc(100vw-48px))] items-start gap-1.5 rounded-md text-xs text-muted ${said ? 'border border-line bg-float px-2.5 py-1.5 shadow-[var(--shadow-soft)]' : ''}`}>
         {said && <>
           {(said.kind === 'copied' || said.kind === 'saved') && <Check data-testid="share-success" size={12} aria-hidden="true" className="mt-px shrink-0" />}
@@ -148,9 +153,9 @@ export function ShareMenu({ id, shown, status, summaryLabel, hasEnhanced, hasNot
         setOpen(next); setEntering(next)
         if (next) destination.current = false
       }}>
-      <Menu.Trigger ref={button} data-testid="share-button" data-state={copied ? 'copied' : 'idle'} aria-haspopup="menu" aria-expanded={open} title={t('Share')} className="ghost-btn">
+      <ActionTooltip visibleText=":scope > span"><Menu.Trigger aria-label={t('Share')} ref={button} data-testid="share-button" data-state={copied ? 'copied' : 'idle'} aria-haspopup="menu" aria-expanded={open} className="ghost-btn">
         <Lock size={14} aria-hidden="true" /><span>{t('Share')}</span>
-      </Menu.Trigger>
+      </Menu.Trigger></ActionTooltip>
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="end" sideOffset={8} collisionPadding={12} positionMethod="fixed" className="z-[80] no-drag">
         <Menu.Popup data-testid="share-menu" aria-label={t('Share')} className="menu-entry workspace-menu share-menu"

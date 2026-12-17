@@ -728,7 +728,7 @@
     },
     {
       "name": "rewrite_summary",
-      "description": "Has Yogurt write a meeting's summary again from its transcript and notes, like its Write again button, optionally with an instruction (\"shorter\", \"focus on decisions\"). It replaces the summary there is, and takes a while: get_meeting shows it once done.",
+      "description": "With an instruction, revises only the requested parts of the current summary, starting from the person's edits. With no instruction or no summary, writes a new summary from the transcript and notes. Check the meeting later for the result.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -738,7 +738,7 @@
           },
           "instruction": {
             "type": "string",
-            "description": "At most 240 characters"
+            "description": "At most 500 characters"
           }
         },
         "required": [

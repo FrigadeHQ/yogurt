@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Rocket, Ellipsis, X } from './Icons'
@@ -121,7 +122,7 @@ export function FinishSetup({ onOpenChange }: { onOpenChange?: (open: boolean) =
         <h2>{title}</h2>
         <div className="finish-setup-controls">
           <Menu.Root modal={false}>
-            <Menu.Trigger data-testid="finish-setup-more" aria-label={t('More')} title={t('More')} className="ghost-btn workspace-icon no-drag"><Ellipsis size={14} aria-hidden="true" /></Menu.Trigger>
+            <ActionTooltip><Menu.Trigger data-testid="finish-setup-more" aria-label={t('More')} className="ghost-btn workspace-icon no-drag"><Ellipsis size={14} aria-hidden="true" /></Menu.Trigger></ActionTooltip>
             <Menu.Portal>
               <Menu.Positioner side="bottom" align="end" sideOffset={6} className="ask-menu-positioner">
                 <Menu.Popup ref={menu} className="menu-entry ask-actions-menu" aria-label={t('More')} onKeyDown={e => { if (e.key === 'Escape') e.stopPropagation() }}>
@@ -130,9 +131,9 @@ export function FinishSetup({ onOpenChange }: { onOpenChange?: (open: boolean) =
               </Menu.Positioner>
             </Menu.Portal>
           </Menu.Root>
-          <button data-testid="finish-setup-close" aria-label={t('Close')} title={t('Close')} className="ghost-btn workspace-icon no-drag" onClick={close}>
+          <ActionTooltip><button data-testid="finish-setup-close" aria-label={t('Close')} className="ghost-btn workspace-icon no-drag" onClick={close}>
             <X size={14} aria-hidden="true" />
-          </button>
+          </button></ActionTooltip>
         </div>
       </div>
       <ul>

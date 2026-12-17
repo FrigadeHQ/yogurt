@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { LoadingContent } from './LoadingContent'
 import { useEffect, useId, useRef, useState } from 'react'
 import { BookA, Plus, X } from './Icons'
@@ -43,9 +44,9 @@ export function Jargon({ description, icon = true, disabled = false }: { descrip
           {terms.map((term) => (
             <span key={term.toLowerCase()} data-testid="jargon-chip" className="settings-jargon-chip">
               <span dir="auto">{term}</span>
-              <button type="button" aria-label={t('Remove {name}', { name: term })} onClick={() => { save(terms.filter((x) => x !== term)); input.current?.focus() }} className="settings-jargon-remove">
+              <ActionTooltip><button type="button" aria-label={t('Remove {name}', { name: term })} onClick={() => { save(terms.filter((x) => x !== term)); input.current?.focus() }} className="settings-jargon-remove">
                 <X size={12} aria-hidden="true" />
-              </button>
+              </button></ActionTooltip>
             </span>
           ))}
           <input ref={input} id={id} data-testid="jargon-input" disabled={disabled} value={text} maxLength={MAX_TERM + 20} autoComplete="off" spellCheck={false}

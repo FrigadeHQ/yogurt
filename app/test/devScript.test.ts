@@ -1,6 +1,9 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
 // @ts-expect-error plain script, no types
-import { electronArgs, sandboxProblems } from '../scripts/dev.mjs'
+import { electronArgs, realRun, sandboxProblems } from '../scripts/dev.mjs'
 
 const wayland = { WAYLAND_DISPLAY: 'wayland-0', DISPLAY: ':0' }
 
@@ -32,4 +35,19 @@ it('nothing to say when user namespaces are allowed, off Linux, or with the sand
   expect(sandboxProblems({ ...broken, usernsRestricted: false })).toEqual([])
   expect(sandboxProblems({ ...broken, platform: 'darwin' })).toEqual([])
   expect(sandboxProblems({ ...broken, env: { ELECTRON_DISABLE_SANDBOX: '1' } })).toEqual([])
+})
+
+it('pnpm dev:real has a profile of its own, and opens Electron through the launcher so a Mac asks in its name', () => {
+  const scripts = fileURLToPath(new URL('../scripts', import.meta.url))
+  const from = { home: join('/Users', 'sam'), electronDir: join(scripts, '..', 'node_modules', 'electron'), scripts }
+  const run = realRun({ ...from, env: {} })
+  const installed = join('/Users', 'sam', 'Library', 'Application Support', 'Yogurt')
+  expect(run.YOGURT_USER_DATA).toBe(`${installed} Dev`)
+  expect(run.YOGURT_FAKE).toBe('')
+  expect(existsSync(run.ELECTRON_EXEC_PATH)).toBe(true)
+  expect(run.YOGURT_DEV_ELECTRON).toBe(join(from.electronDir, 'dist', 'Electron.app'))
+  // a profile named by hand is the one used
+  expect(realRun({ ...from, env: { YOGURT_USER_DATA: join('/tmp', 'mine') } }).YOGURT_USER_DATA).toBe(join('/tmp', 'mine'))
+  const { scripts: named } = JSON.parse(readFileSync(join(scripts, '..', 'package.json'), 'utf8')) as { scripts: Record<string, string> }
+  expect(named['dev:real']).toBe(`${named.dev} --real`)
 })

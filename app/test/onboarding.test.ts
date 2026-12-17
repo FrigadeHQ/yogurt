@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bootHoldMs, BOOT, firstRunPlan, isEssential, missing, nudge, screensOf, viaSystemSettings } from '../src/shared/onboarding'
+import { bootHoldMs, BOOT, firstRunPlan, isEssential, missing, nudge, pageBefore, pagesOf, stillNeeded, viaSystemSettings } from '../src/shared/onboarding'
 import { capabilities, supportedKinds } from '../src/shared/platform'
 import type { PermissionStatus } from '../src/shared/types'
 
@@ -8,7 +8,7 @@ const all = (a: PermissionStatus[keyof PermissionStatus]): PermissionStatus => (
 describe('first run', () => {
   it('offers Granola once on a used computer, even if all permissions are already granted', () => {
     const base = { ask: true, welcomed: false, introSeen: true, status: all('granted'), granola: true }
-    expect(firstRunPlan(base)).toEqual({ intro: false, steps: [], granola: true })
+    expect(firstRunPlan(base)).toEqual({ intro: false, steps: [], granola: true, finish: true })
     expect(firstRunPlan({ ...base, welcomed: true }).granola).toBeUndefined()
     expect(firstRunPlan({ ...base, granola: false }).granola).toBeUndefined()
   })
@@ -33,19 +33,59 @@ describe('first run', () => {
   })
 })
 
-describe('first-run screens', () => {
-  it('the mic and call audio share one screen (both hear the call); the rest get one each, in order', () => {
-    const plan = firstRunPlan({ ask: true, welcomed: false, introSeen: false, status: all('unknown') })
-    expect(screensOf(plan.steps).map((s) => [s.id, s.steps.map((x) => x.kind)])).toEqual([
-      ['record', ['mic', 'systemAudio']], ['calendar', ['calendar']], ['notifications', ['notifications']], ['accessibility', ['accessibility']],
-    ])
+describe('first-run pages', () => {
+  const fresh = { ask: true, welcomed: false, introSeen: false, status: all('unknown') }
+  it('a new Mac: the welcome, one page for every permission, dictation, then the last page', () => {
+    const plan = firstRunPlan({ ...fresh, dictation: true })
+    expect(pagesOf(plan)).toEqual(['welcome', 'permissions', 'dictation', 'ready'])
+    expect(plan.steps.map((s) => s.kind)).toEqual(['mic', 'systemAudio', 'calendar', 'notifications', 'accessibility'])
   })
-  it('a screen with nothing left to ask is left out; one with half of it left asks only that half', () => {
-    const plan = firstRunPlan({ ask: true, welcomed: false, introSeen: false, status: { ...all('granted'), systemAudio: 'denied', accessibility: 'unknown' } })
-    const screens = screensOf(plan.steps)
-    expect(screens.map((s) => s.id)).toEqual(['record', 'accessibility'])
-    expect(screens[0].kinds).toEqual(['mic', 'systemAudio'])
-    expect(screens[0].steps).toEqual([{ kind: 'systemAudio', status: 'denied' }])
+  it('keeps meeting import with permissions and asks about dictation last', () => {
+    expect(pagesOf(firstRunPlan({ ...fresh, dictation: true, granola: true }))).toEqual(['welcome', 'permissions', 'import', 'dictation', 'ready'])
+    expect(pagesOf(firstRunPlan({ ...fresh, dictation: true, granola: true, status: all('granted') }))).toEqual(['welcome', 'import', 'dictation', 'ready'])
+    expect(pagesOf(firstRunPlan({ ...fresh, granola: true }))).toEqual(['welcome', 'permissions', 'import', 'ready'])
+    expect(pagesOf(firstRunPlan({ ...fresh, granola: false }))).not.toContain('import')
+  })
+  it('the permissions page lists only what is still open, and is left out when nothing is', () => {
+    const half = firstRunPlan({ ...fresh, status: { ...all('granted'), systemAudio: 'denied', accessibility: 'unknown' } })
+    expect(pagesOf(half)).toContain('permissions')
+    expect(half.steps).toEqual([{ kind: 'systemAudio', status: 'denied' }, { kind: 'accessibility', status: 'unknown' }])
+    expect(pagesOf(firstRunPlan({ ...fresh, status: all('granted') }))).toEqual(['welcome', 'ready'])
+  })
+  it('the dictation page shows only where dictation works and has not been answered', () => {
+    expect(pagesOf(firstRunPlan(fresh))).not.toContain('dictation')
+    expect(pagesOf(firstRunPlan({ ...fresh, dictation: false }))).not.toContain('dictation')
+  })
+  it('reopened halfway, it goes on without the welcome and always ends on the last page', () => {
+    expect(pagesOf(firstRunPlan({ ...fresh, introSeen: true, status: all('granted') }))).toEqual(['ready'])
+    expect(pagesOf(firstRunPlan({ ...fresh, introSeen: true, dictation: true }))).toEqual(['permissions', 'dictation', 'ready'])
+  })
+  it('has no pages once the first run is over, or when this run may not ask', () => {
+    expect(pagesOf(firstRunPlan({ ...fresh, welcomed: true, dictation: true, granola: true }))).toEqual([])
+    expect(pagesOf(firstRunPlan({ ...fresh, ask: false, dictation: true }))).toEqual([])
+  })
+  it('Back goes to the page before, and the first page shown has none', () => {
+    const pages = pagesOf(firstRunPlan({ ...fresh, dictation: true, granola: true }))
+    expect(pageBefore(pages, 'ready')).toBe('dictation')
+    expect(pageBefore(pages, 'dictation')).toBe('import')
+    expect(pageBefore(pages, 'import')).toBe('permissions')
+    expect(pageBefore(pages, 'permissions')).toBe('welcome')
+    expect(pageBefore(pages, 'welcome')).toBeUndefined()
+    // reopened halfway: the permissions page is first, so it has nowhere to go back to
+    expect(pageBefore(pagesOf(firstRunPlan({ ...fresh, introSeen: true })), 'permissions')).toBeUndefined()
+  })
+  it('Continue waits for the two recording needs, in any order, and for nothing else', () => {
+    const { steps } = firstRunPlan(fresh)
+    expect(stillNeeded(steps, [])).toEqual(['mic', 'systemAudio'])
+    // the calendar answered first: both are still needed
+    expect(stillNeeded(steps, ['calendar'])).toEqual(['mic', 'systemAudio'])
+    expect(stillNeeded(steps, ['systemAudio', 'notifications'])).toEqual(['mic'])
+    // both on: the rows left open are optional and never hold it
+    expect(stillNeeded(steps, ['mic', 'systemAudio'])).toEqual([])
+    // reopened with both already on: the page has only optional rows, so nothing holds it
+    expect(stillNeeded(firstRunPlan({ ...fresh, status: { ...all('unknown'), mic: 'granted', systemAudio: 'granted' } }).steps, [])).toEqual([])
+    // one of the two was turned off before: it is on the page, and still needed
+    expect(stillNeeded(firstRunPlan({ ...fresh, status: { ...all('granted'), systemAudio: 'denied' } }).steps, [])).toEqual(['systemAudio'])
   })
 })
 
@@ -109,7 +149,7 @@ describe('a computer without a calendar (Windows)', () => {
   const kinds = supportedKinds(capabilities('win32'))
   it('the first run never asks for it, nor for names from calls (UI Automation needs no permission, so it reads as on)', () => {
     const plan = firstRunPlan({ ask: true, welcomed: false, introSeen: false, status: { ...all('unknown'), accessibility: 'granted' }, kinds })
-    expect(screensOf(plan.steps).map((s) => s.id)).toEqual(['record', 'notifications'])
+    expect(plan.steps.map((s) => s.kind)).toEqual(['mic', 'systemAudio', 'notifications'])
   })
   it('Finish setup leaves it out of the list', () => {
     const st: PermissionStatus = { ...all('granted'), calendar: 'unknown' }
@@ -127,21 +167,21 @@ describe('a Linux computer with names from calls', () => {
   const kinds = supportedKinds(capabilities('linux'))
   it('asks for Accessibility too, and Finish setup completes once it is on', () => {
     const plan = firstRunPlan({ ask: true, welcomed: false, introSeen: false, status: all('unknown'), kinds })
-    expect(screensOf(plan.steps).map((s) => s.id)).toEqual(['record', 'notifications', 'accessibility'])
+    expect(plan.steps.map((s) => s.kind)).toEqual(['mic', 'systemAudio', 'notifications', 'accessibility'])
     // AT-SPI asks nothing, so the permission reads granted without a prompt
     expect(missing({ ...all('granted'), calendar: 'unknown' }, kinds)).toEqual([])
   })
 })
 
 
-describe('the first run on Windows and Linux: a calendar link step, the same form as Settings', () => {
+describe('the first run on Windows and Linux: a calendar link row, the same form as Settings', () => {
   const kinds = ['mic', 'systemAudio', 'notifications', 'accessibility'] as const
-  it('asks for a calendar link when none is connected, as the calendar screen', () => {
+  it('asks for a calendar link when none is connected, as the calendar row', () => {
     const plan = firstRunPlan({ ask: true, welcomed: false, introSeen: true, status: { ...all('granted'), calendar: 'unknown' }, kinds, calendarLink: { linked: false } })
-    expect(screensOf(plan.steps).map((s) => s.id)).toEqual(['calendar'])
+    expect(plan.steps).toEqual([{ kind: 'calendar', status: 'unknown' }])
   })
   it('a connected link (or a Mac, which asks for its own calendar) adds no link step', () => {
     expect(firstRunPlan({ ask: true, welcomed: false, introSeen: true, status: all('granted'), kinds, calendarLink: { linked: true } }).steps).toEqual([])
-    expect(screensOf(firstRunPlan({ ask: true, welcomed: false, introSeen: true, status: { ...all('granted'), calendar: 'unknown' } }).steps).map((s) => s.id)).toEqual(['calendar'])
+    expect(firstRunPlan({ ask: true, welcomed: false, introSeen: true, status: { ...all('granted'), calendar: 'unknown' } }).steps.map((s) => s.kind)).toEqual(['calendar'])
   })
 })

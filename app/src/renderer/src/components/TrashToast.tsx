@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Toast } from '@animate-ui/react/primitives/base-ui/toast'
 import { Check, CircleAlert, Info, X } from './Icons'
@@ -256,7 +257,7 @@ function ToastList({ route }: { route: string }) {
           {description && <Toast.Description className="app-toast-description">{description}</Toast.Description>}
         </div>
         {item.actionProps && item.data?.noteRoute !== route && <Toast.Action className="workspace-button" data-testid={item.data?.actionTestId} />}
-        <Toast.Close {...(item === front && { 'aria-hidden': false })} className="ghost-btn workspace-icon" aria-label={t('Close')}><X size={14} aria-hidden="true" /></Toast.Close>
+        <ActionTooltip><Toast.Close {...(item === front && { 'aria-hidden': false })} className="ghost-btn workspace-icon" aria-label={t('Close')}><X size={14} aria-hidden="true" /></Toast.Close></ActionTooltip>
       </Toast.Content>
     </Toast.Root>
   })

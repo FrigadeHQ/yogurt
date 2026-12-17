@@ -1,10 +1,11 @@
 import { newWindow } from '../windows'
 import { BrowserWindow, globalShortcut, ipcMain, powerMonitor, screen, systemPreferences } from 'electron'
 import { join } from 'node:path'
-import { DEFAULT_SHORTCUT, dictationAvailable, heldKeys, sameShortcut, soloKeyOf, type DictationSettings, type DictationView } from '../../shared/dictation'
+import { DEFAULT_SHORTCUT, dictationAvailable, pillBounds, dictationUnanswered, heldKeys, sameShortcut, soloKeyOf, type DictationSettings, type DictationView } from '../../shared/dictation'
 import { floatingType, floatOverFullScreen } from '../float'
 import { loadSettings, updateSettings } from '../settings'
 import { isFake } from '../paths'
+import { registerShortcut } from '../systemShortcut'
 import { createHistory } from './history'
 import { untilReleased } from './paste'
 import { createDictationClipboard } from './clipboard'
@@ -17,11 +18,15 @@ import { muteOtherAudio } from './mute'
 // A 41 × 30 capsule with four transparent pixels on each side.
 const W = 49, H = 38
 const RECOVERY_W = 520, RECOVERY_H = 132
+// "Show what you're saying": room for the capsule to grow to its widest (360) without moving the window under it
+const LIVE_W = 368
 
 /**
  * Dictation (Settings → Dictation, off until turned on): a shortcut starts capture and a level meter, and the next press types the final words. Mac and Windows; never Linux.
  */
 export function hookDictation(d: { settingsFile: string; profile: string; english?(): boolean; canPaste(): Promise<boolean>; allowPaste(): Promise<void>; read(samples: Float32Array, signal: AbortSignal, words: string[]): Promise<string>; words(): string[]; dictionary?(): import('../../shared/dictionary').DictionaryEntry[]
+  /** a quick reading of the newest audio, for "Show what you're saying" */
+  quick?(samples: Float32Array, signal: AbortSignal): Promise<string>
   /** a dictation started or ended */
   active?(on: boolean): void
   /** starts the speech model on a press (settles once it's loaded; undefined: it is) */
@@ -35,6 +40,16 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
   }
   let win: BrowserWindow | undefined
   let workArea: Electron.Rectangle | undefined
+  /** where the person dragged the pill to (its centre and bottom), for the rest of this dictation */
+  let dragged: { x: number; bottom: number } | undefined
+  /** the pointer is over the capsule, or the pill shows a button: either way it takes the mouse */
+  let overCapsule = false, hasAction = false
+  /** the capsule's place in the pill window (CSS px), as the page last measured it */
+  let capsule: { x: number; y: number; width: number; height: number } | undefined
+  /** while the pill shows: where the cursor is, checked here (a window that never takes focus isn't told) */
+  let watchPointer: ReturnType<typeof setInterval> | undefined
+  /** a drag in progress: where the cursor and the window started */
+  let drag: { cursor: Electron.Point; at: Electron.Rectangle; follow: ReturnType<typeof setInterval> } | undefined
   let registered: string | null = null
   let picker: BrowserWindow | undefined
   let stopFn: (() => void) | undefined, watching: string | undefined
@@ -65,7 +80,8 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
     const s = loadSettings(d.settingsFile)
     return { on: available && s.dictation?.on === true, shortcut: s.dictation?.shortcut ?? DEFAULT_SHORTCUT,
       playSounds: s.dictation?.playSounds !== false, pasteAutomatically: s.dictation?.pasteAutomatically !== false,
-      restoreClipboard: s.dictation?.restoreClipboard === true, muteOthers: process.platform === 'darwin' && s.dictation?.muteOthers === true }
+      restoreClipboard: s.dictation?.restoreClipboard === true, muteOthers: process.platform === 'darwin' && s.dictation?.muteOthers === true,
+      showWords: s.dictation?.showWords === true }
   }
   const settings = async (): Promise<DictationSettings> => ({ ...conf(), taken, available, fnStatus,
     canPaste: process.platform !== 'darwin' || await d.canPaste(),
@@ -81,12 +97,14 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
     win = newWindow({
       width: W, height: H, show: false, frame: false, transparent: true, roundedCorners: false, hasShadow: false, resizable: false, movable: false,
       minimizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true, focusable: false,
+      // a Mac window that never becomes key still gets the press that starts a drag, or a button's click
+      acceptFirstMouse: true,
       // a Mac panel that never takes focus: the app the person is typing in keeps it, so paste lands there
       type: floatingType(process.platform, 'panel', false),
       webPreferences: { preload: join(__dirname, '../preload/index.cjs'), sandbox: false, backgroundThrottling: false },
     })
     floatOverFullScreen(win)
-    win.setIgnoreMouseEvents(true)
+    takeMouse()
     workArea = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
     fit(W, H)
     const hash = 'dictation'
@@ -100,9 +118,39 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
     const zoom = win.webContents.getZoomFactor()
     const width = Math.min(workArea.width, Math.ceil(Math.min(RECOVERY_W, Math.max(W, cssWidth)) * zoom))
     const height = Math.min(workArea.height, Math.ceil(Math.min(RECOVERY_H, Math.max(H, cssHeight)) * zoom))
-    // Four pixels of transparent inset put the capsule at the original 38 px bottom offset.
-    win.setBounds({ x: workArea.x + Math.round((workArea.width - width) / 2),
-      y: workArea.y + Math.max(0, workArea.height - height - 34), width, height })
+    win.setBounds(pillBounds(workArea, width, height, dragged))
+  }
+  /**
+   * Clicks go through the pill's transparent window to the app under it, except on the capsule while the cursor is over
+   * it (to drag it) or when it shows a button.
+   */
+  function takeMouse() {
+    if (win && !win.isDestroyed()) win.setIgnoreMouseEvents(!(overCapsule || hasAction))
+  }
+  const pointerCheck = () => {
+    if (!win || win.isDestroyed() || !capsule || drag) return
+    const p = screen.getCursorScreenPoint(), b = win.getBounds(), z = win.webContents.getZoomFactor()
+    const over = p.x >= b.x + capsule.x * z && p.x <= b.x + (capsule.x + capsule.width) * z
+      && p.y >= b.y + capsule.y * z && p.y <= b.y + (capsule.y + capsule.height) * z
+    if (over !== overCapsule) { overCapsule = over; takeMouse() }
+  }
+  /** A press on the capsule moves the window with the cursor until it is let go; it then stays there for this dictation. */
+  function startDrag() {
+    if (!win || win.isDestroyed() || drag) return
+    const cursor = screen.getCursorScreenPoint(), at = win.getBounds()
+    drag = { cursor, at, follow: setInterval(() => {
+      if (!drag || !win || win.isDestroyed()) return
+      const p = screen.getCursorScreenPoint()
+      win.setBounds({ ...drag.at, x: drag.at.x + p.x - drag.cursor.x, y: drag.at.y + p.y - drag.cursor.y })
+    }, 16) }
+  }
+  function endDrag() {
+    if (!drag) return
+    clearInterval(drag.follow)
+    drag = undefined
+    if (!win || win.isDestroyed()) return
+    const b = win.getBounds()
+    dragged = { x: b.x + b.width / 2, bottom: b.y + b.height }
   }
 
   /** Start at the key edge; only an interrupted sound's helper must finish closing first. */
@@ -123,6 +171,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
     english: d.english,
     active: d.active,
     warm: d.warm,
+    live: () => conf().showWords, quick: d.quick,
     level: packet => send('dictation:level', packet),
     type: (text, signal, beforePaste) => {
       const { pasteAutomatically, restoreClipboard } = conf()
@@ -133,12 +182,17 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
       pill().showInactive()
       shownAt = Date.now()
       cueing = true
+      // each dictation starts back at the bottom centre, as a drag lasts only for the one it moved
+      endDrag(); dragged = undefined; overCapsule = false; takeMouse()
+      clearInterval(watchPointer); watchPointer = setInterval(pointerCheck, 50)
       // the screen the person is working on (the mouse is there), a little above the bottom
       workArea = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
-      fit(W, H)
+      fit(conf().showWords ? LIVE_W : W, H)
     },
     hide() {
       latest = undefined
+      endDrag(); clearInterval(watchPointer); watchPointer = undefined
+      overCapsule = false; takeMouse()
       if (win && !win.isDestroyed()) {
         win.hide()
         win.webContents.send('dictation:view', { state: 'hidden' })
@@ -200,8 +254,8 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
           fit(RECOVERY_W, RECOVERY_H)
           view = { ...view, maxWidth: Math.min(RECOVERY_W, Math.floor(workArea.width / win.webContents.getZoomFactor())) }
         }
-        const hasAction = view.state === 'error' && (view.problem === 'microphone-blocked' || view.problem === 'model')
-        win.setIgnoreMouseEvents(!hasAction)
+        hasAction = view.state === 'error' && (view.problem === 'microphone-blocked' || view.problem === 'model')
+        takeMouse()
       }
       latest = view
       if (view.state !== 'listening' && view.state !== 'loading') cueing = false
@@ -260,7 +314,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
         // held, it's push to talk: letting go finishes; a tap leaves it listening for the next press
         if (signal) void untilReleased(keys, signal).then(() => { if (!signal.aborted) session.release() })
       }
-      try { taken = !globalShortcut.register(c.shortcut, pressed) } catch { taken = true }
+      try { taken = !registerShortcut(c.shortcut, pressed) } catch { taken = true }
       if (!taken) registered = c.shortcut
       else console.warn('DICTATION shortcut-taken')
     }
@@ -294,7 +348,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
   ipcMain.handle('dictation:settings', () => settings())
   ipcMain.handle('dictation:offer', () => {
     const s = loadSettings(d.settingsFile)
-    return available && s.welcomed === true && s.dictation?.on !== true && !s.dictationPromptHidden
+    return s.welcomed === true && dictationUnanswered(s, process.platform)
       ? { shortcut: s.dictation?.shortcut ?? DEFAULT_SHORTCUT } : null
   })
   ipcMain.handle('dictation:dismiss', () => {
@@ -302,7 +356,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
     toSettingsWindows('dictation:settings-changed')
   })
   ipcMain.handle('dictation:set', (_e, patch: unknown) => {
-    const p = (patch ?? {}) as { on?: unknown; shortcut?: unknown; playSounds?: unknown; pasteAutomatically?: unknown; restoreClipboard?: unknown; muteOthers?: unknown }
+    const p = (patch ?? {}) as { on?: unknown; shortcut?: unknown; playSounds?: unknown; pasteAutomatically?: unknown; restoreClipboard?: unknown; muteOthers?: unknown; showWords?: unknown }
     if (typeof p.shortcut === 'string' && shortcutConflict(p.shortcut)) {
       taken = true
       return settings()
@@ -317,6 +371,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
       ...(typeof p.pasteAutomatically === 'boolean' ? { pasteAutomatically: p.pasteAutomatically } : {}),
       ...(typeof p.restoreClipboard === 'boolean' ? { restoreClipboard: p.restoreClipboard } : {}),
       ...(typeof p.muteOthers === 'boolean' ? { muteOthers: p.muteOthers } : {}),
+      ...(typeof p.showWords === 'boolean' ? { showWords: p.showWords } : {}),
       ...(typeof p.shortcut === 'string' && p.shortcut.length < 60 ? { shortcut: p.shortcut } : {}),
     } })
     if (p.playSounds === false || p.on === false) cue?.abort()
@@ -349,6 +404,15 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
     if (latest) send('dictation:view', onCue(latest))
     if (listening) send('dictation:listen')
   })
+  ipcMain.on('dictation:capsule', (event, r: unknown) => {
+    if (event.sender !== win?.webContents || !r || typeof r !== 'object') return
+    const { x, y, width, height } = r as Record<string, unknown>
+    if ([x, y, width, height].every(v => typeof v === 'number' && Number.isFinite(v))) capsule = { x, y, width, height } as typeof capsule
+  })
+  ipcMain.on('dictation:drag', (event, down: unknown) => {
+    if (event.sender !== win?.webContents) return
+    if (down === true) startDrag(); else endDrag()
+  })
   ipcMain.on('dictation:size', (event, problem, width, height) => {
     if (event.sender !== win?.webContents || latest?.state !== 'error' || latest.problem !== problem) return
     if (Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0) fit(width, height)
@@ -372,6 +436,11 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
       await new Promise((r) => setTimeout(r, 900))
       session.press()
     },
+    // the shortcut tapped, and so much said without stopping: the pill stays up for a test to look at
+    dictationTap: () => { session.press(); session.release() },
+    dictationSay: (seconds: number) => session.audio(new Float32Array(16000 * seconds).fill(0.05)),
+    // so much silence with the microphone still open: a pause
+    dictationQuiet: (seconds: number) => session.audio(new Float32Array(16000 * seconds)),
     dictationWindow: () => !!win && !win.isDestroyed() && win.isVisible(),
   })
 
@@ -380,5 +449,5 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
   powerMonitor.on('suspend', asleep)
   powerMonitor.on('lock-screen', asleep)
   apply()
-  return { apply, stop() { powerMonitor.off('suspend', asleep); powerMonitor.off('lock-screen', asleep); cue?.abort(); leavePicker(); stopFn?.(); session.cancel(); if (registered) globalShortcut.unregister(registered); win?.destroy() } }
+  return { apply, stop() { endDrag(); clearInterval(watchPointer); powerMonitor.off('suspend', asleep); powerMonitor.off('lock-screen', asleep); cue?.abort(); leavePicker(); stopFn?.(); session.cancel(); if (registered) globalShortcut.unregister(registered); win?.destroy() } }
 }

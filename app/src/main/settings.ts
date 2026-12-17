@@ -95,7 +95,7 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   jargon?: string[]
   heardAs?: Array<{ from: string; to: string }>
   /** Settings → Dictation: off until turned on; the shortcut as an Electron accelerator (shared/dictation.ts) */
-  dictation?: { on?: boolean; shortcut?: string; pasteDeferred?: boolean; playSounds?: boolean; pasteAutomatically?: boolean; restoreClipboard?: boolean; muteOthers?: boolean }
+  dictation?: { on?: boolean; shortcut?: string; pasteDeferred?: boolean; playSounds?: boolean; pasteAutomatically?: boolean; restoreClipboard?: boolean; muteOthers?: boolean; showWords?: boolean }
   /** the language people speak in meetings: English only unless 'multi' or another language's code (shared/spoken.ts) */
   spoken?: Spoken
   /** the default for newly written summaries; the meeting's language when left out */
@@ -112,9 +112,12 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   /** when the updater last fetched latest*.yml (ms): checks happen about once a day (updates.ts) */
   lastUpdateCheck?: number }
 
-/** A missing welcome flag is not a fresh install; a profile with either settings or notes is already in use. */
+/**
+ * A missing welcome flag is not a fresh install; a profile with either settings or notes is already in use. A fresh
+ * install also starts with dictation's "Show what you're saying" on; people who already use dictation keep their choice.
+ */
 export function beginReminderOnboarding(file: string): void {
-  if (!existsSync(file) && !existsSync(join(dirname(file), 'yogurt.db'))) updateSettings(file, { reminderOnboarding: 'pending', tellSpeakersApart: true })
+  if (!existsSync(file) && !existsSync(join(dirname(file), 'yogurt.db'))) updateSettings(file, { reminderOnboarding: 'pending', tellSpeakersApart: true, dictation: { showWords: true } })
 }
 
 /** "English only" unless Multi-language or another language was picked */

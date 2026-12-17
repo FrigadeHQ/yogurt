@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RecordingIndicator } from '../src/shared/types'
-import type { DisplayNotch, WidgetLayout } from '../src/shared/widgetMorph'
+import { NOTCH_HOVER_MARGIN, type DisplayNotch, type WidgetLayout } from '../src/shared/widgetMorph'
 
 type Display = Pick<Electron.Display, 'id' | 'bounds' | 'workArea'>
 
@@ -628,6 +628,30 @@ describe('the MacBook notch during a background recording', () => {
       expect(widget.snapshot().visible).toBe(true)
     }
     expect(win.hide).not.toHaveBeenCalled()
+  })
+
+  it('reports the approach without taking clicks in the margin or behind the camera', () => {
+    const { bounds, pill, open, notch } = layout()
+    const center = Math.floor(pill.x + pill.width / 2)
+    const point = (x: number, y: number) => {
+      state.cursor = { x: bounds.x + x, y: bounds.y + y }
+      widget.visibilityChanged()
+      expect(win.webContents.send).toHaveBeenCalledWith('widget:pointer', { x, y })
+    }
+    send('widget:surface', { ...pill, radius: 12, notch: true })
+    point(center, notch!.height + 1)
+    expect(win.setIgnoreMouseEvents).toHaveBeenLastCalledWith(false, { forward: true })
+    point(center, pill.height + NOTCH_HOVER_MARGIN.below / 2)
+    expect(win.setIgnoreMouseEvents).toHaveBeenLastCalledWith(true, { forward: true })
+    point(pill.x - NOTCH_HOVER_MARGIN.side / 2, notch!.height / 2)
+    expect(win.setIgnoreMouseEvents).toHaveBeenLastCalledWith(true, { forward: true })
+    send('widget:surface', { ...open, radius: 28, notch: true })
+    expect(win.setIgnoreMouseEvents).toHaveBeenLastCalledWith(false, { forward: true })
+    point(center, notch!.height / 2)
+    expect(win.setIgnoreMouseEvents).toHaveBeenLastCalledWith(true, { forward: true })
+    state.cursor = { x: primary.bounds.width / 2, y: pill.height }
+    widget.visibilityChanged()
+    expect(win.webContents.send).toHaveBeenLastCalledWith('widget:pointer', { x: -1, y: -1 })
   })
 
   it('keeps hit testing, mute, pause and finalization on the same recording', async () => {

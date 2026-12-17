@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { permissionRow } from './firstRun'
 
 // @everywhere: Windows and Linux connect their calendar with a private calendar address (iCal), in Settings and in the
 // first run, with one form. A made-up feed is served on this computer; YOGURT_FAKE_PLATFORM shows Windows' screens.
@@ -63,7 +64,7 @@ test('@everywhere on win32: the agenda sends you to Settings, a calendar link co
     await expect(page.getByTestId('home')).toBeVisible()
     await expect(page.getByTestId('event').filter({ hasText: 'Launch planning' })).toBeVisible()
     // removed: no calendar, and the form is back
-    await openFromCorner(page, 'settings-open', 'connections')
+    await openFromCorner(page, 'settings-open', 'connections', 'calendars')
     await page.getByTestId('calendar-link-remove').click()
     await expect(page.getByTestId('calendar-link-form')).toBeVisible()
     await expect(page.getByTestId('calendar-choice')).toHaveCount(0)
@@ -75,11 +76,12 @@ test('@everywhere on win32: the first run asks for a calendar link with the same
   try {
     const page = await app.firstWindow()
     await page.getByTestId('intro-next').click()
-    const step = page.locator('[data-testid="onboarding-step"][data-step="calendar"]')
-    await expect(step).toBeVisible({ timeout: 15_000 })
-    await expect(step.getByTestId('calendar-link-form')).toBeVisible()
-    await step.getByTestId('step-later').click()
-    await expect(step).toHaveCount(0)
+    const row = permissionRow(page, 'calendar')
+    await expect(row).toBeVisible({ timeout: 15_000 })
+    await expect(row.getByTestId('permission-detail')).toHaveText('Puts the meeting name and guest list in your notes.')
+    await expect(row.getByTestId('calendar-link-form')).toBeVisible()
+    await page.getByTestId('step-later').click()
+    await expect(page.getByTestId('onboarding-permissions')).toHaveCount(0)
   } finally { await app.close() }
 })
 
@@ -89,7 +91,7 @@ test('@everywhere a Mac keeps its own calendar and can add a calendar link next 
   try {
     const page = await app.firstWindow()
     await expect(page.getByTestId('home')).toBeVisible({ timeout: 15_000 })
-    await openFromCorner(page, 'settings-open', 'connections')
+    await openFromCorner(page, 'settings-open', 'connections', 'calendars')
     const settings = page.getByTestId('calendar-settings')
     if (await settings.getByTestId('calendar-settings-toggle').getAttribute('aria-expanded') !== 'true') await settings.getByTestId('calendar-settings-toggle').click()
     await expect(settings.getByTestId('calendar-link-add')).toContainText('Add a calendar by link')
@@ -103,7 +105,7 @@ test('@everywhere a Mac keeps its own calendar and can add a calendar link next 
     await expect(form.getByTestId('calendar-link-input')).toBeFocused()
     await form.getByTestId('calendar-link-input').fill('not an address')
     await expect(form.getByTestId('calendar-link-connect')).toBeDisabled()
-    await settings.getByRole('heading', { name: 'Calendars' }).click()
+    await page.getByTestId('settings-page-connections-calendars').getByRole('heading', { name: 'Calendars' }).click()
     await expect(form.getByTestId('calendar-link-error')).toBeVisible()
     await form.getByTestId('calendar-link-cancel').click()
     await expect(form).toBeHidden()

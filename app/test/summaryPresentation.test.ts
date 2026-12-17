@@ -28,10 +28,12 @@ it('restores the saved editor after failure or stopping, discards abandoned part
   expect(summaryPresentation({ status: 'done', enhanced: 'New saved summary', draft: '' })).toBe('saved')
 })
 
-it('keeps the Summary body quiet for the header transcription step, then starts summary presentation with it', () => {
+it('hides the first Summary during transcription and keeps a previous result readable', () => {
   const waiting = { status: 'waiting' as const, enhanced: null, draft: '' }
-  expect(summaryPresentation(waiting, true)).toBe('transcribing')
-  expect(summaryPresentation({ ...waiting, status: 'writing', draft: 'Old partial' }, true)).toBe('transcribing')
+  expect(summaryPresentation(waiting, true)).toBe('hidden')
+  expect(summaryPresentation({ ...waiting, status: 'writing', draft: 'Old partial' }, true)).toBe('hidden')
+  expect(summaryPresentation({ ...waiting, enhanced: '  ' }, true)).toBe('hidden')
+  expect(summaryPresentation({ ...waiting, enhanced: 'Earlier summary' }, true)).toBe('saved')
   expect(summaryPresentation(waiting, false)).toBe('waiting')
   expect(summaryPresentation({ ...waiting, status: 'writing', draft: 'New words' }, false)).toBe('streaming')
 })
@@ -48,4 +50,12 @@ it('uses model availability for queued summaries and respects transcript and wri
   for (const status of ['done', 'idle', 'failed', 'stopped', 'empty'] as const) expect(summaryActivity({ status }, { notesDownloading: true })).toBeNull()
   expect(summaryActivityLabel('model-error')).toBe('AI download stopped')
   expect(summaryActivityLabel('summarizing')).toBe('Summarizing…')
+})
+
+it('gives the reason only for a waiting note that a dictation holds', async () => {
+  const { summaryHold } = await import('../src/renderer/src/summaryPresentation')
+  expect(summaryHold({ status: 'waiting', held: 'dictation' })).toBe('Waiting for dictation to finish')
+  expect(summaryHold({ status: 'waiting' })).toBeUndefined()
+  for (const status of ['writing', 'done', 'idle', 'failed', 'stopped', 'empty'] as const) expect(summaryHold({ status, held: 'dictation' })).toBeUndefined()
+  expect(summaryHold()).toBeUndefined()
 })

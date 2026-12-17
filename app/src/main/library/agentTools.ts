@@ -3,7 +3,7 @@ import type { Store } from '../store'
 import type { Library } from './store'
 import type { Indexer } from './indexer'
 import type { Embedder } from './embedder'
-import { narrows, wordsOf, type Item } from './retrieve'
+import { narrows, retrievalSearch, wordsOf, type Item } from './retrieve'
 import { fuse } from './vectors'
 import { parseSearchQuery } from '../../shared/searchQuery'
 import { questionKind } from './kind'
@@ -25,27 +25,27 @@ export const askTools = {
 } as const satisfies ChatModelFunctions
 
 export const titleMatch = (question: string, title: string): boolean => {
+  // Avoid compiling a pattern for each title when a word cannot occur in the question.
+  if (/^[\x00-\x7f]*$/.test(question) && title.match(/[a-z0-9]+/gi)?.some(w => !question.toLowerCase().includes(w.toLowerCase()))) return false
   const words = title.trim().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
   return !!words.length && new RegExp(`(?<![\\p{L}\\p{N}])${words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[^\\p{L}\\p{N}]+')}(?![\\p{L}\\p{N}])`, 'iu').test(question)
 }
 
-type Deps = { store: Pick<Store, 'meeting' | 'notes' | 'segments' | 'segmentHits' | 'search' | 'folders' | 'folderMeetingIds'>; library: Library; indexer: Pick<Indexer, 'ensure' | 'vectors'>; embedder: Pick<Embedder, 'ready' | 'query'> }
+type Deps = { store: Pick<Store, 'meeting' | 'notes' | 'segments' | 'searchLines' | 'searchMatches' | 'folders' | 'folderMeetingIds'>; library: Library; indexer: Pick<Indexer, 'ensure' | 'vectors'>; embedder: Pick<Embedder, 'ready' | 'query'> }
 export class ReadArgumentError extends Error {}
 export type ReadSelection = { selection: 'explicit' | 'inherited' | 'scope' | 'library'; effectiveMeetingIds: string[]; effectiveMeetingCount: number; selectionCut: boolean }
 export type ToolResult = { period?: { from: number; to: number; recap: boolean }; target?: AgentMeeting; people?: string[]; clarification?: { title: string; dates: number[] } | { unresolved: true }; unavailable?: boolean; searchIds?: string[]; scoped?: boolean; followed?: boolean; needsTranscript?: boolean; items: Item[]; meetings?: Array<{ id: string; title: string; date: string; people: string[] }>; note?: string; step: AgentStep }
 
-export function createAskTools(d: Deps, o: { now: number; scope?: string[]; locale?: string }) {
-  const available = () => d.library.finished(!!o.scope).filter(m => (!o.scope || o.scope.includes(m.id)) && !d.store.meeting(m.id)?.transcriptionDeferred)
-  const people = () => new Map(d.library.people().map(p => [p.meetingId, p.people]))
-  const summary = (id: string): Item[] => {
-    const m = d.store.meeting(id)!, notes = d.store.notes(id)
-    const text = (notes.enhanced?.trim() || notes.mine.trim()).replace(/<\/?mine>/g, '')
-    return text ? [{ meetingId: id, title: m.title, startedAt: m.startedAt, atMs: null, text: respell(text, meetingWords(m)) }] : []
-  }
+type SearchContext = { now: number; scope?: string[]; locale?: string }
+const available = (library: Library, scope?: string[]) => library.finished(!!scope, true).filter(m => !scope || scope.includes(m.id))
+const people = (library: Library) => new Map(library.people().map(p => [p.meetingId, p.people]))
+
+/** Read-only searches. Summary spelling and model work stay with the conversation. */
+export function askSearch(d: Pick<Deps, 'store' | 'library'>) {
   return {
-    headStart(question: string, follow?: string[], previousQuestion?: string): ToolResult {
-      let meetings = available()
-      const who = people(), names = (m: typeof meetings[number]) => [...m.attendees, ...(who.get(m.id) ?? [])]
+    initial(o: SearchContext, question: string, follow?: string[], previousQuestion?: string): ToolResult {
+      let meetings = available(d.library, o.scope)
+      const who = people(d.library), names = (m: typeof meetings[number]) => [...m.attendees, ...(who.get(m.id) ?? [])]
       const filters = parseFilters(question, { now: o.now, names: meetings.flatMap(names) })
       const dated = parseSearchQuery(question, { now: new Date(o.now), locale: o.locale, language: 'en', since: true })
       if (dated.date) { filters.from = dated.date.start; filters.to = dated.date.end; filters.rest = dated.text }
@@ -54,9 +54,10 @@ export function createAskTools(d: Deps, o: { now: number; scope?: string[]; loca
       const titleWords = (title: string) => title.split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 3 && !/^(meeting|call|review|weekly|customer|session)$/i.test(w))
       const titleQuestion = period ? filters.rest : question
       const byTitle = meetings.filter(m => titleMatch(titleQuestion, m.title) || titleWords(m.title).some(w => !filters.people.some(p => titleMatch(p, w)) && titleMatch(titleQuestion, w)))
-      const titled = byTitle.length && narrows(d.library, byTitle.map(m => m.title), filters.rest, byTitle.map(m => m.id)) ? byTitle : []
-      if (titled.length) meetings = titled
-      if (filters.from !== undefined) meetings = meetings.filter(m => m.startedAt >= filters.from! && m.startedAt < filters.to!)
+      const inPeriod = (m: typeof meetings[number]) => filters.from === undefined || (m.startedAt >= filters.from && m.startedAt < filters.to!)
+      // A title only narrows a dated question when one of its meetings is in the period: "next steps this week" is not about last month's "Next steps".
+      const titled = (byTitle.length && narrows(d.library, byTitle.map(m => m.title), filters.rest, byTitle.map(m => m.id)) ? byTitle : []).filter(inPeriod)
+      meetings = titled.length ? titled : meetings.filter(inPeriod)
       if (filters.people.length) {
         const theirs = meetings.filter(m => filters.people.every(p => names(m).includes(p)))
         if (narrows(d.library, filters.people, filters.rest, theirs.map(m => m.id))) meetings = theirs
@@ -64,7 +65,7 @@ export function createAskTools(d: Deps, o: { now: number; scope?: string[]; loca
       }
       let followed = false
       if (!titled.length && filters.from === undefined && !filters.people.length) {
-        const prior = follow?.length ? follow : previousQuestion ? this.headStart(previousQuestion).meetings?.map(m => m.id) : undefined
+        const prior = follow?.length ? follow : previousQuestion ? this.initial(o, previousQuestion).meetings?.map(m => m.id) : undefined
         if (prior?.length) { meetings = meetings.filter(m => prior.includes(m.id)); followed = true }
         else if (!o.scope) meetings = []
       }
@@ -86,7 +87,7 @@ export function createAskTools(d: Deps, o: { now: number; scope?: string[]; loca
       const nameWords = new Set(filters.people.flatMap(wordsOf))
       const topic = wordsOf(filters.rest).filter(w => !nameWords.has(w))
       if (!period && filters.people.length && topic.length) {
-        const hits = new Set(d.store.search(topic.join(' '), Infinity, undefined, { now: new Date(o.now) }).map(h => h.meetingId))
+        const hits = new Set(d.store.searchMatches(topic.join(' '), { now: new Date(o.now) }).map(h => h.meetingId))
         const relevant = meetings.filter(m => hits.has(m.id))
         if (relevant.length) meetings = relevant
       }
@@ -96,7 +97,48 @@ export function createAskTools(d: Deps, o: { now: number; scope?: string[]; loca
       const total = meetings.length
       if (!period) meetings = meetings.slice(0, 12)
       const note = [filters.from !== undefined ? `The requested date range is ${new Date(filters.from).toLocaleDateString('en-US')} through ${new Date(filters.to!).toLocaleDateString('en-US')}, end exclusive.` : '', total > meetings.length ? 'Meeting list cut to the newest 12 meetings.' : ''].filter(Boolean).join(' ')
-      return { ...(period ? { period } : {}), scoped: o.scope !== undefined, people: filters.people, searchIds, followed, needsTranscript, items: meetings.flatMap(m => summary(m.id)), meetings: meetings.map(m => ({ id: m.id, title: m.title, date: new Date(m.startedAt).toISOString(), people: names(m) })), step: { kind: 'found', count: total, ...(period ? { period } : {}) }, ...(note ? { note } : {}) }
+      return { ...(period ? { period } : {}), scoped: o.scope !== undefined, people: filters.people, searchIds, followed, needsTranscript, items: [], meetings: meetings.map(m => ({ id: m.id, title: m.title, date: new Date(m.startedAt).toISOString(), people: names(m) })), step: { kind: 'found', count: total, ...(period ? { period } : {}) }, ...(note ? { note } : {}) }
+    },
+    words(now: number, topic: string, speakers: string[], ids: string[]) {
+      const within = new Set(ids)
+      const hits = speakers.length && !topic ? ids.map(meetingId => ({ meetingId, read: undefined }))
+        : d.store.searchMatches(topic, { now: new Date(now) }).filter(h => within.has(h.meetingId))
+      // Every meeting supplies at least a fallback unless a specific speaker has to be heard.
+      const candidates = speakers.length ? hits : hits.slice(0, 12)
+      const byMeeting = d.store.searchLines(candidates.map(h => h.meetingId), topic, speakers, speakers.length ? 12 : 1)
+      const items: Pick<Item, 'meetingId' | 'atMs' | 'text'>[] = []
+      for (const { meetingId, read } of candidates) {
+        const lines = byMeeting.get(meetingId) ?? []
+        for (const line of lines) items.push({ meetingId, atMs: line.startMs, text: `${line.track === 'me' ? 'You' : line.speaker || 'Them'}: ${line.text}` })
+        if (!lines.length && !speakers.length) items.push({ meetingId, atMs: null, text: read?.().snippet ?? '' })
+        if (items.length >= 12) break
+      }
+      return items.slice(0, 12)
+    },
+    ...retrievalSearch(d.library),
+  }
+}
+type Reads = ReturnType<typeof askSearch>
+export type AskThread = { [K in keyof Reads]: (...args: Parameters<Reads[K]>) => Promise<ReturnType<Reads[K]>> }
+
+export function createAskTools(d: Deps, o: SearchContext): Omit<AskTools, 'headStart'> & { headStart(question: string, follow?: string[], previousQuestion?: string): ToolResult }
+export function createAskTools(d: Deps, o: SearchContext, thread: AskThread | undefined): AskTools
+export function createAskTools(d: Deps, o: SearchContext, thread?: AskThread) {
+  return tools(d, o, thread ?? askSearch(d))
+}
+
+function tools(d: Deps, o: SearchContext, search: Reads | AskThread) {
+  const summary = (id: string): Item[] => {
+    const notes = d.store.notes(id)
+    const text = (notes.enhanced?.trim() || notes.mine.trim()).replace(/<\/?mine>/g, '')
+    const m = text && d.store.meeting(id)
+    return m ? [{ meetingId: id, title: m.title, startedAt: m.startedAt, atMs: null, text: respell(text, meetingWords(m)) }] : []
+  }
+  const summaries = (head: ToolResult) => ({ ...head, items: head.meetings?.flatMap(m => summary(m.id)) ?? [] })
+  return {
+    headStart(question: string, follow?: string[], previousQuestion?: string) {
+      const head = search.initial(o, question, follow, previousQuestion)
+      return head instanceof Promise ? head.then(summaries) : summaries(head)
     },
     async call(name: string, raw: unknown, context?: { meetingIds?: string[]; previousQuestion?: string; people?: string[]; onSelection?: (selection: ReadSelection) => void }): Promise<ToolResult> {
       if (!Object.hasOwn(askTools, name)) throw new ReadArgumentError('Unknown read tool')
@@ -110,7 +152,7 @@ export function createAskTools(d: Deps, o: { now: number; scope?: string[]; loca
         if (typeof v !== 'string' || !v.trim() || v.length > 400) throw new ReadArgumentError(`Invalid ${key}. Use ${required ? 'a nonempty string' : 'null for an unused filter or a nonempty string'}, at most 400 characters.`)
         return v.trim()
       }
-      let meetings = available()
+      let meetings = available(d.library, o.scope)
       if (a.meeting_ids != null) {
         if (!Array.isArray(a.meeting_ids) || !a.meeting_ids.length || a.meeting_ids.length > 40 || a.meeting_ids.some(id => typeof id !== 'string' || !id.trim() || id.length > 80)) throw new ReadArgumentError('Invalid meeting_ids. Use null to inherit context or 1 to 40 nonempty meeting IDs. An empty array does not search any meetings.')
         if (a.meeting_ids.some(id => !meetings.some(m => m.id === id))) throw new ReadArgumentError('Invalid meeting_ids. Use null to inherit context or IDs returned by find_meetings in this context.')
@@ -121,7 +163,7 @@ export function createAskTools(d: Deps, o: { now: number; scope?: string[]; loca
       const within = new Map(meetings.map(m => [m.id, m]))
       const one = () => { const id = text('meeting_id', true)!; if (!within.has(id)) throw new ReadArgumentError('Meeting unavailable in this context'); selection([id]); return id }
       if (name === 'find_meetings') {
-        const title = text('title'), person = text('person'), folder = text('folder'), who = people()
+        const title = text('title'), person = text('person'), folder = text('folder'), who = people(d.library)
         if (folder) {
           const f = d.store.folders().find(f => f.id === folder || f.name.toLowerCase() === folder.toLowerCase())
           const members = new Set(f ? d.store.folderMeetingIds(f.id) : [])
@@ -152,32 +194,26 @@ export function createAskTools(d: Deps, o: { now: number; scope?: string[]; loca
         return { target: { meetingId: id, title: m.title, startedAt: m.startedAt }, items: lines.length ? [{ meetingId: id, title: m.title, startedAt: m.startedAt, atMs: lines[0].startMs, text: lines.map(s => `${s.startMs}ms ${s.track === 'me' ? 'You' : s.speaker || 'Them'}: ${respell(s.text, meetingWords(m))}`).join('\n'), transcriptRange: { startMs: from, endMs: to } }] : [], step: { kind: 'transcript', title: m.title }, note: `Only the ${from} to ${to} ms window is included.` }
       }
       const query = text(name === 'search_words' ? 'words' : 'question', true)!
-      const who = people()
-      const named = parseFilters(query, { now: o.now, names: meetings.flatMap(m => [...m.attendees, ...(who.get(m.id) ?? [])]) }).people
+      const who = people(d.library)
+      const named = (await search.filters(query, { now: o.now, names: meetings.flatMap(m => [...m.attendees, ...(who.get(m.id) ?? [])]) })).people
       const speakers = [...new Set([...(context?.people ?? []), ...named])]
       const nameWords = new Set(speakers.flatMap(wordsOf))
       const topic = speakers.length ? wordsOf(query).filter(w => !nameWords.has(w)).join(' ') : query
       selection()
       if (name === 'search_words') {
-        // Reuse meeting search, then select the named speaker's own lines rather than another attendee's words.
-        const hits = speakers.length && !topic ? meetings.map(m => ({ meetingId: m.id, snippet: '' })) : d.store.search(topic, Infinity, undefined, { now: new Date(o.now) }).filter(h => within.has(h.meetingId))
-        const items: Item[] = []
-        for (const h of hits) {
-          const m = within.get(h.meetingId)!, hitIds = new Set(d.store.segmentHits(m.id, topic, speakers.length ? 12 : 1, speakers))
-          const lines = d.store.segments(m.id).filter(s => hitIds.has(s.id))
-          for (const line of lines) items.push({ meetingId: m.id, title: m.title, startedAt: m.startedAt, atMs: line.startMs, text: `${line.track === 'me' ? 'You' : line.speaker || 'Them'}: ${line.text}` })
-          if (!lines.length && !speakers.length) items.push({ meetingId: m.id, title: m.title, startedAt: m.startedAt, atMs: null, text: h.snippet || summary(m.id)[0]?.text || m.title })
-          if (items.length >= 12) break
-        }
-        const kept = items.slice(0, 12)
+        const hits = await search.words(o.now, topic, speakers, [...within.keys()])
+        const kept = hits.map(h => {
+          const m = within.get(h.meetingId)!
+          return { meetingId: m.id, title: m.title, startedAt: m.startedAt, atMs: h.atMs, text: h.text || summary(m.id)[0]?.text || m.title }
+        })
         return { items: kept, step: { kind: 'words', query, count: new Set(kept.map(i => i.meetingId)).size }, note: 'At most 12 matching snippets are included.' }
       }
       if (!d.embedder.ready()) return { unavailable: true, items: [], step: { kind: 'meaning', query, count: 0 }, note: 'Meaning search is unavailable. Use search_words.' }
       const meetingIds = meetings.map(m => m.id)
-      d.indexer.ensure(meetingIds)
+      await d.indexer.ensure(meetingIds)
       const vector = await d.embedder.query(context?.previousQuestion ? `${context.previousQuestion}\n${query}` : query)
       // meaning alone misses exact names ("android" in a long question): words count too, fused as in one-shot Ask
-      const words = d.library.wordHits(wordsOf(topic), meetingIds).slice(0, 50)
+      const words = [...(await search.ranked(wordsOf(topic), meetingIds)).keys()].slice(0, 50)
       const near = vector ? d.indexer.vectors().top(vector, 50, new Set(meetingIds)) : []
       const chunks = d.library.chunks(fuse([words, near])).slice(0, 12)
       const items = chunks.filter(c => within.has(c.meetingId)).flatMap((c): Item[] => {
@@ -190,4 +226,4 @@ export function createAskTools(d: Deps, o: { now: number; scope?: string[]; loca
     },
   }
 }
-export type AskTools = ReturnType<typeof createAskTools>
+export type AskTools = ReturnType<typeof tools>

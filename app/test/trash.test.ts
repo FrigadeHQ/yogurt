@@ -107,16 +107,16 @@ describe('the Trash', () => {
     const b = s.createMeeting({ ...base, title: 'Here', startedAt: 2000 })
     lib.setChunks(a.id, 'x', [], [{ startMs: 0, endMs: 1, text: 'gone words', speakers: [] }])
     s.trashMeeting(a.id, 5000)
-    expect(lib.stale().map((x) => x.meetingId)).toEqual([b.id])
+    expect([a.id, b.id].filter((id) => lib.stale(id))).toEqual([b.id])
     expect(lib.finished().map((m) => m.id)).toEqual([b.id])
-    expect(lib.unembedded('m', 10)).toEqual([])
+    expect(lib.unembedded(a.id, 'm')).toEqual([])
     s.restoreMeeting(a.id)
     expect(lib.finished().map((m) => m.id)).toEqual([b.id, a.id])
   })
 
   it('a database from before the Trash gets its column, and nothing in it is trashed', () => {
     const s = fresh()
-    s.db.exec('ALTER TABLE meetings DROP COLUMN trashed_at')
+    s.db.exec('DROP INDEX meetings_trashed; ALTER TABLE meetings DROP COLUMN trashed_at')
     s.db.prepare("INSERT INTO meetings (id, title, started_at, state) VALUES ('old1', 'Old', 1, 'done')").run()
     const file = s.db.prepare('PRAGMA database_list').get() as { file: string }
     s.close(); stores.splice(stores.indexOf(s), 1)

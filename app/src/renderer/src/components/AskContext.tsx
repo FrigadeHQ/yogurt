@@ -22,7 +22,7 @@ export function ContextIcon({ target }: { target: ContextTarget }) {
 
 export function AskContext({ chips }: { chips: ContextTarget[] }) {
   const name = chips.length ? chipTitle(chips[0]) : t('All meetings')
-  return <>{chips[0] && <ContextIcon target={chips[0]} />}<span className="ask-scope-label"><span className="ask-scope-name">{name}</span>
+  return <>{chips[0] && <ContextIcon target={chips[0]} />}<span className="ask-scope-label"><span className="ask-scope-name" dir="auto">{name}</span>
     {chips.length > 1 && <span className="ask-scope-others"> {compactCount(chips.length - 1)}</span>}</span><ChevronDown size={12} aria-hidden="true" /></>
 }
 

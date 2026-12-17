@@ -14,7 +14,7 @@ async function launch() {
   return { app, page }
 }
 
-test('post-call navigation shows Transcript, My notes and Summary without hidden version choices', async () => {
+test('post-call navigation shows Summary, My notes and Transcript without hidden version choices', async () => {
   const { app, page } = await launch()
   try {
     await app.evaluate(() => (globalThis as unknown as { __fake__: { manyMeetings(n: number): void } }).__fake__.manyMeetings(1))
@@ -22,14 +22,18 @@ test('post-call navigation shows Transcript, My notes and Summary without hidden
     await page.getByTestId('past-note').click()
     const tabs = page.getByRole('tablist', { name: 'Meeting view' })
     await expect(page.getByRole('tablist')).toHaveCount(1)
-    await expect(tabs.getByRole('tab')).toHaveText(['Transcript', 'My notes', 'Summary'])
+    await expect(tabs.getByRole('tab')).toHaveText(['Summary', 'My notes', 'Transcript'])
     const mine = page.getByTestId('note-notes-tab'), summary = page.getByTestId('note-summary-tab')
+    const transcript = page.getByTestId('note-transcript-toggle')
     await expect(summary).toHaveAttribute('aria-selected', 'true')
-    await summary.press('ArrowLeft')
+    await summary.press('ArrowRight')
     await expect(mine).toBeFocused()
     await expect(mine).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByTestId('note-mine')).toBeVisible()
     await mine.press('End')
+    await expect(transcript).toBeFocused()
+    await expect(transcript).toHaveAttribute('aria-selected', 'true')
+    await transcript.press('Home')
     await expect(summary).toBeFocused()
     await expect(summary).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByTestId('note-enhanced-editor')).toBeVisible()
@@ -46,7 +50,7 @@ test('primary tabs preserve the editor and its latest text through pause, resume
     await expect(page.getByTestId('note-mine')).toBeVisible()
     await transcript.click()
     await expect(page.getByRole('tabpanel', { name: 'Transcript', exact: true })).toBeVisible()
-    await transcript.press('End')
+    await transcript.press('Home')
     await expect(notes).toBeFocused()
     await expect(notes).toHaveAttribute('aria-selected', 'true')
     const editor = page.getByTestId('note-mine')
@@ -79,7 +83,7 @@ test('primary tabs preserve the editor and its latest text through pause, resume
     await expect(notes).toHaveAttribute('data-version', 'enhanced')
     await selectNoteVersion(page, 'mine')
     await expect(editor).toHaveText(exact)
-    await expect(page.getByRole('tablist', { name: 'Meeting view', exact: true }).getByRole('tab')).toHaveText(['Transcript', 'My notes', 'Summary'])
+    await expect(page.getByRole('tablist', { name: 'Meeting view', exact: true }).getByRole('tab')).toHaveText(['Summary', 'My notes', 'Transcript'])
   } finally { await app.close() }
 })
 
@@ -101,6 +105,31 @@ test('Stop opens and streams Summary; reopening keeps the completed summary', as
     await expect(page.getByTestId('transcript-panel')).toHaveCount(0)
     await expect(page.getByRole('tablist')).toHaveCount(1)
     await expect(page.getByTestId('note-notes-tab')).toHaveAttribute('data-version', 'enhanced')
+  } finally { await app.close() }
+})
+
+// The note can answer before its meeting on reopen: the render between them took Transcript for the open tab and built
+// its hidden panel for the rest of the visit (it failed the check above on CI now and then)
+test('reopening a finished note builds no Transcript panel when the meeting answers after the note', async () => {
+  const { app, page } = await launch()
+  try {
+    await page.locator('#workspace-actions').getByRole('button', { name: 'Record', exact: true }).click()
+    const id = (await page.evaluate(() => window.yogurt.nav.current())).slice('/note/'.length)
+    await expect.poll(async () => (await page.evaluate((id) => window.yogurt.transcript.get(id), id)).length, { timeout: 20_000 }).toBeGreaterThan(0)
+    await page.getByTestId('note-stop').click()
+    await expect.poll(async () => (await page.evaluate((id) => window.yogurt.notes.get(id), id)).status, { timeout: 30_000 }).toBe('done')
+    // the meeting answers 400 ms after the note
+    expect(await app.evaluate(({ ipcMain }) => {
+      const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, (...a: unknown[]) => unknown> })._invokeHandlers
+      const original = handlers.get('meetings:get')
+      if (!original) return false
+      handlers.set('meetings:get', async (...a: unknown[]) => { await new Promise(r => setTimeout(r, 400)); return original(...a) })
+      return true
+    })).toBe(true)
+    await page.reload()
+    await expect(page.getByTestId('note-summary-tab')).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByTestId('note-enhanced')).toBeVisible()
+    await expect(page.getByTestId('transcript-panel')).toHaveCount(0)
   } finally { await app.close() }
 })
 

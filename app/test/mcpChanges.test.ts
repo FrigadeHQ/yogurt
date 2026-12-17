@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { MCP_TOOLS } from '../src/main/mcp/server'
+import { REWRITE_NOTE_MAX } from '../src/shared/rewriteNote'
 import { setup, call, json, EVENT } from './mcpRig'
 
 const reading = new Set(MCP_TOOLS.filter((t) => (t.annotations as { readOnlyHint: boolean }).readOnlyHint).map((t) => t.name))
@@ -161,7 +162,10 @@ describe('notes, with changes allowed', () => {
     const { mcp, older, calls } = setup({ changes: true })
     expect((await call(mcp, 'rewrite_summary', { id: older.id, instruction: 'shorter' })).text).toContain('writing the summary again')
     expect(calls).toContainEqual(['rewriteSummary', older.id, 'shorter'])
-    expect(await call(mcp, 'rewrite_summary', { id: older.id, instruction: 'x'.repeat(241) })).toMatchObject({ isError: true })
+    const instruction = 'x'.repeat(REWRITE_NOTE_MAX)
+    await call(mcp, 'rewrite_summary', { id: older.id, instruction })
+    expect(calls).toContainEqual(['rewriteSummary', older.id, instruction])
+    expect(await call(mcp, 'rewrite_summary', { id: older.id, instruction: instruction + 'x' })).toMatchObject({ isError: true })
   })
 })
 

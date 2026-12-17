@@ -88,9 +88,24 @@ const appOf = (bundleId: string) => {
 }
 /** Candidate owner to check with NSRunningApplication, never inferred from a process name. */
 export const callAppId = (bundleId: string): string | null => appOf(bundleId)?.id ?? null
+/**
+ * Other apps whose running proves a call app's helper is in a call: macOS 26 answers a FaceTime call from its banner,
+ * the Phone app runs the call, and the FaceTime app never starts (#380)
+ */
+const ALSO_OWNED_BY: Record<string, string[]> = { 'com.apple.FaceTime': ['com.apple.mobilephone'] }
+/**
+ * The apps that run a call app's calls when its sound comes from a shared service (FaceTime's avconferenced): asked
+ * about all through a recording of it, since one of them quitting is the hang-up (#380)
+ */
+export const callRunners = (app: string | null): string[] => (app === 'FaceTime' ? ['com.apple.FaceTime', ...ALSO_OWNED_BY['com.apple.FaceTime']] : [])
+/** Every owner to check with NSRunningApplication: the call app, and the others that run its calls */
+export const callAppIds = (bundleId: string): string[] => {
+  const app = appOf(bundleId)
+  return app ? [app.id, ...(ALSO_OWNED_BY[app.id] ?? [])] : []
+}
 const micApp = (bundleId: string, runningApps: readonly string[] = []) => {
   const app = appOf(bundleId)
-  return app && (bundleId === app.id || runningApps.includes(app.id)) ? app : undefined
+  return app && (bundleId === app.id || callAppIds(bundleId).some((id) => runningApps.includes(id))) ? app : undefined
 }
 /** Helpers count only while their owning app is running. Direct app mic holders prove their own presence. */
 export const callAppName = (bundleId: string, runningApps?: readonly string[]): string | null => micApp(bundleId, runningApps)?.name ?? null
@@ -99,9 +114,14 @@ export const callAppName = (bundleId: string, runningApps?: readonly string[]): 
 export const callOnMic = (r: { micApps: readonly MicApp[]; runningApps?: readonly string[] }): boolean =>
   r.micApps.some((m) => callAppName(m.bundleId, r.runningApps) !== null)
 
+/**
+ * Services the system starts for an app rather than the app itself: from their process the call names reader finds no
+ * app and no window. Safari's sound and pages run in WebKit's (#392).
+ */
+const SHARED_SERVICE = /^com\.apple\.WebKit\./
 /** The processes of a call app on the mic now, its helpers too: with two Zoom meetings open, the one being recorded (#98) */
 export const micPids = (micApps: readonly MicApp[], runningApps: readonly string[] | undefined, app: string): number[] =>
-  micApps.flatMap((m) => (m.pid !== undefined && callAppName(m.bundleId, runningApps) === app ? [m.pid] : []))
+  micApps.flatMap((m) => (m.pid !== undefined && !SHARED_SERVICE.test(m.bundleId) && callAppName(m.bundleId, runningApps) === app ? [m.pid] : []))
 
 /** The browser to ask for the front tab's name when this process is on the mic; null for apps that are not browsers */
 export const tabTitleApp = (bundleId: string): string | null => {
@@ -165,3 +185,12 @@ export function callGone(o: { app: string | null; seen: boolean; micIdleMs: numb
  */
 export const WINDOW_GONE_MS = 8_000
 export const windowGone = (goneMs: number): boolean => goneMs >= WINDOW_GONE_MS
+
+/**
+ * Zoom's meeting window gone and Zoom off the mic, both at once for this long, is the person hanging up: the recording
+ * ends without the longer wait. Each alone is not enough. The window has read gone for two or three seconds in a call
+ * that went on (Zoom held the mic through all of those), and Zoom lets go of the mic for a moment when a headset
+ * changes (its window is there then). Only Zoom, and only once it had the mic in this recording: a call heard on the
+ * phone never has it, so there the window alone decides.
+ */
+export const HUNG_UP_MS = 2_000

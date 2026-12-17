@@ -32,7 +32,7 @@ Yogurt можна безкоштовно завантажити для [Mac](htt
 На Mac також можна встановити Yogurt через [Homebrew](https://brew.sh).
 
 ```sh
-brew install --cask frigadehq/yogurt/yogurt
+brew install yogurt
 ```
 
 ## Можливості
@@ -77,6 +77,14 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 <br>
 
 > Підійде Mac із чипом Apple silicon і macOS 14.4 або новішою, 64-розрядний ПК із Windows 10 (версії 2004) або новішою чи 64-розрядний комп’ютер із Linux на базі Ubuntu 22.04 або новішої. У кожному випадку потрібно щонайменше 8 ГБ оперативної пам’яті. Якщо комп’ютер не встигає розшифровувати мовлення наживо, Yogurt розшифрує зустріч одразу після її завершення. У Windows і Linux календар підключається за приватним посиланням.
+
+</details>
+
+<details><summary><strong>Чому Windows повідомляє, що захистила мій комп’ютер?</strong></summary>
+
+<br>
+
+> Windows показує це синє попередження для інсталяторів, які поки що запускало мало людей, а кожна нова версія Yogurt починає саме так. Інсталятор підписано Frigade Inc. Натисніть посилання з докладнішими відомостями, перевірте, що видавець — Frigade Inc., і виберіть запуск попри попередження.
 
 </details>
 
@@ -247,4 +255,4 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 
 ---
 
-Yogurt створила команда [Frigade](https://frigade.com?utm_source=github&utm_medium=readme&utm_campaign=yogurt), [ліцензія MIT](LICENSE).
+Yogurt створила команда [Frigade](https://frigade.com?utm_source=github&utm_medium=readme&utm_campaign=yogurt), [ліцензія MIT](LICENSE). Yogurt і його логотип — [торговельні марки](TRADEMARKS.md) Frigade Inc.

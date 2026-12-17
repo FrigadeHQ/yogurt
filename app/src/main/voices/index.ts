@@ -1,3 +1,4 @@
+import { setImmediate as yieldThread } from 'node:timers/promises'
 import type { Store } from '../store'
 import type { Queue } from '../notes/queue'
 import { inRoom, micBlank } from '../../shared/micVoice'
@@ -31,6 +32,9 @@ export const VOICES_VERSION = 2
 /** The summary waits this long for the voices, so it is written with them; past it the summary goes first and the labels land after it */
 export const VOICES_WAIT_MS = 2 * 60_000
 
+/** Meetings looked at in one go by the catch-up before the thread is given back (every key press and click goes through it) */
+const SLICE_MS = 10
+
 type Told = { turns: Array<{ startMs: number; endMs: number; voice: number }>; voices: number; short?: { byVoice: number; byNeighbour: number }; windows?: { embedded: number; known: number }
   /** a call asked with names: the lines whose voice gives them another name */
   named?: Array<{ startMs: number; endMs: number; name: string; was: string | null }> }
@@ -57,6 +61,14 @@ export function hookVoices(p: {
   passed?: { version(id: string): number | undefined; add(id: string, version: number): void }
   /** every finished meeting, newest first: the ones never told apart whose recording is still here are done by themselves */
   meetings?: () => string[]
+  /**
+   * the meetings whose lines (or who was unmuted in them) were written since this was last asked (touched.ts). With it
+   * the catch-up remembers a meeting it found nothing to do for, and reads it again only once it is named here;
+   * without it nothing is remembered
+   */
+  touched?: () => string[]
+  /** how the catch-up gives the thread back between slices (tests count them) */
+  pause?: () => Promise<unknown>
   /** the recorder, which decodes its own files */
   helper: () => string
   tellApart: TellApart
@@ -74,8 +86,8 @@ export function hookVoices(p: {
 }) {
   const log = p.log ?? ((s: string) => console.info(s))
   const runs = new Map<string, Promise<void>>()
-  /** the side to tell apart: the mic's in a room, the other side's on a call; and which of its lines have no name yet */
-  const sideOf = (id: string) => {
+  /** the side to tell apart: the mic's in a room, the other side's on a call; and which of its lines have no name yet. The meeting's lines are read here, once */
+  const sideOf = (id: string, m?: { source?: string }) => {
     const all = p.store.segments(id), room = inRoom(all), track: 'me' | 'them' = room ? 'me' : 'them'
     // told apart by an older pass: only the lines it left with no name are filled in. Nothing that has a name changes
     const fill = (p.passed?.version(id) ?? VOICES_VERSION) < VOICES_VERSION
@@ -85,7 +97,7 @@ export function hookVoices(p: {
     const named = !room && lines.some(s => !unnamed(s.speaker) && !LABEL.test(s.speaker!))
     // an uploaded recording is one file with no call behind it (a voice memo of a room), kept on the other side's track:
     // it is numbered like a room (#328)
-    const numbers = room || p.store.meeting(id)?.source === 'audio-file'
+    const numbers = room || (m ?? p.store.meeting(id))?.source === 'audio-file'
     return { room, track, open: room ? micBlank : unnamed, fill, named, lines, numbers }
   }
   /** the name the call app gave a line; none for a line with no name, or a number from an older pass */
@@ -94,36 +106,37 @@ export function hookVoices(p: {
    * A call the call app named people on: its names are checked against its voices, once (learned.ts). The app names
    * one person at a time, so a word said over someone else has the wrong name and some lines have none.
    */
-  const learns = (id: string) => {
-    const side = sideOf(id)
+  const learns = (id: string, side: ReturnType<typeof sideOf>) =>
     // with one person named there is no one to tell their voice apart from
-    return side.named && !side.numbers && p.passed?.version(id) === undefined && new Set(side.lines.map(s => given(s.speaker)).filter(Boolean)).size >= 2
-  }
+    side.named && !side.numbers && p.passed?.version(id) === undefined && new Set(side.lines.map(s => given(s.speaker)).filter(Boolean)).size >= 2
   /** who Zoom showed unmuted through the call, the only thing voices are used for on a call (#230) */
   const unmuted = (id: string) => unmutedPoints(p.store.recordingSpeakers(id), p.myNames?.() ?? [])
   /**
-   * A finished meeting with lines still to name. A room on one microphone or an uploaded file always; a call only when Zoom showed who was
-   * unmuted: the call already splits the person from the other side, and numbering its voices got people wrong.
+   * One look at a meeting, its lines read once: the side to tell apart, whether its names are checked against its
+   * voices (learns), and whether it is due. Due: a finished meeting with lines still to name. A room on one microphone
+   * or an uploaded file always; a call only when Zoom showed who was unmuted: the call already splits the person from
+   * the other side, and numbering its voices got people wrong. Nothing for a meeting that is gone or still recording.
    */
-  const due = (id: string) => {
+  const look = (id: string) => {
     const m = p.store.meeting(id)
-    if (!m || m.state === 'recording') return false
-    if (learns(id)) return true
-    const side = sideOf(id)
-    if (side.named || !side.lines.some(s => side.open(s.speaker))) return false
-    return side.numbers || unmuted(id).some(u => u.open?.length)
+    if (!m || m.state === 'recording') return undefined
+    const side = sideOf(id, m), checked = learns(id, side)
+    const due = checked || (!side.named && side.lines.some(s => side.open(s.speaker)) && (side.numbers || unmuted(id).some(u => u.open?.length)))
+    return { side, learns: checked, due }
   }
 
   const pass = async (id: string, signal: AbortSignal) => {
-    if (!p.on() || !due(id)) return
+    if (!p.on()) return
+    const first = look(id)
+    if (!first?.due) return
     const embedding = p.fake ? '' : p.model()
     if (embedding === undefined) { log('voices: the voice model is not on this computer yet'); return }
-    const { room, track } = sideOf(id)
+    const { room, track } = first.side
     const file = p.trackFile(id, track)
     if (!file) { log(`voices: no recording of ${room ? 'the microphone' : 'the other side'}`); return }
     const started = Date.now()
-    if (learns(id)) {
-      const before = sideOf(id).lines
+    if (first.learns) {
+      const before = first.side.lines
       const spans = before.map(s => ({ startMs: s.startMs, endMs: s.endMs }))
       const pre = p.early?.ready(id, track, spans)
       const told: Told = p.fake ? { turns: [], voices: 0, named: [] } : await p.tellApart({ file, helper: p.helper(), embedding, spans, names: before.map(s => given(s.speaker)), ...(pre ? { known: pre.known, clips: pre.clips } : {}) }, signal)
@@ -148,7 +161,7 @@ export function hookVoices(p: {
       return
     }
     // every line of that side, named or not: names already there carry over to the rest of their voice
-    const spans = sideOf(id).lines.map(s => ({ startMs: s.startMs, endMs: s.endMs }))
+    const spans = first.side.lines.map(s => ({ startMs: s.startMs, endMs: s.endMs }))
     const pre = p.early?.ready(id, track, spans)
     const { turns, voices, short, windows } = p.fake ? await fakeVoices(spans) : await p.tellApart({ file, helper: p.helper(), embedding, spans, ...(pre ? { known: pre.known, clips: pre.clips } : {}) }, signal)
     // stopped for a recording: the queue runs it again from the start afterwards
@@ -176,8 +189,10 @@ export function hookVoices(p: {
     if (p.off || !p.on()) { p.after?.(id); return Promise.resolve() }
     const pending = runs.get(id)
     if (pending) return pending
+    // asked for by name: whatever the catch-up found out about it before no longer counts
+    verdicts.delete(id)
     const job = Promise.resolve().then(() => {
-        if (!due(id)) return
+        if (!look(id)?.due) return
         const queued = p.queue.enqueue(signal => pass(id, signal), 'voices', id)
         // low: behind everything else (a meeting from earlier, caught up on)
         if (low) p.queue.later(id, 'voices')
@@ -190,20 +205,97 @@ export function hookVoices(p: {
   }
 
   /**
-   * Meetings recorded before this, or while the voice model was still downloading: each one whose recording is still
-   * on the computer is told apart once, by itself, behind everything else in the queue.
+   * What the catch-up found out about a meeting it had nothing to do for, so the meeting is not read again every time:
+   * 'no' when its lines give the voices nothing to do, or the side whose recording was missing (only the file is looked
+   * for again). Forgotten when the meeting's lines are written (touched), when it is asked for by name (run), when it
+   * leaves the list (the Trash, a recording carried on) and, all of them, when the voice model, the setting or the
+   * person's own names change. Never kept between starts.
    */
-  const catchUp = () => {
-    if (p.off || !p.on() || !p.passed || !p.meetings || (!p.fake && p.model() === undefined)) return
-    for (const id of p.meetings()) {
-      if ((p.passed.version(id) ?? 0) >= VOICES_VERSION || runs.has(id)) continue
-      const m = p.store.meeting(id)
-      // a call's names are checked against its voices when the call ends, never later by itself: a meeting from
-      // before keeps the names it has
-      if (!m || m.state === 'recording' || !due(id) || learns(id) || !p.trackFile(id, sideOf(id).track)) continue
-      log(p.passed.version(id) === undefined ? 'voices: a meeting recorded earlier is told apart now' : 'voices: a meeting told apart by an older grouping is done again')
-      void run(id, true)
+  const verdicts = new Map<string, 'no' | 'me' | 'them'>()
+  let basis: string | undefined
+  let catching: Promise<void> | undefined, again = false
+  const pause = p.pause ?? (() => yieldThread())
+  /** what every verdict rests on besides the meeting itself, or nothing when the catch-up does not run at all */
+  const standing = () => (p.off || !p.on() || !p.passed || !p.meetings || (!p.fake && p.model() === undefined) ? undefined : JSON.stringify([p.fake ? '' : p.model(), p.myNames?.() ?? []]))
+
+  const sweep = async () => {
+    const now = standing()
+    if (now !== basis) verdicts.clear()
+    basis = now
+    if (now === undefined) return
+    /** found due, their recording here: started together once the list is done, as they always were (a pass started alone would be stopped by the next one found) */
+    const due = new Set<string>()
+    let read = 0, pauses = 0, listed = 0
+    const from = performance.now()
+    let until = from + SLICE_MS, away = 0
+    for (let listAgain = true; listAgain;) {
+      listAgain = false
+      for (const id of p.touched?.() ?? []) { verdicts.delete(id); due.delete(id) }
+      const ids = p.meetings!(), inList = new Set(ids)
+      listed = ids.length
+      for (const id of [...verdicts.keys(), ...due]) if (!inList.has(id)) { verdicts.delete(id); due.delete(id) }
+      for (const id of ids) {
+        if ((p.passed!.version(id) ?? 0) >= VOICES_VERSION || runs.has(id) || due.has(id)) continue
+        const known = verdicts.get(id)
+        if (known === 'no') continue
+        // found due before, but its recording was not there: only the file is looked for again
+        let track = known
+        if (!track) {
+          const seen = look(id)
+          read++
+          // a call's names are checked against its voices when the call ends, never later by itself: a meeting from
+          // before keeps the names it has
+          if (seen && p.touched && (!seen.due || seen.learns)) verdicts.set(id, 'no')
+          if (seen?.due && !seen.learns) track = seen.side.track
+        }
+        if (track) {
+          if (p.trackFile(id, track)) { verdicts.delete(id); due.add(id) }
+          else if (p.touched) verdicts.set(id, track)
+        }
+        if (performance.now() < until) continue
+        const left = performance.now()
+        await pause()
+        pauses++; away += performance.now() - left
+        // turned off, or another model, while the thread was away: what is left waits for the catch-up that follows
+        if (standing() !== basis) return
+        until = performance.now() + SLICE_MS
+        // something was written meanwhile (a meeting moved to the Trash, a recording carried on): the list is read
+        // again, and what was found out so far is kept, so only the rest is looked at
+        const written = p.touched?.() ?? []
+        if (!written.length) continue
+        for (const moved of written) { verdicts.delete(moved); due.delete(moved) }
+        listAgain = true
+        break
+      }
+      if (listAgain) continue
+      // counts only: main.log is pasted into public issues. Nothing is said when nothing was read (most times)
+      if (read) log(`voices: catch-up read ${read} of ${listed} earlier meetings in ${Math.round(performance.now() - from - away)} ms, giving the thread back ${pauses} times; ${due.size} to tell apart`)
+      for (const id of ids) {
+        if (!due.has(id) || runs.has(id)) continue
+        log(p.passed!.version(id) === undefined ? 'voices: a meeting recorded earlier is told apart now' : 'voices: a meeting told apart by an older grouping is done again')
+        void run(id, true)
+      }
     }
+  }
+
+  /**
+   * Meetings recorded before this, or while the voice model was still downloading: each one whose recording is still
+   * on the computer is told apart once, by itself, behind everything else in the queue. It runs after every meeting,
+   * so a meeting it has nothing to do for is read once and remembered (verdicts), and the list is gone through a few
+   * meetings at a time, the thread given back in between. Asked for while it runs, it goes round once more.
+   */
+  const catchUp = (): Promise<void> => {
+    if (catching) { again = true; return catching }
+    // known to be running before its first meeting is read: a call from inside that first slice joins it too
+    let done!: () => void
+    const whole = catching = new Promise<void>((resolve) => { done = resolve })
+    void (async () => {
+      try { do { again = false; await sweep() } while (again) }
+      catch (e) { console.error('voices: catching up on earlier meetings failed', e) }
+      // in the same turn as the last look at `again`: a call that comes next starts a round of its own
+      finally { catching = undefined; done() }
+    })()
+    return whole
   }
 
   return {

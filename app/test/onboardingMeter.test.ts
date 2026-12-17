@@ -1,12 +1,24 @@
 import { createElement } from 'react'
-import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { LevelBars } from '../src/renderer/src/components/LevelBars'
 import { RecordingPill } from '../src/renderer/src/components/RecordingPill'
-import { WelcomeArt } from '../src/renderer/src/components/OnboardingArt'
+import { DictationArt, dictationDemo, playCallClip, RecordArt, SpeakerNamesArt, WelcomeArt } from '../src/renderer/src/components/OnboardingArt'
+import { AccessibilityPanel } from '../src/renderer/src/windows/AccessibilityPanel'
+import { DictationPill } from '../src/renderer/src/windows/Dictation'
+import { LOCALES, setLanguage, t } from '../src/shared/i18n'
 
-it('holds a single meter frame on the welcome illustration and uses the live meter on the recorder', () => {
+afterEach(() => { vi.unstubAllGlobals(); setLanguage('en') })
+
+it('asks to turn on Yogurt first, offers dragging only if missing and keeps Close outside the drag target', () => {
+  vi.stubGlobal('window', { yogurt: { os: 'darwin' } })
+  const html = renderToStaticMarkup(createElement(AccessibilityPanel))
+  const drag = html.match(/<div[^>]*draggable="true"[^>]*>(.*?)<\/div><button[^>]*aria-label="Close".*<\/button><\/div>$/)?.[1]
+  expect(drag).toContain('<img ')
+  expect(drag?.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).toBe('Turn on Yogurt If it’s missing, drag the icon into the list.')
+})
+
+it('holds a single meter frame in Settings and uses the live meter on the recorder', () => {
   const render = (illustration: boolean, expanded = false) => renderToStaticMarkup(createElement(RecordingPill, { time: '0:24', illustration, expanded }))
   const sample = render(true)
   expect(sample).toMatch(/<svg data-testid="widget-wave"/)
@@ -26,16 +38,137 @@ it('holds a single meter frame on the welcome illustration and uses the live met
   expect(live.match(/non-scaling-stroke/g)).toHaveLength(5)
 })
 
-it('rests both permission lanes at 3 by 7 px while keeping their speaking endpoints and reduced-motion pose', () => {
-  const css = readFileSync(new URL('../src/renderer/src/setup.css', import.meta.url), 'utf8')
-  expect(css).toContain('.ob-wave i { width:3px;height:22px;border-radius:3px;background:var(--control-pressed);transform:scaleY(calc(7 / 22)); }')
-  expect(css).toContain('@keyframes ob-speech { from { transform:scaleY(calc(7 / 22)); } to { transform:scaleY(calc(.136364 + var(--peak) * .863636)); } }')
-  expect(css).toContain('.ob-lane[data-active=true] .ob-wave i { background:var(--accent);transform:scaleY(calc(.136364 + var(--peak) * .65)); }')
-  expect(css).toContain('animation:ob-speech var(--phrase-duration) var(--phrase) var(--lag) infinite;')
+it('identifies both sources and gives the first allowed speaker the only turn', () => {
+  for (const active of [[], ['mic'], ['systemAudio'], ['mic', 'systemAudio'], ['systemAudio', 'mic']] as const) {
+    const html = renderToStaticMarkup(createElement(RecordArt, { active }))
+    expect(html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).toBe('Microphone You Call audio Everyone else')
+    const speaking = [...html.matchAll(/data-channel="(\w+)" data-speaking="true"/g)].map(match => match[1])
+    expect(speaking).toEqual(active.slice(0, 1))
+  }
 })
 
-it('keeps the welcome pill in the static illustration layout, without native morph positioning', () => {
+it('shows Nina and You without call controls on Welcome and keeps the controls in the speaker example', () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) })
+  const welcome = renderToStaticMarkup(createElement(WelcomeArt))
+  const speakers = renderToStaticMarkup(createElement(SpeakerNamesArt))
+  expect(welcome).toContain('>Nina<')
+  expect(welcome).toContain('>You<')
+  for (const icon of ['Mic', 'Video', 'PhoneOff']) {
+    expect(welcome).not.toContain(`data-icon="${icon}"`)
+    expect(speakers).toContain(`data-icon="${icon}"`)
+  }
+})
+
+it('starts the welcome pill at rest in the illustration layout, without native morph positioning', () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) })
   const html = renderToStaticMarkup(createElement(WelcomeArt))
-  expect(html).toContain(renderToStaticMarkup(createElement(RecordingPill, { illustration: true, time: '0:24' })))
+  expect(html).toContain(renderToStaticMarkup(createElement(RecordingPill, { illustration: true, speaking: false, time: '0:24' })))
   expect(html).not.toContain('widget-morph')
+})
+
+function clip() {
+  let pending: VideoFrameRequestCallback | undefined
+  const video = Object.assign(new EventTarget(), {
+    paused: false, seeking: false, ended: false, currentTime: 0, playbackRate: 1, defaultPlaybackRate: 1,
+    requestVideoFrameCallback(callback: VideoFrameRequestCallback): number { pending = callback; return 1 },
+    cancelVideoFrameCallback(_id: number) { pending = undefined },
+  }) as HTMLVideoElement
+  return { video, show(mediaTime: number) { pending?.(0, { mediaTime } as VideoFrameCallbackMetadata) } }
+}
+
+it('follows speech in the presented clip and rests during the smile, buffering and pause', () => {
+  const { video, show } = clip()
+  const changes: boolean[] = []
+  const stop = playCallClip(video, 'speaker', on => changes.push(on))
+  expect(changes).toEqual([])
+  show(0)
+  show(1)
+  expect(changes).toEqual([true])
+  show(4.5) // a frame of the speaker smiling
+  expect(changes).toEqual([true, false])
+  for (const event of ['waiting', 'stalled', 'pause', 'ended']) {
+    show(0)
+    video.dispatchEvent(new Event(event))
+    expect(changes.slice(-2)).toEqual([true, false])
+  }
+  stop?.()
+  show(1)
+  expect(changes.at(-1)).toBe(false)
+})
+
+it('slows both clips and loops only the calmer part of the listener clip', () => {
+  const speaker = clip(), listener = clip()
+  const stopSpeaker = playCallClip(speaker.video, 'speaker')
+  const stopListener = playCallClip(listener.video, 'listener')
+  expect(listener.video.playbackRate).toBeLessThan(1)
+  expect(speaker.video.playbackRate).toBe(listener.video.playbackRate)
+  expect(speaker.video.currentTime).toBe(0)
+  expect(listener.video.currentTime).toBeGreaterThan(0)
+  listener.video.currentTime = 4
+  listener.show(listener.video.currentTime)
+  expect(listener.video.currentTime).toBeLessThan(4)
+  stopSpeaker?.()
+  stopListener?.()
+})
+
+it('dictates each translated example in turn and types exactly what the pill heard', () => {
+  for (const { id } of LOCALES) {
+    setLanguage(id)
+    const typed: string[] = []
+    let previous = ''
+    for (const { phase, view, text } of dictationDemo()) {
+      if (phase === 'rest') previous = ''
+      if (phase === 'typed') {
+        expect(previous, id).toBe(text)
+        typed.push(text)
+      }
+      if (view.state !== 'listening') continue
+      expect(phase).toBe('held')
+      const words = view.words ?? ''
+      expect(text.startsWith(words) && words.startsWith(previous), id).toBe(true)
+      if (view.paused) expect(words).toBe(previous)
+      else {
+        expect(view.held, id).toBe(previous.length)
+        if (words) expect(words.length, id).toBeGreaterThan(previous.length)
+      }
+      previous = words
+    }
+    expect(typed, id).toEqual([t("I'll send it today."), t('Can we meet at ten?'), t("I'm on my way.")])
+    expect(new Set(typed).size, id).toBe(3)
+  }
+})
+
+it('shows live words in the pill, rests the dots in pauses and finishes before typing', () => {
+  const text = "I'll send it today."
+  const demo = dictationDemo().filter(step => step.text === text)
+  expect(demo[0]).toMatchObject({ phase: 'rest', view: { state: 'starting' } })
+  const pills = demo.filter(step => step.phase === 'held').map(({ view }) =>
+    renderToStaticMarkup(createElement(DictationPill, { view, illustration: true })))
+  expect(pills.map(html => html.replace(/<[^>]*>/g, '').replaceAll('&#x27;', "'"))).toEqual([
+    '', "I'll", "I'll send it", "I'll send it", text, text,
+  ])
+  expect(pills[0]).not.toContain('live-dots')
+  for (const html of pills.slice(1)) {
+    expect(html).toContain('data-testid="dictation-words"')
+    expect(html).toContain('live-dots')
+  }
+  expect(pills.map(html => html.includes('data-paused'))).toEqual([false, false, false, true, false, true])
+  expect(demo.at(-2)).toMatchObject({ phase: 'finishing', view: { state: 'finishing' } })
+  expect(demo.at(-1)).toMatchObject({ phase: 'typed', view: { state: 'starting' } })
+})
+
+it('shows the original call photos and completed dictation under reduced motion', () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) })
+  for (const [art, count] of [[WelcomeArt, 2], [SpeakerNamesArt, 3]] as const) {
+    const call = renderToStaticMarkup(createElement(art))
+    expect(call).not.toContain('<video')
+    expect(call.match(/<img /g)).toHaveLength(count)
+  }
+  const dictation = renderToStaticMarkup(createElement(DictationArt, { shortcut: 'Fn' }))
+  expect(dictation).toContain('Fn')
+  expect(dictation).toContain('send it today.')
+  expect(dictation).not.toContain('Can we meet at ten?')
+  expect(dictation).toContain('data-testid="dictation-pill"')
+  expect(dictation).toContain('data-state="starting"')
+  expect(dictation).not.toContain('live-dots')
 })

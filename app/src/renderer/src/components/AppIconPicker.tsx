@@ -1,12 +1,10 @@
 import { useId } from 'react'
 import { APP_ICON_ALTERNATES, type AppIcon } from '../../../shared/appIcon'
 import { dirOf, language, t } from '../../../shared/i18n'
+import { appIconImage as preview } from '../appIcon'
 import { onMac, osWords } from '../keys'
 import { SettingsInfo, SettingsLabel } from './SettingsKit'
 import { ScrollFade } from './ScrollFade'
-
-const previews = import.meta.glob<string>('../assets/app-icons/*.png', { eager: true, query: '?url', import: 'default' })
-const preview = (name: string) => previews[`../assets/app-icons/${name}.png`]
 
 export function AppIconPicker({ value, busy, onValueChange }: { value: AppIcon; busy: boolean; onValueChange(value: AppIcon): void }) {
   const name = useId()

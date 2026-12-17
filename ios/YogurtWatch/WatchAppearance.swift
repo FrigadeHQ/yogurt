@@ -25,3 +25,14 @@ struct WatchMark: View {
     }
 }
 
+extension View {
+    /// Keep touch controls on watchOS 10; expose double tap where the OS supports it.
+    @ViewBuilder
+    func watchPrimaryAction(isEnabled: Bool = true) -> some View {
+        if #available(watchOS 11.0, *) {
+            self.handGestureShortcut(.primaryAction, isEnabled: isEnabled)
+        } else {
+            self
+        }
+    }
+}

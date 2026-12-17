@@ -7,6 +7,7 @@ import { createSavedTranscriptions } from '../src/main/savedTranscription'
 import { createQueue } from '../src/main/notes/queue'
 import { hookNotes } from '../src/main/notes'
 import { FOLLOW_UP_HEAD } from '../src/main/notes/enhance'
+import { gistPrompt } from '../src/main/notes/gist'
 import { transcriptionBusy } from '../src/shared/transcription'
 import type { StartResult } from '../src/shared/types'
 import type { Settings } from '../src/main/settings'
@@ -89,7 +90,7 @@ it.each([false, true])('Resume cancels a saved transcript (replacement=%s), keep
     await vi.waitFor(() => expect(s.notes.view(id).status).toBe('done'))
     expect(s.transcribe).toHaveBeenCalledTimes(2)
     expect(s.summarize).toHaveBeenCalledExactlyOnceWith(id)
-    expect(s.chat.mock.calls.filter(([prompt]) => !prompt.startsWith(FOLLOW_UP_HEAD))).toHaveLength(1)
+    expect(s.chat.mock.calls.filter(([prompt]) => !prompt.startsWith(FOLLOW_UP_HEAD) && !prompt.startsWith(gistPrompt))).toHaveLength(1)
     expect(s.chat.mock.calls[0][0]).toContain('First decision.')
     expect(s.chat.mock.calls[0][0]).toContain('Resumed decision.')
     expect(s.store.notes(id).mine).toBe(before.mine)
@@ -165,7 +166,7 @@ it.each(['after-call', 'manual'] as const)('Resume aborts a streaming summary an
     expect(s.store.notes(id)).toEqual(before)
     return
   }
-  const prompts = s.chat.mock.calls.filter(([prompt]) => !prompt.startsWith(FOLLOW_UP_HEAD))
+  const prompts = s.chat.mock.calls.filter(([prompt]) => !prompt.startsWith(FOLLOW_UP_HEAD) && !prompt.startsWith(gistPrompt))
   expect(prompts).toHaveLength(1)
   expect(prompts[0][0]).toContain('First decision.')
   expect(prompts[0][0]).toContain('Resumed decision.')
@@ -240,7 +241,7 @@ it.each(timings)('after cancelling for Resume, Stop respects $transcriptionTimin
   } else {
     await vi.waitFor(() => expect(s.notes.view(id).status).toBe('done'))
     expect(s.summarize).toHaveBeenCalledExactlyOnceWith(id)
-    const prompts = s.chat.mock.calls.filter(([prompt]) => !prompt.startsWith(FOLLOW_UP_HEAD))
+    const prompts = s.chat.mock.calls.filter(([prompt]) => !prompt.startsWith(FOLLOW_UP_HEAD) && !prompt.startsWith(gistPrompt))
     expect(prompts).toHaveLength(1)
     for (const text of ['First decision.', 'Previously unfinished words.', 'Resumed decision.']) expect(prompts[0][0]).toContain(text)
   }

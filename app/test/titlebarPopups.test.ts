@@ -86,11 +86,12 @@ it.each([
   }
 })
 
-it('keeps recorder action tooltips in the same portal layer', () => {
+it('keeps action tooltips in a portal that cannot intercept clicks', () => {
   const tree = ActionTooltipPopup({ label: 'Stop recording' })
   expect(tree.type).toBe(Tooltip.Portal)
   expect(tree.props.children.type).toBe(Tooltip.Positioner)
-  expect(tree.props.children.props.className).toBe('z-[80]')
+  expect(tree.props.children.props.className).toContain('pointer-events-none')
+  expect(renderToStaticMarkup(tree.props.children.props.children.props.children)).toBe('Stop recording')
 })
 
 it('keeps the non-popup microphone fallback text inline in Settings', () => {

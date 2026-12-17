@@ -1,4 +1,4 @@
-import tile from '../../../../build/icons/128x128.png'
+import { appIconImage, appTile, useAppIcon } from '../appIcon'
 import { MARK, MARK_FIT, WORD } from '../../../shared/logo'
 
 /** The Yogurt mark. */
@@ -20,10 +20,12 @@ export function Wordmark({ height = 32 }: { height?: number }) {
   )
 }
 
-/** The app tile used by the call prompt and its onboarding illustration. */
-export function AppIcon({ className }: { className: string }) {
+/** The app tile on Yogurt's cards follows the icon picked in Settings. Onboarding keeps the standard one: nothing is picked yet. */
+export function AppIcon({ className, onboarding = false }: { className: string; onboarding?: boolean }) {
+  const icon = useAppIcon()
+  const light = onboarding ? appIconImage('mac-default') : appTile(icon, false), dark = onboarding ? light : appTile(icon, true)
   return <picture className={className}>
-    <source media="(prefers-color-scheme: dark)" srcSet="./prompt-icon-dark.png" />
-    <img src={tile} alt="" className="size-full" />
+    {dark !== light && <source media="(prefers-color-scheme: dark)" srcSet={dark} />}
+    <img src={light} alt="" className="size-full" />
   </picture>
 }

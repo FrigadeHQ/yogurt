@@ -84,6 +84,18 @@ it.each([[720, 480, false], [865, 620, true], [1000, 755, true], [1200, 955, tru
   expect(makeRoomForAgenda).not.toHaveBeenCalled()
 })
 
+it('returns focus on close and makes a reopened calendar usable immediately', () => {
+  render(); render()
+  Object.assign(document, { activeElement: panel })
+  click()
+  expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+  expect(find(tree, 'home-agenda')!.props.inert).toBe(true)
+  click()
+  expect(find(tree, 'home-agenda')!.props.inert).toBe(false)
+  expect(find(tree, 'home-agenda-toggle')!.props['aria-expanded']).toBe(true)
+  expect(stored.get('home.agendaOpen')).toBe('true')
+})
+
 it('returns keyboard focus when resizing hides Agenda without changing the saved preference', () => {
   render(); render()
   Object.assign(document, { activeElement: panel }); workspace.clientWidth = 480

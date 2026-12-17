@@ -21,6 +21,7 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   },
   useRef: (initial: unknown) => hooks.refs[hooks.ref++] ?? (hooks.refs[hooks.ref - 1] = { current: initial }),
   useCallback: (value: unknown, deps: unknown[]) => { const i = hooks.callback++, prev = hooks.callbacks[i]; if (!prev || deps.some((d, n) => d !== prev.deps[n])) hooks.callbacks[i] = { value, deps }; return hooks.callbacks[i].value },
+  useLayoutEffect: () => {},
   useEffect: (run: () => void | (() => void), deps?: unknown[]) => {
     const i = hooks.effect++, prev = hooks.effects[i]
     hooks.effects[i] = { run, deps, cleanup: prev?.cleanup, pending: !prev || !deps || deps.some((d, n) => d !== prev.deps?.[n]) }
@@ -45,7 +46,7 @@ beforeEach(async () => {
   card = { id: 'meeting', title: 'Planning', state: 'recording', startedAt: 0, attendees: [] } as unknown as MeetingCard
   cards.mockImplementation(async () => [{ ...card }])
   setPaused.mockImplementation(async (_id, paused) => { card = { ...card, paused: paused || undefined }; changed(); return true })
-  vi.stubGlobal('window', { yogurt: { meetings: { cards, setPaused, get: async () => card, onChange: (fn: () => void) => { changed = fn; return vi.fn() } }, folders: { onChange: () => vi.fn() } } })
+  vi.stubGlobal('window', { yogurt: { meetings: { cards, rail: async () => [], setPaused, get: async () => card, onChange: (fn: () => void) => { changed = fn; return vi.fn() } }, folders: { onChange: () => vi.fn() } } })
   render(); await settle(); render()
 })
 afterEach(() => { hooks.effects.forEach(e => e.cleanup?.()); vi.useRealTimers(); vi.unstubAllGlobals(); setLanguage('en') })
@@ -53,10 +54,12 @@ afterEach(() => { hooks.effects.forEach(e => e.cleanup?.()); vi.useRealTimers();
 it('refreshes an open list through transcription, summary and completion on meeting changes', async () => {
   for (const [patch, label] of [
     [{ state: 'done', summaryStatus: undefined }, undefined],
-    [{ summaryStatus: 'transcribing' }, 'Transcribing…'],
-    [{ summaryStatus: 'waiting' }, 'Summarizing…'],
-    [{ summaryStatus: 'writing' }, 'Summarizing…'],
-    [{ summaryStatus: undefined, transcriptionState: 'transcribing' }, 'Transcribing…'],
+    [{ summaryStatus: 'transcribing' }, 'Transcribing'],
+    [{ summaryStatus: 'waiting' }, 'Summarizing'],
+    [{ summaryStatus: 'writing' }, 'Summarizing'],
+    [{ summaryStatus: undefined, transcriptionState: 'waiting-model' }, 'Waiting'],
+    [{ transcriptionState: 'queued' }, 'Transcribing'],
+    [{ transcriptionState: 'transcribing' }, 'Transcribing'],
     [{ transcriptionState: 'done' }, undefined],
   ] as [Partial<MeetingCard>, string | undefined][]) {
     card = { ...card, ...patch }
@@ -114,19 +117,21 @@ it('does not revive a finished recording when a pending pause is refused', async
   confirm(false); await action
   expect(render().past.cards?.[0]).toMatchObject({ state: 'stopped', paused: undefined })
 })
-it('keeps both translated dot-label pairs in the same grid cell, exposing only the current pair', () => {
+it('exposes only the current recording or pause label with its decorative icon in every language', () => {
   for (const locale of LOCALES) for (const paused of [false, true]) {
     setLanguage(locale.id)
     const html = renderToStaticMarkup(createElement(PastCard, { c: { ...card, paused: paused || undefined }, onOpen: () => {}, me: '', showFolders: false }))
     const escaped = (text: string) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll("'", '&#x27;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-    const pairs = [...html.matchAll(/<span class="meeting-live" aria-hidden="(true|false)">(<svg.*?<\/svg>)(.*?)<\/span>/g)]
-    expect(pairs.map(([, hidden, , label]) => [hidden, label])).toEqual([[String(paused), escaped(t('Recording'))], [String(!paused), escaped(t('Paused'))]])
-    expect(pairs.every(([, , dot]) => dot.includes('aria-hidden="true"'))).toBe(true)
+    const pairs = [...html.matchAll(/<span [^>]*aria-hidden="(true|false)"[^>]*>(<svg.*?<\/svg>)(.*?)<\/span>/g)]
+    expect(pairs.map(([, hidden, svg, label]) => [hidden, svg.match(/data-icon="(\w+)"/)?.[1], label])).toEqual([
+      [String(paused), 'Circle', escaped(t('Recording'))], [String(!paused), 'Pause', escaped(t('Paused'))],
+    ])
+    expect(pairs.every(([, , svg]) => svg.includes('aria-hidden="true"'))).toBe(true)
   }
+})
+it('only opts the visible recording dot into a pulse when motion is allowed', () => {
   const css = readFileSync(new URL('../src/renderer/src/workspace.css', import.meta.url), 'utf8')
-  expect(css).toContain('.meeting-live-label { display:grid; }')
-  expect(css).toContain('.meeting-live-label>span { grid-area:1/1; }')
-  expect(css).toContain('.meeting-live-label>[aria-hidden=true] { visibility:hidden; }')
+  expect(css).toMatch(/@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{\s*\.meeting-live\[data-kind=recording\]\[aria-hidden=false\][^{]*\{[^}]*rec-pulse/)
 })
 it('uses the same zero-delay 120ms opacity fade on entry, exit, focus and reduced motion', () => {
   const css = readFileSync(new URL('../src/renderer/src/workspace.css', import.meta.url), 'utf8')

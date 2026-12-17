@@ -87,10 +87,28 @@ export function mergeNamedPeople(people: Person[], skip: (p: Person) => boolean 
   return people.filter(p => !merged.has(p)).map(p => into.has(p) ? { ...p, name: into.get(p)!.name } : p)
 }
 
-const personalDomains = new Set(['gmail.com', 'outlook.com', 'hotmail.com', 'icloud.com', 'yahoo.com', 'proton.me', 'protonmail.com', 'mail.example'])
-export function companyDomain(person: Person): string {
+// Match whole domain labels, including subdomains of personal mail providers.
+const personalDomains = new Set([
+  'gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com',
+  'hotmail.co.uk', 'hotmail.fr', 'hotmail.de', 'hotmail.it', 'hotmail.es', 'hotmail.ca', 'live.co.uk', 'live.fr',
+  'yahoo.com', 'yahoo.co.uk', 'yahoo.ca', 'yahoo.fr', 'yahoo.de', 'yahoo.it', 'yahoo.es', 'yahoo.gr', 'yahoo.co.jp',
+  'yahoo.com.au', 'yahoo.co.nz', 'yahoo.in', 'yahoo.co.in', 'yahoo.com.br', 'yahoo.com.mx', 'yahoo.com.ar',
+  'yahoo.com.hk', 'yahoo.com.tw', 'yahoo.com.sg', 'yahoo.co.id', 'yahoo.com.my', 'yahoo.com.ph', 'yahoo.co.th', 'yahoo.com.vn',
+  'ymail.com', 'rocketmail.com', 'icloud.com', 'me.com', 'mac.com', 'aol.com', 'aim.com',
+  'proton.me', 'protonmail.com', 'protonmail.ch', 'pm.me', 'gmx.com', 'gmx.net', 'gmx.de', 'hey.com', 'fastmail.com',
+  'zoho.com', 'yandex.com', 'yandex.ru', 'mail.com', 'qq.com', '163.com', '126.com', 'naver.com',
+  'web.de', 't-online.de', 'orange.fr', 'free.fr', 'laposte.net', 'libero.it', 'comcast.net', 'verizon.net',
+  'att.net', 'sbcglobal.net', 'btinternet.com', 'mail.example',
+])
+export function companyDomain(person: Pick<Person, 'email'>): string {
   const domain = normalizedEmail(person.email)?.split('@')[1]
-  return domain && !personalDomains.has(domain) ? domain : ''
+  if (!domain) return ''
+  let suffix = domain
+  while (suffix.includes('.')) {
+    if (personalDomains.has(suffix)) return ''
+    suffix = suffix.slice(suffix.indexOf('.') + 1)
+  }
+  return domain
 }
 
 // shortcut: company labels use domain text, use verified organization metadata when available.

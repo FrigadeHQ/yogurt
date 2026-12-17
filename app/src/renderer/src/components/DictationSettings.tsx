@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { useCallback, useEffect, useState } from 'react'
 import { type Dictation, type DictationSettings as Settings } from '../../../shared/dictation'
 import { t } from '../../../shared/i18n'
@@ -102,6 +103,17 @@ export function DictationSettings({ page = 'main' }: { page?: 'main' | 'options'
           <span className="settings-toggle-knob" />
         </SettingsToggle>
       </div>
+      <div className="settings-row">
+        <div className="settings-row-copy">
+          <span className="settings-label" id="dictation-words-label">{t("Show what you're saying")}</span>
+          <SettingsInfo id="dictation-words-description">{t('Your words appear in a small bar while you dictate.')}</SettingsInfo>
+        </div>
+        <SettingsToggle data-testid="dictation-show-words" disabled={!s.on} role="switch" aria-checked={s.showWords}
+          aria-labelledby="dictation-words-label" aria-describedby="dictation-words-description" className="settings-toggle"
+          onClick={() => window.yogurt.dictation.set({ showWords: !s.showWords }).then(setS)}>
+          <span className="settings-toggle-knob" />
+        </SettingsToggle>
+      </div>
       {mac() && <div className="settings-row">
         <div className="settings-row-copy">
           <span className="settings-label" id="dictation-mute-label">{t('Mute other audio while dictating')}</span>
@@ -139,8 +151,8 @@ export function DictationSettings({ page = 'main' }: { page?: 'main' | 'options'
           </div>
           <div className="dictation-actions">
             <time className="dictation-time" dateTime={new Date(d.at).toISOString()}>{when(d.at)}</time>
-            <button className="ghost-btn" aria-label={t('Copy')} title={t('Copy')} onClick={() => copy(d)}>{copied === d.id ? <Check size={14} /> : <Copy size={14} />}</button>
-            <button className="ghost-btn" aria-label={t('Delete')} title={t('Delete')} onClick={() => { void window.yogurt.dictation.remove(d.id).then(setItems) }}><Trash2 size={14} /></button>
+            <ActionTooltip><button className="ghost-btn" aria-label={t('Copy')} onClick={() => copy(d)}>{copied === d.id ? <Check size={14} /> : <Copy size={14} />}</button></ActionTooltip>
+            <ActionTooltip><button className="ghost-btn" aria-label={t('Delete')} onClick={() => { void window.yogurt.dictation.remove(d.id).then(setItems) }}><Trash2 size={14} /></button></ActionTooltip>
           </div>
         </li>)}
     </ul>

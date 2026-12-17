@@ -36,10 +36,10 @@
   grid-template-columns: var(--mark-ear) var(--camera-width) var(--mark-ear);
   align-items: center;
 }
-/* Header controls emerge from behind the physical camera cutout. */
+/* Shield the header controls from clicks while they emerge from behind the camera. */
 .notch-ears::after {
   content: ''; position: absolute; top: 0; left: var(--mark-ear); z-index: 3;
-  width: var(--camera-width); height: var(--ear-height); background: #000; pointer-events: none;
+  width: var(--camera-width); height: var(--ear-height); background: #000;
 }
 .notch-mark { display: grid; justify-self: end; padding-inline: 8px; height: 100%; place-items: center; border-radius: 8px; }
 .notch-ears > .notch-mark { transform: translateX(0); }

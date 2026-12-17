@@ -17,6 +17,12 @@ extension S {
     static let askReading = String(localized: "Reading your meetings…")
     static let askByComputer = String(localized: "Answered by your computer")
     static let askByPhone = String(localized: "Answered on this iPhone")
+    static let askMyComputer = String(localized: "My computer")
+    static let askThisPhone = String(localized: "This iPhone")
+    static let askComputerHasAll = String(localized: "It has every meeting and transcript")
+    static let askNotConnected = String(localized: "Not connected")
+    static let askComputerAway = String(localized: "Your computer isn't connected, so this iPhone answers.")
+    static let askPhoneSteppedIn = String(localized: "Your computer didn't answer, so this iPhone did.")
     static let askFailed = String(localized: "Yogurt couldn't answer that.")
     static let askNeedsModel = String(localized: "Ask needs Apple Intelligence on this iPhone, or your computer nearby.")
     static let askNeedsModelAlone = String(localized: "Ask needs Apple Intelligence on this iPhone.")
@@ -28,5 +34,6 @@ extension S {
     static let notesSource = String(localized: "The meeting notes")
     static let untitled = String(localized: "Untitled")
     static func askIn(_ scope: String) -> String { String(localized: "In \(scope)") }
+    static let askAllMeetings = String(localized: "Search all meetings")
     static func sourceAt(_ title: String, _ moment: String) -> String { String(localized: "\(title) · \(moment)") }
 }

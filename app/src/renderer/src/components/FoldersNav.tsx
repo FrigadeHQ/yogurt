@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { Tooltip } from '@base-ui/react/tooltip'
 import { ActionTooltipPopup } from './ActionTooltipPopup'
 import { Loading } from './Loading'
@@ -80,7 +81,7 @@ export function FoldersNav({ folders, route, go }: { folders?: Folder[]; route: 
         </h2>
         {ids.length > 0 && <Tooltip.Root>
           <Tooltip.Trigger type="button" data-testid="folder-create" className="ghost-btn workspace-icon workspace-folder-new"
-            aria-label={newFolderLabel} delay={180} onClick={newFolder}><FolderPlus size={16} aria-hidden="true" /></Tooltip.Trigger>
+            aria-label={newFolderLabel} onClick={newFolder}><FolderPlus size={16} aria-hidden="true" /></Tooltip.Trigger>
           <ActionTooltipPopup label={newFolderLabel} />
         </Tooltip.Root>}
       </div>
@@ -176,10 +177,10 @@ function FolderItem({ folder, current, go, onRename, onDelete, onAppearance, con
       <FolderGlyph appearance={folder} />
       <span>{folder.name}</span>
     </button>
-    <button ref={more} data-testid="sidebar-folder-more" className="ghost-btn workspace-icon workspace-folder-more" aria-haspopup="menu" aria-expanded={!!menu}
-      aria-label={t('More for “{name}”', { name: folder.name })} title={t('More')} onClick={e => { if (menu) setMenu(undefined); else setMenu(e.detail ? 'pointer' : 'keyboard') }}>
+    <ActionTooltip><button ref={more} data-testid="sidebar-folder-more" className="ghost-btn workspace-icon workspace-folder-more" aria-haspopup="menu" aria-expanded={!!menu}
+      aria-label={t('More for “{name}”', { name: folder.name })} onClick={e => { if (menu) setMenu(undefined); else setMenu(e.detail ? 'pointer' : 'keyboard') }}>
       <Ellipsis size={16} aria-hidden="true" />
-    </button>
+    </button></ActionTooltip>
     {presence.value && <div ref={list} data-testid="sidebar-folder-menu" role="menu" aria-label={folder.name} {...presence.props} data-anchor="start" onKeyDown={key}
       className="menu-entry workspace-folder-menu z-[70] rounded-xl border border-line bg-float p-1.5 shadow-[var(--shadow)]">
       <button role="menuitem" data-testid="sidebar-folder-appearance" onClick={() => run(onAppearance)} className="flex w-full items-center gap-2.5 text-start">

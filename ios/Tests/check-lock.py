@@ -26,7 +26,7 @@ assert '@Environment(\\.accessibilityReduceMotion)' in reveal
 assert '#if' not in reveal and 'UserDefaults' not in reveal, 'Drip must ship in Release without a preview flag'
 assert 'Color.clear.onAppear(perform: finished)' in reveal and '.accessibilityHidden(true)' in reveal
 assert '.accessibilityFocused($recordFocused)' in home
-assert 'RecordRevealAnchor(available: path.isEmpty && !showSettings && !showConnect && !showRecord)' in home
+assert 'RecordRevealAnchor(available: path.isEmpty && !showConnect && !showRecord)' in home
 assert home.index('RecordRevealAnchor(available:') < home.index('.padding(.horizontal, 20)', home.index('RecordRevealAnchor(available:'))
 assert 'private let lockPurple = Color("LaunchPurple")' in source
 assert 'lockPurple.ignoresSafeArea()' in source

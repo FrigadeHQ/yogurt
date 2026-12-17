@@ -1,12 +1,15 @@
 import { clipboard, ipcMain, safeStorage, type BrowserWindow, type IpcMainInvokeEvent } from 'electron'
 import { isId } from './ipcArgs'
+import { isPreview } from './paths'
 import { createSharing } from './sharing'
 import { isShareOptions, isShareUpdate, type ShareOptions, type ShareUpdate } from '../shared/sharing'
 import type { Store } from './store'
 
 export function hookSharing(d: { store: Store; window(): BrowserWindow | undefined; busy(id: string): boolean }) {
   const changed = () => { const win = d.window(); if (win && !win.isDestroyed()) win.webContents.send('sharing:changed') }
-  const sharing = createSharing({ ...d, changed, storage: safeStorage, copy: async text => { clipboard.writeText(text) },
+  // a preview makes no link: with no keychain to seal its key, sharing stops before anything is uploaded (sharing.ts)
+  const storage = isPreview() ? { ...safeStorage, isEncryptionAvailable: () => false } : safeStorage
+  const sharing = createSharing({ ...d, changed, storage, copy: async text => { clipboard.writeText(text) },
     progress: (id, phase) => { const win = d.window(); if (win && !win.isDestroyed()) win.webContents.send('sharing:progress', id, phase) } })
   const trusted = (event: IpcMainInvokeEvent) => {
     const win = d.window()
