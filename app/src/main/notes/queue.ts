@@ -246,7 +246,10 @@ export function createQueue(o: {
         // a pass goes over every meeting: one waiting is enough
         const queued = waiting.find((x) => x.kind === 'index')
         if (queued) { resolve(); return queued.done }
-      } else if (kind !== 'folder' && kind !== 'gist' && allowed(kind) && (running?.entry.kind === 'readahead' || running?.entry.kind === 'index' || running?.entry.kind === 'folder' || running?.entry.late)) running.abort.abort()
+      } else if (kind !== 'folder' && kind !== 'gist' && allowed(kind) && (running?.entry.kind === 'readahead' || running?.entry.kind === 'index' || running?.entry.kind === 'folder' || running?.entry.late) && !(running?.entry.kind === 'index' && o.modelReady && !o.modelReady())) running.abort.abort()
+      // (while the notes model is still missing, voices waits for the index
+      // pass instead of stopping it: stopping it only makes the whole pass
+      // start over once the model lands)
       waiting.push({ job, kind, meetingId, done, resolve, reject, onWait })
       pump()
       return done
