@@ -672,6 +672,16 @@ describe('transcription only', () => {
     await q.enqueue(ran, 'index')
     expect(ran).toHaveBeenCalledOnce()
   })
+  it('LLM work queued behind a missing model does not stop and rerun the index pass', async () => {
+    let have = false
+    const q = createQueue({ recording: () => false, smallMac: false, modelReady: () => have })
+    const order: string[] = []
+    const work = (['readahead', 'index', 'folder', 'enhance', 'names', 'voices', 'chat'] as const).map((kind) => q.enqueue(async () => { order.push(kind) }, kind))
+    have = true; q.modelArrived()
+    await Promise.all(work)
+    expect(order.filter((kind) => kind === 'index')).toHaveLength(1)
+    expect(order).toHaveLength(7)
+  })
   it('with the mode off, LLM jobs wait for the notes model as before', async () => {
     let have = false
     const q = createQueue({ recording: () => false, smallMac: false, modelReady: () => have, isTranscriptionOnly: () => false })
