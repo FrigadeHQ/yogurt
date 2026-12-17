@@ -10,6 +10,11 @@ import { CANCEL_MODEL, CONTEXT } from '../../shared/engine-protocol'
  * for the notes model, but it takes its turn here so it never runs next to one, or while a small Mac records.
  */
 export type JobKind = 'names' | 'enhance' | 'chat' | 'readahead' | 'index' | 'folder' | 'voices' | 'gist'
+/**
+ * The jobs that need the notes model. index and voices are intentionally NOT here: embeddings and voices are local,
+ * and search must work in transcription-only mode, where no notes model ever arrives.
+ */
+export const LLM_JOB_KINDS: readonly JobKind[] = ['names', 'enhance', 'chat', 'readahead', 'folder', 'gist']
 /** A job gets a signal: aborted when a recording starts on a small Mac. It is then run again from the start later. */
 export type Job = (signal: AbortSignal) => Promise<void>
 
@@ -71,6 +76,8 @@ export function createQueue(o: {
   idleMs?: number
   /** a notes model is on the Mac (first run: not until its download lands); nothing runs before */
   modelReady?: () => boolean
+  /** Notes & AI off (transcription only): LLM jobs resolve at once instead of waiting for a model that never comes */
+  isTranscriptionOnly?: () => boolean
   /** someone is dictating: model work waits, so the dictation reads at once (and on a small Mac has the memory) */
   dictating?: () => boolean
   heldAfterMs?: number
@@ -97,7 +104,8 @@ export function createQueue(o: {
   const backlog = () => o.backlogMs?.() ?? 0
   /** The same gates decide whether a job can run and what to say while it waits. */
   const heldElsewhere = (kind: JobKind) => {
-    if (kind !== 'voices' && o.modelReady && !o.modelReady()) return 'download'
+    // index and voices never use the notes model: they must not wait for one that never arrives in transcription-only mode
+    if (LLM_JOB_KINDS.includes(kind) && o.modelReady && !o.modelReady()) return 'download'
     if ((o.smallMac || kind === 'index' || kind === 'folder' || kind === 'gist') && o.recording()) return 'recording'
     if (o.smallMac) return
     const ms = backlog()
@@ -163,9 +171,16 @@ export function createQueue(o: {
   /** a stopped job starts over later; a stopped read ahead is dropped (the next one reads what is new by then) */
   const again = (e: Entry) => { if (e.cancelled || e.kind === 'readahead' || (e.meetingId && gone.has(e.meetingId))) e.resolve(); else waiting.unshift(e) }
 
+  /** LLM jobs waiting when Notes & AI is turned off resolve at once: no LLM job may ever be pending while it is off */
+  const dropDisabled = () => {
+    if (!o.isTranscriptionOnly?.()) return
+    for (const e of waiting.filter((x) => LLM_JOB_KINDS.includes(x.kind))) { waiting.splice(waiting.indexOf(e), 1); e.resolve() }
+  }
+
   const pump = () => { start(); tellHeld() }
   const start = () => {
     watching()
+    dropDisabled()
     if (running) return
     // a question first (someone is waiting on it), reading ahead only once nothing else can run
     let i = waiting.findIndex((e) => e.kind === 'chat' && allowed(e.kind))
@@ -216,6 +231,9 @@ export function createQueue(o: {
     enqueue(job: Job, kind: JobKind, meetingId?: string, onWait?: Entry['onWait']): Promise<void> {
       let resolve!: () => void, reject!: (e: unknown) => void
       const done = new Promise<void>((yes, no) => { resolve = yes; reject = no })
+      // Transcription only: an LLM job resolves at once, without entering the waiting queue — it must never hang
+      // for a notes model that will never arrive. index still runs: search is the mode's promise.
+      if (o.isTranscriptionOnly?.() && LLM_JOB_KINDS.includes(kind)) { resolve(); return done }
       // Not while a small Mac records; deleted meetings never receive new work.
       if ((kind === 'readahead' && o.smallMac && o.recording()) || (meetingId && gone.has(meetingId))) { resolve(); return done }
       if (kind !== 'gist' && running?.entry.kind === 'gist') running.abort.abort()
@@ -299,6 +317,8 @@ export function createQueue(o: {
     },
     /** the first notes model has landed: what waited for it runs now */
     modelArrived() { pump() },
+    /** Notes & AI was just turned off: LLM jobs still waiting resolve at once instead of hanging */
+    transcriptionOnlyChanged() { dropDisabled(); pump() },
     busy: () => !!running || waiting.length > 0,
   }
 }

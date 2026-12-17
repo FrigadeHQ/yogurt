@@ -1288,5 +1288,10 @@
   "Download and switch": "ডাউনলোড করে বদলান",
   "Switching downloads {name} ({size}) to this Mac.": "বদলালে এই Mac-এ {name} ({size}) ডাউনলোড হবে।",
   "Then {name} ({size}) downloads in the background.": "তারপর {name} ({size}) পেছনে ডাউনলোড হবে।",
-  "Switching downloads {name} ({size}) to this PC.": "বদলালে এই PC-তে {name} ({size}) ডাউনলোড হবে।"
+  "Switching downloads {name} ({size}) to this PC.": "বদলালে এই PC-তে {name} ({size}) ডাউনলোড হবে।",
+  "Notes & AI": "নোট ও এআই",
+  "Summaries and Ask use a notes model downloaded to this computer.": "সারাংশ ও Ask এই কম্পিউটারে ডাউনলোড করা একটি নোট মডেল ব্যবহার করে।",
+  "Transcription only. No notes model is downloaded, and no summaries or Ask answers are made. Transcripts and search keep working. Turning it off downloads the notes model.": "শুধু ট্রান্সক্রিপশন। কোনো নোট মডেল ডাউনলোড হয় না, আর কোনো সারাংশ বা Ask-এর উত্তর তৈরি হয় না। ট্রান্সক্রিপ্ট ও অনুসন্ধান চালু থাকে। এটি বন্ধ করলে নোট মডেল ডাউনলোড হবে।",
+  "Summaries are off — Transcription only mode is on.": "সারাংশ বন্ধ — শুধু ট্রান্সক্রিপশন মোড চালু আছে।",
+  "Ask is off in Transcription only mode.": "শুধু ট্রান্সক্রিপশন মোডে Ask বন্ধ।"
 }

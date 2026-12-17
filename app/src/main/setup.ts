@@ -37,6 +37,8 @@ export type SetupDeps = {
   retryDelaysMs?: number[]
   /** the first notes model downloads after ready: the waits between tries when it fails (the last one repeats) */
   notesRetryMs?: number[]
+  /** Notes & AI off: no notes model is downloaded and no notes job runs (transcription only) */
+  transcriptionOnly?: () => boolean
   upgradePreference?: { load(): boolean; save(skipped: boolean): void }
   /** Windows and Linux: the speed check picks the speech model (a Mac never has it: turbo, as always) */
   speed?: SpeedDeps
@@ -111,6 +113,8 @@ export class SetupController {
   private downloads = new Map<string, number>()
   private background: Promise<void> | undefined
   private backgroundItem: Item | undefined
+  private embedItem: Item | undefined
+  /** the first notes model's download flow, while it runs; cleared when it ends without landing, so turning Notes & AI back on can start it again */
   private firstItem: Item | undefined
   private upgradeAbort: AbortController | undefined
   private upgradeDownload: Promise<void> | undefined
@@ -267,9 +271,11 @@ export class SetupController {
     return [this.firstItem, ...later].filter((i): i is Item => !!i && !this.here(i)).map(i => ({ name: i.name ?? i.fileName, bytes: i.bytes }))
   }
 
-  private startBigger() { if (this.backgroundItem && !this.elsewhere()) return this.startBackground(this.backgroundItem) }
+  private startBigger() { if (this.backgroundItem && !this.elsewhere() && !this.deps.transcriptionOnly?.()) return this.startBackground(this.backgroundItem) }
 
   downloadUpgrade() {
+    // transcription only: the bigger notes model never downloads, even when one is already on disk
+    if (this.deps.transcriptionOnly?.()) return
     if (!this.backgroundItem || this.upgradeChange || this.upgradeAbort || this.paths?.recommendedLlm) return
     this.deps.upgradePreference?.save(false)
     this.set({ ...this._state, notesUpgradeSkipped: false, notesUpgradePending: true, notesUpgradeError: undefined })
@@ -462,6 +468,7 @@ export class SetupController {
       const skipped = this.deps.upgradePreference?.load() ?? false
       const e = catalog.embedding
       const embedItem: Item = { url: e.url, sha256: e.sha256, bytes: e.bytes, dir: dirs.embed, fileName: fileNameFor(e.url) }
+      this.embedItem = embedItem
 
       // Windows and Linux: the speed check's stored pick for this computer, or the models it will time, best first
       const speed = hw.os === 'darwin' ? undefined : this.deps.speed
@@ -485,8 +492,9 @@ export class SetupController {
 
       const waitFor: Item[] = pkFirst ? [pk.item, pk.lid] : [macHas ?? asrItem(speed ? keep ?? candidates[0] : asr.model), ...(keepMulti ? [asrItem(keepMulti)] : [])]
       const total = waitFor.reduce((n, i) => n + i.bytes, 0)
-      // room for the first notes model too, so it never runs out of disk after ready
-      await this.checkDisk([...waitFor, ...(hasUpgrade || this.elsewhere() ? [] : [starterItem]), embedItem])
+      // room for the first notes model too, so it never runs out of disk after ready; transcription only (like
+      // another AI writing the notes) reserves none, since that model will never download
+      await this.checkDisk([...waitFor, ...(hasUpgrade || this.elsewhere() || this.deps.transcriptionOnly?.() ? [] : [starterItem]), embedItem])
 
       let done = 0
       const report = (item: Item, fraction: number) => this.set({ phase: 'downloading', fraction: Math.min(1, (done + item.bytes * fraction) / total) })
@@ -693,9 +701,12 @@ export class SetupController {
 
   /**
    * The first notes model downloads while Yogurt already records: it is tried until it lands (meetings recorded
-   * meanwhile get their notes then), or until another AI is chosen for the notes.
+   * meanwhile get their notes then), or until another AI is chosen for the notes. Transcription only: the notes
+   * model is never downloaded and no retry is armed; the embedding model still downloads (search must work), and
+   * the bigger model is skipped. Turning Notes & AI back on calls resumeNotesDownload(), which starts this again.
    */
   private fetchNotes(first: Item): Promise<void> {
+    if (this.deps.transcriptionOnly?.()) return Promise.resolve()
     if (this.elsewhere()) {
       // another AI writes the notes: nothing downloads, and a first model kept as a backup is found again
       if (this.paths && isVerified(first.dir, first.fileName, this.sha(first))) this.paths = { ...this.paths, llm: join(first.dir, first.fileName) }
@@ -714,10 +725,13 @@ export class SetupController {
       const already = isVerified(first.dir, first.fileName, this.sha(first))
       if (!already && !this.paths?.recommendedLlm) console.info('NOTES', `downloading the notes model ${first.fileName}`)
       for (let i = 0; !this.paths?.recommendedLlm && !stop.signal.aborted; i++) {
+        // transcription only turned on while waiting or downloading: stop trying, never land that download
+        if (this.deps.transcriptionOnly?.()) return
         shown = -1
         this.set({ ...this._state, notesError: undefined, ...(already ? {} : { notesDownloading: true, notesFraction: 0, notesTotalBytes: first.bytes, notesEtaSec: undefined }) })
         try {
           const path = await this.fetch(first, already ? undefined : progress, stop.signal)
+          if (this.deps.transcriptionOnly?.()) return
           if (this.paths) this.paths = { ...this.paths, llm: path }
           if (!already) console.info('NOTES', 'the notes model is in')
           this.set({ ...this._state, notesFraction: undefined, notesDownloading: undefined, notesTotalBytes: undefined, notesEtaSec: undefined, notesUpgradePending: !!this.backgroundItem && !this._state.notesUpgradeSkipped })
@@ -743,22 +757,34 @@ export class SetupController {
   }
 
   /**
+   * Turn Notes & AI back on: resume the notes-model download flow if it is not already running or landed.
+   * Idempotent: a second call while the flow runs does nothing. Does nothing before setup reached ready.
+   */
+  resumeNotesDownload() {
+    if (this.notesLoop || this.paths?.llm || this.paths?.recommendedLlm || !this.firstItem || !this.embedItem) return
+    this.startNotes(this.firstItem, this.embedItem)
+  }
+
+  /**
    * The embedding model (meaning search across meetings), small, after the first notes model. One try first, so the
    * bigger notes model never waits on it; failing, it keeps being tried meanwhile. Chat works on words until it lands.
    */
-  private async startEmbedding(item: Item) {
+  /** The embedding model downloads once; a second startNotes (turning Notes & AI back on mid-download) joins the running one instead of fetching the same file twice. */
+  private startEmbedding(item: Item) {
+    if (this.embedding) return this.embedding
     const landed = (path: string) => {
       if (this.paths) this.paths = { ...this.paths, embed: path }
       for (const l of this.embedListeners) { try { l() } catch (e) { console.error('embedding model listener failed', e) } }
     }
-    try { landed(await this.fetch(item)); return } catch (err) { console.warn('the embedding model did not download yet, trying again', err) }
-    const waits = this.deps.notesRetryMs ?? NOTES_RETRY_MS
     this.embedding = (async () => {
+      try { landed(await this.fetch(item)); return } catch (err) { console.warn('the embedding model did not download yet, trying again', err) }
+      const waits = this.deps.notesRetryMs ?? NOTES_RETRY_MS
       for (let i = 0; ; i++) {
         await new Promise((r) => setTimeout(r, waits[Math.min(i, waits.length - 1)]))
         try { landed(await this.fetch(item)); return } catch (err) { console.warn('the embedding model did not download yet, trying again', err) }
       }
     })()
+    return this.embedding
   }
 
   /** The bigger notes model downloads while Yogurt is already usable. Failing here is not an error screen. */

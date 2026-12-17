@@ -1252,5 +1252,10 @@
   "Download and switch": "Tải xuống và chuyển",
   "Switching downloads {name} ({size}) to this Mac.": "Khi chuyển, {name} ({size}) sẽ được tải xuống máy Mac này.",
   "Then {name} ({size}) downloads in the background.": "Sau đó {name} ({size}) sẽ tải xuống trong nền.",
-  "Switching downloads {name} ({size}) to this PC.": "Khi chuyển, {name} ({size}) sẽ được tải xuống máy tính này."
+  "Switching downloads {name} ({size}) to this PC.": "Khi chuyển, {name} ({size}) sẽ được tải xuống máy tính này.",
+  "Notes & AI": "Ghi chú & AI",
+  "Summaries and Ask use a notes model downloaded to this computer.": "Tóm tắt và Hỏi dùng mô hình ghi chú được tải xuống máy tính này.",
+  "Transcription only. No notes model is downloaded, and no summaries or Ask answers are made. Transcripts and search keep working. Turning it off downloads the notes model.": "Chỉ phiên âm. Không tải xuống mô hình ghi chú nào và không tạo tóm tắt hay câu trả lời. Bản phiên âm và tìm kiếm vẫn hoạt động. Tắt đi sẽ tải xuống mô hình ghi chú.",
+  "Summaries are off — Transcription only mode is on.": "Tóm tắt đang tắt — chế độ Chỉ phiên âm đang bật.",
+  "Ask is off in Transcription only mode.": "Hỏi đang tắt trong chế độ Chỉ phiên âm."
 }
