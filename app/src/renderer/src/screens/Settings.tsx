@@ -458,7 +458,7 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
           </div>
           {(!detail || indexing) && <PhoneSettings />}
         </>)}
-        {page('models', () => <ModelsSettings heading={false} />)}
+        {page('models', () => <ModelsSettings />)}
         {page('import', () => <ImportSettings />)}
         {page('storage', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading" onReady={() => setStorageReady(true)}>

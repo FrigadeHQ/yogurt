@@ -1260,7 +1260,6 @@
   "{name} isn’t signed in. Sign in to {name}, then try again.": "Hindi naka-sign in ang {name}. Mag-sign in sa {name}, saka subukan ulit.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Anumang server na may API na tulad ng sa OpenAI, gaya ng Ollama, LM Studio o OpenRouter.",
   "Checking {name}…": "Tinitingnan ang {name}…",
-  "Download local model ({size})": "I-download ang lokal na modelo ({size})",
   "Freed {size}.": "{size} ang nabakante.",
   "Keep": "Itabi",
   "Run “{command}” in a terminal to sign in.": "Patakbuhin ang “{command}” sa terminal para mag-sign in.",
@@ -1281,5 +1280,16 @@
   "Written on this PC because {name} couldn’t be reached.": "Isinulat sa PC na ito dahil hindi maabot ang {name}.",
   "Open {name}": "Buksan ang {name}",
   "Keep the local models as a backup?": "Itabi ang mga lokal na modelo bilang backup?",
-  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Ginagamit ito ng Yogurt kapag hindi maabot ang {name}. Burahin ang mga ito para magbakante ng {size}."
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Ginagamit ito ng Yogurt kapag hindi maabot ang {name}. Burahin ang mga ito para magbakante ng {size}.",
+  "On this Mac": "Sa Mac na ito",
+  "On this PC": "Sa PC na ito",
+  "Not on this Mac": "Wala sa Mac na ito",
+  "Not on this PC": "Wala sa PC na ito",
+  "Yogurt couldn’t start the download. Try again.": "Hindi masimulan ng Yogurt ang pag-download. Subukan ulit.",
+  "Download {name}": "I-download ang {name}",
+  "Download": "I-download",
+  "Download and switch": "I-download at lumipat",
+  "Switching downloads {name} ({size}) to this Mac.": "Kapag lumipat, mada-download ang {name} ({size}) sa Mac na ito.",
+  "Then {name} ({size}) downloads in the background.": "Pagkatapos, mada-download ang {name} ({size}) sa background.",
+  "Switching downloads {name} ({size}) to this PC.": "Kapag lumipat, mada-download ang {name} ({size}) sa PC na ito."
 }

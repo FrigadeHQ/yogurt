@@ -1203,7 +1203,6 @@
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} 尚未登入。請登入 {name}，然後再試一次。",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "任何提供 OpenAI 風格 API 的伺服器，例如 Ollama、LM Studio 或 OpenRouter。",
   "Checking {name}…": "正在檢查 {name}…",
-  "Download local model ({size})": "下載本機模型（{size}）",
   "Freed {size}.": "已釋放 {size}。",
   "Keep": "保留",
   "Run “{command}” in a terminal to sign in.": "請在終端機中執行「{command}」來登入。",
@@ -1224,5 +1223,16 @@
   "Written on this PC because {name} couldn’t be reached.": "由於無法連到 {name}，已在這台電腦上寫成。",
   "Open {name}": "開啟 {name}",
   "Keep the local models as a backup?": "要保留本機模型作為備用嗎？",
-  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "無法連線到 {name} 時，Yogurt 會使用它們。刪除可釋放 {size}。"
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "無法連線到 {name} 時，Yogurt 會使用它們。刪除可釋放 {size}。",
+  "On this Mac": "在這台 Mac 上",
+  "On this PC": "在這台電腦上",
+  "Not on this Mac": "不在這台 Mac 上",
+  "Not on this PC": "不在這台電腦上",
+  "Yogurt couldn’t start the download. Try again.": "Yogurt 無法開始下載。請再試一次。",
+  "Download {name}": "下載 {name}",
+  "Download": "下載",
+  "Download and switch": "下載並切換",
+  "Switching downloads {name} ({size}) to this Mac.": "切換會將 {name}（{size}）下載到這台 Mac。",
+  "Then {name} ({size}) downloads in the background.": "接著會在背景下載 {name}（{size}）。",
+  "Switching downloads {name} ({size}) to this PC.": "切換會將 {name}（{size}）下載到這台電腦。"
 }

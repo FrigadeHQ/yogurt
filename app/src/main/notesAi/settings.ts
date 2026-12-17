@@ -27,7 +27,7 @@ export function createNotesAiSettings(d: {
   router: Pick<NotesRouter, 'problem'>
   provider: (ai: SavedNotesAi, signal?: AbortSignal) => Llm
   detect: () => Promise<Found>
-  setup: Pick<SetupController, 'notesBytes' | 'dropNotesModels' | 'restoreNotes' | 'notesPath' | 'notesDownloadBytes'>
+  setup: Pick<SetupController, 'notesBytes' | 'dropNotesModels' | 'restoreNotes' | 'notesPath' | 'notesDownloadBytes' | 'notesToDownload'>
   /** runs once the job now running is done, with this computer's model let go */
   afterCurrentJob: (job: () => Promise<void>) => Promise<void>
   /** the choice changed: waiting notes and answers go on with the new one */
@@ -55,7 +55,7 @@ export function createNotesAiSettings(d: {
         ? (current.kind === 'claude' || current.kind === 'codex' ? notesAiFailed.gone : notesAiFailed.unreachable)(notesAiTool(current)).message : undefined
       const problem = gone ?? d.router.problem()
       const kept = !!d.setup.notesPath()
-      return { current, offered, models, local: { kept, bytes: kept ? d.setup.notesBytes() : d.setup.notesDownloadBytes() }, ...(problem ? { problem } : {}) }
+      return { current, offered, models, local: { kept, bytes: kept ? d.setup.notesBytes() : d.setup.notesDownloadBytes(), downloads: kept ? [] : d.setup.notesToDownload() }, ...(problem ? { problem } : {}) }
     },
 
     /** a server's models, for the picker; its key typed now, or the one saved for that address */

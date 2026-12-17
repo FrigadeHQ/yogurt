@@ -97,9 +97,9 @@ export function friendly(err: unknown): string {
 }
 
 /** One file to fetch: where it goes inside the models folder, and how big it is (for the progress bar) */
-type Item = { url: string; sha256: string; bytes: number; dir: string; fileName: string }
+type Item = { url: string; sha256: string; bytes: number; dir: string; fileName: string; /** a notes model's name, for Settings */ name?: string }
 
-const llmItem = (dir: string, c: Choice): Item => ({ url: c.build.url, sha256: c.build.sha256, bytes: c.build.sizeGB * 1e9, dir, fileName: fileNameFor(c.build.url) })
+const llmItem = (dir: string, c: Choice): Item => ({ url: c.build.url, sha256: c.build.sha256, bytes: c.build.sizeGB * 1e9, dir, fileName: fileNameFor(c.build.url), name: c.model.name })
 
 export class SetupController {
   private _state: SetupState = { phase: 'checking', fraction: 0 }
@@ -216,6 +216,48 @@ export class SetupController {
     this.set({ ...this._state, notesUpgradeBytes: this.backgroundItem?.bytes })
     const loop = this.fetchNotes(this.firstItem)
     this.background = Promise.all([this.background, loop]).then(() => this.startBigger())
+  }
+
+  private here(i: Item) { return isVerified(i.dir, i.fileName, this.sha(i)) }
+
+  /**
+   * Settings → Models, "Not on this computer": the notes model this computer would use (the better one, unless it was
+   * skipped) when it is neither here nor on its way. The first one is only a step towards it, so it isn't offered.
+   */
+  notesMissing(): { path: string; bytes: number }[] {
+    const s = this._state
+    if (s.notesDownloading || s.notesUpgradeDownloading || s.notesUpgradePending) return []
+    const wanted = this.backgroundItem && !s.notesUpgradeSkipped ? this.backgroundItem : this.firstItem
+    if (!wanted || this.here(wanted)) return []
+    const path = join(wanted.dir, wanted.fileName)
+    return this.downloads.has(path) ? [] : [{ path, bytes: wanted.bytes }]
+  }
+
+  /**
+   * Download one of this computer's notes models from Settings → Models. While another AI writes the notes it is kept
+   * as a backup (used when that AI can't be reached); otherwise it downloads as switching back would. false: not one of ours.
+   */
+  downloadNotes(path: string): boolean {
+    const item = this.notesItems().find(i => join(i.dir, i.fileName) === path)
+    if (!item) return false
+    if (!this.elsewhere()) {
+      if (item === this.backgroundItem && this.notesPath()) this.downloadUpgrade()
+      else this.restoreNotes()
+      return true
+    }
+    if (this.downloads.has(path)) return true
+    const which = item === this.backgroundItem ? 'recommendedLlm' : 'llm'
+    const work = this.fetch(item).then(
+      p => { if (this.paths) this.paths = { ...this.paths, [which]: p } },
+      err => console.warn('NOTES the backup notes model did not download', err))
+    this.background = Promise.all([this.background, work]).then(() => {})
+    return true
+  }
+
+  /** Switching back to this computer downloads these, in this order (Settings says so first) */
+  notesToDownload(): { name: string; bytes: number }[] {
+    const later = this.backgroundItem && !this._state.notesUpgradeSkipped ? [this.backgroundItem] : []
+    return [this.firstItem, ...later].filter((i): i is Item => !!i && !this.here(i)).map(i => ({ name: i.name ?? i.fileName, bytes: i.bytes }))
   }
 
   private startBigger() { if (this.backgroundItem && !this.elsewhere()) return this.startBackground(this.backgroundItem) }

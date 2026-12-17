@@ -1203,7 +1203,6 @@
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} belum log masuk. Log masuk ke {name}, kemudian cuba lagi.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Mana-mana pelayan dengan API gaya OpenAI, seperti Ollama, LM Studio atau OpenRouter.",
   "Checking {name}…": "Menyemak {name}…",
-  "Download local model ({size})": "Muat turun model setempat ({size})",
   "Freed {size}.": "{size} dikosongkan.",
   "Keep": "Simpan",
   "Run “{command}” in a terminal to sign in.": "Jalankan “{command}” dalam terminal untuk log masuk.",
@@ -1224,5 +1223,16 @@
   "Written on this PC because {name} couldn’t be reached.": "Ditulis pada PC ini kerana {name} tidak dapat dicapai.",
   "Open {name}": "Buka {name}",
   "Keep the local models as a backup?": "Simpan model setempat sebagai sandaran?",
-  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt menggunakannya apabila {name} tidak dapat dihubungi. Padamkannya untuk mengosongkan {size}."
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt menggunakannya apabila {name} tidak dapat dihubungi. Padamkannya untuk mengosongkan {size}.",
+  "On this Mac": "Pada Mac ini",
+  "On this PC": "Pada PC ini",
+  "Not on this Mac": "Tiada pada Mac ini",
+  "Not on this PC": "Tiada pada PC ini",
+  "Yogurt couldn’t start the download. Try again.": "Yogurt tidak dapat memulakan muat turun. Cuba lagi.",
+  "Download {name}": "Muat turun {name}",
+  "Download": "Muat turun",
+  "Download and switch": "Muat turun dan tukar",
+  "Switching downloads {name} ({size}) to this Mac.": "Menukar akan memuat turun {name} ({size}) ke Mac ini.",
+  "Then {name} ({size}) downloads in the background.": "Kemudian {name} ({size}) dimuat turun di latar belakang.",
+  "Switching downloads {name} ({size}) to this PC.": "Menukar akan memuat turun {name} ({size}) ke PC ini."
 }

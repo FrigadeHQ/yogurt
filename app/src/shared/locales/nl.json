@@ -1281,7 +1281,6 @@
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} is niet ingelogd. Log in bij {name} en probeer het opnieuw.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Elke server met een API in OpenAI-stijl, zoals Ollama, LM Studio of OpenRouter.",
   "Checking {name}…": "{name} controleren…",
-  "Download local model ({size})": "Lokaal model downloaden ({size})",
   "Freed {size}.": "{size} vrijgemaakt.",
   "Keep": "Houden",
   "Run “{command}” in a terminal to sign in.": "Voer ‘{command}’ uit in een terminal om in te loggen.",
@@ -1302,5 +1301,16 @@
   "Written on this PC because {name} couldn’t be reached.": "Geschreven op deze pc omdat {name} niet bereikbaar was.",
   "Open {name}": "{name} openen",
   "Keep the local models as a backup?": "Lokale modellen bewaren als reserve?",
-  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt gebruikt ze als {name} niet bereikbaar is. Verwijder ze om {size} vrij te maken."
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt gebruikt ze als {name} niet bereikbaar is. Verwijder ze om {size} vrij te maken.",
+  "On this Mac": "Op deze Mac",
+  "On this PC": "Op deze pc",
+  "Not on this Mac": "Niet op deze Mac",
+  "Not on this PC": "Niet op deze pc",
+  "Yogurt couldn’t start the download. Try again.": "Yogurt kon de download niet starten. Probeer het opnieuw.",
+  "Download {name}": "{name} downloaden",
+  "Download": "Downloaden",
+  "Download and switch": "Downloaden en overschakelen",
+  "Switching downloads {name} ({size}) to this Mac.": "Overschakelen downloadt {name} ({size}) naar deze Mac.",
+  "Then {name} ({size}) downloads in the background.": "Daarna downloadt {name} ({size}) op de achtergrond.",
+  "Switching downloads {name} ({size}) to this PC.": "Overschakelen downloadt {name} ({size}) naar deze pc."
 }

@@ -1293,7 +1293,6 @@
   "{name} isn’t signed in. Sign in to {name}, then try again.": "לא התחברת ל-{name}. יש להתחבר ל-{name} ולנסות שוב.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "כל שרת עם API בסגנון OpenAI, כמו Ollama,‏ LM Studio או OpenRouter.",
   "Checking {name}…": "בודק את {name}…",
-  "Download local model ({size})": "הורדת המודל המקומי ({size})",
   "Freed {size}.": "פונו {size}.",
   "Keep": "שמירה",
   "Run “{command}” in a terminal to sign in.": "כדי להתחבר, יש להריץ „{command}” בטרמינל.",
@@ -1314,5 +1313,16 @@
   "Written on this PC because {name} couldn’t be reached.": "נכתב במחשב הזה כי לא ניתן היה להגיע אל {name}.",
   "Open {name}": "פתיחת {name}",
   "Keep the local models as a backup?": "לשמור את המודלים המקומיים כגיבוי?",
-  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt משתמש בהם כש-{name} לא זמין. מחיקתם תפנה {size}."
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt משתמש בהם כש-{name} לא זמין. מחיקתם תפנה {size}.",
+  "On this Mac": "ב-Mac הזה",
+  "On this PC": "במחשב הזה",
+  "Not on this Mac": "לא ב-Mac הזה",
+  "Not on this PC": "לא במחשב הזה",
+  "Yogurt couldn’t start the download. Try again.": "Yogurt לא הצליח להתחיל את ההורדה. נסו שוב.",
+  "Download {name}": "הורדת {name}",
+  "Download": "הורדה",
+  "Download and switch": "הורדה ומעבר",
+  "Switching downloads {name} ({size}) to this Mac.": "המעבר יוריד את {name} ‏({size}) ל-Mac הזה.",
+  "Then {name} ({size}) downloads in the background.": "אחר כך {name} ‏({size}) יורד ברקע.",
+  "Switching downloads {name} ({size}) to this PC.": "המעבר יוריד את {name} ‏({size}) למחשב הזה."
 }

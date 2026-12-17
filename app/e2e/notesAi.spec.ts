@@ -128,11 +128,23 @@ test('another AI for notes: only what is here is offered, tested before it is us
     await page.getByTestId('settings-nav-models').click()
     await expect(page.getByTestId('notes-ai-problem')).toHaveText('Yogurt couldn’t reach Ollama. Check that it’s running.')
 
-    // back to the local model: it downloads again
+    // back to the local model: before anything downloads, it says what will, and how much
     await pick(page, 'notes-ai-choice', 'Local model on this Mac')
-    await expect(page.getByTestId('notes-ai-use')).toContainText('Download local model (')
-    await page.getByTestId('notes-ai-use').click()
+    await expect(page.getByTestId('notes-ai-downloads')).toHaveText(/^Switching downloads .+ \(\d.* GB\) to this Mac\./)
+    await expect(page.getByTestId('notes-ai-use')).toHaveText('Download and switch')
+    // the models list says what isn't here, and one downloads on its own, kept as a backup, without switching
+    const missing = page.getByTestId('settings-models-missing')
+    await expect(missing).toContainText('Not on this Mac')
+    await missing.getByTestId('model-download').first().click()
+    await expect(missing).toHaveCount(0, { timeout: 30_000 })
     await expect.poll(() => notesModels(page), { timeout: 30_000 }).toBeGreaterThan(0)
+    expect(await page.evaluate(() => window.yogurt.notesAi.state().then((s) => s.current.kind))).toBe('ollama')
+    // now switching back needs no download
+    await pick(page, 'notes-ai-choice', 'Ollama')
+    await pick(page, 'notes-ai-choice', 'Local model on this Mac')
+    await expect(page.getByTestId('notes-ai-downloads')).toHaveCount(0)
+    await expect(page.getByTestId('notes-ai-use')).toHaveText('Switch to local model')
+    await page.getByTestId('notes-ai-use').click()
     await expect(page.getByTestId('notes-ai-use')).toHaveCount(0)
   } finally {
     await app.close()

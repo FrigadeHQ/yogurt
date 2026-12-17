@@ -60,6 +60,8 @@ export type YogurtApi = {
   models: {
     list(): Promise<ModelInventory>
     remove(id: string): Promise<RemoveModelResult>
+    /** a model listed as not on this computer: downloaded on its own; false if it is not one Yogurt would use here */
+    download(id: string): Promise<boolean>
   }
   /** Settings → Models → AI model: this computer's model, or another AI the person picked */
   notesAi: {

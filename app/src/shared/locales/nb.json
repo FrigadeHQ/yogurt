@@ -1281,7 +1281,6 @@
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} er ikke logget på. Logg på {name}, og prøv igjen.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Alle servere med et API i OpenAI-stil, som Ollama, LM Studio eller OpenRouter.",
   "Checking {name}…": "Sjekker {name} …",
-  "Download local model ({size})": "Last ned lokal modell ({size})",
   "Freed {size}.": "{size} frigjort.",
   "Keep": "Behold",
   "Run “{command}” in a terminal to sign in.": "Kjør «{command}» i en terminal for å logge på.",
@@ -1302,5 +1301,16 @@
   "Written on this PC because {name} couldn’t be reached.": "Skrevet på denne PC-en fordi {name} ikke kunne nås.",
   "Open {name}": "Åpne {name}",
   "Keep the local models as a backup?": "Beholde de lokale modellene som reserve?",
-  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt bruker dem når {name} ikke kan nås. Slett dem for å frigjøre {size}."
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt bruker dem når {name} ikke kan nås. Slett dem for å frigjøre {size}.",
+  "On this Mac": "På denne Macen",
+  "On this PC": "På denne PC-en",
+  "Not on this Mac": "Ikke på denne Macen",
+  "Not on this PC": "Ikke på denne PC-en",
+  "Yogurt couldn’t start the download. Try again.": "Yogurt kunne ikke starte nedlastingen. Prøv igjen.",
+  "Download {name}": "Last ned {name}",
+  "Download": "Last ned",
+  "Download and switch": "Last ned og bytt",
+  "Switching downloads {name} ({size}) to this Mac.": "Når du bytter, lastes {name} ({size}) ned til denne Macen.",
+  "Then {name} ({size}) downloads in the background.": "Deretter lastes {name} ({size}) ned i bakgrunnen.",
+  "Switching downloads {name} ({size}) to this PC.": "Når du bytter, lastes {name} ({size}) ned til denne pcen."
 }

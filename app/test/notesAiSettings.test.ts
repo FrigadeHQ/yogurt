@@ -34,6 +34,7 @@ function setup(o: { kept?: boolean; reply?: (ai: NotesAi & { key?: string }) => 
       notesBytes: () => 9_700_000_000,
       notesPath: () => (o.kept ?? true) ? '/models/llm/notes.gguf' : undefined,
       notesDownloadBytes: () => 5_000_000_000,
+      notesToDownload: () => [{ name: 'Gemma 4 E4B', bytes: 5_000_000_000 }, { name: 'Gemma 4 26B', bytes: 15_600_000_000 }],
       dropNotesModels: async () => { log.push('dropped') },
       restoreNotes: () => { log.push('restoring') },
     },
@@ -48,12 +49,13 @@ function setup(o: { kept?: boolean; reply?: (ai: NotesAi & { key?: string }) => 
 describe('choosing another AI for notes', () => {
   it('off by default: this computer, with only what is found offered', async () => {
     const { settings } = setup()
-    expect(await settings.state()).toEqual({ current: { kind: 'local' }, offered: ['local', 'claude', 'ollama', 'server'], models: { ollama: ['qwen3:8b', 'gemma3'] }, local: { kept: true, bytes: 9_700_000_000 } })
+    expect(await settings.state()).toEqual({ current: { kind: 'local' }, offered: ['local', 'claude', 'ollama', 'server'], models: { ollama: ['qwen3:8b', 'gemma3'] }, local: { kept: true, bytes: 9_700_000_000 , downloads: [] } })
   })
 
   it('says how big the local model is to download again once it was deleted', async () => {
     const { settings } = setup({ kept: false })
-    expect((await settings.state()).local).toEqual({ kept: false, bytes: 5_000_000_000 })
+    // what switching back downloads, named, so Settings can say so before it starts
+    expect((await settings.state()).local).toEqual({ kept: false, bytes: 5_000_000_000, downloads: [{ name: 'Gemma 4 E4B', bytes: 5_000_000_000 }, { name: 'Gemma 4 26B', bytes: 15_600_000_000 }] })
   })
 
   it('a test prompt first; only once it answers is the choice saved, and the local models stay until the person says to delete them', async () => {

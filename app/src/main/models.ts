@@ -9,7 +9,9 @@ import { fileNameFor } from './downloader'
 type ModelFile = { id: string; name: string; purpose: string; file: string; sha256: string }
 export type ModelActivity = { inUse: string[]; downloads: ReadonlyMap<string, number>; busy: boolean; installed?: Installed; parakeetOff?: boolean
   /** notes models kept as a backup while another AI writes the notes: not in use, and they can be removed */
-  backup?: string[] }
+  backup?: string[]
+  /** models this computer would use that aren't here (Settings → Models, "Not on this computer") */
+  missing?: { path: string; bytes: number }[] }
 
 /** The catalog owns names and files; a new model family only needs an entry here. */
 export function modelFiles(catalog: Catalog, installed?: Installed, parakeetOff = false): ModelFile[] {
@@ -105,7 +107,17 @@ export function createModelStorage(o: { dir: string; catalog: Catalog; activity(
   return {
     list(): ModelInventory {
       const models = inspect().map(e => e.row)
-      return { models, bytes: models.reduce((n, m) => n + m.bytes, 0) }
+      const activity = o.activity(), downloading = new Set([...activity.downloads.keys()].map(p => resolve(p)))
+      const missing = (activity.missing ?? []).filter(m => !downloading.has(resolve(m.path))).flatMap(m => {
+        const model = definitions.find(d => resolve(o.dir, d.file) === resolve(m.path))
+        return model ? [{ id: model.id, name: model.name, purpose: model.purpose, bytes: m.bytes }] : []
+      })
+      return { models, bytes: models.reduce((n, m) => n + m.bytes, 0), missing }
+    },
+    /** where a model's file goes in the models folder, by its id */
+    pathOf(id: string): string | undefined {
+      const model = definitions.find(d => d.id === id)
+      return model && resolve(o.dir, model.file)
     },
     remove(id: unknown): RemoveModelResult {
       if (typeof id !== 'string' || (id !== 'unfinished' && !definitions.some(m => m.id === id))) return 'missing'

@@ -1233,7 +1233,6 @@
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} nincs bejelentkezve. Jelentkezz be a(z) {name} szolgáltatásba, majd próbáld újra.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Bármely OpenAI-stílusú API-val rendelkező szerver, például Ollama, LM Studio vagy OpenRouter.",
   "Checking {name}…": "Ellenőrzés: {name}…",
-  "Download local model ({size})": "Helyi modell letöltése ({size})",
   "Freed {size}.": "{size} felszabadítva.",
   "Keep": "Megtartás",
   "Run “{command}” in a terminal to sign in.": "A bejelentkezéshez futtasd ezt egy terminálban: „{command}”.",
@@ -1254,5 +1253,16 @@
   "Written on this PC because {name} couldn’t be reached.": "Ezen a PC-n íródott, mert a(z) {name} nem volt elérhető.",
   "Open {name}": "{name} megnyitása",
   "Keep the local models as a backup?": "Megtartod a helyi modelleket tartaléknak?",
-  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "A Yogurt ezeket használja, ha a(z) {name} nem érhető el. Töröld őket, hogy felszabadíts {size} helyet."
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "A Yogurt ezeket használja, ha a(z) {name} nem érhető el. Töröld őket, hogy felszabadíts {size} helyet.",
+  "On this Mac": "Ezen a Macen",
+  "On this PC": "Ezen a gépen",
+  "Not on this Mac": "Nincs ezen a Macen",
+  "Not on this PC": "Nincs ezen a gépen",
+  "Yogurt couldn’t start the download. Try again.": "A Yogurt nem tudta elindítani a letöltést. Próbáld újra.",
+  "Download {name}": "{name} letöltése",
+  "Download": "Letöltés",
+  "Download and switch": "Letöltés és váltás",
+  "Switching downloads {name} ({size}) to this Mac.": "Váltáskor a(z) {name} ({size}) letöltődik erre a Macre.",
+  "Then {name} ({size}) downloads in the background.": "Utána a(z) {name} ({size}) a háttérben töltődik le.",
+  "Switching downloads {name} ({size}) to this PC.": "Váltáskor a(z) {name} ({size}) letöltődik erre a gépre."
 }

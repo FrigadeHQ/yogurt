@@ -1284,7 +1284,6 @@
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} ei ole kirjautunut. Kirjaudu sisään {name}-palveluun ja yritä uudelleen.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Mikä tahansa palvelin, jossa on OpenAI-tyylinen API, kuten Ollama, LM Studio tai OpenRouter.",
   "Checking {name}…": "Tarkistetaan: {name}…",
-  "Download local model ({size})": "Lataa paikallinen malli ({size})",
   "Freed {size}.": "Vapautettu {size}.",
   "Keep": "Pidä",
   "Run “{command}” in a terminal to sign in.": "Kirjaudu suorittamalla ”{command}” päätteessä.",
@@ -1305,5 +1304,16 @@
   "Written on this PC because {name} couldn’t be reached.": "Kirjoitettu tällä tietokoneella, koska {name} ei vastannut.",
   "Open {name}": "Avaa {name}",
   "Keep the local models as a backup?": "Säilytetäänkö paikalliset mallit varalla?",
-  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt käyttää niitä, kun {name} ei ole tavoitettavissa. Poista ne vapauttaaksesi {size}."
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt käyttää niitä, kun {name} ei ole tavoitettavissa. Poista ne vapauttaaksesi {size}.",
+  "On this Mac": "Tällä Macilla",
+  "On this PC": "Tällä tietokoneella",
+  "Not on this Mac": "Ei tällä Macilla",
+  "Not on this PC": "Ei tällä tietokoneella",
+  "Yogurt couldn’t start the download. Try again.": "Yogurt ei voinut aloittaa latausta. Yritä uudelleen.",
+  "Download {name}": "Lataa {name}",
+  "Download": "Lataa",
+  "Download and switch": "Lataa ja vaihda",
+  "Switching downloads {name} ({size}) to this Mac.": "Vaihto lataa tälle Macille mallin {name} ({size}).",
+  "Then {name} ({size}) downloads in the background.": "Sen jälkeen {name} ({size}) latautuu taustalla.",
+  "Switching downloads {name} ({size}) to this PC.": "Vaihto lataa tälle tietokoneelle mallin {name} ({size})."
 }

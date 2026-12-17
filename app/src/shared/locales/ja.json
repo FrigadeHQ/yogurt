@@ -1203,7 +1203,6 @@
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} にサインインしていません。{name} にサインインしてから、もう一度お試しください。",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Ollama、LM Studio、OpenRouter など、OpenAI 形式の API を持つサーバー。",
   "Checking {name}…": "{name} を確認中…",
-  "Download local model ({size})": "ローカルモデルをダウンロード（{size}）",
   "Freed {size}.": "{size} を空けました。",
   "Keep": "残す",
   "Run “{command}” in a terminal to sign in.": "サインインするには、ターミナルで「{command}」を実行してください。",
@@ -1224,5 +1223,16 @@
   "Written on this PC because {name} couldn’t be reached.": "{name} に接続できなかったため、このPCで作成しました。",
   "Open {name}": "{name} を開く",
   "Keep the local models as a backup?": "ローカルモデルを予備として残しますか？",
-  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "{name} に接続できないとき、Yogurt はこれを使います。削除すると {size} が空きます。"
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "{name} に接続できないとき、Yogurt はこれを使います。削除すると {size} が空きます。",
+  "On this Mac": "このMac上",
+  "On this PC": "このPC上",
+  "Not on this Mac": "このMacにないもの",
+  "Not on this PC": "このPCにないもの",
+  "Yogurt couldn’t start the download. Try again.": "Yogurt はダウンロードを開始できませんでした。もう一度お試しください。",
+  "Download {name}": "{name} をダウンロード",
+  "Download": "ダウンロード",
+  "Download and switch": "ダウンロードして切り替える",
+  "Switching downloads {name} ({size}) to this Mac.": "切り替えると、{name}（{size}）がこのMacにダウンロードされます。",
+  "Then {name} ({size}) downloads in the background.": "その後、{name}（{size}）がバックグラウンドでダウンロードされます。",
+  "Switching downloads {name} ({size}) to this PC.": "切り替えると、{name}（{size}）がこのPCにダウンロードされます。"
 }

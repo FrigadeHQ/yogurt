@@ -4,7 +4,7 @@ import { notesAiName, notesAiTool, sentTo, serverAddress, type NotesAi, type Not
 import type { SetupState } from '../../../shared/types'
 import { osWords } from '../keys'
 import { modelSize, notesPercent } from '../notesSetup'
-import { Check, CircleAlert, Globe, Info, LoaderCircle } from './Icons'
+import { Check, CircleAlert, Download, Globe, Info, LoaderCircle } from './Icons'
 import { LoadingContent } from './LoadingContent'
 import { SettingsActions, SettingsInfo, SettingsLabel, SettingsSelect, SettingsStatus } from './SettingsKit'
 
@@ -29,6 +29,16 @@ function Where({ ai }: { ai: NotesAi }) {
   return <p data-testid="notes-ai-privacy" className="settings-description settings-row-status">
     <Globe size={13} aria-hidden="true" />
     <span>{'company' in to ? t('Meeting transcripts, summaries and questions go through {app} to {company}.', to) : t('Meeting transcripts, summaries and questions go to {address}.', to)}</span>
+  </p>
+}
+
+/** switching back to this computer when its model isn't here: what downloads, and how much, before it starts */
+function Downloads({ list: [first, later] }: { list: { name: string; bytes: number }[] }) {
+  if (!first) return null
+  return <p data-testid="notes-ai-downloads" className="settings-description settings-row-status">
+    <Download size={13} aria-hidden="true" />
+    <span>{osWords({ mac: t('Switching downloads {name} ({size}) to this Mac.', { name: first.name, size: modelSize(first.bytes) }), other: t('Switching downloads {name} ({size}) to this PC.', { name: first.name, size: modelSize(first.bytes) }) })}
+      {later && ' ' + t('Then {name} ({size}) downloads in the background.', { name: later.name, size: modelSize(later.bytes) })}</span>
   </p>
 }
 
@@ -69,6 +79,8 @@ export function NotesAiSettings() {
   const choose = (kind: string) => {
     const k = kind as NotesAiKind
     setSaid(undefined); setKey('')
+    // what switching back downloads may have changed since (a model downloaded from the list below)
+    if (k === 'local') void window.yogurt.notesAi.state().then(setState)
     if (k === current?.kind) { setDraft(current); return }
     const models = k === 'ollama' || k === 'lmstudio' ? state?.models[k] ?? [] : []
     setDraft({ kind: k, ...(models[0] ? { model: models[0] } : {}) })
@@ -101,7 +113,7 @@ export function NotesAiSettings() {
   const problem = !changed && !said && (state?.problem ?? (current?.kind === 'local' ? setup?.notesError : undefined))
   const downloading = !changed && current?.kind === 'local' && setup?.notesDownloading ? setup.notesFraction ?? 0 : undefined
   const field = (name: string) => `${id}-${name}`
-  const switchLabel = !tidy ? '' : tidy.kind === 'local' ? (state?.local.kept ? t('Switch to local model') : t('Download local model ({size})', { size: modelSize(state?.local.bytes ?? 0) }))
+  const switchLabel = !tidy ? '' : tidy.kind === 'local' ? (state?.local.kept ? t('Switch to local model') : t('Download and switch'))
     : tidy.kind === 'server' ? t('Switch to this server') : t('Switch to {name}', { name: name! })
   return <section aria-label={t('AI model')} data-testid="settings-notes-ai">
     <LoadingContent pending={!state} skeleton={<div className="settings-group"><div className="settings-row"><div className="settings-row-copy"><p className="settings-label">{t('AI model')}</p><p className="settings-description">{t('Choose which AI model writes your meeting summaries and answers your questions.')}</p></div></div></div>}>
@@ -146,6 +158,7 @@ export function NotesAiSettings() {
         {(sentTo(tidy) || (changed && said?.kind !== 'failed') || said?.kind === 'using' || said?.kind === 'freed' || problem || downloading !== undefined) && <div className="settings-row">
           <div className="settings-row-copy">
             <Where ai={tidy} />
+            {changed && tidy.kind === 'local' && !busy && <Downloads list={state.local.downloads} />}
             {said?.kind === 'using' && <>
               <SettingsStatus data-testid="notes-ai-said"><Check size={14} aria-hidden="true" />{t('Using {name}', { name: said.name })}</SettingsStatus>
             </>}

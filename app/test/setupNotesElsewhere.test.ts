@@ -125,3 +125,45 @@ describe('notes written by another AI', () => {
     expect(asked).toContain(starterUrl)
   })
 })
+
+// Settings → Models, "Not on this Mac": the notes model this computer would use, when it isn't here, can be downloaded
+// on its own while another AI writes the notes (it is kept as a backup), without switching back
+describe('notes models that are not on this computer', () => {
+  const bigPath = (root: string) => join(root, 'llm', name(bigUrl))
+  it('lists the better notes model once the local models are deleted, with its size, and nothing while it is here', async () => {
+    let elsewhere = false
+    const { c, root } = setup({ elsewhere: () => elsewhere })
+    await c.start(); await c.idle()
+    expect(c.notesMissing()).toEqual([])
+    elsewhere = true
+    await c.dropNotesModels()
+    expect(c.notesMissing()).toEqual([{ path: bigPath(root), bytes: expect.any(Number) }])
+    expect(c.notesMissing()[0].bytes).toBeGreaterThan(1e9)
+  })
+
+  it('downloads it as a backup while another AI writes the notes: it is used if that AI fails, and nothing else downloads', async () => {
+    let elsewhere = false
+    const { c, root, asked } = setup({ elsewhere: () => elsewhere })
+    await c.start(); await c.idle()
+    elsewhere = true
+    await c.dropNotesModels()
+    asked.length = 0
+    expect(c.downloadNotes(bigPath(root))).toBe(true)
+    await c.idle()
+    expect(asked).toEqual([bigUrl])
+    expect(c.notesPath()).toBe(bigPath(root))
+    expect(c.notesMissing()).toEqual([])
+    // only this computer's own notes models can be asked for
+    expect(c.downloadNotes(join(root, 'llm', 'other.gguf'))).toBe(false)
+  })
+
+  it('switching back says what downloads: the first model, then the better one, each with its size', async () => {
+    let elsewhere = false
+    const { c } = setup({ elsewhere: () => elsewhere })
+    await c.start(); await c.idle()
+    elsewhere = true
+    await c.dropNotesModels()
+    const starter = catalog.models.find((m) => m.starter)!, big = catalog.models.find((m) => m.id === 'gemma-4-26b-a4b')!
+    expect(c.notesToDownload()).toEqual([{ name: starter.name, bytes: expect.any(Number) }, { name: big.name, bytes: expect.any(Number) }])
+  })
+})

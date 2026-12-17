@@ -1203,7 +1203,6 @@
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} belum masuk. Masuk ke {name}, lalu coba lagi.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Server apa pun dengan API ala OpenAI, seperti Ollama, LM Studio, atau OpenRouter.",
   "Checking {name}…": "Memeriksa {name}…",
-  "Download local model ({size})": "Unduh model lokal ({size})",
   "Freed {size}.": "{size} dikosongkan.",
   "Keep": "Simpan",
   "Run “{command}” in a terminal to sign in.": "Jalankan “{command}” di terminal untuk masuk.",
@@ -1224,5 +1223,16 @@
   "Written on this PC because {name} couldn’t be reached.": "Ditulis di PC ini karena {name} tidak bisa dijangkau.",
   "Open {name}": "Buka {name}",
   "Keep the local models as a backup?": "Simpan model lokal sebagai cadangan?",
-  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt memakainya saat {name} tidak bisa dihubungi. Hapus untuk mengosongkan {size}."
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt memakainya saat {name} tidak bisa dihubungi. Hapus untuk mengosongkan {size}.",
+  "On this Mac": "Di Mac ini",
+  "On this PC": "Di PC ini",
+  "Not on this Mac": "Tidak ada di Mac ini",
+  "Not on this PC": "Tidak ada di PC ini",
+  "Yogurt couldn’t start the download. Try again.": "Yogurt tidak bisa memulai unduhan. Coba lagi.",
+  "Download {name}": "Unduh {name}",
+  "Download": "Unduh",
+  "Download and switch": "Unduh dan ganti",
+  "Switching downloads {name} ({size}) to this Mac.": "Beralih akan mengunduh {name} ({size}) ke Mac ini.",
+  "Then {name} ({size}) downloads in the background.": "Lalu {name} ({size}) diunduh di latar belakang.",
+  "Switching downloads {name} ({size}) to this PC.": "Beralih akan mengunduh {name} ({size}) ke PC ini."
 }

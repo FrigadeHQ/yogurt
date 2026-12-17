@@ -1284,7 +1284,6 @@
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} ist nicht angemeldet. Melde dich bei {name} an und versuch es dann noch mal.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Jeder Server mit einer API im OpenAI-Stil, etwa Ollama, LM Studio oder OpenRouter.",
   "Checking {name}…": "{name} wird geprüft…",
-  "Download local model ({size})": "Lokales Modell laden ({size})",
   "Freed {size}.": "{size} freigegeben.",
   "Keep": "Behalten",
   "Run “{command}” in a terminal to sign in.": "Führe „{command}“ in einem Terminal aus, um dich anzumelden.",
@@ -1305,5 +1304,16 @@
   "Written on this PC because {name} couldn’t be reached.": "Auf diesem PC geschrieben, weil {name} nicht erreichbar war.",
   "Open {name}": "{name} öffnen",
   "Keep the local models as a backup?": "Lokale Modelle als Backup behalten?",
-  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt nutzt sie, wenn {name} nicht erreichbar ist. Lösche sie, um {size} freizugeben."
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt nutzt sie, wenn {name} nicht erreichbar ist. Lösche sie, um {size} freizugeben.",
+  "On this Mac": "Auf diesem Mac",
+  "On this PC": "Auf diesem PC",
+  "Not on this Mac": "Nicht auf diesem Mac",
+  "Not on this PC": "Nicht auf diesem PC",
+  "Yogurt couldn’t start the download. Try again.": "Yogurt konnte den Download nicht starten. Versuche es noch einmal.",
+  "Download {name}": "{name} herunterladen",
+  "Download": "Herunterladen",
+  "Download and switch": "Herunterladen und wechseln",
+  "Switching downloads {name} ({size}) to this Mac.": "Beim Wechsel wird {name} ({size}) auf diesen Mac geladen.",
+  "Then {name} ({size}) downloads in the background.": "Danach wird {name} ({size}) im Hintergrund geladen.",
+  "Switching downloads {name} ({size}) to this PC.": "Beim Wechsel wird {name} ({size}) auf diesen PC geladen."
 }

@@ -1233,7 +1233,6 @@
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} oturumu açık değil. {name} hesabınızda oturum açın ve yeniden deneyin.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Ollama, LM Studio veya OpenRouter gibi OpenAI tarzı API’si olan herhangi bir sunucu.",
   "Checking {name}…": "{name} denetleniyor…",
-  "Download local model ({size})": "Yerel modeli indir ({size})",
   "Freed {size}.": "{size} boşaltıldı.",
   "Keep": "Tut",
   "Run “{command}” in a terminal to sign in.": "Oturum açmak için bir terminalde “{command}” komutunu çalıştırın.",
@@ -1254,5 +1253,16 @@
   "Written on this PC because {name} couldn’t be reached.": "{name} ulaşılamadığı için bu bilgisayarda yazıldı.",
   "Open {name}": "{name} uygulamasını aç",
   "Keep the local models as a backup?": "Yerel modeller yedek olarak tutulsun mu?",
-  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt, {name} ulaşılamadığında bunları kullanır. {size} yer açmak için silin."
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt, {name} ulaşılamadığında bunları kullanır. {size} yer açmak için silin.",
+  "On this Mac": "Bu Mac’te",
+  "On this PC": "Bu bilgisayarda",
+  "Not on this Mac": "Bu Mac’te yok",
+  "Not on this PC": "Bu bilgisayarda yok",
+  "Yogurt couldn’t start the download. Try again.": "Yogurt indirmeyi başlatamadı. Tekrar deneyin.",
+  "Download {name}": "{name} indir",
+  "Download": "İndir",
+  "Download and switch": "İndir ve geç",
+  "Switching downloads {name} ({size}) to this Mac.": "Geçiş, {name} ({size}) modelini bu Mac’e indirir.",
+  "Then {name} ({size}) downloads in the background.": "Ardından {name} ({size}) arka planda iner.",
+  "Switching downloads {name} ({size}) to this PC.": "Geçiş, {name} ({size}) modelini bu bilgisayara indirir."
 }

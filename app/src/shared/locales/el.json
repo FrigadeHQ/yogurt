@@ -1284,7 +1284,6 @@
   "{name} isn’t signed in. Sign in to {name}, then try again.": "Δεν έχετε συνδεθεί στο {name}. Συνδεθείτε στο {name} και δοκιμάστε ξανά.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Οποιοσδήποτε διακομιστής με API τύπου OpenAI, όπως Ollama, LM Studio ή OpenRouter.",
   "Checking {name}…": "Έλεγχος του {name}…",
-  "Download local model ({size})": "Λήψη τοπικού μοντέλου ({size})",
   "Freed {size}.": "Ελευθερώθηκαν {size}.",
   "Keep": "Διατήρηση",
   "Run “{command}” in a terminal to sign in.": "Εκτελέστε «{command}» σε ένα τερματικό για να συνδεθείτε.",
@@ -1305,5 +1304,16 @@
   "Written on this PC because {name} couldn’t be reached.": "Γράφτηκε σε αυτόν τον υπολογιστή επειδή το {name} δεν ήταν διαθέσιμο.",
   "Open {name}": "Άνοιγμα {name}",
   "Keep the local models as a backup?": "Να διατηρηθούν τα τοπικά μοντέλα ως εφεδρικά;",
-  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Το Yogurt τα χρησιμοποιεί όταν το {name} δεν είναι διαθέσιμο. Διαγράψτε τα για να ελευθερώσετε {size}."
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Το Yogurt τα χρησιμοποιεί όταν το {name} δεν είναι διαθέσιμο. Διαγράψτε τα για να ελευθερώσετε {size}.",
+  "On this Mac": "Σε αυτό το Mac",
+  "On this PC": "Σε αυτόν τον υπολογιστή",
+  "Not on this Mac": "Δεν υπάρχουν σε αυτό το Mac",
+  "Not on this PC": "Δεν υπάρχουν σε αυτόν τον υπολογιστή",
+  "Yogurt couldn’t start the download. Try again.": "Το Yogurt δεν μπόρεσε να ξεκινήσει τη λήψη. Δοκιμάστε ξανά.",
+  "Download {name}": "Λήψη {name}",
+  "Download": "Λήψη",
+  "Download and switch": "Λήψη και εναλλαγή",
+  "Switching downloads {name} ({size}) to this Mac.": "Με την εναλλαγή γίνεται λήψη του {name} ({size}) σε αυτό το Mac.",
+  "Then {name} ({size}) downloads in the background.": "Έπειτα γίνεται λήψη του {name} ({size}) στο παρασκήνιο.",
+  "Switching downloads {name} ({size}) to this PC.": "Με την εναλλαγή γίνεται λήψη του {name} ({size}) σε αυτόν τον υπολογιστή."
 }

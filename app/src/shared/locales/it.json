@@ -1302,7 +1302,6 @@
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} non ha effettuato l’accesso. Accedi a {name} e riprova.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Qualsiasi server con un’API in stile OpenAI, come Ollama, LM Studio o OpenRouter.",
   "Checking {name}…": "Verifica di {name}…",
-  "Download local model ({size})": "Scarica il modello locale ({size})",
   "Freed {size}.": "Liberati {size}.",
   "Keep": "Tieni",
   "Run “{command}” in a terminal to sign in.": "Esegui “{command}” in un terminale per accedere.",
@@ -1323,5 +1322,16 @@
   "Written on this PC because {name} couldn’t be reached.": "Scritto su questo PC perché {name} non era raggiungibile.",
   "Open {name}": "Apri {name}",
   "Keep the local models as a backup?": "Tenere i modelli locali come riserva?",
-  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt li usa quando {name} non è raggiungibile. Eliminali per liberare {size}."
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt li usa quando {name} non è raggiungibile. Eliminali per liberare {size}.",
+  "On this Mac": "Su questo Mac",
+  "On this PC": "Su questo PC",
+  "Not on this Mac": "Non su questo Mac",
+  "Not on this PC": "Non su questo PC",
+  "Yogurt couldn’t start the download. Try again.": "Yogurt non è riuscito ad avviare il download. Riprova.",
+  "Download {name}": "Scarica {name}",
+  "Download": "Scarica",
+  "Download and switch": "Scarica e cambia",
+  "Switching downloads {name} ({size}) to this Mac.": "Cambiando si scarica {name} ({size}) su questo Mac.",
+  "Then {name} ({size}) downloads in the background.": "Poi {name} ({size}) si scarica in background.",
+  "Switching downloads {name} ({size}) to this PC.": "Cambiando si scarica {name} ({size}) su questo PC."
 }

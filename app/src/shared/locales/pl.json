@@ -1341,7 +1341,6 @@
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} nie jest zalogowany. Zaloguj się do {name} i spróbuj ponownie.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Dowolny serwer z API w stylu OpenAI, np. Ollama, LM Studio lub OpenRouter.",
   "Checking {name}…": "Sprawdzanie: {name}…",
-  "Download local model ({size})": "Pobierz model lokalny ({size})",
   "Freed {size}.": "Zwolniono {size}.",
   "Keep": "Zachowaj",
   "Run “{command}” in a terminal to sign in.": "Uruchom „{command}” w terminalu, aby się zalogować.",
@@ -1362,5 +1361,16 @@
   "Written on this PC because {name} couldn’t be reached.": "Napisano na tym komputerze, bo nie udało się połączyć z {name}.",
   "Open {name}": "Otwórz {name}",
   "Keep the local models as a backup?": "Zachować lokalne modele jako zapasowe?",
-  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt używa ich, gdy {name} jest niedostępny. Usuń je, aby zwolnić {size}."
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt używa ich, gdy {name} jest niedostępny. Usuń je, aby zwolnić {size}.",
+  "On this Mac": "Na tym Macu",
+  "On this PC": "Na tym komputerze",
+  "Not on this Mac": "Nie ma na tym Macu",
+  "Not on this PC": "Nie ma na tym komputerze",
+  "Yogurt couldn’t start the download. Try again.": "Yogurt nie mógł rozpocząć pobierania. Spróbuj ponownie.",
+  "Download {name}": "Pobierz {name}",
+  "Download": "Pobierz",
+  "Download and switch": "Pobierz i przełącz",
+  "Switching downloads {name} ({size}) to this Mac.": "Przełączenie pobierze {name} ({size}) na ten Mac.",
+  "Then {name} ({size}) downloads in the background.": "Potem w tle pobierze się {name} ({size}).",
+  "Switching downloads {name} ({size}) to this PC.": "Przełączenie pobierze {name} ({size}) na ten komputer."
 }

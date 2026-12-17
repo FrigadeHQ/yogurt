@@ -1203,7 +1203,6 @@
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} ยังไม่ได้ลงชื่อเข้าใช้ ลงชื่อเข้าใช้ {name} แล้วลองอีกครั้ง",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "เซิร์ฟเวอร์ใดก็ได้ที่มี API แบบ OpenAI เช่น Ollama, LM Studio หรือ OpenRouter",
   "Checking {name}…": "กำลังตรวจสอบ {name}…",
-  "Download local model ({size})": "ดาวน์โหลดโมเดลภายใน ({size})",
   "Freed {size}.": "เพิ่มพื้นที่ว่างได้ {size}",
   "Keep": "เก็บไว้",
   "Run “{command}” in a terminal to sign in.": "เรียกใช้ “{command}” ในเทอร์มินัลเพื่อลงชื่อเข้าใช้",
@@ -1224,5 +1223,16 @@
   "Written on this PC because {name} couldn’t be reached.": "เขียนบนพีซีเครื่องนี้เพราะเชื่อมต่อ {name} ไม่ได้",
   "Open {name}": "เปิด {name}",
   "Keep the local models as a backup?": "เก็บโมเดลในเครื่องไว้เป็นตัวสำรองไหม",
-  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt จะใช้โมเดลเหล่านี้เมื่อเชื่อมต่อ {name} ไม่ได้ ลบเพื่อเพิ่มพื้นที่ {size}"
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt จะใช้โมเดลเหล่านี้เมื่อเชื่อมต่อ {name} ไม่ได้ ลบเพื่อเพิ่มพื้นที่ {size}",
+  "On this Mac": "ใน Mac เครื่องนี้",
+  "On this PC": "ใน PC เครื่องนี้",
+  "Not on this Mac": "ไม่มีใน Mac เครื่องนี้",
+  "Not on this PC": "ไม่มีใน PC เครื่องนี้",
+  "Yogurt couldn’t start the download. Try again.": "Yogurt เริ่มดาวน์โหลดไม่ได้ ลองอีกครั้ง",
+  "Download {name}": "ดาวน์โหลด {name}",
+  "Download": "ดาวน์โหลด",
+  "Download and switch": "ดาวน์โหลดและสลับ",
+  "Switching downloads {name} ({size}) to this Mac.": "การสลับจะดาวน์โหลด {name} ({size}) ลงใน Mac เครื่องนี้",
+  "Then {name} ({size}) downloads in the background.": "จากนั้น {name} ({size}) จะดาวน์โหลดอยู่เบื้องหลัง",
+  "Switching downloads {name} ({size}) to this PC.": "การสลับจะดาวน์โหลด {name} ({size}) ลงใน PC เครื่องนี้"
 }

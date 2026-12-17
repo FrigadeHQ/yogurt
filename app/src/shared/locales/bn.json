@@ -1239,7 +1239,6 @@
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name}-এ সাইন ইন করা নেই। {name}-এ সাইন ইন করে আবার চেষ্টা করুন।",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "OpenAI-ধাঁচের API থাকা যেকোনো সার্ভার, যেমন Ollama, LM Studio বা OpenRouter।",
   "Checking {name}…": "{name} যাচাই করা হচ্ছে…",
-  "Download local model ({size})": "লোকাল মডেল ডাউনলোড করুন ({size})",
   "Freed {size}.": "{size} খালি হয়েছে।",
   "Keep": "রাখুন",
   "Run “{command}” in a terminal to sign in.": "সাইন ইন করতে টার্মিনালে “{command}” চালান।",
@@ -1260,5 +1259,16 @@
   "Written on this PC because {name} couldn’t be reached.": "এই পিসিতে লেখা হয়েছে, কারণ {name}-এ পৌঁছানো যায়নি।",
   "Open {name}": "{name} খুলুন",
   "Keep the local models as a backup?": "স্থানীয় মডেলগুলো ব্যাকআপ হিসেবে রাখবেন?",
-  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "{name}-এ পৌঁছানো না গেলে Yogurt এগুলো ব্যবহার করে। {size} খালি করতে এগুলো মুছে ফেলুন।"
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "{name}-এ পৌঁছানো না গেলে Yogurt এগুলো ব্যবহার করে। {size} খালি করতে এগুলো মুছে ফেলুন।",
+  "On this Mac": "এই Mac-এ",
+  "On this PC": "এই PC-তে",
+  "Not on this Mac": "এই Mac-এ নেই",
+  "Not on this PC": "এই PC-তে নেই",
+  "Yogurt couldn’t start the download. Try again.": "Yogurt ডাউনলোড শুরু করতে পারেনি। আবার চেষ্টা করুন।",
+  "Download {name}": "{name} ডাউনলোড করুন",
+  "Download": "ডাউনলোড",
+  "Download and switch": "ডাউনলোড করে বদলান",
+  "Switching downloads {name} ({size}) to this Mac.": "বদলালে এই Mac-এ {name} ({size}) ডাউনলোড হবে।",
+  "Then {name} ({size}) downloads in the background.": "তারপর {name} ({size}) পেছনে ডাউনলোড হবে।",
+  "Switching downloads {name} ({size}) to this PC.": "বদলালে এই PC-তে {name} ({size}) ডাউনলোড হবে।"
 }

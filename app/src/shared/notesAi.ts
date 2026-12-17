@@ -12,7 +12,8 @@ export type NotesAiState = {
   offered: NotesAiKind[]
   models: Partial<Record<'ollama' | 'lmstudio', string[]>>
   /** the local notes models: kept (in use, or as a backup) and their size, or the size to download them again */
-  local: { kept: boolean; bytes: number }
+  /** downloads: what switching back to this computer would download first, in order (none while kept) */
+  local: { kept: boolean; bytes: number; downloads: { name: string; bytes: number }[] }
   /** what went wrong with the chosen one, in plain words */
   problem?: string
 }

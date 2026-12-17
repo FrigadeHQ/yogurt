@@ -1070,11 +1070,17 @@ app.whenReady().then(() => {
       const backup = model.local() ? [] : [installed?.llm, installed?.recommendedLlm].filter((p): p is string => !!p && p !== loaded)
       // the voice model counts as in use while Tell speakers apart is on, and as downloading while it is fetched
       return { ...activity, downloads: voice?.fraction === undefined ? activity.downloads : new Map([...activity.downloads, [voice.file, voice.fraction]]),
-        inUse: [...modelsInUse(installed, loaded).filter(p => !backup.includes(p)), ...(voice?.inUse ? [voice.file] : [])], backup, installed, parakeetOff: !!parakeetOff() }
+        inUse: [...modelsInUse(installed, loaded).filter(p => !backup.includes(p)), ...(voice?.inUse ? [voice.file] : [])], backup, installed, parakeetOff: !!parakeetOff(), missing: setup.notesMissing() }
     },
     ...(isFake() ? { sha256Override: 'FAKE' } : {}),
   })
   ipcMain.handle('models:list', () => modelStorage.list())
+  // a model listed as not on this computer: downloaded on its own (kept as a backup while another AI writes the notes)
+  ipcMain.handle('models:download', (event, id: unknown) => {
+    if (event.sender !== win?.webContents || typeof id !== 'string') return false
+    const path = modelStorage.pathOf(id)
+    return !!path && setup.downloadNotes(path)
+  })
   ipcMain.handle('models:remove', (event, id: unknown) => {
     if (event.sender !== win?.webContents) return 'failed'
     const result = modelStorage.remove(id)

@@ -1331,7 +1331,6 @@
   "{name} isn’t signed in. Sign in to {name}, then try again.": "Ви не ввійшли в {name}. Увійдіть у {name} і спробуйте знову.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Будь-який сервер з API в стилі OpenAI, як-от Ollama, LM Studio чи OpenRouter.",
   "Checking {name}…": "Перевірка {name}…",
-  "Download local model ({size})": "Завантажити локальну модель ({size})",
   "Freed {size}.": "Звільнено {size}.",
   "Keep": "Залишити",
   "Run “{command}” in a terminal to sign in.": "Щоб увійти, виконайте «{command}» у терміналі.",
@@ -1352,5 +1351,16 @@
   "Written on this PC because {name} couldn’t be reached.": "Написано на цьому ПК, бо {name} був недоступний.",
   "Open {name}": "Відкрити {name}",
   "Keep the local models as a backup?": "Залишити локальні моделі як запасні?",
-  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt використовує їх, коли {name} недоступний. Видаліть їх, щоб звільнити {size}."
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt використовує їх, коли {name} недоступний. Видаліть їх, щоб звільнити {size}.",
+  "On this Mac": "На цьому Mac",
+  "On this PC": "На цьому ПК",
+  "Not on this Mac": "Немає на цьому Mac",
+  "Not on this PC": "Немає на цьому ПК",
+  "Yogurt couldn’t start the download. Try again.": "Yogurt не вдалося почати завантаження. Спробуйте ще раз.",
+  "Download {name}": "Завантажити {name}",
+  "Download": "Завантажити",
+  "Download and switch": "Завантажити й перемкнути",
+  "Switching downloads {name} ({size}) to this Mac.": "Перемикання завантажить {name} ({size}) на цей Mac.",
+  "Then {name} ({size}) downloads in the background.": "Потім у фоні завантажиться {name} ({size}).",
+  "Switching downloads {name} ({size}) to this PC.": "Перемикання завантажить {name} ({size}) на цей ПК."
 }
