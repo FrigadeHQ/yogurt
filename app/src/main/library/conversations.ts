@@ -197,6 +197,7 @@ export function hookConversations(p: Deps) {
         onComplete: (answer, fallback) => { completed = answer; if (fallback) turn.fallback = fallback },
       })) { written += text; turn.answer = withoutPreamble(written, { streaming: true }); later() }
     }
+    const usage = { offered: new Set<string>(), called: new Set<string>() }
     const askAcross = async (stop: AbortSignal, history: History, lastTurn?: ConversationTurn) => {
       if (ac.signal.aborted) return
       const signal = AbortSignal.any([stop, ac.signal])
@@ -212,7 +213,11 @@ export function hookConversations(p: Deps) {
           later()
           const priorAction = actionStep(turn)
           const save = (step: AgentStep) => p.library.saveAction(turn.id, recordAgentStep(turn.steps ?? [], step))
+          // History skips stopped turns and approval cards. A correction must be adjacent.
+          const preceding = all[all.indexOf(turn) - 1]
+          const lastStep = preceding?.status === 'done' && preceding.answer ? preceding.steps?.at(-1) : undefined
           const got = await runAgent({
+            usage, folderChoiceFor: lastStep?.kind === 'move' ? lastStep.folderChoiceFor : undefined,
             write: target ? { meetingId: target, store: p.store, save } : undefined,
             replay: !!previous || !!priorAction, priorAction,
             tools: createAskTools(p, { now: now(), scope, locale: p.locale?.() }, p.search),
@@ -302,6 +307,7 @@ export function hookConversations(p: Deps) {
           if (!previous?.answer) p.library.setTurn(turn.id, '', true, [], turn.steps, turn.askBeta)
         }
       } finally {
+        console.info(`ASK tools offered=${[...usage.offered].join(',') || 'none'} called=${[...usage.called].join(',') || 'none'}`)
         delete turn.startedAt
         over = true
         if (timer) clearTimeout(timer)
@@ -330,7 +336,7 @@ export function hookConversations(p: Deps) {
       const saved = p.store.writeAtomically(() => {
         if (approve) {
           const target = moveTarget(p.store, change.meetingId, change.folderName)
-          if (!target || target.folder.id !== change.folderId || target.folder.name !== change.folderName) return false
+          if (!target?.folder || target.folder.id !== change.folderId || target.folder.name !== change.folderName) return false
           const moveId = randomUUID()
           p.store.addToFolder(change.folderId, change.meetingId, moveId)
           next.action = { ...change, moveId }

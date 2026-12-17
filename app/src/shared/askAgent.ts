@@ -6,10 +6,11 @@ export type AskAction =
   | { kind: 'move'; meetingId: string; folderId: string; folderName: string; moveId?: string; undone?: boolean }
 export type AgentMeeting = { meetingId: string; title: string; startedAt: number }
 export type AgentCallState = { id: string; name: string; status: 'running' | 'pending' | 'dismissed' | 'done' | 'error' | 'cancelled'; startedAt: number; durationMs?: number; query?: string; needsApproval: boolean }
-export type AgentStep = ({ kind: 'rename' | 'move' } | { kind: 'found'; count: number } | { kind: 'summary' | 'transcript'; title: string } | { kind: 'words' | 'meaning'; query: string; count: number } | { kind: 'limit' | 'failed' | 'shortened' }) & { action?: AskAction; period?: { from: number; to: number }; runDurationMs?: number; call?: AgentCallState; meetings?: AgentMeeting[] }
+export type AgentStep = ({ kind: 'rename' } | { kind: 'move'; folderChoiceFor?: string } | { kind: 'found'; count: number } | { kind: 'summary' | 'transcript'; title: string } | { kind: 'words' | 'meaning'; query: string; count: number } | { kind: 'limit' | 'failed' | 'shortened' }) & { action?: AskAction; period?: { from: number; to: number }; runDurationMs?: number; call?: AgentCallState; meetings?: AgentMeeting[] }
 export function agentStepText(step: AgentStep): string {
   if (step.call?.status === 'cancelled') return t('Stopped')
   if (step.kind === 'move') {
+    if (step.folderChoiceFor || step.call?.status === 'done' && !step.action) return t('Meeting not moved.')
     if (step.call?.status === 'error') return t("Yogurt couldn't make that change.")
     if (step.call?.status === 'dismissed') return t('Meeting not moved.')
     if (step.action?.kind !== 'move') return t('Add to folder')
