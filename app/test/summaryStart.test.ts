@@ -1,4 +1,5 @@
 import { isValidElement, type ReactNode, type ReactElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Enhanced } from '../src/renderer/src/screens/Note'
 import { Editor } from '../src/renderer/src/components/Editor'
@@ -66,6 +67,16 @@ it('shows neither an outline nor a waiting message while the first transcript fi
   const tree = render(saved, summaryPresentation(saved, true))
   expect(find(tree, Editor)?.props.markdown).toBe('Edited summary')
   expect(find(tree, SummaryWaiting)).toBeUndefined()
+})
+
+it.each([null, 'Old summary'])('drops the parts on the first draft, even before a word is visible (previous summary: %j)', enhanced => {
+  const reading: NoteView = { ...initial, enhanced, status: 'writing', reading: { current: 2, parts: [
+    { startMs: 0, endMs: 60_000, name: 'Pricing' }, { startMs: 61_000, endMs: 120_000 },
+  ] } }
+  const waiting = (notes: NoteView) => renderToStaticMarkup(find(render(notes), SummaryWaiting)!)
+  expect(waiting(reading)).toContain('Pricing')
+  if (enhanced) expect(find(render(reading), Editor)?.props.markdown).toBe(enhanced)
+  expect(waiting({ ...reading, draft: '## ' })).not.toMatch(/Pricing|Part 2 of 2|1:01/)
 })
 
 it.each([false, true])('keeps the outline until the retained smoother has visible text (waiting phase: %s)', waiting => {

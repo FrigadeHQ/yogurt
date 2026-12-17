@@ -694,14 +694,15 @@ export function Enhanced({ notes, presentation, activity = summaryActivity(notes
     <p data-testid="note-enhanced-model-download" role="status" className="text-[15px] text-muted">{summaryActivityLabel(activity)}{percent && <span className="whitespace-nowrap"> · {percent}</span>}</p>
   )}><p role="status" className="text-[15px] text-muted">{summaryActivityLabel(activity)}</p></NotesModelWait>
   if (modelWait && !notes.enhanced) return modelWait
-  if (presentation === 'waiting' || presentation === 'streaming' && !started.current) return <SummaryWaiting part={status === 'writing' ? notes.part : undefined} hold={summaryHold(notes)} />
+  const reading = status === 'writing' && !notes.draft ? notes.reading : undefined
+  if (presentation === 'waiting' || presentation === 'streaming' && !started.current) return <SummaryWaiting reading={reading} hold={summaryHold(notes)} />
   return (
     <div data-testid="note-enhanced" data-status={status} className={presentation === 'streaming' ? 'streaming' : ''}>
       {status === 'failed' && <InlineError testId="note-enhanced-rewrite-failed" className="mb-6">
         <span>{t("Yogurt couldn't regenerate the summary, so your previous version is still shown.")}{notes.error && <> {notes.error}</>}</span>
         <button onClick={onRetry} className="workspace-button">{t('Try again')}</button>
       </InlineError>}
-      {rewriting && (modelWait || <SummaryWaiting outline={false} part={status === 'writing' ? notes.part : undefined} hold={summaryHold(notes)} />)}
+      {rewriting && (modelWait || <SummaryWaiting outline={false} reading={reading} hold={summaryHold(notes)} />)}
       <div ref={surface} className="summary-rewrite" data-rewriting={rewriting} data-handoff={handoff} data-resetting={presentation === 'reset'} style={handoff ? { minHeight: height.current } : undefined}>
         <div className="summary-result">
           <Editor pageUndo={pageUndo} focus={focus} testId="note-enhanced-editor" label={t('Summary')} className="enhanced" markdown={handoff ? notes.enhanced ?? '' : writing ? draft : notes.enhanced ?? ''} streaming={writing && !handoff} editable={!writing && !rewriting && !disabled} onChange={onChange} onBlur={onBlur} />

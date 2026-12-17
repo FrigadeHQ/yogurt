@@ -594,10 +594,11 @@ export type AutoExportState = { on: boolean; folder: string | null; failed: bool
 export type NoteStatus = 'idle' | 'waiting' | 'writing' | 'done' | 'failed' | 'empty' | 'stopped'
 export type NoteSide = 'mine' | 'enhanced'
 export type NoteSaveResult = { revision: number; status: 'saved' | 'failed'; retained?: boolean; reason?: 'too-long' }
+/** Parts in transcript order. Only parts before the current one (starting at 1) can have a topic. */
+export type SummaryReading = { current: number; parts: { startMs: number; endMs: number; name?: string }[] }
 export type NoteView = {
   meetingId: string; mine: string; enhanced: string | null; edited: boolean; status: NoteStatus; draft: string
-  /** a long meeting is read in parts before the notes are written: which one */
-  part?: { part: number; of: number }
+  reading?: SummaryReading
   /**
    * What a waiting note waits for. loading: Windows and Linux, the notes model loads (it can take a while there).
    * transcribing: after Stop, until the summary is queued: the transcript is finished and the speakers told apart.

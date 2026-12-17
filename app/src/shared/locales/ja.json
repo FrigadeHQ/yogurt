@@ -1039,6 +1039,8 @@
   "Custom shortcut…": "カスタムショートカット…",
   "Clear filters": "フィルターをクリア",
   "No matching meetings": "一致する会議がありません",
+  "Reading the transcript": "文字起こしを読んでいます",
+  "Read": "読み取り済み",
   "Part {part} of {of}": "{of} パート中 {part} パート目",
   "Download a copy…": "コピーをダウンロード…",
   "On copied summaries and downloaded copies.": "コピーした要約とダウンロードしたコピーに表示します。",

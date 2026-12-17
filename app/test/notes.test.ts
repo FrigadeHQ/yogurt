@@ -25,7 +25,7 @@ const stopsOf = (s: { store: Store; m: Meeting; stopWith: (m: Meeting) => void }
 /** waits for what an assertion needs, up to 5 s: a fixed sleep was too short on a slow Windows runner */
 const until = (check: () => void) => vi.waitFor(check, { timeout: 5000, interval: 10 })
 
-function setup(o: { source?: string; summaryLanguage?: () => string; me?: string; named?: () => Promise<void>; namesWaitMs?: number; voiced?: (id: string) => Promise<void>; reply?: string | ((prompt: string) => string); during?: () => void; load?: Promise<void>; title?: string; recording?: () => boolean; smallMac?: boolean; showLoading?: boolean; dictating?: () => boolean } = {}) {
+function setup(o: { source?: string; summaryLanguage?: () => string; me?: string; named?: () => Promise<void>; namesWaitMs?: number; voiced?: (id: string) => Promise<void>; earlier?: Parameters<typeof hookNotes>[0]['earlier']; reply?: string | ((prompt: string) => string); during?: () => void; load?: Promise<void>; title?: string; recording?: () => boolean; smallMac?: boolean; showLoading?: boolean; dictating?: () => boolean } = {}) {
   const d = mkdtempSync(join(tmpdir(), 'yogurt-notes-'))
   dirs.push(d)
   const store = openStore(join(d, 'yogurt.db'))
@@ -50,7 +50,7 @@ function setup(o: { source?: string; summaryLanguage?: () => string; me?: string
   const notes = hookNotes({
     // Short lines have their own fake-engine coverage; this stand-in answers summaries and titles.
     store, queue, model: { llm: async (signal) => { if (signal) signals.push(signal); await o.load; return { ...llm, chat: (prompt, token, options) => prompt.startsWith(gistPrompt) ? Promise.resolve('NONE') : llm.chat(prompt, token, options) } }, needsLoad: () => true }, showLoading: o.showLoading,
-    transcribed: () => transcript, named: o.named, namesWaitMs: o.namesWaitMs, voiced: o.voiced, language: () => 'spanish', summaryLanguage: o.summaryLanguage,
+    transcribed: () => transcript, named: o.named, namesWaitMs: o.namesWaitMs, voiced: o.voiced, earlier: o.earlier, language: () => 'spanish', summaryLanguage: o.summaryLanguage,
     onStop: (fn) => stops.push(fn), send: (v) => sent.push(v), changed: (id) => changed.push(id), heldChanged: (id) => heldChanged.push(id), peopleRewriteMs: 30, me: () => o.me ?? '',
   })
   hooks.push(notes)
@@ -226,6 +226,25 @@ describe('hookNotes', () => {
     expect(s.notes.view(s.m.id).status).toBe('done')
     expect(s.store.notes(s.m.id).enhanced).not.toContain('Late token')
     expect(s.store.notes(s.m.id).mine).toBe(before.mine)
+  })
+
+  it('shows reused parts in the live note only until the rewrite starts, even without a streaming draft', async () => {
+    const s = setup({ earlier: () => [{ lines: ['Priya Nair: We ship Tuesday.'], summary: '### Schedule\n- Tuesday' }] })
+    const id = s.m.id, saved = '## Plan\n- Ship Tuesday.'
+    s.notes.setEnhanced(id, saved)
+    s.store.addSegments([{ meetingId: id, track: 'me', startMs: 9000, endMs: 12_000, text: 'Review on Monday.', speaker: 'me' }])
+    const replies = ['### Review\n- Monday', 'ALL', '## Plan\n- Review Monday and ship Tuesday.']
+    const views: NoteView[] = []
+    s.llm.chat = async () => { views.push(s.notes.view(id)); return replies.shift()! }
+    await s.notes.writeAgain(id, 'Add the review date')
+    const reading = { current: 2, parts: [
+      { startMs: 0, endMs: 1000, name: 'Schedule' }, { startMs: 9000, endMs: 12_000 },
+    ] }
+    expect(views.map(v => v.reading)).toEqual([reading, undefined, undefined])
+    expect(s.sent.filter(v => v.reading).map(v => v.reading)).toEqual([reading])
+    expect(views.every(v => v.enhanced === saved && !v.draft)).toBe(true)
+    expect(s.notes.view(id).reading).toBeUndefined()
+    expect(s.store.notes(id)).toEqual({ mine: '- ship tuesday', edited: true, enhanced: '## Plan\n- Review Monday and ship Tuesday.' })
   })
 
   it('revises the saved edit and leaves the other blocks and their spacing alone', async () => {
