@@ -895,6 +895,8 @@
   "Renaming meeting\u2026": "मीटिंग का नाम बदला जा रहा है…",
   "Renamed meeting.": "मीटिंग का नाम बदल दिया गया।",
   "Rename undone.": "पहला नाम वापस रख दिया गया।",
+  "Read {title}": "{title} पढ़ी गई",
+  "Read {title} {others}": "{title} {others} पढ़ी गईं",
   "Read the summary of {title}.": "{title} का सारांश पढ़ा गया।",
   "Found {count} meetings.": {
     "one": "{count} मीटिंग मिली।",

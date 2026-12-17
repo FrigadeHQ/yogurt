@@ -856,6 +856,8 @@
   "Renaming meeting\u2026": "正在重命名会议…",
   "Renamed meeting.": "已重命名会议。",
   "Rename undone.": "已撤销重命名。",
+  "Read {title}": "已阅读“{title}”",
+  "Read {title} {others}": "已阅读“{title}”{others}",
   "Read the summary of {title}.": "已阅读《{title}》的摘要。",
   "Found {count} meetings.": "找到了 {count} 场会议。",
   "Meeting activity": "会议活动",

@@ -910,6 +910,8 @@
   "Renaming meeting\u2026": "Vergadering hernoemen…",
   "Renamed meeting.": "Vergadering hernoemd.",
   "Rename undone.": "Naamswijziging ongedaan gemaakt.",
+  "Read {title}": "{title} gelezen",
+  "Read {title} {others}": "{title} {others} gelezen",
   "Read the summary of {title}.": "De samenvatting van {title} gelezen.",
   "Found {count} meetings.": {
     "one": "{count} vergadering gevonden.",

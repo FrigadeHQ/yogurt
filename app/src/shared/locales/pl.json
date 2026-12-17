@@ -954,6 +954,8 @@
   "Renaming meeting\u2026": "Zmiana nazwy spotkania…",
   "Renamed meeting.": "Zmieniono nazwę spotkania.",
   "Rename undone.": "Cofnięto zmianę nazwy.",
+  "Read {title}": "Przeczytano „{title}”",
+  "Read {title} {others}": "Przeczytano „{title}” {others}",
   "Read the summary of {title}.": "Przeczytano podsumowanie {title}.",
   "Found {count} meetings.": {
     "one": "Znaleziono {count} spotkanie.",

@@ -910,6 +910,8 @@
   "Renaming meeting\u2026": "Endrer navn på møtet…",
   "Renamed meeting.": "Møtet har fått nytt navn.",
   "Rename undone.": "Navneendringen er angret.",
+  "Read {title}": "Leste {title}",
+  "Read {title} {others}": "Leste {title} {others}",
   "Read the summary of {title}.": "Leste sammendraget av {title}.",
   "Found {count} meetings.": {
     "one": "Fant {count} møte.",

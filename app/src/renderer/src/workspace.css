@@ -1062,21 +1062,18 @@ pre.answer-word { display:block; }
 .agent-activity summary>span:not(.agent-duration) { min-width:0;overflow-wrap:anywhere; }
 .agent-activity summary>svg { flex:none; }
 .agent-activity details[open]>summary>.agent-chevron { transform:rotate(90deg); }
-.agent-timeline>ol { list-style:none;margin:4px 0 8px 6px;padding-inline-start:14px;border-inline-start:1px solid var(--line); }
-.agent-timeline>ol>li+li { margin-block-start:4px; }
-.agent-call-result { padding:4px 0 8px 20px; }
-.agent-call-result p { margin:0 0 6px;overflow-wrap:anywhere; }
-.agent-duration { margin-inline-start:auto;flex:none;font-size:12px;min-width:6ch;text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums; }
-.agent-call[data-state=error]>summary { color:var(--danger); }
-.agent-query { color:var(--ink);white-space:pre-wrap; }
-.agent-meetings { display:flex;flex-wrap:wrap;gap:6px; }
+.agent-timeline>ol { list-style:none;margin-block:4px 8px;margin-inline-start:6px;padding-inline-start:14px;border-inline-start:1px solid var(--line); }
+.agent-call+.agent-call { margin-block-start:8px; }
+.agent-call p { margin:0;overflow-wrap:anywhere; }
+.agent-call[data-state=error]>p { color:var(--danger); }
+.agent-duration { flex:none;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums; }
+.agent-duration[aria-hidden] { margin-inline-start:auto; }
+.agent-meetings { display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-block-start:4px; }
 .agent-meeting { display:inline-flex;align-items:center;gap:6px;min-height:28px;max-width:100%;padding:4px 7px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);text-align:start; }
 .agent-meeting>svg { flex:none; }
 .agent-meeting>span { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
 .agent-meeting>time { flex:none;color:var(--muted);font-size:11px;white-space:nowrap; }
 @media (hover:hover) { .agent-meeting:hover { background:var(--row-hover); } }
-
-.agent-activity summary>.agent-query-chip { max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 5px;border-radius:4px;background:var(--card);color:var(--ink); }
 
 .ask-picker.search-filter-picker { display:flex;flex-direction:column;width:280px;max-width:calc(100vw - 24px);max-height:min(340px,var(--available-height));overflow:hidden;animation:none; }
 .search-filter-picker .ask-picker-results { padding-top:4px; }

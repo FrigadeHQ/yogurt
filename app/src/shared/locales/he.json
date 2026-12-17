@@ -921,6 +921,8 @@
   "Renaming meeting\u2026": "משנה את שם הפגישה…",
   "Renamed meeting.": "שם הפגישה שונה.",
   "Rename undone.": "שינוי השם בוטל.",
+  "Read {title}": "נקרא {title}",
+  "Read {title} {others}": "נקראו {title} {others}",
   "Read the summary of {title}.": "נקרא הסיכום של {title}.",
   "Found {count} meetings.": {
     "one": "נמצאה {count} פגישה.",

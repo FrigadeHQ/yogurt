@@ -973,6 +973,8 @@
   "Renaming meeting\u2026": "جارٍ تغيير عنوان الاجتماع…",
   "Renamed meeting.": "تم تغيير عنوان الاجتماع.",
   "Rename undone.": "تم التراجع عن تغيير العنوان.",
+  "Read {title}": "تمت قراءة {title}",
+  "Read {title} {others}": "تمت قراءة {title} {others}",
   "Read the summary of {title}.": "تمت قراءة ملخص {title}.",
   "Found {count} meetings.": "تم العثور على {count} من الاجتماعات.",
   "Meeting activity": "نشاط الاجتماعات",

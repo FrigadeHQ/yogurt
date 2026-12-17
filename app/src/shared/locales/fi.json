@@ -916,6 +916,8 @@
   "Renaming meeting\u2026": "Nimetään kokous uudelleen…",
   "Renamed meeting.": "Kokous nimettiin uudelleen.",
   "Rename undone.": "Nimenmuutos kumottiin.",
+  "Read {title}": "Luettiin {title}",
+  "Read {title} {others}": "Luettiin {title} {others}",
   "Read the summary of {title}.": "Luettiin kokouksen {title} yhteenveto.",
   "Found {count} meetings.": {
     "one": "Löytyi {count} kokous.",

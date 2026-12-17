@@ -886,6 +886,8 @@
   "Renaming meeting\u2026": "Megbeszélés átnevezése…",
   "Renamed meeting.": "Megbeszélés átnevezve.",
   "Rename undone.": "Átnevezés visszavonva.",
+  "Read {title}": "„{title}” elolvasva",
+  "Read {title} {others}": "„{title}” {others} elolvasva",
   "Read the summary of {title}.": "A(z) {title} összefoglalója elolvasva.",
   "Found {count} meetings.": "{count} megbeszélés található.",
   "Meeting activity": "Megbeszélések tevékenysége",

@@ -929,6 +929,8 @@
   "Renaming meeting\u2026": "Se redenumește întâlnirea…",
   "Renamed meeting.": "Întâlnirea a fost redenumită.",
   "Rename undone.": "Redenumirea a fost anulată.",
+  "Read {title}": "S-a citit „{title}”",
+  "Read {title} {others}": "S-au citit „{title}” {others}",
   "Read the summary of {title}.": "A fost citit rezumatul întâlnirii {title}.",
   "Found {count} meetings.": {
     "one": "A fost găsită {count} întâlnire.",

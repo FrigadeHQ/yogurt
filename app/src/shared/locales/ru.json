@@ -946,6 +946,8 @@
   "Renaming meeting\u2026": "Меняем название встречи…",
   "Renamed meeting.": "Название встречи изменено.",
   "Rename undone.": "Восстановлено прежнее название.",
+  "Read {title}": "Прочитали «{title}»",
+  "Read {title} {others}": "Прочитали «{title}» {others}",
   "Read the summary of {title}.": "Прочитано резюме встречи {title}.",
   "Found {count} meetings.": {
     "one": "Найдена {count} встреча.",

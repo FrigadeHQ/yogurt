@@ -856,6 +856,8 @@
   "Renaming meeting\u2026": "Menamakan semula mesyuarat…",
   "Renamed meeting.": "Mesyuarat dinamakan semula.",
   "Rename undone.": "Nama asal dipulihkan.",
+  "Read {title}": "{title} telah dibaca",
+  "Read {title} {others}": "{title} {others} telah dibaca",
   "Read the summary of {title}.": "Ringkasan {title} telah dibaca.",
   "Found {count} meetings.": "Menemui {count} mesyuarat.",
   "Meeting activity": "Aktiviti mesyuarat",

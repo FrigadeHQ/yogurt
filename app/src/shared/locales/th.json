@@ -856,6 +856,8 @@
   "Renaming meeting\u2026": "กำลังเปลี่ยนชื่อการประชุม…",
   "Renamed meeting.": "เปลี่ยนชื่อการประชุมแล้ว",
   "Rename undone.": "เลิกทำการเปลี่ยนชื่อแล้ว",
+  "Read {title}": "อ่าน {title} แล้ว",
+  "Read {title} {others}": "อ่าน {title} {others} แล้ว",
   "Read the summary of {title}.": "อ่านสรุปของ {title} แล้ว",
   "Found {count} meetings.": "พบการประชุม {count} รายการแล้ว",
   "Meeting activity": "กิจกรรมการประชุม",

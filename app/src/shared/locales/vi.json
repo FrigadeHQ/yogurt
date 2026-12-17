@@ -856,6 +856,8 @@
   "Renaming meeting\u2026": "Đang đổi tên cuộc họp…",
   "Renamed meeting.": "Đã đổi tên cuộc họp.",
   "Rename undone.": "Đã hoàn tác việc đổi tên.",
+  "Read {title}": "Đã đọc {title}",
+  "Read {title} {others}": "Đã đọc {title} {others}",
   "Read the summary of {title}.": "Đã đọc bản tóm tắt của {title}.",
   "Found {count} meetings.": "Đã tìm thấy {count} cuộc họp.",
   "Meeting activity": "Hoạt động cuộc họp",

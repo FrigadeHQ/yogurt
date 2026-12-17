@@ -886,6 +886,8 @@
   "Renaming meeting\u2026": "Toplantı yeniden adlandırılıyor…",
   "Renamed meeting.": "Toplantı yeniden adlandırıldı.",
   "Rename undone.": "Ad değişikliği geri alındı.",
+  "Read {title}": "“{title}” okundu",
+  "Read {title} {others}": "“{title}” {others} okundu",
   "Read the summary of {title}.": "{title} özeti okundu.",
   "Found {count} meetings.": "{count} toplantı bulundu.",
   "Meeting activity": "Toplantı etkinliği",

@@ -927,6 +927,8 @@
   "Renaming meeting\u2026": "Renomeando a reunião…",
   "Renamed meeting.": "Reunião renomeada.",
   "Rename undone.": "Alteração de nome desfeita.",
+  "Read {title}": "Leu {title}",
+  "Read {title} {others}": "Leu {title} {others}",
   "Read the summary of {title}.": "O resumo de {title} foi lido.",
   "Found {count} meetings.": {
     "one": "Foi encontrada {count} reunião.",

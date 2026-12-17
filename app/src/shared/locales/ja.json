@@ -856,6 +856,8 @@
   "Renaming meeting\u2026": "会議名を変更中…",
   "Renamed meeting.": "会議名を変更しました。",
   "Rename undone.": "元の会議名に戻しました。",
+  "Read {title}": "「{title}」を読みました",
+  "Read {title} {others}": "「{title}」{others}を読みました",
   "Read the summary of {title}.": "「{title}」の要約を読みました。",
   "Found {count} meetings.": "{count}件の会議が見つかりました。",
   "Meeting activity": "会議のアクティビティ",

@@ -913,6 +913,8 @@
   "Renaming meeting\u2026": "Μετονομασία συνάντησης…",
   "Renamed meeting.": "Η συνάντηση μετονομάστηκε.",
   "Rename undone.": "Η μετονομασία αναιρέθηκε.",
+  "Read {title}": "Διαβάστηκε το «{title}»",
+  "Read {title} {others}": "Διαβάστηκαν το «{title}» {others}",
   "Read the summary of {title}.": "Διαβάστηκε η σύνοψη του {title}.",
   "Found {count} meetings.": {
     "one": "Βρέθηκε {count} συνάντηση.",

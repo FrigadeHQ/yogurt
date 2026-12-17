@@ -904,6 +904,8 @@
   "Renaming meeting\u2026": "Pinapalitan ang pangalan ng meeting…",
   "Renamed meeting.": "Napalitan na ang pangalan ng meeting.",
   "Rename undone.": "Ibinalik ang dating pangalan.",
+  "Read {title}": "Nabasa ang {title}",
+  "Read {title} {others}": "Nabasa ang {title} {others}",
   "Read the summary of {title}.": "Nabasa ang buod ng {title}.",
   "Found {count} meetings.": "Nakahanap ng {count} pulong.",
   "Meeting activity": "Aktibidad ng mga pulong",

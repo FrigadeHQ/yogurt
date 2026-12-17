@@ -856,6 +856,8 @@
   "Renaming meeting\u2026": "正在重新命名會議…",
   "Renamed meeting.": "已重新命名會議。",
   "Rename undone.": "已復原名稱變更。",
+  "Read {title}": "已閱讀「{title}」",
+  "Read {title} {others}": "已閱讀「{title}」{others}",
   "Read the summary of {title}.": "已閱讀《{title}》的摘要。",
   "Found {count} meetings.": "找到了 {count} 場會議。",
   "Meeting activity": "會議活動",

@@ -953,6 +953,8 @@
   "Renaming meeting\u2026": "Přejmenovávám schůzku…",
   "Renamed meeting.": "Schůzka přejmenována.",
   "Rename undone.": "Přejmenování vráceno zpět.",
+  "Read {title}": "Přečteno „{title}“",
+  "Read {title} {others}": "Přečteno „{title}“ {others}",
   "Read the summary of {title}.": "Přečteno shrnutí schůzky {title}.",
   "Found {count} meetings.": {
     "one": "Nalezena {count} schůzka.",

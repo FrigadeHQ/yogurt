@@ -856,6 +856,8 @@
   "Renaming meeting\u2026": "회의 이름 변경 중…",
   "Renamed meeting.": "회의 이름을 변경했습니다.",
   "Rename undone.": "이름 변경을 취소했습니다.",
+  "Read {title}": "‘{title}’ 읽음",
+  "Read {title} {others}": "‘{title}’ {others} 읽음",
   "Read the summary of {title}.": "{title}의 요약을 읽었습니다.",
   "Found {count} meetings.": "회의 {count}개를 찾았습니다.",
   "Meeting activity": "회의 활동",

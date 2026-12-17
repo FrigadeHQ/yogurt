@@ -390,6 +390,8 @@
   "Renaming meeting\u2026": "Renaming meeting…",
   "Renamed meeting.": "Renamed meeting.",
   "Rename undone.": "Rename undone.",
+  "Read {title}": "Read {title}",
+  "Read {title} {others}": "Read {title} {others}",
   "Read the summary of {title}.": "Read the summary of {title}.",
   "That search could not finish.": "That search could not finish.",
   "Searched for “{query}” and found {count} meetings.": {
