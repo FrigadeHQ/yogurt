@@ -1230,16 +1230,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "Válaszd ki, melyik MI-modell írja a megbeszéléseid összefoglalóit és válaszol a kérdéseidre.",
   "Local model on this Mac": "Helyi modell ezen a Macen",
   "Local model on this PC": "Helyi modell ezen a PC-n",
-  "{name} on this Mac": "{name} ezen a Macen",
-  "{name} on this PC": "{name} ezen a PC-n",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} nincs bejelentkezve. Jelentkezz be a(z) {name} szolgáltatásba, majd próbáld újra.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Bármely OpenAI-stílusú API-val rendelkező szerver, például Ollama, LM Studio vagy OpenRouter.",
   "Checking {name}…": "Ellenőrzés: {name}…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "Törlöd a helyi modelleket, hogy felszabadíts {size} helyet? Megtarthatod őket tartaléknak.",
   "Download local model ({size})": "Helyi modell letöltése ({size})",
   "Freed {size}.": "{size} felszabadítva.",
   "Keep": "Megtartás",
-  "Open {name} to sign in": "{name} megnyitása a bejelentkezéshez",
   "Run “{command}” in a terminal to sign in.": "A bejelentkezéshez futtasd ezt egy terminálban: „{command}”.",
   "Runs on this Mac. Nothing leaves it.": "Ezen a Macen fut. Semmi sem hagyja el.",
   "Runs on this PC. Nothing leaves it.": "Ezen a PC-n fut. Semmi sem hagyja el.",
@@ -1255,5 +1251,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "Ezen a PC-n a(z) {name} alkalmazást használja. Semmi sem hagyja el.",
   "Using {name}": "Használatban: {name}",
   "Written on this Mac because {name} couldn’t be reached.": "Ezen a Macen íródott, mert a(z) {name} nem volt elérhető.",
-  "Written on this PC because {name} couldn’t be reached.": "Ezen a PC-n íródott, mert a(z) {name} nem volt elérhető."
+  "Written on this PC because {name} couldn’t be reached.": "Ezen a PC-n íródott, mert a(z) {name} nem volt elérhető.",
+  "Open {name}": "{name} megnyitása",
+  "Keep the local models as a backup?": "Megtartod a helyi modelleket tartaléknak?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "A Yogurt ezeket használja, ha a(z) {name} nem érhető el. Töröld őket, hogy felszabadíts {size} helyet."
 }

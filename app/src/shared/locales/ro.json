@@ -1304,16 +1304,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "Alege ce model AI scrie rezumatele întâlnirilor tale și îți răspunde la întrebări.",
   "Local model on this Mac": "Model local pe acest Mac",
   "Local model on this PC": "Model local pe acest PC",
-  "{name} on this Mac": "{name} pe acest Mac",
-  "{name} on this PC": "{name} pe acest PC",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} nu este conectat. Conectați-vă la {name}, apoi încercați din nou.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Orice server cu un API în stil OpenAI, precum Ollama, LM Studio sau OpenRouter.",
   "Checking {name}…": "Se verifică {name}…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "Ștergeți modelele locale pentru a elibera {size}? Le puteți păstra ca rezervă.",
   "Download local model ({size})": "Descarcă modelul local ({size})",
   "Freed {size}.": "S-au eliberat {size}.",
   "Keep": "Păstrează",
-  "Open {name} to sign in": "Deschide {name} pentru conectare",
   "Run “{command}” in a terminal to sign in.": "Rulați „{command}” într-un terminal pentru a vă conecta.",
   "Runs on this Mac. Nothing leaves it.": "Rulează pe acest Mac. Nimic nu pleacă de pe el.",
   "Runs on this PC. Nothing leaves it.": "Rulează pe acest PC. Nimic nu pleacă de pe el.",
@@ -1329,5 +1325,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "Folosește {name} pe acest PC. Nimic nu pleacă de pe el.",
   "Using {name}": "Se folosește {name}",
   "Written on this Mac because {name} couldn’t be reached.": "Scris pe acest Mac pentru că {name} nu a putut fi accesat.",
-  "Written on this PC because {name} couldn’t be reached.": "Scris pe acest PC pentru că {name} nu a putut fi accesat."
+  "Written on this PC because {name} couldn’t be reached.": "Scris pe acest PC pentru că {name} nu a putut fi accesat.",
+  "Open {name}": "Deschide {name}",
+  "Keep the local models as a backup?": "Păstrezi modelele locale ca rezervă?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt le folosește când {name} nu poate fi accesat. Șterge-le ca să eliberezi {size}."
 }

@@ -1296,16 +1296,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "Choisissez le modèle d’IA qui rédige les résumés de vos réunions et répond à vos questions.",
   "Local model on this Mac": "Modèle local sur ce Mac",
   "Local model on this PC": "Modèle local sur ce PC",
-  "{name} on this Mac": "{name} sur ce Mac",
-  "{name} on this PC": "{name} sur ce PC",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} n’est pas connecté. Connectez-vous à {name}, puis réessayez.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Tout serveur avec une API de type OpenAI, comme Ollama, LM Studio ou OpenRouter.",
   "Checking {name}…": "Vérification de {name}…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "Supprimer les modèles locaux pour libérer {size} ? Vous pouvez les garder en secours.",
   "Download local model ({size})": "Télécharger le modèle local ({size})",
   "Freed {size}.": "{size} libérés.",
   "Keep": "Garder",
-  "Open {name} to sign in": "Ouvrir {name} pour se connecter",
   "Run “{command}” in a terminal to sign in.": "Lancez « {command} » dans un terminal pour vous connecter.",
   "Runs on this Mac. Nothing leaves it.": "Fonctionne sur ce Mac. Rien n’en sort.",
   "Runs on this PC. Nothing leaves it.": "Fonctionne sur ce PC. Rien n’en sort.",
@@ -1321,5 +1317,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "Utilise {name} sur ce PC. Rien n’en sort.",
   "Using {name}": "{name} est utilisé",
   "Written on this Mac because {name} couldn’t be reached.": "Rédigé sur ce Mac, car {name} était injoignable.",
-  "Written on this PC because {name} couldn’t be reached.": "Rédigé sur ce PC, car {name} était injoignable."
+  "Written on this PC because {name} couldn’t be reached.": "Rédigé sur ce PC, car {name} était injoignable.",
+  "Open {name}": "Ouvrir {name}",
+  "Keep the local models as a backup?": "Garder les modèles locaux en secours ?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt les utilise quand {name} est injoignable. Supprimez-les pour libérer {size}."
 }

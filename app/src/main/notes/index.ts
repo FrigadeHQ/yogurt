@@ -111,7 +111,7 @@ export function hookNotes(p: {
     const saved = edits.get(id)
     const saves = saved && Object.fromEntries(Object.entries(saved).map(([side, edit]) => [side, { revision: edit.revision, status: edit.status, ...(edit.reason ? { reason: edit.reason } : {}) }]))
     const membership = n.enhanced != null && !rewriteTimers.has(id) && !rewriting.has(id) ? changedMembership(id) : null
-    return { meetingId: id, mine: n.mine, enhanced: n.enhanced, edited: n.edited, status: l?.status ?? (n.enhanced != null ? 'done' : 'idle'), draft: l?.draft ?? '', peopleChanged: membership != null && !p.store.attendeeNoticeDismissed(id, membership), ...(l?.part ? { part: l.part } : {}), ...(l?.step ? { step: l.step } : {}), ...(l?.error ? { error: l.error } : {}), ...(waits ? { held: waits } : {}), ...(saves ? { saves } : {}) }
+    return { meetingId: id, mine: n.mine, enhanced: n.enhanced, edited: n.edited, status: l?.status ?? (n.enhanced != null ? 'done' : 'idle'), draft: l?.draft ?? '', peopleChanged: membership != null && !p.store.attendeeNoticeDismissed(id, membership), ...(l?.part ? { part: l.part } : {}), ...(l?.step ? { step: l.step } : {}), ...(l?.error ? { error: l.error } : {}), ...(wroteLocally.has(id) ? { fallback: wroteLocally.get(id) } : {}), ...(waits ? { held: waits } : {}), ...(saves ? { saves } : {}) }
   }
   const set = (id: string, status: NoteStatus, draft = '', part?: { part: number; of: number }, step?: NoteView['step'], more: { transcriptOnly?: boolean; error?: string } = {}) => {
     const changed = live.get(id)?.status !== status || live.get(id)?.step !== step

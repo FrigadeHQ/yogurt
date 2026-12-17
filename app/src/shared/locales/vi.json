@@ -1200,16 +1200,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "Chọn mô hình AI viết bản tóm tắt cuộc họp và trả lời câu hỏi của bạn.",
   "Local model on this Mac": "Mô hình cục bộ trên máy Mac này",
   "Local model on this PC": "Mô hình cục bộ trên máy tính này",
-  "{name} on this Mac": "{name} trên máy Mac này",
-  "{name} on this PC": "{name} trên máy tính này",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} chưa đăng nhập. Hãy đăng nhập vào {name} rồi thử lại.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Bất kỳ máy chủ nào có API kiểu OpenAI, như Ollama, LM Studio hay OpenRouter.",
   "Checking {name}…": "Đang kiểm tra {name}…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "Xóa các mô hình cục bộ để giải phóng {size}? Bạn có thể giữ chúng làm dự phòng.",
   "Download local model ({size})": "Tải mô hình cục bộ ({size})",
   "Freed {size}.": "Đã giải phóng {size}.",
   "Keep": "Giữ lại",
-  "Open {name} to sign in": "Mở {name} để đăng nhập",
   "Run “{command}” in a terminal to sign in.": "Chạy “{command}” trong terminal để đăng nhập.",
   "Runs on this Mac. Nothing leaves it.": "Chạy trên máy Mac này. Không gì rời khỏi máy.",
   "Runs on this PC. Nothing leaves it.": "Chạy trên máy tính này. Không gì rời khỏi máy.",
@@ -1225,5 +1221,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "Dùng {name} trên máy tính này. Không gì rời khỏi máy.",
   "Using {name}": "Đang dùng {name}",
   "Written on this Mac because {name} couldn’t be reached.": "Được viết trên máy Mac này vì không kết nối được với {name}.",
-  "Written on this PC because {name} couldn’t be reached.": "Được viết trên máy tính này vì không kết nối được với {name}."
+  "Written on this PC because {name} couldn’t be reached.": "Được viết trên máy tính này vì không kết nối được với {name}.",
+  "Open {name}": "Mở {name}",
+  "Keep the local models as a backup?": "Giữ các mô hình cục bộ làm dự phòng?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt dùng chúng khi không kết nối được {name}. Xoá để giải phóng {size}."
 }

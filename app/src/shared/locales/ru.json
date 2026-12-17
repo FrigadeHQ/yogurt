@@ -1326,16 +1326,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "Выберите, какая модель ИИ пишет сводки ваших встреч и отвечает на ваши вопросы.",
   "Local model on this Mac": "Локальная модель на этом Mac",
   "Local model on this PC": "Локальная модель на этом ПК",
-  "{name} on this Mac": "{name} на этом Mac",
-  "{name} on this PC": "{name} на этом ПК",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "Вы не вошли в {name}. Войдите в {name} и попробуйте снова.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Любой сервер с API в стиле OpenAI, например Ollama, LM Studio или OpenRouter.",
   "Checking {name}…": "Проверка {name}…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "Удалить локальные модели и освободить {size}? Их можно оставить про запас.",
   "Download local model ({size})": "Загрузить локальную модель ({size})",
   "Freed {size}.": "Освобождено {size}.",
   "Keep": "Оставить",
-  "Open {name} to sign in": "Открыть {name} для входа",
   "Run “{command}” in a terminal to sign in.": "Чтобы войти, выполните «{command}» в терминале.",
   "Runs on this Mac. Nothing leaves it.": "Работает на этом Mac. Ничего не покидает его.",
   "Runs on this PC. Nothing leaves it.": "Работает на этом ПК. Ничего не покидает его.",
@@ -1351,5 +1347,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "Использует {name} на этом ПК. Ничего не покидает его.",
   "Using {name}": "Используется {name}",
   "Written on this Mac because {name} couldn’t be reached.": "Написано на этом Mac, потому что {name} был недоступен.",
-  "Written on this PC because {name} couldn’t be reached.": "Написано на этом ПК, потому что {name} был недоступен."
+  "Written on this PC because {name} couldn’t be reached.": "Написано на этом ПК, потому что {name} был недоступен.",
+  "Open {name}": "Открыть {name}",
+  "Keep the local models as a backup?": "Оставить локальные модели как запасные?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt использует их, когда {name} недоступен. Удалите их, чтобы освободить {size}."
 }

@@ -1299,16 +1299,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "Scegli quale modello di IA scrive i riepiloghi delle tue riunioni e risponde alle tue domande.",
   "Local model on this Mac": "Modello locale su questo Mac",
   "Local model on this PC": "Modello locale su questo PC",
-  "{name} on this Mac": "{name} su questo Mac",
-  "{name} on this PC": "{name} su questo PC",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} non ha effettuato l’accesso. Accedi a {name} e riprova.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Qualsiasi server con un’API in stile OpenAI, come Ollama, LM Studio o OpenRouter.",
   "Checking {name}…": "Verifica di {name}…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "Eliminare i modelli locali per liberare {size}? Puoi tenerli come riserva.",
   "Download local model ({size})": "Scarica il modello locale ({size})",
   "Freed {size}.": "Liberati {size}.",
   "Keep": "Tieni",
-  "Open {name} to sign in": "Apri {name} per accedere",
   "Run “{command}” in a terminal to sign in.": "Esegui “{command}” in un terminale per accedere.",
   "Runs on this Mac. Nothing leaves it.": "Funziona su questo Mac. Non esce nulla.",
   "Runs on this PC. Nothing leaves it.": "Funziona su questo PC. Non esce nulla.",
@@ -1324,5 +1320,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "Usa {name} su questo PC. Non esce nulla.",
   "Using {name}": "In uso: {name}",
   "Written on this Mac because {name} couldn’t be reached.": "Scritto su questo Mac perché {name} non era raggiungibile.",
-  "Written on this PC because {name} couldn’t be reached.": "Scritto su questo PC perché {name} non era raggiungibile."
+  "Written on this PC because {name} couldn’t be reached.": "Scritto su questo PC perché {name} non era raggiungibile.",
+  "Open {name}": "Apri {name}",
+  "Keep the local models as a backup?": "Tenere i modelli locali come riserva?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt li usa quando {name} non è raggiungibile. Eliminali per liberare {size}."
 }

@@ -1278,16 +1278,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "Välj vilken AI-modell som skriver sammanfattningar av dina möten och svarar på dina frågor.",
   "Local model on this Mac": "Lokal modell på den här Macen",
   "Local model on this PC": "Lokal modell på den här datorn",
-  "{name} on this Mac": "{name} på den här Macen",
-  "{name} on this PC": "{name} på den här datorn",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} är inte inloggat. Logga in på {name} och försök sedan igen.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Alla servrar med ett API i OpenAI-stil, som Ollama, LM Studio eller OpenRouter.",
   "Checking {name}…": "Kontrollerar {name}…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "Vill du radera de lokala modellerna och frigöra {size}? Du kan behålla dem som reserv.",
   "Download local model ({size})": "Ladda ned lokal modell ({size})",
   "Freed {size}.": "{size} frigjort.",
   "Keep": "Behåll",
-  "Open {name} to sign in": "Öppna {name} för att logga in",
   "Run “{command}” in a terminal to sign in.": "Kör ”{command}” i en terminal för att logga in.",
   "Runs on this Mac. Nothing leaves it.": "Körs på den här Macen. Inget lämnar den.",
   "Runs on this PC. Nothing leaves it.": "Körs på den här datorn. Inget lämnar den.",
@@ -1303,5 +1299,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "Använder {name} på den här datorn. Inget lämnar den.",
   "Using {name}": "Använder {name}",
   "Written on this Mac because {name} couldn’t be reached.": "Skrevs på den här Macen eftersom {name} inte gick att nå.",
-  "Written on this PC because {name} couldn’t be reached.": "Skrevs på den här datorn eftersom {name} inte gick att nå."
+  "Written on this PC because {name} couldn’t be reached.": "Skrevs på den här datorn eftersom {name} inte gick att nå.",
+  "Open {name}": "Öppna {name}",
+  "Keep the local models as a backup?": "Behålla de lokala modellerna som reserv?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt använder dem när {name} inte går att nå. Ta bort dem för att frigöra {size}."
 }

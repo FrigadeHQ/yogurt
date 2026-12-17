@@ -1200,16 +1200,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "会議の要約を書き、質問に答えるAIモデルを選びます。",
   "Local model on this Mac": "このMacのローカルモデル",
   "Local model on this PC": "このPCのローカルモデル",
-  "{name} on this Mac": "このMacの{name}",
-  "{name} on this PC": "このPCの{name}",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} にサインインしていません。{name} にサインインしてから、もう一度お試しください。",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Ollama、LM Studio、OpenRouter など、OpenAI 形式の API を持つサーバー。",
   "Checking {name}…": "{name} を確認中…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "ローカルモデルを削除して {size} 空けますか？ 予備として残すこともできます。",
   "Download local model ({size})": "ローカルモデルをダウンロード（{size}）",
   "Freed {size}.": "{size} を空けました。",
   "Keep": "残す",
-  "Open {name} to sign in": "{name} を開いてサインイン",
   "Run “{command}” in a terminal to sign in.": "サインインするには、ターミナルで「{command}」を実行してください。",
   "Runs on this Mac. Nothing leaves it.": "このMacで動きます。外には何も出ません。",
   "Runs on this PC. Nothing leaves it.": "このPCで動きます。外には何も出ません。",
@@ -1225,5 +1221,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "このPCの {name} を使います。外には何も出ません。",
   "Using {name}": "{name} を使用中",
   "Written on this Mac because {name} couldn’t be reached.": "{name} に接続できなかったため、このMacで作成しました。",
-  "Written on this PC because {name} couldn’t be reached.": "{name} に接続できなかったため、このPCで作成しました。"
+  "Written on this PC because {name} couldn’t be reached.": "{name} に接続できなかったため、このPCで作成しました。",
+  "Open {name}": "{name} を開く",
+  "Keep the local models as a backup?": "ローカルモデルを予備として残しますか？",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "{name} に接続できないとき、Yogurt はこれを使います。削除すると {size} が空きます。"
 }

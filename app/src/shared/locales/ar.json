@@ -1359,16 +1359,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "اختر نموذج الذكاء الاصطناعي الذي يكتب ملخصات اجتماعاتك ويجيب عن أسئلتك.",
   "Local model on this Mac": "نموذج محلي على هذا الـ Mac",
   "Local model on this PC": "نموذج محلي على هذا الكمبيوتر",
-  "{name} on this Mac": "{name} على هذا الـ Mac",
-  "{name} on this PC": "{name} على هذا الكمبيوتر",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "لم يتم تسجيل الدخول إلى {name}. سجّل الدخول إلى {name}، ثم حاول مرة أخرى.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "أي خادم بواجهة API على نمط OpenAI، مثل Ollama أو LM Studio أو OpenRouter.",
   "Checking {name}…": "جارٍ التحقق من {name}…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "حذف النماذج المحلية لتحرير {size}؟ يمكنك الاحتفاظ بها كنسخة احتياطية.",
   "Download local model ({size})": "تنزيل النموذج المحلي ({size})",
   "Freed {size}.": "تم تحرير {size}.",
   "Keep": "احتفاظ",
-  "Open {name} to sign in": "فتح {name} لتسجيل الدخول",
   "Run “{command}” in a terminal to sign in.": "شغّل «{command}» في الطرفية لتسجيل الدخول.",
   "Runs on this Mac. Nothing leaves it.": "يعمل على هذا الـ Mac. لا شيء يغادره.",
   "Runs on this PC. Nothing leaves it.": "يعمل على هذا الكمبيوتر. لا شيء يغادره.",
@@ -1384,5 +1380,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "يستخدم {name} على هذا الكمبيوتر. لا شيء يغادره.",
   "Using {name}": "يُستخدم {name}",
   "Written on this Mac because {name} couldn’t be reached.": "كُتب على هذا الـ Mac لأنه تعذّر الوصول إلى {name}.",
-  "Written on this PC because {name} couldn’t be reached.": "كُتب على هذا الكمبيوتر لأنه تعذّر الوصول إلى {name}."
+  "Written on this PC because {name} couldn’t be reached.": "كُتب على هذا الكمبيوتر لأنه تعذّر الوصول إلى {name}.",
+  "Open {name}": "افتح {name}",
+  "Keep the local models as a backup?": "هل تريد الاحتفاظ بالنماذج المحلية كنسخة احتياطية؟",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "يستخدمها Yogurt عندما يتعذّر الوصول إلى {name}. احذفها لتحرير {size}."
 }

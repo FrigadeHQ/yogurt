@@ -1281,16 +1281,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "Wähle, welches KI-Modell die Zusammenfassungen deiner Meetings schreibt und deine Fragen beantwortet.",
   "Local model on this Mac": "Lokales Modell auf diesem Mac",
   "Local model on this PC": "Lokales Modell auf diesem PC",
-  "{name} on this Mac": "{name} auf diesem Mac",
-  "{name} on this PC": "{name} auf diesem PC",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} ist nicht angemeldet. Melde dich bei {name} an und versuch es dann noch mal.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Jeder Server mit einer API im OpenAI-Stil, etwa Ollama, LM Studio oder OpenRouter.",
   "Checking {name}…": "{name} wird geprüft…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "Lokale Modelle löschen, um {size} freizugeben? Du kannst sie als Reserve behalten.",
   "Download local model ({size})": "Lokales Modell laden ({size})",
   "Freed {size}.": "{size} freigegeben.",
   "Keep": "Behalten",
-  "Open {name} to sign in": "{name} zum Anmelden öffnen",
   "Run “{command}” in a terminal to sign in.": "Führe „{command}“ in einem Terminal aus, um dich anzumelden.",
   "Runs on this Mac. Nothing leaves it.": "Läuft auf diesem Mac. Nichts verlässt ihn.",
   "Runs on this PC. Nothing leaves it.": "Läuft auf diesem PC. Nichts verlässt ihn.",
@@ -1306,5 +1302,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "Nutzt {name} auf diesem PC. Nichts verlässt ihn.",
   "Using {name}": "{name} wird verwendet",
   "Written on this Mac because {name} couldn’t be reached.": "Auf diesem Mac geschrieben, weil {name} nicht erreichbar war.",
-  "Written on this PC because {name} couldn’t be reached.": "Auf diesem PC geschrieben, weil {name} nicht erreichbar war."
+  "Written on this PC because {name} couldn’t be reached.": "Auf diesem PC geschrieben, weil {name} nicht erreichbar war.",
+  "Open {name}": "{name} öffnen",
+  "Keep the local models as a backup?": "Lokale Modelle als Backup behalten?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt nutzt sie, wenn {name} nicht erreichbar ist. Lösche sie, um {size} freizugeben."
 }

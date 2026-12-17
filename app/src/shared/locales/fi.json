@@ -1281,16 +1281,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "Valitse, mikä tekoälymalli kirjoittaa kokoustesi yhteenvedot ja vastaa kysymyksiisi.",
   "Local model on this Mac": "Paikallinen malli tällä Macilla",
   "Local model on this PC": "Paikallinen malli tällä tietokoneella",
-  "{name} on this Mac": "{name} tällä Macilla",
-  "{name} on this PC": "{name} tällä tietokoneella",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} ei ole kirjautunut. Kirjaudu sisään {name}-palveluun ja yritä uudelleen.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Mikä tahansa palvelin, jossa on OpenAI-tyylinen API, kuten Ollama, LM Studio tai OpenRouter.",
   "Checking {name}…": "Tarkistetaan: {name}…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "Poistetaanko paikalliset mallit, jolloin vapautuu {size}? Voit pitää ne varalla.",
   "Download local model ({size})": "Lataa paikallinen malli ({size})",
   "Freed {size}.": "Vapautettu {size}.",
   "Keep": "Pidä",
-  "Open {name} to sign in": "Avaa {name} kirjautuaksesi",
   "Run “{command}” in a terminal to sign in.": "Kirjaudu suorittamalla ”{command}” päätteessä.",
   "Runs on this Mac. Nothing leaves it.": "Toimii tällä Macilla. Mitään ei lähde siltä.",
   "Runs on this PC. Nothing leaves it.": "Toimii tällä tietokoneella. Mitään ei lähde siltä.",
@@ -1306,5 +1302,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "Käyttää tämän tietokoneen sovellusta {name}. Mitään ei lähde siltä.",
   "Using {name}": "Käytössä: {name}",
   "Written on this Mac because {name} couldn’t be reached.": "Kirjoitettu tällä Macilla, koska {name} ei vastannut.",
-  "Written on this PC because {name} couldn’t be reached.": "Kirjoitettu tällä tietokoneella, koska {name} ei vastannut."
+  "Written on this PC because {name} couldn’t be reached.": "Kirjoitettu tällä tietokoneella, koska {name} ei vastannut.",
+  "Open {name}": "Avaa {name}",
+  "Keep the local models as a backup?": "Säilytetäänkö paikalliset mallit varalla?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt käyttää niitä, kun {name} ei ole tavoitettavissa. Poista ne vapauttaaksesi {size}."
 }

@@ -1251,16 +1251,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "चुनें कि कौन-सा एआई मॉडल आपकी मीटिंग के सारांश लिखे और आपके सवालों के जवाब दे।",
   "Local model on this Mac": "इस Mac पर लोकल मॉडल",
   "Local model on this PC": "इस पीसी पर लोकल मॉडल",
-  "{name} on this Mac": "इस Mac पर {name}",
-  "{name} on this PC": "इस पीसी पर {name}",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} में साइन इन नहीं है। {name} में साइन इन करें, फिर से कोशिश करें।",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "OpenAI जैसे API वाला कोई भी सर्वर, जैसे Ollama, LM Studio या OpenRouter।",
   "Checking {name}…": "{name} जांच रहे हैं…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "{size} जगह खाली करने के लिए लोकल मॉडल मिटाएँ? आप इन्हें बैकअप के तौर पर रख सकते हैं।",
   "Download local model ({size})": "लोकल मॉडल डाउनलोड करें ({size})",
   "Freed {size}.": "{size} खाली हुई।",
   "Keep": "रखें",
-  "Open {name} to sign in": "साइन इन करने के लिए {name} खोलें",
   "Run “{command}” in a terminal to sign in.": "साइन इन करने के लिए टर्मिनल में “{command}” चलाएँ।",
   "Runs on this Mac. Nothing leaves it.": "इसी Mac पर चलता है। कुछ भी बाहर नहीं जाता।",
   "Runs on this PC. Nothing leaves it.": "इसी पीसी पर चलता है। कुछ भी बाहर नहीं जाता।",
@@ -1276,5 +1272,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "इस पीसी पर {name} इस्तेमाल करता है। कुछ भी बाहर नहीं जाता।",
   "Using {name}": "{name} इस्तेमाल हो रहा है",
   "Written on this Mac because {name} couldn’t be reached.": "इस Mac पर लिखा गया, क्योंकि {name} तक नहीं पहुंचा जा सका।",
-  "Written on this PC because {name} couldn’t be reached.": "इस पीसी पर लिखा गया, क्योंकि {name} तक नहीं पहुंचा जा सका।"
+  "Written on this PC because {name} couldn’t be reached.": "इस पीसी पर लिखा गया, क्योंकि {name} तक नहीं पहुंचा जा सका।",
+  "Open {name}": "{name} खोलें",
+  "Keep the local models as a backup?": "स्थानीय मॉडल बैकअप के रूप में रखें?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "जब {name} तक नहीं पहुँचा जा सकता, तब Yogurt इनका उपयोग करता है। {size} खाली करने के लिए इन्हें हटाएँ।"
 }

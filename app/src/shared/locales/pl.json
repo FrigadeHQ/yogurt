@@ -1338,16 +1338,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "Wybierz, który model AI pisze podsumowania Twoich spotkań i odpowiada na Twoje pytania.",
   "Local model on this Mac": "Lokalny model na tym Macu",
   "Local model on this PC": "Lokalny model na tym komputerze",
-  "{name} on this Mac": "{name} na tym Macu",
-  "{name} on this PC": "{name} na tym komputerze",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} nie jest zalogowany. Zaloguj się do {name} i spróbuj ponownie.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Dowolny serwer z API w stylu OpenAI, np. Ollama, LM Studio lub OpenRouter.",
   "Checking {name}…": "Sprawdzanie: {name}…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "Usunąć lokalne modele, aby zwolnić {size}? Możesz zachować je jako zapas.",
   "Download local model ({size})": "Pobierz model lokalny ({size})",
   "Freed {size}.": "Zwolniono {size}.",
   "Keep": "Zachowaj",
-  "Open {name} to sign in": "Otwórz {name}, aby się zalogować",
   "Run “{command}” in a terminal to sign in.": "Uruchom „{command}” w terminalu, aby się zalogować.",
   "Runs on this Mac. Nothing leaves it.": "Działa na tym Macu. Nic go nie opuszcza.",
   "Runs on this PC. Nothing leaves it.": "Działa na tym komputerze. Nic go nie opuszcza.",
@@ -1363,5 +1359,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "Używa {name} na tym komputerze. Nic go nie opuszcza.",
   "Using {name}": "Używany: {name}",
   "Written on this Mac because {name} couldn’t be reached.": "Napisano na tym Macu, bo nie udało się połączyć z {name}.",
-  "Written on this PC because {name} couldn’t be reached.": "Napisano na tym komputerze, bo nie udało się połączyć z {name}."
+  "Written on this PC because {name} couldn’t be reached.": "Napisano na tym komputerze, bo nie udało się połączyć z {name}.",
+  "Open {name}": "Otwórz {name}",
+  "Keep the local models as a backup?": "Zachować lokalne modele jako zapasowe?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt używa ich, gdy {name} jest niedostępny. Usuń je, aby zwolnić {size}."
 }

@@ -1296,16 +1296,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "Escolha qual modelo de IA escreve os resumos das suas reuniões e responde às suas perguntas.",
   "Local model on this Mac": "Modelo local neste Mac",
   "Local model on this PC": "Modelo local neste PC",
-  "{name} on this Mac": "{name} neste Mac",
-  "{name} on this PC": "{name} neste PC",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} não está conectado. Entre no {name} e tente de novo.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Qualquer servidor com uma API no estilo da OpenAI, como Ollama, LM Studio ou OpenRouter.",
   "Checking {name}…": "Verificando {name}…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "Excluir os modelos locais para liberar {size}? Você pode mantê-los como reserva.",
   "Download local model ({size})": "Baixar modelo local ({size})",
   "Freed {size}.": "{size} liberados.",
   "Keep": "Manter",
-  "Open {name} to sign in": "Abrir {name} para entrar",
   "Run “{command}” in a terminal to sign in.": "Execute “{command}” em um terminal para entrar.",
   "Runs on this Mac. Nothing leaves it.": "Roda neste Mac. Nada sai dele.",
   "Runs on this PC. Nothing leaves it.": "Roda neste PC. Nada sai dele.",
@@ -1321,5 +1317,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "Usa o {name} neste PC. Nada sai dele.",
   "Using {name}": "Usando {name}",
   "Written on this Mac because {name} couldn’t be reached.": "Escrito neste Mac porque não foi possível acessar {name}.",
-  "Written on this PC because {name} couldn’t be reached.": "Escrito neste PC porque não foi possível acessar {name}."
+  "Written on this PC because {name} couldn’t be reached.": "Escrito neste PC porque não foi possível acessar {name}.",
+  "Open {name}": "Abrir {name}",
+  "Keep the local models as a backup?": "Manter os modelos locais como reserva?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "O Yogurt os usa quando não consegue acessar o {name}. Apague-os para liberar {size}."
 }

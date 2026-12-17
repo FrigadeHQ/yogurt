@@ -1200,16 +1200,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "Pilih model AI yang menulis ringkasan rapat Anda dan menjawab pertanyaan Anda.",
   "Local model on this Mac": "Model lokal di Mac ini",
   "Local model on this PC": "Model lokal di PC ini",
-  "{name} on this Mac": "{name} di Mac ini",
-  "{name} on this PC": "{name} di PC ini",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} belum masuk. Masuk ke {name}, lalu coba lagi.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Server apa pun dengan API ala OpenAI, seperti Ollama, LM Studio, atau OpenRouter.",
   "Checking {name}…": "Memeriksa {name}…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "Hapus model lokal untuk mengosongkan {size}? Anda bisa menyimpannya sebagai cadangan.",
   "Download local model ({size})": "Unduh model lokal ({size})",
   "Freed {size}.": "{size} dikosongkan.",
   "Keep": "Simpan",
-  "Open {name} to sign in": "Buka {name} untuk masuk",
   "Run “{command}” in a terminal to sign in.": "Jalankan “{command}” di terminal untuk masuk.",
   "Runs on this Mac. Nothing leaves it.": "Berjalan di Mac ini. Tidak ada yang keluar.",
   "Runs on this PC. Nothing leaves it.": "Berjalan di PC ini. Tidak ada yang keluar.",
@@ -1225,5 +1221,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "Memakai {name} di PC ini. Tidak ada yang keluar.",
   "Using {name}": "Memakai {name}",
   "Written on this Mac because {name} couldn’t be reached.": "Ditulis di Mac ini karena {name} tidak bisa dijangkau.",
-  "Written on this PC because {name} couldn’t be reached.": "Ditulis di PC ini karena {name} tidak bisa dijangkau."
+  "Written on this PC because {name} couldn’t be reached.": "Ditulis di PC ini karena {name} tidak bisa dijangkau.",
+  "Open {name}": "Buka {name}",
+  "Keep the local models as a backup?": "Simpan model lokal sebagai cadangan?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt memakainya saat {name} tidak bisa dihubungi. Hapus untuk mengosongkan {size}."
 }

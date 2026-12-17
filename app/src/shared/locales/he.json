@@ -1290,16 +1290,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "בחרו איזה מודל בינה מלאכותית כותב את סיכומי הפגישות שלכם ועונה על השאלות שלכם.",
   "Local model on this Mac": "מודל מקומי במק הזה",
   "Local model on this PC": "מודל מקומי במחשב הזה",
-  "{name} on this Mac": "{name} במק הזה",
-  "{name} on this PC": "{name} במחשב הזה",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "לא התחברת ל-{name}. יש להתחבר ל-{name} ולנסות שוב.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "כל שרת עם API בסגנון OpenAI, כמו Ollama,‏ LM Studio או OpenRouter.",
   "Checking {name}…": "בודק את {name}…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "למחוק את המודלים המקומיים ולפנות {size}? אפשר לשמור אותם כגיבוי.",
   "Download local model ({size})": "הורדת המודל המקומי ({size})",
   "Freed {size}.": "פונו {size}.",
   "Keep": "שמירה",
-  "Open {name} to sign in": "פתיחת {name} כדי להתחבר",
   "Run “{command}” in a terminal to sign in.": "כדי להתחבר, יש להריץ „{command}” בטרמינל.",
   "Runs on this Mac. Nothing leaves it.": "פועל במק הזה. שום דבר לא יוצא ממנו.",
   "Runs on this PC. Nothing leaves it.": "פועל במחשב הזה. שום דבר לא יוצא ממנו.",
@@ -1315,5 +1311,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "משתמש ב-{name} במחשב הזה. שום דבר לא יוצא ממנו.",
   "Using {name}": "בשימוש: {name}",
   "Written on this Mac because {name} couldn’t be reached.": "נכתב במק הזה כי לא ניתן היה להגיע אל {name}.",
-  "Written on this PC because {name} couldn’t be reached.": "נכתב במחשב הזה כי לא ניתן היה להגיע אל {name}."
+  "Written on this PC because {name} couldn’t be reached.": "נכתב במחשב הזה כי לא ניתן היה להגיע אל {name}.",
+  "Open {name}": "פתיחת {name}",
+  "Keep the local models as a backup?": "לשמור את המודלים המקומיים כגיבוי?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt משתמש בהם כש-{name} לא זמין. מחיקתם תפנה {size}."
 }

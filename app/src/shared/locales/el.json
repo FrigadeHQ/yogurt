@@ -1281,16 +1281,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "Επιλέξτε ποιο μοντέλο ΤΝ γράφει τις περιλήψεις των συσκέψεών σας και απαντά στις ερωτήσεις σας.",
   "Local model on this Mac": "Τοπικό μοντέλο σε αυτό το Mac",
   "Local model on this PC": "Τοπικό μοντέλο σε αυτόν τον υπολογιστή",
-  "{name} on this Mac": "{name} σε αυτό το Mac",
-  "{name} on this PC": "{name} σε αυτόν τον υπολογιστή",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "Δεν έχετε συνδεθεί στο {name}. Συνδεθείτε στο {name} και δοκιμάστε ξανά.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Οποιοσδήποτε διακομιστής με API τύπου OpenAI, όπως Ollama, LM Studio ή OpenRouter.",
   "Checking {name}…": "Έλεγχος του {name}…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "Διαγραφή των τοπικών μοντέλων για να ελευθερωθούν {size}; Μπορείτε να τα κρατήσετε ως εφεδρεία.",
   "Download local model ({size})": "Λήψη τοπικού μοντέλου ({size})",
   "Freed {size}.": "Ελευθερώθηκαν {size}.",
   "Keep": "Διατήρηση",
-  "Open {name} to sign in": "Άνοιγμα του {name} για σύνδεση",
   "Run “{command}” in a terminal to sign in.": "Εκτελέστε «{command}» σε ένα τερματικό για να συνδεθείτε.",
   "Runs on this Mac. Nothing leaves it.": "Εκτελείται σε αυτό το Mac. Τίποτα δεν φεύγει από αυτό.",
   "Runs on this PC. Nothing leaves it.": "Εκτελείται σε αυτόν τον υπολογιστή. Τίποτα δεν φεύγει από αυτόν.",
@@ -1306,5 +1302,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "Χρησιμοποιεί το {name} σε αυτόν τον υπολογιστή. Τίποτα δεν φεύγει από αυτόν.",
   "Using {name}": "Χρησιμοποιείται το {name}",
   "Written on this Mac because {name} couldn’t be reached.": "Γράφτηκε σε αυτό το Mac επειδή το {name} δεν ήταν διαθέσιμο.",
-  "Written on this PC because {name} couldn’t be reached.": "Γράφτηκε σε αυτόν τον υπολογιστή επειδή το {name} δεν ήταν διαθέσιμο."
+  "Written on this PC because {name} couldn’t be reached.": "Γράφτηκε σε αυτόν τον υπολογιστή επειδή το {name} δεν ήταν διαθέσιμο.",
+  "Open {name}": "Άνοιγμα {name}",
+  "Keep the local models as a backup?": "Να διατηρηθούν τα τοπικά μοντέλα ως εφεδρικά;",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Το Yogurt τα χρησιμοποιεί όταν το {name} δεν είναι διαθέσιμο. Διαγράψτε τα για να ελευθερώσετε {size}."
 }

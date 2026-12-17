@@ -1337,16 +1337,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "Vyberte, který model AI píše shrnutí vašich schůzek a odpovídá na vaše otázky.",
   "Local model on this Mac": "Místní model na tomto Macu",
   "Local model on this PC": "Místní model na tomto PC",
-  "{name} on this Mac": "{name} na tomto Macu",
-  "{name} on this PC": "{name} na tomto PC",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} není přihlášený. Přihlaste se do {name} a zkuste to znovu.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Jakýkoli server s API ve stylu OpenAI, třeba Ollama, LM Studio nebo OpenRouter.",
   "Checking {name}…": "Kontrola: {name}…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "Smazat místní modely a uvolnit {size}? Můžete si je nechat jako zálohu.",
   "Download local model ({size})": "Stáhnout místní model ({size})",
   "Freed {size}.": "Uvolněno {size}.",
   "Keep": "Ponechat",
-  "Open {name} to sign in": "Otevřít {name} a přihlásit se",
   "Run “{command}” in a terminal to sign in.": "Přihlaste se spuštěním „{command}“ v terminálu.",
   "Runs on this Mac. Nothing leaves it.": "Běží na tomto Macu. Nic z něj neodchází.",
   "Runs on this PC. Nothing leaves it.": "Běží na tomto PC. Nic z něj neodchází.",
@@ -1362,5 +1358,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "Používá {name} na tomto PC. Nic z něj neodchází.",
   "Using {name}": "Používá se {name}",
   "Written on this Mac because {name} couldn’t be reached.": "Napsáno na tomto Macu, protože {name} nebyl dostupný.",
-  "Written on this PC because {name} couldn’t be reached.": "Napsáno na tomto PC, protože {name} nebyl dostupný."
+  "Written on this PC because {name} couldn’t be reached.": "Napsáno na tomto PC, protože {name} nebyl dostupný.",
+  "Open {name}": "Otevřít {name}",
+  "Keep the local models as a backup?": "Ponechat místní modely jako zálohu?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt je použije, když {name} není dostupný. Smazáním uvolníte {size}."
 }

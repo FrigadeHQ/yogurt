@@ -1236,16 +1236,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "কোন এআই মডেল আপনার মিটিংয়ের সারাংশ লিখবে এবং আপনার প্রশ্নের উত্তর দেবে, তা বেছে নিন।",
   "Local model on this Mac": "এই Mac-এ লোকাল মডেল",
   "Local model on this PC": "এই পিসিতে লোকাল মডেল",
-  "{name} on this Mac": "এই Mac-এ {name}",
-  "{name} on this PC": "এই পিসিতে {name}",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name}-এ সাইন ইন করা নেই। {name}-এ সাইন ইন করে আবার চেষ্টা করুন।",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "OpenAI-ধাঁচের API থাকা যেকোনো সার্ভার, যেমন Ollama, LM Studio বা OpenRouter।",
   "Checking {name}…": "{name} যাচাই করা হচ্ছে…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "{size} জায়গা খালি করতে লোকাল মডেলগুলো মুছবেন? চাইলে ব্যাকআপ হিসেবে রাখতে পারেন।",
   "Download local model ({size})": "লোকাল মডেল ডাউনলোড করুন ({size})",
   "Freed {size}.": "{size} খালি হয়েছে।",
   "Keep": "রাখুন",
-  "Open {name} to sign in": "সাইন ইন করতে {name} খুলুন",
   "Run “{command}” in a terminal to sign in.": "সাইন ইন করতে টার্মিনালে “{command}” চালান।",
   "Runs on this Mac. Nothing leaves it.": "এই Mac-এ চলে। কিছুই বাইরে যায় না।",
   "Runs on this PC. Nothing leaves it.": "এই পিসিতে চলে। কিছুই বাইরে যায় না।",
@@ -1261,5 +1257,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "এই পিসিতে {name} ব্যবহার করে। কিছুই বাইরে যায় না।",
   "Using {name}": "{name} ব্যবহার হচ্ছে",
   "Written on this Mac because {name} couldn’t be reached.": "এই Mac-এ লেখা হয়েছে, কারণ {name}-এ পৌঁছানো যায়নি।",
-  "Written on this PC because {name} couldn’t be reached.": "এই পিসিতে লেখা হয়েছে, কারণ {name}-এ পৌঁছানো যায়নি।"
+  "Written on this PC because {name} couldn’t be reached.": "এই পিসিতে লেখা হয়েছে, কারণ {name}-এ পৌঁছানো যায়নি।",
+  "Open {name}": "{name} খুলুন",
+  "Keep the local models as a backup?": "স্থানীয় মডেলগুলো ব্যাকআপ হিসেবে রাখবেন?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "{name}-এ পৌঁছানো না গেলে Yogurt এগুলো ব্যবহার করে। {size} খালি করতে এগুলো মুছে ফেলুন।"
 }

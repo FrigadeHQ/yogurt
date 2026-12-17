@@ -1275,16 +1275,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "Vælg, hvilken AI-model der skriver dine mødesammendrag og besvarer dine spørgsmål.",
   "Local model on this Mac": "Lokal model på denne Mac",
   "Local model on this PC": "Lokal model på denne pc",
-  "{name} on this Mac": "{name} på denne Mac",
-  "{name} on this PC": "{name} på denne pc",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} er ikke logget ind. Log ind på {name}, og prøv igen.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Enhver server med en API i OpenAI-stil, som Ollama, LM Studio eller OpenRouter.",
   "Checking {name}…": "Tjekker {name}…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "Vil du slette de lokale modeller og frigøre {size}? Du kan beholde dem som reserve.",
   "Download local model ({size})": "Hent lokal model ({size})",
   "Freed {size}.": "{size} frigjort.",
   "Keep": "Behold",
-  "Open {name} to sign in": "Åbn {name} for at logge ind",
   "Run “{command}” in a terminal to sign in.": "Kør “{command}” i en terminal for at logge ind.",
   "Runs on this Mac. Nothing leaves it.": "Kører på denne Mac. Intet forlader den.",
   "Runs on this PC. Nothing leaves it.": "Kører på denne pc. Intet forlader den.",
@@ -1300,5 +1296,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "Bruger {name} på denne pc. Intet forlader den.",
   "Using {name}": "Bruger {name}",
   "Written on this Mac because {name} couldn’t be reached.": "Skrevet på denne Mac, fordi {name} ikke kunne nås.",
-  "Written on this PC because {name} couldn’t be reached.": "Skrevet på denne pc, fordi {name} ikke kunne nås."
+  "Written on this PC because {name} couldn’t be reached.": "Skrevet på denne pc, fordi {name} ikke kunne nås.",
+  "Open {name}": "Åbn {name}",
+  "Keep the local models as a backup?": "Behold de lokale modeller som backup?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt bruger dem, når {name} ikke kan nås. Slet dem for at frigøre {size}."
 }

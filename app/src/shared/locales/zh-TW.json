@@ -1200,16 +1200,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "選擇由哪個 AI 模型撰寫會議摘要並回答你的問題。",
   "Local model on this Mac": "這台 Mac 上的本機模型",
   "Local model on this PC": "這台電腦上的本機模型",
-  "{name} on this Mac": "這台 Mac 上的 {name}",
-  "{name} on this PC": "這台電腦上的 {name}",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} 尚未登入。請登入 {name}，然後再試一次。",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "任何提供 OpenAI 風格 API 的伺服器，例如 Ollama、LM Studio 或 OpenRouter。",
   "Checking {name}…": "正在檢查 {name}…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "刪除本機模型以釋放 {size}？也可以保留作為備用。",
   "Download local model ({size})": "下載本機模型（{size}）",
   "Freed {size}.": "已釋放 {size}。",
   "Keep": "保留",
-  "Open {name} to sign in": "開啟 {name} 以登入",
   "Run “{command}” in a terminal to sign in.": "請在終端機中執行「{command}」來登入。",
   "Runs on this Mac. Nothing leaves it.": "在這台 Mac 上執行。不會有任何內容離開它。",
   "Runs on this PC. Nothing leaves it.": "在這台電腦上執行。不會有任何內容離開它。",
@@ -1225,5 +1221,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "使用這台電腦上的 {name}。不會有任何內容離開它。",
   "Using {name}": "正在使用 {name}",
   "Written on this Mac because {name} couldn’t be reached.": "由於無法連到 {name}，已在這台 Mac 上寫成。",
-  "Written on this PC because {name} couldn’t be reached.": "由於無法連到 {name}，已在這台電腦上寫成。"
+  "Written on this PC because {name} couldn’t be reached.": "由於無法連到 {name}，已在這台電腦上寫成。",
+  "Open {name}": "開啟 {name}",
+  "Keep the local models as a backup?": "要保留本機模型作為備用嗎？",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "無法連線到 {name} 時，Yogurt 會使用它們。刪除可釋放 {size}。"
 }

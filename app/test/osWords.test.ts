@@ -44,7 +44,6 @@ describe('Mac text', () => {
     'Yogurt needs a Mac with at least 8 GB of memory.',
     'this Mac',
     '{count} meetings, with their notes, transcripts and recordings, are removed from this Mac for good.',
-    '{name} on this Mac',
   ]
   it('uses Mac wording only for Mac-specific features', () => {
     expect(keys.filter((k) => /\bMac\b/.test(k))).toEqual(MAC)
@@ -55,7 +54,7 @@ describe('Mac text', () => {
   })
   it('has a Windows and Linux sentence beside each one shown there', () => {
     for (const k of [
-      'Everything stays on your computer.', 'Saved on this computer', 'Local model on this PC', '{name} on this PC',
+      'Everything stays on your computer.', 'Saved on this computer', 'Local model on this PC',
       'Yogurt stores your meetings, notes and audio on this computer.', 'Apps on this computer can read your meetings, notes, transcripts and recordings. If an app uses an online AI, what it reads goes to that AI.',
       'Match Windows', 'Match my system', 'Open at login',
       'Show Yogurt in the notification area', 'Show Yogurt in the tray', 'Show in File Explorer', 'Show in Files',

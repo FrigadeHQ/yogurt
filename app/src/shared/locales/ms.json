@@ -1200,16 +1200,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "Pilih model AI yang menulis ringkasan mesyuarat anda dan menjawab soalan anda.",
   "Local model on this Mac": "Model setempat pada Mac ini",
   "Local model on this PC": "Model setempat pada PC ini",
-  "{name} on this Mac": "{name} pada Mac ini",
-  "{name} on this PC": "{name} pada PC ini",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} belum log masuk. Log masuk ke {name}, kemudian cuba lagi.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Mana-mana pelayan dengan API gaya OpenAI, seperti Ollama, LM Studio atau OpenRouter.",
   "Checking {name}…": "Menyemak {name}…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "Padam model setempat untuk mengosongkan {size}? Anda boleh menyimpannya sebagai sandaran.",
   "Download local model ({size})": "Muat turun model setempat ({size})",
   "Freed {size}.": "{size} dikosongkan.",
   "Keep": "Simpan",
-  "Open {name} to sign in": "Buka {name} untuk log masuk",
   "Run “{command}” in a terminal to sign in.": "Jalankan “{command}” dalam terminal untuk log masuk.",
   "Runs on this Mac. Nothing leaves it.": "Berjalan pada Mac ini. Tiada apa-apa yang keluar.",
   "Runs on this PC. Nothing leaves it.": "Berjalan pada PC ini. Tiada apa-apa yang keluar.",
@@ -1225,5 +1221,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "Menggunakan {name} pada PC ini. Tiada apa-apa yang keluar.",
   "Using {name}": "Menggunakan {name}",
   "Written on this Mac because {name} couldn’t be reached.": "Ditulis pada Mac ini kerana {name} tidak dapat dicapai.",
-  "Written on this PC because {name} couldn’t be reached.": "Ditulis pada PC ini kerana {name} tidak dapat dicapai."
+  "Written on this PC because {name} couldn’t be reached.": "Ditulis pada PC ini kerana {name} tidak dapat dicapai.",
+  "Open {name}": "Buka {name}",
+  "Keep the local models as a backup?": "Simpan model setempat sebagai sandaran?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt menggunakannya apabila {name} tidak dapat dihubungi. Padamkannya untuk mengosongkan {size}."
 }

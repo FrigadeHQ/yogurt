@@ -1200,16 +1200,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "เลือกโมเดล AI ที่จะเขียนสรุปการประชุมและตอบคำถามของคุณ",
   "Local model on this Mac": "โมเดลภายในบน Mac เครื่องนี้",
   "Local model on this PC": "โมเดลภายในบนพีซีเครื่องนี้",
-  "{name} on this Mac": "{name} บน Mac เครื่องนี้",
-  "{name} on this PC": "{name} บนพีซีเครื่องนี้",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} ยังไม่ได้ลงชื่อเข้าใช้ ลงชื่อเข้าใช้ {name} แล้วลองอีกครั้ง",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "เซิร์ฟเวอร์ใดก็ได้ที่มี API แบบ OpenAI เช่น Ollama, LM Studio หรือ OpenRouter",
   "Checking {name}…": "กำลังตรวจสอบ {name}…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "ลบโมเดลภายในเพื่อเพิ่มพื้นที่ {size} ไหม เก็บไว้เป็นตัวสำรองก็ได้",
   "Download local model ({size})": "ดาวน์โหลดโมเดลภายใน ({size})",
   "Freed {size}.": "เพิ่มพื้นที่ว่างได้ {size}",
   "Keep": "เก็บไว้",
-  "Open {name} to sign in": "เปิด {name} เพื่อลงชื่อเข้าใช้",
   "Run “{command}” in a terminal to sign in.": "เรียกใช้ “{command}” ในเทอร์มินัลเพื่อลงชื่อเข้าใช้",
   "Runs on this Mac. Nothing leaves it.": "ทำงานบน Mac เครื่องนี้ ไม่มีอะไรออกไปข้างนอก",
   "Runs on this PC. Nothing leaves it.": "ทำงานบนพีซีเครื่องนี้ ไม่มีอะไรออกไปข้างนอก",
@@ -1225,5 +1221,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "ใช้ {name} บนพีซีเครื่องนี้ ไม่มีอะไรออกไปข้างนอก",
   "Using {name}": "กำลังใช้ {name}",
   "Written on this Mac because {name} couldn’t be reached.": "เขียนบน Mac เครื่องนี้เพราะเชื่อมต่อ {name} ไม่ได้",
-  "Written on this PC because {name} couldn’t be reached.": "เขียนบนพีซีเครื่องนี้เพราะเชื่อมต่อ {name} ไม่ได้"
+  "Written on this PC because {name} couldn’t be reached.": "เขียนบนพีซีเครื่องนี้เพราะเชื่อมต่อ {name} ไม่ได้",
+  "Open {name}": "เปิด {name}",
+  "Keep the local models as a backup?": "เก็บโมเดลในเครื่องไว้เป็นตัวสำรองไหม",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt จะใช้โมเดลเหล่านี้เมื่อเชื่อมต่อ {name} ไม่ได้ ลบเพื่อเพิ่มพื้นที่ {size}"
 }

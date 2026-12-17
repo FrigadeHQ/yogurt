@@ -1278,16 +1278,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "Velg hvilken AI-modell som skriver møtesammendragene dine og svarer på spørsmålene dine.",
   "Local model on this Mac": "Lokal modell på denne Macen",
   "Local model on this PC": "Lokal modell på denne PC-en",
-  "{name} on this Mac": "{name} på denne Macen",
-  "{name} on this PC": "{name} på denne PC-en",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} er ikke logget på. Logg på {name}, og prøv igjen.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Alle servere med et API i OpenAI-stil, som Ollama, LM Studio eller OpenRouter.",
   "Checking {name}…": "Sjekker {name} …",
-  "Delete the local models to free {size}? You can keep them as a backup.": "Vil du slette de lokale modellene og frigjøre {size}? Du kan beholde dem som reserve.",
   "Download local model ({size})": "Last ned lokal modell ({size})",
   "Freed {size}.": "{size} frigjort.",
   "Keep": "Behold",
-  "Open {name} to sign in": "Åpne {name} for å logge på",
   "Run “{command}” in a terminal to sign in.": "Kjør «{command}» i en terminal for å logge på.",
   "Runs on this Mac. Nothing leaves it.": "Kjører på denne Macen. Ingenting forlater den.",
   "Runs on this PC. Nothing leaves it.": "Kjører på denne PC-en. Ingenting forlater den.",
@@ -1303,5 +1299,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "Bruker {name} på denne PC-en. Ingenting forlater den.",
   "Using {name}": "Bruker {name}",
   "Written on this Mac because {name} couldn’t be reached.": "Skrevet på denne Macen fordi {name} ikke kunne nås.",
-  "Written on this PC because {name} couldn’t be reached.": "Skrevet på denne PC-en fordi {name} ikke kunne nås."
+  "Written on this PC because {name} couldn’t be reached.": "Skrevet på denne PC-en fordi {name} ikke kunne nås.",
+  "Open {name}": "Åpne {name}",
+  "Keep the local models as a backup?": "Beholde de lokale modellene som reserve?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt bruker dem når {name} ikke kan nås. Slett dem for å frigjøre {size}."
 }

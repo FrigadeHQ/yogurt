@@ -1257,16 +1257,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "Piliin kung aling AI model ang magsusulat ng mga buod ng iyong meeting at sasagot sa iyong mga tanong.",
   "Local model on this Mac": "Lokal na model sa Mac na ito",
   "Local model on this PC": "Lokal na model sa PC na ito",
-  "{name} on this Mac": "{name} sa Mac na ito",
-  "{name} on this PC": "{name} sa PC na ito",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "Hindi naka-sign in ang {name}. Mag-sign in sa {name}, saka subukan ulit.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Anumang server na may API na tulad ng sa OpenAI, gaya ng Ollama, LM Studio o OpenRouter.",
   "Checking {name}…": "Tinitingnan ang {name}…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "Burahin ang mga lokal na modelo para magbakante ng {size}? Puwede mo silang itabi bilang backup.",
   "Download local model ({size})": "I-download ang lokal na modelo ({size})",
   "Freed {size}.": "{size} ang nabakante.",
   "Keep": "Itabi",
-  "Open {name} to sign in": "Buksan ang {name} para mag-sign in",
   "Run “{command}” in a terminal to sign in.": "Patakbuhin ang “{command}” sa terminal para mag-sign in.",
   "Runs on this Mac. Nothing leaves it.": "Tumatakbo sa Mac na ito. Walang lumalabas dito.",
   "Runs on this PC. Nothing leaves it.": "Tumatakbo sa PC na ito. Walang lumalabas dito.",
@@ -1282,5 +1278,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "Ginagamit ang {name} sa PC na ito. Walang lumalabas dito.",
   "Using {name}": "Ginagamit ang {name}",
   "Written on this Mac because {name} couldn’t be reached.": "Isinulat sa Mac na ito dahil hindi maabot ang {name}.",
-  "Written on this PC because {name} couldn’t be reached.": "Isinulat sa PC na ito dahil hindi maabot ang {name}."
+  "Written on this PC because {name} couldn’t be reached.": "Isinulat sa PC na ito dahil hindi maabot ang {name}.",
+  "Open {name}": "Buksan ang {name}",
+  "Keep the local models as a backup?": "Itabi ang mga lokal na modelo bilang backup?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Ginagamit ito ng Yogurt kapag hindi maabot ang {name}. Burahin ang mga ito para magbakante ng {size}."
 }

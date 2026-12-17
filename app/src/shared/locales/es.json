@@ -1293,16 +1293,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "Elige qué modelo de IA escribe los resúmenes de tus reuniones y responde a tus preguntas.",
   "Local model on this Mac": "Modelo local en este Mac",
   "Local model on this PC": "Modelo local en este PC",
-  "{name} on this Mac": "{name} en este Mac",
-  "{name} on this PC": "{name} en este PC",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} no tiene la sesión iniciada. Inicia sesión en {name} y vuelve a intentarlo.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Cualquier servidor con una API al estilo de OpenAI, como Ollama, LM Studio u OpenRouter.",
   "Checking {name}…": "Comprobando {name}…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "¿Eliminar los modelos locales para liberar {size}? Puedes conservarlos como respaldo.",
   "Download local model ({size})": "Descargar modelo local ({size})",
   "Freed {size}.": "Se liberaron {size}.",
   "Keep": "Conservar",
-  "Open {name} to sign in": "Abrir {name} para iniciar sesión",
   "Run “{command}” in a terminal to sign in.": "Ejecuta «{command}» en una terminal para iniciar sesión.",
   "Runs on this Mac. Nothing leaves it.": "Funciona en este Mac. Nada sale de él.",
   "Runs on this PC. Nothing leaves it.": "Funciona en este PC. Nada sale de él.",
@@ -1318,5 +1314,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "Usa {name} en este PC. Nada sale de él.",
   "Using {name}": "Usando {name}",
   "Written on this Mac because {name} couldn’t be reached.": "Escrito en este Mac porque no se pudo conectar con {name}.",
-  "Written on this PC because {name} couldn’t be reached.": "Escrito en este PC porque no se pudo conectar con {name}."
+  "Written on this PC because {name} couldn’t be reached.": "Escrito en este PC porque no se pudo conectar con {name}.",
+  "Open {name}": "Abrir {name}",
+  "Keep the local models as a backup?": "¿Mantener los modelos locales como respaldo?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt los usa cuando no puede conectar con {name}. Bórralos para liberar {size}."
 }

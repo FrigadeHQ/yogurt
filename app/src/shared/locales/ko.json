@@ -1200,16 +1200,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "회의 요약을 작성하고 질문에 답할 AI 모델을 선택하세요.",
   "Local model on this Mac": "이 Mac의 로컬 모델",
   "Local model on this PC": "이 PC의 로컬 모델",
-  "{name} on this Mac": "이 Mac의 {name}",
-  "{name} on this PC": "이 PC의 {name}",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name}에 로그인되어 있지 않아요. {name}에 로그인한 다음 다시 시도하세요.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Ollama, LM Studio, OpenRouter처럼 OpenAI 방식 API를 쓰는 모든 서버.",
   "Checking {name}…": "{name} 확인 중…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "로컬 모델을 삭제해 {size}를 확보할까요? 백업으로 남겨 둘 수도 있어요.",
   "Download local model ({size})": "로컬 모델 다운로드({size})",
   "Freed {size}.": "{size}를 확보했어요.",
   "Keep": "유지",
-  "Open {name} to sign in": "{name}을(를) 열어 로그인",
   "Run “{command}” in a terminal to sign in.": "로그인하려면 터미널에서 “{command}”을(를) 실행하세요.",
   "Runs on this Mac. Nothing leaves it.": "이 Mac에서 실행돼요. 아무것도 밖으로 나가지 않아요.",
   "Runs on this PC. Nothing leaves it.": "이 PC에서 실행돼요. 아무것도 밖으로 나가지 않아요.",
@@ -1225,5 +1221,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "이 PC의 {name}을(를) 사용해요. 아무것도 밖으로 나가지 않아요.",
   "Using {name}": "{name} 사용 중",
   "Written on this Mac because {name} couldn’t be reached.": "{name}에 연결할 수 없어서 이 Mac에서 작성했어요.",
-  "Written on this PC because {name} couldn’t be reached.": "{name}에 연결할 수 없어서 이 PC에서 작성했어요."
+  "Written on this PC because {name} couldn’t be reached.": "{name}에 연결할 수 없어서 이 PC에서 작성했어요.",
+  "Open {name}": "{name} 열기",
+  "Keep the local models as a backup?": "로컬 모델을 백업으로 남겨 둘까요?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "{name}에 연결할 수 없을 때 Yogurt가 이 모델을 사용해요. 삭제하면 {size}을(를) 확보할 수 있어요."
 }

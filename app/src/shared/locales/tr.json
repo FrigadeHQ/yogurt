@@ -1230,16 +1230,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "Toplantı özetlerinizi hangi yapay zekâ modelinin yazacağını ve sorularınızı yanıtlayacağını seçin.",
   "Local model on this Mac": "Bu Mac’teki yerel model",
   "Local model on this PC": "Bu bilgisayardaki yerel model",
-  "{name} on this Mac": "Bu Mac’teki {name}",
-  "{name} on this PC": "Bu bilgisayardaki {name}",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} oturumu açık değil. {name} hesabınızda oturum açın ve yeniden deneyin.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Ollama, LM Studio veya OpenRouter gibi OpenAI tarzı API’si olan herhangi bir sunucu.",
   "Checking {name}…": "{name} denetleniyor…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "{size} yer açmak için yerel modeller silinsin mi? Yedek olarak tutabilirsiniz.",
   "Download local model ({size})": "Yerel modeli indir ({size})",
   "Freed {size}.": "{size} boşaltıldı.",
   "Keep": "Tut",
-  "Open {name} to sign in": "Oturum açmak için {name} uygulamasını aç",
   "Run “{command}” in a terminal to sign in.": "Oturum açmak için bir terminalde “{command}” komutunu çalıştırın.",
   "Runs on this Mac. Nothing leaves it.": "Bu Mac’te çalışır. Hiçbir şey dışarı çıkmaz.",
   "Runs on this PC. Nothing leaves it.": "Bu bilgisayarda çalışır. Hiçbir şey dışarı çıkmaz.",
@@ -1255,5 +1251,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "Bu bilgisayardaki {name} uygulamasını kullanır. Hiçbir şey dışarı çıkmaz.",
   "Using {name}": "{name} kullanılıyor",
   "Written on this Mac because {name} couldn’t be reached.": "{name} ulaşılamadığı için bu Mac’te yazıldı.",
-  "Written on this PC because {name} couldn’t be reached.": "{name} ulaşılamadığı için bu bilgisayarda yazıldı."
+  "Written on this PC because {name} couldn’t be reached.": "{name} ulaşılamadığı için bu bilgisayarda yazıldı.",
+  "Open {name}": "{name} uygulamasını aç",
+  "Keep the local models as a backup?": "Yerel modeller yedek olarak tutulsun mu?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt, {name} ulaşılamadığında bunları kullanır. {size} yer açmak için silin."
 }

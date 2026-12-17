@@ -1278,16 +1278,12 @@
   "Choose which AI model writes your meeting summaries and answers your questions.": "Kies welk AI-model de samenvattingen van je meetings schrijft en je vragen beantwoordt.",
   "Local model on this Mac": "Lokaal model op deze Mac",
   "Local model on this PC": "Lokaal model op deze pc",
-  "{name} on this Mac": "{name} op deze Mac",
-  "{name} on this PC": "{name} op deze pc",
   "{name} isn’t signed in. Sign in to {name}, then try again.": "{name} is niet ingelogd. Log in bij {name} en probeer het opnieuw.",
   "Any server with an OpenAI-style API, like Ollama, LM Studio or OpenRouter.": "Elke server met een API in OpenAI-stijl, zoals Ollama, LM Studio of OpenRouter.",
   "Checking {name}…": "{name} controleren…",
-  "Delete the local models to free {size}? You can keep them as a backup.": "Lokale modellen verwijderen om {size} vrij te maken? Je kunt ze als reserve houden.",
   "Download local model ({size})": "Lokaal model downloaden ({size})",
   "Freed {size}.": "{size} vrijgemaakt.",
   "Keep": "Houden",
-  "Open {name} to sign in": "{name} openen om in te loggen",
   "Run “{command}” in a terminal to sign in.": "Voer ‘{command}’ uit in een terminal om in te loggen.",
   "Runs on this Mac. Nothing leaves it.": "Draait op deze Mac. Er gaat niets naar buiten.",
   "Runs on this PC. Nothing leaves it.": "Draait op deze pc. Er gaat niets naar buiten.",
@@ -1303,5 +1299,8 @@
   "Uses {name} on this PC. Nothing leaves it.": "Gebruikt {name} op deze pc. Er gaat niets naar buiten.",
   "Using {name}": "{name} in gebruik",
   "Written on this Mac because {name} couldn’t be reached.": "Geschreven op deze Mac omdat {name} niet bereikbaar was.",
-  "Written on this PC because {name} couldn’t be reached.": "Geschreven op deze pc omdat {name} niet bereikbaar was."
+  "Written on this PC because {name} couldn’t be reached.": "Geschreven op deze pc omdat {name} niet bereikbaar was.",
+  "Open {name}": "{name} openen",
+  "Keep the local models as a backup?": "Lokale modellen bewaren als reserve?",
+  "Yogurt uses them when {name} can’t be reached. Delete them to free {size}.": "Yogurt gebruikt ze als {name} niet bereikbaar is. Verwijder ze om {size} vrij te maken."
 }

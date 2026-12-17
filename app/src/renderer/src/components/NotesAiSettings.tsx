@@ -4,12 +4,12 @@ import { notesAiName, notesAiTool, sentTo, serverAddress, type NotesAi, type Not
 import type { SetupState } from '../../../shared/types'
 import { osWords } from '../keys'
 import { modelSize, notesPercent } from '../notesSetup'
-import { Check, Globe, LoaderCircle } from './Icons'
+import { Check, CircleAlert, Globe, Info, LoaderCircle } from './Icons'
 import { LoadingContent } from './LoadingContent'
 import { SettingsActions, SettingsInfo, SettingsLabel, SettingsSelect, SettingsStatus } from './SettingsKit'
 
+// Claude and ChatGPT by their own names: they run through an app here, but the meeting text goes to their servers
 const label = (kind: NotesAiKind) => kind === 'local' ? osWords({ mac: t('Local model on this Mac'), other: t('Local model on this PC') })
-  : kind === 'claude' || kind === 'codex' ? osWords({ mac: t('{name} on this Mac', { name: notesAiName({ kind }) }), other: t('{name} on this PC', { name: notesAiName({ kind }) }) })
   : kind === 'server' ? t('OpenAI-compatible server') : notesAiName({ kind })
 
 /** one plain line on what each choice is */
@@ -143,16 +143,13 @@ export function NotesAiSettings() {
             <datalist id={field('models')}>{listed.map(m => <option key={m} value={m} />)}</datalist>
           </div>
         </>}
-        {(sentTo(tidy) || changed || said || problem || downloading !== undefined) && <div className="settings-row">
+        {(sentTo(tidy) || (changed && said?.kind !== 'failed') || said?.kind === 'using' || said?.kind === 'freed' || problem || downloading !== undefined) && <div className="settings-row">
           <div className="settings-row-copy">
             <Where ai={tidy} />
             {said?.kind === 'using' && <>
               <SettingsStatus data-testid="notes-ai-said"><Check size={14} aria-hidden="true" />{t('Using {name}', { name: said.name })}</SettingsStatus>
-              {said.localBytes > 0 && <SettingsStatus data-testid="notes-ai-delete-question">{t('Delete the local models to free {size}? You can keep them as a backup.', { size: modelSize(said.localBytes) })}</SettingsStatus>}
             </>}
             {said?.kind === 'freed' && <SettingsStatus data-testid="notes-ai-freed"><Check size={14} aria-hidden="true" />{t('Freed {size}.', { size: modelSize(said.bytes) })}</SettingsStatus>}
-            {said?.kind === 'failed' && <SettingsStatus data-testid="notes-ai-error" role="alert">{said.text}</SettingsStatus>}
-            {said?.kind === 'failed' && said.manual && <SettingsStatus data-testid="notes-ai-manual">{t('Run “{command}” in a terminal to sign in.', { command: said.manual })}</SettingsStatus>}
             {problem && <SettingsStatus data-testid="notes-ai-problem" role="alert">{problem}</SettingsStatus>}
             {downloading !== undefined && <>
               <SettingsStatus>{t('Downloading · {percent}', { percent: notesPercent(downloading) })}</SettingsStatus>
@@ -160,19 +157,37 @@ export function NotesAiSettings() {
             </>}
           </div>
           <SettingsActions className="settings-row-actions">
-            {said?.kind === 'using' && said.localBytes > 0 && <>
-              <button type="button" data-testid="notes-ai-keep" className="workspace-button settings-action" disabled={busy} onClick={() => setSaid({ ...said, localBytes: 0 })}>{t('Keep')}</button>
-              <button type="button" data-testid="notes-ai-delete" className="workspace-button primary settings-action" disabled={busy} onClick={() => void deleteLocal()}>{t('Delete')}</button>
-            </>}
-            {said?.kind === 'failed' && said.signIn && <button type="button" data-testid="notes-ai-sign-in" className="workspace-button settings-action" onClick={() => void signIn(said.signIn!)}>
-              {t('Open {name} to sign in', { name: notesAiTool({ kind: said.signIn }) })}</button>}
-            {said?.kind === 'failed' && <button type="button" data-testid="notes-ai-retry" className="workspace-button settings-action" disabled={busy} onClick={() => void use()}>{t('Try again')}</button>}
             {changed && said?.kind !== 'failed' && <button type="button" data-testid="notes-ai-use" className="workspace-button primary settings-action" disabled={busy} aria-busy={busy || undefined} onClick={() => void use()}>
               {busy ? <><LoaderCircle size={13} aria-hidden="true" className="animate-spin motion-reduce:animate-none" />{tidy.kind === 'local' ? switchLabel : t('Checking {name}…', { name: name! })}</> : switchLabel}
             </button>}
           </SettingsActions>
         </div>}
+        {said?.kind === 'failed' && <div className="settings-row">
+          <SettingsStatus role="alert" data-testid="notes-ai-error" className="settings-fn-info notes-ai-banner">
+            <CircleAlert size={14} aria-hidden="true" />
+            <div>
+              <p data-testid="notes-ai-error-text">{said.text}</p>
+              {said.manual && <p data-testid="notes-ai-manual">{t('Run “{command}” in a terminal to sign in.', { command: said.manual })}</p>}
+              <SettingsActions className="notes-ai-banner-actions">
+                {said.signIn && <button type="button" data-testid="notes-ai-sign-in" className="workspace-button settings-action" onClick={() => void signIn(said.signIn!)}>
+                  {t('Open {name}', { name: notesAiTool({ kind: said.signIn }) })}</button>}
+                <button type="button" data-testid="notes-ai-retry" className="workspace-button settings-action" disabled={busy} onClick={() => void use()}>{t('Try again')}</button>
+              </SettingsActions>
+            </div>
+          </SettingsStatus>
+        </div>}
       </div>}
+      {said?.kind === 'using' && said.localBytes > 0 && <SettingsStatus data-testid="notes-ai-backup" className="settings-fn-info notes-ai-banner notes-ai-backup">
+        <Info size={14} aria-hidden="true" />
+        <div>
+          <p className="settings-label">{t('Keep the local models as a backup?')}</p>
+          <p data-testid="notes-ai-backup-text">{t('Yogurt uses them when {name} can’t be reached. Delete them to free {size}.', { name: said.name, size: modelSize(said.localBytes) })}</p>
+          <SettingsActions className="notes-ai-banner-actions">
+            <button type="button" data-testid="notes-ai-keep" className="workspace-button settings-action" disabled={busy} onClick={() => setSaid({ ...said, localBytes: 0 })}>{t('Keep')}</button>
+            <button type="button" data-testid="notes-ai-delete" className="workspace-button settings-action" disabled={busy} onClick={() => void deleteLocal()}>{t('Delete')}</button>
+          </SettingsActions>
+        </div>
+      </SettingsStatus>}
     </LoadingContent>
   </section>
 }
