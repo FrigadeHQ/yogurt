@@ -6,7 +6,7 @@ import { openStore, type Meeting, type Store } from '../src/main/store'
 import { hookNotes, NOTES_MAX } from '../src/main/notes'
 import { createQueue } from '../src/main/notes/queue'
 import { gistPrompt } from '../src/main/notes/gist'
-import { FOLLOW_UP_HEAD, type Llm } from '../src/main/notes/enhance'
+import { FOLLOW_UP_HEAD, transcriptText, type Llm } from '../src/main/notes/enhance'
 import type { NoteView } from '../src/shared/types'
 import { NotesAiError } from '../src/main/notesAi/error'
 import { attendeeMembership, matchingEmailAttendee } from '../src/shared/people'
@@ -241,19 +241,38 @@ describe('hookNotes', () => {
       { startMs: 0, endMs: 1000, name: 'Schedule' }, { startMs: 9000, endMs: 12_000 },
     ] }
     expect(views.map(v => v.reading)).toEqual([reading, undefined, undefined])
-    expect(s.sent.filter(v => v.reading).map(v => v.reading)).toEqual([reading])
+    expect(s.sent.filter(v => v.reading).map(v => v.reading)).toEqual(['transcript', reading])
     expect(views.every(v => v.enhanced === saved && !v.draft)).toBe(true)
     expect(s.notes.view(id).reading).toBeUndefined()
     expect(s.store.notes(id)).toEqual({ mine: '- ship tuesday', edited: true, enhanced: '## Plan\n- Review Monday and ship Tuesday.' })
   })
 
+  it('goes straight to writing when earlier notes already cover every part', async () => {
+    const lines: string[] = []
+    const s = setup({ earlier: () => [{ lines, summary: '### Schedule\n- Tuesday' }] })
+    const id = s.m.id
+    lines.push(...transcriptText(s.store.segments(id)).split('\n'))
+    const requests: NoteView[] = []
+    s.llm.chat = async () => {
+      requests.push(s.notes.view(id))
+      return '## Schedule\n- **You:** Confirm Tuesday.'
+    }
+    await s.notes.writeAgain(id)
+    expect(requests[0]).toMatchObject({ status: 'writing', draft: '' })
+    expect(requests[0].reading).toBeUndefined()
+    expect(s.sent.some(v => typeof v.reading === 'object')).toBe(false)
+  })
+
   it('revises the saved edit and leaves the other blocks and their spacing alone', async () => {
     const replies = ['4', '- Ship Tuesday.']
-    const s = setup({ reply: () => replies.shift()! })
+    const views: NoteView[] = []
+    const s = setup({ reply: () => replies.shift()!, during: () => { views.push(s.notes.view(s.m.id)) } })
     const first = '## Plan\r\n- Ship Tuesday  \r\n\r\n'
     const last = '## Next steps\n- **You:** <mine>Check the final copy.</mine>\n'
     s.notes.setEnhanced(s.m.id, first + '## Timing\n- My edited date.\n\n' + last)
     await s.notes.writeAgain(s.m.id, '  Correct the date in Timing  ')
+    expect(views.map(v => v.reading)).toEqual(['transcript', undefined])
+    expect(s.sent.every(v => !v.draft)).toBe(true)
     expect(s.prompts).toHaveLength(2)
     expect(s.prompts[0]).toContain('We ship Tuesday.')
     expect(s.prompts[0]).toContain('- ship tuesday')
@@ -266,7 +285,7 @@ describe('hookNotes', () => {
     expect(s.notes.view(s.m.id).status).toBe('done')
   })
 
-  it('keeps showing the saved summary and ignores a late revision after Stop', async () => {
+  it('keeps the saved summary and ignores a late revision after Stop', async () => {
     const s = setup()
     const enhanced = '## Plan\n- Keep this.\n- And this.\n- Another point.\n'
     s.notes.setEnhanced(s.m.id, enhanced)
@@ -478,15 +497,38 @@ describe('hookNotes', () => {
     expect(s.store.meeting(s.m.id)!.state).toBe('done')
     expect(s.sent.map((v) => v.status)).toContain('writing')
   })
-  it('says "writing" only once the first words come; loading the model is still getting ready', async () => {
-    let loaded!: () => void
+  it.each([null, '## Previous summary\n- Keep this.\n'])('reads the whole transcript after loading and clears progress on the first words (previous summary %j)', async enhanced => {
+    let loaded!: () => void, token!: (text: string) => void, finish!: (text: string) => void
     const s = setup({ load: new Promise<void>((r) => { loaded = r }) })
-    s.stop(); s.transcribed(); await wait(10)
-    expect(s.notes.view(s.m.id).status).toBe('waiting')
-    expect(s.sent.map((v) => v.status)).not.toContain('writing')
-    loaded(); await wait(20)
-    // the first view that says writing already has words in it
-    expect(s.sent.find((v) => v.status === 'writing')?.draft).toContain('Plan')
+    const id = s.m.id
+    if (enhanced) s.notes.setEnhanced(id, enhanced)
+    const saved = s.store.notes(id)
+    vi.spyOn(s.llm, 'chat').mockImplementationOnce((_prompt, onToken) => new Promise<string>(resolve => {
+      token = onToken
+      finish = resolve
+    }))
+    if (!enhanced) { s.stop(); s.transcribed() }
+    const run = enhanced ? s.notes.writeAgain(id) : s.notes.written(id)
+    await until(() => expect(s.signals).toHaveLength(1))
+    expect(s.notes.view(id).status).toBe('waiting')
+    expect(s.sent.some(v => v.reading || v.status === 'writing')).toBe(false)
+    loaded()
+    await until(() => expect(token).toBeDefined())
+    expect(s.notes.view(id)).toMatchObject({ status: 'waiting', reading: 'transcript', enhanced, draft: '' })
+    token('## Plan')
+    expect(s.notes.view(id)).toMatchObject({ status: 'writing', enhanced, draft: '## Plan' })
+    expect(s.notes.view(id).reading).toBeUndefined()
+    expect(s.store.notes(id)).toEqual(saved)
+    finish('## Plan\n- Ship Tuesday.\n## Next steps\n- **You:** Send the plan.')
+    await run
+    expect(s.notes.view(id).status).toBe('done')
+    expect(s.notes.view(id).reading).toBeUndefined()
+  })
+  it('reads typed notes when there is no transcript', async () => {
+    const s = setup()
+    s.store.deleteSegments(s.store.segments(s.m.id).map(x => x.id))
+    await s.notes.writeAgain(s.m.id)
+    expect(s.sent.filter(v => v.reading).map(v => v.reading)).toEqual(['notes'])
     expect(s.notes.view(s.m.id).status).toBe('done')
   })
   it('waits for the names from the call before it writes, and writes with them', async () => {

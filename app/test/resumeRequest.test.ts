@@ -871,7 +871,7 @@ it.each([
   // Downloads and failures already have the shared NotesSetup title-bar status.
   expect(find(tree, 'note-summary-model-status')?.props.children).toBe(activity === 'model-wait' ? label : undefined)
   expect(find(tree, 'note-summary-phase')!.props.children).toBe(label)
-  expect(find(tree, 'Enhanced')!.props).toMatchObject({ activity, setup: { ...setup }, presentation: 'rewriting' })
+  expect(find(tree, 'Enhanced')!.props).toMatchObject({ activity, setup: { ...setup }, presentation: 'waiting' })
   expect(find(tree, 'ShareMenu')!.props.summaryLabel).toBe(label)
   expect(find(tree, NoteMenu)!.props.generation).toMatchObject({ reason: label })
 })

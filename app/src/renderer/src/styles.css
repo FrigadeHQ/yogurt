@@ -510,25 +510,13 @@ html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--
 .summary-reading-marker { display:grid;place-items:center;width:18px;height:18px; }
 .summary-reading-marker:has([data-icon=Check]) { color:var(--ink);background:var(--control);border-radius:50%; }
 .summary-reading li[aria-current] { color:var(--accent);font-weight:600; }
-.summary-reading li:last-child { font-weight:500; }
-.summary-reading li:last-child svg { justify-self:center; }
-.summary-outline { padding-top: 5px; font-size: 15px; pointer-events: none; }
-.summary-outline-bar { height: 8px; border-radius: 3px; background: linear-gradient(90deg,var(--line) 0%,color-mix(in srgb,var(--line) 40%,var(--card)) 50%,var(--line) 100%); background-size: 200% 100%; animation: shimmer 1.6s ease-in-out infinite; }
-.summary-outline-heading { width: 30%; height: 11px; margin-bottom: 16px; }
-.summary-outline-block + .summary-outline-block { margin-top: 29px; }
-/* dot and bar start where the list marker and bullet text will land */
-.summary-outline-bullet { display: flex; align-items: center; gap: calc(1.3em - 4px); margin-bottom: 14px; }
-.summary-outline-bullet::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--line); flex: none; }
-.summary-outline-bullet .summary-outline-bar { width: 80%; }
-.summary-outline-bullet:nth-child(3) .summary-outline-bar { width: 58%; }
-.summary-outline-block + .summary-outline-block .summary-outline-bullet:nth-child(2) .summary-outline-bar { width: 70%; }
+.summary-reading li:last-child:not([aria-current]) { font-weight:500; }
 .summary-heading-bar { position: absolute; inset-inline-start: 0; top: 5px; width: 142px; max-width: 100%; height: 12px; border-radius: 4px; background: linear-gradient(90deg, var(--line) 0%, color-mix(in srgb, var(--line) 40%, var(--card)) 50%, var(--line) 100%); background-size: 200% 100%; pointer-events: none; transform-origin: left center; }
 /* the same soft shimmer as the app's other skeletons */
 .summary-surface[data-waiting=true] > .summary-heading-bar { animation: shimmer 1.6s ease-in-out infinite; }
 .summary-surface[data-waiting=true] .note-prose::after, .summary-surface[data-waiting=true] .note-prose *::after { content: none; }
 @media (prefers-reduced-motion: reduce) {
   .summary-heading-bar { animation: none !important; }
-  .summary-outline-bar, .summary-outline-block { animation: none; opacity: .75; }
   .summary-ink { color: inherit; }
   .summary-ink-layer { display: none; }
 }
@@ -1250,21 +1238,6 @@ html:not(.widget) button:focus-visible, html:not(.widget) input:focus-visible { 
   @starting-style { .search-panel.dialog-motion { transform:none; } }
 }
 
-/* Keep the same editor through the fade; reset its scroll only while hidden. */
-.summary-rewrite { position:relative; }
-.summary-rewrite[data-rewriting=true]>.summary-result { opacity:.45;user-select:none;pointer-events:none; }
-.summary-rewrite[data-handoff=true]>.summary-result { animation:summary-rewrite-out var(--dur-micro) var(--ease-out) both;pointer-events:none; }
-.summary-rewrite[data-resetting=true] { visibility:hidden; }
-@keyframes summary-rewrite-out { from { opacity:1; } to { opacity:0; } }
-@media (prefers-reduced-motion:no-preference) {
-  .summary-rewrite:is([data-rewriting=true],[data-handoff=true])>.summary-result { opacity:1; }
-  .summary-rewrite:is([data-rewriting=true],[data-handoff=true]) .note-prose {
-    background:linear-gradient(100deg,color-mix(in srgb,var(--written) 45%,transparent) 38%,color-mix(in srgb,var(--ink) 90%,transparent) 50%,color-mix(in srgb,var(--written) 45%,transparent) 62%) 0 0 / 250% 100%;
-    -webkit-background-clip:text;background-clip:text;color:transparent;animation:step-shimmer 2.8s linear infinite;
-  }
-  .summary-rewrite:is([data-rewriting=true],[data-handoff=true]) .note-prose :is(h1,h2,h3,p,li,strong,a,em) { color:transparent; }
-  .summary-rewrite:is([data-rewriting=true],[data-handoff=true]) .note-prose li::marker { color:color-mix(in srgb,var(--ink) 31.5%,transparent); }
-}
 .summary-stop-square { flex:none;width:10px;height:10px;margin:2px;border-radius:2px;background:currentColor; }
 .note-resume-action[data-processing=true] { cursor:pointer; }
 .note-resume-action[data-processing=true]:hover { background:var(--control-hover); }

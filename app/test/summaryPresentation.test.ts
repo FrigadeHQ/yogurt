@@ -11,12 +11,9 @@ it('keeps first summaries waiting, then streaming, then editable', () => {
   expect(summaryPresentation({ status: 'stopped', enhanced: null, draft: 'Abandoned draft' })).toBe('stopped')
 })
 
-it.each(['Previous summary', ''])('retains a saved summary through reading, then hands partial drafts to the normal stream (%j)', enhanced => {
-  for (const status of ['waiting', 'writing'] as const) {
-    for (const draft of ['', '## ', '\n  ']) {
-      expect(summaryPresentation({ status, enhanced, draft })).toBe('rewriting')
-    }
-  }
+it.each(['Previous summary', ''])('uses the same waiting and streaming states with a saved summary (%j)', enhanced => {
+  expect(summaryPresentation({ status: 'waiting', enhanced, draft: '' })).toBe('waiting')
+  expect(summaryPresentation({ status: 'writing', enhanced, draft: '' })).toBe('waiting')
   expect(summaryPresentation({ status: 'writing', enhanced, draft: '## New heading' })).toBe('streaming')
   expect(summaryPresentation({ status: 'writing', enhanced, draft: '会議' })).toBe('streaming')
 })

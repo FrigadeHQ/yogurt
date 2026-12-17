@@ -22,7 +22,7 @@ import { t } from '../../../shared/i18n'
 import { osWords } from '../keys'
 import { Modal, ModalClose } from '../components/Modal'
 import { NotesModelWait } from '../components/NotesModelWait'
-import { SummaryWaiting } from '../components/SummaryWaiting'
+import { summaryStep, SummaryWaiting } from '../components/SummaryWaiting'
 import { Editor, type EditorPageUndo } from '../components/Editor'
 import { connectPageUndo, PageUndo } from '../pageUndo'
 import { mergeNoteView } from '../noteMerge'
@@ -36,7 +36,7 @@ import { NoteMenu, summaryAction } from '../components/NoteMenu'
 import { DeleteNote } from '../components/DeleteNote'
 import { openAudioUpload } from '../components/AudioUpload'
 import { moveToTrash, toasts } from '../components/TrashToast'
-import { summaryActivity, summaryActivityLabel, summaryHold, useSummaryPresentation } from '../summaryPresentation'
+import { summaryActivity, summaryActivityLabel, summaryHold, summaryPresentation } from '../summaryPresentation'
 import { useSmoothText } from '../useSmoothText'
 import { NoteAutosave, registerAutosave } from '../noteAutosave'
 import { People } from '../components/People'
@@ -138,7 +138,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const summaryPending = notes?.status === 'waiting' || notes?.status === 'writing'
   // Live Stop queues a waiting note while speakers finish. Deferred transcripts arrive separately.
   const finishingTranscript = (notes?.status === 'waiting' && notes.step === 'transcribing') || (waitingForTranscript && summaryPending)
-  const summaryState = useSummaryPresentation(notes, reducedMotion, waitingForTranscript || transcribing || finishingTranscript || !!m?.stopSavePending)
+  const summaryState = notes ? summaryPresentation(notes, waitingForTranscript || transcribing || finishingTranscript || !!m?.stopSavePending) : 'saved'
   const hasContent = hasTranscript || !!notes?.mine.trim()
   // After relaunch a stopped first summary is idle on a done meeting. A stopped pass also has audio left to read.
   const manualSummary = summaryState === 'stopped' || (notes?.status === 'idle' && (
@@ -523,7 +523,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
         <div ref={readingScroll} className="note-page-scroll" data-testid="note-page-scroll">
         {readFailed && <InlineError testId="note-read-error" retry={retryRead} />}
           <div className="note-panels">
-          <NoteReadingPane active={primary === 'notes'} summary={shown === 'enhanced'} generating={shown === 'enhanced' && ['waiting', 'rewriting', 'handoff', 'reset', 'streaming'].includes(summaryState)} resetting={shown === 'enhanced' && summaryState === 'reset'} writing={shown === 'enhanced' && summaryState === 'streaming'} scroll={readingScroll} floating={floating}>
+          <NoteReadingPane active={primary === 'notes'} summary={shown === 'enhanced'} generating={shown === 'enhanced' && (summaryState === 'waiting' || summaryState === 'streaming')} writing={shown === 'enhanced' && summaryState === 'streaming'} scroll={readingScroll} floating={floating}>
                 {/* Keep each editor's native history when switching reading tabs. */}
                 <div className="contents" hidden={shown !== 'mine'}><Editor
                   pageUndo={{ history: pageUndo, field: 'mine', reveal: () => revealEditor('mine') }}
@@ -533,7 +533,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
                 /></div>
                 <div className="contents" hidden={shown !== 'enhanced'}>
                   {manualSummary ? <ManualSummary disabled={!generation || !!generation.reason} onGenerate={requestRewrite} />
-                    : <Enhanced key={id} pageUndo={{ history: pageUndo, field: 'enhanced', reveal: () => revealEditor('enhanced') }} presentation={summaryState} activity={activity} setup={setup} focus={primary === 'notes' && shown === 'enhanced' && at?.ms === null ? at : undefined} notes={notes} disabled={starting} onChange={(md) => { setEditedHere(true); const next = { ...current.current!, enhanced: md }; current.current = next; setNotes(next); enhancedSave.change(md) }} onBlur={enhancedSave.flush} onRetry={requestRewrite} />}
+                    : <Enhanced key={id} hasTranscript={hasTranscript} pageUndo={{ history: pageUndo, field: 'enhanced', reveal: () => revealEditor('enhanced') }} presentation={summaryState} activity={activity} setup={setup} focus={primary === 'notes' && shown === 'enhanced' && at?.ms === null ? at : undefined} notes={notes} disabled={starting} onChange={(md) => { setEditedHere(true); const next = { ...current.current!, enhanced: md }; current.current = next; setNotes(next); enhancedSave.change(md) }} onBlur={enhancedSave.flush} onRetry={requestRewrite} />}
                 </div>
           </NoteReadingPane>
           {(primary === 'transcript' || transcriptVisited) && <section hidden={primary !== 'transcript'} id="note-transcript-panel" role="tabpanel" aria-labelledby="note-transcript-tab" className="note-content note-transcript-pane">
@@ -661,24 +661,24 @@ export function ManualSummary({ disabled, onGenerate }: { disabled: boolean; onG
   </div>
 }
 
-export function Enhanced({ notes, presentation, activity = summaryActivity(notes), setup, disabled, onChange, onBlur, onRetry, focus, pageUndo }: { pageUndo: EditorPageUndo; presentation: ReturnType<typeof useSummaryPresentation>; activity?: ReturnType<typeof summaryActivity>; setup?: SetupState; focus?: { match?: string; seq: number }; notes: NoteView; disabled?: boolean; onChange: (md: string) => void; onBlur: () => void; onRetry: () => void }) {
+export function Enhanced({ notes, hasTranscript, presentation, setup, activity = summaryActivity(notes, setup), disabled, onChange, onBlur, onRetry, focus, pageUndo }: {
+  pageUndo: EditorPageUndo; hasTranscript: boolean; presentation: ReturnType<typeof summaryPresentation>
+  activity?: ReturnType<typeof summaryActivity>; setup?: SetupState; focus?: { match?: string; seq: number }
+  notes: NoteView; disabled?: boolean; onChange: (md: string) => void; onBlur: () => void; onRetry: () => void
+}) {
   const { status } = notes
-  const handoff = presentation === 'handoff' || presentation === 'reset'
-  const writing = presentation === 'waiting' || presentation === 'streaming' || handoff
-  const rewriting = presentation === 'rewriting'
-  const surface = useRef<HTMLDivElement>(null), height = useRef(0)
+  const writing = presentation === 'streaming'
+  const surface = useRef<HTMLDivElement>(null)
   const previous = useRef(presentation)
   useLayoutEffect(() => {
     const pane = surface.current?.closest<HTMLElement>('.note-page-scroll')
-    if (status === 'failed' && previous.current === 'streaming' && pane) pane.scrollTop = 0
+    if ((status === 'failed' || status === 'stopped') && previous.current === 'streaming' && pane && !surface.current?.closest('[hidden]')) pane.scrollTop = 0
     previous.current = presentation
   }, [presentation, status])
-  useLayoutEffect(() => { if (!handoff) height.current = surface.current?.offsetHeight ?? 0 }, [handoff, rewriting, notes.enhanced])
-  // Warm the normal unroll and ink during the fade, so the first words are ready at the handoff.
   const draft = useSmoothText(writing ? notes.draft : '', writing, { minCommitMs: 32 })
   const started = useRef(false)
   // The retained smoother can still be empty or a bare Markdown marker when the first chunk arrives.
-  if (presentation !== 'streaming') started.current = false
+  if (!writing) started.current = false
   else if (!started.current) started.current = hasText(mdToDoc(draft, { streaming: true, tables: true }))
   if (presentation === 'hidden') return null
   if (presentation === 'failed') {
@@ -690,27 +690,21 @@ export function Enhanced({ notes, presentation, activity = summaryActivity(notes
     )
   }
   if (presentation === 'empty') return <p data-testid="note-enhanced-empty" className="text-[15px] text-muted">{t('There is no transcript or typed note to summarize.')}</p>
-  const modelWait = (activity === 'model-error' || activity === 'model-download' || activity === 'model-wait') && <NotesModelWait setup={setup ?? null} label={summaryActivityLabel(activity)} downloading={percent => (
-    <p data-testid="note-enhanced-model-download" role="status" className="text-[15px] text-muted">{summaryActivityLabel(activity)}{percent && <span className="whitespace-nowrap"> · {percent}</span>}</p>
+  if (activity === 'model-error' || activity === 'model-download') return <NotesModelWait setup={setup ?? null} label={summaryActivityLabel(activity)} downloading={percent => (
+    <p data-testid="note-enhanced-model-download" className="text-[15px] text-muted"><span role="status">{summaryActivityLabel(activity)}</span>{percent && <span className="whitespace-nowrap"> · {percent}</span>}</p>
   )}><p role="status" className="text-[15px] text-muted">{summaryActivityLabel(activity)}</p></NotesModelWait>
-  if (modelWait && !notes.enhanced) return modelWait
-  const reading = status === 'writing' && !notes.draft ? notes.reading : undefined
-  if (presentation === 'waiting' || presentation === 'streaming' && !started.current) return <SummaryWaiting reading={reading} hold={summaryHold(notes)} />
-  return (
-    <div data-testid="note-enhanced" data-status={status} className={presentation === 'streaming' ? 'streaming' : ''}>
-      {status === 'failed' && <InlineError testId="note-enhanced-rewrite-failed" className="mb-6">
-        <span>{t("Yogurt couldn't regenerate the summary, so your previous version is still shown.")}{notes.error && <> {notes.error}</>}</span>
-        <button onClick={onRetry} className="workspace-button">{t('Try again')}</button>
-      </InlineError>}
-      {rewriting && (modelWait || <SummaryWaiting outline={false} reading={reading} hold={summaryHold(notes)} />)}
-      <div ref={surface} className="summary-rewrite" data-rewriting={rewriting} data-handoff={handoff} data-resetting={presentation === 'reset'} style={handoff ? { minHeight: height.current } : undefined}>
-        <div className="summary-result">
-          <Editor pageUndo={pageUndo} focus={focus} testId="note-enhanced-editor" label={t('Summary')} className="enhanced" markdown={handoff ? notes.enhanced ?? '' : writing ? draft : notes.enhanced ?? ''} streaming={writing && !handoff} editable={!writing && !rewriting && !disabled} onChange={onChange} onBlur={onBlur} />
-        </div>
-      </div>
-      {notes.fallback && !writing && !rewriting && <p data-testid="note-enhanced-fallback" className="mt-6 text-[12px] text-muted">{notes.fallback}</p>}
-      {/* the caret dot and the Summarizing pill show progress; a visible label here would ride the end of the text up and down */}
-      {writing && <p className="sr-only" aria-live="polite">{summaryActivityLabel('summarizing')}</p>}
-    </div>
-  )
+  const step = presentation === 'waiting' || writing ? summaryStep(notes) : undefined
+  const input = hasTranscript ? 'transcript' : notes.mine.trim() || notes.enhanced ? 'notes' : undefined
+  return <>
+    <span className="sr-only" aria-live="polite" aria-atomic="true">{step?.label}</span>
+    {step && !started.current ? <SummaryWaiting step={step} input={input} /> :
+      <div ref={surface} data-testid="note-enhanced" data-status={status} className={writing ? 'streaming' : ''}>
+        {status === 'failed' && <InlineError testId="note-enhanced-rewrite-failed" className="mb-6">
+          <span>{t("Yogurt couldn't regenerate the summary, so your previous version is still shown.")}{notes.error && <> {notes.error}</>}</span>
+          <button onClick={onRetry} className="workspace-button">{t('Try again')}</button>
+        </InlineError>}
+        <Editor pageUndo={pageUndo} focus={focus} testId="note-enhanced-editor" label={t('Summary')} className="enhanced" markdown={writing ? draft : notes.enhanced ?? ''} streaming={writing} editable={!writing && !disabled} onChange={onChange} onBlur={onBlur} />
+        {notes.fallback && !writing && <p data-testid="note-enhanced-fallback" className="mt-6 text-[12px] text-muted">{notes.fallback}</p>}
+      </div>}
+  </>
 }

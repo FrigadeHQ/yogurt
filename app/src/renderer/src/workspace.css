@@ -1022,7 +1022,6 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
   .app-toast { filter:none!important; }
 }
 
-.note-reading-frame[data-resetting=true] .note-reading-clip { visibility:hidden; }
 .workspace-button.primary { transition:background-color var(--dur-micro) ease,color var(--dur-micro) ease,box-shadow var(--dur-micro) ease,transform var(--dur-micro) var(--ease-out); }
 .workspace-button.primary:active:not(:disabled):not(:where(.recording-split *)) { transform:scale(.97); }
 @media (prefers-reduced-motion:reduce) { .workspace-button.primary { transition:none; } .workspace-button.primary:active:not(:disabled):not(:where(.recording-split *)) { transform:none; } }

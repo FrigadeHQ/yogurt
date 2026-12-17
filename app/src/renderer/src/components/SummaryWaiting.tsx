@@ -1,48 +1,72 @@
+import type { ReactNode } from 'react'
 import { t } from '../../../shared/i18n'
 import { clock } from '../../../shared/transcript'
-import type { SummaryReading } from '../../../shared/types'
-import { summaryActivityLabel } from '../summaryPresentation'
+import type { NoteView } from '../../../shared/types'
+import { summaryHold } from '../summaryPresentation'
 import { Check, Circle, FileText, Loader } from './Icons'
 
-function ReadingSteps({ reading, progress }: { reading: SummaryReading; progress: string }) {
-  const { current, parts } = reading
-  return <div className="summary-reading">
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <h2 className="text-[15px] font-semibold">{t('Reading the transcript')}</h2>
-      <span className="summary-reading-count" aria-hidden="true">{progress}</span>
-    </div>
-    <ol data-compact={parts.length > 6}>
-      {parts.map(({ startMs, endMs, name }, i) => {
-        const done = i + 1 < current, active = i + 1 === current
-        return <li key={i} aria-current={active ? 'step' : undefined}>
-          <span className="summary-reading-marker">
-            {done ? <Check size={14} strokeWidth={2.5} /> : active ? <Loader size={16} /> : <Circle size={10} />}
-            {!active && <span className="sr-only">{done ? t('Read') : t('Waiting')} </span>}
-          </span>
-          <bdi dir="ltr" className="tabular-nums whitespace-nowrap">{clock(startMs)} – {clock(endMs)}</bdi>
-          {done && name && <bdi className="truncate text-ink" title={name}>{name}</bdi>}
-        </li>
-      })}
-      <li>
-        <FileText size={16} />
-        <span className="col-span-2">{t('Generate summary')}</span>
-      </li>
-    </ol>
-  </div>
+type Input = 'transcript' | 'notes'
+const readingLabel = (input: Input) => input === 'notes' ? t('Reading your notes') : t('Reading the transcript')
+
+/** The same announcement lasts through the first visible words and the rest of the stream. */
+export function summaryStep(notes: Pick<NoteView, 'status' | 'step' | 'held' | 'reading' | 'draft'>) {
+  if (notes.status === 'waiting' && notes.step === 'loading') return { phase: 'loading', label: t('Loading the model…') } as const
+  const hold = summaryHold(notes)
+  if (hold) return { phase: 'waiting', label: hold } as const
+  const reading = notes.draft ? undefined : notes.reading
+  if (reading) {
+    if (typeof reading === 'object' && reading.parts.length > 1) {
+      const count = t('Part {part} of {of}', { part: reading.current, of: reading.parts.length })
+      return { phase: 'parts', label: `${t('Reading the transcript')} ${count}`, count, reading } as const
+    }
+    return { phase: 'reading', label: readingLabel(typeof reading === 'object' ? 'transcript' : reading) } as const
+  }
+  if (notes.status === 'waiting') return { phase: 'waiting', label: t('Waiting') } as const
+  return { phase: 'writing', label: t('Writing the summary') } as const
 }
 
-export function SummaryWaiting({ reading, outline = true, hold }: { reading?: SummaryReading; outline?: boolean; /** why it stands still for now */ hold?: string }) {
-  const progress = reading ? t('Part {part} of {of}', { part: reading.current, of: reading.parts.length }) : ''
-  const label = hold ?? summaryActivityLabel('summarizing')
-  return <div data-testid="note-enhanced-waiting" className="summary-waiting">
-    <span className="sr-only" aria-live="polite" aria-atomic="true">{progress ? `${label} ${progress}` : label}</span>
-    {reading && reading.parts.length > 1 ? <ReadingSteps reading={reading} progress={progress} /> : outline && <div className="summary-outline" aria-hidden="true">
-      {[0, 1].map(block => <div key={block} className="summary-outline-block">
-        <div className="summary-outline-bar summary-outline-heading" />
-        {[0, 1].map(bullet => <div key={bullet} className="summary-outline-bullet">
-          <div className="summary-outline-bar" />
-        </div>)}
-      </div>)}
-    </div>}
+const markers = {
+  read: <Check size={14} strokeWidth={2.5} />,
+  active: <Loader size={16} />,
+  held: <Circle size={6} fill="currentColor" />,
+  pending: <Circle size={10} />,
+  summary: <FileText size={16} />,
+}
+
+function Step({ state, children }: { state: keyof typeof markers; children: ReactNode }) {
+  return <li aria-current={state === 'active' || state === 'held' ? 'step' : undefined}>
+    <span className="summary-reading-marker">{markers[state]}</span>
+    {children}
+    {state === 'read' && <span className="sr-only"> · {t('Read')}</span>}
+    {state === 'pending' && <span className="sr-only"> · {t('Waiting')}</span>}
+  </li>
+}
+
+export function SummaryWaiting({ step, input }: { step: ReturnType<typeof summaryStep>; input?: Input }) {
+  const { phase, label } = step
+  const writing = phase === 'writing'
+  const read = phase === 'reading' ? label : input && readingLabel(input)
+  return <div data-testid="note-enhanced-waiting" className="summary-reading">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <h2 className="text-[15px] font-semibold">{phase === 'parts' ? t('Reading the transcript') : t('Summarizing')}</h2>
+      {phase === 'parts' && <span className="summary-reading-count" aria-hidden="true">{step.count}</span>}
+    </div>
+    <ol data-compact={phase === 'parts' && step.reading.parts.length > 6}>
+      {(phase === 'waiting' || phase === 'loading') && <Step state={phase === 'waiting' ? 'held' : 'active'}>
+        <span className="col-span-2">{label}</span>
+      </Step>}
+      {phase === 'parts' ? step.reading.parts.map(({ startMs, endMs, name }, i) => {
+        const done = i + 1 < step.reading.current
+        return <Step key={i} state={done ? 'read' : i + 1 === step.reading.current ? 'active' : 'pending'}>
+          <bdi dir="ltr" className="tabular-nums whitespace-nowrap">{clock(startMs)} – {clock(endMs)}</bdi>
+          {done && name && <bdi className="truncate text-ink" title={name}>{name}</bdi>}
+        </Step>
+      }) : read && <Step state={writing ? 'read' : phase === 'reading' ? 'active' : 'pending'}>
+        <span className="col-span-2">{read}</span>
+      </Step>}
+      <Step state={writing ? 'active' : 'summary'}>
+        <span className="col-span-2">{t('Writing the summary')}</span>
+      </Step>
+    </ol>
   </div>
 }

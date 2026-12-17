@@ -600,7 +600,8 @@ export type NoteSaveResult = { revision: number; status: 'saved' | 'failed'; ret
 export type SummaryReading = { current: number; parts: { startMs: number; endMs: number; name?: string }[] }
 export type NoteView = {
   meetingId: string; mine: string; enhanced: string | null; edited: boolean; status: NoteStatus; draft: string
-  reading?: SummaryReading
+  /** Input being processed by the loaded model, with ranges once a split is known. */
+  reading?: 'transcript' | 'notes' | SummaryReading
   /**
    * What a waiting note waits for. loading: Windows and Linux, the notes model loads (it can take a while there).
    * transcribing: after Stop, until the summary is queued: the transcript is finished and the speakers told apart.

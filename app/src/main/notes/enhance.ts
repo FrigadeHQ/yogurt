@@ -507,7 +507,8 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
       }
     }
     input.signal?.throwIfAborted()
-    if (ranges) onReading?.(undefined)
+    // If every part was read earlier there's no remaining range to report.
+    if (round === 0) onReading?.(undefined)
     transcript = summaries.map((s, i) => `Part ${i + 1}:\n${s}`).join('\n')
     parts = true
   }
@@ -520,7 +521,8 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
 
   const prompt = enhancePrompt({ ...base, noYou, transcript, parts })
   if (blocks) {
-    // Only the short final instruction changes. Keep the saved text visible until every change is ready.
+    // The first reply selects the blocks to change. Only the finished revision is public.
+    let readingInput = !parts
     const revised = await revise(blocks, async (instruction, maxTokens = NOTES_TOKENS) => {
       const request = prompt + '\n\n' + instruction
       const [size] = await llm.count([request])
@@ -528,6 +530,7 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
       if (size > promptBudget) throw new Error('The summary is too long to revise')
       const answer = await llm.chat(request, () => {}, { maxTokens, temperature: 0.3 })
       input.signal?.throwIfAborted()
+      if (readingInput) { readingInput = false; onReading?.(undefined) }
       return answer
     })
     titleLater(prompt + '\n\n' + wholeInstruction, revised)
