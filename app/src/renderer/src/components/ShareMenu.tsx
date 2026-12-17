@@ -2,7 +2,7 @@ import { ActionTooltip } from './ActionTooltip'
 import { DirectionProvider } from '@base-ui/react/direction-provider'
 import { Menu } from '@base-ui/react/menu'
 import { retryToast, toasts } from './TrashToast'
-import { Copy, Check, CircleAlert, FileDown, Link, Lock } from './Icons'
+import { Copy, Check, CircleAlert, FileDown, Link, Share } from './Icons'
 import { ShareDialog } from './ShareDialog'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { dirOf, language, t } from '../../../shared/i18n'
@@ -154,7 +154,7 @@ export function ShareMenu({ id, shown, status, summaryLabel, hasEnhanced, hasNot
         if (next) destination.current = false
       }}>
       <ActionTooltip visibleText=":scope > span"><Menu.Trigger aria-label={t('Share')} ref={button} data-testid="share-button" data-state={copied ? 'copied' : 'idle'} aria-haspopup="menu" aria-expanded={open} className="ghost-btn">
-        <Lock size={14} aria-hidden="true" /><span>{t('Share')}</span>
+        <Share size={14} aria-hidden="true" /><span>{t('Share')}</span>
       </Menu.Trigger></ActionTooltip>
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="end" sideOffset={8} collisionPadding={12} positionMethod="fixed" className="z-[80] no-drag">

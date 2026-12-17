@@ -66,7 +66,7 @@ test('Share opens one menu for the link dialog, text and HTML notes, transcript,
     await expect(inlineCopy).toHaveCount(0)
     await expect(trigger).toHaveCSS('height', '30px')
     await expect(trigger.locator('svg')).toHaveCount(1)
-    await expect(trigger.locator('svg')).toHaveAttribute('data-icon', 'Lock')
+    await expect(trigger.locator('svg')).toHaveAttribute('data-icon', 'Share')
     await expect(trigger).toHaveAttribute('aria-haspopup', 'menu')
     await expect(page.getByTestId('share-group').getByRole('button')).toHaveCount(1)
     await trigger.locator('svg').click()
