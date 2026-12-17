@@ -897,6 +897,7 @@
   "Found {count} meetings.": "{count}টি মিটিং পাওয়া গেছে।",
   "Meeting activity": "মিটিং কার্যকলাপ",
   "Loading the model…": "মডেল লোড হচ্ছে…",
+  "Queued · {key} to send now": "সারিতে আছে · এখনই পাঠাতে {key} চাপুন",
   "Writing the answer…": "উত্তর লিখছি…",
   "Stirring…": "নাড়ছি…",
   "Swirling…": "ঘুরিয়ে মেশাচ্ছি…",

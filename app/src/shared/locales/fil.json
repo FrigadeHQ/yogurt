@@ -915,6 +915,7 @@
   "Found {count} meetings.": "Nakahanap ng {count} pulong.",
   "Meeting activity": "Aktibidad ng mga pulong",
   "Loading the model…": "Nilo-load ang modelo…",
+  "Queued · {key} to send now": "Nakapila · {key} para ipadala ngayon",
   "Writing the answer…": "Isinusulat ang sagot…",
   "Stirring…": "Hinahalo…",
   "Swirling…": "Pinapaikot…",

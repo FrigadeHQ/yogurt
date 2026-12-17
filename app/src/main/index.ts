@@ -1402,7 +1402,11 @@ app.whenReady().then(() => {
     const result = conversations.ask(id, q, { openMeetingId: isId(openMeetingId) ? openMeetingId : undefined })
     return result.waitsForTranscript ? { waitsForTranscript: true } : result.id
   })
-  ipcMain.on('conversations:stop', (_e, id: unknown) => { if (isId(id)) conversations.stop(id) })
+  ipcMain.on('conversations:stop', (_e, id: unknown, nextTurnId: unknown) => {
+    if (!isId(id)) return
+    if (nextTurnId === undefined) conversations.stop(id)
+    else if (typeof nextTurnId === 'number' && Number.isSafeInteger(nextTurnId) && nextTurnId > 0) conversations.stop(id, nextTurnId)
+  })
   ipcMain.handle('conversations:decide-action', (_e, id: unknown, turnId: unknown, approve: unknown) =>
     isId(id) && typeof turnId === 'number' && Number.isSafeInteger(turnId) && turnId > 0 && typeof approve === 'boolean' && conversations.decideAction(id, turnId, approve))
   ipcMain.handle('conversations:undo-action', (_e, id: unknown, turnId: unknown) =>

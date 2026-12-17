@@ -930,6 +930,7 @@
   },
   "Meeting activity": "Kokoustoiminta",
   "Loading the model…": "Ladataan mallia…",
+  "Queued · {key} to send now": "Jonossa · Lähetä heti painamalla {key}",
   "Writing the answer…": "Kirjoitan vastausta…",
   "Stirring…": "Sekoitan…",
   "Swirling…": "Pyörittelen…",

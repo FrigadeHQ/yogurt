@@ -826,6 +826,8 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .ask-turn { display:flex;flex-direction:column;gap:16px;margin:0 0 24px; }
 .ask-turn:last-child { margin-bottom:0; }
 .ask-question { width:fit-content;max-width:80%;margin:0;margin-inline-start:auto;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:12px;background:var(--control);padding:8px 12px;font-size:14px;line-height:20px; }
+.ask-turn:has(>.ask-queued) { gap:0; }
+.ask-turn .ask-queued { display:block;align-self:flex-end;margin-inline-end:12px;font-size:12px;line-height:18px;white-space:normal;text-align:end; }
 .ask-composer { flex:none;min-width:0;container-type:inline-size; }
 :is(.ask-page,.chat-panel[aria-modal=true]) .ask-conversation:not(.ask-landing) .ask-composer { anchor-name:--ask-composer; }
 .ask-box { position:relative;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--float); }

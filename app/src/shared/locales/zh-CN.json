@@ -867,6 +867,7 @@
   "Found {count} meetings.": "找到了 {count} 场会议。",
   "Meeting activity": "会议活动",
   "Loading the model…": "正在加载模型…",
+  "Queued · {key} to send now": "已排队 · 按 {key} 立即发送",
   "Writing the answer…": "正在撰写回答…",
   "Stirring…": "搅拌中…",
   "Swirling…": "旋转拌匀中…",

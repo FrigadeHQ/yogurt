@@ -387,7 +387,8 @@ export type YogurtApi = {
     decideAction(id: string, turnId: number, approve: boolean): Promise<boolean>
     undoAction(id: string, turnId: number): Promise<boolean>
     regenerate(id: string, turnId: number): Promise<string | { waitsForMeeting: true } | { waitsForTranscript: true } | null>
-    stop(id: string): void
+    /** With a queued turn, stop only if that question is still next. */
+    stop(id: string, nextTurnId?: number): void
     rename(id: string, title: string): Promise<void>
     delete(id: string): Promise<void>
     onChange(cb: (v: ConversationView) => void): () => void

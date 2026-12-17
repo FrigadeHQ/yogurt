@@ -66,7 +66,9 @@ type Deps = {
 export function hookConversations(p: Deps) {
   const now = p.now ?? Date.now
   const open = new Map<string, ConversationTurn[]>()
-  const running = new Map<string, AbortController>()
+  // The head owns Stop. Sent follow-ups already have a saved turn, but wait to enter the model queue.
+  type Request = { turn: ConversationTurn; ac: AbortController; scope?: string[]; start?: () => void }
+  const running = new Map<string, Request[]>()
   const turns = (id: string) => {
     let list = open.get(id)
     if (!list) {
@@ -133,7 +135,7 @@ export function hookConversations(p: Deps) {
   function ask(id: string | null, raw: string, o: AskOptions = {}, resume?: number): { id: string; done: Promise<void>; waitsForTranscript?: true } {
     const question = raw.trim().slice(0, 4000)
     if (id && !p.library.conversation(id)) throw new Error('Conversation not found')
-    if (id && running.has(id)) throw new Error('An answer is already running')
+    if (id && running.has(id) && (resume !== undefined || !turns(id).some(t => t.status === 'answering'))) throw new Error('An answer is already running')
     if (!question) return { id: id ?? '', done: Promise.resolve() }
     const cid = id ?? p.library.current([], true)
     const conversation = p.library.conversation(cid)!
@@ -156,9 +158,6 @@ export function hookConversations(p: Deps) {
       if (beta) p.library.deleteTurn(last.id)
       all.pop()
     }
-    // only full answers follow on: a stopped one may be cut mid-sentence
-    const done = (previous ? all.slice(0, all.indexOf(previous)) : all).filter((t) => t.status === 'done' && t.answer)
-    const history = done.map((t) => ({ question: t.question, answer: t.answer }))
     let turn: ConversationTurn = { id: previous?.id ?? p.library.addTurn(cid, question, now(), p.waitsForModel()), question, answer: '', status: 'waiting', askBeta: beta, sources: [], scope: previous?.scope ?? p.library.describe(chips) }
     // Restarts replace reads, but a completed action belongs to the saved turn.
     const keepAction = (from: ConversationTurn) => from.steps?.filter(s => s.action)
@@ -166,7 +165,10 @@ export function hookConversations(p: Deps) {
     else all.push(turn)
     p.library.setTurnMode(turn.id, beta)
     const ac = new AbortController()
-    running.set(cid, ac)
+    const requests = running.get(cid) ?? []
+    const request: Request = { turn, ac, scope }
+    requests.push(request)
+    running.set(cid, requests)
     p.sendList(list())
     push(cid)
 
@@ -186,15 +188,16 @@ export function hookConversations(p: Deps) {
         ...(step.call?.status === 'running' ? { call: { ...step.call, status: turn.status === 'failed' ? 'error' as const : 'cancelled' as const, durationMs: Math.max(0, now() - step.call.startedAt) } } : {}),
       }))
     }
-    const job = single ? (async () => {
-      for await (const text of askMeeting(p, single, question, history, {
+    const askOne = async (meetingId: string, history: History) => {
+      for await (const text of askMeeting(p, meetingId, question, history, {
         signal: ac.signal,
         onStart: () => { p.library.startTurn(turn.id); turn.status = 'answering'; turn.startedAt = now(); later() },
         onStep: (step) => { turn.step = step; later() },
         onRestart: () => { written = ''; completed = undefined; turn.answer = ''; turn.status = 'waiting'; turn.startedAt = undefined; turn.step = undefined; turn.steps = keepAction(turn); later() },
         onComplete: (answer, fallback) => { completed = answer; if (fallback) turn.fallback = fallback },
       })) { written += text; turn.answer = withoutPreamble(written, { streaming: true }); later() }
-    })() : p.queue.enqueue(async (stop) => {
+    }
+    const askAcross = async (stop: AbortSignal, history: History, lastTurn?: ConversationTurn) => {
       if (ac.signal.aborted) return
       const signal = AbortSignal.any([stop, ac.signal])
       p.library.startTurn(turn.id)
@@ -214,7 +217,7 @@ export function hookConversations(p: Deps) {
             replay: !!previous || !!priorAction, priorAction,
             tools: createAskTools(p, { now: now(), scope, locale: p.locale?.() }, p.search),
             model: { contextSize: llm.contextSize, count: llm.count, turn: llm.agent },
-            question, history, follow: followOn(done.at(-1)), now: now(), signal, ...(p.onProcessor?.() ? { budgetMs: AGENT_CPU_MS } : {}),
+            question, history, follow: followOn(lastTurn), now: now(), signal, ...(p.onProcessor?.() ? { budgetMs: AGENT_CPU_MS } : {}),
             onRead: p.onAgentRead,
             onStep: step => { if (!over) { turn.steps = recordAgentStep(turn.steps ?? [], step); flush() } },
             onSources: sources => { turn.sources = sources; later() },
@@ -225,7 +228,7 @@ export function hookConversations(p: Deps) {
           if (got.timedOut) ac.abort()
           return
         }
-        const got = await retrieve(p, question, { now: now(), scope, context: done.at(-1)?.question, follow: followOn(done.at(-1)) })
+        const got = await retrieve(p, question, { now: now(), scope, context: lastTurn?.question, follow: followOn(lastTurn) })
         if (p.model.needsLoad?.()) { turn.step = { kind: 'loading' }; later() }
         const llm = await p.model.llm(signal)
         // the names of every meeting found, spelled right
@@ -259,13 +262,19 @@ export function hookConversations(p: Deps) {
         // stopped by the queue alone (a recording needs the room): it starts over later, so what was written goes
         if (stop.aborted && !ac.signal.aborted) { written = ''; completed = undefined; turn.answer = ''; turn.sources = []; turn.status = 'waiting'; turn.startedAt = undefined; turn.step = undefined; turn.steps = keepAction(turn); later() }
       }
-    }, 'chat')
-    // a stop ends it at once, even while it still waits in the queue (the job then does nothing when its turn comes)
-    const stopped = new Promise<void>((r) => ac.signal.addEventListener('abort', () => r(), { once: true }))
+    }
 
     const finished = (async () => {
+      if (requests[0] !== request) await new Promise<void>(resolve => { request.start = resolve })
       try {
-        await Promise.race([job, stopped])
+        if (!ac.signal.aborted) {
+          // Read history at dispatch so the preceding answer is complete. Skip partial and later turns.
+          const done = all.slice(0, all.indexOf(turn)).filter(t => t.status === 'done' && t.answer)
+          const history = done.map(t => ({ question: t.question, answer: t.answer }))
+          const stopped = new Promise<void>(resolve => ac.signal.addEventListener('abort', () => resolve(), { once: true }))
+          const job = single ? askOne(single, history) : p.queue.enqueue(stop => askAcross(stop, history, done.at(-1)), 'chat')
+          await Promise.race([job, stopped])
+        }
         const answer = withoutPreamble((completed ?? written).trim())
         turn.answer = single ? answer : (beta ? tidyAgentCitations : tidyCitations)(answer, turn.sources)
         if (ac.signal.aborted && previous?.answer) {
@@ -296,7 +305,9 @@ export function hookConversations(p: Deps) {
         delete turn.startedAt
         over = true
         if (timer) clearTimeout(timer)
-        if (running.get(cid) === ac) running.delete(cid)
+        requests.shift()
+        if (requests.length) requests[0].start?.()
+        else if (running.get(cid) === requests) running.delete(cid)
         if (open.get(cid) === all) push(cid)
       }
     })()
@@ -380,9 +391,15 @@ export function hookConversations(p: Deps) {
       void warmMeeting(p, single).catch((e) => console.error('reading a meeting in ahead failed', e))
     },
     forgetMeeting(id: string) {
-      for (const [cid, ac] of running) if (p.library.scope(p.library.conversation(cid)?.chips ?? [])?.includes(id)) ac.abort()
+      for (const requests of running.values()) for (const request of requests) if (request.scope?.includes(id)) request.ac.abort()
     },
-    stop(id: string) { running.get(id)?.abort() },
+    stop(id: string, nextTurnId?: number) {
+      const requests = running.get(id)
+      if (!requests) return
+      // A late click on a queued question must never interrupt its own answer.
+      if (nextTurnId !== undefined && (requests[1]?.turn.id !== nextTurnId || requests[0].turn.status !== 'answering')) return
+      requests[0].ac.abort()
+    },
     rename(id: string, raw: string) {
       const title = raw.replace(/\s+/g, ' ').trim().slice(0, 200)
       if (!title || !p.library.conversation(id)) return
@@ -390,7 +407,8 @@ export function hookConversations(p: Deps) {
       p.sendList(list()); push(id)
     },
     remove(id: string) {
-      running.get(id)?.abort(); running.delete(id); open.delete(id)
+      for (const request of running.get(id) ?? []) request.ac.abort()
+      running.delete(id); open.delete(id)
       p.library.deleteConversation(id)
       p.sendList(list())
     },
@@ -407,7 +425,7 @@ export function hookConversations(p: Deps) {
       try {
         const { done } = ask(cid, question)
         let timer: NodeJS.Timeout | undefined
-        await Promise.race([done, new Promise<void>((r) => { timer = setTimeout(() => { running.get(cid)?.abort(); r() }, o.timeoutMs ?? 120_000) })])
+        await Promise.race([done, new Promise<void>((r) => { timer = setTimeout(() => { running.get(cid)?.[0].ac.abort(); r() }, o.timeoutMs ?? 120_000) })])
         clearTimeout(timer)
         await done
         const turn = turns(cid).at(-1)

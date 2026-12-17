@@ -897,6 +897,7 @@
   "Found {count} meetings.": "{count} megbeszélés található.",
   "Meeting activity": "Megbeszélések tevékenysége",
   "Loading the model…": "Modell betöltése…",
+  "Queued · {key} to send now": "Sorban áll · {key} az azonnali küldéshez",
   "Writing the answer…": "Írom a választ…",
   "Stirring…": "Keverem…",
   "Swirling…": "Körbeforgatom…",

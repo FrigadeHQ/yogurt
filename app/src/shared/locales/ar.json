@@ -984,6 +984,7 @@
   "Found {count} meetings.": "تم العثور على {count} من الاجتماعات.",
   "Meeting activity": "نشاط الاجتماعات",
   "Loading the model…": "جارٍ تحميل النموذج…",
+  "Queued · {key} to send now": "في قائمة الانتظار · {key} للإرسال الآن",
   "Writing the answer…": "جارٍ كتابة الإجابة…",
   "Stirring…": "تحريك…",
   "Swirling…": "تدوير…",

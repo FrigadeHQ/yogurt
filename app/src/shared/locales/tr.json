@@ -897,6 +897,7 @@
   "Found {count} meetings.": "{count} toplantı bulundu.",
   "Meeting activity": "Toplantı etkinliği",
   "Loading the model…": "Model yükleniyor…",
+  "Queued · {key} to send now": "Sırada · Şimdi göndermek için {key}",
   "Writing the answer…": "Yanıt yazılıyor…",
   "Stirring…": "Karıştırılıyor…",
   "Swirling…": "Döndürülüyor…",

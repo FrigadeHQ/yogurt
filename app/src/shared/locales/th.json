@@ -867,6 +867,7 @@
   "Found {count} meetings.": "พบการประชุม {count} รายการแล้ว",
   "Meeting activity": "กิจกรรมการประชุม",
   "Loading the model…": "กำลังโหลดโมเดล…",
+  "Queued · {key} to send now": "อยู่ในคิว · กด {key} เพื่อส่งตอนนี้",
   "Writing the answer…": "กำลังเขียนคำตอบ…",
   "Stirring…": "กำลังคน…",
   "Swirling…": "กำลังวนผสม…",
