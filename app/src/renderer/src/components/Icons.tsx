@@ -314,7 +314,17 @@ export const ListOrdered = icon('ListOrdered', [
   ['path', { d: 'M2.99609 9H4.49609M4.49609 9H5.99609M4.49609 9V4C4.49609 3.5286 4.49609 3.29289 4.34965 3.14645C4.2032 3 3.9675 3 3.49609 3H2.99609', key: '4' }],
 ])
 
-export const Loader = icon("Loader", [["path",{"d":"M12 3V6","stroke":"currentColor","strokeLinecap":"round","key":"0"}],["path",{"d":"M12 18V21","stroke":"currentColor","strokeLinecap":"round","key":"1"}],["path",{"d":"M21 12L18 12","stroke":"currentColor","strokeLinecap":"round","key":"2"}],["path",{"d":"M6 12L3 12","stroke":"currentColor","strokeLinecap":"round","key":"3"}],["path",{"d":"M18.3635 5.63672L16.2422 7.75804","stroke":"currentColor","strokeLinecap":"round","key":"4"}],["path",{"d":"M7.75804 16.2422L5.63672 18.3635","stroke":"currentColor","strokeLinecap":"round","key":"5"}],["path",{"d":"M18.3635 18.3635L16.2422 16.2422","stroke":"currentColor","strokeLinecap":"round","key":"6"}],["path",{"d":"M7.75804 7.75804L5.63672 5.63672","stroke":"currentColor","strokeLinecap":"round","key":"7"}]])
+// The top spoke leads and the rest fade behind it, clockwise from the top. It turns one spoke at a time.
+export const Loader = icon('Loader', [
+  ['path', { d: 'M12 3V6', opacity: 1, key: '0' }],
+  ['path', { d: 'M18.3635 5.63672L16.2422 7.75804', opacity: .22, key: '1' }],
+  ['path', { d: 'M21 12L18 12', opacity: .27, key: '2' }],
+  ['path', { d: 'M18.3635 18.3635L16.2422 16.2422', opacity: .34, key: '3' }],
+  ['path', { d: 'M12 18V21', opacity: .44, key: '4' }],
+  ['path', { d: 'M7.75804 16.2422L5.63672 18.3635', opacity: .56, key: '5' }],
+  ['path', { d: 'M6 12L3 12', opacity: .7, key: '6' }],
+  ['path', { d: 'M7.75804 7.75804L5.63672 5.63672', opacity: .85, key: '7' }],
+])
 
 export const LoaderCircle = icon('LoaderCircle', [
   ['path', { d: 'M21.9961 12C21.9961 17.5228 17.5189 22 11.9961 22C6.47325 22 1.99609 17.5228 1.99609 12C1.99609 6.47715 6.47325 2 11.9961 2', key: '0' }],
