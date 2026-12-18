@@ -934,6 +934,7 @@
   "Your current models keep working, and Yogurt downloads this one again if needed.": "تواصل نماذجك الحالية العمل، ويعيد Yogurt تنزيل هذا النموذج عند الحاجة.",
   "Writes summaries and answers questions.": "يكتب الملخصات ويجيب عن الأسئلة.",
   "Transcribes English and 24 other languages.": "يفرّغ الكلام بالإنجليزية و٢٤ لغة أخرى إلى نص.",
+  "Transcribes Spanish and 12 other languages.": "يفرّغ الكلام بالإسبانية و١٢ لغة أخرى إلى نص.",
   "Detects the language and transcribes when Parakeet can’t.": "يكتشف اللغة ويفرّغ الكلام عندما يتعذّر ذلك على Parakeet.",
   "Detects the spoken language for transcription.": "يكتشف لغة الكلام لتفريغه إلى نص.",
   "Transcribes languages Parakeet doesn’t cover and takes over if needed.": "يفرّغ الكلام باللغات التي لا يدعمها Parakeet ويتولّى المهمة عند الحاجة.",

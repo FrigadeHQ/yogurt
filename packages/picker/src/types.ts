@@ -124,6 +124,8 @@ export interface Catalog {
   parakeet?: CatalogParakeet
   whisperServer: CatalogBinary
   parakeetServer?: CatalogBinary
+  /** Cohere Transcribe 2 Nano (run by transcribe.cpp): reads the languages it is best at, told which (app/src/main/asr/routes.ts) */
+  cohere?: CatalogVoices
   embedding: CatalogEmbedding
   /** left out: nobody is told apart by voice */
   voices?: CatalogVoices

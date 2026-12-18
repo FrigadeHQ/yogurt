@@ -1,0 +1,176 @@
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { COHERE_FAILURES, COHERE_MIN_MS, cohereMaxTokens, createCohereReader, createTranscriber, leadIn, PARAKEET_LOCK_MS } from '../src/main/asr/transcribe'
+import type { Chunk } from '../src/main/asr/chunker'
+
+const servers: Server[] = []
+afterEach(async () => { await Promise.all(servers.splice(0).map((s) => new Promise<void>((r) => s.close(() => r())))) })
+
+/** a stand-in server: remembers each request's form fields and audio length, answers what `reply` says */
+async function stub(reply: (n: number, fields: Record<string, string>) => unknown) {
+  const seen: Array<{ fields: Record<string, string>; samples: number }> = []
+  const server = createServer((req, res) => {
+    const parts: Buffer[] = []
+    req.on('data', (d: Buffer) => parts.push(d))
+    req.on('end', () => {
+      const body = Buffer.concat(parts)
+      const fields: Record<string, string> = {}
+      for (const m of body.toString('latin1').matchAll(/name="([^"]+)"(?!; filename)\r\n\r\n([^\r]*)\r\n/g)) fields[m[1]] = m[2]
+      const riff = body.indexOf('RIFF')
+      seen.push({ fields, samples: body.readUInt32LE(riff + 40) / 2 })
+      res.setHeader('content-type', 'application/json')
+      const answer = reply(seen.length - 1, fields) as { __status?: number }
+      if (answer?.__status) res.statusCode = answer.__status
+      res.end(JSON.stringify(answer))
+    })
+  })
+  servers.push(server)
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
+  return { url: async () => `http://127.0.0.1:${(server.address() as AddressInfo).port}`, seen }
+}
+
+const whisperSays = (text: string, language = 'english', prob = 0.99) => ({ language, detected_language: language, detected_language_probability: prob, segments: text ? [{ start: 0.2, end: 2, text: ` ${text}`, avg_logprob: -0.1, no_speech_prob: 0.01 }] : [] })
+/** Parakeet's answer: sure tokens of one letter each, enough a second to read as sure */
+const parakeetSays = (text: string) => ({ duration: 2, text, tokens: text.split(' ').flatMap((w) => [...w].map((piece, i) => (i ? piece : `▁${piece}`)))
+  .map((piece, i) => ({ text: piece, start: i * 0.05, end: i * 0.05 + 0.04, logprob: -0.01 })) })
+/** Cohere's answer: its words, a third of a second each from `at` */
+const cohereSays = (text: string, at = 0) => ({ text, words: text.split(' ').map((w, i) => ({ text: w, start: at + i * 0.33, end: at + i * 0.33 + 0.3 })) })
+const chunk = (track: 'me' | 'them', startMs: number, sec = 10): Chunk => ({ track, startMs, samples: new Float32Array(16000 * sec), clearMs: sec * 800 })
+const quiet = () => { const a = vi.spyOn(console, 'warn').mockImplementation(() => {}); const b = vi.spyOn(console, 'info').mockImplementation(() => {}); return () => { a.mockRestore(); b.mockRestore() } }
+
+describe("Cohere's reader", () => {
+  it('is always told the language, and caps its tokens by the length of the audio', async () => {
+    const co = await stub(() => cohereSays('Hola a todos.'))
+    const r = await createCohereReader(co)(chunk('them', 60_000), 'es')
+    expect(co.seen[0].fields.language).toBe('es')
+    expect(Number(co.seen[0].fields.max_tokens)).toBe(cohereMaxTokens(10))
+    expect(cohereMaxTokens(10)).toBeLessThan(200)
+    expect(cohereMaxTokens(600)).toBe(512)
+    expect(r).toMatchObject([{ track: 'them', startMs: 60_000, text: 'Hola a todos.' }])
+    expect(r?.[0].words?.map((w) => w.text.trim())).toEqual(['Hola', 'a', 'todos.'])
+  })
+  it('joins Chinese and Japanese words without spaces', async () => {
+    const co = await stub(() => ({ text: '大家好。', words: [{ text: '大家', start: 0, end: 0.4 }, { text: '好。', start: 0.4, end: 0.8 }] }))
+    const r = await createCohereReader(co)(chunk('them', 0), 'zh')
+    expect(r?.map((l) => l.text)).toEqual(['大家好。'])
+  })
+  it('a reading that ran into the token cap (a loop) gives nothing: null', async () => {
+    const co = await stub(() => ({ ...cohereSays('sí sí sí sí'), truncated: true }))
+    expect(await createCohereReader(co)(chunk('them', 0), 'es')).toBeNull()
+  })
+})
+
+describe('short chunks are merged to 4 s before Cohere', () => {
+  it('a short chunk gets the audio before it on its track, and only its own words are kept', async () => {
+    expect(COHERE_MIN_MS).toBe(4000)
+    // 2.5 s of lead-in: Cohere's words in it ("antes") go, the rest move back onto the chunk's own time
+    const co = await stub(() => ({ text: 'antes vale', words: [{ text: 'antes', start: 1.0, end: 1.6 }, { text: 'vale.', start: 2.7, end: 3.2 }] }))
+    const before = new Float32Array(16000 * 10).fill(0.1)
+    const r = await createCohereReader(co)(chunk('them', 30_000, 1.5), 'es', before)
+    expect(co.seen[0].samples).toBe(16000 * 4)
+    expect(r).toMatchObject([{ text: 'vale.', startMs: 30_200, endMs: 30_700 }])
+  })
+  it('with nothing before it, silence makes up the 4 s', () => {
+    const m = leadIn(new Float32Array(16000).fill(0.5), undefined)
+    expect(m.samples.length).toBe(16000 * 4)
+    expect(m.leadS).toBe(3)
+    expect(m.samples[0]).toBe(0)
+    expect(m.samples.at(-1)).toBe(0.5)
+  })
+  it('a chunk of 4 s or more goes as it is', () => {
+    const s = new Float32Array(16000 * 5)
+    const m = leadIn(s, new Float32Array(16000))
+    expect(m.samples).toBe(s)
+    expect(m.leadS).toBe(0)
+  })
+})
+
+describe('routing a track by its language', () => {
+  it('a pinned Cohere language goes straight to Cohere, told that language: whisper and Parakeet are never asked', async () => {
+    const w = await stub(() => whisperSays('never'))
+    const pk = await stub(() => parakeetSays('never'))
+    const co = await stub(() => cohereSays('Buenos días a todos.'))
+    const engines: string[] = [], heard: string[] = []
+    const tr = createTranscriber({ url: w.url, language: () => 'es', onLanguage: (_t, l) => heard.push(l), cohere: { url: co.url }, parakeet: { url: pk.url, onEngine: (t, e, why) => engines.push(`${t} ${e}: ${why}`) } })
+    expect((await tr(chunk('them', 0))).map((l) => l.text)).toEqual(['Buenos días a todos.'])
+    await tr(chunk('them', 12_000), { partial: true })
+    expect(w.seen).toHaveLength(0)
+    expect(pk.seen).toHaveLength(0)
+    expect(co.seen.map((s) => s.fields.language)).toEqual(['es', 'es'])
+    expect(engines).toEqual(['them cohere: Cohere knows es'])
+    expect(heard).toEqual(['spanish'])
+  })
+  it('the pinned language wins over what is heard: Swedish pinned stays on Parakeet, English pinned goes to Cohere told English', async () => {
+    const lid = await stub(() => whisperSays('hola', 'spanish'))
+    const pk = await stub(() => parakeetSays('God morgon allihop.'))
+    const co = await stub(() => cohereSays('Morning everyone.'))
+    let pinned = 'sv'
+    const tr = createTranscriber({ url: lid.url, language: () => pinned, cohere: { url: co.url }, parakeet: { url: pk.url, lid } })
+    expect((await tr(chunk('me', 0))).map((l) => l.text)).toEqual(['God morgon allihop.'])
+    expect(co.seen).toHaveLength(0)
+    pinned = 'en'
+    expect((await tr(chunk('me', 12_000))).map((l) => l.text)).toEqual(['Morning everyone.'])
+    expect(co.seen.map((s) => s.fields.language)).toEqual(['en'])
+    expect(lid.seen).toHaveLength(0)
+  })
+  it('Multi-language: whisper hears Spanish, and Cohere reads the track in Spanish from the first clear chunk', async () => {
+    const lid = await stub(() => whisperSays('hola a todos empezamos', 'spanish', 0.97))
+    const big = await stub(() => whisperSays('never'))
+    const pk = await stub(() => parakeetSays('never'))
+    const co = await stub(() => cohereSays('Hola a todos, empezamos.'))
+    const tr = createTranscriber({ url: big.url, cohere: { url: co.url }, parakeet: { url: pk.url, lid } })
+    expect((await tr(chunk('them', 0, 6))).map((l) => l.text)).toEqual(['Hola a todos, empezamos.'])
+    await tr(chunk('them', 7000, 6))
+    // locked on Spanish after 10 s: whisper is done with the track
+    expect(PARAKEET_LOCK_MS).toBe(10_000)
+    await tr(chunk('them', 14_000, 6))
+    expect(lid.seen).toHaveLength(2)
+    expect(pk.seen).toHaveLength(0)
+    expect(big.seen).toHaveLength(0)
+    expect(co.seen.map((s) => s.fields.language)).toEqual(['es', 'es', 'es'])
+  })
+  it('a Cohere language heard while Cohere is not downloaded yet: today\'s reader, and Cohere is asked for once', async () => {
+    const pk = await stub(() => parakeetSays('Hallo zusammen.'))
+    const wanted: string[] = []
+    const tr = createTranscriber({ url: (await stub(() => whisperSays('never'))).url, language: () => 'de', wantCohere: () => wanted.push('asked'), parakeet: { url: pk.url } })
+    expect((await tr(chunk('them', 0))).map((l) => l.text)).toEqual(['Hallo zusammen.'])
+    await tr(chunk('me', 12_000))
+    expect(wanted).toEqual(['asked'])
+  })
+  it('a loop on one chunk: the next reader in the table reads that chunk, and the track stays with Cohere', async () => {
+    const restore = quiet()
+    try {
+      const w = await stub(() => whisperSays('はい、始めましょう', 'japanese'))
+      const co = await stub((n) => (n === 0 ? { ...cohereSays('はい はい はい'), truncated: true } : cohereSays('次の議題です。')))
+      const tr = createTranscriber({ url: w.url, language: () => 'ja', cohere: { url: co.url } })
+      expect((await tr(chunk('them', 0))).map((l) => l.text)).toEqual(['はい、始めましょう'])
+      expect(w.seen[0].fields.language).toBe('ja')
+      expect((await tr(chunk('them', 12_000))).map((l) => l.text)).toEqual(['次の議題です。'])
+    } finally { restore() }
+  })
+})
+
+describe('cohere-server fails while a meeting runs', () => {
+  it('the next reader takes each failed chunk, and after two failures in a row the track for the rest of the meeting', async () => {
+    const restore = quiet()
+    try {
+      expect(COHERE_FAILURES).toBe(2)
+      const pk = await stub(() => parakeetSays('Goedemorgen allemaal.'))
+      const co = await stub(() => ({ __status: 500 }))
+      const failed: Array<{ track: string; never: boolean }> = []
+      const tr = createTranscriber({ url: (await stub(() => whisperSays('never'))).url, language: () => 'nl', cohere: { url: co.url, onFailed: (f) => failed.push({ track: f.track, never: f.never }) }, parakeet: { url: pk.url } })
+      expect((await tr(chunk('them', 0))).map((l) => l.text)).toEqual(['Goedemorgen allemaal.'])
+      expect(failed).toEqual([])
+      await tr(chunk('them', 12_000))
+      expect(failed).toEqual([{ track: 'them', never: true }])
+      const asked = co.seen.length
+      await tr(chunk('them', 24_000))
+      expect(co.seen).toHaveLength(asked)
+      expect(pk.seen).toHaveLength(3)
+      // the other track still tries Cohere
+      await tr(chunk('me', 36_000))
+      expect(co.seen.length).toBeGreaterThan(asked)
+    } finally { restore() }
+  })
+})

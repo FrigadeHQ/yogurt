@@ -865,6 +865,7 @@
   "Your current models keep working, and Yogurt downloads this one again if needed.": "Patuloy na gagana ang kasalukuyang mga modelo, at ida-download muli ito ng Yogurt kung kailangan.",
   "Writes summaries and answers questions.": "Nagsusulat ng mga buod at sumasagot sa mga tanong.",
   "Transcribes English and 24 other languages.": "Gumagawa ng transcript sa Ingles at 24 pang wika.",
+  "Transcribes Spanish and 12 other languages.": "Gumagawa ng transcript sa Espanyol at 12 pang wika.",
   "Detects the language and transcribes when Parakeet can’t.": "Tinutukoy ang wika at gumagawa ng transcript kapag hindi kaya ng Parakeet.",
   "Detects the spoken language for transcription.": "Tinutukoy ang wikang sinasalita para sa transcript.",
   "Transcribes languages Parakeet doesn’t cover and takes over if needed.": "Gumagawa ng transcript sa mga wikang hindi sakop ng Parakeet at pumapalit kung kailangan.",

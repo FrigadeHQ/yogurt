@@ -847,6 +847,7 @@
   "Your current models keep working, and Yogurt downloads this one again if needed.": "A jelenlegi modellek tovább működnek, és a Yogurt szükség esetén újra letölti ezt a modellt.",
   "Writes summaries and answers questions.": "Összefoglalókat ír és kérdésekre válaszol.",
   "Transcribes English and 24 other languages.": "Angol és további 24 nyelvű beszédet ír át.",
+  "Transcribes Spanish and 12 other languages.": "Spanyol és további 12 nyelvű beszédet ír át.",
   "Detects the language and transcribes when Parakeet can’t.": "Felismeri a nyelvet, és átírja a beszédet, ha a Parakeet nem tudja.",
   "Detects the spoken language for transcription.": "Felismeri a beszélt nyelvet az átíráshoz.",
   "Transcribes languages Parakeet doesn’t cover and takes over if needed.": "Átírja a Parakeet által nem támogatott nyelveket, és szükség esetén átveszi a feladatot.",

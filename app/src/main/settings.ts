@@ -32,6 +32,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   asrWhisperWanted?: boolean
   /** meetings the small whisper read while the bigger one was still downloading: read again from their recordings once it is in (asr/reread.ts) */
   asrReread?: string[]
+  /** meetings read without Cohere while it was still downloading: read again from their recordings once it is in (asr/reread.ts) */
+  asrRereadCohere?: string[]
   /** Windows and Linux: the notes engine found the graphics card with Vulkan, not its default (CUDA) build (#32) */
   notesGpuBackend?: 'vulkan'
   /** Windows and Linux: the most layers this notes model may put on the graphics card, after it ran out of memory with more (#165); 0: the processor */
