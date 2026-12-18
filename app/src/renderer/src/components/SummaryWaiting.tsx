@@ -3,11 +3,11 @@ import { clock } from '../../../shared/transcript'
 import type { SummaryStep } from '../summaryPresentation'
 import { Check, Circle } from './Icons'
 
-/** Words only: the tab and the toolbar carry the spinner. Work under way has the same sweep of light as a step in Ask; a held summary stays still. */
+/** Words only: the tab and the toolbar carry the spinner. The line has the same sweep of light as a step in Ask, also while the summary waits its turn. */
 export function SummaryWaiting({ step }: { step: SummaryStep }) {
   if (step.phase !== 'parts') return (
     <p data-testid="note-enhanced-waiting" className="text-[15px] text-muted" aria-hidden="true">
-      <span className={step.phase === 'held' ? undefined : 'chat-step'}>{step.label}</span>
+      <span className="chat-step">{step.label}</span>
     </p>
   )
 
