@@ -904,7 +904,7 @@ it.each([
   expect(toolbar).toContain('aria-label="Stop summarizing"')
   expect(toolbar).toContain('>' + label + '<')
   expect(toolbar).not.toContain('>Waiting<')
-  expect(panel).toContain('>' + label + '</p>')
+  expect(panel).toContain('>' + label + '</span></p>')
   expect(panel).not.toContain('Previous version')
   expect(!!find(tree, 'note-summary-tab')!.props['data-working']).toBe(!label.startsWith('Waiting'))
   const description = label === 'Summarizing' ? 'Summarizing…' : label
