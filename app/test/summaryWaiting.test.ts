@@ -33,8 +33,8 @@ it.each([
   const { html, text } = waiting(notes)
   expect(text).toBe(label)
   expect(html).not.toMatch(/<h[1-6]|<ol|<li\b/)
-  // a summary that is held shows no spinner: nothing is running yet
-  expect(html.match(/data-icon="Loader"/g) ?? []).toHaveLength(label.startsWith('Waiting for') ? 0 : 1)
+  // the tab and the toolbar carry the spinner: the line adds none
+  expect(html).not.toContain('data-icon="Loader"')
 })
 
 const reading = { current: 3, parts: [
