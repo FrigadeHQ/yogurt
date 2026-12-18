@@ -217,7 +217,7 @@ function app(o: {
   cleanup.push(onMeetingStart((m) => pass.forget(m.id)))
 
   const call = windowHandlers({ store, notes, savedTranscriptions: jobs, finishingPass: pass, uploads: { preparing: () => undefined }, stopSavePending: () => false,
-    isId: (x: unknown) => typeof x === 'string', known: (x: unknown) => typeof x === 'string' && !!store.meeting(x), canReread: () => true, transcriptionBusy, isSpoken, rewriteNote })
+    isId: (x: unknown) => typeof x === 'string', known: (x: unknown) => typeof x === 'string' && !!store.meeting(x), canReread: () => true, transcriptionBusy, isSpoken, rewriteNote, isTranscriptionOnly: () => false })
 
   /** a meeting recorded from its first word to its last, the call app read all the way */
   const record = () => {
