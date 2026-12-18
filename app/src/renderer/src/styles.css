@@ -788,9 +788,12 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-properties [data-testid=note-attendees-summary],.note-date-chip-event { display:grid;grid-template-columns:minmax(0,max-content);min-width:0;overflow:hidden; }
 .note-properties [data-testid=note-attendees-summary]::before,.note-date-chip-event::before { content:"";grid-area:1/1;width:6ch; }
 .note-date-chip-event::before { width:max(6ch,var(--event-width,0px)); }
-/* The cap is zero below three letters and an ellipsis. Above the cutoff,
-   twice the rounded-down width always covers the whole track. */
-.note-properties [data-testid=note-attendees-summary]>span { grid-area:1/1;max-width:calc(2 * round(down,100%,5ch));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start; }
+/* Names shorter than that reserve keep their measured width, so the button hugs them. */
+.note-properties [data-testid=note-attendees-summary]::before { width:min(6ch,var(--names-width,6ch)); }
+/* The cap is zero below three letters and an ellipsis, or below a shorter
+   complete name. Above the cutoff, twice the rounded-down width always
+   covers the whole track. */
+.note-properties [data-testid=note-attendees-summary]>span { grid-area:1/1;max-width:calc(2 * round(down,100%,min(5ch,var(--names-width,5ch))));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start; }
 @media (max-height:640px) {
   .note-layout { --note-property-gap:10px;--note-tab-gap:10px; }
 }
