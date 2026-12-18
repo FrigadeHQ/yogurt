@@ -9,8 +9,7 @@ import { dirname, join } from 'node:path'
  * the archive, where it can't be loaded. undefined: the package isn't there (it then looks for itself).
  */
 function library(): string | undefined {
-  const tuple = ({ darwin: 'darwin-arm64-metal', win32: 'win32-x64-cpu-vulkan', linux: 'linux-x64-cpu-vulkan' } as Record<string, string>)[process.platform]
-  const file = ({ darwin: 'libtranscribe.dylib', win32: 'transcribe.dll', linux: 'libtranscribe.so' } as Record<string, string>)[process.platform]
+  const [tuple, file] = ({ darwin: ['darwin-arm64-metal', 'libtranscribe.dylib'], win32: ['win32-x64-cpu-vulkan', 'transcribe.dll'], linux: ['linux-x64-cpu-vulkan', 'libtranscribe.so'] } as Record<string, string[]>)[process.platform] ?? []
   try { return join(dirname(createRequire(import.meta.url).resolve(`@transcribe-cpp/${tuple}/package.json`)), file).replace(/app\.asar(?=[\\/])/, 'app.asar.unpacked') } catch { return undefined }
 }
 
