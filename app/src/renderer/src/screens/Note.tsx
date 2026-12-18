@@ -22,7 +22,7 @@ import { t } from '../../../shared/i18n'
 import { osWords } from '../keys'
 import { Modal, ModalClose } from '../components/Modal'
 import { NotesModelWait } from '../components/NotesModelWait'
-import { summaryStep, SummaryWaiting } from '../components/SummaryWaiting'
+import { SummaryWaiting } from '../components/SummaryWaiting'
 import { Editor, type EditorPageUndo } from '../components/Editor'
 import { connectPageUndo, PageUndo } from '../pageUndo'
 import { mergeNoteView } from '../noteMerge'
@@ -36,7 +36,7 @@ import { NoteMenu, summaryAction } from '../components/NoteMenu'
 import { DeleteNote } from '../components/DeleteNote'
 import { openAudioUpload } from '../components/AudioUpload'
 import { moveToTrash, toasts } from '../components/TrashToast'
-import { summaryActivity, summaryActivityLabel, summaryHold, summaryPresentation } from '../summaryPresentation'
+import { summaryActivity, summaryActivityLabel, summaryHold, summaryPresentation, summaryStep, type SummaryStep } from '../summaryPresentation'
 import { useSmoothText } from '../useSmoothText'
 import { NoteAutosave, registerAutosave } from '../noteAutosave'
 import { People } from '../components/People'
@@ -148,11 +148,11 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
     && summaryState !== 'hidden' && (notes.status !== 'idle' || manualSummary)
   const finishing = stopRequested && !hasEnhanced
   const activity = transcribing || finishingTranscript ? 'transcribing' : summaryActivity(notes, setup)
-  const summaryLabel = summaryActivityLabel(activity)
-  const modelWaiting = activity === 'model-error' || activity === 'model-download' || activity === 'model-wait'
-  const summaryRunning = activity === 'summarizing'
-  // The speakers or the summary wait while the person dictates. A saved recording being transcribed is its own work.
-  const hold = transcribing || modelWaiting ? undefined : summaryHold(notes)
+  const modelWaiting = activity === 'model-error' || activity === 'model-download'
+  const step = activity === 'summarizing' && notes ? summaryStep(notes) : undefined
+  // A dictation can also hold the speaker pass before the summary begins.
+  const hold = step?.phase === 'held' ? step.label : !transcribing && notes?.step === 'transcribing' ? summaryHold(notes) : undefined
+  const summaryLabel = hold ?? (step && step.phase !== 'writing' ? step.label : summaryActivityLabel(activity))
   // Reduced motion selects Summary in the very render that first exposes its tab.
   const instantSummary = finishRequested && hasEnhanced && !waitingForTranscript && reducedMotion
   const view = instantSummary ? 'enhanced' : viewState
@@ -343,10 +343,14 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const headerResume = resumable && !session?.recording && (recent || stoppedHere && (m?.state === 'recording' || m?.stopSavePending))
   const resumeBusy = starting || !!m?.stopSavePending
   const recording = m?.state === 'recording'
-  const processing: TranscriptionState | 'summarizing' | null = m?.trashedAt == null && (!recording || stoppedHere) && (transcribing || finishingTranscript || finishing || stoppedHere && (recording || m?.stopSavePending) || summaryRunning)
-    ? transcribing ? m!.transcriptionState! : !finishingTranscript && !finishing && !recording && summaryRunning ? 'summarizing' : 'transcribing' : null
+  const processing: TranscriptionState | 'summarizing' | null = m?.trashedAt == null && (!recording || stoppedHere) && (transcribing || finishingTranscript || finishing || stoppedHere && (recording || m?.stopSavePending) || step)
+    ? transcribing ? m!.transcriptionState! : !finishingTranscript && !finishing && !recording && step ? 'summarizing' : 'transcribing' : null
   const status = usePopoverPresence(processing, !reducedMotion, motion.surface)
   const displayedProcessing = modelWaiting ? null : status.value
+  // Keep the same wording and marker during the Stop control's exit.
+  const lastSummary = useRef<{ label: string; description?: string; hold?: string }>(undefined)
+  if (step) lastSummary.current = { label: step.label, description: summaryLabel, hold }
+  const displayedSummary = displayedProcessing === 'summarizing' ? lastSummary.current : undefined
   const transcriptWorking = !!displayedProcessing && displayedProcessing !== 'summarizing'
   // Start the exit with the job's completion, before the toolbar finishes fading.
   const workingTab = !processing || modelWaiting || hold ? null : processing === 'summarizing' ? 'summary' : 'transcript'
@@ -431,11 +435,10 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
       return started
     } catch {toasts.add({ type: 'error',title:t("Yogurt couldn't transcribe this file.")});return false}
   }
-  const transcriptReason=recording||m.stopSavePending?t('Available after recording'):transcribing||finishingTranscript?hold ?? t('Transcribing…'):summarizing?hold ?? summaryLabel ?? t('Transcribing…'):!hasAudio?t('Audio is unavailable.'):undefined
+  const transcriptReason = recording || m.stopSavePending ? t('Available after recording')
+    : summaryLabel ?? (finishing ? t('Transcribing…') : !hasAudio ? t('Audio is unavailable.') : undefined)
   const generation = summaryAction({ hasSummary, hasContent, recording, busy: summarizing, downloading: !!(setup?.notesDownloading || setup?.notesError), trashed })
-  if (generation && modelWaiting) generation.reason = summaryLabel
-  if(generation&&(transcribing||finishingTranscript))generation.reason=hold ?? t('Transcribing…')
-  else if (generation && summarizing && hold) generation.reason = hold
+  if (generation && summaryLabel) generation.reason = summaryLabel
   const requestRewrite = () => {
     if (!generation || generation.reason) return
     if (hasSummary) setRewriteOpen(true)
@@ -458,12 +461,12 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
       </Modal>}
       {pageActions && createPortal(<div data-testid="note-topbar" className="note-header-actions">
         {/* NotesSetup already reports model downloads and failures in the shared title bar. */}
-        {activity === 'model-wait' && !trashed && <span data-testid="note-summary-model-status" className="ghost-btn note-resume-action pointer-events-none">{summaryLabel}</span>}
         {displayedProcessing && <TranscriptionControl
-          state={displayedProcessing === 'summarizing' ? undefined : displayedProcessing} summarizing={displayedProcessing === 'summarizing'} waiting={processing ? hold : undefined}
+          state={displayedProcessing === 'summarizing' ? undefined : displayedProcessing}
+          summary={displayedSummary?.label} waiting={displayedSummary?.hold ?? hold}
           arriving={statusArrived.current && !reducedMotion} leaving={!processing}
           onStop={() => void (transcribing ? window.yogurt.transcript.stop(id) : window.yogurt.notes.stop(id)).catch(() => toasts.add({ type: 'error', title: t("Yogurt couldn't make that change. Try again.") }))} />}
-        <ShareMenu id={id} shown={shown} status={notes.status} summaryLabel={hold ?? summaryLabel} hasEnhanced={hasSummary} hasNotes={!!notes.mine.trim()} hasTranscript={hasTranscript} trashed={trashed} beforeUse={saveAll} />
+        <ShareMenu id={id} shown={shown} status={notes.status} summaryLabel={summaryLabel} hasEnhanced={hasSummary} hasNotes={!!notes.mine.trim()} hasTranscript={hasTranscript} trashed={trashed} beforeUse={saveAll} />
           <NoteMenu key={id} recordingActions={recording && !stoppedHere && !session?.recording ? { paused: !!m.paused, busy: pausing, pause: () => { void togglePause() }, stop: stopRecording } : undefined}
             transcription={{reason:transcriptReason,run:()=>void runTranscript(true)}} generation={generation} hasSummary={hasSummary} edited={notes.edited || editedHere} rewriteOpen={rewriteOpen} setRewriteOpen={setRewriteOpen}
             onWriteAgain={(note) => { if (!generation || generation.reason) return; pickPrimary('notes'); pick('enhanced'); void writeAgain(note) }} recording={recording} savePending={m.stopSavePending} trashed={trashed} onRename={() => setRenaming(true)} onDelete={() => { void saveAll().then((saved) => { if (!saved) return; if (trashed) setDeleting(true); else void moveToTrash(id, `/note/${id}`) }) }}
@@ -515,7 +518,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
             </button>
             </div>
             {transcriptWorking && <span id="note-transcript-phase" hidden>{hold ?? t('Transcribing…')}</span>}
-            {hasEnhanced && (displayedProcessing || modelWaiting) && <span id="note-summary-phase" hidden>{modelWaiting ? summaryLabel : hold ?? (displayedProcessing === 'summarizing' ? summaryActivityLabel('summarizing') : t('Transcribing…'))}</span>}
+            {hasEnhanced && (displayedProcessing || modelWaiting) && <span id="note-summary-phase" hidden>{displayedSummary?.description ?? summaryLabel ?? t('Transcribing…')}</span>}
             {primary === 'transcript' && <div className="note-primary-tools">{!trashed && <SpokenMenu id={id} recording={recording} transcribe={spoken => runTranscript(true,spoken)} />}<div ref={setTranscriptToolbar} className="note-transcript-tools" /></div>}
             <span data-testid="note-tab-indicator" className="note-tab-indicator" aria-hidden="true" />
           </div>
@@ -533,7 +536,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
                 /></div>
                 <div className="contents" hidden={shown !== 'enhanced'}>
                   {manualSummary ? <ManualSummary disabled={!generation || !!generation.reason} onGenerate={requestRewrite} />
-                    : <Enhanced key={id} hasTranscript={hasTranscript} pageUndo={{ history: pageUndo, field: 'enhanced', reveal: () => revealEditor('enhanced') }} presentation={summaryState} activity={activity} setup={setup} focus={primary === 'notes' && shown === 'enhanced' && at?.ms === null ? at : undefined} notes={notes} disabled={starting} onChange={(md) => { setEditedHere(true); const next = { ...current.current!, enhanced: md }; current.current = next; setNotes(next); enhancedSave.change(md) }} onBlur={enhancedSave.flush} onRetry={requestRewrite} />}
+                    : <Enhanced key={id} step={step} pageUndo={{ history: pageUndo, field: 'enhanced', reveal: () => revealEditor('enhanced') }} presentation={summaryState} activity={activity} setup={setup} focus={primary === 'notes' && shown === 'enhanced' && at?.ms === null ? at : undefined} notes={notes} disabled={starting} onChange={(md) => { setEditedHere(true); const next = { ...current.current!, enhanced: md }; current.current = next; setNotes(next); enhancedSave.change(md) }} onBlur={enhancedSave.flush} onRetry={requestRewrite} />}
                 </div>
           </NoteReadingPane>
           {(primary === 'transcript' || transcriptVisited) && <section hidden={primary !== 'transcript'} id="note-transcript-panel" role="tabpanel" aria-labelledby="note-transcript-tab" className="note-content note-transcript-pane">
@@ -661,8 +664,8 @@ export function ManualSummary({ disabled, onGenerate }: { disabled: boolean; onG
   </div>
 }
 
-export function Enhanced({ notes, hasTranscript, presentation, setup, activity = summaryActivity(notes, setup), disabled, onChange, onBlur, onRetry, focus, pageUndo }: {
-  pageUndo: EditorPageUndo; hasTranscript: boolean; presentation: ReturnType<typeof summaryPresentation>
+export function Enhanced({ notes, presentation, setup, activity = summaryActivity(notes, setup), step: progress, disabled, onChange, onBlur, onRetry, focus, pageUndo }: {
+  pageUndo: EditorPageUndo; step?: SummaryStep; presentation: ReturnType<typeof summaryPresentation>
   activity?: ReturnType<typeof summaryActivity>; setup?: SetupState; focus?: { match?: string; seq: number }
   notes: NoteView; disabled?: boolean; onChange: (md: string) => void; onBlur: () => void; onRetry: () => void
 }) {
@@ -693,11 +696,11 @@ export function Enhanced({ notes, hasTranscript, presentation, setup, activity =
   if (activity === 'model-error' || activity === 'model-download') return <NotesModelWait setup={setup ?? null} label={summaryActivityLabel(activity)} downloading={percent => (
     <p data-testid="note-enhanced-model-download" className="text-[15px] text-muted"><span role="status">{summaryActivityLabel(activity)}</span>{percent && <span className="whitespace-nowrap"> · {percent}</span>}</p>
   )}><p role="status" className="text-[15px] text-muted">{summaryActivityLabel(activity)}</p></NotesModelWait>
-  const step = presentation === 'waiting' || writing ? summaryStep(notes) : undefined
-  const input = hasTranscript ? 'transcript' : notes.mine.trim() || notes.enhanced ? 'notes' : undefined
+  const step = presentation === 'waiting' || writing ? progress ?? summaryStep(notes) : undefined
+  const announcement = step?.phase === 'parts' ? `${step.label} ${step.count}` : step?.label
   return <>
-    <span className="sr-only" aria-live="polite" aria-atomic="true">{step?.label}</span>
-    {step && !started.current ? <SummaryWaiting step={step} input={input} /> :
+    <span className="sr-only" aria-live="polite" aria-atomic="true">{announcement}</span>
+    {step && !started.current ? <SummaryWaiting step={step} /> :
       <div ref={surface} data-testid="note-enhanced" data-status={status} className={writing ? 'streaming' : ''}>
         {status === 'failed' && <InlineError testId="note-enhanced-rewrite-failed" className="mb-6">
           <span>{t("Yogurt couldn't regenerate the summary, so your previous version is still shown.")}{notes.error && <> {notes.error}</>}</span>

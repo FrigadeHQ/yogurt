@@ -8,19 +8,19 @@ import { useSwapGuard } from '../useSwapGuard'
 /**
  * Stop stops what the label says is going on: a saved recording being transcribed, a meeting being finished off after
  * its recording (its last words, the names, the voices: all of it), or the summary. Without onStop it only says so.
- * waiting: the work is held for now, and why. It says Waiting, still, with the reason on hover; Stop stays what it was.
+ * A held job shows the reason beside a still dot. Stop remains available.
  */
-export function TranscriptionControl({state,onStop,summarizing=false,waiting,arriving=false,leaving=false}:{state?:TranscriptionState;onStop?:()=>void;summarizing?:boolean;waiting?:string;arriving?:boolean;leaving?:boolean}) {
-  const guard = useSwapGuard(summarizing ? 'summarizing' : 'transcribing')
+export function TranscriptionControl({state,onStop,summary,waiting,arriving=false,leaving=false}:{state?:TranscriptionState;onStop?:()=>void;summary?:string;waiting?:string;arriving?:boolean;leaving?:boolean}) {
+  const guard = useSwapGuard(summary ? 'summarizing' : 'transcribing')
   if(!onStop)return <span role="status" data-testid="transcription-status" className="ghost-btn note-resume-action pointer-events-none">
     <Loader className="flex-none" size={12} />
     <SwapText text={t('Transcribing…')}/>
   </span>
-  const title=summarizing?t('Stop summarizing'):state==='preparing'?t('Cancel'):t('Stop transcription')
-  return <ActionTooltip visibleText=".swap-text" label={waiting}><button {...guard} className="ghost-btn note-resume-action meeting-status" data-processing="true" aria-busy="true" aria-description={waiting} data-arriving={arriving || undefined} data-leaving={leaving || undefined} inert={leaving || undefined} aria-hidden={leaving || undefined} data-testid={summarizing?'summary-stop':'transcription-stop'} aria-label={title} onClick={onStop}>
+  const title=summary?t('Stop summarizing'):state==='preparing'?t('Cancel'):t('Stop transcription')
+  return <ActionTooltip visibleText=".swap-text" label={waiting}><button {...guard} className="ghost-btn note-resume-action meeting-status" data-processing="true" aria-busy="true" aria-description={waiting} data-arriving={arriving || undefined} data-leaving={leaving || undefined} inert={leaving || undefined} aria-hidden={leaving || undefined} data-testid={summary?'summary-stop':'transcription-stop'} aria-label={title} onClick={onStop}>
     {state !== 'preparing' && <span className="meeting-progress" aria-hidden="true">
       {waiting ? <span className="meeting-waiting-dot"><Circle size={6} fill="currentColor" /></span> : <Loader size={12} />}
-      <span className="swap-text">{waiting ? t('Waiting') : summarizing ? t('Summarizing') : t('Transcribing')}</span>
+      <span className="swap-text">{waiting ?? summary ?? t('Transcribing')}</span>
     </span>}
     <span className="meeting-stop" aria-hidden="true">
       <span className="summary-stop-square" />

@@ -40,7 +40,7 @@ it('uses model availability for queued summaries and respects transcript and wri
   const queued = { status: 'waiting' as const }
   expect(summaryActivity(queued, { notesDownloading: true })).toBe('model-download')
   expect(summaryActivity({ ...queued, step: 'loading' }, { notesError: 'offline' })).toBe('model-error')
-  expect(summaryActivity({ ...queued, step: 'loading' }, {})).toBe('model-wait')
+  expect(summaryActivity({ ...queued, step: 'loading' }, {})).toBe('summarizing')
   expect(summaryActivity(queued, {})).toBe('summarizing')
   expect(summaryActivity({ ...queued, step: 'transcribing' }, { notesError: 'offline' })).toBe('transcribing')
   expect(summaryActivity({ status: 'writing' }, { notesError: 'old error' })).toBe('summarizing')
@@ -49,9 +49,11 @@ it('uses model availability for queued summaries and respects transcript and wri
   expect(summaryActivityLabel('summarizing')).toBe('Summarizing…')
 })
 
-it('gives the reason only for a waiting note that a dictation holds', async () => {
+it('clears the reason once a waiting note starts working', async () => {
   const { summaryHold } = await import('../src/renderer/src/summaryPresentation')
   expect(summaryHold({ status: 'waiting', held: 'dictation' })).toBe('Waiting for dictation to finish')
+  expect(summaryHold({ status: 'waiting', step: 'queued' })).toBe('Waiting for another task to finish')
+  expect(summaryHold({ status: 'waiting', step: 'loading', held: 'dictation' })).toBeUndefined()
   expect(summaryHold({ status: 'waiting' })).toBeUndefined()
   for (const status of ['writing', 'done', 'idle', 'failed', 'stopped', 'empty'] as const) expect(summaryHold({ status, held: 'dictation' })).toBeUndefined()
   expect(summaryHold()).toBeUndefined()

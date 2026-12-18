@@ -1170,8 +1170,6 @@ app.whenReady().then(() => {
     // a dictation began or stopped holding a meeting's summary: its row says so, and nothing of the meeting changed
     heldChanged: () => win?.webContents.send('meetings:changed'),
     summarized: id => { folderSuggestions.schedule(id); void removeRecording(id, true) },
-    // Windows and Linux: a note waiting while the model loads says so (a Mac shows what it always did)
-    showLoading: platform !== 'darwin',
     summaryLanguage: () => summaryLanguageSetting(loadSettings(settingsFile)),
     store, queue, model, language: meetingLanguage, onStop: onMeetingStopSaved, named: (id) => callNames.finished(id), earlier: (id) => readAhead.parts(id), me,
     transcribed: async (id) => { await recordingFinished(id); await transcriptFinished(id) },

@@ -502,7 +502,7 @@ html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--
 .enhanced :is(strong,.mine) { --ink-target: var(--ink); }
 .enhanced a { --ink-target: var(--accent); }
 .summary-reading { margin-block-end:20px; }
-.summary-reading-count { padding:2px 8px;border-radius:999px;background:var(--control);color:var(--muted);font-size:12px;line-height:18px;font-weight:500;font-variant-numeric:tabular-nums; }
+.summary-reading-count { display:inline-block;padding:2px 8px;border-radius:999px;background:var(--control);color:var(--muted);font-size:12px;line-height:18px;font-weight:500;font-variant-numeric:tabular-nums; }
 .summary-reading ol { display:grid;grid-template-columns:18px max-content minmax(0,1fr);column-gap:12px;margin-top:10px;color:var(--muted);font-size:14px;line-height:20px; }
 .summary-reading li { position:relative;display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;min-height:38px; }
 .summary-reading ol[data-compact=true] li { min-height:32px; }
@@ -510,7 +510,6 @@ html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--
 .summary-reading-marker { display:grid;place-items:center;width:18px;height:18px; }
 .summary-reading-marker:has([data-icon=Check]) { color:var(--ink);background:var(--control);border-radius:50%; }
 .summary-reading li[aria-current] { color:var(--accent);font-weight:600; }
-.summary-reading li:last-child:not([aria-current]) { font-weight:500; }
 .summary-heading-bar { position: absolute; inset-inline-start: 0; top: 5px; width: 142px; max-width: 100%; height: 12px; border-radius: 4px; background: linear-gradient(90deg, var(--line) 0%, color-mix(in srgb, var(--line) 40%, var(--card)) 50%, var(--line) 100%); background-size: 200% 100%; pointer-events: none; transform-origin: left center; }
 /* the same soft shimmer as the app's other skeletons */
 .summary-surface[data-waiting=true] > .summary-heading-bar { animation: shimmer 1.6s ease-in-out infinite; }

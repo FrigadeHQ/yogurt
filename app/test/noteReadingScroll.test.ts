@@ -22,7 +22,7 @@ it.each([{ active: true, top: 0, follows: false }, { active: true, top: 600, fol
   },
 )
 
-it.each([true, false])('shows the steps from the start without moving an open Transcript (summary visible %s)', active => {
+it.each([true, false])('shows summary progress at the top without moving an open Transcript (summary visible %s)', active => {
   vi.mocked(useFollowLatest).mockReturnValue({ resume: vi.fn(), behind: false, latest: vi.fn() })
   const scroll = { current: { scrollTop: 600 } as HTMLElement }
   NoteReadingPane({ active, summary: true, generating: true, writing: false, scroll, children: null })

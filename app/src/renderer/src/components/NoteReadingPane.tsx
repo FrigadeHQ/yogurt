@@ -23,7 +23,7 @@ export function NoteReadingPane({ active, summary, generating, writing, scroll, 
     const el = scroll.current
     if (active && writing && visible && el && el.scrollHeight - el.scrollTop - el.clientHeight < 24) follow.resume()
   }, [active, writing, visible])
-  // A long saved summary may have been scrolled well past the start of the steps.
+  // A long saved summary may have been scrolled well past the progress message.
   useLayoutEffect(() => {
     if (active && generating && !writing && scroll.current) scroll.current.scrollTop = 0
   }, [active, generating, writing, scroll])

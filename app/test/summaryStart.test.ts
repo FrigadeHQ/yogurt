@@ -37,7 +37,7 @@ function render(notes: NoteView, presentation: Parameters<typeof Enhanced>[0]['p
   let tree: ReactElement | null
   do {
     hooks.state = 0; hooks.ref = 0; hooks.effect = 0; hooks.dirty = false
-    tree = Enhanced({ notes, presentation, hasTranscript: true, pageUndo, onChange: () => {}, onBlur: () => {}, onRetry: () => {} })
+    tree = Enhanced({ notes, presentation, pageUndo, onChange: () => {}, onBlur: () => {}, onRetry: () => {} })
     for (const effect of hooks.effects) if (effect.pending) { effect.pending = false; effect.cleanup?.(); effect.cleanup = effect.run() || undefined }
   } while (hooks.dirty)
   return tree
@@ -60,7 +60,7 @@ afterEach(() => {
   vi.useRealTimers(); vi.unstubAllGlobals()
 })
 
-it('does not start summary steps while the first transcript finishes', () => {
+it('does not show summary progress while the first transcript finishes', () => {
   const notes: NoteView = { ...initial, status: 'waiting', step: 'transcribing' }
   expect(render(notes, summaryPresentation(notes, true))).toBeNull()
   const saved = { ...notes, enhanced: 'Edited summary' }
@@ -76,10 +76,12 @@ it.each([null, 'Old summary'])('shows the parts in place of the editor, then adv
   const waiting = (notes: NoteView) => renderToStaticMarkup(find(render(notes), SummaryWaiting)!)
   expect(waiting(reading)).toContain('Pricing')
   expect(find(render(reading), Editor)).toBeUndefined()
-  expect(waiting({ ...reading, draft: '## ' })).not.toMatch(/Pricing|Part 2 of 2|1:01/)
+  const writing = waiting({ ...reading, draft: '## ' })
+  expect(writing).not.toMatch(/Pricing|Part 2 of 2|1:01|<ol/)
+  expect(writing).toContain('Summarizing')
 })
 
-it.each([false, true])('keeps the steps until the retained smoother has visible text (waiting phase: %s)', waiting => {
+it.each([false, true])('keeps a single line until there is visible draft text (waiting phase: %s)', waiting => {
   render(initial)
   vi.advanceTimersByTime(1000)
   if (waiting) render({ ...initial, status: 'waiting' })
@@ -119,7 +121,7 @@ it.each(['done', 'stopped', 'failed'] as const)('shows the full saved summary on
   expect(find(tree, SummaryWaiting)).toBeUndefined()
 })
 
-it('replaces the old editor with steps until the replacement has visible text', () => {
+it('replaces the old editor with one line until the replacement has visible text', () => {
   hooks.reduced = true
   const saved: NoteView = { ...initial, status: 'done', enhanced: 'Old summary' }
   expect(find(render(saved), Editor)?.props.markdown).toBe('Old summary')

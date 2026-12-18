@@ -282,6 +282,8 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 /* Both faces size the same cell, including when the translated action is longer. */
 .meeting-status { display:inline-grid;place-items:center; }
 .meeting-status > span { grid-area:1/1;display:inline-flex;align-items:center;gap:inherit; }
+/* Leave space for Share and the recorder when a translated reason is long. */
+.meeting-progress .swap-text { display:block;max-inline-size:38cqi;overflow:hidden;text-overflow:ellipsis; }
 /* a still dot in the spinner's place: the label stays where it was */
 .meeting-waiting-dot { display:inline-flex;flex:none;width:14px;height:14px;align-items:center;justify-content:center; }
 .meeting-status:is(:hover,:focus) .meeting-progress,

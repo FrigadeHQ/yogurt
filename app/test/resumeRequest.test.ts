@@ -309,7 +309,7 @@ it.each([undefined, 2 * 60_000, 30 * 60_000])('moves Resume at the later of Stop
 it('keeps the status beside Share and protects unavailable notes in the recording menu', async () => {
   meeting.endedAt = null
   await render(); await render()
-  expect(find(tree, TranscriptionControl)?.props.summarizing).toBe(true)
+  expect(renderToStaticMarkup(find(tree, TranscriptionControl)!)).toContain('aria-label="Stop summarizing"')
   expect(find(tree, 'note-resume')).toBeUndefined()
   expect(find(tree, NoteMenu)?.props.onResume).toBeUndefined()
   expect(find(tree, 'StartRecording')?.props.onResume).toBeTypeOf('function')
@@ -428,22 +428,21 @@ it('after a live recording the page moves once to Summary and the loader follows
   // The summary is queued. The same action now stops summarization.
   await step({ status: 'waiting' })
   expect(selected()).toBe('note-summary-tab')
-  expect(find(tree, TranscriptionControl)?.props.summarizing).toBe(true)
   expect(find(find(tree, 'note-topbar'), TranscriptionControl)).toBe(find(tree, TranscriptionControl))
   expect(html(TranscriptionControl)).toContain('aria-label="Stop summarizing"')
-  expect(html(TranscriptionControl)).toContain('>Summarizing<')
+  expect(html(TranscriptionControl)).toContain('>Preparing…<')
   expect(html(TranscriptionControl)).toContain('data-icon="Loader"')
   expect(html(TranscriptionControl)).toContain('>Stop<')
   expect(find(tree, 'note-resume')!.props.primaryLabel).toBe('Resume recording')
   expect(find(tree, 'note-summary-tab')!.props['data-working']).toBe(true)
   expect(html('note-summary-tab')).toContain('data-icon="Loader"')
-  expect(find(tree, 'note-summary-phase')!.props.children).toBe('Summarizing…')
+  expect(find(tree, 'note-summary-phase')!.props.children).toBe('Preparing…')
   expect(find(tree, 'note-transcript-toggle')!.props['data-working']).toBeUndefined()
   expect(find(tree, 'note-transcript-toggle')!.props['aria-describedby']).toBeUndefined()
   expect(find(tree, 'note-transcript-phase')).toBeUndefined()
   expect(find(tree, 'Enhanced')!.props.presentation).toBe('waiting')
   expect(find(tree, 'NoteReadingPane')!.props.generating).toBe(true)
-  expect(find(tree, NoteMenu)?.props.generation).toMatchObject({ reason: 'Summarizing…' })
+  expect(find(tree, NoteMenu)?.props.generation).toMatchObject({ reason: 'Preparing…' })
   await step({ status: 'writing', draft: '## Plan' })
   await step({ status: 'done', enhanced: '## Plan\n- Ship Tuesday', draft: '' })
   // exactly one tab change after Stop
@@ -498,7 +497,7 @@ it('waits for both the deferred transcript and the summary queue, even if the no
   await render(); await render()
   expect(find(tree, 'note-summary-tab')).toBeUndefined()
   expect(find(tree, 'note-transcript-toggle')!.props['data-working']).toBe(true)
-  expect(find(tree, TranscriptionControl)!.props.summarizing).toBe(false)
+  expect(renderToStaticMarkup(find(tree, TranscriptionControl)!)).toContain('aria-label="Stop transcription"')
   meeting = { ...meeting, transcriptionPending: false, transcriptionState: 'done' }
   meetingChanged(); await render(); await render()
   expect(find(tree, 'note-summary-tab')!.props['data-working']).toBe(true)
@@ -528,7 +527,7 @@ it('fades an arriving status and keeps the Stop action inert during exit', async
   notesChanged({ ...notes, status: 'writing' }); await render(); await render()
   notesChanged({ ...notes, status: 'done' }); await render(); await render()
   const status = find(tree, TranscriptionControl)!
-  expect(status.props).toMatchObject({ summarizing: true, leaving: true })
+  expect(renderToStaticMarkup(status)).toContain('aria-label="Stop summarizing"')
   expect(renderToStaticMarkup(status)).toContain('aria-hidden="true"')
   expect(renderToStaticMarkup(status)).toContain('inert=""')
   vi.advanceTimersByTime(239); await render()
@@ -622,7 +621,7 @@ it.each([false, true])('keeps tab descriptions in step with the header from the 
   const check = (phase: 'transcribing' | 'summarizing' | null) => {
     const control = find(tree, TranscriptionControl)
     expect(!!control).toBe(!!phase)
-    if (phase) expect(control!.props.summarizing ? 'summarizing' : 'transcribing').toBe(phase)
+    if (phase) expect(renderToStaticMarkup(control!)).toContain(phase === 'summarizing' ? 'aria-label="Stop summarizing"' : 'aria-label="Stop transcription"')
     if (phase === 'transcribing') expect(find(tree, 'note-summary-tab')).toBeUndefined()
     expect(find(tree, 'note-transcript-toggle')!.props['aria-describedby']).toBe(phase === 'transcribing' ? 'note-transcript-phase' : undefined)
     if (find(tree, 'note-summary-tab')) {
@@ -710,7 +709,7 @@ it.each(['waiting', 'writing', 'failed', 'empty', 'stopped', 'done'] as const)('
   expect(summary.props['aria-describedby']).toBe(busy ? 'note-summary-phase' : undefined)
   const phase = find(tree, 'note-summary-phase')
   expect(phase?.props.hidden).toBe(busy ? true : undefined)
-  expect(phase?.props.children).toBe(busy ? 'Summarizing…' : undefined)
+  expect(phase?.props.children).toBe(status === 'waiting' ? 'Preparing…' : status === 'writing' ? 'Summarizing…' : undefined)
   expect(!!summary.props['data-working']).toBe(busy)
   ;(button.props.onPrimary as () => void)()
   await render(); await render()
@@ -861,7 +860,6 @@ it('a stopped note keeps active-session controls out of its overflow', async () 
 it.each([
   [{ notesDownloading: true, notesFraction: .4 }, 'model-download', 'Waiting for Yogurt AI to download'],
   [{ notesError: 'Offline' }, 'model-error', 'AI download stopped'],
-  [{}, 'model-wait', 'Preparing…'],
 ] as const)('keeps summary status consistent while the model is unavailable (%j)', async (setup, activity, label) => {
   notes = { ...notes, status: 'waiting', step: 'loading', enhanced: 'Previous version' }
   await render(); await render()
@@ -869,60 +867,100 @@ it.each([
   await render(); await render()
   expect(find(tree, TranscriptionControl)).toBeUndefined()
   // Downloads and failures already have the shared NotesSetup title-bar status.
-  expect(find(tree, 'note-summary-model-status')?.props.children).toBe(activity === 'model-wait' ? label : undefined)
   expect(find(tree, 'note-summary-phase')!.props.children).toBe(label)
   expect(find(tree, 'Enhanced')!.props).toMatchObject({ activity, setup: { ...setup }, presentation: 'waiting' })
   expect(find(tree, 'ShareMenu')!.props.summaryLabel).toBe(label)
   expect(find(tree, NoteMenu)!.props.generation).toMatchObject({ reason: label })
 })
 
-it('shows active transcription ahead of stale model-wait state on every summary surface', async () => {
+it('shows active transcription ahead of stale model loading information on every summary surface', async () => {
   meeting = { ...meeting, transcriptionState: 'transcribing' }
   notes = { ...notes, status: 'waiting', step: 'loading' }
   await render(); await render()
   setupChanged({ phase: 'ready', fraction: 1, notesError: 'Offline' })
   await render(); await render()
-  expect(find(tree, 'note-summary-model-status')).toBeUndefined()
-  expect(find(tree, TranscriptionControl)!.props).toMatchObject({ state: 'transcribing', summarizing: false })
+  expect(find(tree, TranscriptionControl)!.props).toMatchObject({ state: 'transcribing' })
   expect(find(tree, 'note-summary-tab')).toBeUndefined()
   expect(find(tree, 'note-transcript-toggle')!.props['data-working']).toBe(true)
   expect(find(tree, 'ShareMenu')!.props.summaryLabel).toBe('Transcribing…')
 })
 
-// Model work waits while the person dictates: the note stands still and says why, and is as it was once the work goes on.
-it('says Waiting with the reason on every summary surface while a dictation holds the summary, then Summarizing again', async () => {
-  const reason = 'Waiting for dictation to finish'
-  notes = { ...notes, status: 'waiting', enhanced: 'Previous version' }
+it.each([
+  [{}, 'Preparing…'],
+  [{ step: 'queued' }, 'Waiting for another task to finish'],
+  [{ held: 'dictation' }, 'Waiting for dictation to finish'],
+  [{ step: 'recording' }, 'Waiting for recording to stop'],
+  [{ step: 'backlog' }, 'Waiting for transcription to catch up'],
+  [{ step: 'loading' }, 'Loading the model…'],
+  [{ reading: 'transcript' }, 'Reading the transcript'],
+  [{ reading: 'notes' }, 'Reading your notes'],
+  [{ status: 'writing' }, 'Summarizing'],
+] satisfies [Partial<NoteView>, string][])('shows the same message in the toolbar and Summary and keeps Stop available for %j', async (patch, label) => {
+  notes = { ...notes, status: 'waiting', enhanced: 'Previous version', ...patch }
   await render(); await render()
-  const summarizing = () => {
-    expect(find(tree, TranscriptionControl)!.props).toMatchObject({ summarizing: true })
-    expect(find(tree, TranscriptionControl)!.props.waiting).toBeUndefined()
-    expect(find(tree, 'note-summary-tab')!.props['data-working']).toBe(true)
-    expect(find(tree, 'note-summary-phase')!.props.children).toBe('Summarizing…')
-    expect(find(tree, 'ShareMenu')!.props.summaryLabel).toBe('Summarizing…')
-    expect(find(tree, NoteMenu)!.props.generation).toMatchObject({ reason: 'Summarizing…' })
-  }
-  summarizing()
-  notesChanged({ ...notes, held: 'dictation' }); await render(); await render()
-  expect(find(tree, TranscriptionControl)!.props).toMatchObject({ summarizing: true, waiting: reason })
-  expect(find(tree, 'note-summary-tab')!.props['data-working']).toBeUndefined()
-  expect(find(tree, 'note-summary-phase')!.props.children).toBe(reason)
-  expect(find(tree, 'ShareMenu')!.props.summaryLabel).toBe(reason)
-  expect(find(tree, NoteMenu)!.props.generation).toMatchObject({ reason })
-  // Stop is what it was
-  ;(find(tree, TranscriptionControl)!.props.onStop as () => void)()
+  const control = find(tree, TranscriptionControl)!
+  const toolbar = renderToStaticMarkup(control)
+  const panel = renderToStaticMarkup(find(tree, 'Enhanced')!)
+  expect(toolbar).toContain('aria-label="Stop summarizing"')
+  expect(toolbar).toContain('>' + label + '<')
+  expect(toolbar).not.toContain('>Waiting<')
+  expect(panel).toContain('>' + label + '</p>')
+  expect(panel).not.toContain('Previous version')
+  expect(!!find(tree, 'note-summary-tab')!.props['data-working']).toBe(!label.startsWith('Waiting'))
+  const description = label === 'Summarizing' ? 'Summarizing…' : label
+  expect(find(tree, 'note-summary-phase')!.props.children).toBe(description)
+  expect(find(tree, 'ShareMenu')!.props.summaryLabel).toBe(description)
+  expect(find(tree, NoteMenu)!.props.generation).toMatchObject({ reason: description })
+  ;(control.props.onStop as () => void)()
   expect(stopSummary).toHaveBeenCalledExactlyOnceWith(meeting.id)
   expect(stopTranscription).not.toHaveBeenCalled()
-  notesChanged({ ...notes }); await render(); await render()
-  summarizing()
 })
 
-it('says Waiting while a dictation holds the pass after Stop, then Transcribing again, and leaves a transcription of its own alone', async () => {
+it('keeps the range count in the Summary tab while the toolbar names the work', async () => {
+  notes = { ...notes, status: 'writing', reading: { current: 2, parts: [
+    { startMs: 0, endMs: 60_000, name: 'Schedule' }, { startMs: 61_000, endMs: 120_000 },
+  ] } }
+  await render(); await render()
+  const toolbar = renderToStaticMarkup(find(tree, TranscriptionControl)!)
+  const panel = renderToStaticMarkup(find(tree, 'Enhanced')!)
+  expect(toolbar).toContain('>Reading the transcript<')
+  expect(toolbar).not.toContain('Part 2 of 2')
+  expect(panel).toContain('>Part 2 of 2<')
+  expect(panel).toContain('Schedule')
+  expect(panel).not.toContain('Summarizing')
+})
+
+it('keeps the reason through the toolbar exit after stopping a held summary', async () => {
+  motionMode.reduced = false
+  vi.useFakeTimers()
+  notes = { ...notes, status: 'waiting', step: 'queued', enhanced: 'Previous version' }
+  await render(); await render()
+  notesChanged({ ...notes, status: 'stopped', step: undefined }); await render()
+  const toolbar = renderToStaticMarkup(find(tree, TranscriptionControl)!)
+  expect(toolbar).toContain('>Waiting for another task to finish<')
+  expect(toolbar).not.toContain('data-icon="Loader"')
+  expect(find(tree, 'note-summary-phase')!.props.children).toBe('Waiting for another task to finish')
+  vi.advanceTimersByTime(motion.surface); await render()
+  expect(find(tree, TranscriptionControl)).toBeUndefined()
+})
+
+it('replaces a dictation hold with the current activity when reading resumes', async () => {
+  notes = { ...notes, status: 'waiting', held: 'dictation' }
+  await render(); await render()
+  expect(renderToStaticMarkup(find(tree, TranscriptionControl)!)).toContain('>Waiting for dictation to finish<')
+  notesChanged({ ...notes, held: undefined, reading: 'transcript' }); await render(); await render()
+  const toolbar = renderToStaticMarkup(find(tree, TranscriptionControl)!)
+  expect(toolbar).toContain('>Reading the transcript<')
+  expect(toolbar).not.toContain('Waiting')
+  expect(find(tree, 'note-summary-tab')!.props['data-working']).toBe(true)
+})
+
+it('explains a dictation hold after Stop and leaves a separate transcription alone', async () => {
   const reason = 'Waiting for dictation to finish'
   notes = { ...notes, status: 'waiting', step: 'transcribing', mine: 'My notes.' }
   await render(); await render()
   const transcribing = () => {
-    expect(find(tree, TranscriptionControl)!.props).toMatchObject({ state: 'transcribing', summarizing: false })
+    expect(find(tree, TranscriptionControl)!.props).toMatchObject({ state: 'transcribing' })
     expect(find(tree, TranscriptionControl)!.props.waiting).toBeUndefined()
     expect(find(tree, 'note-transcript-toggle')!.props['data-working']).toBe(true)
     expect(find(tree, 'note-transcript-phase')!.props.children).toBe('Transcribing…')
@@ -931,7 +969,7 @@ it('says Waiting while a dictation holds the pass after Stop, then Transcribing 
   }
   transcribing()
   notesChanged({ ...notes, held: 'dictation' }); await render(); await render()
-  expect(find(tree, TranscriptionControl)!.props).toMatchObject({ state: 'transcribing', summarizing: false, waiting: reason })
+  expect(find(tree, TranscriptionControl)!.props).toMatchObject({ state: 'transcribing', waiting: reason })
   expect(find(tree, 'note-transcript-toggle')!.props['data-working']).toBeUndefined()
   expect(find(tree, 'note-transcript-phase')!.props.children).toBe(reason)
   expect(find(tree, NoteMenu)!.props.generation).toMatchObject({ reason })

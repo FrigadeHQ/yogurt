@@ -603,10 +603,10 @@ export type NoteView = {
   /** Input being processed by the loaded model, with ranges once a split is known. */
   reading?: 'transcript' | 'notes' | SummaryReading
   /**
-   * What a waiting note waits for. loading: Windows and Linux, the notes model loads (it can take a while there).
-   * transcribing: after Stop, until the summary is queued: the transcript is finished and the speakers told apart.
+   * After Stop, 'transcribing' covers the last words and identifying the speakers. A queued summary
+   * can be behind another job, a recording or a transcription backlog. Only its own job reports loading.
    */
-  step?: 'loading' | 'transcribing'
+  step?: 'transcribing' | 'queued' | 'recording' | 'backlog' | 'loading'
   /**
    * A waiting note's work is held for now: the person is dictating, and the summary or the speakers wait for that. Set
    * only once the dictation has lasted a moment, and gone when the work goes on.

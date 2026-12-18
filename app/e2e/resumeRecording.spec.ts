@@ -251,7 +251,7 @@ test('Resume stays separate from queued or writing summary status', async () => 
       await expect(page.getByTestId('note-resume')).toBeEnabled()
       await expect(page.getByTestId('note-resume')).toHaveAccessibleName('Resume recording')
       await expect(page.getByTestId('summary-stop')).toHaveCount(busy ? 1 : 0)
-      await expect(page.getByRole('tab', { name: 'Summary', exact: true })).toHaveAccessibleDescription(busy ? 'Summarizing…' : '')
+      await expect(page.getByRole('tab', { name: 'Summary', exact: true })).toHaveAccessibleDescription(status === 'waiting' ? 'Preparing…' : status === 'writing' ? 'Summarizing…' : '')
       await expect(page.getByTestId('note-resume')).not.toHaveAttribute('aria-busy', 'true')
       await expect(page.getByTestId('note-resume')).toHaveCSS('transition-duration', '0s')
       await expect(page.getByTestId('note-state')).not.toHaveAttribute('data-state', 'recording')
