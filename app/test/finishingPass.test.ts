@@ -196,7 +196,7 @@ function app(o: {
       if (stop) readAhead.push(stop)
       if (o.holdReadAhead) await Promise.race([readAheadHeld.wait, new Promise<never>((_r, reject) => stop?.addEventListener('abort', () => reject(new Error('stopped'))))])
     } }) }
-  hookReadAhead({ store, queue, model, live: true, backlogMs: () => 0, language: () => 'en', transcribed: async (id) => { await recordingFinished(id); await transcriptFinished(id) },
+  hookReadAhead({ store, queue, model, live: () => true, backlogMs: () => 0, language: () => 'en', transcribed: async (id) => { await recordingFinished(id); await transcriptFinished(id) },
     every: () => () => {}, onStart: (fn) => cleanup.push(onMeetingStart(fn)), onStop: (fn) => cleanup.push(onMeetingStop(fn)) })
   const notes = hookNotes({ store, queue, model,
     transcribed: async (id) => { await recordingFinished(id); await transcriptFinished(id) }, named: (id) => callNames.finished(id), voiced: (id) => voices.forSummary(id), voicesPending: voices.pending,
