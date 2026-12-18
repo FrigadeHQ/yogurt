@@ -331,15 +331,15 @@ function createSetup(): SetupController {
     cohereWanted,
   })
 }
-/** Cohere is switched off with Parakeet by the kill switch: whisper reads everything, as before either existed */
-const cohereOff = (): string | null => asrKillSwitch(process.env, loadSettings(join(userDataDir(), 'settings.json')))
+/** the kill switch (YOGURT_ASR=whisper, or "asr": "whisper" in settings.json): whisper reads everything, as before Parakeet and Cohere existed */
+const asrOff = (): string | null => asrKillSwitch(process.env, loadSettings(join(userDataDir(), 'settings.json')))
 /** Cohere is wanted now: the spoken language picked, or (Multi-language) the computer's own, is one it reads first */
 const cohereWanted = (): boolean => {
   const s = loadSettings(join(userDataDir(), 'settings.json')), spoken = spokenSetting(s)
-  return !cohereOff() && cohereFirst(spoken === 'multi' ? localeOf(s, systemLocale()) : spoken)
+  return !asrOff() && cohereFirst(spoken === 'multi' ? localeOf(s, systemLocale()) : spoken)
 }
 /** why Parakeet is not used: the kill switch (YOGURT_ASR=whisper, or "asr": "whisper" in settings.json), or a build without parakeet-server */
-const parakeetOff = (): string | null => asrKillSwitch(process.env, loadSettings(join(userDataDir(), 'settings.json')))
+const parakeetOff = (): string | null => asrOff()
   ?? (isFake() || existsSync(parakeetServerPath()) ? null : 'parakeet-server is not in this build')
 /**
  * The bigger whisper is wanted next to Parakeet: a meeting was in a language Parakeet doesn't cover, or the spoken
@@ -972,9 +972,9 @@ app.whenReady().then(() => {
     // read by the small whisper because the bigger one is still on its way: read again from the recording once it is in
     weakWhisper: (id) => rereads?.note(id),
     // Cohere for the languages it reads first, once downloaded (and not switched off)
-    cohere: () => (cohereOff() ? undefined : setup.installed()?.cohere),
+    cohere: () => (asrOff() ? undefined : setup.installed()?.cohere),
     // a meeting in one of them before Cohere is in: it is fetched, and the meeting read again from its recording once it is
-    wantCohere: (id) => { if (cohereOff()) return; setup.wantCohere(); if (id) cohereRereads?.note(id) },
+    wantCohere: (id) => { if (asrOff()) return; setup.wantCohere(); if (id) cohereRereads?.note(id) },
     // a language Parakeet doesn't cover: remembered, and the bigger whisper is fetched where there is only the small one
     uncovered: (language) => {
       if (!loadSettings(settingsFile).asrWhisperWanted) { console.info('ASR', `a meeting is in ${language}, which Parakeet does not cover: the bigger whisper is kept for it`); updateSettings(settingsFile, { asrWhisperWanted: true }) }
