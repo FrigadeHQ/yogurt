@@ -9,6 +9,7 @@ import { onRecordingEvent, recordingFinished } from './capture'
 import { onMeetingChange, onMeetingStart, onMeetingStop, stopSavePending } from './meeting'
 import { micIsOff, type RecordingIndicator } from '../shared/types'
 import { floatingType, floatOverFullScreen } from './float'
+import { preventPanelActivation } from './notificationBridge'
 import { isFake } from './paths'
 import { t, onLanguage } from '../shared/i18n'
 import { MAX_WIDGET_SURFACE, notchLayout, type DisplayNotch, widgetLayout, widgetDragLayout, widgetRestLayout, widgetSizedPill, widgetContains, type WidgetSurface, type WidgetLayout } from '../shared/widgetMorph'
@@ -50,6 +51,7 @@ function createWindow(os = 'darwin'): BrowserWindow {
     webPreferences: { preload: join(__dirname, '../preload/index.cjs'), sandbox: false, backgroundThrottling: false },
   })
   floatOverFullScreen(w)
+  preventPanelActivation(w)
   w.setIgnoreMouseEvents(true, { forward: true })
   const hash = 'widget'
   if (process.env.ELECTRON_RENDERER_URL) void w.loadURL(`${process.env.ELECTRON_RENDERER_URL}#${hash}`)

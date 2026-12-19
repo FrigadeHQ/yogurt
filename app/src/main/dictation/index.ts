@@ -3,6 +3,7 @@ import { BrowserWindow, globalShortcut, ipcMain, powerMonitor, screen, systemPre
 import { join } from 'node:path'
 import { DEFAULT_SHORTCUT, dictationAvailable, pillBounds, dictationUnanswered, heldKeys, sameShortcut, soloKeyOf, type DictationSettings, type DictationView } from '../../shared/dictation'
 import { floatingType, floatOverFullScreen } from '../float'
+import { preventPanelActivation } from '../notificationBridge'
 import { loadSettings, updateSettings } from '../settings'
 import { isFake } from '../paths'
 import { registerShortcut } from '../systemShortcut'
@@ -104,6 +105,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
       webPreferences: { preload: join(__dirname, '../preload/index.cjs'), sandbox: false, backgroundThrottling: false },
     })
     floatOverFullScreen(win)
+    preventPanelActivation(win)
     takeMouse()
     workArea = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
     fit(W, H)

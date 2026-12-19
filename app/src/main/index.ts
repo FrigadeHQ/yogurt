@@ -384,7 +384,6 @@ const permissions = createPermissions({
 
 /** Reuse the hidden main window, including its route, scroll, drafts and position. */
 function showMain() {
-  mainHeld = false
   quietStart?.opened()
   if (!win) { createWindow(); presented++ }
   presentMain(true)
@@ -407,31 +406,6 @@ function goTo(next: string, resume = false, present = true) {
   sendTo({ window: () => win, create: createWindow, present: () => { presented++; presentMain(true) } }, route, resumeRequested, present)
 }
 function openSettings() { goTo('/settings') }
-/**
- * A press on a floating pill (the recording pill, the notch, the dictation capsule) must never switch desktops.
- * macOS still makes Yogurt the active app when a pill is released, though the pill never takes focus, and activating
- * Yogurt jumps to the desktop that holds its main window. From the press on, the main window is out of sight, so
- * there is nowhere to jump. It comes back where it was once another app is in front again: shown while Yogurt is still
- * the active app, it would take focus and the jump would happen then. A press while Yogurt is already in front changes
- * nothing, and opening Yogurt shows the window as usual.
- */
-let mainHeld = false
-function holdMainForPill(down: boolean) {
-  if (process.platform !== 'darwin' || !win || win.isDestroyed()) return
-  if (down) {
-    if (mainHeld || !win.isVisible() || win.isMinimized() || BrowserWindow.getFocusedWindow()) return
-    mainHeld = true; win.hide(); console.info('WINDOW', 'main held out of sight for a pill press')
-  }
-}
-function releaseHeldMain() {
-  if (!mainHeld) return
-  mainHeld = false
-  if (win && !win.isDestroyed() && !win.isVisible()) win.showInactive()
-}
-ipcMain.on('widget:pressed', (_e, down: unknown) => holdMainForPill(down === true))
-ipcMain.on('dictation:drag', (_e, down: unknown) => holdMainForPill(down === true))
-app.on('did-resign-active', releaseHeldMain)
-
 /** how many times the window was asked to come forward (tests run it hidden, so they check this) */
 let presented = 0
 /** fake mode: how many times the Mac's Calendar settings would have opened */
