@@ -14,7 +14,7 @@ export function agentStepText(step: AgentStep): string {
     if (step.call?.status === 'error') return t("Yogurt couldn't make that change.")
     if (step.call?.status === 'dismissed') return t('Meeting not moved.')
     if (step.action?.kind !== 'move') return t('Add to folder')
-    if (step.action.undone) return t('Move undone.')
+    // The activity line keeps what Ask did; only the card says it was undone.
     const folder = step.action.folderName
     return step.call?.status === 'done' ? t('Moved to {folder}.', { folder }) : t('Move to {folder}?', { folder })
   }

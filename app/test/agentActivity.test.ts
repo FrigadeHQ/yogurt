@@ -4,7 +4,7 @@ import { jsxDEV } from 'react/jsx-dev-runtime'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { readFileSync } from 'node:fs'
 import { AgentActivity, AgentToolCall, AskActionCard } from '../src/renderer/src/components/AgentActivity'
-import { recordAgentStep, type AgentStep } from '../src/shared/askAgent'
+import { agentStepText, recordAgentStep, type AgentStep } from '../src/shared/askAgent'
 import type { ConversationTurn } from '../src/shared/types'
 import { runAgent, type AgentModel } from '../src/main/library/agent'
 import type { AskTools, ToolResult } from '../src/main/library/agentTools'
@@ -257,4 +257,6 @@ it('asks before moving, sends just the decision and offers Undo only after appro
   await moved.buttons[0].onClick!({} as React.MouseEvent<HTMLButtonElement>)
   expect(undoAction).toHaveBeenCalledWith('chat', 7)
   expect(render('done', true)).toEqual({ text: 'Move undone.', buttons: [] })
+  // the activity line keeps what Ask did; only the card says it was undone
+  expect(agentStepText({ kind: 'move', call: { id: 'c', name: 'move', status: 'done', startedAt: 0, needsApproval: true }, action: { kind: 'move', meetingId: 'note', folderId: 'folder', folderName: 'Customers', moveId: 'link', undone: true } })).toBe('Moved to Customers.')
 })
