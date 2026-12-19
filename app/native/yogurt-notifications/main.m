@@ -112,10 +112,27 @@ static napi_value PreventActivation(napi_env env, napi_callback_info info) {
   return result;
 }
 
+// A pill or the notch stays where it is while desktops slide past or Mission Control opens, like the menu bar.
+static napi_value Stationary(napi_env env, napi_callback_info info) {
+  size_t argc = 1, length = 0;
+  napi_value arg, result;
+  void *bytes = NULL, *pointer = NULL;
+  bool isBuffer = false, done = false;
+  napi_get_boolean(env, false, &result);
+  if (napi_get_cb_info(env, info, &argc, &arg, NULL, NULL) != napi_ok || argc != 1 || napi_is_buffer(env, arg, &isBuffer) != napi_ok
+      || !isBuffer || napi_get_buffer_info(env, arg, &bytes, &length) != napi_ok || length != sizeof(void *) || ![NSThread isMainThread]) return result;
+  memcpy(&pointer, bytes, sizeof(pointer));
+  NSWindow *window = ((__bridge NSView *)pointer).window;
+  if (window) { window.collectionBehavior |= NSWindowCollectionBehaviorStationary; done = true; }
+  napi_get_boolean(env, done, &result);
+  return result;
+}
+
 static napi_value Init(napi_env env, napi_value exports) {
   napi_value fn;
   if (napi_create_function(env, "settings", NAPI_AUTO_LENGTH, Settings, NULL, &fn) != napi_ok || napi_set_named_property(env, exports, "settings", fn) != napi_ok) return NULL;
   if (napi_create_function(env, "preventActivation", NAPI_AUTO_LENGTH, PreventActivation, NULL, &fn) != napi_ok || napi_set_named_property(env, exports, "preventActivation", fn) != napi_ok) return NULL;
+  if (napi_create_function(env, "stationary", NAPI_AUTO_LENGTH, Stationary, NULL, &fn) != napi_ok || napi_set_named_property(env, exports, "stationary", fn) != napi_ok) return NULL;
   return exports;
 }
 NAPI_MODULE(NODE_GYP_MODULE_NAME, Init)
