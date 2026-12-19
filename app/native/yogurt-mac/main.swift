@@ -16,7 +16,7 @@
 //                                       (stdin lines "recording" / "idle" set how often it reads again: 1.5 s / 3 s):
 //                                       one Core Audio client for Yogurt's whole life instead of one per reading (#143)
 //   yogurt-mac running-apps ID...    → the supplied bundle IDs currently present in NSRunningApplication
-//   yogurt-mac browser-title ID      → {"title":string|null}: the front tab's name in Chrome, Arc, Edge, Brave or Safari (only if running)
+//   yogurt-mac browser-title ID      → {"title":string|null}: the front tab's name in Chrome, Arc, Edge, Brave, Helium or Safari (only if running)
 //   yogurt-mac permissions           → {"mic":"authorized"|"denied"|"restricted"|"notDetermined","systemAudio":0|1|2,"calendar":…,
 //                                       "accessibility":bool}
 //   yogurt-mac media-auth            → asks once to control each running player (the system's own prompt), then {"players"}
@@ -278,7 +278,7 @@ func browserTitle(_ id: String) -> String? {
     return axText(axAttr(window as! AXUIElement, kAXTitleAttribute))
   }
   let safari = id == "com.apple.Safari"
-  guard ["com.google.Chrome", "company.thebrowser.Browser", "com.ardia.browser", "company.thebrowser.dia", "com.microsoft.edgemac", "com.brave.Browser", "com.apple.Safari"].contains(id),
+  guard ["com.google.Chrome", "company.thebrowser.Browser", "com.ardia.browser", "company.thebrowser.dia", "com.microsoft.edgemac", "com.brave.Browser", "net.imput.helium", "com.apple.Safari"].contains(id),
         !NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty else { return nil }
   let src = "tell application id \"\(id)\" to get " + (safari ? "name of current tab of front window" : "title of active tab of front window")
   var err: NSDictionary?
@@ -294,15 +294,16 @@ func browserTitle(_ id: String) -> String? {
  * an assistive app asks, so they are asked the way screen readers do (AXManualAccessibility): see askTree.
  */
 let axKeys = [kAXRoleAttribute, kAXSubroleAttribute, kAXDescriptionAttribute, kAXTitleAttribute, kAXValueAttribute, kAXIdentifierAttribute, "AXDOMClassList", kAXChildrenAttribute, kAXSizeAttribute, "AXDOMIdentifier"] as [String]
-let chromium: Set<String> = ["com.google.Chrome", "company.thebrowser.Browser", "com.ardia.browser", "company.thebrowser.dia", "com.brave.Browser", "com.microsoft.edgemac", "com.microsoft.teams", "com.microsoft.teams2"]
+let chromium: Set<String> = ["com.google.Chrome", "company.thebrowser.Browser", "com.ardia.browser", "company.thebrowser.dia", "com.brave.Browser", "net.imput.helium", "com.microsoft.edgemac", "com.microsoft.teams", "com.microsoft.teams2"]
 var askedTree = Set<pid_t>()
 
 /// Asks a Chromium or Electron app to build its page's accessibility tree, once per process. A browser is asked only
-/// once a window is a Meet call. Teams is asked before looking: a Teams window counts as a call only by its Leave or
-/// Mute button, and Teams shows those only once asked, so asking afterwards never finds a call (#111).
+/// once a window is a Meet call. Teams, and a browser showing a Teams tab, is asked before looking: a Teams window
+/// counts as a call only by its Leave or Mute button, and Teams shows those only once asked, so asking afterwards
+/// never finds a call (#111).
 func askTree(_ app: AXUIElement, _ r: NSRunningApplication, force: Bool = false) {
   guard let id = r.bundleIdentifier, chromium.contains(id), !askedTree.contains(r.processIdentifier) else { return }
-  guard force || id.hasPrefix("com.microsoft.teams") else { return }
+  guard force || id.hasPrefix("com.microsoft.teams") || !teamsTabs(app).isEmpty else { return }
   let manual = AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
   // AXManualAccessibility is Electron's. Chrome, and the new Teams (Chromium in a web view, not Electron), can ignore it
   // and show only their own frame, never the page: a Meet call read 0 names that way, and a Teams call never had a Leave
@@ -449,6 +450,11 @@ func hasCallControl(_ w: AXUIElement, budget: Int = 1500) -> Bool {
 }
 
 func isMeetTitle(_ t: String) -> Bool { t.range(of: #"\bMeet\b"#, options: .regularExpression) != nil }
+/// "Weekly | Microsoft Teams - Helium": a browser window whose front tab is Teams
+func isTeamsTitle(_ t: String) -> Bool { t.range(of: #"\bMicrosoft Teams\b|\|\s*Teams\b"#, options: [.regularExpression, .caseInsensitive]) != nil }
+func teamsTabs(_ app: AXUIElement) -> [AXUIElement] {
+  ((axAttr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []).filter { isTeamsTitle(axText(axAttr($0, kAXTitleAttribute)) ?? "") }
+}
 
 /// The call windows, and the tab title when the one window was chosen by it because its accessibility title does not say Meet (Ardia's is "Ardia").
 func callWindows(_ app: AXUIElement, _ id: String) -> (wins: [AXUIElement], tab: String?) {
@@ -483,9 +489,15 @@ func callWindows(_ app: AXUIElement, _ id: String) -> (wins: [AXUIElement], tab:
       return ident == "FloatingMediaWindow" || ident == "PopOutWindow"
     }, nil)
   }
-  // a browser: only windows whose front tab is a Meet call
-  let meet = all.filter { w in isMeetTitle(axText(axAttr(w, kAXTitleAttribute)) ?? "") }
-  if !meet.isEmpty || !chromium.contains(id) { return (meet, nil) }
+  // a browser: only windows whose front tab is a Meet call, or a Teams call. Teams' chat and calendar tabs have the same
+  // title as its call, so a Teams tab counts only with a call control, as in the Teams app, its window asked for its page first.
+  let calls = all.filter { w in
+    let title = axText(axAttr(w, kAXTitleAttribute)) ?? ""
+    guard isTeamsTitle(title) else { return isMeetTitle(title) }
+    AXUIElementSetAttributeValue(w, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+    return hasCallControl(w)
+  }
+  if !calls.isEmpty || !chromium.contains(id) { return (calls, nil) }
   // Ardia names its windows "Ardia": the Meet words are only in the tab title, which AppleScript reads, and the tab
   // belongs to the focused window (#123)
   guard let title = browserTitle(id), isMeetTitle(title),
