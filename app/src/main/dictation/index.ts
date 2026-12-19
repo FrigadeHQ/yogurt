@@ -15,11 +15,11 @@ import { hasDictationSpeech } from './speech'
 import { playDictationSound, type SoundTimes } from './sound'
 import { muteOtherAudio } from './mute'
 
-// A 41 × 30 capsule with four transparent pixels on each side.
-const W = 49, H = 38
+// A 41 × 30 capsule with ten transparent pixels on each side, room for its shadow.
+const W = 61, H = 50
 const RECOVERY_W = 520, RECOVERY_H = 132
 // "Show what you're saying": room for the capsule to grow to its widest (360) without moving the window under it
-const LIVE_W = 368
+const LIVE_W = 380
 
 /**
  * Dictation (Settings → Dictation, off until turned on): a shortcut starts capture and a level meter, and the next press types the final words. Mac and Windows; never Linux.
