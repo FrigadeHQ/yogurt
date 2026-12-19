@@ -61,7 +61,12 @@
 .notch-mic .widget-mic:disabled { opacity: .48; }
 .notch-readout { grid-column: 3; display: flex; align-items: center; justify-content: center; padding-inline: 8px 11px; }
 .notch-indicator { display: flex; width: 20px; justify-content: center; }
-.recording-notch[data-open=true] .notch-indicator { opacity: 0; }
+/* Open, the meter stays and slides over to sit 8px left of the clock. Closed, its centre is the right ear's centre
+   (the readout's 8px and 11px insets leave it 1.5px left of it). */
+.recording-notch[data-open=true] .notch-indicator {
+  transform: translateX(calc(var(--open-width) - var(--notch-inset) - var(--clock-width) - 8px - 10px
+    - (var(--compact-x) + var(--compact-width) - var(--mark-ear) / 2 - 1.5px)));
+}
 .notch-time {
   position: absolute; top: 0; right: var(--notch-inset); height: var(--ear-height);
   display: flex; align-items: center; opacity: 0; visibility: hidden;
@@ -115,7 +120,7 @@
     transition: transform var(--notch-duration) var(--ease-out), opacity var(--notch-duration) var(--ease-out), visibility 0s var(--notch-duration);
   }
   .recording-notch[data-open=true] :is(.notch-mic, .notch-panel, .notch-time) { transition-delay: 0s; }
-  .notch-indicator { transition: opacity var(--notch-duration) var(--ease-out); }
+  .notch-indicator { transition: opacity var(--notch-duration) var(--ease-out), transform var(--notch-duration) var(--ease-out); }
 }
 @media (prefers-reduced-motion: reduce) {
   .notch-mic { left: calc(var(--notch-inset) + 26px - var(--compact-x)); }

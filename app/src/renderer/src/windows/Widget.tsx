@@ -144,6 +144,10 @@ function Recording({ view, time, layout }: RecordingProps) {
 export function RecordingNotch({ view, time, layout }: RecordingProps) {
   const card = useRef<HTMLDivElement>(null)
   const [transcriptHeight, setTranscriptHeight] = useState(layout.open.height)
+  // the open notch keeps the meter just left of the clock, so it moves over by the clock's width
+  const clock = useRef<HTMLTimeElement>(null)
+  const [clockWidth, setClockWidth] = useState(0)
+  useLayoutEffect(() => { setClockWidth(clock.current?.offsetWidth ?? 0) }, [time])
   const muted = micIsOff(view.micState), stopping = view.kind === 'captured'
   const hover = useWidgetMorph(card, layout, false, time, muted)
   const status = stopping ? t('Stopping…') : view.paused ? t('Paused') : t('Recording')
@@ -156,7 +160,7 @@ export function RecordingNotch({ view, time, layout }: RecordingProps) {
   const vars = {
     '--compact-x': pill.x + 'px', '--compact-width': pill.width + 'px', '--ear-height': notch!.height + 'px',
     '--mark-ear': (notch!.x - pill.x) + 'px', '--camera-width': notch!.width + 'px',
-    '--compact-height': pill.height + 'px',
+    '--compact-height': pill.height + 'px', '--open-width': open.width + 'px', '--clock-width': clockWidth + 'px',
     '--open-height': height + 'px', '--compact-sx': pill.width / open.width, '--compact-sy': pill.height / height,
   } as CSSProperties
   const panel = <section className="recording-notch" style={vars} data-open={hover.open} data-testid="recording-notch"
@@ -178,7 +182,7 @@ export function RecordingNotch({ view, time, layout }: RecordingProps) {
         </span>
       </div>
     </div>
-    <time className="notch-time" role="timer" dir="ltr" aria-hidden={!hover.open} aria-label={t('Recorded time')}>{time}</time>
+    <time ref={clock} className="notch-time" role="timer" dir="ltr" aria-hidden={!hover.open} aria-label={t('Recorded time')}>{time}</time>
     <div className="notch-reduced-header" aria-hidden="true" dir="ltr">
       <span className="notch-mark"><Logo size={20} className="text-white" /></span>
     </div>
