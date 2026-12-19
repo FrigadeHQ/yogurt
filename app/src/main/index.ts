@@ -406,6 +406,28 @@ function goTo(next: string, resume = false, present = true) {
   sendTo({ window: () => win, create: createWindow, present: () => { presented++; presentMain(true) } }, route, resumeRequested, present)
 }
 function openSettings() { goTo('/settings') }
+/**
+ * A press on a floating pill (the recording pill, the notch, the dictation capsule) must never switch desktops.
+ * macOS still makes Yogurt the active app when a pill is released, though the pill never takes focus, and activating
+ * Yogurt jumps to the desktop that holds its main window. While the press lasts the main window is out of sight, so
+ * there is nowhere to jump; it comes back afterwards where it was, without taking focus. A press while Yogurt is
+ * already in front changes nothing.
+ */
+let mainHeld = false
+function holdMainForPill(down: boolean) {
+  if (process.platform !== 'darwin' || !win || win.isDestroyed()) return
+  if (down) {
+    if (mainHeld || !win.isVisible() || win.isMinimized() || BrowserWindow.getFocusedWindow()) return
+    mainHeld = true; win.hide()
+  } else if (mainHeld) {
+    mainHeld = false
+    // after macOS has handled the release; a press that opened Yogurt has already shown the window
+    setTimeout(() => { if (win && !win.isDestroyed() && !win.isVisible()) win.showInactive() }, 250)
+  }
+}
+ipcMain.on('widget:pressed', (_e, down: unknown) => holdMainForPill(down === true))
+ipcMain.on('dictation:drag', (_e, down: unknown) => holdMainForPill(down === true))
+
 /** how many times the window was asked to come forward (tests run it hidden, so they check this) */
 let presented = 0
 /** fake mode: how many times the Mac's Calendar settings would have opened */
