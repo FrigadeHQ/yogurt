@@ -9,6 +9,7 @@ import { language, moreItems, t } from '../../../shared/i18n'
 import { ChevronRight, FileText } from './Icons'
 
 type OpenSource = (source: LibrarySource) => void
+const CALL_NAMED_AFTER_MS = 600
 const duration = (ms: number) => new Intl.NumberFormat(language(), { style: 'unit', unit: 'second', unitDisplay: 'short', maximumFractionDigits: 1 }).format(ms / 1000)
 
 // Only a successful summary or transcript read counts. A search can list meetings we never opened.
@@ -124,11 +125,20 @@ export function AgentActivity({ turn, onSource, answerVisible = !!turn.answer }:
   const elapsed = running ? Math.max(0, clock - (turn.startedAt ?? clock)) : steps[0]?.runDurationMs
   const current = steps.at(-1)
   const active = running && current?.call?.status === 'running'
-  const thinking = useThinkingWord(`${turn.id}/${turn.startedAt ?? ''}`, running && !turn.answer && !active && (!!steps.length || !turn.step || turn.step.kind === 'thinking'))
+  // A quick read would flash its title over the thinking word and back; a call names itself once it runs a moment.
+  const runningCall = active ? current!.call!.id : undefined
+  const [namedCall, setNamedCall] = useState<string>()
+  useEffect(() => {
+    if (!runningCall) return
+    const timer = setTimeout(() => setNamedCall(runningCall), CALL_NAMED_AFTER_MS)
+    return () => clearTimeout(timer)
+  }, [runningCall])
+  const named = active && namedCall === runningCall
+  const thinking = useThinkingWord(`${turn.id}/${turn.startedAt ?? ''}`, running && !turn.answer && !named && (!!steps.length || !turn.step || turn.step.kind === 'thinking'))
   const tick = Math.floor((elapsed ?? 0) / STEP_EVERY_MS)
   const label = turn.status === 'failed' ? t("Yogurt couldn't answer that.") : turn.status === 'stopped' ? t('Stopped')
     : !running ? finishedActivity(steps) : turn.answer ? t('Writing the answer…')
-      : active ? agentStepText(current!) : steps.length || !turn.step || turn.step.kind === 'thinking' ? thinking : stepText(turn.step, tick)
+      : named ? agentStepText(current!) : steps.length || !turn.step || turn.step.kind === 'thinking' ? thinking : stepText(turn.step, tick)
   const dots = running && !answerVisible && <ThinkingDots />
   const time = elapsed !== undefined && <span className="agent-duration" aria-hidden={running || undefined}>{!running && ' · '}{duration(running ? Math.floor(elapsed / 1000) * 1000 : elapsed)}</span>
   if (!steps.length) return running ? <p className="chat-progress">{dots}<span data-testid="chat-step" className="chat-step" role="status">{label}</span>{time}</p> : null
