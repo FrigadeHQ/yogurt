@@ -100,7 +100,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
       // a Mac window that never becomes key still gets the press that starts a drag, or a button's click
       acceptFirstMouse: true,
       // a Mac panel that never takes focus: the app the person is typing in keeps it, so paste lands there
-      type: floatingType(process.platform, 'panel', false),
+      type: floatingType(process.platform, 'panel', false, false),
       webPreferences: { preload: join(__dirname, '../preload/index.cjs'), sandbox: false, backgroundThrottling: false },
     })
     floatOverFullScreen(win)
