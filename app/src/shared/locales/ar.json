@@ -1393,5 +1393,10 @@
   "Download and switch": "تنزيل والتبديل",
   "Switching downloads {name} ({size}) to this Mac.": "سيؤدي التبديل إلى تنزيل {name} ({size}) على هذا الـ Mac.",
   "Then {name} ({size}) downloads in the background.": "ثم يُنزَّل {name} ({size}) في الخلفية.",
-  "Switching downloads {name} ({size}) to this PC.": "سيؤدي التبديل إلى تنزيل {name} ({size}) على هذا الكمبيوتر."
+  "Switching downloads {name} ({size}) to this PC.": "سيؤدي التبديل إلى تنزيل {name} ({size}) على هذا الكمبيوتر.",
+  "Notes & AI": "الملاحظات والذكاء الاصطناعي",
+  "Summaries and Ask use a notes model downloaded to this computer.": "تستخدم الملخّصات وميزة السؤال نموذج ملاحظات يُنزَّل على هذا الكمبيوتر.",
+  "Transcription only. No notes model is downloaded, and no summaries or Ask answers are made. Transcripts and search keep working. Turning it off downloads the notes model.": "نسخ فقط. لا يُنزَّل أي نموذج ملاحظات، ولا تُنشأ ملخّصات أو إجابات للأسئلة. تستمر النسخ والبحث في العمل. إيقاف هذا الخيار ينزّل نموذج الملاحظات.",
+  "Summaries are off — Transcription only mode is on.": "الملخّصات متوقفة — وضع النسخ فقط مفعّل.",
+  "Ask is off in Transcription only mode.": "ميزة السؤال متوقفة في وضع النسخ فقط."
 }

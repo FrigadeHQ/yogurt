@@ -1315,5 +1315,10 @@
   "Download and switch": "Herunterladen und wechseln",
   "Switching downloads {name} ({size}) to this Mac.": "Beim Wechsel wird {name} ({size}) auf diesen Mac geladen.",
   "Then {name} ({size}) downloads in the background.": "Danach wird {name} ({size}) im Hintergrund geladen.",
-  "Switching downloads {name} ({size}) to this PC.": "Beim Wechsel wird {name} ({size}) auf diesen PC geladen."
+  "Switching downloads {name} ({size}) to this PC.": "Beim Wechsel wird {name} ({size}) auf diesen PC geladen.",
+  "Notes & AI": "Notizen & KI",
+  "Summaries and Ask use a notes model downloaded to this computer.": "Zusammenfassungen und Fragen verwenden ein Notizenmodell, das auf diesen Computer heruntergeladen wird.",
+  "Transcription only. No notes model is downloaded, and no summaries or Ask answers are made. Transcripts and search keep working. Turning it off downloads the notes model.": "Nur Transkription. Es wird kein Notizenmodell heruntergeladen und es werden keine Zusammenfassungen oder Antworten erstellt. Transkripte und Suche funktionieren weiterhin. Ausschalten lädt das Notizenmodell herunter.",
+  "Summaries are off — Transcription only mode is on.": "Zusammenfassungen sind aus — der Modus Nur Transkription ist an.",
+  "Ask is off in Transcription only mode.": "Fragen ist im Modus Nur Transkription aus."
 }

@@ -1234,5 +1234,10 @@
   "Download and switch": "下载并切换",
   "Switching downloads {name} ({size}) to this Mac.": "切换会将 {name}（{size}）下载到这台 Mac。",
   "Then {name} ({size}) downloads in the background.": "然后会在后台下载 {name}（{size}）。",
-  "Switching downloads {name} ({size}) to this PC.": "切换会将 {name}（{size}）下载到这台电脑。"
+  "Switching downloads {name} ({size}) to this PC.": "切换会将 {name}（{size}）下载到这台电脑。",
+  "Notes & AI": "笔记与 AI",
+  "Summaries and Ask use a notes model downloaded to this computer.": "摘要和提问使用下载到这台电脑的笔记模型。",
+  "Transcription only. No notes model is downloaded, and no summaries or Ask answers are made. Transcripts and search keep working. Turning it off downloads the notes model.": "仅转录。不下载笔记模型，也不生成摘要或回答。转录和搜索继续可用。关闭后将下载笔记模型。",
+  "Summaries are off — Transcription only mode is on.": "摘要已关闭 — 仅转录模式已开启。",
+  "Ask is off in Transcription only mode.": "在仅转录模式下，提问已关闭。"
 }

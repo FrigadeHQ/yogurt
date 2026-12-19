@@ -7,7 +7,7 @@ import { AiChip, AudioLines, Bell, BookA, Download, FlaskConical, Link, Mic, Sli
 export const sections = {
   general: { label: () => t('General'), icon: SlidersHorizontal, synonyms: () => [t('App language'), t('Your name'), t('Updates')] },
   notifications: { label: () => t('Notifications'), icon: Bell, synonyms: () => [t('Meeting reminders')] },
-  recording: { label: () => t('Recording & notes'), icon: AudioLines, synonyms: () => [t('Microphone'), t('Language'), t('Tell speakers apart')] },
+  recording: { label: () => t('Recording & notes'), icon: AudioLines, synonyms: () => [t('Microphone'), t('Language'), t('Tell speakers apart'), t('Notes & AI')] },
   dictionary: { label: () => t('Dictionary'), icon: BookA, synonyms: () => [t('Words'), t('Replacements'), t('Custom words'), t('Heard as'), t('Write as')] },
   dictation: { label: () => t('Dictation'), icon: Mic, synonyms: () => [t('Shortcut'), t('Type with your voice'), t('Recent dictations')] },
   connections: { label: () => t('Permissions & connections'), icon: Link, synonyms: () => [t('Microphone'), t('Call audio'), t('Names from your calls'), t('Calendars'), t('AI apps'), 'iPhone'] },
@@ -33,7 +33,7 @@ export function sectionFor(focus?: string): SettingsSection {
   if (focus === 'recordings') return 'storage'
   // where Models used to be, so an old link still lands on it
   if (focus === 'storage/models') return 'models'
-  if (focus === 'notes-model') return 'recording'
+  if (focus === 'notes-model' || focus === 'notes-ai') return 'recording'
   return settingsSections.find(id => id === focus) ?? 'general'
 }
 

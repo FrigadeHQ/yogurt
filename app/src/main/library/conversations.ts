@@ -46,6 +46,8 @@ type Deps = {
   waitsForMeeting: () => boolean
   /** first run: the notes model is still downloading */
   waitsForModel: () => boolean
+  /** Notes & AI off (transcription only): asking creates no turn and asks the model nothing */
+  isTranscriptionOnly?: () => boolean
   /** reading a meeting in ahead of a question is fine now (no recording that needs the room) */
   warmAllowed?: () => boolean
   onAgentRead?: (trace: import('./agent').AgentReadTrace) => void
@@ -83,7 +85,7 @@ export function hookConversations(p: Deps) {
   }
   const view = (id: string): ConversationView | undefined => {
     const c = p.library.conversation(id)
-    return c && { ...(waitsForTranscript(attachContext(c.chips, c.draftChips)) ? { waitsForTranscript: true } : {}), askBeta: turns(id).find(t => t.status === 'waiting' || t.status === 'answering')?.askBeta ?? p.betaEnabled?.() === true, id, title: c.title, chips: p.library.describe(c.chips), draftChips: p.library.describe(c.firstChips === null ? c.chips : c.draftChips), firstChips: c.firstChips === null ? null : p.library.describe(c.firstChips), draft: c.draft, turns: turns(id).map((t) => ({ ...t, canUndo: canUndo(t), sources: [...t.sources] })), waitsForMeeting: p.waitsForMeeting(), waitsForModel: p.waitsForModel() }
+    return c && { ...(waitsForTranscript(attachContext(c.chips, c.draftChips)) ? { waitsForTranscript: true } : {}), askBeta: turns(id).find(t => t.status === 'waiting' || t.status === 'answering')?.askBeta ?? p.betaEnabled?.() === true, id, title: c.title, chips: p.library.describe(c.chips), draftChips: p.library.describe(c.firstChips === null ? c.chips : c.draftChips), firstChips: c.firstChips === null ? null : p.library.describe(c.firstChips), draft: c.draft, turns: turns(id).map((t) => ({ ...t, canUndo: canUndo(t), sources: [...t.sources] })), waitsForMeeting: p.waitsForMeeting(), waitsForModel: p.waitsForModel(), transcriptionOnly: p.isTranscriptionOnly?.() ?? false }
   }
   const list = (): ConversationSummary[] => p.library.conversations().map((c) => ({ id: c.id, title: c.title, updatedAt: c.updatedAt, chips: p.library.describe(c.chips), draft: c.draft }))
   const push = (id: string) => { const v = view(id); if (v) p.send(v) }
@@ -122,6 +124,8 @@ export function hookConversations(p: Deps) {
 
   /** Resuming or regenerating keeps the saved turn, its scope and only the history before it. */
   function ask(id: string | null, raw: string, o: AskOptions = {}, resume?: number): { id: string; done: Promise<void>; waitsForTranscript?: true } {
+    // transcription only: no turn, no model call — the window disables Ask, this is the backstop
+    if (p.isTranscriptionOnly?.()) return { id: id ?? '', done: Promise.resolve() }
     const question = raw.trim().slice(0, 4000)
     if (id && !p.library.conversation(id)) throw new Error('Conversation not found')
     if (id && running.has(id)) throw new Error('An answer is already running')

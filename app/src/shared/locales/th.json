@@ -1234,5 +1234,10 @@
   "Download and switch": "ดาวน์โหลดและสลับ",
   "Switching downloads {name} ({size}) to this Mac.": "การสลับจะดาวน์โหลด {name} ({size}) ลงใน Mac เครื่องนี้",
   "Then {name} ({size}) downloads in the background.": "จากนั้น {name} ({size}) จะดาวน์โหลดอยู่เบื้องหลัง",
-  "Switching downloads {name} ({size}) to this PC.": "การสลับจะดาวน์โหลด {name} ({size}) ลงใน PC เครื่องนี้"
+  "Switching downloads {name} ({size}) to this PC.": "การสลับจะดาวน์โหลด {name} ({size}) ลงใน PC เครื่องนี้",
+  "Notes & AI": "โน้ตและ AI",
+  "Summaries and Ask use a notes model downloaded to this computer.": "สรุปและถามใช้โมเดลโน้ตที่ดาวน์โหลดลงคอมพิวเตอร์เครื่องนี้",
+  "Transcription only. No notes model is downloaded, and no summaries or Ask answers are made. Transcripts and search keep working. Turning it off downloads the notes model.": "ถอดเสียงเท่านั้น ไม่มีการดาวน์โหลดโมเดลโน้ต และไม่มีการสร้างสรุปหรือคำตอบ การถอดเสียงและการค้นหายังคงใช้งานได้ การปิดจะดาวน์โหลดโมเดลโน้ต",
+  "Summaries are off — Transcription only mode is on.": "สรุปถูกปิด — เปิดโหมดถอดเสียงเท่านั้นอยู่",
+  "Ask is off in Transcription only mode.": "ถามถูกปิดในโหมดถอดเสียงเท่านั้น"
 }
