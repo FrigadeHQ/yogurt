@@ -26,7 +26,7 @@ import { speakerColor } from '../shared/speakerColors'
 import { createNotificationPermission } from './notificationPermission'
 import { createRecordingReminder } from './recordingReminder'
 import { closeAction, keepMainWindow, sendTo } from './mainWindow'
-import { setDockVisible } from './dock'
+import { keepDockHidden, setDockVisible } from './dock'
 import { hookAppIcon } from './appIcon'
 import { titleBarOverlay, windowChrome } from './windowChrome'
 import { x11Relaunch } from './display'
@@ -825,6 +825,7 @@ app.whenReady().then(() => {
   // Repair conflicting saved choices before the first window or recording.
   const visible = migrateVisibility(join(userDataDir(), 'settings.json'), settings, platform)
   setDockVisible(visible.showInDock)
+  keepDockHidden()
   // the theme picked in Settings; the system's when none
   nativeTheme.themeSource = settings.theme ?? 'system'
   shareGuard.setting(settings.hideWhenSharing === true)
@@ -877,7 +878,8 @@ app.whenReady().then(() => {
     setTrayVisible: (on) => menuBar?.setVisible(on),
     setShowNextMeeting: (on) => menuBar?.setShowNextMeeting(on),
     hideWhenSharingChanged: on => { shareGuard.setting(on); shareMicChanged(); menuBar?.refresh() },
-    setDockVisible: (on) => setDockVisible(on, win),
+    // A Dock tile that comes back shows the bundle icon until the picked one is drawn again.
+    setDockVisible: (on) => { setDockVisible(on, win); if (on) updateAppIcon(true) },
     loginOn: (saved) => (isFake() ? !!saved : loginItemOn(saved)),
     macName,
     // never mid-meeting: quitting would end the recording

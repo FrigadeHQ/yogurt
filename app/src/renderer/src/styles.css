@@ -221,7 +221,8 @@ html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--
 /* The mounted preview overflows the pill; focus/scrollIntoView must not scroll its shell. */
 .widget-morph { --row-center:20px;position:absolute;visibility:hidden;overflow:clip;isolation:isolate;user-select:none;color:var(--pill-ink);cursor:default;border-radius:10px; }
 .widget-morph[data-open=true] { cursor:grab; }
-.widget-morph[data-open=true]:not([data-mic-only]) { --row-center:26px;border-radius:16px; }
+/* The top row sits as far from the top edge as the logo and mic sit from the sides. */
+.widget-morph[data-open=true]:not([data-mic-only]) { --row-center:24px;border-radius:16px; }
 .widget-details { position:absolute;left:0;right:0;top:0;z-index:2; }
 .widget-details>* { position:absolute;left:0;top:0;margin:0; }
 .widget-morph .widget-details>* { top:var(--row-center);transform:translateY(-50%); }

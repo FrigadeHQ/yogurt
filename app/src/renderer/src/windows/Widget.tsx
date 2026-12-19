@@ -174,7 +174,7 @@ export function RecordingNotch({ view, time, layout }: RecordingProps) {
         <span className="sr-only" role="status">{detail}</span>
         <span className="notch-indicator" aria-hidden="true">{stopping ? <Loader size={15} /> : view.paused ? <Pause size={15} fill="currentColor" />
           : muted ? <MicOff size={15} /> : warning ? <TriangleAlert size={15} />
-          : <LevelBars testId="notch-level" height={15} stillBars />}
+          : <LevelBars testId="notch-level" height={15} className="text-[var(--pill-accent)]" stillBars />}
         </span>
       </div>
     </div>
