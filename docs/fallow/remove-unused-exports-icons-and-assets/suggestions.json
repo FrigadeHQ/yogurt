@@ -1,0 +1,7 @@
+[
+  {
+    "title": "Handle invalid executable helpers in the MCP launcher",
+    "description": "Keep the launcher's fallback JSON-RPC server available when an executable helper contains invalid program bytes or exits without replying. Preserve the existing invalid-helper regression and legitimate helper error reporting; make pnpm -C integrations/mcp test pass on Linux/Node 24.",
+    "rationale": "The unchanged launcher suite fails at integrations/mcp/tests/launcher.test.mjs:158-168: invalid executable content produces 'not: not found', no JSON-RPC replies arrive, and the assertion reads undefined.result. Reproduced both after the merge and from an isolated git archive of origin/HEAD at d2683aad; see validation/launcher-upstream.txt. Earlier baseline evidence is also in validation/launcher-baseline.txt. This is independent of this cleanup's four generated schema-description changes."
+  }
+]

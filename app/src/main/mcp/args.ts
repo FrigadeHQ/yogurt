@@ -8,6 +8,9 @@ export class Refusal extends Error {}
 
 export type Args = Record<string, unknown>
 
+export const idArg = { type: 'string', description: 'The meeting id, from list_meetings or search' }
+export const inFolder = { type: 'string', description: 'Only meetings in this folder: its id or name, from list_folders' }
+
 /** text, trimmed; undefined when left out. Wrong type, blank (when required) or too long is refused. */
 export function str(a: Args, key: string, o: { max: number; required?: boolean; keepSpace?: boolean }): string | undefined {
   const v = a[key]

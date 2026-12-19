@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 
 /** Calendar data never belongs in diagnostics, including errors returned by the OS. */
-export function preCallError(error: unknown): string {
+function preCallError(error: unknown): string {
   return String(error instanceof Error ? error.message : error)
     .replace(/https?:\/\/\S+/gi, '[url]')
     .replace(/[\w.+-]+@[\w.-]+/g, '[email]')

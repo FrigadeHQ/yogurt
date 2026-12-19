@@ -1,0 +1,29 @@
+✔ a Mac: Yogurt in Applications, then the person's own Applications (2.076291ms)
+✔ Windows: where Yogurt last said it is installed, then the usual folder (0.533179ms)
+✔ Linux: the copy the AppImage leaves in the profile folder (0.264357ms)
+✔ the profile folder follows YOGURT_USER_DATA, like the helper (0.254279ms)
+✔ the first place with a program wins, and YOGURT_MCP_HELPER replaces them all (0.363834ms)
+✔ with Yogurt installed, the helper gets the arguments, the messages and the last word (89.795682ms)
+✔ without Yogurt it still answers as Yogurt's server, with the app's own tool list (52.639669ms)
+✔ without Yogurt every tool says to install it, with the link (54.091553ms)
+✔ a version the app doesn't speak gets its newest (0.773587ms)
+/tmp/yogurt-mcp-test-Pn2POK/yogurt-mcp: 1: not: not found
+✖ a helper that can't be started leaves a working server that says so (48.144973ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 337.906352
+
+✖ failing tests:
+
+test at tests/launcher.test.mjs:158:1
+✖ a helper that can't be started leaves a working server that says so (48.144973ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'result')
+      at TestContext.<anonymous> (file:///tmp/cleanup-launcher-baseline/integrations/mcp/tests/launcher.test.mjs:168:29)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

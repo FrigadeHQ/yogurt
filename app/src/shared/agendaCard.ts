@@ -3,7 +3,7 @@ type Rect = { top: number; bottom: number; left: number; right: number }
 
 export const agendaCardInset = 8
 export const agendaCardGap = 12
-export const agendaCardHysteresis = 24
+const agendaCardHysteresis = 24
 
 /** Room is measured in the column, while visibility belongs to the scrolling list. */
 export function agendaCardSpace(column: Rect, list: Rect, row: Rect, viewport: { width: number; height: number }) {
