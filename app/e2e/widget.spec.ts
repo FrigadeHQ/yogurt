@@ -62,8 +62,8 @@ test('the widget is a compact horizontal recorder with one live wave and no exte
     // The snapshot keeps the resting pill bounds.
     expect(style.height).toBe(42)
     expect(s.bounds).toMatchObject({ width: Math.ceil(style.width), height: 42 })
-    // no shadow outside the pill (it would be clipped by its window); inset edges for depth are part of its look
-    expect(style.shadow === 'none' || style.shadow.split(/,(?![^(]*\))/).every((s) => s.includes('inset'))).toBe(true)
+    // inset edges give the pill depth; its window leaves room around it for the soft drop shadow
+    expect(style.shadow).toContain('inset')
     // one meter, moved by the microphone of the fake call
     await expect(w.getByTestId('widget-wave')).toHaveCount(1)
     await expect.poll(async () => Number(await w.getByTestId('widget-wave').getAttribute('data-level')), { timeout: 15_000 }).toBeGreaterThan(0.05)
