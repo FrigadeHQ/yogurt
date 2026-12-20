@@ -1312,5 +1312,8 @@
   "Download and switch": "Downloaden en overschakelen",
   "Switching downloads {name} ({size}) to this Mac.": "Overschakelen downloadt {name} ({size}) naar deze Mac.",
   "Then {name} ({size}) downloads in the background.": "Daarna downloadt {name} ({size}) op de achtergrond.",
-  "Switching downloads {name} ({size}) to this PC.": "Overschakelen downloadt {name} ({size}) naar deze pc."
+  "Switching downloads {name} ({size}) to this PC.": "Overschakelen downloadt {name} ({size}) naar deze pc.",
+  "Follow my mute in Teams": "Mijn dempen in Teams volgen",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Als je jezelf dempt of het dempen opheft in de Teams-app, doet de microfoon van Yogurt hetzelfde.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "Zet Yogurt aan bij ‘{accessibility}’ zodat de app je dempen kan volgen."
 }

@@ -1234,5 +1234,8 @@
   "Download and switch": "다운로드하고 전환",
   "Switching downloads {name} ({size}) to this Mac.": "전환하면 이 Mac에 {name}({size})이(가) 다운로드돼요.",
   "Then {name} ({size}) downloads in the background.": "그다음 {name}({size})이(가) 백그라운드에서 다운로드돼요.",
-  "Switching downloads {name} ({size}) to this PC.": "전환하면 이 PC에 {name}({size})이(가) 다운로드돼요."
+  "Switching downloads {name} ({size}) to this PC.": "전환하면 이 PC에 {name}({size})이(가) 다운로드돼요.",
+  "Follow my mute in Teams": "Teams 음소거 따라가기",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Teams 앱에서 음소거하거나 음소거를 해제하면 Yogurt 마이크도 똑같이 바뀝니다.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "음소거를 따라갈 수 있도록 {accessibility}에서 Yogurt를 켜세요."
 }

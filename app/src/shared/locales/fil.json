@@ -1291,5 +1291,8 @@
   "Download and switch": "I-download at lumipat",
   "Switching downloads {name} ({size}) to this Mac.": "Kapag lumipat, mada-download ang {name} ({size}) sa Mac na ito.",
   "Then {name} ({size}) downloads in the background.": "Pagkatapos, mada-download ang {name} ({size}) sa background.",
-  "Switching downloads {name} ({size}) to this PC.": "Kapag lumipat, mada-download ang {name} ({size}) sa PC na ito."
+  "Switching downloads {name} ({size}) to this PC.": "Kapag lumipat, mada-download ang {name} ({size}) sa PC na ito.",
+  "Follow my mute in Teams": "Sundan ang pag-mute ko sa Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Kapag nag-mute o nag-unmute ka sa Teams app, ganoon din ang gagawin ng mikropono ng Yogurt.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "Sa {accessibility}, i-on ang Yogurt para masundan nito ang pag-mute mo."
 }

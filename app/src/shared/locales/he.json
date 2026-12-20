@@ -1324,5 +1324,8 @@
   "Download and switch": "הורדה ומעבר",
   "Switching downloads {name} ({size}) to this Mac.": "המעבר יוריד את {name} ‏({size}) ל-Mac הזה.",
   "Then {name} ({size}) downloads in the background.": "אחר כך {name} ‏({size}) יורד ברקע.",
-  "Switching downloads {name} ({size}) to this PC.": "המעבר יוריד את {name} ‏({size}) למחשב הזה."
+  "Switching downloads {name} ({size}) to this PC.": "המעבר יוריד את {name} ‏({size}) למחשב הזה.",
+  "Follow my mute in Teams": "מעקב אחר ההשתקה שלי ב-Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "כשמשתיקים את המיקרופון או מבטלים את ההשתקה באפליקציית Teams, המיקרופון של Yogurt עושה אותו דבר.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "יש להפעיל את Yogurt ב״{accessibility}״ כדי שיוכל לעקוב אחר ההשתקה שלך."
 }

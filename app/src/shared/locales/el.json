@@ -1315,5 +1315,8 @@
   "Download and switch": "Λήψη και εναλλαγή",
   "Switching downloads {name} ({size}) to this Mac.": "Με την εναλλαγή γίνεται λήψη του {name} ({size}) σε αυτό το Mac.",
   "Then {name} ({size}) downloads in the background.": "Έπειτα γίνεται λήψη του {name} ({size}) στο παρασκήνιο.",
-  "Switching downloads {name} ({size}) to this PC.": "Με την εναλλαγή γίνεται λήψη του {name} ({size}) σε αυτόν τον υπολογιστή."
+  "Switching downloads {name} ({size}) to this PC.": "Με την εναλλαγή γίνεται λήψη του {name} ({size}) σε αυτόν τον υπολογιστή.",
+  "Follow my mute in Teams": "Να ακολουθεί τη σίγασή μου στο Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Όταν κάνετε σίγαση ή κατάργηση σίγασης στην εφαρμογή Teams, το μικρόφωνο του Yogurt κάνει το ίδιο.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "Στην ενότητα «{accessibility}», ενεργοποιήστε το Yogurt για να ακολουθεί τη σίγασή σας."
 }

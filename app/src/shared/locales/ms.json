@@ -1234,5 +1234,8 @@
   "Download and switch": "Muat turun dan tukar",
   "Switching downloads {name} ({size}) to this Mac.": "Menukar akan memuat turun {name} ({size}) ke Mac ini.",
   "Then {name} ({size}) downloads in the background.": "Kemudian {name} ({size}) dimuat turun di latar belakang.",
-  "Switching downloads {name} ({size}) to this PC.": "Menukar akan memuat turun {name} ({size}) ke PC ini."
+  "Switching downloads {name} ({size}) to this PC.": "Menukar akan memuat turun {name} ({size}) ke PC ini.",
+  "Follow my mute in Teams": "Ikut status redam saya dalam Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Apabila anda meredam atau menyahredam diri dalam aplikasi Teams, mikrofon Yogurt melakukan perkara yang sama.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "Hidupkan Yogurt dalam {accessibility} agar dapat mengikut status redam anda."
 }

@@ -532,6 +532,35 @@ function readTeams(windows: AxWindow[], myNames: string[] = []): CallReading {
   return { speaking: uniq(speaking), participants: uniq(participants.filter((p) => p.length >= 2)), me, ...(byMute ? { byMute } : {}) }
 }
 
+/** the call window's own mic button: this id in every language, but whether the mic is on is only in its label */
+const TEAMS_MIC_BUTTON = 'microphone-button'
+/** The label says what a press would do, so "Mute mic" means the mic is on. English and Italian, as Teams writes them; any other words
+ * read as nothing, and Yogurt's mic is then left alone. */
+const TEAMS_MIC_ON = new Set(['mute', 'mute mic', 'disattiva microfono'])
+const TEAMS_MIC_OFF = new Set(['unmute', 'unmute mic', 'riattiva microfono'])
+
+/** Whether the person is muted in the call, by the app's own mic button; null when it doesn't clearly say (Teams only) */
+export function readMyMute(kind: CallKind, windows: AxWindow[]): boolean | null {
+  if (kind !== 'teams') return null
+  const said = new Set<boolean>()
+  for (const w of windows) {
+    // the join screen has a mic button too: only a window with the hang-up button is the call
+    let call = false
+    const labels: string[] = []
+    walk(w.tree, (n) => {
+      if (n.i === 'hangup-button') call = true
+      // the label can carry its shortcut: "Mute mic (Ctrl+Shift+M)"
+      if (n.i === TEAMS_MIC_BUTTON) labels.push(...texts(n).map((t) => low(t.normalize('NFKC').replace(/\s*\([^)]*\)\s*$/, '').trim())))
+    })
+    if (!call) continue
+    for (const label of labels) {
+      if (TEAMS_MIC_ON.has(label)) said.add(false)
+      if (TEAMS_MIC_OFF.has(label)) said.add(true)
+    }
+  }
+  return said.size === 1 ? [...said][0] : null
+}
+
 // ---- Webex desktop app ----
 // The meeting's Participants outline contains participant rows. Older Webex builds expose AXCell rows backed by
 // GenericParticipantListCellView; current builds expose AXRow descriptions. Each describes a name and, when present,

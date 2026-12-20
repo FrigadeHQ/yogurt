@@ -1234,5 +1234,8 @@
   "Download and switch": "Tải xuống và chuyển",
   "Switching downloads {name} ({size}) to this Mac.": "Khi chuyển, {name} ({size}) sẽ được tải xuống máy Mac này.",
   "Then {name} ({size}) downloads in the background.": "Sau đó {name} ({size}) sẽ tải xuống trong nền.",
-  "Switching downloads {name} ({size}) to this PC.": "Khi chuyển, {name} ({size}) sẽ được tải xuống máy tính này."
+  "Switching downloads {name} ({size}) to this PC.": "Khi chuyển, {name} ({size}) sẽ được tải xuống máy tính này.",
+  "Follow my mute in Teams": "Theo trạng thái tắt tiếng của tôi trong Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Khi bạn tắt hoặc bật tiếng của mình trong ứng dụng Teams, micrô của Yogurt cũng làm như vậy.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "Trong {accessibility}, bật Yogurt để ứng dụng có thể theo trạng thái tắt tiếng của bạn."
 }

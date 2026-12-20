@@ -82,7 +82,7 @@ import { emptyTrash, moveToTrash, purgeTrash } from './trash'
 import { createFinishingPass } from './finishingPass'
 import { isId, text, rewriteNote, notesAiInput } from './ipcArgs'
 import { hookMics } from './mics'
-import { activeCapture, audioHelperPath, hookCapture, joinParts, onCaptureStart, onRecordingEvent, prepareAppend, recordingFinished, recordingPaused, recordingSettled, rejoinInterrupted, setMicMuted, setRecordingPaused, settleRecording, tell, type WarnCode } from './capture'
+import { activeCapture, audioHelperPath, hookCapture, joinParts, onCaptureStart, onRecordingEvent, prepareAppend, recordingFinished, recordingMicState, recordingPaused, recordingSettled, rejoinInterrupted, setMicMuted, setRecordingPaused, settleRecording, tell, type WarnCode } from './capture'
 import { createWidget } from './widget'
 import { liveSilentMs, hookTranscription, transcribing, transcribeRecorded, onWhisperGpuOff, meetingLanguage, settleTranscription, speechLocaleFor, spokenChanged, transcriptionBacklogMs, stopTranscriptionServer, releaseIdleSpeech, transcriptFinished, cancelTranscript, stopTranscript, transcriptOpen, transcriptPartials, readDictation, warmDictation } from './asr'
 import { hookCallNames, type Watch } from './callNames'
@@ -93,6 +93,7 @@ import { cleanJargon } from '../shared/jargon'
 import { dictionaryOf } from '../shared/dictionary'
 import { hookDictation } from './dictation'
 import { hookMicShortcut } from './micShortcut'
+import { createCallMute } from './callMute'
 import { hookRecordingShortcut } from './recordingShortcut'
 import { hookOpenShortcut } from './openShortcut'
 import { createKeepAwake } from './keepAwake'
@@ -942,12 +943,15 @@ app.whenReady().then(() => {
   const openShortcut = hookOpenShortcut({ settingsFile, open: showMain })
   app.on('will-quit', () => openShortcut.stop())
   // names from the call: the call app is read while a meeting records, and each line of the other side gets the name talking then
+  const callMute = createCallMute({ on: () => loadSettings(settingsFile).followCallMute === true, micState: recordingMicState, paused: recordingPaused, set: (id, muted) => setMicMuted(id, muted, 'call') })
+  onMeetingStop((m) => callMute.ended(m.id))
   const callNames = hookCallNames({
     store, watch: !caps.callNames ? () => ({ stop() {} }) : isFake() ? fakeCallWatch : helperWatch(helperPath), myNames: () => [me(), macName()],
     transcribed: async (id) => { await recordingFinished(id); await transcriptFinished(id) },
     // people seen in the call joined the meeting: unedited notes already written get written again for them
     changed: (id) => { win?.webContents.send('transcript:speakers', id); sendWidgetTranscript('transcript:speakers', id); win?.webContents.send('meetings:changed'); notes.applyPeople(id) },
     onStart: onMeetingStart, onStop: onMeetingStop, onCapture: onCaptureStart, onBind: onMeetingBound, micPids: (app) => micPidsNow(app),
+    onMyMute: callMute.seen,
   })
   if (process.platform === 'darwin' || process.platform === 'win32') callWindowOf = (id) => callNames.callWindow(id)
   if (process.platform === 'darwin' || process.platform === 'win32') lookForCallOf = (app, back) => callNames.lookForCall(app, back)

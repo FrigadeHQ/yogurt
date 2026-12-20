@@ -1360,5 +1360,8 @@
   "Download and switch": "Скачать и переключить",
   "Switching downloads {name} ({size}) to this Mac.": "При переключении на этот Mac скачается {name} ({size}).",
   "Then {name} ({size}) downloads in the background.": "Затем в фоне скачается {name} ({size}).",
-  "Switching downloads {name} ({size}) to this PC.": "При переключении на этот ПК скачается {name} ({size})."
+  "Switching downloads {name} ({size}) to this PC.": "При переключении на этот ПК скачается {name} ({size}).",
+  "Follow my mute in Teams": "Следовать моему отключению звука в Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Когда вы выключаете или включаете микрофон в приложении Teams, микрофон Yogurt делает то же самое.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "В разделе «{accessibility}» включите Yogurt, чтобы он мог следовать вашему отключению звука."
 }

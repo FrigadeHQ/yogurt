@@ -1338,5 +1338,8 @@
   "Download and switch": "Descarcă și comută",
   "Switching downloads {name} ({size}) to this Mac.": "Comutarea descarcă {name} ({size}) pe acest Mac.",
   "Then {name} ({size}) downloads in the background.": "Apoi {name} ({size}) se descarcă în fundal.",
-  "Switching downloads {name} ({size}) to this PC.": "Comutarea descarcă {name} ({size}) pe acest PC."
+  "Switching downloads {name} ({size}) to this PC.": "Comutarea descarcă {name} ({size}) pe acest PC.",
+  "Follow my mute in Teams": "Urmează dezactivarea microfonului meu din Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Când îți dezactivezi sau reactivezi microfonul în aplicația Teams, microfonul Yogurt face la fel.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "În {accessibility}, activați Yogurt pentru a urma dezactivarea microfonului."
 }

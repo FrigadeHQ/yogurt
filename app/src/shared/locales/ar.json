@@ -1393,5 +1393,8 @@
   "Download and switch": "تنزيل والتبديل",
   "Switching downloads {name} ({size}) to this Mac.": "سيؤدي التبديل إلى تنزيل {name} ({size}) على هذا الـ Mac.",
   "Then {name} ({size}) downloads in the background.": "ثم يُنزَّل {name} ({size}) في الخلفية.",
-  "Switching downloads {name} ({size}) to this PC.": "سيؤدي التبديل إلى تنزيل {name} ({size}) على هذا الكمبيوتر."
+  "Switching downloads {name} ({size}) to this PC.": "سيؤدي التبديل إلى تنزيل {name} ({size}) على هذا الكمبيوتر.",
+  "Follow my mute in Teams": "اتباع كتم صوتي في Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "عندما تكتم صوتك أو تلغي كتمه في تطبيق Teams، يفعل ميكروفون Yogurt الشيء نفسه.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "في «{accessibility}»، فعّل Yogurt ليتمكن من اتباع كتم صوتك."
 }

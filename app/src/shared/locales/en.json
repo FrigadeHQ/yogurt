@@ -734,5 +734,8 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "In {settings}, set the Globe key to “Do Nothing”.",
   "Keyboard settings": "Keyboard settings",
   "Turn on Yogurt": "Turn on Yogurt",
-  "If it’s missing, drag the icon into the list.": "If it’s missing, drag the icon into the list."
+  "If it’s missing, drag the icon into the list.": "If it’s missing, drag the icon into the list.",
+  "Follow my mute in Teams": "Follow my mute in Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "In {accessibility}, turn on Yogurt so it can follow your mute."
 }
