@@ -112,7 +112,7 @@ static napi_value PreventActivation(napi_env env, napi_callback_info info) {
   return result;
 }
 
-// A pill or the notch stays where it is while desktops slide past or Mission Control opens, like the menu bar.
+// A pill or the notch stays where it is while desktops slide past or Mission Control opens and closes, like the menu bar.
 static napi_value Stationary(napi_env env, napi_callback_info info) {
   size_t argc = 1, length = 0;
   napi_value arg, result;
@@ -123,7 +123,13 @@ static napi_value Stationary(napi_env env, napi_callback_info info) {
       || !isBuffer || napi_get_buffer_info(env, arg, &bytes, &length) != napi_ok || length != sizeof(void *) || ![NSThread isMainThread]) return result;
   memcpy(&pointer, bytes, sizeof(pointer));
   NSWindow *window = ((__bridge NSView *)pointer).window;
-  if (window) { window.collectionBehavior |= NSWindowCollectionBehaviorStationary; done = true; }
+  // Not transient (Electron's hidden-in-Mission-Control): macOS slides transient windows with the desktop as Mission Control
+  // closes. Like the hardware notch, it stays drawn through Mission Control, desktop swipes and Cmd-Tab.
+  if (window) {
+    window.collectionBehavior = (window.collectionBehavior & ~NSWindowCollectionBehaviorTransient)
+      | NSWindowCollectionBehaviorStationary | NSWindowCollectionBehaviorIgnoresCycle;
+    done = true;
+  }
   napi_get_boolean(env, done, &result);
   return result;
 }
