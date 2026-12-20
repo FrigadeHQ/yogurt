@@ -40,7 +40,10 @@ function matchingFolders(folders: Folder[], names: string[]) {
 export function asksForFolder(store: MoveLookup, request: NonNullable<ReturnType<typeof moveRequest>>) {
   if (request.named) return true
   const folders = store.folders(), key = folderKey(request.folder)
-  return matchingFolders(folders, [request.folder, ...request.alternatives]).length > 0 || folders.some(f => editDistance(key, folderKey(f.name), 2) <= 2)
+  // a typo allowance that grows with the name: on a short one, a letter off is often just another word ("notes" and Votes)
+  const allowed = (k: string) => Math.min(key.length, k.length) >= 8 ? 2 : Math.min(key.length, k.length) >= 6 ? 1 : 0
+  return matchingFolders(folders, [request.folder, ...request.alternatives]).length > 0
+    || folders.some(f => { const k = folderKey(f.name); const most = allowed(k); return most > 0 && editDistance(key, k, most) <= most })
 }
 
 export function folderReply(store: MoveLookup, text: string) {

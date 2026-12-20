@@ -942,3 +942,28 @@ it.each(['!', '?', '.', ''])('avoids a doubled stop in the rename result and the
   expect(r.library.turns(r.id)[0].answer).toBe('Meeting renamed to Windmill' + (mark || '.'))
   expect(r.store.meeting(r.chip.id)?.title).toBe(title)
 })
+
+// Approving a move settles the meeting's folder suggestion (store.addToFolder): Undo brings that suggestion back too
+it('Undo of an approved move brings back the folder suggestion it settled', async () => {
+  const r = renameRig()
+  const suggested = r.store.createFolder('Sales'), folder = r.store.createFolder('Customers')
+  r.store.saveFolderSuggestion(r.chip.id, { folderId: suggested.id, confidence: 0.9 }, 'test')
+  const turn = await askToMove(r)
+  expect(r.api.decideAction(r.id, turn.id, true)).toBe(true)
+  expect(r.store.folderSuggestion(r.chip.id).state).toBe('dismissed')
+  expect(r.api.undoAction(r.id, turn.id)).toBe(true)
+  expect(r.store.folderMeetingIds(folder.id)).toEqual([])
+  expect(r.store.folderSuggestion(r.chip.id)).toMatchObject({ folderId: suggested.id, state: 'pending' })
+})
+
+// A short folder name is a typo away from many words: "notes" is not the folder Votes
+it('a short folder name one letter off an ordinary word does not turn a question into a move', async () => {
+  const r = renameRig()
+  r.store.createFolder('Votes')
+  r.store.setNotes(r.chip.id, { enhanced: 'A blue kite.' })
+  r.agent.mockImplementationOnce(async req => answer(req.history, 'A blue kite. [1]'))
+  await r.api.ask(r.id, 'Please add this to the notes.', r.panel).done
+  const turn = r.api.view(r.id)!.turns[0]
+  expect(turn.steps?.some(s => s.kind === 'move')).toBe(false)
+  expect(turn.steps?.some(s => s.kind === 'found')).toBe(true)
+})

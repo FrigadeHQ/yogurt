@@ -38,7 +38,7 @@ type AskOptions = { scope?: string[]; openMeetingId?: string }
 
 type Deps = {
   search?: AskThread
-  store: Pick<Store, 'meeting' | 'notes' | 'segments' | 'segmentHits' | 'speakerOrder' | 'searchLines' | 'searchMatches' | 'folders' | 'folderMeetingIds' | 'writeAtomically' | 'addToFolder' | 'removeFromFolder' | 'canUndoMove'>; library: Library; indexer: Pick<Indexer, 'ensure' | 'vectors'>; embedder: Pick<Embedder, 'query' | 'ready'>
+  store: Pick<Store, 'meeting' | 'notes' | 'segments' | 'segmentHits' | 'speakerOrder' | 'searchLines' | 'searchMatches' | 'folders' | 'folderMeetingIds' | 'writeAtomically' | 'addToFolder' | 'removeFromFolder' | 'folderSuggestion' | 'reopenFolderSuggestion' | 'canUndoMove'>; library: Library; indexer: Pick<Indexer, 'ensure' | 'vectors'>; embedder: Pick<Embedder, 'query' | 'ready'>
   queue: Pick<Queue, 'enqueue'>; model: Pick<NotesModel, 'llm'> & Partial<Pick<NotesModel, 'needsLoad'>>
   /** the notes model runs without the graphics card: Ask gets AGENT_CPU_MS */
   onProcessor?: () => boolean
@@ -338,8 +338,9 @@ export function hookConversations(p: Deps) {
           const target = moveTarget(p.store, change.meetingId, change.folderName)
           if (!target?.folder || target.folder.id !== change.folderId || target.folder.name !== change.folderName) return false
           const moveId = randomUUID()
+          const pending = p.store.folderSuggestion(change.meetingId).state === 'pending'
           p.store.addToFolder(change.folderId, change.meetingId, moveId)
-          next.action = { ...change, moveId }
+          next.action = { ...change, moveId, ...(pending ? { suggestion: 'pending' as const } : {}) }
         }
         p.library.saveAction(turnId, turn.steps!.map(s => s === step ? next : s))
         return true
@@ -359,6 +360,8 @@ export function hookConversations(p: Deps) {
       if (change.kind === 'move') {
         p.store.writeAtomically(() => {
           p.store.removeFromFolder(change.folderId, change.meetingId)
+          // the move settled a pending folder suggestion (store.addToFolder): it is offered again
+          if (change.suggestion === 'pending') p.store.reopenFolderSuggestion(change.meetingId)
           save()
         })
       } else restoreMeetingTitle(change.meetingId, change.before, save)

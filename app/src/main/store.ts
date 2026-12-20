@@ -1182,6 +1182,10 @@ export class Store {
     this.db.prepare('UPDATE meetings SET suggested_folder_id = ?, suggestion_state = ?, suggestion_confidence = ?, suggestion_attempt = ? WHERE id = ? AND suggestion_state IS NULL')
       .run(result.folderId, result.folderId ? 'pending' : null, result.confidence, attempt, id)
   }
+  /** a suggestion settled by a move that was undone: offered again */
+  reopenFolderSuggestion(id: string) {
+    this.db.prepare("UPDATE meetings SET suggestion_state = 'pending' WHERE id = ? AND suggested_folder_id IS NOT NULL AND suggestion_state IN ('accepted', 'dismissed')").run(id)
+  }
   dismissFolderSuggestion(id: string) {
     this.db.prepare("UPDATE meetings SET suggestion_state = 'dismissed' WHERE id = ? AND (suggestion_state IS NULL OR suggestion_state = 'pending')").run(id)
   }

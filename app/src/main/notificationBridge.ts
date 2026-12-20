@@ -30,7 +30,6 @@ export function preventPanelActivation(w: { getNativeWindowHandle(): Buffer }) {
   catch (err) { console.warn('WINDOW', `could not keep a pill from activating Yogurt: ${err}`) }
 }
 
-/** The pill, the notch and the dictation capsule stay put while desktops slide past, as the menu bar does. */
 /** Pinned windows (the notch) stay put through Mission Control and desktop swipes; others behave as floating utilities. */
 export function keepPanelStill(w: { getNativeWindowHandle(): Buffer }, pinned: boolean) {
   if (process.platform !== 'darwin') return
