@@ -1333,5 +1333,8 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "İnsanların nasıl çalıştığını ve neye ihtiyaç duyduğunu öğrenmek için kullanıcı görüşmesi veya kullanılabilirlik testi. Satış ya da işe alım değil.",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "Bir ekip proje veya sprint planlar: hedefler, kapsam, takvim ve riskler.",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "Bir ekip biten işe dönüp bakar: ne iyi gitti, ne gitmedi ve ne değişmeli.",
-  "Use words or phrases of up to {limit} characters.": "En fazla {limit} karakterlik kelime veya ifadeler kullanın."
+  "Use words or phrases of up to {limit} characters.": "En fazla {limit} karakterlik kelime veya ifadeler kullanın.",
+  "Follow my mute in Teams": "Teams'teki sessize alma durumumu izle",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Teams uygulamasında kendinizi sessize aldığınızda veya sesinizi açtığınızda Yogurt’un mikrofonu da aynısını yapar.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "Sessize alma durumunuzu izleyebilmesi için {accessibility} bölümünde Yogurt’u açın."
 }

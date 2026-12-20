@@ -1360,5 +1360,8 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "Interview sa user o usability test para malaman kung paano nagtatrabaho ang mga tao at ano ang kailangan nila. Hindi pagbebenta o pag-hire.",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "Nagpaplano ang team ng proyekto o sprint: mga layunin, saklaw, iskedyul at panganib.",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "Binabalikan ng team ang natapos na trabaho: ano ang naging maayos, ano ang hindi at ano ang babaguhin.",
-  "Use words or phrases of up to {limit} characters.": "Gumamit ng mga salita o parirala na hanggang {limit} character."
+  "Use words or phrases of up to {limit} characters.": "Gumamit ng mga salita o parirala na hanggang {limit} character.",
+  "Follow my mute in Teams": "Sundan ang pag-mute ko sa Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Kapag nag-mute o nag-unmute ka sa Teams app, ganoon din ang gagawin ng mikropono ng Yogurt.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "Sa {accessibility}, i-on ang Yogurt para masundan nito ang pag-mute mo."
 }

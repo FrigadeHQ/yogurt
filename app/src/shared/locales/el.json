@@ -1384,5 +1384,8 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "Συνέντευξη χρήστη ή δοκιμή ευχρηστίας, για να μάθετε πώς δουλεύουν οι άνθρωποι και τι χρειάζονται. Όχι πώληση ή πρόσληψη.",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "Μια ομάδα σχεδιάζει ένα έργο ή σπριντ: στόχοι, εύρος, χρονοδιάγραμμα και κίνδυνοι.",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "Μια ομάδα κοιτάζει πίσω σε ολοκληρωμένη δουλειά: τι πήγε καλά, τι όχι και τι να αλλάξει.",
-  "Use words or phrases of up to {limit} characters.": "Χρησιμοποιήστε λέξεις ή φράσεις έως {limit} χαρακτήρες."
+  "Use words or phrases of up to {limit} characters.": "Χρησιμοποιήστε λέξεις ή φράσεις έως {limit} χαρακτήρες.",
+  "Follow my mute in Teams": "Να ακολουθεί τη σίγασή μου στο Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Όταν κάνετε σίγαση ή κατάργηση σίγασης στην εφαρμογή Teams, το μικρόφωνο του Yogurt κάνει το ίδιο.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "Στην ενότητα «{accessibility}», ενεργοποιήστε το Yogurt για να ακολουθεί τη σίγασή σας."
 }

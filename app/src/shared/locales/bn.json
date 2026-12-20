@@ -1339,5 +1339,8 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "মানুষ কীভাবে কাজ করে ও কী দরকার তা জানতে ব্যবহারকারীর সাক্ষাৎকার বা ব্যবহারযোগ্যতা পরীক্ষা। বিক্রি বা নিয়োগ নয়।",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "দল কোনো প্রকল্প বা স্প্রিন্টের পরিকল্পনা করে: লক্ষ্য, পরিধি, সময়সূচি ও ঝুঁকি।",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "দল শেষ হওয়া কাজ ফিরে দেখে: কী ভালো হয়েছে, কী হয়নি ও কী বদলাতে হবে।",
-  "Use words or phrases of up to {limit} characters.": "সর্বোচ্চ {limit} অক্ষরের শব্দ বা বাক্যাংশ ব্যবহার করুন।"
+  "Use words or phrases of up to {limit} characters.": "সর্বোচ্চ {limit} অক্ষরের শব্দ বা বাক্যাংশ ব্যবহার করুন।",
+  "Follow my mute in Teams": "Teams-এ আমার মিউট অনুসরণ করুন",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "আপনি Teams অ্যাপে নিজেকে মিউট বা আনমিউট করলে Yogurt-এর মাইকও তা-ই করে।",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "{accessibility} সেটিংসে Yogurt চালু করুন যাতে এটি আপনার মিউট অনুসরণ করতে পারে।"
 }

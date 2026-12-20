@@ -1393,5 +1393,8 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "ריאיון משתמש או מבחן שמישות, כדי ללמוד איך אנשים עובדים ומה הם צריכים. לא מכירה או גיוס.",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "צוות מתכנן פרויקט או ספרינט: מטרות, היקף, לוח זמנים וסיכונים.",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "צוות מסתכל לאחור על עבודה שהסתיימה: מה הלך טוב, מה לא ומה לשנות.",
-  "Use words or phrases of up to {limit} characters.": "יש להשתמש במילים או בביטויים של עד {limit} תווים."
+  "Use words or phrases of up to {limit} characters.": "יש להשתמש במילים או בביטויים של עד {limit} תווים.",
+  "Follow my mute in Teams": "מעקב אחר ההשתקה שלי ב-Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "כשמשתיקים את המיקרופון או מבטלים את ההשתקה באפליקציית Teams, המיקרופון של Yogurt עושה אותו דבר.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "יש להפעיל את Yogurt ב״{accessibility}״ כדי שיוכל לעקוב אחר ההשתקה שלך."
 }

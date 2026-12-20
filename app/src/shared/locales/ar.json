@@ -1462,5 +1462,8 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "مقابلة مستخدم أو اختبار سهولة استخدام لمعرفة كيف يعمل الناس وما يحتاجون إليه. ليس للبيع أو التوظيف.",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "فريق يخطط لمشروع أو مرحلة عمل: الأهداف والنطاق والجدول الزمني والمخاطر.",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "فريق يراجع عملًا منتهيًا: ما سار جيدًا وما لم يسر جيدًا وما يجب تغييره.",
-  "Use words or phrases of up to {limit} characters.": "استخدم كلمات أو عبارات لا تتجاوز {limit} حرفًا."
+  "Use words or phrases of up to {limit} characters.": "استخدم كلمات أو عبارات لا تتجاوز {limit} حرفًا.",
+  "Follow my mute in Teams": "اتباع كتم صوتي في Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "عندما تكتم صوتك أو تلغي كتمه في تطبيق Teams، يفعل ميكروفون Yogurt الشيء نفسه.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "في «{accessibility}»، فعّل Yogurt ليتمكن من اتباع كتم صوتك."
 }
