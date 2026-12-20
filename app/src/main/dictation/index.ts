@@ -106,7 +106,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
     })
     floatOverFullScreen(win)
     preventPanelActivation(win)
-    keepPanelStill(win)
+    keepPanelStill(win, false)
     takeMouse()
     workArea = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
     fit(W, H)

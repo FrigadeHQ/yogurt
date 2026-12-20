@@ -603,20 +603,20 @@ describe('the MacBook notch during a background recording', () => {
   })
 
   it('stays out of Mission Control as the notch and as the pill, in the same window', () => {
-    expect(win.setAlwaysOnTop).toHaveBeenLastCalledWith(true, 'screen-saver', 0)
+    expect(win.setAlwaysOnTop).toHaveBeenLastCalledWith(true, 'status', 1)
     expect(win.hiddenInMissionControl).toBe(true)
     indicator = 'pill'; widget.visibilityChanged()
     expect(win.setAlwaysOnTop).toHaveBeenLastCalledWith(true, 'floating', 0)
     expect(win.hiddenInMissionControl).toBe(true)
     indicator = 'notch'; widget.visibilityChanged()
-    expect(win.setAlwaysOnTop).toHaveBeenLastCalledWith(true, 'screen-saver', 0)
+    expect(win.setAlwaysOnTop).toHaveBeenLastCalledWith(true, 'status', 1)
     expect(win.hiddenInMissionControl).toBe(true)
     expect(win.setHiddenInMissionControl).not.toHaveBeenCalledWith(false)
     expect(state.windows.at(-1)).toBe(win)
   })
 
   it('keeps the notch at the screen edge when a full-screen app hides and restores the menu bar', () => {
-    expect(win.setAlwaysOnTop).toHaveBeenLastCalledWith(true, 'screen-saver', 0)
+    expect(win.setAlwaysOnTop).toHaveBeenLastCalledWith(true, 'status', 1)
     expect(win.setVisibleOnAllWorkspaces).toHaveBeenCalledWith(true, expect.objectContaining({ visibleOnFullScreen: true }))
     send('widget:surface', { ...layout().pill, radius: 12, notch: true })
     win.hide.mockClear()

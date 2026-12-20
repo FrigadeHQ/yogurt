@@ -112,22 +112,25 @@ static napi_value PreventActivation(napi_env env, napi_callback_info info) {
   return result;
 }
 
-// A pill or the notch stays where it is while desktops slide past or Mission Control opens and closes, like the menu bar.
+// Pins the notch like the menu bar, or lets a floating pill behave like any floating utility.
 static napi_value Stationary(napi_env env, napi_callback_info info) {
-  size_t argc = 1, length = 0;
-  napi_value arg, result;
+  size_t argc = 2, length = 0;
+  napi_value args[2], result;
   void *bytes = NULL, *pointer = NULL;
-  bool isBuffer = false, done = false;
+  bool isBuffer = false, done = false, pinned = true;
   napi_get_boolean(env, false, &result);
-  if (napi_get_cb_info(env, info, &argc, &arg, NULL, NULL) != napi_ok || argc != 1 || napi_is_buffer(env, arg, &isBuffer) != napi_ok
-      || !isBuffer || napi_get_buffer_info(env, arg, &bytes, &length) != napi_ok || length != sizeof(void *) || ![NSThread isMainThread]) return result;
+  if (napi_get_cb_info(env, info, &argc, args, NULL, NULL) != napi_ok || argc < 1 || napi_is_buffer(env, args[0], &isBuffer) != napi_ok
+      || !isBuffer || napi_get_buffer_info(env, args[0], &bytes, &length) != napi_ok || length != sizeof(void *) || ![NSThread isMainThread]) return result;
+  if (argc > 1) napi_get_value_bool(env, args[1], &pinned);
   memcpy(&pointer, bytes, sizeof(pointer));
   NSWindow *window = ((__bridge NSView *)pointer).window;
-  // Not managed (Electron adds it on every level change) and not transient (Electron's hidden-in-Mission-Control): macOS slides transient windows with the desktop as Mission Control
-  // closes. Like the hardware notch, it stays drawn through Mission Control, desktop swipes and Cmd-Tab.
+  // Managed, Transient and Stationary are exclusive, and Electron adds Managed on every level change, so set exactly one.
+  // Pinned (notch): stays drawn under the camera through Mission Control and desktop swipes.
+  // Floating (pill): hides in Mission Control and slides with the desktop, like other floating utilities.
   if (window) {
-    window.collectionBehavior = (window.collectionBehavior & ~(NSWindowCollectionBehaviorManaged | NSWindowCollectionBehaviorTransient | NSWindowCollectionBehaviorParticipatesInCycle))
-      | NSWindowCollectionBehaviorStationary | NSWindowCollectionBehaviorIgnoresCycle;
+    window.collectionBehavior = (window.collectionBehavior & ~(NSWindowCollectionBehaviorManaged | NSWindowCollectionBehaviorTransient
+        | NSWindowCollectionBehaviorStationary | NSWindowCollectionBehaviorParticipatesInCycle))
+      | (pinned ? NSWindowCollectionBehaviorStationary : NSWindowCollectionBehaviorTransient) | NSWindowCollectionBehaviorIgnoresCycle;
     done = true;
   }
   napi_get_boolean(env, done, &result);

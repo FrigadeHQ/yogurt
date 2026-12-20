@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
 export type NotificationSettings = { authorization: number; alerts: number; style: number }
-let bridge: { settings(request: boolean): Promise<NotificationSettings>; preventActivation(handle: Buffer): boolean; stationary(handle: Buffer): boolean } | undefined
+let bridge: { settings(request: boolean): Promise<NotificationSettings>; preventActivation(handle: Buffer): boolean; stationary(handle: Buffer, pinned: boolean): boolean } | undefined
 /** A subprocess would query its own notification identity, so this must run inside the app. */
 export function macNotificationSettings(request: boolean): Promise<NotificationSettings> {
   return load().settings(request)
@@ -31,8 +31,9 @@ export function preventPanelActivation(w: { getNativeWindowHandle(): Buffer }) {
 }
 
 /** The pill, the notch and the dictation capsule stay put while desktops slide past, as the menu bar does. */
-export function keepPanelStill(w: { getNativeWindowHandle(): Buffer }) {
+/** Pinned windows (the notch) stay put through Mission Control and desktop swipes; others behave as floating utilities. */
+export function keepPanelStill(w: { getNativeWindowHandle(): Buffer }, pinned: boolean) {
   if (process.platform !== 'darwin') return
-  try { load().stationary(w.getNativeWindowHandle()) }
-  catch (err) { console.warn('WINDOW', `could not keep a pill still on desktop swipes: ${err}`) }
+  try { load().stationary(w.getNativeWindowHandle(), pinned) }
+  catch (err) { console.warn('WINDOW', `could not set how the panel moves between desktops: ${err}`) }
 }

@@ -52,7 +52,7 @@ function createWindow(os = 'darwin'): BrowserWindow {
   })
   floatOverFullScreen(w)
   preventPanelActivation(w)
-  keepPanelStill(w)
+  keepPanelStill(w, false)
   w.setIgnoreMouseEvents(true, { forward: true })
   const hash = 'widget'
   if (process.env.ELECTRON_RENDERER_URL) void w.loadURL(`${process.env.ELECTRON_RENDERER_URL}#${hash}`)
@@ -154,10 +154,9 @@ export function createWidget(d: { open(meetingId: string): void; stop(meetingId:
     // Wait for a hit region from the newly painted surface before accepting clicks.
     if (!BACKGROUND) win.hide()
     surface = null; sized = false; pressed = false; dragPosition = null; dragFrame = null; sentPointer = null
-    // The notch sits at the screen-saver level, as notch apps do: Mission Control leaves it under the camera.
     if (!!layout?.notch !== !!next) {
-      win.setAlwaysOnTop(true, next ? 'screen-saver' : 'floating', 0)
-      keepPanelStill(win) // Electron marks the window managed again on every level change
+      win.setAlwaysOnTop(true, next ? 'status' : 'floating', next ? 1 : 0)
+      keepPanelStill(win, !!next) // after the level change, which marks the window managed again
     }
     place(next ?? undefined)
   }
