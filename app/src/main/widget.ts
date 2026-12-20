@@ -155,7 +155,10 @@ export function createWidget(d: { open(meetingId: string): void; stop(meetingId:
     if (!BACKGROUND) win.hide()
     surface = null; sized = false; pressed = false; dragPosition = null; dragFrame = null; sentPointer = null
     // The notch sits at the screen-saver level, as notch apps do: Mission Control leaves it under the camera.
-    if (!!layout?.notch !== !!next) win.setAlwaysOnTop(true, next ? 'screen-saver' : 'floating', 0)
+    if (!!layout?.notch !== !!next) {
+      win.setAlwaysOnTop(true, next ? 'screen-saver' : 'floating', 0)
+      keepPanelStill(win) // Electron marks the window managed again on every level change
+    }
     place(next ?? undefined)
   }
 

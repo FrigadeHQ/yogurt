@@ -123,10 +123,10 @@ static napi_value Stationary(napi_env env, napi_callback_info info) {
       || !isBuffer || napi_get_buffer_info(env, arg, &bytes, &length) != napi_ok || length != sizeof(void *) || ![NSThread isMainThread]) return result;
   memcpy(&pointer, bytes, sizeof(pointer));
   NSWindow *window = ((__bridge NSView *)pointer).window;
-  // Not transient (Electron's hidden-in-Mission-Control): macOS slides transient windows with the desktop as Mission Control
+  // Not managed (Electron adds it on every level change) and not transient (Electron's hidden-in-Mission-Control): macOS slides transient windows with the desktop as Mission Control
   // closes. Like the hardware notch, it stays drawn through Mission Control, desktop swipes and Cmd-Tab.
   if (window) {
-    window.collectionBehavior = (window.collectionBehavior & ~NSWindowCollectionBehaviorTransient)
+    window.collectionBehavior = (window.collectionBehavior & ~(NSWindowCollectionBehaviorManaged | NSWindowCollectionBehaviorTransient | NSWindowCollectionBehaviorParticipatesInCycle))
       | NSWindowCollectionBehaviorStationary | NSWindowCollectionBehaviorIgnoresCycle;
     done = true;
   }
