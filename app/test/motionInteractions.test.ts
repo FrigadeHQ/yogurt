@@ -367,9 +367,9 @@ it.each(['ltr', 'rtl'])('peeks after a 100ms dwell within the leading 16px below
   const render = renderer(() => Workspace({ route: '', go, search() {}, shortcuts() {}, dismissDialogs() {}, collapsed: true, sidebarMotion: false, toggleSidebar() {}, children: null }))
   const content = () => find(render(), 'workspace-content').props
   const panel = () => find(render(), 'workspace-sidebar').props
-  const pointer = { target: { closest: () => null }, clientX: dir === 'rtl' ? 708 : 12, clientY: 52, pointerType: 'mouse', buttons: 0 }
+  const pointer = { target: { closest: () => null }, clientX: dir === 'rtl' ? 708 : 12, clientY: 44, pointerType: 'mouse', buttons: 0 }
   for (const event of [
-    { ...pointer, clientX: dir === 'rtl' ? 703 : 16 }, { ...pointer, clientY: 51 },
+    { ...pointer, clientX: dir === 'rtl' ? 703 : 16 }, { ...pointer, clientY: 43 },
     { ...pointer, pointerType: 'touch' }, { ...pointer, pointerType: 'pen' }, { ...pointer, buttons: 1 },
     { ...pointer, target: { closest: () => ({ tagName: 'BUTTON' }) } },
   ]) {
@@ -454,14 +454,14 @@ it.each([
   const props = (name: string) => find(render(), name).props
   const move = (clientX: number, clientY: number) => props('workspace').onPointerMoveCapture({ clientX, clientY })
   props('workspace-sidebar').ref.current = { offsetLeft: dir === 'rtl' ? 512 : 0, offsetWidth: 208, offsetTop: 0, contains: () => false }
-  props('sidebar-expand').ref.current = { getBoundingClientRect: () => ({ left: 88, right: 116 }) }
+  props('sidebar-expand').ref.current = { getBoundingClientRect: () => ({ left: 86, right: 114 }) }
   props('sidebar-expand').onPointerEnter({ pointerType: 'mouse', buttons: 0 })
   vi.advanceTimersByTime(180)
   expect(props('workspace-sidebar').inert).toBe(false)
 
   // Cross the native title bar beyond the 124px window bar before entering the moving panel.
   props('workspace-window-bar').onPointerLeave()
-  move(150, 47)
+  move(150, 39)
   vi.advanceTimersByTime(crossing)
   expect(props('workspace-sidebar').inert).toBe(false)
   move(dir === 'rtl' ? 550 : 170, 64)
