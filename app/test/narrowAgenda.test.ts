@@ -23,7 +23,7 @@ it('keeps Agenda at the right in narrow windows and gives its track back when hi
 it('keeps Agenda full height and compacts note actions inside their own toolbar column', () => {
   expect(css).not.toMatch(/\.workspace-toolbar[^{}]*\{[^}]*grid-column:1 \/ -1/)
   expect(css).not.toMatch(/\.home-agenda-panel \{[^}]*inset-block-start:52px/)
-  expect(css).toMatch(/\.home-agenda-panel \.agenda-header \{[^}]*height:52px/)
+  expect(css).toMatch(/\.home-agenda-panel \.agenda-header \{[^}]*height:var\(--titlebar-height\)/)
   expect(css).toContain('#workspace-note-actions [data-testid=share-button] { width:var(--icon-button-size);padding:0; }')
   expect(css).not.toMatch(/#workspace-note-actions \{[^}]*display:none/)
 })
@@ -50,7 +50,7 @@ it('keeps the Agenda toggle out of the native left controls in RTL and removes i
 })
 
 it('starts the Agenda header below the native window bar, at the full panel width, on Windows and Linux', () => {
-  expect(css).toContain(':root[data-chrome=overlay]:not([data-fullscreen]) .workspace:dir(ltr) .home-agenda-panel>.native-agenda { padding-block-start:52px; }')
+  expect(css).toContain(':root[data-chrome=overlay]:not([data-fullscreen]) .workspace:dir(ltr) .home-agenda-panel>.native-agenda { padding-block-start:var(--titlebar-height); }')
   expect(css).toContain(':root[data-chrome=overlay]:not([data-fullscreen]) .workspace:dir(ltr) .home-agenda-panel .agenda-header { padding-inline-end:var(--agenda-inset); }')
 })
 

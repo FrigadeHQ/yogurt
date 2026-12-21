@@ -138,12 +138,13 @@ it('keeps the anchored panel curve monotonic with a shorter close', () => {
 
 it('fills the peek corner while its empty top strip passes clicks through to history', () => {
   const css = readFileSync(new URL('../src/renderer/src/workspace.css', import.meta.url), 'utf8')
-  const toolbarHeight = Number(css.match(/^\.workspace-toolbar \{[^}]*height:(\d+)px/m)?.[1])
+  const toolbarHeight = css.match(/^\.workspace-toolbar \{[^}]*height:([^;]+);/m)?.[1]
   const panel = css.match(/^\.sidebar-collapsed \.workspace-sidebar \{([^}]+)\}/m)![1]
   const inner = css.match(/^\.sidebar-collapsed \.workspace-sidebar-inner \{([^}]+)\}/m)![1]
   const top = Number(panel.match(/inset-block-start:(\d+)px/)?.[1] ?? 0)
-  const padding = Number(inner.match(/padding-top:(\d+)/)?.[1] ?? 52)
+  const padding = inner.match(/padding-top:([^;]+);/)?.[1] ?? 'var(--titlebar-height)'
   expect(top).toBe(0)
+  expect(toolbarHeight).toBe('var(--titlebar-height)')
   expect(padding).toBe(toolbarHeight)
   expect(panel).toContain('pointer-events:none;')
   expect(inner).toContain('background-color:var(--chrome);border-end-end-radius:8px;')
@@ -162,7 +163,7 @@ it('keeps the divider and contents inside the sidebar in both directions', () =>
   expect(css).not.toContain('.workspace-sidebar-gap::after')
   expect(css).toContain('.workspace-sidebar-inner { display:flex;flex-direction:column;height:100%;min-height:0; }')
   expect(css).toMatch(/\.workspace-sidebar \{[^}]*inset-block:0;/)
-  expect(css).toContain('.workspace-sidebar-inner { padding-top:52px; }')
+  expect(css).toContain('.workspace-sidebar-inner { padding-top:var(--titlebar-height); }')
   expect(css).not.toMatch(/\.sidebar-collapsed \.workspace-sidebar \{[^}]*(inset|top):/)
   expect(source + css).not.toContain('workspace-peek-shade')
   expect(css).toMatch(/@media \(prefers-reduced-motion:reduce\)\s*\{\s*\.workspace-folder-caret,\.workspace-folder-panel,\.workspace-folder-panel>\* \{ transition:none;/)
