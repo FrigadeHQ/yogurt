@@ -19,7 +19,8 @@ export async function deleteRecording(id: string, p: {
     const m = p.store.meeting(id)
     if (!m) return 'missing'
     if (m.state === 'recording' || p.busy(id)) return 'recording'
-    if (p.keep && (p.keep(m.endedAt) || !p.store.notes(id).enhanced?.trim())) return 'kept'
+    // a meeting with summaries by hand gets none unless asked for, so it does not wait for one
+    if (p.keep && (p.keep(m.endedAt) || (!m.summaryManual && !p.store.notes(id).enhanced?.trim()))) return 'kept'
     if (m.transcriptionPending || m.transcriptionSpoken || !p.store.segments(id).some(s => s.text.trim())) return 'not-transcribed'
   }
   try {

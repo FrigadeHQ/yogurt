@@ -1118,6 +1118,8 @@ app.whenReady().then(() => {
     removed: id => { for (const w of BrowserWindow.getAllWindows()) w.webContents.send('audio:deleted', id) },
     ...(automatic ? { keep: endedAt => keepsRecording(loadSettings(settingsFile), endedAt) } : {}),
   })
+  // summaries by hand: no summary is coming to delete the recording after, so it goes once the voices are told apart
+  const removeUnsummarized = (id: string) => { if (store.meeting(id)?.summaryManual) void removeRecording(id, true) }
   // who is who by voice on the other side, once a meeting is finished: before its summary (voices/)
   // off unless turned on in Settings → Beta (a test asks for its stand-in with YOGURT_FAKE_VOICES)
   const speakersApart = () => tellsSpeakersApart(loadSettings(settingsFile)) || (isFake() && process.env.YOGURT_FAKE_VOICES === '1')
@@ -1161,7 +1163,7 @@ app.whenReady().then(() => {
   // One transcribed later from its recording gets its turn then (savedTranscriptions)
   onMeetingStopSaved((m) => {
     if (m.transcriptionDeferred) return
-    void recordingFinished(m.id).then(() => transcriptFinished(m.id)).then(() => callNames.finished(m.id)).then(() => voices.run(m.id)).then(() => voices.catchUp()).catch((e) => console.error('voices: could not start after the meeting', e))
+    void recordingFinished(m.id).then(() => transcriptFinished(m.id)).then(() => callNames.finished(m.id)).then(() => voices.run(m.id)).then(() => { removeUnsummarized(m.id); return voices.catchUp() }).catch((e) => console.error('voices: could not start after the meeting', e))
   })
   const notes = hookNotes({
     voiced: (id) => voices.forSummary(id),
@@ -1214,7 +1216,7 @@ app.whenReady().then(() => {
     },
     // a recording transcribed from its saved audio (an upload, a meeting transcribed after the call or by hand) is
     // finished too: its voices are told apart then, and its summary waits for them as after a meeting (notes/index.ts)
-    transcribed: id => { if (!finishingPass.transcribed(id)) void voices.run(id) },
+    transcribed: id => { if (!finishingPass.transcribed(id)) void voices.run(id).then(() => removeUnsummarized(id)) },
     summarize: id => { void voices.forSummary(id).then(() => notes.writeAgain(id)); conversations.refresh() },
   })
   // Stop while a meeting is finished off after its recording stops all of it, to be continued by hand (finishingPass.ts)
