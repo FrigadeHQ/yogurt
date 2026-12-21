@@ -278,7 +278,17 @@ export function hookNotes(p: {
     const pending = writes.get(id)
     if (pending) return pending
     const meeting = p.store.meeting(id)
-    if (meeting?.transcriptionPending && (meeting.transcriptionDeferred || meeting.transcriptionState || meeting.source==='audio-file') && !allowPartial) return Promise.resolve()
+    if (!allowPartial && meeting?.transcriptionPending && (meeting.transcriptionDeferred || meeting.transcriptionState || meeting.source === 'audio-file')) {
+      // The saved recording queue owns the pending transcript: drop the finishing placeholder so the note does not
+      // stay on Transcribing… and writeAgain can queue the summary once the saved pass is done (#436).
+      const last = live.get(id)
+      if (last?.status === 'waiting' && last.step === 'transcribing') {
+        live.delete(id)
+        p.send(view(id))
+        p.changed(id)
+      }
+      return Promise.resolve()
+    }
     console.info('NOTES', `queued the notes of ${id}`)
     stopped.delete(id)
     const done = p.queue.enqueue((signal) => write(id, signal, false, note), 'enhance', id, step => {

@@ -494,6 +494,25 @@ describe('hookNotes', () => {
     expect(s.notes.view(s.m.id).status).toBe('done')
   })
 
+  it('clears the Transcribing placeholder when the saved recording owns an incomplete live transcript, then writes the summary (#436)', async () => {
+    const s = setup()
+    // Live transcription ended incomplete at Stop: pending stays true while the saved pass is queued.
+    s.store.updateMeeting(s.m.id, { transcriptionPending: true, transcriptionState: 'queued' })
+    s.stop()
+    expect(s.notes.status(s.m.id)).toBe('transcribing')
+    s.transcribed(); await wait(20)
+    // The saved pass owns the transcript from here: the notes must not keep a stale Transcribing placeholder.
+    expect(s.notes.status(s.m.id)).toBeUndefined()
+    expect(s.prompts).toEqual([])
+    // The saved pass finishes and calls summarize -> writeAgain.
+    s.store.updateMeeting(s.m.id, { transcriptionPending: false, transcriptionDeferred: false, transcriptionState: 'done' })
+    await s.notes.writeAgain(s.m.id)
+    expect(s.notes.view(s.m.id).status).toBe('done')
+    expect(s.prompts.length).toBeGreaterThan(0)
+    expect(s.store.notes(s.m.id).enhanced).toContain('## Plan')
+    expect(s.store.meeting(s.m.id)?.state).toBe('done')
+  })
+
   it('resume cancels obsolete generation without replacing the prior summary and next Stop writes combined notes', async () => {
     let release!: () => void
     const load = new Promise<void>((resolve) => { release = resolve })
