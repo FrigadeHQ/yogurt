@@ -494,6 +494,48 @@ describe('hookNotes', () => {
     expect(s.notes.view(s.m.id).status).toBe('done')
   })
 
+  it('clears the transcribing placeholder when saved transcription takes over, then writes notes once it finishes', async () => {
+    const s = setup()
+    const id = s.m.id
+    s.stop()
+    expect(s.notes.view(id)).toMatchObject({ status: 'waiting', step: 'transcribing' })
+    expect(s.notes.status(id)).toBe('transcribing')
+    // Live transcription stopped incomplete and handed off to the saved-recording queue (#436).
+    s.store.updateMeeting(id, { transcriptionPending: true, transcriptionState: 'queued' })
+    s.transcribed()
+    await s.notes.written(id)
+    expect(s.notes.status(id)).toBeUndefined()
+    expect(s.notes.view(id).status).toBe('idle')
+    expect(s.notes.view(id).step).toBeUndefined()
+    expect(s.sent.at(-1)).toMatchObject({ status: 'idle' })
+    expect(s.sent.at(-1)?.step).toBeUndefined()
+    expect(s.changed).toHaveLength(2)
+    expect(s.prompts).toEqual([])
+    expect(s.store.meeting(id)?.state).toBe('stopped')
+    // Saved transcription completes and calls summarize -> writeAgain.
+    s.store.updateMeeting(id, { transcriptionPending: false, transcriptionDeferred: false, transcriptionState: 'done' })
+    await s.notes.writeAgain(id)
+    expect(s.prompts.length).toBeGreaterThan(0)
+    expect(s.notes.view(id).status).toBe('done')
+    expect(s.notes.status(id)).toBeUndefined()
+    expect(s.store.meeting(id)?.state).toBe('done')
+  })
+
+  it.each(['queued', 'error'] as const)('does not leave a stale transcribing entry when saved transcription is %s after Stop', async state => {
+    const s = setup()
+    const id = s.m.id
+    s.stop()
+    s.store.updateMeeting(id, { transcriptionPending: true, transcriptionState: state })
+    s.transcribed()
+    await s.notes.written(id)
+    if (state === 'queued') s.store.updateMeeting(id, { transcriptionState: 'error' })
+    expect(s.notes.status(id)).toBeUndefined()
+    expect(s.notes.view(id).status).toBe('idle')
+    expect(s.notes.view(id).step).toBeUndefined()
+    expect(s.changed).toHaveLength(2)
+    expect(s.prompts).toEqual([])
+  })
+
   it('resume cancels obsolete generation without replacing the prior summary and next Stop writes combined notes', async () => {
     let release!: () => void
     const load = new Promise<void>((resolve) => { release = resolve })

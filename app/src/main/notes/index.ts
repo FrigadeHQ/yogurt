@@ -278,7 +278,15 @@ export function hookNotes(p: {
     const pending = writes.get(id)
     if (pending) return pending
     const meeting = p.store.meeting(id)
-    if (meeting?.transcriptionPending && (meeting.transcriptionDeferred || meeting.transcriptionState || meeting.source==='audio-file') && !allowPartial) return Promise.resolve()
+    if (meeting?.transcriptionPending && (meeting.transcriptionDeferred || meeting.transcriptionState || meeting.source==='audio-file') && !allowPartial) {
+      const current = live.get(id)
+      if (current?.status === 'waiting' && current.step === 'transcribing') {
+        live.delete(id)
+        p.send(view(id))
+        p.changed(id)
+      }
+      return Promise.resolve()
+    }
     console.info('NOTES', `queued the notes of ${id}`)
     stopped.delete(id)
     const done = p.queue.enqueue((signal) => write(id, signal, false, note), 'enhance', id, step => {
