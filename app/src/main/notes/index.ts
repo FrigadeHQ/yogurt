@@ -278,7 +278,13 @@ export function hookNotes(p: {
     const pending = writes.get(id)
     if (pending) return pending
     const meeting = p.store.meeting(id)
-    if (meeting?.transcriptionPending && (meeting.transcriptionDeferred || meeting.transcriptionState || meeting.source==='audio-file') && !allowPartial) return Promise.resolve()
+    if (meeting?.transcriptionPending && (meeting.transcriptionDeferred || meeting.transcriptionState || meeting.source==='audio-file') && !allowPartial) {
+      // the saved recording finishes this transcript and asks for the notes then (#436): Stop's Transcribing placeholder
+      // goes now, or "Write again" takes it for a summary under way and the note waits until Yogurt is next started
+      const last = live.get(id)
+      if (last?.status === 'waiting' && last.step === 'transcribing') { live.delete(id); p.send(view(id)); p.changed(id) }
+      return Promise.resolve()
+    }
     console.info('NOTES', `queued the notes of ${id}`)
     stopped.delete(id)
     const done = p.queue.enqueue((signal) => write(id, signal, false, note), 'enhance', id, step => {

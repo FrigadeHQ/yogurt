@@ -475,6 +475,25 @@ describe('hookNotes', () => {
     expect(s.notes.view(s.m.id).step).toBeUndefined()
   })
 
+  // #436: live transcription paused, so at Stop the saved recording finishes the transcript and then asks for the notes
+  it('live transcript finished by the saved recording: Transcribing clears, and the summary is written when it is done', async () => {
+    const s = setup()
+    s.store.updateMeeting(s.m.id, { transcriptionPending: true, transcriptionState: 'queued' })
+    s.stop()
+    expect(s.notes.status(s.m.id)).toBe('transcribing')
+    s.transcribed()
+    await until(() => expect(s.notes.status(s.m.id)).toBeUndefined())
+    expect(s.notes.view(s.m.id)).toMatchObject({ status: 'idle' })
+    expect(s.prompts).toEqual([])
+    s.store.updateMeeting(s.m.id, { transcriptionState: 'error' })
+    expect(s.notes.status(s.m.id)).toBeUndefined()
+    s.store.updateMeeting(s.m.id, { transcriptionPending: false, transcriptionDeferred: false, transcriptionState: 'done' })
+    await s.notes.writeAgain(s.m.id)
+    expect(s.prompts.length).toBeGreaterThan(0)
+    expect(s.notes.view(s.m.id).status).toBe('done')
+    expect(s.store.meeting(s.m.id)?.state).toBe('done')
+  })
+
   it('manual summary timing and transcription after the call keep their own timing: no Transcribing step on Stop', async () => {
     for (const patch of [{ summaryManual: true }, { transcriptionDeferred: true, transcriptionPending: true }]) {
       const s = setup()

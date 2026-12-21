@@ -461,13 +461,13 @@ describe('when whisper cannot keep up', () => {
     }
     return { made, make }
   }
-  function hooks(make: (model: string) => import('../src/main/asr/server').WhisperServer, smaller: string[] = [], capture = true, afterMeeting = false, parakeet?: { model: string; lid: string }) {
+  function hooks(make: (model: string) => import('../src/main/asr/server').WhisperServer, smaller: string[] = [], capture = true, afterMeeting = false, parakeet?: { model: string; lid: string }, spoken: 'en' | 'multi' = 'en') {
     const starts: Array<(m: Meeting) => void> = [], stops: Array<(m: Meeting) => void> = []
     const warns: string[] = [], queued: string[] = []
     disposers.push(hookTranscription({
       store, modelPath: () => '/turbo.bin', smallerModels: () => smaller, send: () => {}, warn: (c) => warns.push(c), server: make, serverIdleMs: 60_000, holdMs: 0,
       queued: (id) => queued.push(id), onStart: (fn) => { starts.push(fn) }, onStop: (fn) => { stops.push(fn) }, afterMeeting: () => afterMeeting,
-      ...(parakeet ? { parakeet: () => parakeet, spoken: () => 'en' as const } : {}),
+      ...(parakeet ? { parakeet: () => parakeet, spoken: () => spoken } : {}),
     }))
     const procs: ReturnType<typeof fakeProc>[] = []
     if (capture) hookCapture({
@@ -588,6 +588,40 @@ describe('when whisper cannot keep up', () => {
     h.procs[0].say('them', 4000)
     await vi.waitFor(() => expect(made.find((x) => x.model === '/turbo.bin')?.timed).toBeGreaterThan(0))
     await h.end(m)
+    expect(h.warns).not.toContain('live-paused')
+    expect(store.segments(m.id).map((x) => x.startMs)).toEqual([500, 4000])
+    expect(h.queued).toEqual([])
+    restore()
+  })
+
+  it('the small language whisper too slow on the processor, whisper on the graphics card: whisper reads on live, nothing pauses', async () => {
+    const restore = quietly()
+    const { createServer } = await import('node:http')
+    // answers like both servers: whisper's segments and Parakeet's tokens
+    const both = createServer((q, r) => { q.resume(); q.on('end', () => r.end(JSON.stringify({ detected_language: 'english', detected_language_probability: 0.99,
+      segments: [{ start: 0, end: 0.5, text: ' Fine words here today' }],
+      tokens: [{ text: '▁Fine', start: 0, end: 0.1, logprob: -0.05 }, { text: '▁words', start: 0.1, end: 0.2, logprob: -0.05 }, { text: '▁here', start: 0.2, end: 0.3, logprob: -0.05 }, { text: '▁today.', start: 0.3, end: 0.5, logprob: -0.05 }] }))) })
+    await new Promise<void>((res) => both.listen(0, '127.0.0.1', () => res()))
+    disposers.push(() => both.close())
+    const url = `http://127.0.0.1:${(both.address() as { port: number }).port}`
+    const made: Array<{ model: string; timed: number }> = []
+    const make = (model: string) => {
+      const rec = { model, timed: 0 }
+      made.push(rec)
+      const lid = model === '/lid.bin'
+      return { url: async () => url, resetBudget: () => {}, gpuAgain: () => false, timeoutMs: () => 30_000,
+        timed: () => { rec.timed++ }, get tooSlow() { return lid && rec.timed >= 1 }, cpuRtf: lid ? 1.05 : null, cpuOnly: lid, slow: () => {},
+        wedged: async () => url, alive: async () => true, kill: () => {}, stop: async () => {} } as unknown as import('../src/main/asr/server').WhisperServer
+    }
+    const h = hooks(make, [], true, false, { model: '/pk.bin', lid: '/lid.bin' }, 'multi')
+    const m = meeting()
+    h.begin(m)
+    h.procs[0].say('them', 500)
+    await vi.waitFor(() => expect(made.find((x) => x.model === '/lid.bin')?.timed).toBe(1))
+    h.procs[0].say('them', 4000)
+    await vi.waitFor(() => expect(made.find((x) => x.model === '/turbo.bin')?.timed).toBeGreaterThan(0))
+    await h.end(m)
+    expect(made.find((x) => x.model === '/lid.bin')?.timed).toBe(1)
     expect(h.warns).not.toContain('live-paused')
     expect(store.segments(m.id).map((x) => x.startMs)).toEqual([500, 4000])
     expect(h.queued).toEqual([])

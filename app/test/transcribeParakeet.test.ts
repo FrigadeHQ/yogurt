@@ -240,6 +240,18 @@ describe('Multi-language', () => {
     expect(pk.seen).toHaveLength(4)
     expect(heard).toEqual([['german', false], ['german', false], ['german', true]])
   })
+  it('handed off to whisper on the graphics card: the small whisper hears no more, the main one hears and reads (#437)', async () => {
+    const lid = await stub(() => whisperSays('never asked', 'german', 0.97))
+    const big = await stub(() => whisperSays('こんにちは、始めましょう', 'japanese', 0.98))
+    const pk = await stub(() => parakeetSays('never asked'))
+    const tr = createTranscriber({ url: big.url, parakeet: { url: pk.url, lid, handedOff: () => true } })
+    expect((await tr(chunk('them', 0, 6))).map((l) => l.text)).toEqual(['こんにちは、始めましょう'])
+    await tr(chunk('them', 7000, 6), { partial: true })
+    expect(lid.seen).toHaveLength(0)
+    expect(pk.seen).toHaveLength(0)
+    expect(big.seen).toHaveLength(2)
+  })
+
   it('a language Parakeet does not cover stays with whisper: the bigger model reads it, and a fetch of one is asked for', async () => {
     const lid = await stub(() => whisperSays('konnichiwa', 'japanese', 0.98))
     const big = await stub(() => whisperSays('こんにちは、始めましょう', 'japanese', 0.98))

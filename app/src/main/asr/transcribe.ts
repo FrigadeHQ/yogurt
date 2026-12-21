@@ -232,8 +232,11 @@ export function createTranscriber(o: Opts): Transcribe {
   const strays: Partial<Record<Track, number>> = {}
   const pk = o.parakeet
   const readParakeet = pk && createParakeetReader(pk, { signal: o.signal, fetchFn: o.fetchFn })
-  /** whisper that hears a track's language (and reads it meanwhile): the small one where there is one */
-  const hears: Target = pk?.lid ?? o
+  /**
+   * whisper that hears a track's language (and reads it meanwhile): the small one where there is one, until whisper on
+   * the graphics card took both tracks over (#437: the small one on the processor could not keep up)
+   */
+  const hears = (): Target => (pk?.handedOff?.() ? o : pk?.lid ?? o)
   const watch = garbageWatch<Track>()
   /** tracks Parakeet could not read although their language was picked: whisper keeps them */
   const fell: Partial<Record<Track, boolean>> = {}
@@ -379,8 +382,9 @@ export function createTranscriber(o: Opts): Transcribe {
       else route(c.track, had)
     }
     // a partial neither locks the language nor counts towards it: the finished line does
-    if (opt?.partial) return (await call(c, had ?? 'auto', true, false, had ? o : hears)).lines
-    let r = await call(c, aside || !had ? 'auto' : had, false, true, aside || !had ? hears : o)
+    const listener = hears()
+    if (opt?.partial) return (await call(c, had ?? 'auto', true, false, had ? o : listener)).lines
+    let r = await call(c, aside || !had ? 'auto' : had, false, true, aside || !had ? listener : o)
     if (pk && (aside || !had) && r.language !== 'auto' && r.text.trim()) {
       if (parakeetCovers(r.language) && !aside && r.prob >= MIN_LOCK_PROB) {
         // whisper clearly heard a language Parakeet covers: Parakeet's reading of the chunk is the better one, unless
@@ -388,7 +392,7 @@ export function createTranscriber(o: Opts): Transcribe {
         const p = fell[c.track] ? 'failed' : await tryParakeet(c)
         if (p !== 'failed' && p.text.trim() && !p.flagged) r = { ...r, lines: p.lines, text: p.text }
       } else if (!parakeetCovers(r.language) && !isGarbled(r.text) && r.prob >= MIN_LOCK_PROB) uncovered(r.language)
-      if (!parakeetCovers(r.language) && pk.lid && !isGarbled(r.text)) {
+      if (!parakeetCovers(r.language) && listener !== o && !isGarbled(r.text)) {
         // the small whisper only heard which language it is: the bigger one reads it
         const again = await call(c, r.language)
         if (again.text.trim() && !isGarbled(again.text)) r = { ...again, language: r.language, prob: Math.max(again.prob, r.prob) }
