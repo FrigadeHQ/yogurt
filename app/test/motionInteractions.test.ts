@@ -643,7 +643,8 @@ it.each([
   ['linux', true, false, 'off', 'both'], ['linux', false, false, 'pill', 'dock'],
 ] as const)('offers the supported recording indicators on %s (menu bar %s, notch %s, setting %s, visibility %s)', async (os, showInMenuBar, notchAvailable, recordingIndicator, appVisibility) => {
   const { Settings } = await import('../src/renderer/src/screens/Settings')
-  const settings = { get: async () => ({ showInMenuBar, notchAvailable, recordingIndicator, appVisibility }) }
+  const hasNotch = notchAvailable || recordingIndicator === 'notch'
+  const settings = { get: async () => ({ showInMenuBar, notchAvailable, hasNotch, recordingIndicator, appVisibility }) }
   vi.stubGlobal('window', { yogurt: { os, settings, capabilities: {} } })
   const draw = renderer(() => Settings({ revision: 17, focus: 'general/app-behavior' }))
   draw()
@@ -651,7 +652,8 @@ it.each([
   await Promise.resolve()
   const tree = draw(), select = find(tree, 'recording-indicator')
   const options = select.props.items
-  expect(options.map((o: any) => o.value)).toEqual(notchAvailable ? ['pill', 'notch', 'off'] : ['pill', 'off'])
+  expect(options.map((o: any) => o.value)).toEqual(hasNotch ? ['pill', 'notch', 'off'] : ['pill', 'off'])
+  if (hasNotch) expect(options[1].disabled).toBe(!notchAvailable)
   expect(select.props.value).toBe(recordingIndicator === 'notch' && !notchAvailable ? 'pill' : recordingIndicator)
   expect(options.at(-1).disabled).not.toBe(true)
   const [description, notchInfo] = select.props['aria-describedby'].split(' ')
@@ -659,8 +661,8 @@ it.each([
   expect(explanation.props.children).toBe('Appears only when you’re recording and Yogurt is in the background.')
   expect(explanation.props.hidden).not.toBe(true)
   expect(explanation.props.className).not.toContain('sr-only')
-  expect(!!notchInfo).toBe(os === 'darwin' && (notchAvailable || recordingIndicator === 'notch'))
-  if (notchInfo) expect(find(tree, notchInfo).props.children).toBe('The Notch option uses your MacBook’s built-in screen.')
+  expect(!!notchInfo).toBe(os === 'darwin' && hasNotch)
+  if (notchInfo) expect(find(tree, notchInfo).props.children).toBe(notchAvailable ? 'The Notch option uses your MacBook’s built-in screen.' : 'Notch needs your MacBook’s built-in screen open.')
 })
 
 it('gives a library read failure a quiet message and keeps its working retry', async () => {

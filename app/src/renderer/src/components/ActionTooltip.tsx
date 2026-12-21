@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState, type ReactElement } from 'react'
 import { ActionTooltipPopup } from './ActionTooltipPopup'
 
 /** label: said in place of the action's name, and while its text shows too (why the control stands still) */
-export function ActionTooltip({ children, visibleText, shortcut, label }: { children: ReactElement<{ 'aria-label': string }>; visibleText?: string; shortcut?: string; label?: string }) {
+export function ActionTooltip({ children, visibleText, shortcut, label, wrap }: { children: ReactElement<{ 'aria-label': string }>; visibleText?: string; shortcut?: string; label?: string; wrap?: boolean }) {
   const trigger = useRef<HTMLElement>(null)
   const [textVisible, setTextVisible] = useState(!!visibleText)
   const [container, setContainer] = useState<HTMLElement>()
@@ -22,6 +22,6 @@ export function ActionTooltip({ children, visibleText, shortcut, label }: { chil
     if (open) setContainer(event.trigger?.closest('dialog') ?? undefined)
   }}>
     <Tooltip.Trigger ref={(element: HTMLElement | null) => { trigger.current = element }} render={children} />
-    <ActionTooltipPopup label={label ?? children.props['aria-label']} shortcut={shortcut} container={container} />
+    <ActionTooltipPopup label={label ?? children.props['aria-label']} shortcut={shortcut} wrap={wrap} container={container} />
   </Tooltip.Root>
 }

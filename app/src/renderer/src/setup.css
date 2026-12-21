@@ -713,7 +713,7 @@ button.settings-row:focus-visible { --arrow-offset:2px;background-color:var(--ro
 .settings-choices label:has(:checked) { color:var(--ink); }
 .granola-picker label:has(:checked),.settings-choices label:has(:checked) .settings-choice-preview { outline:2px solid var(--primary);outline-offset:1px; }
 .granola-picker label:has(:focus-visible),.settings-choices label:has(:focus-visible) .settings-choice-preview { outline:2px solid var(--focus);outline-offset:1px; }
-.settings-choices:disabled label { cursor:default;opacity:.5; }
+.settings-choices:disabled label,.settings-choices label:has(:disabled) { cursor:default;opacity:.5; }
 .settings-profile { padding:16px var(--settings-row-inset) 14px; }
 .settings-personal { display:grid;grid-template-columns:minmax(0,1fr) minmax(216px,1fr);gap:18px; }
 .settings-screen .settings-personal .settings-row { display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:0;min-height:0; }

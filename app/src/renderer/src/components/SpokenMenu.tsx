@@ -43,7 +43,7 @@ export function useSpoken(): readonly [Spoken | undefined, (v: Spoken) => Promis
   return [spoken, pick]
 }
 
-type MeetingLanguage = { id: string; recording: boolean; transcribe: (spoken: Spoken) => Promise<boolean> }
+type MeetingLanguage = { id: string; recording: boolean; /** why the picker stands still */ unavailable?: string; transcribe: (spoken: Spoken) => Promise<boolean> }
 /** The spoken language beside the transcript tools. */
 export const SpokenMenu = (meeting: MeetingLanguage) => <SpokenPicker key={meeting.id} state={useSpoken()} meeting={meeting} />
 
@@ -161,8 +161,8 @@ export function SpokenPicker({ state: [spoken, pick], settings = false, disabled
           <ModalClose data-dialog-cancel data-testid="spoken-confirm-no" className="workspace-button" disabled={busy}>{t('Not now')}</ModalClose>
         </div>
       </Modal>}
-      <ActionTooltip visibleText="[data-testid=spoken-name]"><button ref={button} data-testid="spoken-chip" aria-haspopup="menu" aria-expanded={!!open} aria-label={name}
-        onClick={toggle} className="bar-btn flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs leading-5 text-muted hover:text-ink aria-expanded:text-ink">
+      <ActionTooltip visibleText="[data-testid=spoken-name]" label={meeting?.unavailable} wrap><button ref={button} data-testid="spoken-chip" aria-haspopup="menu" aria-expanded={!!open} aria-label={name}
+        aria-disabled={!!meeting?.unavailable} aria-description={meeting?.unavailable} onClick={meeting?.unavailable ? undefined : toggle} className="bar-btn aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs leading-5 text-muted hover:text-ink aria-expanded:text-ink">
         <span data-testid="spoken-name" className="truncate">{name}</span>
         <ChevronDown size={11} aria-hidden="true" className="shrink-0" />
       </button></ActionTooltip>
