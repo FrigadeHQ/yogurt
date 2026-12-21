@@ -4,22 +4,21 @@
 /* 85% glass keeps a trace of the desktop without a light page behind the window washing the sidebar out; search is a filled field with a quiet edge. */
 @media (prefers-color-scheme:dark) { .workspace { --chrome-opacity:94%;--sidebar-field:#2F2F31;--sidebar-field-edge:#363638; } }
 /* One stationary drag region; later no-drag controls cut holes in it for native clicks. */
-.workspace-window-bar { width:inherit;min-width:var(--window-bar-min);position:absolute;left:0;top:0;height:52px;z-index:55;background:transparent; }
+.workspace-window-bar { width:inherit;min-width:var(--window-bar-min);position:absolute;left:0;top:0;height:var(--titlebar-height);z-index:55;background:transparent; }
 .workspace-drag-region { position:absolute;left:0;top:0;width:100vw;height:100%;pointer-events:none; }
 /* Whatever a screen puts in the top bar's slots, or in the Agenda header beside them, cuts its hole here; the empty bar still drags and zooms. */
 .workspace-toolbar-actions,.agenda-header>button { -webkit-app-region:no-drag; }
-/* Native Mac buttons start at 20px and are 14px tall; other chrome uses the 52px bar's centre. */
-:root { --titlebar-center:27px; }
-:root[data-chrome=overlay],:root[data-fullscreen] { --titlebar-center:26px; }
-/* The toolbar and panel header center their contents in a 52px row. The two
+/* A compact native row: Mac buttons start at 15px and are 14px tall, so everything centres on 22px in a 44px bar. */
+:root { --titlebar-height:44px;--titlebar-center:22px; }
+/* The toolbar and panel header center their contents in the bar's row. The two
    absolute toggles use the same center without extending their hit areas. */
 .workspace {
-  --titlebar-padding:calc(2 * var(--titlebar-center) - 52px);
+  --titlebar-padding:calc(2 * var(--titlebar-center) - var(--titlebar-height));
   --titlebar-icon-top:calc(var(--titlebar-center) - var(--icon-button-size) / 2);
 }
-.workspace-sidebar-toggle { position:absolute;left:88px;top:var(--titlebar-icon-top);-webkit-app-region:no-drag; }
-/* Match the 31px from the last light to the toggle and keep the window bar clear of Back. */
-:root:not([data-chrome=overlay],[data-fullscreen]) .workspace:dir(ltr).sidebar-collapsed { --window-bar-min:119px; }
+.workspace-sidebar-toggle { position:absolute;left:86px;top:var(--titlebar-icon-top);-webkit-app-region:no-drag; }
+/* Keep the window bar clear of Back. */
+:root:not([data-chrome=overlay],[data-fullscreen]) .workspace:dir(ltr).sidebar-collapsed { --window-bar-min:117px; }
 .workspace:dir(rtl) .workspace-window-bar { width:var(--window-bar-min); }
 .workspace:dir(rtl).sidebar-collapsed .workspace-toolbar { left:0;right:0;padding-left:var(--window-bar-min);padding-right:24px; }
 .workspace [hidden] { display:none!important; }
@@ -31,7 +30,7 @@
 .sidebar-collapsed .workspace-sidebar-gap { width:0px; }
 .workspace-sidebar-gap { flex:none; }
 .workspace-sidebar-inner { display:flex;flex-direction:column;height:100%;min-height:0; }
-.workspace-sidebar-inner { padding-top:52px; }
+.workspace-sidebar-inner { padding-top:var(--titlebar-height); }
 .workspace-sidebar .workspace-search>svg { flex:none; }
 .workspace-sidebar[inert] { transform:translateX(-100%);pointer-events:none; }
 .workspace-sidebar[inert]::after { visibility:hidden; }
@@ -129,7 +128,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 /* Keep the menu on its own row when the sidebar scrolls or resizes; allow short windows to scroll the menu. */
 .workspace-folder-menu { position:fixed;position-anchor:--folder-row;position-area:block-end span-inline-end;justify-self:start;margin-block-start:4px;
   width:max(180px,anchor-size(inline));max-block-size:calc(100% - 8px);position-try-fallbacks:flip-block;position-try-order:most-block-size;overflow-y:auto;overscroll-behavior:contain; }
-.meeting-search-screen { height:100%;padding-top:52px;display:grid;grid-template-rows:minmax(0,1fr); }
+.meeting-search-screen { height:100%;padding-top:var(--titlebar-height);display:grid;grid-template-rows:minmax(0,1fr); }
 .meeting-search-page { max-width:var(--library-width);margin-inline:auto; }
 .results-field { display:flex;align-items:center;gap:10px;margin-inline:calc(-1 * var(--column-box-inset));padding-inline:calc(var(--column-box-inset) - 1px);border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--muted); }
 .results-field:focus-within { border-color:var(--accent); }
@@ -163,13 +162,13 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .full-snippet>span:first-child { color:var(--muted); }
 .meeting-search-page:has(.library-empty) { display:flex;flex-direction:column;flex:1;width:100%; }
 .search-page-controls { display:flex;justify-content:space-between;margin-top:12px;margin-inline:calc(-1 * var(--column-box-inset)); }
-.native-folder { height:100%;padding-top:52px;display:grid;grid-template-columns:minmax(0,1fr);min-height:0; }
+.native-folder { height:100%;padding-top:var(--titlebar-height);display:grid;grid-template-columns:minmax(0,1fr);min-height:0; }
 .native-folder .native-library>h1 input { font:inherit;letter-spacing:inherit; }
 .workspace-sidebar-footer { padding:9px var(--sidebar-inset) 0; }
 .workspace-content { position:relative;z-index:1;contain:layout;flex:1;min-width:0;height:100%;background:var(--reading-surface);container-type:inline-size; }
 .workspace-content>.bg-bg,.workspace-content .document-main { background:transparent; }
 .document-body { padding-inline:clamp(20px,calc(10cqw - 42px),48px); }
-.workspace-toolbar { position:absolute;inset-inline:0;top:0;height:52px;z-index:50;display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:var(--titlebar-padding) 56px 0 24px;border:0;background:transparent;container:recorder-bar / inline-size; }
+.workspace-toolbar { position:absolute;inset-inline:0;top:0;height:var(--titlebar-height);z-index:50;display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:var(--titlebar-padding) 56px 0 24px;border:0;background:transparent;container:recorder-bar / inline-size; }
 .workspace-breadcrumb { display:flex;flex:1;overflow:hidden;gap:9px;align-items:center;min-width:0;color:var(--muted);font-size:13px;white-space:nowrap; }
 .workspace-breadcrumb>svg { flex:none; }
 /* Keep room for accents and descenders while centring the capitals. */
@@ -206,7 +205,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
   transition:inline-size var(--dur-base) var(--ease-out),margin-inline-start var(--dur-base) var(--ease-out),opacity var(--dur-base) var(--ease-out); }
 .workspace-recorder[data-paused=true] .recording-return-icon { inline-size:0;margin-inline-start:-9px;opacity:0; }
 /* The page and Agenda own their top edge; only the controls occupy the first row. */
-.workspace-content:has(>.workspace-agenda) { --agenda-size:270px;--agenda-track:0px;display:grid;grid-template-columns:minmax(0,1fr) var(--agenda-track);grid-template-rows:52px minmax(0,1fr);container-name:agenda-workspace; }
+.workspace-content:has(>.workspace-agenda) { --agenda-size:270px;--agenda-track:0px;display:grid;grid-template-columns:minmax(0,1fr) var(--agenda-track);grid-template-rows:var(--titlebar-height) minmax(0,1fr);container-name:agenda-workspace; }
 .workspace-content:has(>.workspace-agenda[data-agenda-open=true]) { --agenda-track:var(--agenda-size); }
 .workspace-content:has(>.workspace-agenda)>.workspace-toolbar { grid-area:1 / 1 / 2 / 2; }
 .workspace-content:has(>.workspace-agenda[data-agenda-open=true])>.workspace-toolbar { padding-inline-end:16px; }
@@ -214,9 +213,9 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 /* Keep the list and the note on the same reading line. Give the larger share
    of spare space to the far edge, away from the sidebar. */
 .workspace-page { grid-area:1 / 1 / -1 / 2;position:relative;min-height:0;min-width:0;container-type:inline-size; }
-.native-home { height:100%;padding-top:52px;display:flex;flex-direction:column; }
+.native-home { height:100%;padding-top:var(--titlebar-height);display:flex;flex-direction:column; }
 .native-home>.native-library { flex:1;min-height:0; }
-.home-note { position:relative;container-type:inline-size;height:calc(100% - 52px);top:52px; }
+.home-note { position:relative;container-type:inline-size;height:calc(100% - var(--titlebar-height));top:var(--titlebar-height); }
 .workspace-agenda[data-agenda-open=true] .note-footer>[data-testid=transcript-latest] { bottom:70px; }
 /* The Ask button sits over the open Agenda, so a notice has the note's whole row. */
 .workspace-agenda[data-agenda-open=true] .note-footer>.note-notice { --ask-side:16px; }
@@ -226,7 +225,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .home-agenda-panel>.native-agenda { width:100%;height:100%;padding-block:0 16px;border:0;background:var(--bg); }
 /* Ask floats over the bottom of this column while a note is open. */
 .workspace-page:has(.note-layout)+.home-agenda-panel>.native-agenda { padding-block-end:70px; }
-.home-agenda-panel .agenda-header { --button-height:var(--icon-button-size);height:52px;padding-block-start:var(--titlebar-padding);margin-inline:calc(-1 * var(--agenda-inset));padding-inline:var(--agenda-inset) 54px; }
+.home-agenda-panel .agenda-header { --button-height:var(--icon-button-size);height:var(--titlebar-height);padding-block-start:var(--titlebar-padding);margin-inline:calc(-1 * var(--agenda-inset));padding-inline:var(--agenda-inset) 54px; }
 /* RTL Agenda shares its left edge with the native window controls and sidebar toggle. */
 .home-agenda-panel:dir(rtl) .agenda-header { gap:4px;padding-inline-end:var(--window-bar-min); }
 .home-agenda-panel .agenda-header>h2 { color:var(--muted);font-weight:500; }
@@ -447,7 +446,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .agenda-status[role=alert] h3 { font-weight:400; }
 .agenda-status h3+.workspace-button { margin-top:8px; }
 /* Workspace routes sit beneath an absolute toolbar. Reserve its height on a standalone failure. */
-.workspace-page>.read-error,.workspace-page>.native-library:has(>.read-error) { height:100%;padding-top:52px; }
+.workspace-page>.read-error,.workspace-page>.native-library:has(>.read-error) { height:100%;padding-top:var(--titlebar-height); }
 .read-error .empty-state-content { display:grid;justify-items:center;gap:8px; }
 .read-error .empty-state-content>p { margin:0;color:var(--written);font-size:13px;font-weight:400;line-height:20px; }
 .library-empty h2 { font-size:17px;line-height:24px;font-weight:550;letter-spacing:-.3px; }
@@ -961,7 +960,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 :root[data-chrome=overlay] .workspace:dir(rtl) .workspace-toolbar { right:max(0px,calc(var(--controls-end) - (100vw - 100cqw))); }
 :root[data-chrome=overlay] .workspace:dir(rtl) #workspace-agenda-actions { right:calc(17px + max(0px,calc(var(--controls-end) - (100vw - 100cqw)))); }
 /* The panel's first row is the window bar there: Agenda starts below it, with the bar's width back. */
-:root[data-chrome=overlay]:not([data-fullscreen]) .workspace:dir(ltr) .home-agenda-panel>.native-agenda { padding-block-start:52px; }
+:root[data-chrome=overlay]:not([data-fullscreen]) .workspace:dir(ltr) .home-agenda-panel>.native-agenda { padding-block-start:var(--titlebar-height); }
 :root[data-chrome=overlay]:not([data-fullscreen]) .workspace:dir(ltr) .home-agenda-panel .agenda-header { padding-inline-end:var(--agenda-inset); }
 
 /* Mirror the toolbar clearance to keep the library centred between the panels. */

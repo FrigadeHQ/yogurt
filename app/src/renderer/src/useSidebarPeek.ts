@@ -41,7 +41,7 @@ export function useSidebarPeek(collapsed: boolean, route: string) {
   // Observe the page so the edge never takes a click or scrollbar drag from it.
   const trackEdge = (event: PointerEvent) => {
     const atEdge = document.documentElement.dir === 'rtl' ? event.clientX >= window.innerWidth - 16 : event.clientX < 16
-    if (!atEdge || event.clientY < 52) return cancel()
+    if (!atEdge || event.clientY < 44) return cancel()
     if ((event.target as Element).closest('button, a[href], input, select, textarea, [contenteditable=true], [role=button], [role=scrollbar]')) return cancel()
     schedulePeek(event, 'edge')
   }
@@ -62,7 +62,7 @@ export function useSidebarPeek(collapsed: boolean, route: string) {
     // Layout offsets describe the entire destination even on the first frame of the slide.
     let left = sidebar.offsetLeft, right = left + sidebar.offsetWidth
     // The title-bar path still joins the button and panel when the fill reaches the top.
-    if (event.clientY < 52 && toggle.current) {
+    if (event.clientY < 44 && toggle.current) {
       const button = toggle.current.getBoundingClientRect()
       left = Math.min(left, button.left)
       right = Math.max(right, button.right)
