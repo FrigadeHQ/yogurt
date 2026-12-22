@@ -7,6 +7,21 @@ import { join } from 'node:path'
 // ask Teams for its tree before it looks for a call window there, not after it found one.
 const swift = readFileSync(join(__dirname, '../native/yogurt-mac/main.swift'), 'utf8')
 
+describe('call-watch on the installed Google Meet Chrome app', () => {
+  it('accepts only Meet Chrome apps as Chrome watch targets and reports them as Chrome to the parser', () => {
+    const targets = swift.slice(swift.indexOf('func callWatchBundleID'), swift.indexOf('func owningApp'))
+    expect(targets).toContain('hasPrefix("com.google.Chrome.app.")')
+    expect(targets).toContain('CrAppModeShortcutURL')
+    expect(targets).toContain('url.scheme == "https", url.host == "meet.google.com"')
+    expect(targets).toContain('return "com.google.Chrome"')
+    expect(swift).toContain('let id = callWatchBundleID(r), ids.contains(id)')
+    expect(swift).toContain('callWatchBundleID($0) == id')
+    expect(swift).toContain('let id = callWatchBundleID(target)')
+    expect(swift).toContain('let id = callWatchBundleID(r), chromium.contains(id)')
+    expect(swift).toContain('if id != target.bundleIdentifier && !isMeetTitle(title) { title = "Google Meet" }')
+  })
+})
+
 describe('call-watch on the Teams desktop app (#111)', () => {
   it('asks Teams for its tree before looking for call controls', () => {
     const loop = swift.slice(swift.indexOf('func watchCalls'))
@@ -46,7 +61,7 @@ describe('call-watch on the Teams desktop app (#111)', () => {
     expect(windows).toMatch(/if !isTeamsTitle\(title\)[\s\S]*?prepareBrowser\(\)[\s\S]*?return hasCallControl\(w\)/)
     expect(windows).toContain('browserCall(w, title)')
     expect(windows).toContain('browserCall(w as! AXUIElement, title)')
-    expect(swift).toContain('callWindows(app, r.bundleIdentifier ?? "") { askTree(app, r, force: true) }')
+    expect(swift).toContain('callWindows(app, id, installedMeet: id != r.bundleIdentifier) { askTree(app, r, force: true) }')
   })
   it('asks Teams (Chromium in a web view, not Electron) the way screen readers do, again until it takes, and its windows too (#138)', () => {
     const ask = swift.slice(swift.indexOf('func askTree'), swift.indexOf('func resetTrees'))

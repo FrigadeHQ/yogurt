@@ -301,7 +301,7 @@ var askedTree = Set<pid_t>()
 /// once a window looks like a call. Teams is asked before checking for its Leave or Mute button, since those controls
 /// may not appear until it builds the tree (#111).
 func askTree(_ app: AXUIElement, _ r: NSRunningApplication, force: Bool = false) {
-  guard let id = r.bundleIdentifier, chromium.contains(id), !askedTree.contains(r.processIdentifier) else { return }
+  guard let id = callWatchBundleID(r), chromium.contains(id), !askedTree.contains(r.processIdentifier) else { return }
   guard force || id.hasPrefix("com.microsoft.teams") else { return }
   let manual = AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
   // AXManualAccessibility is Electron's. Chrome, and the new Teams (Chromium in a web view, not Electron), can ignore it
@@ -453,8 +453,17 @@ func isMeetTitle(_ t: String) -> Bool { t.range(of: #"\bMeet\b"#, options: .regu
 func isTeamsTitle(_ t: String) -> Bool { t.range(of: #"\bMicrosoft Teams\b|\|\s*Teams\b"#, options: [.regularExpression, .caseInsensitive]) != nil }
 
 /// The call windows, and the tab title when only the focused browser tab identifies the call.
-func callWindows(_ app: AXUIElement, _ id: String, prepareBrowser: () -> Void = {}) -> (wins: [AXUIElement], tab: String?) {
+func callWindows(_ app: AXUIElement, _ id: String, installedMeet: Bool = false, prepareBrowser: () -> Void = {}) -> (wins: [AXUIElement], tab: String?) {
   let all = (axAttr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+  if installedMeet {
+    // The shim can expose an AX window without a title. Its verified origin selects the reader; call controls
+    // distinguish a meeting from the launcher. Never borrow the active tab from the main Chrome process.
+    prepareBrowser()
+    return (all.filter { w in
+      AXUIElementSetAttributeValue(w, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+      return hasCallControl(w)
+    }, nil)
+  }
   if id == "us.zoom.xos" {
     // The window list leaves out a window on another desktop or in full screen, but the app's children still have it:
     // a full-screen Zoom 7.2.5 meeting read as out of sight after 13 s and was never read again (#230), while its
@@ -512,11 +521,22 @@ func callWindows(_ app: AXUIElement, _ id: String, prepareBrowser: () -> Void = 
   return ([w as! AXUIElement], title)
 }
 
+/// Chrome's installed Meet app owns its own AX window. Use its real PID for AX, but the Chrome reader for its page.
+/// Other installed Chrome apps are not call targets, even if their window title happens to contain "Meet".
+func callWatchBundleID(_ r: NSRunningApplication) -> String? {
+  guard let id = r.bundleIdentifier else { return nil }
+  guard id.hasPrefix("com.google.Chrome.app.") else { return id }
+  guard let bundleURL = r.bundleURL, let bundle = Bundle(url: bundleURL),
+        let shortcut = bundle.object(forInfoDictionaryKey: "CrAppModeShortcutURL") as? String,
+        let url = URL(string: shortcut), url.scheme == "https", url.host == "meet.google.com" else { return nil }
+  return "com.google.Chrome"
+}
+
 /// The app a process on the mic belongs to: itself, or the app above it (Zoom's CptHost runs under zoom.us)
 func owningApp(_ pid: pid_t, ids: [String]) -> NSRunningApplication? {
   var pid = pid
   for _ in 0..<8 {
-    if let r = NSRunningApplication(processIdentifier: pid), let id = r.bundleIdentifier, ids.contains(id) { return r }
+    if let r = NSRunningApplication(processIdentifier: pid), let id = callWatchBundleID(r), ids.contains(id) { return r }
     var info = proc_bsdinfo()
     let size = Int32(MemoryLayout<proc_bsdinfo>.size)
     guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size, info.pbi_ppid > 1 else { return nil }
@@ -597,19 +617,29 @@ func watchCalls(every: Int, ids: [String], pids: [pid_t] = []) {
       let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
       // With the processes on the mic given, only their apps: two Zoom meetings are two processes, and the one not
       // being recorded must never give this meeting its names (#98)
-      let running = (pids.isEmpty ? ids.compactMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0).first } : pids.compactMap { owningApp($0, ids: ids) })
-        .sorted { a, _ in a.processIdentifier == front }
+      let owners = pids.compactMap { owningApp($0, ids: ids) }
+      let apps = NSWorkspace.shared.runningApplications
+      var candidates = pids.isEmpty ? ids.flatMap { id in apps.filter { callWatchBundleID($0) == id } } : owners
+      // Chrome may own the mic while the installed Meet app owns the window. Only look beyond Chrome's mic process
+      // for verified Meet shortcuts, not for other browsers or other native call apps.
+      if owners.contains(where: { $0.bundleIdentifier == "com.google.Chrome" }) {
+        candidates += apps.filter { $0.bundleIdentifier != "com.google.Chrome" && callWatchBundleID($0) == "com.google.Chrome" }
+      }
+      var seen = Set<pid_t>()
+      let running = candidates.filter { seen.insert($0.processIdentifier).inserted }
+        .sorted { a, b in a.processIdentifier == front && b.processIdentifier != front }
       var found: (NSRunningApplication, AXUIElement, [AXUIElement], String?)?
       var teams: (String, AXUIElement, pid_t)?
       for r in running {
         let app = AXUIElementCreateApplication(r.processIdentifier)
         AXUIElementSetMessagingTimeout(app, 0.3)
         askTree(app, r)
-        let (wins, tab) = callWindows(app, r.bundleIdentifier ?? "") { askTree(app, r, force: true) }
+        guard let id = callWatchBundleID(r) else { continue }
+        let (wins, tab) = callWindows(app, id, installedMeet: id != r.bundleIdentifier) { askTree(app, r, force: true) }
         if !wins.isEmpty { found = (r, app, wins, tab); break }
-        if teams == nil, let id = r.bundleIdentifier, id.hasPrefix("com.microsoft.teams") { teams = (id, app, r.processIdentifier) }
+        if teams == nil, id.hasPrefix("com.microsoft.teams") { teams = (id, app, r.processIdentifier) }
       }
-      if let (target, app, wins, tab) = found, let id = target.bundleIdentifier {
+      if let (target, app, wins, tab) = found, let id = callWatchBundleID(target) {
         askTree(app, target, force: true)
         // Asking the whole browser can still leave only its tabs and sidebar; asking the window itself makes it build
         // the page (tested on a live Meet call in Ardia, #123). It is one cheap call, so every reading asks again.
@@ -626,6 +656,7 @@ func watchCalls(every: Int, ids: [String], pids: [pid_t] = []) {
           // Forward the active tab title if it was used to identify the call, so the parser sees the service.
           var title = axText(axAttr(w, kAXTitleAttribute)) ?? ""
           if let tab, let focused, CFEqual(w, focused) { title = tab }
+          if id != target.bundleIdentifier && !isMeetTitle(title) { title = "Google Meet" }
           if !title.isEmpty { o["title"] = title }
           if let x = axText(axAttr(w, kAXIdentifierAttribute)) { o["id"] = x }
           return o

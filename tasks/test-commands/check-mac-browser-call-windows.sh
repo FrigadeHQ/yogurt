@@ -10,6 +10,7 @@ source = Path('app/native/yogurt-mac/main.swift').read_text()
 start = source.index('func isMeetTitle(')
 end = source.index('/// The app a process on the mic belongs to:', start)
 fixture = r'''
+import AppKit
 import Foundation
 import CoreFoundation
 class AXUIElement: NSObject {
@@ -68,6 +69,12 @@ frontTab = meet.title
 check("Meet active tab fallback is unchanged", callWindows(app, chrome).wins == [chat])
 app.windows = [chat, teams]
 check("Desktop Teams still requires call controls", callWindows(app, "com.microsoft.teams2").wins == [teams])
+let meetAppCall = AXUIElement("", controls: true)
+let launcher = AXUIElement("Google Meet")
+app.windows = [launcher, meetAppCall]
+check("Installed Meet selects its untitled call, not its launcher", callWindows(app, chrome, installedMeet: true).wins == [meetAppCall])
+app.windows = [launcher]
+check("Installed Meet launcher is not a call", callWindows(app, chrome, installedMeet: true).wins.isEmpty)
 '''
 subprocess.run(['swift', '-'], input=fixture + source[start:end] + cases, text=True, check=True)
 PY
