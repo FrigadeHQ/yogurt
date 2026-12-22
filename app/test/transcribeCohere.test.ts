@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { COHERE_FAILURES, COHERE_MIN_MS, cohereMaxTokens, createCohereReader, createTranscriber, leadIn, PARAKEET_LOCK_MS } from '../src/main/asr/transcribe'
+import { COHERE_FAILURES, COHERE_MIN_MS, cohereMaxTokens, createCohereReader, createTranscriber, leadIn, PARAKEET_LOCK_MS, unzeroed } from '../src/main/asr/transcribe'
 import type { Chunk } from '../src/main/asr/chunker'
 
 const servers: Server[] = []
@@ -58,6 +58,29 @@ describe("Cohere's reader", () => {
   it('a reading that ran into the token cap (a loop) gives nothing: null', async () => {
     const co = await stub(() => ({ ...cohereSays('sí sí sí sí'), truncated: true }))
     expect(await createCohereReader(co)(chunk('them', 0), 'es')).toBeNull()
+  })
+})
+
+describe('Cohere never gets digital silence', () => {
+  // on all-zero audio Cohere makes up looping text in the language it was told; on -70 dBFS hiss it writes nothing
+  it('exact zeros become a faint hiss, and sound is left as it is', () => {
+    const s = new Float32Array(16000 * 2)
+    s.fill(0.25, 16000)
+    const u = unzeroed(s)
+    expect(u.subarray(0, 16000).every((x) => x !== 0 && Math.abs(x) < 0.001)).toBe(true)
+    expect(u.subarray(16000).every((x) => x === 0.25)).toBe(true)
+    expect(s[0]).toBe(0)
+  })
+  it('padding and muted stretches reach cohere-server as hiss', async () => {
+    let zeros = -1
+    const co = await stub(() => ({ text: '', words: [] }))
+    const fetchFn: typeof fetch = async (url, init) => {
+      const wav = new Int16Array((await ((init!.body as FormData).get("file") as Blob).arrayBuffer()).slice(44))
+      zeros = wav.filter((x) => x === 0).length
+      return fetch(url, init)
+    }
+    await createCohereReader(co, { fetchFn })({ ...chunk('them', 0, 1.5), samples: new Float32Array(24000) }, 'nl')
+    expect(zeros).toBe(0)
   })
 })
 

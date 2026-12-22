@@ -250,12 +250,29 @@ export function leadIn(samples: Float32Array, before: Float32Array | undefined):
 }
 
 /**
+ * Exact zeros (lead-in padding, a muted stretch) as a faint hiss, about -70 dBFS: on digital silence Cohere makes up
+ * looping text in the language it was told, while on hiss it writes nothing. Seeded, so the same chunk reads the same.
+ */
+export function unzeroed(samples: Float32Array): Float32Array {
+  if (!samples.includes(0)) return samples
+  const out = samples.slice()
+  let seed = 1
+  for (let i = 0; i < out.length; i++) {
+    if (out[i] !== 0) continue
+    seed = (seed * 16807) % 2147483647
+    out[i] = (seed & 1 ? 1 : -1) * (0.00015 + (seed % 1000) * 0.0000003)
+  }
+  return out
+}
+
+/**
  * Sends a chunk to cohere-server, always told the language (a code from the routing table), and makes lines of its
  * words like Parakeet's. null: the reading ran into the token cap (a loop), so the next reader should read the chunk.
  */
 export function createCohereReader(t: Target, o: { signal?: AbortSignal; fetchFn?: typeof fetch } = {}) {
   return async (c: Chunk, language: string, before?: Float32Array, opt?: { partial?: boolean }): Promise<Line[] | null> => {
-    const { samples, leadS } = leadIn(c.samples, before)
+    const { samples: led, leadS } = leadIn(c.samples, before)
+    const samples = unzeroed(led)
     const body = (await post(t, samples, { language, max_tokens: String(cohereMaxTokens(samples.length / 16000)) }, { ...o, timed: !opt?.partial, name: 'cohere-server' })) as { text?: string; truncated?: boolean; words?: Array<{ text: string; start: number; end: number }> }
     if (body.truncated) return null
     // Chinese and Japanese are written without spaces between words
