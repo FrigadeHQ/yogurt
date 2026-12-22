@@ -337,6 +337,8 @@ func axText(_ v: AnyObject?) -> String? {
 /// slow Zoom made a reading of 1,500 elements take minutes, so the reader went quiet for 18 minutes of a call (12-03).
 /// Past it, what was read so far goes out: a partial reading beats none.
 var readDeadline = Date.distantFuture
+// Stop starting discovery requests before the copy deadline. A synchronous AX request already in flight may finish later.
+var callDiscoveryDeadline = Date.distantFuture
 
 func axCopy(_ e: AXUIElement, depth: Int, maxDepth: Int, budget: inout Int, zoom: Bool) -> [String: Any] {
   budget -= 1
@@ -384,8 +386,10 @@ let callControls: Set<String> = ["leave", "leave call", "hang up", "end call", "
 
 /// Whether one element is a control only a call has: by its label ("Leave", "Leave (⌘⇧H)") or, in Teams, its page id
 func isCallControl(_ e: AXUIElement) -> Bool {
+  guard Date() < callDiscoveryDeadline else { return false }
   if axText(axAttr(e, "AXDOMIdentifier")) == "hangup-button" { return true }
   for key in [kAXDescriptionAttribute, kAXTitleAttribute] as [String] {
+    guard Date() < callDiscoveryDeadline else { return false }
     // a label can carry its shortcut: "Leave (⌘⇧H)"
     if let s = axText(axAttr(e, key)) {
       let plain = s.replacingOccurrences(of: #"\s*\([^)]*\)\s*$"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespaces).lowercased()
@@ -411,6 +415,7 @@ func searchButtons(_ e: AXUIElement) -> (AXError, [AXUIElement]) {
 /// call, so that comes first; a walk of at most `budget` elements is the fallback. The window itself can refuse the
 /// search while the page in it (its AXWebArea) answers, so the walk searches the first pages it meets (#138).
 func hasCallControl(_ w: AXUIElement, budget: Int = 1500) -> Bool {
+  guard Date() < callDiscoveryDeadline else { return false }
   var note: String
   let (err, buttons) = searchButtons(w)
   if err == .success {
@@ -420,29 +425,31 @@ func hasCallControl(_ w: AXUIElement, budget: Int = 1500) -> Bool {
     note = "search unavailable (\(err.rawValue))"
   }
   var left = budget, queue = [w], pages = 0
-  while !queue.isEmpty && left > 0 {
+  while !queue.isEmpty && left > 0 && Date() < callDiscoveryDeadline {
     let e = queue.removeFirst(); left -= 1
     let role = axText(axAttr(e, kAXRoleAttribute)) ?? ""
     if (role == "AXButton" || role == "AXMenuItem" || role == "AXCheckBox") && isCallControl(e) { return true }
     // Chromium hides the rest of a page from accessibility while a modal popup is open in it (aria-modal): a Teams call
     // with a popup open shows only the popup, never its Leave button (#138)
-    if role == "AXWebArea", let kids = axAttr(e, kAXChildrenAttribute) as? [AXUIElement], kids.count == 1 {
+    if Date() < callDiscoveryDeadline, role == "AXWebArea", let kids = axAttr(e, kAXChildrenAttribute) as? [AXUIElement], kids.count == 1 {
       let classes = (axAttr(kids[0], "AXDOMClassList") as? [String]) ?? []
       let sub = axText(axAttr(kids[0], kAXSubroleAttribute)) ?? ""
       if sub == "AXApplicationDialog" || sub == "AXDialog" || classes.contains(where: { $0.contains("Popover") || $0.contains("Dialog") }) {
         if !note.contains("page shows only a popup") { note += "; page shows only a popup" }
       }
     }
-    if role == "AXWebArea" && err != .success && pages < 2 {
+    if Date() < callDiscoveryDeadline && role == "AXWebArea" && err != .success && pages < 2 {
       pages += 1
       let (pageErr, pageButtons) = searchButtons(e)
       if pageButtons.contains(where: isCallControl) { return true }
       note += pageErr == .success ? "; page search saw buttons, none a call control" : "; page search unavailable (\(pageErr.rawValue))"
     }
-    queue.append(contentsOf: (axAttr(e, kAXChildrenAttribute) as? [AXUIElement]) ?? [])
+    if Date() < callDiscoveryDeadline {
+      queue.append(contentsOf: (axAttr(e, kAXChildrenAttribute) as? [AXUIElement]) ?? [])
+    }
   }
   // no page in the window at all means the app never built it: what an unasked Chromium shows (#138)
-  note += left <= 0 ? "; walk stopped at \(budget) elements" : pages == 0 ? "; walk saw the whole window, no page in it" : "; walk saw the whole window"
+  note += Date() >= callDiscoveryDeadline ? "; call discovery deadline reached" : left <= 0 ? "; walk stopped at \(budget) elements" : pages == 0 ? "; walk saw the whole window, no page in it" : "; walk saw the whole window"
   // every window looked at, each said once, so the log says what each one gave
   if !lastControlLook.contains(note) { lastControlLook += (lastControlLook.isEmpty ? "" : " | ") + note }
   return false
@@ -460,6 +467,7 @@ func callWindows(_ app: AXUIElement, _ id: String, installedMeet: Bool = false, 
     // distinguish a meeting from the launcher. Never borrow the active tab from the main Chrome process.
     prepareBrowser()
     return (all.filter { w in
+      guard Date() < callDiscoveryDeadline else { return false }
       AXUIElementSetAttributeValue(w, "AXManualAccessibility" as CFString, kCFBooleanTrue)
       return hasCallControl(w)
     }, nil)
@@ -483,7 +491,9 @@ func callWindows(_ app: AXUIElement, _ id: String, installedMeet: Bool = false, 
   // Each window is asked for its page too, one cheap call each: that made Ardia build its page (#123), and the app-wide
   // ask alone left Teams with no Leave button (#138).
   if id.hasPrefix("com.microsoft.teams") {
-    for w in all.prefix(8) { AXUIElementSetAttributeValue(w, "AXManualAccessibility" as CFString, kCFBooleanTrue) }
+    for w in all.prefix(8) where Date() < callDiscoveryDeadline {
+      AXUIElementSetAttributeValue(w, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+    }
     return (all.filter { hasCallControl($0) }, nil)
   }
   // Webex's meeting surfaces have stable accessibility identifiers; exclude its home window so it cannot hide another
@@ -497,28 +507,37 @@ func callWindows(_ app: AXUIElement, _ id: String, installedMeet: Bool = false, 
   // Teams chat and calendar can have the same title suffix as a call. Ask for the page before looking for call controls.
   func browserCall(_ w: AXUIElement, _ title: String) -> Bool {
     if !isTeamsTitle(title) { return isMeetTitle(title) }
+    guard Date() < callDiscoveryDeadline else { return false }
     prepareBrowser()
+    guard Date() < callDiscoveryDeadline else { return false }
     AXUIElementSetAttributeValue(w, "AXManualAccessibility" as CFString, kCFBooleanTrue)
     return hasCallControl(w)
   }
-  let calls = all.compactMap { w -> (window: AXUIElement, teams: Bool)? in
+  // Resolve the focused window first. An app-only AX title can hide a call that would otherwise lose to a
+  // recognizable background window. The active tab title belongs to the focused window (#123).
+  let focused = axAttr(app, kAXFocusedWindowAttribute)
+  if let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() {
+    let w = focused as! AXUIElement
     let title = axText(axAttr(w, kAXTitleAttribute)) ?? ""
-    return browserCall(w, title) ? (w, isTeamsTitle(title)) : nil
+    if browserCall(w, title) { return ([w], nil) }
+    if !isMeetTitle(title), !isTeamsTitle(title), chromium.contains(id), Date() < callDiscoveryDeadline,
+       let tab = browserTitle(id), browserCall(w, tab) { return ([w], tab) }
   }
-  if let first = calls.first {
-    // The TypeScript reader picks one parser for the whole sample. Do not mix Meet and Teams windows in it.
-    let focused = axAttr(app, kAXFocusedWindowAttribute)
-    let selected = calls.first { call in
-      guard let focused else { return false }
-      return CFEqual(call.window, focused)
-    } ?? first
-    return (calls.filter { $0.teams == selected.teams }.map(\.window), nil)
+  // The TypeScript reader picks one parser for the whole sample. Keep background windows from one service only.
+  var calls: [AXUIElement] = []
+  var teams: Bool?
+  for w in all {
+    guard Date() < callDiscoveryDeadline else { break }
+    if let focused, CFEqual(w, focused) { continue }
+    let title = axText(axAttr(w, kAXTitleAttribute)) ?? ""
+    let isTeams = isTeamsTitle(title)
+    if let teams, teams != isTeams { continue }
+    guard browserCall(w, title) else { continue }
+    teams = isTeams
+    calls.append(w)
+    if calls.count == 4 { break }
   }
-  // Some browsers put only the app name in the AX window title. The active tab belongs to the focused window (#123).
-  guard chromium.contains(id), let title = browserTitle(id),
-        let w = axAttr(app, kAXFocusedWindowAttribute), CFGetTypeID(w) == AXUIElementGetTypeID(),
-        browserCall(w as! AXUIElement, title) else { return ([], nil) }
-  return ([w as! AXUIElement], title)
+  return (calls, nil)
 }
 
 /// Chrome's installed Meet app owns its own AX window. Use its real PID for AX, but the Chrome reader for its page.
@@ -608,6 +627,7 @@ func watchCalls(every: Int, ids: [String], pids: [pid_t] = []) {
   while true {
     let started = Date()
     readDeadline = started.addingTimeInterval(2)
+    callDiscoveryDeadline = readDeadline.addingTimeInterval(-0.7)
     let t = Int(started.timeIntervalSince1970 * 1000)
     if !AXIsProcessTrusted() {
       line(["t": t, "error": "not-trusted"])
@@ -631,6 +651,7 @@ func watchCalls(every: Int, ids: [String], pids: [pid_t] = []) {
       var found: (NSRunningApplication, AXUIElement, [AXUIElement], String?)?
       var teams: (String, AXUIElement, pid_t)?
       for r in running {
+        guard Date() < callDiscoveryDeadline else { break }
         let app = AXUIElementCreateApplication(r.processIdentifier)
         AXUIElementSetMessagingTimeout(app, 0.3)
         askTree(app, r)
@@ -649,13 +670,10 @@ func watchCalls(every: Int, ids: [String], pids: [pid_t] = []) {
         callWindowNumbers[target.processIdentifier] = Set(wins.compactMap(windowNumber))
         let zoom = id == "us.zoom.xos"
         var budget = zoom ? 1500 : 4000
-        // the tab title belongs to the window that was focused when it was read
-        let focused = axAttr(app, kAXFocusedWindowAttribute)
         let out = wins.prefix(4).map { w -> [String: Any] in
           var o: [String: Any] = ["tree": axCopy(w, depth: 0, maxDepth: zoom ? 14 : 40, budget: &budget, zoom: zoom)]
-          // Forward the active tab title if it was used to identify the call, so the parser sees the service.
-          var title = axText(axAttr(w, kAXTitleAttribute)) ?? ""
-          if let tab, let focused, CFEqual(w, focused) { title = tab }
+          // A tab title is returned only with the single window it identified.
+          var title = tab ?? axText(axAttr(w, kAXTitleAttribute)) ?? ""
           if id != target.bundleIdentifier && !isMeetTitle(title) { title = "Google Meet" }
           if !title.isEmpty { o["title"] = title }
           if let x = axText(axAttr(w, kAXIdentifierAttribute)) { o["id"] = x }
