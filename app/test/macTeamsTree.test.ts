@@ -41,6 +41,13 @@ describe('call-watch on the Teams desktop app (#111)', () => {
     expect(swift).not.toContain('meetTabTitle')
     expect(swift).toMatch(/for w in wins\.prefix\(4\) \{ AXUIElementSetAttributeValue\(w, "AXManualAccessibility"/)
   })
+  it('checks Teams browser windows and active tabs for call controls before sending them to the parser', () => {
+    const windows = swift.slice(swift.indexOf('func callWindows'), swift.indexOf('func owningApp'))
+    expect(windows).toMatch(/if !isTeamsTitle\(title\)[\s\S]*?prepareBrowser\(\)[\s\S]*?return hasCallControl\(w\)/)
+    expect(windows).toContain('browserCall(w, title)')
+    expect(windows).toContain('browserCall(w as! AXUIElement, title)')
+    expect(swift).toContain('callWindows(app, r.bundleIdentifier ?? "") { askTree(app, r, force: true) }')
+  })
   it('asks Teams (Chromium in a web view, not Electron) the way screen readers do, again until it takes, and its windows too (#138)', () => {
     const ask = swift.slice(swift.indexOf('func askTree'), swift.indexOf('func resetTrees'))
     // AXManualAccessibility is Electron's: the new Teams ignores it, as Chrome does

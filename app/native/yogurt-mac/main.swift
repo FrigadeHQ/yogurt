@@ -298,8 +298,8 @@ let chromium: Set<String> = ["com.google.Chrome", "company.thebrowser.Browser", 
 var askedTree = Set<pid_t>()
 
 /// Asks a Chromium or Electron app to build its page's accessibility tree, once per process. A browser is asked only
-/// once a window is a Meet call. Teams is asked before looking: a Teams window counts as a call only by its Leave or
-/// Mute button, and Teams shows those only once asked, so asking afterwards never finds a call (#111).
+/// once a window looks like a call. Teams is asked before checking for its Leave or Mute button, since those controls
+/// may not appear until it builds the tree (#111).
 func askTree(_ app: AXUIElement, _ r: NSRunningApplication, force: Bool = false) {
   guard let id = r.bundleIdentifier, chromium.contains(id), !askedTree.contains(r.processIdentifier) else { return }
   guard force || id.hasPrefix("com.microsoft.teams") else { return }
@@ -449,9 +449,11 @@ func hasCallControl(_ w: AXUIElement, budget: Int = 1500) -> Bool {
 }
 
 func isMeetTitle(_ t: String) -> Bool { t.range(of: #"\bMeet\b"#, options: .regularExpression) != nil }
+// Match the same Teams titles as kindFor in src/main/callNames/index.ts.
+func isTeamsTitle(_ t: String) -> Bool { t.range(of: #"\bMicrosoft Teams\b|\|\s*Teams\b"#, options: [.regularExpression, .caseInsensitive]) != nil }
 
-/// The call windows, and the tab title when the one window was chosen by it because its accessibility title does not say Meet (Ardia's is "Ardia").
-func callWindows(_ app: AXUIElement, _ id: String) -> (wins: [AXUIElement], tab: String?) {
+/// The call windows, and the tab title when only the focused browser tab identifies the call.
+func callWindows(_ app: AXUIElement, _ id: String, prepareBrowser: () -> Void = {}) -> (wins: [AXUIElement], tab: String?) {
   let all = (axAttr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
   if id == "us.zoom.xos" {
     // The window list leaves out a window on another desktop or in full screen, but the app's children still have it:
@@ -483,13 +485,30 @@ func callWindows(_ app: AXUIElement, _ id: String) -> (wins: [AXUIElement], tab:
       return ident == "FloatingMediaWindow" || ident == "PopOutWindow"
     }, nil)
   }
-  // a browser: only windows whose front tab is a Meet call
-  let meet = all.filter { w in isMeetTitle(axText(axAttr(w, kAXTitleAttribute)) ?? "") }
-  if !meet.isEmpty || !chromium.contains(id) { return (meet, nil) }
-  // Ardia names its windows "Ardia": the Meet words are only in the tab title, which AppleScript reads, and the tab
-  // belongs to the focused window (#123)
-  guard let title = browserTitle(id), isMeetTitle(title),
-        let w = axAttr(app, kAXFocusedWindowAttribute), CFGetTypeID(w) == AXUIElementGetTypeID() else { return ([], nil) }
+  // Teams chat and calendar can have the same title suffix as a call. Ask for the page before looking for call controls.
+  func browserCall(_ w: AXUIElement, _ title: String) -> Bool {
+    if !isTeamsTitle(title) { return isMeetTitle(title) }
+    prepareBrowser()
+    AXUIElementSetAttributeValue(w, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+    return hasCallControl(w)
+  }
+  let calls = all.compactMap { w -> (window: AXUIElement, teams: Bool)? in
+    let title = axText(axAttr(w, kAXTitleAttribute)) ?? ""
+    return browserCall(w, title) ? (w, isTeamsTitle(title)) : nil
+  }
+  if let first = calls.first {
+    // The TypeScript reader picks one parser for the whole sample. Do not mix Meet and Teams windows in it.
+    let focused = axAttr(app, kAXFocusedWindowAttribute)
+    let selected = calls.first { call in
+      guard let focused else { return false }
+      return CFEqual(call.window, focused)
+    } ?? first
+    return (calls.filter { $0.teams == selected.teams }.map(\.window), nil)
+  }
+  // Some browsers put only the app name in the AX window title. The active tab belongs to the focused window (#123).
+  guard chromium.contains(id), let title = browserTitle(id),
+        let w = axAttr(app, kAXFocusedWindowAttribute), CFGetTypeID(w) == AXUIElementGetTypeID(),
+        browserCall(w as! AXUIElement, title) else { return ([], nil) }
   return ([w as! AXUIElement], title)
 }
 
@@ -586,7 +605,7 @@ func watchCalls(every: Int, ids: [String], pids: [pid_t] = []) {
         let app = AXUIElementCreateApplication(r.processIdentifier)
         AXUIElementSetMessagingTimeout(app, 0.3)
         askTree(app, r)
-        let (wins, tab) = callWindows(app, r.bundleIdentifier ?? "")
+        let (wins, tab) = callWindows(app, r.bundleIdentifier ?? "") { askTree(app, r, force: true) }
         if !wins.isEmpty { found = (r, app, wins, tab); break }
         if teams == nil, let id = r.bundleIdentifier, id.hasPrefix("com.microsoft.teams") { teams = (id, app, r.processIdentifier) }
       }
@@ -604,10 +623,9 @@ func watchCalls(every: Int, ids: [String], pids: [pid_t] = []) {
         let focused = axAttr(app, kAXFocusedWindowAttribute)
         let out = wins.prefix(4).map { w -> [String: Any] in
           var o: [String: Any] = ["tree": axCopy(w, depth: 0, maxDepth: zoom ? 14 : 40, budget: &budget, zoom: zoom)]
-          // The parser skips a window whose title does not say Meet. Ardia's accessibility title is the app name, so the tab title is what gets written.
-          let axTitle = axText(axAttr(w, kAXTitleAttribute)) ?? ""
-          var title = axTitle
-          if !isMeetTitle(axTitle), let tab, let focused, CFEqual(w, focused) { title = tab }
+          // Forward the active tab title if it was used to identify the call, so the parser sees the service.
+          var title = axText(axAttr(w, kAXTitleAttribute)) ?? ""
+          if let tab, let focused, CFEqual(w, focused) { title = tab }
           if !title.isEmpty { o["title"] = title }
           if let x = axText(axAttr(w, kAXIdentifierAttribute)) { o["id"] = x }
           return o
