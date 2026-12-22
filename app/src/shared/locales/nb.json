@@ -1329,5 +1329,8 @@
   "Download and switch": "Last ned og bytt",
   "Switching downloads {name} ({size}) to this Mac.": "Når du bytter, lastes {name} ({size}) ned til denne Macen.",
   "Then {name} ({size}) downloads in the background.": "Deretter lastes {name} ({size}) ned i bakgrunnen.",
-  "Switching downloads {name} ({size}) to this PC.": "Når du bytter, lastes {name} ({size}) ned til denne pcen."
+  "Switching downloads {name} ({size}) to this PC.": "Når du bytter, lastes {name} ({size}) ned til denne pcen.",
+  "Follow my mute in Teams": "Følg dempingen min i Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Når du demper eller opphever demping av deg selv i Teams-appen, gjør mikrofonen i Yogurt det samme.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "Slå på Yogurt under {accessibility} slik at appen kan følge dempingen din."
 }

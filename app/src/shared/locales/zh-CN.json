@@ -1251,5 +1251,8 @@
   "Download and switch": "下载并切换",
   "Switching downloads {name} ({size}) to this Mac.": "切换会将 {name}（{size}）下载到这台 Mac。",
   "Then {name} ({size}) downloads in the background.": "然后会在后台下载 {name}（{size}）。",
-  "Switching downloads {name} ({size}) to this PC.": "切换会将 {name}（{size}）下载到这台电脑。"
+  "Switching downloads {name} ({size}) to this PC.": "切换会将 {name}（{size}）下载到这台电脑。",
+  "Follow my mute in Teams": "跟随我在 Teams 中的静音状态",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "当你在 Teams 应用中将自己静音或取消静音时，Yogurt 的麦克风也会同步切换。",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "在“{accessibility}”中打开 Yogurt，让它能跟随你的静音状态。"
 }

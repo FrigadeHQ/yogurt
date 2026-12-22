@@ -56,18 +56,18 @@ function setup(o: { app?: string | null; attendees?: Meeting['attendees']; micPi
   let stopped = 0
   const starts: Array<(m: Meeting) => void> = [], stops: Array<(m: Meeting) => void> = [], binds: Array<(m: Meeting) => void> = []
   const captures: Array<(c: EventEmitter, id: string) => void> = []
-  const changed: string[] = [], logs: string[] = []
+  const changed: string[] = [], logs: string[] = [], mutes: Array<[string, boolean]> = []
   let transcribed!: () => void
   const done = new Promise<void>((r) => { transcribed = r })
   const hook = hookCallNames({
     store, myNames: () => o.myNames ?? ['Alex Morgan'], transcribed: () => done, changed: (id) => changed.push(id), log: (s) => logs.push(s), now: () => clock, every: () => {},
     watch: (ids, onLine, pids) => { watched.push(ids); watchedPids.push(pids); emit = onLine; return { stop: () => { stopped++ } } },
-    micPids: (app) => micPids[app] ?? [],
+    micPids: (app) => micPids[app] ?? [], onMyMute: (id, muted) => mutes.push([id, muted]),
     onStart: (fn) => starts.push(fn), onStop: (fn) => stops.push(fn), onCapture: (fn) => captures.push(fn), onBind: (fn) => binds.push(fn),
   })
   const capture = new EventEmitter()
   return {
-    store, m, hook, watched, watchedPids, changed, logs, transcribed, stopped: () => stopped,
+    store, m, hook, watched, watchedPids, changed, logs, mutes, transcribed, stopped: () => stopped,
     /** the processes of an app on the mic now */
     setMic(app: string, pids: number[]) { micPids[app] = pids },
     start() { starts.forEach((f) => f(m)); captures.forEach((f) => f(capture, m.id)) },
@@ -978,3 +978,12 @@ describe('the last step of a call\'s names', () => {
   })
 })
 
+it("says whether the person is muted in Teams, and nothing when the window doesn't", () => {
+  const r = setup({ app: 'Teams' })
+  const line = (t: number, label?: string): WatchLine => ({ t, app: 'com.microsoft.teams2', windows: [{ title: 'Sync | Microsoft Teams', tree: { r: 'AXWindow', k: [
+    ...(label ? [{ r: 'AXButton', i: 'microphone-button', d: label }] : []), { r: 'AXButton', i: 'hangup-button', d: 'Leave' },
+  ] } }] })
+  r.start()
+  r.emit(line(1_000_000, 'Mute mic')); r.emit(line(1_000_400)); r.emit(line(1_000_800, 'Unmute mic'))
+  expect(r.mutes).toEqual([[r.m.id, false], [r.m.id, true]])
+})

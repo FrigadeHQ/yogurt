@@ -1388,5 +1388,8 @@
   "Download and switch": "Stáhnout a přepnout",
   "Switching downloads {name} ({size}) to this Mac.": "Přepnutím se do tohoto Macu stáhne {name} ({size}).",
   "Then {name} ({size}) downloads in the background.": "Potom se na pozadí stáhne {name} ({size}).",
-  "Switching downloads {name} ({size}) to this PC.": "Přepnutím se do tohoto počítače stáhne {name} ({size})."
+  "Switching downloads {name} ({size}) to this PC.": "Přepnutím se do tohoto počítače stáhne {name} ({size}).",
+  "Follow my mute in Teams": "Řídit se mým ztlumením v Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Když se v aplikaci Teams ztlumíte nebo ztlumení zrušíte, mikrofon v Yogurtu udělá totéž.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "V části {accessibility} zapněte Yogurt, aby se mohl řídit vaším ztlumením."
 }

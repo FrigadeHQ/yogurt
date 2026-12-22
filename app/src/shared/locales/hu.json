@@ -1281,5 +1281,8 @@
   "Download and switch": "Letöltés és váltás",
   "Switching downloads {name} ({size}) to this Mac.": "Váltáskor a(z) {name} ({size}) letöltődik erre a Macre.",
   "Then {name} ({size}) downloads in the background.": "Utána a(z) {name} ({size}) a háttérben töltődik le.",
-  "Switching downloads {name} ({size}) to this PC.": "Váltáskor a(z) {name} ({size}) letöltődik erre a gépre."
+  "Switching downloads {name} ({size}) to this PC.": "Váltáskor a(z) {name} ({size}) letöltődik erre a gépre.",
+  "Follow my mute in Teams": "Kövesse a némításomat a Teamsben",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Amikor a Teams alkalmazásban elnémítod magad vagy feloldod a némítást, a Yogurt mikrofonja is ugyanezt teszi.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "A {accessibility} részen kapcsold be a Yogurtot, hogy követhesse a némításodat."
 }

@@ -1251,5 +1251,8 @@
   "Download and switch": "ดาวน์โหลดและสลับ",
   "Switching downloads {name} ({size}) to this Mac.": "การสลับจะดาวน์โหลด {name} ({size}) ลงใน Mac เครื่องนี้",
   "Then {name} ({size}) downloads in the background.": "จากนั้น {name} ({size}) จะดาวน์โหลดอยู่เบื้องหลัง",
-  "Switching downloads {name} ({size}) to this PC.": "การสลับจะดาวน์โหลด {name} ({size}) ลงใน PC เครื่องนี้"
+  "Switching downloads {name} ({size}) to this PC.": "การสลับจะดาวน์โหลด {name} ({size}) ลงใน PC เครื่องนี้",
+  "Follow my mute in Teams": "ทำตามการปิดเสียงของฉันใน Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "เมื่อคุณปิดหรือเปิดเสียงของตัวเองในแอป Teams ไมโครโฟนของ Yogurt จะทำแบบเดียวกัน",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "เปิดใช้ Yogurt ใน{accessibility}เพื่อให้แอปทำตามการปิดเสียงของคุณได้"
 }

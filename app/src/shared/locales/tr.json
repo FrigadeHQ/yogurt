@@ -1281,5 +1281,8 @@
   "Download and switch": "İndir ve geç",
   "Switching downloads {name} ({size}) to this Mac.": "Geçiş, {name} ({size}) modelini bu Mac’e indirir.",
   "Then {name} ({size}) downloads in the background.": "Ardından {name} ({size}) arka planda iner.",
-  "Switching downloads {name} ({size}) to this PC.": "Geçiş, {name} ({size}) modelini bu bilgisayara indirir."
+  "Switching downloads {name} ({size}) to this PC.": "Geçiş, {name} ({size}) modelini bu bilgisayara indirir.",
+  "Follow my mute in Teams": "Teams'teki sessize alma durumumu izle",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Teams uygulamasında kendinizi sessize aldığınızda veya sesinizi açtığınızda Yogurt’un mikrofonu da aynısını yapar.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "Sessize alma durumunuzu izleyebilmesi için {accessibility} bölümünde Yogurt’u açın."
 }

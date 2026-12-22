@@ -85,6 +85,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   /** the mic to record with (its Core Audio UID); Auto, the Mac's own input, when left out or not plugged in */
   mic?: string
   micShortcut?: string
+  /** Yogurt's mic follows the person's own mute in Teams; off unless turned on */
+  followCallMute?: boolean
   /** An optional global start/stop binding; absent means off. */
   recordingShortcut?: string
   /** An optional global binding that brings the main window forward; absent means off. */

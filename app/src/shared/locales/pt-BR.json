@@ -1347,5 +1347,8 @@
   "Download and switch": "Baixar e trocar",
   "Switching downloads {name} ({size}) to this Mac.": "Ao trocar, {name} ({size}) é baixado para este Mac.",
   "Then {name} ({size}) downloads in the background.": "Depois, {name} ({size}) é baixado em segundo plano.",
-  "Switching downloads {name} ({size}) to this PC.": "Ao trocar, {name} ({size}) é baixado para este PC."
+  "Switching downloads {name} ({size}) to this PC.": "Ao trocar, {name} ({size}) é baixado para este PC.",
+  "Follow my mute in Teams": "Seguir meu mudo no Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Quando você ativa ou desativa o mudo no app Teams, o microfone do Yogurt faz o mesmo.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "Em {accessibility}, ative o Yogurt para que ele possa seguir seu mudo."
 }

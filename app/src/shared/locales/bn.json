@@ -1287,5 +1287,8 @@
   "Download and switch": "ডাউনলোড করে বদলান",
   "Switching downloads {name} ({size}) to this Mac.": "বদলালে এই Mac-এ {name} ({size}) ডাউনলোড হবে।",
   "Then {name} ({size}) downloads in the background.": "তারপর {name} ({size}) পেছনে ডাউনলোড হবে।",
-  "Switching downloads {name} ({size}) to this PC.": "বদলালে এই PC-তে {name} ({size}) ডাউনলোড হবে।"
+  "Switching downloads {name} ({size}) to this PC.": "বদলালে এই PC-তে {name} ({size}) ডাউনলোড হবে।",
+  "Follow my mute in Teams": "Teams-এ আমার মিউট অনুসরণ করুন",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "আপনি Teams অ্যাপে নিজেকে মিউট বা আনমিউট করলে Yogurt-এর মাইকও তা-ই করে।",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "{accessibility} সেটিংসে Yogurt চালু করুন যাতে এটি আপনার মিউট অনুসরণ করতে পারে।"
 }

@@ -1326,5 +1326,8 @@
   "Download and switch": "Download og skift",
   "Switching downloads {name} ({size}) to this Mac.": "Når du skifter, downloades {name} ({size}) til denne Mac.",
   "Then {name} ({size}) downloads in the background.": "Derefter downloades {name} ({size}) i baggrunden.",
-  "Switching downloads {name} ({size}) to this PC.": "Når du skifter, downloades {name} ({size}) til denne pc."
+  "Switching downloads {name} ({size}) to this PC.": "Når du skifter, downloades {name} ({size}) til denne pc.",
+  "Follow my mute in Teams": "Følg min lydløs-status i Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Når du slår din mikrofon fra eller til i Teams-appen, gør Yogurts mikrofon det samme.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "Slå Yogurt til under {accessibility}, så appen kan følge din lydløs-status."
 }

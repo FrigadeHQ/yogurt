@@ -1251,5 +1251,8 @@
   "Download and switch": "ダウンロードして切り替える",
   "Switching downloads {name} ({size}) to this Mac.": "切り替えると、{name}（{size}）がこのMacにダウンロードされます。",
   "Then {name} ({size}) downloads in the background.": "その後、{name}（{size}）がバックグラウンドでダウンロードされます。",
-  "Switching downloads {name} ({size}) to this PC.": "切り替えると、{name}（{size}）がこのPCにダウンロードされます。"
+  "Switching downloads {name} ({size}) to this PC.": "切り替えると、{name}（{size}）がこのPCにダウンロードされます。",
+  "Follow my mute in Teams": "Teamsのミュートに合わせる",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Teamsアプリでミュートまたはミュート解除すると、Yogurtのマイクも同じように切り替わります。",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "「{accessibility}」でYogurtをオンにして、ミュートに合わせられるようにしてください。"
 }

@@ -1332,5 +1332,8 @@
   "Download and switch": "Lataa ja vaihda",
   "Switching downloads {name} ({size}) to this Mac.": "Vaihto lataa tälle Macille mallin {name} ({size}).",
   "Then {name} ({size}) downloads in the background.": "Sen jälkeen {name} ({size}) latautuu taustalla.",
-  "Switching downloads {name} ({size}) to this PC.": "Vaihto lataa tälle tietokoneelle mallin {name} ({size})."
+  "Switching downloads {name} ({size}) to this PC.": "Vaihto lataa tälle tietokoneelle mallin {name} ({size}).",
+  "Follow my mute in Teams": "Seuraa mykistystäni Teamsissa",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Kun mykistät itsesi tai poistat mykistyksen Teams-sovelluksessa, Yogurtin mikrofoni tekee samoin.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "Ota Yogurt käyttöön kohdassa {accessibility}, jotta se voi seurata mykistystäsi."
 }

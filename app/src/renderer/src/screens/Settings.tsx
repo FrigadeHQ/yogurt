@@ -22,7 +22,7 @@ import { notesDownloadText, notesUpgradeSize } from '../notesSetup'
 import { PermissionRow } from '../components/PermissionRow'
 import { LOCALES, language, t } from '../../../shared/i18n'
 import { keys, onMac, osWords } from '../keys'
-import { applyLanguage } from '../i18n'
+import { applyLanguage, tx } from '../i18n'
 import { flushOpenNotes } from '../noteAutosave'
 import { Dictionary } from '../components/Dictionary'
 import { SpokenSetting } from '../components/SpokenSetting'
@@ -151,6 +151,11 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
     if (!prefs) return
     const on = !prefs.stopWhenCallEnds
     return general.save(async () => { await window.yogurt.settings.setStopWhenCallEnds(on); setPrefs(p => p && { ...p, stopWhenCallEnds: on }) }, 'settings-auto-stop-retry')
+  }
+  const followMute = () => {
+    if (!prefs) return
+    const on = !prefs.followCallMute
+    return general.save(async () => { await window.yogurt.settings.setFollowCallMute(on); setPrefs(p => p && { ...p, followCallMute: on }) }, 'settings-follow-mute-retry')
   }
   const menuBar = () => {
     if (!prefs) return
@@ -403,6 +408,21 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
                 <SettingsInfo id="auto-stop-description">{detectionOff ? t('Turn on Meeting reminders in Notifications to use this.') : t('Automatically end the recording a few seconds after you hang up.')}</SettingsInfo>
               </div>
               <SettingsToggle data-testid="autostop-toggle" aria-describedby="auto-stop-description" disabled={!prefs || detectionOff} role="switch" aria-checked={!!prefs?.stopWhenCallEnds} aria-label={t('Stop recording when the call ends')} onClick={autoStop}
+                className="settings-toggle">
+                <span className="settings-toggle-knob" />
+              </SettingsToggle>
+            </div>
+            <div className="settings-row">
+              <div className="settings-row-copy">
+                <span className="settings-label">{t('Follow my mute in Teams')}</span>
+                <SettingsInfo id="follow-mute-description">{t('When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.')}</SettingsInfo>
+                {onMac() && prefs?.followCallMute && perms && perms.accessibility !== 'granted' && <p id="follow-mute-access" className="settings-description">
+                  {tx('In {accessibility}, turn on Yogurt so it can follow your mute.', {
+                    accessibility: <button type="button" role="link" className="text-action no-drag" onClick={() => void window.yogurt.permissions.open('accessibility')}>{t('Accessibility')}</button>,
+                  })}
+                </p>}
+              </div>
+              <SettingsToggle data-testid="follow-mute-toggle" aria-describedby="follow-mute-description follow-mute-access" disabled={!prefs} role="switch" aria-checked={!!prefs?.followCallMute} aria-label={t('Follow my mute in Teams')} onClick={followMute}
                 className="settings-toggle">
                 <span className="settings-toggle-knob" />
               </SettingsToggle>
