@@ -2,10 +2,11 @@ import type { NoteView, SetupState } from '../../shared/types'
 import { t } from '../../shared/i18n'
 
 /** Finishing a transcript and downloading the first model have their own controls. */
-export function summaryActivity(notes?: Pick<NoteView, 'status' | 'step'>, setup?: Pick<SetupState, 'notesDownloading' | 'notesError'>) {
+export function summaryActivity(notes?: Pick<NoteView, 'status' | 'step'>, setup?: Pick<SetupState, 'notesDownloading' | 'notesError' | 'notesRemoved'>) {
   if (notes?.status === 'writing') return 'summarizing'
   if (notes?.status !== 'waiting') return null
   if (notes.step === 'transcribing') return 'transcribing'
+  if (setup?.notesRemoved) return 'model-missing'
   if (setup?.notesError) return 'model-error'
   if (setup?.notesDownloading) return 'model-download'
   return 'summarizing'
@@ -17,6 +18,7 @@ export function summaryActivityLabel(activity: ReturnType<typeof summaryActivity
     case 'transcribing': return t('Transcribing…')
     case 'model-error': return t('AI download stopped')
     case 'model-download': return t('Waiting for Yogurt AI to download')
+    case 'model-missing': return t('No notes model')
     default: return undefined
   }
 }

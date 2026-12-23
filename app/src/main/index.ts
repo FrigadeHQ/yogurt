@@ -335,6 +335,7 @@ function createSetup(): SetupController {
       quiet: () => !transcribing(),
     },
     notesElsewhere: () => !!loadSettings(join(userDataDir(), 'settings.json')).notesAi,
+    notesRemoved: () => loadSettings(join(userDataDir(), 'settings.json')).notesModelRemoved === true,
     cohereWanted,
   })
 }
@@ -1097,13 +1098,25 @@ app.whenReady().then(() => {
   ipcMain.handle('models:download', (event, id: unknown) => {
     if (event.sender !== win?.webContents || typeof id !== 'string') return false
     const path = modelStorage.pathOf(id)
-    return !!path && setup.downloadNotes(path)
+    if (!path) return false
+    // the notes model removed here comes back: it downloads as on a first install, and summaries can be automatic again
+    if (loadSettings(settingsFile).notesModelRemoved) {
+      if (!setup.notesMissing().some(item => item.path === path)) return false
+      updateSettings(settingsFile, { notesModelRemoved: undefined })
+    }
+    return setup.downloadNotes(path)
   })
   ipcMain.handle('models:remove', (event, id: unknown) => {
     if (event.sender !== win?.webContents) return 'failed'
     const result = modelStorage.remove(id)
     // a notes model kept as a backup was deleted: nothing tries to load it
     setup.forgetMissingNotes()
+    // the notes model in use was deleted: summaries go manual, and summaries and Ask say there's no model instead of
+    // downloading it again. A summary already being written finishes: the open file stays readable until it is let go.
+    if (result === 'removed' && model.local() && !setup.notesPath() && typeof id === 'string' && modelStorage.isNotes(id)) {
+      updateSettings(settingsFile, { notesModelRemoved: true })
+      setup.notesModelRemoved()
+    }
     return result
   })
   ipcMain.handle('setup:remove-upgrade', () => setup.removeUpgrade(remove => queue.enqueue(async () => {

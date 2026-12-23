@@ -148,7 +148,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
     && summaryState !== 'hidden' && (notes.status !== 'idle' || manualSummary)
   const finishing = stopRequested && !hasEnhanced
   const activity = transcribing || finishingTranscript ? 'transcribing' : summaryActivity(notes, setup)
-  const modelWaiting = activity === 'model-error' || activity === 'model-download'
+  const modelWaiting = activity === 'model-error' || activity === 'model-download' || activity === 'model-missing'
   const step = activity === 'summarizing' && notes ? summaryStep(notes) : undefined
   // A dictation can also hold the speaker pass before the summary begins.
   const hold = step?.phase === 'held' ? step.label : !transcribing && notes?.step === 'transcribing' ? summaryHold(notes) : undefined
@@ -535,7 +535,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
                   onBlur={() => { typing.current = false; mineSave.flush() }}
                 /></div>
                 <div className="contents" hidden={shown !== 'enhanced'}>
-                  {manualSummary ? <ManualSummary disabled={!generation || !!generation.reason} onGenerate={requestRewrite} />
+                  {manualSummary ? <ManualSummary missing={!!setup?.notesRemoved} disabled={!generation || !!generation.reason} onGenerate={requestRewrite} />
                     : <Enhanced key={id} step={step} pageUndo={{ history: pageUndo, field: 'enhanced', reveal: () => revealEditor('enhanced') }} presentation={summaryState} activity={activity} setup={setup} focus={primary === 'notes' && shown === 'enhanced' && at?.ms === null ? at : undefined} notes={notes} disabled={starting} onChange={(md) => { setEditedHere(true); const next = { ...current.current!, enhanced: md }; current.current = next; setNotes(next); enhancedSave.change(md) }} onBlur={enhancedSave.flush} onRetry={requestRewrite} />}
                 </div>
           </NoteReadingPane>
@@ -652,13 +652,18 @@ export function Title({ meeting, editing, onEdit, pageUndo }: { meeting: Pick<Me
   )
 }
 
-export function ManualSummary({ disabled, onGenerate }: { disabled: boolean; onGenerate: () => void }) {
+export function ManualSummary({ disabled, onGenerate, missing = false }: { disabled: boolean; onGenerate: () => void; missing?: boolean }) {
   return <div className="note-empty empty-state" data-testid="summary-manual">
     <div className="empty-state-content">
       <div className="empty-tile"><FileText size={28} aria-hidden="true" /></div>
       <div className="transcript-empty-notice">
-        <p>{t('You can generate a summary when you are ready.')}</p>
-        <button type="button" className="workspace-button primary" disabled={disabled} onClick={onGenerate}>{t('Generate summary')}</button>
+        {missing ? <>
+          <p>{osWords({ mac: t('Summaries are off because there’s no notes model on this Mac. Download it in Settings to write summaries.'), other: t('Summaries are off because there’s no notes model on this PC. Download it in Settings to write summaries.') })}</p>
+          <button type="button" data-testid="summary-manual-settings" className="workspace-button primary" onClick={() => window.yogurt.nav.go('/settings/models')}>{t('Open Settings')}</button>
+        </> : <>
+          <p>{t('You can generate a summary when you are ready.')}</p>
+          <button type="button" className="workspace-button primary" disabled={disabled} onClick={onGenerate}>{t('Generate summary')}</button>
+        </>}
       </div>
     </div>
   </div>
@@ -693,7 +698,7 @@ export function Enhanced({ notes, presentation, setup, activity = summaryActivit
     )
   }
   if (presentation === 'empty') return <p data-testid="note-enhanced-empty" className="text-[15px] text-muted">{t('There is no transcript or typed note to summarize.')}</p>
-  if (activity === 'model-error' || activity === 'model-download') return <NotesModelWait setup={setup ?? null} label={summaryActivityLabel(activity)} downloading={percent => (
+  if (activity === 'model-error' || activity === 'model-download' || activity === 'model-missing') return <NotesModelWait what="summary" setup={setup ?? null} label={summaryActivityLabel(activity)} downloading={percent => (
     <p data-testid="note-enhanced-model-download" className="text-[15px] text-muted"><span role="status">{summaryActivityLabel(activity)}</span>{percent && <span className="whitespace-nowrap"> · {percent}</span>}</p>
   )}><p role="status" className="text-[15px] text-muted">{summaryActivityLabel(activity)}</p></NotesModelWait>
   const step = presentation === 'waiting' || writing ? progress ?? summaryStep(notes) : undefined

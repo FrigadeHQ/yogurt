@@ -44,6 +44,8 @@ export type SetupDeps = {
   parakeet?: ParakeetDeps
   /** another AI writes the notes (Settings → Models): no notes model is downloaded */
   notesElsewhere?: () => boolean
+  /** the notes model was removed in Settings → Models: it isn't downloaded again until asked for there */
+  notesRemoved?: () => boolean
   /** Cohere is wanted from the start: the spoken language picked, or the computer's own, is one it reads first (asr/routes.ts) */
   cohereWanted?: () => boolean
 }
@@ -182,6 +184,20 @@ export class SetupController {
   }
 
   private elsewhere() { return this.deps.notesElsewhere?.() ?? false }
+  private removed() { return this.deps.notesRemoved?.() ?? false }
+
+  /** another AI writes the notes now: summaries and Ask don't need this computer's model */
+  forgetRemoved() { if (this._state.notesRemoved) this.set({ ...this._state, notesRemoved: undefined }) }
+
+  /** Stop automatic downloads until the person asks for the notes model again. */
+  notesModelRemoved() {
+    this.notesStop?.abort()
+    this.upgradeAbort?.abort()
+    this.forgetMissingNotes()
+    this.backgroundFailed = false
+    this.set({ ...this._state, notesRemoved: true, notesError: undefined, notesDownloading: undefined, notesFraction: undefined,
+      notesUpgradeInstalled: false, notesUpgradePending: undefined, notesUpgradeDownloading: undefined, notesUpgradeError: undefined })
+  }
   private notesItems() { return [this.firstItem, this.backgroundItem].filter((i): i is Item => !!i) }
 
   /** the space this computer's notes models take, downloaded or partly */
@@ -203,7 +219,7 @@ export class SetupController {
     if (this.paths) this.paths = { ...this.paths, llm: undefined, recommendedLlm: undefined }
     console.info('NOTES', 'another AI writes the notes: the notes models were removed')
     // nothing about this computer's notes model is shown, the better one included
-    this.set({ ...this._state, notesError: undefined, notesDownloading: undefined, notesFraction: undefined, notesTotalBytes: undefined, notesEtaSec: undefined,
+    this.set({ ...this._state, notesRemoved: undefined, notesError: undefined, notesDownloading: undefined, notesFraction: undefined, notesTotalBytes: undefined, notesEtaSec: undefined,
       notesUpgradeBytes: undefined, notesUpgradePending: undefined, notesUpgradeDownloading: undefined, notesUpgradeFraction: undefined, notesUpgradeTotalBytes: undefined, notesUpgradeEtaSec: undefined, notesUpgradeError: undefined, notesUpgradeInstalled: false })
   }
 
@@ -220,7 +236,7 @@ export class SetupController {
   /** This computer writes the notes again: its model downloads as on a first install (notes wait for it), then the better one. */
   restoreNotes() {
     if (!this.firstItem || this.notesPath() || this.notesLoop) return
-    this.set({ ...this._state, notesUpgradeBytes: this.backgroundItem?.bytes })
+    this.set({ ...this._state, notesUpgradeBytes: this.backgroundItem?.bytes, notesRemoved: undefined })
     const loop = this.fetchNotes(this.firstItem)
     this.background = Promise.all([this.background, loop]).then(() => this.startBigger())
   }
@@ -267,7 +283,7 @@ export class SetupController {
     return [this.firstItem, ...later].filter((i): i is Item => !!i && !this.here(i)).map(i => ({ name: i.name ?? i.fileName, bytes: i.bytes }))
   }
 
-  private startBigger() { if (this.backgroundItem && !this.elsewhere()) return this.startBackground(this.backgroundItem) }
+  private startBigger() { if (this.backgroundItem && !this.elsewhere() && !this.removed()) return this.startBackground(this.backgroundItem) }
 
   downloadUpgrade() {
     if (!this.backgroundItem || this.upgradeChange || this.upgradeAbort || this.paths?.recommendedLlm) return
@@ -486,7 +502,7 @@ export class SetupController {
       const waitFor: Item[] = pkFirst ? [pk.item, pk.lid] : [macHas ?? asrItem(speed ? keep ?? candidates[0] : asr.model), ...(keepMulti ? [asrItem(keepMulti)] : [])]
       const total = waitFor.reduce((n, i) => n + i.bytes, 0)
       // room for the first notes model too, so it never runs out of disk after ready
-      await this.checkDisk([...waitFor, ...(hasUpgrade || this.elsewhere() ? [] : [starterItem]), embedItem])
+      await this.checkDisk([...waitFor, ...(hasUpgrade || this.elsewhere() || this.removed() ? [] : [starterItem]), embedItem])
 
       let done = 0
       const report = (item: Item, fraction: number) => this.set({ phase: 'downloading', fraction: Math.min(1, (done + item.bytes * fraction) / total) })
@@ -696,6 +712,7 @@ export class SetupController {
    * meanwhile get their notes then), or until another AI is chosen for the notes.
    */
   private fetchNotes(first: Item): Promise<void> {
+    if (this.removed()) { this.set({ ...this._state, notesRemoved: true }); return Promise.resolve() }
     if (this.elsewhere()) {
       // another AI writes the notes: nothing downloads, and a first model kept as a backup is found again
       if (this.paths && isVerified(first.dir, first.fileName, this.sha(first))) this.paths = { ...this.paths, llm: join(first.dir, first.fileName) }

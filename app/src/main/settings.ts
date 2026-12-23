@@ -77,6 +77,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   liveTranscript?: boolean
   transcriptionTiming?: TranscriptionTiming
   summaryTiming?: SummaryTiming
+  /** the notes model was removed in Settings → Models: it isn't downloaded again, and summaries stay manual until it is */
+  notesModelRemoved?: boolean
   /** beta (shared/beta.ts): after a meeting the speakers are told apart by voice (voices/); off unless turned on */
   tellSpeakersApart?: boolean
   /** Beta Ask, off unless enabled in Settings. */
@@ -131,7 +133,8 @@ export const spokenSetting = (s: Settings): Spoken => spokenOf(s.spoken)
 
 export const transcriptionTimingSetting = (s: Settings): TranscriptionTiming =>
   s.transcriptionTiming === 'manual' || s.transcriptionTiming === 'after-call' || s.transcriptionTiming === 'live' ? s.transcriptionTiming : s.liveTranscript === false ? 'after-call' : 'live'
-export const summaryTimingSetting = (s: Settings): SummaryTiming => s.summaryTiming === 'manual' ? 'manual' : 'after-call'
+/** with the notes model removed nothing is written after a call; the saved choice comes back with the model */
+export const summaryTimingSetting = (s: Settings): SummaryTiming => s.summaryTiming === 'manual' || s.notesModelRemoved ? 'manual' : 'after-call'
 
 export const summaryLanguageSetting = (s: Settings): string => isLocale(s.summaryLanguage) ? s.summaryLanguage : ''
 
