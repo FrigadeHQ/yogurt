@@ -98,10 +98,8 @@ test('meeting tools expose all copy choices, an anchored search, and a multiline
       } else expect(openBox.y).toBeGreaterThanOrEqual(tabBoxes[0].bottom)
       const language = (await page.getByTestId('spoken-chip').boundingBox())!
       expect(openBox.y >= language.y + language.height || openBox.x >= language.x + language.width).toBe(true)
-      await page.getByTestId('spoken-chip').click()
-      await expect(page.getByTestId('spoken-menu')).toBeVisible()
-      await page.keyboard.press('Escape')
-      await expect(page.getByTestId('spoken-menu')).toHaveCount(0)
+      // this made-up meeting has no audio, so its language can't change (opening the menu: spokenLanguage.spec.ts)
+      await expect(page.getByTestId('spoken-chip')).toHaveAttribute('aria-disabled', 'true')
       await expect(page.getByTestId('note-date')).toBeInViewport()
       const blocked = await page.locator('.note-properties button').evaluateAll(buttons => buttons.flatMap(button => {
         const r = button.getBoundingClientRect()
