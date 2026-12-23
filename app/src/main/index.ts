@@ -335,6 +335,7 @@ function createSetup(): SetupController {
       quiet: () => !transcribing(),
     },
     notesElsewhere: () => !!loadSettings(join(userDataDir(), 'settings.json')).notesAi,
+    notesRemoved: () => loadSettings(join(userDataDir(), 'settings.json')).notesModelRemoved === true,
     cohereWanted,
   })
 }
@@ -1097,13 +1098,32 @@ app.whenReady().then(() => {
   ipcMain.handle('models:download', (event, id: unknown) => {
     if (event.sender !== win?.webContents || typeof id !== 'string') return false
     const path = modelStorage.pathOf(id)
-    return !!path && setup.downloadNotes(path)
+    if (!path) return false
+    // the notes model removed here comes back: it downloads as on a first install, and summaries can be automatic again
+    if (loadSettings(settingsFile).notesModelRemoved) {
+      if (!setup.notesMissing().some(item => item.path === path)) return false
+      updateSettings(settingsFile, { notesModelRemoved: undefined })
+    }
+    return setup.downloadNotes(path)
   })
-  ipcMain.handle('models:remove', (event, id: unknown) => {
+  ipcMain.handle('models:remove', async (event, id: unknown) => {
     if (event.sender !== win?.webContents) return 'failed'
-    const result = modelStorage.remove(id)
+    // a loaded notes model is let go between jobs first: a summary being written finishes, Windows can't delete an
+    // open file, and its memory isn't held while summaries wait for a model
+    const notes = typeof id === 'string' && modelStorage.isNotes(id)
+    const result = notes && model.loaded()
+      ? await new Promise<ReturnType<typeof modelStorage.remove>>((done, fail) => {
+        queue.enqueue(async () => { await model.unload(); done(modelStorage.remove(id)) }, 'enhance').catch(fail)
+      })
+      : modelStorage.remove(id)
     // a notes model kept as a backup was deleted: nothing tries to load it
     setup.forgetMissingNotes()
+    // the notes model in use was deleted: summaries go manual, and summaries and Ask say there's no model instead of
+    // downloading it again
+    if (result === 'removed' && notes && model.local() && !setup.notesPath()) {
+      updateSettings(settingsFile, { notesModelRemoved: true })
+      setup.notesModelRemoved()
+    }
     return result
   })
   ipcMain.handle('setup:remove-upgrade', () => setup.removeUpgrade(remove => queue.enqueue(async () => {

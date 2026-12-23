@@ -27,7 +27,7 @@ export function createNotesAiSettings(d: {
   router: Pick<NotesRouter, 'problem'>
   provider: (ai: SavedNotesAi, signal?: AbortSignal) => Llm
   detect: () => Promise<Found>
-  setup: Pick<SetupController, 'notesBytes' | 'dropNotesModels' | 'restoreNotes' | 'notesPath' | 'notesDownloadBytes' | 'notesToDownload'>
+  setup: Pick<SetupController, 'notesBytes' | 'dropNotesModels' | 'restoreNotes' | 'forgetRemoved' | 'notesPath' | 'notesDownloadBytes' | 'notesToDownload'>
   /** runs once the job now running is done, with this computer's model let go */
   afterCurrentJob: (job: () => Promise<void>) => Promise<void>
   /** the choice changed: waiting notes and answers go on with the new one */
@@ -92,7 +92,8 @@ export function createNotesAiSettings(d: {
         console.warn('NOTES', `${name} failed its test`, e)
         return e instanceof NotesAiError ? failed(e.message, e.signIn) : failed(notesAiFailed.answer(name, e instanceof Error ? e.message : String(e)).message)
       }
-      updateSettings(d.file, { notesAi: { ...ai, ...(key ? { key: d.seal(key) } : {}) } })
+      updateSettings(d.file, { notesAi: { ...ai, ...(key ? { key: d.seal(key) } : {}) }, notesModelRemoved: undefined })
+      d.setup.forgetRemoved()
       console.info('NOTES', `notes are written by ${ai.kind}${ai.model ? ` (${ai.model})` : ''}`)
       d.changed()
       return { ok: true, localBytes: d.setup.notesBytes() }

@@ -180,7 +180,7 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
   const transcriptionTiming = prefs?.transcriptionTiming ?? 'live'
   const summaryTiming = prefs?.summaryTiming ?? 'after-call'
   const transcriptionDescription = transcriptionTiming === 'live' ? t('Yogurt transcribes while you record.') : transcriptionTiming === 'after-call' ? t('Yogurt transcribes after you stop recording.') : t('You can transcribe each call when you are ready.')
-  const summaryDescription = summaryTiming === 'after-call' ? t('Yogurt writes a summary when the transcript is ready.') : t('You can generate each summary when you are ready.')
+  const summaryDescription = prefs?.notesModelRemoved ? t('Yogurt doesn’t write summaries.') : summaryTiming === 'after-call' ? t('Yogurt writes a summary when the transcript is ready.') : t('You can generate each summary when you are ready.')
   const detectionOffText = t('Automatic meeting detection is off.')
   const heading = useRef<HTMLHeadingElement>(null)
   const previousPage = useRef(focus)
@@ -388,11 +388,12 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
               <div className="settings-row-copy">
                 <SettingsLabel htmlFor="settings-summary-timing" className="settings-label">{t('Summary')}</SettingsLabel>
                 <SettingsInfo id="summary-timing-description">{summaryDescription}</SettingsInfo>
+                {prefs?.notesModelRemoved && <p data-testid="summary-timing-locked" className="settings-description">{t('Download a notes model in Models to turn summaries back on.')}</p>}
               </div>
-              <SettingsSelect id="settings-summary-timing" data-testid="settings-summary-timing" aria-describedby="summary-timing-description" value={summaryTiming} disabled={!prefs || general.busy('summary-timing-retry')} onValueChange={next => {
+              <SettingsSelect id="settings-summary-timing" data-testid="settings-summary-timing" aria-describedby="summary-timing-description" value={prefs?.notesModelRemoved ? 'off' : summaryTiming} disabled={!prefs || prefs.notesModelRemoved || general.busy('summary-timing-retry')} onValueChange={next => {
                   const value = next as typeof summaryTiming
                   void general.save(async () => { await window.yogurt.settings.setSummaryTiming(value); setPrefs(p => p && { ...p, summaryTiming: value }) }, 'summary-timing-retry')
-                }} items={[{ value: 'after-call', label: t('After the call') }, { value: 'manual', label: t('Manually') }]} />
+                }} items={[{ value: 'after-call', label: t('After the call') }, { value: 'manual', label: t('Manually') }, ...(prefs?.notesModelRemoved ? [{ value: 'off', label: t('Off') }] : [])]} />
             </div>
           </LoadingContent></div>
           <div className="settings-group">
@@ -516,7 +517,7 @@ function NotesModel({ reveal = false }: { reveal?: boolean }) {
     void window.yogurt.setup.state().then(state => { if (active && !current) setSetup(state) })
     return () => { active = false; off() }
   }, [])
-  if (!setup?.notesUpgradeBytes) return null
+  if (!setup?.notesUpgradeBytes || setup.notesRemoved) return null
   const downloading = setup.notesUpgradePending || setup.notesUpgradeDownloading
   const act = async () => {
     setBusy(true); setFailed(false)

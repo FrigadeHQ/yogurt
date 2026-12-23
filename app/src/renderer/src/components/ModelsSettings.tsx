@@ -111,7 +111,9 @@ function RemoveModel({ model, onCancel, onRemoved }: { model: LocalModel; onCanc
     finally { setBusy(false) }
   }
   return <Modal testId="model-remove-confirm" role="alertdialog" title={t('Remove “{name}”?', { name: modelName(model) })}
-    description={model.blocked ? blockedCopy(model.blocked) : model.id === 'unfinished'
+    description={model.blocked ? blockedCopy(model.blocked) : model.inUse
+      ? t('You won’t be able to use Ask or write summaries until you download it again here. Summaries turn off.')
+      : model.id === 'unfinished'
       ? t('Your models keep working, and unfinished downloads restart if needed.')
       : t('Your current models keep working, and Yogurt downloads this one again if needed.')}
     onCancel={onCancel} busy={busy}>

@@ -73,6 +73,7 @@ function filesOnDisk(dir: string): File[] {
 
 export function createModelStorage(o: { dir: string; catalog: Catalog; activity(): ModelActivity; sha256Override?: string }) {
   const definitions = modelFiles(o.catalog)
+  const isNotes = (id: string) => o.catalog.models.some(m => id.startsWith(`${m.id}/`))
   const inspect = () => {
     const files = new Map(filesOnDisk(resolve(o.dir)).map(f => [f.path, f]))
     const activity = o.activity()
@@ -84,7 +85,8 @@ export function createModelStorage(o: { dir: string; catalog: Catalog; activity(
       owned.forEach(f => files.delete(f.path))
       entries.push({ files: owned, row: { id: model.id, name: model.name, purpose: model.purpose, bytes: owned.reduce((n, f) => n + f.bytes, 0), inUse: using,
         ...(fraction !== undefined ? { fraction } : {}), ...(spare && !using ? { backup: true } : {}),
-        ...(using ? { blocked: 'in-use' as const } : fraction !== undefined ? { blocked: 'downloading' as const } : activity.busy ? { blocked: 'busy' as const } : {}),
+        // the notes model can go while in use: summaries and Ask then say there's no model (a job writing finishes first)
+        ...(using && !isNotes(model.id) ? { blocked: 'in-use' as const } : fraction !== undefined ? { blocked: 'downloading' as const } : activity.busy ? { blocked: 'busy' as const } : {}),
       } })
     }
     for (const model of modelFiles(o.catalog, activity.installed, activity.parakeetOff)) {
@@ -116,6 +118,8 @@ export function createModelStorage(o: { dir: string; catalog: Catalog; activity(
       })
       return { models, bytes: models.reduce((n, m) => n + m.bytes, 0), missing }
     },
+    /** a model that writes summaries and answers questions */
+    isNotes,
     /** where a model's file goes in the models folder, by its id */
     pathOf(id: string): string | undefined {
       const model = definitions.find(d => d.id === id)

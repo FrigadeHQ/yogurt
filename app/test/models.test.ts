@@ -107,7 +107,13 @@ it('keeps setup downloads protected through verification and selected models pro
   expect(downloads).toBeGreaterThanOrEqual(3); expect(verifications).toBe(downloads)
   expect(setup.modelActivity()).toEqual({ downloads: new Map(), busy: false })
   const storage = createModelStorage({ dir, catalog, sha256Override: 'FAKE', activity: () => ({ ...setup.modelActivity(), inUse: modelsInUse(setup.installed()) }) })
-  expect(storage.list().models.every(m => m.inUse && storage.remove(m.id) === 'in-use')).toBe(true)
+  // every selected model is protected except the notes model, which can go while in use (summaries and Ask then say so)
+  const models = storage.list().models
+  expect(models.every(m => m.inUse)).toBe(true)
+  const notes = models.filter(m => storage.isNotes(m.id))
+  expect(notes.length).toBeGreaterThan(0)
+  expect(models.filter(m => !storage.isNotes(m.id)).every(m => storage.remove(m.id) === 'in-use')).toBe(true)
+  expect(notes.every(m => !m.blocked && storage.remove(m.id) === 'removed')).toBe(true)
 })
 it('protects speech between its background download and speed check finishing', async () => {
   const dir = temp(), turbo = modelFiles(catalog).find(m => m.id === catalog.asr[0].id)!

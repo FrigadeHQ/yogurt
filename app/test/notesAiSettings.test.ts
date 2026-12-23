@@ -36,6 +36,7 @@ function setup(o: { kept?: boolean; reply?: (ai: NotesAi & { key?: string }) => 
       notesDownloadBytes: () => 5_000_000_000,
       notesToDownload: () => [{ name: 'Gemma 4 E4B', bytes: 5_000_000_000 }, { name: 'Gemma 4 26B', bytes: 15_600_000_000 }],
       dropNotesModels: async () => { log.push('dropped') },
+      forgetRemoved: () => {},
       restoreNotes: () => { log.push('restoring') },
     },
     // the queue: the model is let go between jobs, never under one that is writing
