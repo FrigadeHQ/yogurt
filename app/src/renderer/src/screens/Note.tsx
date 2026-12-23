@@ -325,8 +325,8 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
     })
   }, [id, resumeQueued, m])
 
-  const [hasAudio,setHasAudio]=useState(false)
-  useEffect(()=>{let active=true;const load=()=>void window.yogurt.audio.tracks(id).then(tracks=>{if(active)setHasAudio(!!tracks.length)});load();const off=window.yogurt.meetings.onChange(load);return()=>{active=false;off()}},[id])
+  const [hasAudio,setHasAudio]=useState<boolean>()
+  useEffect(()=>{let active=true;setHasAudio(undefined);const load=()=>void window.yogurt.audio.tracks(id).then(tracks=>{if(active)setHasAudio(!!tracks.length)});load();const off=window.yogurt.meetings.onChange(load),offDeleted=window.yogurt.audio.onDeleted(gone=>{if(gone===id)load()});return()=>{active=false;off();offDeleted()}},[id])
   const openedTranscription=useRef<string | undefined>(undefined)
   useLayoutEffect(() => {
     if (m?.id !== id) return
@@ -519,7 +519,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
             </div>
             {transcriptWorking && <span id="note-transcript-phase" hidden>{hold ?? t('Transcribing…')}</span>}
             {hasEnhanced && (displayedProcessing || modelWaiting) && <span id="note-summary-phase" hidden>{displayedSummary?.description ?? summaryLabel ?? t('Transcribing…')}</span>}
-            {primary === 'transcript' && <div className="note-primary-tools">{!trashed && <SpokenMenu id={id} recording={recording} transcribe={spoken => runTranscript(true,spoken)} />}<div ref={setTranscriptToolbar} className="note-transcript-tools" /></div>}
+            {primary === 'transcript' && <div className="note-primary-tools">{!trashed && <SpokenMenu id={id} recording={recording} unavailable={!recording && !m.stopSavePending && hasAudio === false ? t('This meeting has no audio to transcribe again in another language.') : undefined} transcribe={spoken => runTranscript(true,spoken)} />}<div ref={setTranscriptToolbar} className="note-transcript-tools" /></div>}
             <span data-testid="note-tab-indicator" className="note-tab-indicator" aria-hidden="true" />
           </div>
         </div>
@@ -540,7 +540,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
                 </div>
           </NoteReadingPane>
           {(primary === 'transcript' || transcriptVisited) && <section hidden={primary !== 'transcript'} id="note-transcript-panel" role="tabpanel" aria-labelledby="note-transcript-tab" className="note-content note-transcript-pane">
-            <Transcript notice={noteTranscriptNotice(m, { recording, hasAudio, hasTranscript, run: () => void runTranscript(), upload: () => void openAudioUpload() })} id={id} processing={transcribing || finishingTranscript} replacing={!!m.transcriptionAgain} recording={recording} active={primary === 'transcript'} inline scroll={readingScroll} floating={floating} toolbar={transcriptToolbar} focus={at?.ms != null ? { ...at, ms: at.ms } : undefined} />
+            <Transcript notice={noteTranscriptNotice(m, { recording, hasAudio: !!hasAudio, hasTranscript, run: () => void runTranscript(), upload: () => void openAudioUpload() })} id={id} processing={transcribing || finishingTranscript} replacing={!!m.transcriptionAgain} recording={recording} active={primary === 'transcript'} inline scroll={readingScroll} floating={floating} toolbar={transcriptToolbar} focus={at?.ms != null ? { ...at, ms: at.ms } : undefined} />
           </section>}
           </div>
         </div>

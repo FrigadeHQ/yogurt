@@ -24,9 +24,9 @@ function find(node: ReactNode, id: unknown): ReactElement<Record<string, any>> |
   if (!isValidElement<Record<string, any>>(node)) return
   return node.type === id || node.props['data-testid'] === id ? node : find(node.props.children, id)
 }
-function draw({ recording = false, settings = false, inMeeting = true } = {}) {
+function draw({ recording = false, settings = false, inMeeting = true, unavailable = undefined as string | undefined } = {}) {
   hooks.state = 0; hooks.ref = 0
-  const tree = SpokenPicker({ state: [spoken, pick], settings, ...(inMeeting ? { meeting: { id: 'note', recording, transcribe } } : {}) })
+  const tree = SpokenPicker({ state: [spoken, pick], settings, ...(inMeeting ? { meeting: { id: 'note', recording, unavailable, transcribe } } : {}) })
   if (!settings) find(tree, 'spoken-chip')!.props.ref.current = { focus }
   return tree
 }
@@ -124,4 +124,10 @@ it('ignores a late availability answer for a superseded language choice', async 
   await choose('multi')
   resolve(true); await first
   expect(find(draw(), Modal)!.props.title).toBe('Transcribe again with Auto?')
+})
+
+it('stands still and says why once the meeting has no audio to hear again', () => {
+  const chip = find(draw({ unavailable: 'No audio' }), 'spoken-chip')!
+  expect(chip.props).toMatchObject({ 'aria-disabled': true, 'aria-description': 'No audio', onClick: undefined })
+  expect(find(draw(), 'spoken-chip')!.props['aria-disabled']).toBe(false)
 })

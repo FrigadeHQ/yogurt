@@ -262,3 +262,13 @@ it.each(['win32', 'linux'])('allows Off without a tray and falls back to Pill fo
   expect(prefs.read().recordingIndicator).toBe('off')
   expect(visibilityOf({ showInMenuBar: false, showRecordingPill: false }, 'darwin').recordingIndicator).toBe('off')
 })
+
+it('keeps the notch in view once this Mac has shown one, and never on a Mac without', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'notch-seen-')); dirs.push(dir)
+  const file = join(dir, 'settings.json')
+  hookPreferences({ ...hook(file, vi.fn(), vi.fn()), notchAvailable: () => false })
+  const get = () => handlers.get('settings:get')!()
+  expect(get()).toMatchObject({ notchAvailable: false, hasNotch: false })
+  updateSettings(file, { notchSeen: true })
+  expect(get()).toMatchObject({ notchAvailable: false, hasNotch: true })
+})

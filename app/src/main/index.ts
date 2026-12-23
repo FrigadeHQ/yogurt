@@ -853,6 +853,8 @@ app.whenReady().then(() => {
   if (platform === 'darwin') watchDisplayNotch(notch => {
     const availabilityChanged = !!displayNotch !== !!notch
     displayNotch = notch
+    const file = join(userDataDir(), 'settings.json')
+    if (notch && !loadSettings(file).notchSeen) updateSettings(file, { notchSeen: true })
     updateWidgetVisibility()
     if (availabilityChanged) win?.webContents.send('settings:notch-available', !!notch)
   })
