@@ -1322,11 +1322,9 @@
   "{count} people": "{count} 人",
   "{source} merged into {target}": "已將 {source} 合併至 {target}",
   "Delete {name}?": "刪除{name}？",
-  "Transcripts and notes aren't changed.": "逐字稿和筆記不會變更。",
+  "Past meetings stay unchanged. If you meet again, they can reappear in People.": "過去的會議不會變更。如果你們再次一起開會，這個人可能會重新出現在「與會者」中。",
   "People keep their meetings and are removed from this company.": "相關人員的會議會保留，但將不再屬於此公司。",
   "{name} deleted": "已刪除{name}",
   "Invited": "已邀請",
-  "Remove {name} from People and {count} meetings?": {
-    "other": "從「與會者」和{count}場會議中移除{name}？"
-  }
+  "Remove {name} from People?": "從「與會者」中移除{name}？"
 }

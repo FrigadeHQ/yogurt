@@ -6,7 +6,7 @@ import { normalizedEmail } from '../shared/people'
 export function mergeDirectoryBackup(into: DatabaseSync, from: DatabaseSync, meetings: string[]) {
   const directory = new Directory(into)
   const has = (name: string) => !!from.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name)
-  if (has('directory_ignored')) for (const row of from.prepare('SELECT * FROM directory_ignored').iterate()) {
+  if (has('directory_ignored')) for (const row of from.prepare("SELECT * FROM directory_ignored WHERE kind = 'domain'").iterate()) {
     into.prepare('INSERT OR IGNORE INTO directory_ignored(kind, value) VALUES (?, ?)').run(row.kind, row.value)
   }
   if (has('directory_people') && has('companies')) {
@@ -25,7 +25,6 @@ export function mergeDirectoryBackup(into: DatabaseSync, from: DatabaseSync, mee
     for (const row of from.prepare('SELECT * FROM directory_people WHERE merged_into IS NULL').iterate()) {
       if (row.deleted_at != null || into.prepare('SELECT deleted_at FROM directory_people WHERE id = ?').get(row.id)?.deleted_at != null) continue
       const emails = from.prepare('SELECT email FROM person_emails WHERE person_id = ?').all(row.id).map(r => String(r.email))
-      if (!row.is_me && !directory.filterAttendees((emails.length ? emails : [null]).map(email => ({ name: String(row.name), email }))).length) continue
       const existing = directory.canonical('person', String(row.id)) ?? emails.map(email => directory.resolve({ name: '', email })).find(Boolean)
       const id = String(existing ?? row.id)
       people.set(String(row.id), id)
@@ -55,7 +54,6 @@ export function mergeDirectoryBackup(into: DatabaseSync, from: DatabaseSync, mee
     if (has('meeting_people')) for (const meeting of meetings) for (const row of from.prepare('SELECT * FROM meeting_people WHERE meeting_id = ?').all(meeting)) {
       // If an imported address already identifies a different local person, that email wins.
       const address = String(row.attendee_key).startsWith('email:') ? String(row.attendee_key).slice(6) : null
-      if (!directory.filterAttendees([{ email: address, name: address ? '' : String(row.attendee_key).slice(5) }]).length) continue
       const person = address && directory.resolve({ name: '', email: address }) || people.get(String(row.person_id))
       if (person) into.prepare('INSERT OR IGNORE INTO meeting_people(meeting_id, attendee_key, person_id, source) VALUES (?, ?, ?, ?)').run(meeting, row.attendee_key, person, row.source)
     }

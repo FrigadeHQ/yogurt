@@ -521,7 +521,6 @@ export class Store {
 
   createMeeting(m: Omit<Meeting, 'id' | 'language' | 'titleSource'> & { language?: string | null; titleSource?: TitleSource; folderId?: string }, id: string = randomUUID()): Meeting {
     return this.writeAtomically(() => {
-      m = { ...m, attendees: this.directory.filterAttendees(m.attendees) }
       const language = m.language ?? null
       const ownEmail = m.eventId ? normalizedEmail(m.ownEmail) : null
       this.rememberOwnEmail(ownEmail)
@@ -536,7 +535,6 @@ export class Store {
     })
   }
   updateMeeting(id: string, patch: Partial<Omit<Meeting, 'id'>>) {
-    if (patch.attendees) patch = { ...patch, attendees: this.directory.filterAttendees(patch.attendees) }
     const observed = patch.attendees
     if (patch.attendees) patch = { ...patch, attendees: this.mergeNames(id, patch.attendees, patch.ownEmail) }
     if (patch.ownEmail) this.rememberOwnEmail(patch.ownEmail)

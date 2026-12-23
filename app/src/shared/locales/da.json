@@ -1400,12 +1400,9 @@
   },
   "{source} merged into {target}": "{source} flettet med {target}",
   "Delete {name}?": "Slet {name}?",
-  "Transcripts and notes aren't changed.": "Transskriptioner og noter ændres ikke.",
+  "Past meetings stay unchanged. If you meet again, they can reappear in People.": "Tidligere møder ændres ikke. Hvis I mødes igen, kan personen dukke op under Personer igen.",
   "People keep their meetings and are removed from this company.": "Personerne beholder deres møder og fjernes fra denne virksomhed.",
   "{name} deleted": "{name} slettet",
   "Invited": "Inviteret",
-  "Remove {name} from People and {count} meetings?": {
-    "one": "Fjern {name} fra Personer og {count} møde?",
-    "other": "Fjern {name} fra Personer og {count} møder?"
-  }
+  "Remove {name} from People?": "Fjern {name} fra Personer?"
 }

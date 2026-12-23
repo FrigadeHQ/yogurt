@@ -1379,12 +1379,9 @@
   "{count} people": "{count} tao",
   "{source} merged into {target}": "Pinagsama ang {source} sa {target}",
   "Delete {name}?": "I-delete si {name}?",
-  "Transcripts and notes aren't changed.": "Hindi mababago ang mga transcript at tala.",
+  "Past meetings stay unchanged. If you meet again, they can reappear in People.": "Hindi magbabago ang mga nakaraang meeting. Kung magpupulong ulit kayo, maaari siyang lumitaw muli sa Mga tao.",
   "People keep their meetings and are removed from this company.": "Mananatili ang mga meeting ng mga tao, pero aalisin sila sa kumpanyang ito.",
   "{name} deleted": "Na-delete si {name}",
   "Invited": "Inimbitahan",
-  "Remove {name} from People and {count} meetings?": {
-    "one": "Alisin si {name} sa Mga tao at sa {count} meeting?",
-    "other": "Alisin si {name} sa Mga tao at sa {count} meeting?"
-  }
+  "Remove {name} from People?": "Alisin si {name} sa Mga tao?"
 }

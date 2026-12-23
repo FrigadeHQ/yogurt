@@ -23,7 +23,7 @@ export type MergePreview = {
 export type DeletePreview = {
   kind: 'person' | 'company'; id: string; name: string
   emails: string[]; aliases: string[]; domains: string[]; people: string[]
-  /** Saved attendee lists that change, including Trash; linkedMeetings uses the same membership. */
+  /** Deletion leaves attendee lists unchanged. linkedMeetings lists affected directory links. */
   meetings: string[]; linkedMeetings: string[]
 }
 export type DirectoryChange =

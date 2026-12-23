@@ -1352,11 +1352,9 @@
   "{count} people": "{count} személy",
   "{source} merged into {target}": "{source} egyesítve ezzel: {target}",
   "Delete {name}?": "Törlöd ezt: {name}?",
-  "Transcripts and notes aren't changed.": "Az átiratok és a jegyzetek nem változnak.",
+  "Past meetings stay unchanged. If you meet again, they can reappear in People.": "A korábbi megbeszélések nem változnak. Ha újra találkoztok, a profil ismét megjelenhet a Személyek listáján.",
   "People keep their meetings and are removed from this company.": "A személyek megtartják a megbeszéléseiket, és eltávolításra kerülnek ebből a cégből.",
   "{name} deleted": "{name} törölve",
   "Invited": "Meghívott",
-  "Remove {name} from People and {count} meetings?": {
-    "other": "Eltávolítod ezt: {name} a(z) Személyek listából és {count} megbeszélésből?"
-  }
+  "Remove {name} from People?": "Eltávolítod {name} profilját a Személyek listájáról?"
 }

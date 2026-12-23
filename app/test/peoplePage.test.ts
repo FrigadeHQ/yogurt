@@ -341,13 +341,14 @@ it.each(['person', 'company'] as const)('confirms %s deletion without options, n
   expect(page.change).toHaveBeenLastCalledWith({ action, id, preview: true })
   expect(page.store.directory.canonical(kind, id)).toBe(id)
   const confirm = () => nodes(page.render()).find(n => n.props.testId === (kind === 'person' ? 'people-delete-confirm' : 'company-delete-confirm'))
-  expect(confirm().props).toMatchObject({ role: 'alertdialog', title: kind === 'person' ? `Remove ${page.person.name} from People and 1 meeting?` : 'Delete Cedar?',
-    description: kind === 'person' ? "Transcripts and notes aren't changed." : 'People keep their meetings and are removed from this company.' })
+  expect(confirm().props).toMatchObject({ role: 'alertdialog', title: kind === 'person' ? `Remove ${page.person.name} from People?` : 'Delete Cedar?',
+    description: kind === 'person' ? "Past meetings stay unchanged. If you meet again, they can reappear in People." : 'People keep their meetings and are removed from this company.' })
   expect(nodes(confirm()).some(n => n.type === 'input')).toBe(false)
   expect(nodes(confirm()).some(n => n.props['data-dialog-cancel'])).toBe(true)
   await nodes(confirm()).find(n => n.type === 'button' && n.props.children === 'Delete').props.onClick()
   await new Promise(resolve => setImmediate(resolve))
   expect(page.store.directory.canonical(kind, id)).toBeNull()
+  expect(page.store.db.prepare('SELECT * FROM meetings ORDER BY id').all()).toEqual(before)
   expect(page.go).toHaveBeenLastCalledWith(kind === 'person' ? '/people' : '/people/companies')
   const toast = vi.mocked(toasts.add).mock.lastCall![0]
   expect(toast.timeout).toBeGreaterThan(0); expect(toast.timeout).toBeLessThanOrEqual(8000)
@@ -461,7 +462,7 @@ it('keeps an invitee with a saved email on the company page when their meetings 
   expect(members().some(n => n.props.children === 'Invitation Only')).toBe(true)
 })
 
-it('shows No meetings yet for a retained person after attendee removal, and keeps the delete count in agreement', async () => {
+it('shows No meetings yet for a retained person after attendee removal, and confirms profile removal without a meeting count', async () => {
   const page = setup('person'); await page.load()
   page.store.updateMeeting(page.m.id, { attendees: [page.m.attendees[1]], keepAttendees: true })
   await page.load()
@@ -469,13 +470,13 @@ it('shows No meetings yet for a retained person after attendee removal, and keep
   nodes(page.render()).find(n => n.type === Menu.Item && n.props.children === 'Delete').props.onClick()
   await new Promise(resolve => setImmediate(resolve))
   const confirm = nodes(page.render()).find(n => n.props.testId === 'people-delete-confirm')
-  expect(confirm.props.title).toBe(`Remove ${page.person.name} from People and 0 meetings?`)
+  expect(confirm.props.title).toBe(`Remove ${page.person.name} from People?`)
   page.go('/people'); await page.load()
   expect(nodes(page.child('PeopleRows')).some(n => n.props.children === page.person.name)).toBe(true)
 })
 
-it('translates deletion and invited detail in all 32 locales, including placeholders and plurals', () => {
-  const keys = ['Delete {name}?', "Transcripts and notes aren't changed.", 'People keep their meetings and are removed from this company.', '{name} deleted', 'Invited', 'Remove {name} from People and {count} meetings?']
+it('translates deletion and invited detail in all 32 locales, including placeholders', () => {
+  const keys = ['Delete {name}?', "Past meetings stay unchanged. If you meet again, they can reappear in People.", 'People keep their meetings and are removed from this company.', '{name} deleted', 'Invited', 'Remove {name} from People?']
   for (const locale of LOCALES) {
     const table = JSON.parse(readFileSync(join(__dirname, `../src/shared/locales/${locale.id}.json`), 'utf8'))
     for (const key of keys) {

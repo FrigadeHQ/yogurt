@@ -1453,14 +1453,9 @@
   },
   "{source} merged into {target}": "{source} объединено с {target}",
   "Delete {name}?": "Удалить {name}?",
-  "Transcripts and notes aren't changed.": "Расшифровки и заметки не изменятся.",
+  "Past meetings stay unchanged. If you meet again, they can reappear in People.": "Прошлые встречи не изменятся. Если вы встретитесь снова, этот человек может вновь появиться в разделе «Участники».",
   "People keep their meetings and are removed from this company.": "Участники сохранят свои встречи, но больше не будут связаны с этой компанией.",
   "{name} deleted": "{name} — удалено",
   "Invited": "Приглашён",
-  "Remove {name} from People and {count} meetings?": {
-    "one": "Удалить {name} из раздела «Участники» и из {count} встречи?",
-    "few": "Удалить {name} из раздела «Участники» и из {count} встреч?",
-    "many": "Удалить {name} из раздела «Участники» и из {count} встреч?",
-    "other": "Удалить {name} из раздела «Участники» и из {count} встречи?"
-  }
+  "Remove {name} from People?": "Удалить {name} из раздела «Участники»?"
 }

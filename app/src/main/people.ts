@@ -66,9 +66,8 @@ export function searchPeopleIndex(db: DatabaseSync, includeProfiles = false) {
   const meetingCompanies = new Map<string, Set<string>>()
   const members = new Map<string, SearchPerson[]>()
   const seen = new Set<SearchPerson>()
-  const filter = directory.attendeeFilter()
   for (const row of db.prepare('SELECT id, attendees FROM meetings WHERE trashed_at IS NULL ORDER BY started_at DESC, id DESC').iterate()) {
-    const attendees = directory.meetingAttendees(row, owners, filter)
+    const attendees = directory.meetingAttendees(row, owners)
     const ids = new Set(attendees.map(p => p.id))
     const guests: SearchPerson[] = [], companies = new Set(attendees.flatMap(companiesFor))
     meetingCompanies.set(String(row.id), companies)

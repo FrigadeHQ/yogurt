@@ -1464,13 +1464,9 @@
   },
   "{source} merged into {target}": "{source} sloučeno s {target}",
   "Delete {name}?": "Smazat {name}?",
-  "Transcripts and notes aren't changed.": "Přepisy a poznámky se nezmění.",
+  "Past meetings stay unchanged. If you meet again, they can reappear in People.": "Minulé schůzky se nezmění. Pokud se znovu setkáte, může se tato osoba opět objevit v sekci Lidé.",
   "People keep their meetings and are removed from this company.": "Lidé si ponechají své schůzky, ale budou odebráni z této společnosti.",
   "{name} deleted": "{name} – smazáno",
   "Invited": "Pozvání",
-  "Remove {name} from People and {count} meetings?": {
-    "one": "Odebrat {name} ze sekce Lidé a z {count} schůzky?",
-    "few": "Odebrat {name} ze sekce Lidé a z {count} schůzek?",
-    "other": "Odebrat {name} ze sekce Lidé a z {count} schůzek?"
-  }
+  "Remove {name} from People?": "Odebrat {name} ze sekce Lidé?"
 }

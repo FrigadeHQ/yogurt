@@ -1322,11 +1322,9 @@
   "{count} people": "{count} คน",
   "{source} merged into {target}": "รวม {source} เข้ากับ {target} แล้ว",
   "Delete {name}?": "ลบ {name} หรือไม่?",
-  "Transcripts and notes aren't changed.": "ข้อความถอดเสียงและโน้ตจะไม่เปลี่ยนแปลง",
+  "Past meetings stay unchanged. If you meet again, they can reappear in People.": "การประชุมที่ผ่านมาไม่เปลี่ยนแปลง หากคุณประชุมร่วมกันอีกครั้ง บุคคลนี้อาจปรากฏในรายชื่อผู้คนอีกครั้ง",
   "People keep their meetings and are removed from this company.": "บุคคลจะยังมีการประชุมอยู่ แต่จะถูกนำออกจากบริษัทนี้",
   "{name} deleted": "ลบ {name} แล้ว",
   "Invited": "ได้รับเชิญ",
-  "Remove {name} from People and {count} meetings?": {
-    "other": "นำ {name} ออกจากผู้คนและการประชุม {count} รายการหรือไม่?"
-  }
+  "Remove {name} from People?": "นำ {name} ออกจากผู้คนหรือไม่?"
 }

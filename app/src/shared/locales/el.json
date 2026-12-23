@@ -1406,12 +1406,9 @@
   },
   "{source} merged into {target}": "Το {source} συγχωνεύτηκε με το {target}",
   "Delete {name}?": "Διαγραφή του {name};",
-  "Transcripts and notes aren't changed.": "Οι απομαγνητοφωνήσεις και οι σημειώσεις δεν αλλάζουν.",
+  "Past meetings stay unchanged. If you meet again, they can reappear in People.": "Οι προηγούμενες συναντήσεις δεν αλλάζουν. Αν συναντηθείτε ξανά, το άτομο μπορεί να εμφανιστεί πάλι στην ενότητα Άτομα.",
   "People keep their meetings and are removed from this company.": "Τα άτομα διατηρούν τις συναντήσεις τους και αφαιρούνται από αυτήν την εταιρεία.",
   "{name} deleted": "Το {name} διαγράφηκε",
   "Invited": "Προσκεκλημένος",
-  "Remove {name} from People and {count} meetings?": {
-    "one": "Αφαίρεση του {name} από την ενότητα Άτομα και από {count} συνάντηση;",
-    "other": "Αφαίρεση του {name} από την ενότητα Άτομα και από {count} συναντήσεις;"
-  }
+  "Remove {name} from People?": "Αφαίρεση από την ενότητα Άτομα για το προφίλ {name};"
 }

@@ -1772,7 +1772,7 @@
     },
     {
       "name": "delete_person",
-      "description": "Removes a person from People and every saved meeting attendee list matching their identities. Transcripts and notes stay unchanged. Their normalized emails and names/aliases are ignored in future automatic ingestion. Never allowed for self. First use preview: true, then preview: false to confirm. Returns an eight-second Undo token; use undo_directory_merge to restore.",
+      "description": "Removes a profile from People. Saved attendees, transcripts and notes stay unchanged. The person can reappear in future meetings. In the preview, meetings is empty and linkedMeetings lists the meetings linked to the profile, including Trash. Never allowed for self. First use preview: true, then preview: false to confirm. Use undo_directory_merge with the returned token within eight seconds to restore the profile.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1828,7 +1828,7 @@
     },
     {
       "name": "undo_directory_merge",
-      "description": "Undoes the latest people/company merge or deletion within eight seconds, using its Undo token. A deletion restores saved attendee lists and directory metadata exactly; conflicting subsequent edits are refused without partial changes.",
+      "description": "Undoes the latest people/company merge or deletion within eight seconds, using its Undo token. Undo restores deleted directory metadata and links. Conflicting edits are refused without partial changes.",
       "inputSchema": {
         "type": "object",
         "properties": {

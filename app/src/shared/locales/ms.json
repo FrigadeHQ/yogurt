@@ -1322,11 +1322,9 @@
   "{count} people": "{count} orang",
   "{source} merged into {target}": "{source} digabungkan ke {target}",
   "Delete {name}?": "Padam {name}?",
-  "Transcripts and notes aren't changed.": "Transkrip dan nota tidak berubah.",
+  "Past meetings stay unchanged. If you meet again, they can reappear in People.": "Mesyuarat yang lalu tidak berubah. Jika anda bertemu lagi, individu ini boleh muncul semula dalam senarai Orang.",
   "People keep their meetings and are removed from this company.": "Mesyuarat setiap orang dikekalkan dan mereka dikeluarkan daripada syarikat ini.",
   "{name} deleted": "{name} dipadam",
   "Invited": "Dijemput",
-  "Remove {name} from People and {count} meetings?": {
-    "other": "Keluarkan {name} daripada Orang dan {count} mesyuarat?"
-  }
+  "Remove {name} from People?": "Keluarkan {name} daripada Orang?"
 }

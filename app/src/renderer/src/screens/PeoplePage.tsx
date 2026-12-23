@@ -256,8 +256,8 @@ export function PeoplePage({ route, go, open, search }: { route: string; go(rout
       <div className="modal-actions"><button disabled={busy} className="modal-button primary" onClick={() => void merge()}>{t('Merge')}</button><ModalClose disabled={busy} data-dialog-cancel className="workspace-button">{t('Cancel')}</ModalClose></div>
     </Modal>}
     {entity && deleting && entity.id === deleting.id && dialog === 'delete' && <Modal key="delete" testId={company ? 'company-delete-confirm' : 'people-delete-confirm'} role="alertdialog" onCancel={closeDialog} busy={busy}
-      title={company ? t('Delete {name}?', { name: deleting.name }) : t('Remove {name} from People and {count} meetings?', { name: deleting.name, count: deleting.meetings.length })}
-      description={company ? t('People keep their meetings and are removed from this company.') : t("Transcripts and notes aren't changed.")}>
+      title={company ? t('Delete {name}?', { name: deleting.name }) : t('Remove {name} from People?', { name: deleting.name })}
+      description={company ? t('People keep their meetings and are removed from this company.') : t('Past meetings stay unchanged. If you meet again, they can reappear in People.')}>
       <div className="modal-actions"><button disabled={busy} className="modal-button danger" onClick={() => void remove()}>{t('Delete')}</button><ModalClose disabled={busy} data-dialog-cancel className="workspace-button">{t('Cancel')}</ModalClose></div>
     </Modal>}
     {creating && <Modal title={t('Add company')} onCancel={() => { if (!busy) setCreating(false) }}>

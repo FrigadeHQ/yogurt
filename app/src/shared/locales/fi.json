@@ -1406,11 +1406,9 @@
   },
   "{source} merged into {target}": "{source} yhdistetty kohteeseen {target}",
   "Delete {name}?": "Poistetaanko {name}?",
-  "Transcripts and notes aren't changed.": "Litteroinnit ja muistiinpanot eivät muutu.",
+  "Past meetings stay unchanged. If you meet again, they can reappear in People.": "Aiemmat kokoukset eivät muutu. Jos tapaatte uudelleen, henkilö voi näkyä taas Ihmiset-osiossa.",
   "People keep their meetings and are removed from this company.": "Henkilöt säilyttävät kokouksensa, mutta heidät poistetaan tästä yrityksestä.",
   "{name} deleted": "{name} poistettu",
   "Invited": "Kutsuttu",
-  "Remove {name} from People and {count} meetings?": {
-    "other": "Poistetaanko {name} osiosta Ihmiset ja {count} kokouksesta?"
-  }
+  "Remove {name} from People?": "Poistetaanko {name} osiosta Ihmiset?"
 }

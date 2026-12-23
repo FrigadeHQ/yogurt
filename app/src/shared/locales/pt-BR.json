@@ -1421,12 +1421,9 @@
   },
   "{source} merged into {target}": "{source} mesclado com {target}",
   "Delete {name}?": "Excluir {name}?",
-  "Transcripts and notes aren't changed.": "As transcrições e as notas não serão alteradas.",
+  "Past meetings stay unchanged. If you meet again, they can reappear in People.": "As reuniões anteriores não serão alteradas. Se vocês se reunirem novamente, essa pessoa poderá reaparecer em Pessoas.",
   "People keep their meetings and are removed from this company.": "As pessoas mantêm suas reuniões e são removidas desta empresa.",
   "{name} deleted": "{name} excluído",
   "Invited": "Convidado",
-  "Remove {name} from People and {count} meetings?": {
-    "one": "Remover {name} de Pessoas e de {count} reunião?",
-    "other": "Remover {name} de Pessoas e de {count} reuniões?"
-  }
+  "Remove {name} from People?": "Remover {name} de Pessoas?"
 }

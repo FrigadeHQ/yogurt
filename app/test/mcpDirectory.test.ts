@@ -156,6 +156,8 @@ it.each(['person', 'company'] as const)('MCP previews, deletes and undoes a %s t
   expect(snapshot(store)).toEqual(before); expect(calls).toHaveLength(called)
   const result = await json(mcp, name, { id, preview: false })
   expect(result.preview).toEqual(preview.preview)
+  expect(result.preview.meetings).toEqual([])
+  expect(store.db.prepare('SELECT * FROM meetings ORDER BY id').all()).toEqual(meetings)
   expect(store.directory.canonical(kind, id)).toBeNull()
   expect(await call(mcp, name, { id, preview: false })).toMatchObject({ isError: true })
   await json(mcp, 'undo_directory_merge', { token: result.undo.token })

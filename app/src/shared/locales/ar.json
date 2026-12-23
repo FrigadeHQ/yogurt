@@ -1488,16 +1488,9 @@
   },
   "{source} merged into {target}": "تم دمج {source} مع {target}",
   "Delete {name}?": "حذف {name}؟",
-  "Transcripts and notes aren't changed.": "لن تتغير النصوص المفرغة والملاحظات.",
+  "Past meetings stay unchanged. If you meet again, they can reappear in People.": "لن تتغير الاجتماعات السابقة. إذا التقيتما مجددًا، قد يظهر هذا الشخص مرة أخرى في «الأشخاص».",
   "People keep their meetings and are removed from this company.": "سيحتفظ الأشخاص باجتماعاتهم وستُزال صلتهم بهذه الشركة.",
   "{name} deleted": "تم حذف {name}",
   "Invited": "مدعو",
-  "Remove {name} from People and {count} meetings?": {
-    "zero": "إزالة {name} من «الأشخاص» ومن {count} اجتماعات؟",
-    "one": "إزالة {name} من «الأشخاص» ومن اجتماع واحد ({count})؟",
-    "two": "إزالة {name} من «الأشخاص» ومن اجتماعين ({count})؟",
-    "few": "إزالة {name} من «الأشخاص» ومن {count} اجتماعات؟",
-    "many": "إزالة {name} من «الأشخاص» ومن {count} اجتماعًا؟",
-    "other": "إزالة {name} من «الأشخاص» ومن {count} اجتماع؟"
-  }
+  "Remove {name} from People?": "إزالة {name} من «الأشخاص»؟"
 }

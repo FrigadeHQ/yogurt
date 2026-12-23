@@ -1322,11 +1322,9 @@
   "{count} people": "{count}人",
   "{source} merged into {target}": "{source} を {target} に統合しました",
   "Delete {name}?": "{name}を削除しますか？",
-  "Transcripts and notes aren't changed.": "文字起こしとノートは変更されません。",
+  "Past meetings stay unchanged. If you meet again, they can reappear in People.": "過去の会議は変更されません。再び同じ会議に参加すると、この人が「参加者」に再表示されることがあります。",
   "People keep their meetings and are removed from this company.": "この会社との関連付けが解除されます。各メンバーの会議は保持されます。",
   "{name} deleted": "{name}を削除しました",
   "Invited": "招待済み",
-  "Remove {name} from People and {count} meetings?": {
-    "other": "「参加者」と{count}件の会議から{name}を削除しますか？"
-  }
+  "Remove {name} from People?": "「参加者」から{name}を削除しますか？"
 }

@@ -1352,11 +1352,9 @@
   "{count} people": "{count} kişi",
   "{source} merged into {target}": "{source}, {target} ile birleştirildi",
   "Delete {name}?": "{name} silinsin mi?",
-  "Transcripts and notes aren't changed.": "Transkriptler ve notlar değişmez.",
+  "Past meetings stay unchanged. If you meet again, they can reappear in People.": "Geçmiş toplantılar değişmez. Tekrar görüşürseniz bu kişi Kişiler listesinde yeniden görünebilir.",
   "People keep their meetings and are removed from this company.": "Kişilerin toplantıları korunur ve bu şirketle bağlantıları kaldırılır.",
   "{name} deleted": "{name} silindi",
   "Invited": "Davet edildi",
-  "Remove {name} from People and {count} meetings?": {
-    "other": "{name}, Kişiler listesinden ve {count} toplantıdan kaldırılsın mı?"
-  }
+  "Remove {name} from People?": "{name}, Kişiler listesinden kaldırılsın mı?"
 }

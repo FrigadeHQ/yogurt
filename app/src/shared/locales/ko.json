@@ -1322,11 +1322,9 @@
   "{count} people": "{count}명",
   "{source} merged into {target}": "{source}을(를) {target}(으)로 병합함",
   "Delete {name}?": "{name}을(를) 삭제할까요?",
-  "Transcripts and notes aren't changed.": "녹취록과 노트는 변경되지 않습니다.",
+  "Past meetings stay unchanged. If you meet again, they can reappear in People.": "지난 회의는 변경되지 않습니다. 다시 회의에서 만나면 이 사람이 사람 목록에 다시 표시될 수 있습니다.",
   "People keep their meetings and are removed from this company.": "구성원의 회의는 유지되며 이 회사와의 연결이 해제됩니다.",
   "{name} deleted": "{name} 삭제됨",
   "Invited": "초대됨",
-  "Remove {name} from People and {count} meetings?": {
-    "other": "사람 및 회의 {count}개에서 {name}을(를) 삭제할까요?"
-  }
+  "Remove {name} from People?": "사람 목록에서 {name}을(를) 삭제할까요?"
 }

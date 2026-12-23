@@ -1430,13 +1430,9 @@
   },
   "{source} merged into {target}": "{source} a fost unit cu {target}",
   "Delete {name}?": "Ștergi {name}?",
-  "Transcripts and notes aren't changed.": "Transcrierile și notițele nu se modifică.",
+  "Past meetings stay unchanged. If you meet again, they can reappear in People.": "Întâlnirile anterioare rămân neschimbate. Dacă vă întâlniți din nou, această persoană poate reapărea în Persoane.",
   "People keep their meetings and are removed from this company.": "Persoanele își păstrează întâlnirile și sunt eliminate din această companie.",
   "{name} deleted": "{name} a fost șters",
   "Invited": "Invitat",
-  "Remove {name} from People and {count} meetings?": {
-    "one": "Elimini {name} din Persoane și din {count} întâlnire?",
-    "few": "Elimini {name} din Persoane și din {count} întâlniri?",
-    "other": "Elimini {name} din Persoane și din {count} de întâlniri?"
-  }
+  "Remove {name} from People?": "Elimini profilul {name} din Persoane?"
 }

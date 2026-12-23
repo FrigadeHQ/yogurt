@@ -1416,12 +1416,9 @@
   },
   "{source} merged into {target}": "{source} מוזג עם {target}",
   "Delete {name}?": "למחוק את {name}?",
-  "Transcripts and notes aren't changed.": "התמלולים וההערות לא ישתנו.",
+  "Past meetings stay unchanged. If you meet again, they can reappear in People.": "פגישות קודמות לא ישתנו. אם תיפגשו שוב, ייתכן שהשם יופיע שוב ברשימת האנשים.",
   "People keep their meetings and are removed from this company.": "הפגישות של האנשים יישמרו, והשיוך שלהם לחברה זו יוסר.",
   "{name} deleted": "{name} נמחק",
   "Invited": "בהזמנה",
-  "Remove {name} from People and {count} meetings?": {
-    "one": "להסיר את {name} מתוך אנשים ומפגישה אחת ({count})?",
-    "other": "להסיר את {name} מתוך אנשים ומ־{count} פגישות?"
-  }
+  "Remove {name} from People?": "להסיר את {name} מתוך אנשים?"
 }

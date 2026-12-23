@@ -45,6 +45,11 @@ export function migrateDirectory(db: DatabaseSync) {
   db.exec('SAVEPOINT directory_migration')
   try {
     db.exec(`CREATE TABLE IF NOT EXISTS directory_ignored (kind TEXT NOT NULL CHECK(kind IN ('email','name','domain')), value TEXT NOT NULL, PRIMARY KEY(kind, value))`)
+    // Earlier builds blocked deleted names and addresses across all future meetings.
+    db.exec(`DELETE FROM directory_ignored WHERE kind IN ('name','email');
+      CREATE TABLE IF NOT EXISTS unlinked_attendees (
+        meeting_id TEXT NOT NULL REFERENCES meetings(id) ON DELETE CASCADE, attendee_key TEXT NOT NULL,
+        source TEXT NOT NULL CHECK(source IN ('invited','heard','confirmed')), PRIMARY KEY(meeting_id, attendee_key))`)
     if (!existing) db.exec(`
       CREATE INDEX IF NOT EXISTS recording_speakers_meeting ON recording_speakers(meeting_id);
       CREATE TABLE companies (id TEXT PRIMARY KEY, name TEXT NOT NULL, picture TEXT, from_domain INTEGER NOT NULL DEFAULT 0,
@@ -103,7 +108,7 @@ type Undo = {
 type DeleteUndo = {
   operation: 'delete'; token: string; expiresAt: number; kind: 'person' | 'company'; record: Row
   emails: Row[]; aliases: Row[]; links: Row[]; domains: Row[]; members: Membership[]
-  meetings: Array<{ id: string; before: string; after: string }>; ignored: Array<{ kind: string; value: string }>
+  meetings: Array<{ id: string; before: string; keys: string[]; source: AttendanceSource }>; ignored: Array<{ kind: string; value: string }>
 }
 
 /** Main-process identity rules. Both IPC and MCP call these mutations through directoryChanges. */
@@ -168,28 +173,45 @@ export class Directory {
     const owner = email && this.resolve({ name: '', email })
     if (owner) return owner
     const historical = this.sql('SELECT person_id FROM meeting_people WHERE meeting_id = ? AND attendee_key = ? LIMIT 1').get(meetingId, attendeeKey(p))
-    return (historical && this.canonical('person', String(historical.person_id))) || this.resolve(p)
+    if (historical) return this.canonical('person', String(historical.person_id))
+    // A matching address can reconnect past meetings. A shared name alone cannot.
+    if (this.sql('SELECT 1 FROM unlinked_attendees WHERE meeting_id = ? AND attendee_key = ?').get(meetingId, attendeeKey(p))) return null
+    return this.resolve(p)
   }
   /** Saved attendees are membership; directory links only preserve identity and evidence for those entries. */
-  meetingAttendees(row: Row, emailOwners?: ReadonlyMap<string, string>, filter = this.attendeeFilter()) {
-    return filter(JSON.parse(String(row.attendees)) as Person[]).flatMap(person => {
+  meetingAttendees(row: Row, emailOwners?: ReadonlyMap<string, string>) {
+    return (JSON.parse(String(row.attendees)) as Person[]).flatMap(person => {
       const owner = emailOwners?.get(normalizedEmail(person.email) ?? normalizedEmail(person.name) ?? '')
       const id = !isRoom(person) && (owner ?? this.attendeeId(String(row.id), person))
       return id ? [{ person, id }] : []
     })
   }
-  private attendance() {
-    const evidence = new Map<string, AttendanceSource>()
-    for (const link of this.sql('SELECT meeting_id, person_id, source FROM meeting_people').iterate()) {
+  // An invitation stays an invitation even when its profile is gone. Reuse the same
+  // evidence for meeting badges and for last-met dates when an email reconnects.
+  private attendanceEvidence(meetingId?: string) {
+    const where = meetingId ? ' WHERE meeting_id = ?' : '', args = meetingId ? [meetingId] : []
+    const evidence = new Map<string, AttendanceSource>(), unlinked = new Map<string, AttendanceSource>()
+    for (const link of this.sql('SELECT meeting_id, person_id, source FROM meeting_people' + where).iterate(...args)) {
       const id = `${link.meeting_id}:${link.person_id}`, source = link.source as AttendanceSource
-      if (sourceRank[source] > sourceRank[evidence.get(id) ?? 'invited']) evidence.set(id, source)
+      const previous = evidence.get(id)
+      if (!previous || sourceRank[source] > sourceRank[previous]) evidence.set(id, source)
     }
-    // One read of the address owners and exclusions instead of a few queries per attendee.
+    for (const row of this.sql('SELECT meeting_id, attendee_key, source FROM unlinked_attendees' + where).iterate(...args)) {
+      unlinked.set(`${row.meeting_id}:${row.attendee_key}`, row.source as AttendanceSource)
+    }
+    return (id: string, p: Person, personId: string | null) => {
+      const linked = personId ? evidence.get(`${id}:${personId}`) : undefined
+      const saved = unlinked.size ? unlinked.get(`${id}:${attendeeKey(p)}`) : undefined
+      return saved && (!linked || sourceRank[saved] > sourceRank[linked]) ? saved : linked
+    }
+  }
+  private attendance() {
+    const evidence = this.attendanceEvidence()
+    // One read of the address owners instead of a few queries per attendee.
     const owners = new Map(this.sql('SELECT email, person_id FROM person_emails').all().map(r => [String(r.email), String(r.person_id)]))
-    const filter = this.attendeeFilter()
     return this.sql(`SELECT m.id, m.attendees, m.trashed_at, ${metTime} AS at FROM meetings m ORDER BY at DESC, m.id DESC`).all().map(row => ({
       id: String(row.id), before: String(row.attendees), at: Number(row.at), trashed: row.trashed_at != null,
-      people: this.meetingAttendees(row, owners, filter).map(p => ({ ...p, source: evidence.get(`${row.id}:${p.id}`) ?? 'invited' })),
+      people: this.meetingAttendees(row, owners).map(p => ({ ...p, source: evidence(String(row.id), p.person, p.id) ?? 'invited' })),
     }))
   }
   /** Keep every evidence source on a saved attendee key, never on a removed speaker-only key. */
@@ -210,10 +232,8 @@ export class Directory {
     return people.map(p => names.get(attendeeKey(p)))
   }
   attendeeSources(meetingId: string, people: Person[]): Array<AttendanceSource | null> {
-    const rows = this.sql(`SELECT person_id, MAX(CASE source WHEN 'confirmed' THEN 3 WHEN 'heard' THEN 2 ELSE 1 END) AS rank
-      FROM meeting_people WHERE meeting_id = ? GROUP BY person_id`).all(meetingId)
-    const sources = new Map(rows.map(r => [String(r.person_id), (['invited', 'heard', 'confirmed'] as const)[Number(r.rank) - 1]]))
-    return people.map(p => sources.get(this.attendeeId(meetingId, p) ?? '') ?? null)
+    const evidence = this.attendanceEvidence(meetingId)
+    return people.map(p => evidence(meetingId, p, this.attendeeId(meetingId, p)) ?? null)
   }
   private alias(id: string, name: string) {
     if (clean(name)) this.sql('INSERT OR IGNORE INTO person_aliases(person_id, name, name_key) VALUES (?, ?, ?)').run(id, clean(name), key(name))
@@ -267,32 +287,18 @@ export class Directory {
     const old = rows ? rows.get(email) : this.sql('SELECT display_name, seen_names FROM people WHERE email = ?').get(email)
     return { email, name: resolvedPersonName(email, old?.display_name as string | null, [...(old ? JSON.parse(String(old.seen_names)) : []), p.name]) }
   }
-  /** The same persistent exclusions apply to saved attendees and every automatic identity source. */
-  filterAttendees(people: Person[]): Person[] {
-    return this.attendeeFilter()(people)
-  }
-  attendeeFilter() {
-    const ignored = this.sql("SELECT kind, value FROM directory_ignored WHERE kind <> 'domain'").all()
-    if (!ignored.length) return (people: Person[]) => people
-    const emails = new Set(ignored.filter(r => r.kind === 'email').map(r => String(r.value)))
-    const names = new Set(ignored.filter(r => r.kind === 'name').map(r => String(r.value)))
-    return (people: Person[]) => people.filter(p => {
-      // Call apps sometimes put an address in the display-name field only.
-      const email = normalizedEmail(p.email) ?? normalizedEmail(p.name)
-      if (!emails.has(email ?? '') && !names.has(key(p.name))) return true
-      // Never suppress the owner, or let an ignored name override another known email owner.
-      const known = email && this.sql('SELECT p.is_me FROM person_emails e JOIN directory_people p ON p.id = e.person_id WHERE e.email = ? AND p.deleted_at IS NULL').get(email)
-      if (known && (known.is_me || !emails.has(email!))) return true
-      if (email && this.sql('SELECT 1 FROM own_emails WHERE email = ?').get(email)) return true
-      return false
-    })
-  }
   ingestMeeting(row: Row, force?: AttendanceSource) {
     this.atomic(() => {
       const id = String(row.id), at = Number(row.started_at)
-      const saved = JSON.parse(String(row.attendees)) as Person[], allowed = this.filterAttendees(saved)
-      if (allowed.length !== saved.length) this.sql('UPDATE meetings SET attendees = ? WHERE id = ?').run(JSON.stringify(allowed), id)
-      const raw = allowed.filter(p => !isRoom(p) && (p.name.trim() || normalizedEmail(p.email)))
+      const saved = JSON.parse(String(row.attendees)) as Person[]
+      // Refreshing an old meeting must not recreate a deleted profile. Removing the
+      // attendee from that meeting lets an explicit re-add create a profile again.
+      const unlinked = new Set(this.sql('SELECT attendee_key FROM unlinked_attendees WHERE meeting_id = ?').all(id).map(r => String(r.attendee_key)))
+      if (unlinked.size) {
+        const keys = new Set(saved.map(attendeeKey))
+        for (const k of unlinked) if (!keys.has(k)) this.sql('DELETE FROM unlinked_attendees WHERE meeting_id = ? AND attendee_key = ?').run(id, k)
+      }
+      const raw = saved.filter(p => !isRoom(p) && (p.name.trim() || normalizedEmail(p.email)) && (!unlinked.size || !unlinked.has(attendeeKey(p))))
       const own = new Set(this.sql('SELECT email FROM own_emails').all().map(r => String(r.email)))
       const ownEmail = row.event_id ? normalizedEmail(row.own_email) : matchingOwnEmail(raw, [...own])
       if (ownEmail) own.add(ownEmail)
@@ -301,7 +307,7 @@ export class Directory {
       const emailRows = this.sql(`SELECT e.email, p.id, p.name, p.name_set FROM person_emails e JOIN directory_people p ON p.id = e.person_id
         WHERE e.email IN (SELECT value FROM json_each(?))`).all(emails)
       const emailIds = new Map(emailRows.map(row => [String(row.email), String(row.id)]))
-      const people = this.filterAttendees(raw.map(p => this.legacy(p, legacyRows)))
+      const people = raw.map(p => this.legacy(p, legacyRows))
       const merged = people.some(p => !p.email) ? mergeNamedPeople(people, p => own.has(p.email!) || legacyRows.get(p.email!)?.display_name != null) : people
       const joins = new Map<string, Person>()
       for (const p of people.filter(p => !p.email)) {
@@ -350,7 +356,7 @@ export class Directory {
       }
       if (links.length) this.sql(`INSERT OR IGNORE INTO meeting_people(meeting_id, attendee_key, person_id, source)
         SELECT ?, json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]') FROM json_each(?)`).run(id, JSON.stringify(links))
-      this.syncMeetingLinks({ ...row, attendees: JSON.stringify(allowed) })
+      this.syncMeetingLinks(row)
       this.observeSpeakers(id, this.sql('SELECT DISTINCT track, speaker FROM segments WHERE meeting_id = ? AND hidden = 0').all(id), at)
       for (const sampleRow of this.sql('SELECT samples FROM recording_speakers WHERE meeting_id = ?').iterate(id)) {
         try {
@@ -373,13 +379,13 @@ export class Directory {
       const mine = s.track === 'me' && (!name || name === 'me')
       if (!mine && (!name || name === 'me' || s.speaker === AUDIO_SPEAKER || /^(?:speaker[ _-]*[a-z0-9]+|them|unknown)$/i.test(name))) continue
       const p: Person = { name: mine ? 'me' : name!, email: null }
-      if (!mine && (isRoom(p) || !this.filterAttendees([p]).length)) continue
+      if (!mine && isRoom(p)) continue
       if (seen.has(p.name)) continue
       seen.add(p.name)
       let personId = mine ? this.self(undefined, at) : this.resolve(p)
       if (!personId) {
         // A named speaker may be the name-only half of an invitation, using the same conservative match as attendees.
-        const guests = this.filterAttendees(attendees.map(a => this.legacy(a.person)))
+        const guests = attendees.map(a => this.legacy(a.person))
         const merged = mergeNamedPeople([...guests, p], a => a.email === row.own_email || !!this.sql('SELECT 1 FROM people WHERE email = ? AND display_name IS NOT NULL').get(a.email!))
         const sameNames = guests.filter(a => a.email && norm(a.name) === norm(p.name))
         const match = sameNames.length === 1 ? sameNames[0] : merged.find(a => a.email && a.name === p.name)
@@ -407,7 +413,7 @@ export class Directory {
     // Use all invitees as matching candidates, but promote only the explicitly observed attendees.
     this.atomic(() => {
       const attendees = this.meetingAttendees(row)
-      for (const p of this.filterAttendees(people)) {
+      for (const p of people) {
         const id = this.attendeeId(meetingId, p)
         if (id) { for (const attendee of attendees) if (attendee.id === id) this.link(meetingId, attendee.person, id, source) }
         else this.observeSpeakers(meetingId, [{ track: 'them', speaker: p.name }], Number(row.started_at))
@@ -614,28 +620,12 @@ export class Directory {
       undo.emails = this.sql('SELECT * FROM person_emails WHERE person_id = ?').all(id)
       undo.aliases = this.sql('SELECT * FROM person_aliases WHERE person_id = ?').all(id)
       undo.links = this.sql('SELECT * FROM meeting_people WHERE person_id = ?').all(id)
-      const emails = new Set(undo.emails.map(r => String(r.email)))
-      const names = new Set([key(record.name), ...undo.aliases.map(r => String(r.name_key))])
-      for (const row of undo.links) {
-        const identity = String(row.attendee_key)
-        if (identity.startsWith('email:')) emails.add(identity.slice(6))
-        else if (identity.startsWith('name:')) names.add(identity.slice(5))
-      }
       for (const meeting of this.attendance()) {
-        const removed = meeting.people.filter(p => p.id === id).map(p => p.person)
-        if (!removed.length) continue
-        const keys = new Set(removed.map(attendeeKey))
-        const kept = (JSON.parse(meeting.before) as Person[]).filter(p => !keys.has(attendeeKey(p)))
-        undo.meetings.push({ id: meeting.id, before: meeting.before, after: JSON.stringify(kept) })
-        // Keep original spellings as exclusions even after a directory rename.
-        for (const p of removed) {
-          const email = normalizedEmail(p.email)
-          if (email) ignored.push({ kind: 'email', value: email })
-          if (key(p.name)) ignored.push({ kind: 'name', value: key(p.name) })
-        }
+        const matches = meeting.people.filter(p => p.id === id)
+        if (!matches.length) continue
+        const keys = [...new Set(matches.map(p => attendeeKey(p.person)))]
+        undo.meetings.push({ id: meeting.id, before: meeting.before, keys, source: matches[0].source })
       }
-      for (const value of emails) ignored.push({ kind: 'email', value })
-      for (const value of names) if (value) ignored.push({ kind: 'name', value })
     } else {
       undo.domains = this.sql('SELECT * FROM company_domains WHERE company_id = ? ORDER BY rowid').all(id)
       undo.members = this.members(id)
@@ -644,7 +634,7 @@ export class Directory {
     const preview: DeletePreview = { kind, id, name: String(record.name), emails: undo.emails.map(r => String(r.email)),
       aliases: undo.aliases.map(r => String(r.name)), domains: undo.domains.map(r => String(r.domain)),
       people: kind === 'company' ? undo.members.map(p => p.id) : [],
-      meetings: undo.meetings.map(m => m.id), linkedMeetings: kind === 'person' ? undo.meetings.map(m => m.id) : this.meetingIds(kind, id) }
+      meetings: [], linkedMeetings: kind === 'person' ? undo.meetings.map(m => m.id) : this.meetingIds(kind, id) }
     return { preview, undo, ignored }
   }
   previewDelete(kind: 'person' | 'company', id: string): DeletePreview { return this.deletion(kind, id).preview }
@@ -656,7 +646,9 @@ export class Directory {
         if (this.sql('INSERT OR IGNORE INTO directory_ignored(kind, value) VALUES (?, ?)').run(entry.kind, entry.value).changes) undo.ignored.push(entry)
       }
       if (kind === 'person') {
-        for (const m of undo.meetings) this.sql('UPDATE meetings SET attendees = ? WHERE id = ?').run(m.after, m.id)
+        const unlink = this.sql('INSERT OR IGNORE INTO unlinked_attendees(meeting_id, attendee_key, source) VALUES (?, ?, ?)')
+        // Undo owns only the links detached by this deletion.
+        for (const m of undo.meetings) m.keys = m.keys.filter(k => unlink.run(m.id, k, m.source).changes)
         this.sql('DELETE FROM meeting_people WHERE person_id = ?').run(id)
         this.sql('DELETE FROM person_emails WHERE person_id = ?').run(id)
         this.sql('DELETE FROM person_aliases WHERE person_id = ?').run(id)
@@ -674,10 +666,10 @@ export class Directory {
   private restoreDeleted(u: DeleteUndo) {
     this.atomic(() => {
       const id = String(u.record.id)
-      // Refuse atomically if Undo would take an identity or overwrite a subsequent attendee edit.
+      // Refuse atomically if Undo would take an identity or restore stale links after an attendee edit.
       for (const row of u.emails) if (this.sql('SELECT 1 FROM person_emails WHERE email = ?').get(row.email)) throw new DirectoryError('conflict')
       for (const row of u.domains) if (this.sql('SELECT 1 FROM company_domains WHERE domain = ?').get(row.domain)) throw new DirectoryError('conflict')
-      for (const m of u.meetings) if (this.sql('SELECT attendees FROM meetings WHERE id = ?').get(m.id)?.attendees !== m.after) throw new DirectoryError('conflict')
+      for (const m of u.meetings) if (this.sql('SELECT attendees FROM meetings WHERE id = ?').get(m.id)?.attendees !== m.before) throw new DirectoryError('conflict')
       for (const member of u.members) {
         const current = this.sql('SELECT company_id, company_set FROM directory_people WHERE id = ?').get(member.id)
         if (current?.company_set !== u.token) throw new DirectoryError('conflict')
@@ -688,7 +680,7 @@ export class Directory {
       for (const row of u.links) this.sql('INSERT INTO meeting_people(meeting_id, attendee_key, person_id, source) VALUES (?, ?, ?, ?)').run(row.meeting_id, row.attendee_key, id, row.source)
       for (const row of u.domains) this.sql('INSERT INTO company_domains(domain, company_id) VALUES (?, ?)').run(row.domain, id)
       for (const member of u.members) this.writeMembership(member.id, member.ids, member.token)
-      for (const m of u.meetings) this.sql('UPDATE meetings SET attendees = ? WHERE id = ?').run(m.before, m.id)
+      for (const m of u.meetings) for (const k of m.keys) this.sql('DELETE FROM unlinked_attendees WHERE meeting_id = ? AND attendee_key = ?').run(m.id, k)
       for (const entry of u.ignored) this.sql('DELETE FROM directory_ignored WHERE kind = ? AND value = ?').run(entry.kind, entry.value)
     })
   }

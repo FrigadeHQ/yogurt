@@ -170,7 +170,7 @@ describe('backup merge', () => {
 
   it('knows every table that holds a meeting\'s rows, and every table is one of them', () => {
     const s = fresh()
-    expect(meetingTables(s.db).map((t) => t.table).sort()).toEqual(['chat_turns', 'folder_meetings', 'library_chunks', 'library_sources', 'meeting_people', 'notes', 'recording_speakers', 'segments', 'transcription_drafts'])
+    expect(meetingTables(s.db).map((t) => t.table).sort()).toEqual(['chat_turns', 'folder_meetings', 'library_chunks', 'library_sources', 'meeting_people', 'notes', 'recording_speakers', 'segments', 'transcription_drafts', 'unlinked_attendees'])
     // a new table that is not tied to a meeting would be left out of backups: decide what a backup does with it, then list it here
     const all = (s.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%_fts%'").all() as Array<{ name: string }>).map((r) => r.name)
     expect(all.filter((t) => t !== 'meetings' && !meetingTables(s.db).some((m) => m.table === t)).sort()).toEqual(['companies', 'companion_changes', 'companion_devices', 'companion_meta', 'company_domains', 'company_logo_cache', 'conversation_turns', 'conversations', 'directory_ignored', 'directory_migration_counts', 'directory_people', 'folders', 'meeting_shares', 'own_emails', 'people', 'person_aliases', 'person_emails', 'person_other_companies'])

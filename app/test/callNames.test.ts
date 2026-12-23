@@ -506,7 +506,7 @@ describe('hookCallNames', () => {
     expect(s.changed).toEqual([s.m.id])
   })
 
-  it.each(['remove', 'delete'] as const)('does not restore a room at call end after %s, while keeping transcript attribution', async action => {
+  it.each(['remove', 'delete'] as const)('preserves transcript attribution at call end and changes attendance only for meeting removal (%s)', async action => {
     const room = { name: 'Room (Willow, 2)', email: null }
     const s = setup({ attendees: [room] }); initMeetings(s.store)
     const person = s.store.directory.people()[0]
@@ -517,7 +517,7 @@ describe('hookCallNames', () => {
     else s.store.directory.delete('person', person.id)
     s.stop(); s.transcribed()
     await s.hook.finished(s.m.id)
-    expect(s.store.meeting(s.m.id)!.attendees.some(p => p.name === room.name)).toBe(false)
+    expect(s.store.meeting(s.m.id)!.attendees.some(p => p.name === room.name)).toBe(action === 'delete')
     expect(s.store.directory.people(true).some(p => p.name === room.name && p.listed)).toBe(false)
     expect(s.store.segments(s.m.id).map(s => [s.speaker, s.text])).toEqual([[room.name, 'Original words.']])
     expect(s.store.recordingSpeakers(s.m.id).some(s => s.participants.includes(room.name))).toBe(true)
@@ -526,7 +526,7 @@ describe('hookCallNames', () => {
       expect(s.store.directory.meetingIds('person', person.id)).toEqual([])
       expect(s.store.db.prepare('SELECT * FROM directory_ignored').all()).toEqual([])
     } else {
-      expect(s.store.meeting(s.m.id)!.attendees).toEqual([{ name: 'River Finch', email: null }])
+      expect(s.store.meeting(s.m.id)!.attendees).toEqual([room, { name: 'River Finch', email: null }])
       expect(s.store.directory.resolve(room)).toBeNull()
     }
   })

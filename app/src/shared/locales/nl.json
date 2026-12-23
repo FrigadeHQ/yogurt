@@ -1403,12 +1403,9 @@
   },
   "{source} merged into {target}": "{source} samengevoegd met {target}",
   "Delete {name}?": "{name} verwijderen?",
-  "Transcripts and notes aren't changed.": "Transcripties en notities blijven ongewijzigd.",
+  "Past meetings stay unchanged. If you meet again, they can reappear in People.": "Eerdere vergaderingen blijven ongewijzigd. Als jullie weer vergaderen, kan deze persoon opnieuw in Personen verschijnen.",
   "People keep their meetings and are removed from this company.": "Personen behouden hun vergaderingen en worden uit dit bedrijf verwijderd.",
   "{name} deleted": "{name} verwijderd",
   "Invited": "Uitgenodigd",
-  "Remove {name} from People and {count} meetings?": {
-    "one": "{name} verwijderen uit Personen en {count} vergadering?",
-    "other": "{name} verwijderen uit Personen en {count} vergaderingen?"
-  }
+  "Remove {name} from People?": "{name} verwijderen uit Personen?"
 }

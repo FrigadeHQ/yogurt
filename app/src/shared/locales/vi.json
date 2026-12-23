@@ -1322,11 +1322,9 @@
   "{count} people": "{count} người",
   "{source} merged into {target}": "Đã hợp nhất {source} vào {target}",
   "Delete {name}?": "Xóa {name}?",
-  "Transcripts and notes aren't changed.": "Bản chép lời và ghi chú không thay đổi.",
+  "Past meetings stay unchanged. If you meet again, they can reappear in People.": "Các cuộc họp trước đây sẽ không thay đổi. Nếu bạn gặp lại người này, họ có thể xuất hiện lại trong mục Mọi người.",
   "People keep their meetings and are removed from this company.": "Mọi người vẫn giữ các cuộc họp và không còn thuộc công ty này.",
   "{name} deleted": "Đã xóa {name}",
   "Invited": "Đã mời",
-  "Remove {name} from People and {count} meetings?": {
-    "other": "Xóa {name} khỏi Mọi người và {count} cuộc họp?"
-  }
+  "Remove {name} from People?": "Xóa {name} khỏi Mọi người?"
 }

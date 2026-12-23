@@ -1358,11 +1358,9 @@
   "{count} people": "{count} জন",
   "{source} merged into {target}": "{source}-কে {target}-এর সঙ্গে একত্র করা হয়েছে",
   "Delete {name}?": "{name} মুছে ফেলবেন?",
-  "Transcripts and notes aren't changed.": "ট্রান্সক্রিপ্ট ও নোট অপরিবর্তিত থাকবে।",
+  "Past meetings stay unchanged. If you meet again, they can reappear in People.": "আগের মিটিংগুলো অপরিবর্তিত থাকবে। আবার মিটিং হলে এই ব্যক্তি লোকজন তালিকায় আবার দেখা দিতে পারেন।",
   "People keep their meetings and are removed from this company.": "সবার মিটিং থাকবে, তবে এই কোম্পানির সঙ্গে তাঁদের সম্পর্ক সরানো হবে।",
   "{name} deleted": "{name} মুছে ফেলা হয়েছে",
   "Invited": "আমন্ত্রিত",
-  "Remove {name} from People and {count} meetings?": {
-    "other": "{name}-কে লোকজন এবং {count}টি মিটিং থেকে সরাবেন?"
-  }
+  "Remove {name} from People?": "{name}-কে লোকজন থেকে সরাবেন?"
 }

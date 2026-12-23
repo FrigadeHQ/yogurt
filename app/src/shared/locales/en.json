@@ -813,12 +813,9 @@
   },
   "{source} merged into {target}": "{source} merged into {target}",
   "Delete {name}?": "Delete {name}?",
-  "Transcripts and notes aren't changed.": "Transcripts and notes aren't changed.",
+  "Past meetings stay unchanged. If you meet again, they can reappear in People.": "Past meetings stay unchanged. If you meet again, they can reappear in People.",
   "People keep their meetings and are removed from this company.": "People keep their meetings and are removed from this company.",
   "{name} deleted": "{name} deleted",
   "Invited": "Invited",
-  "Remove {name} from People and {count} meetings?": {
-    "one": "Remove {name} from People and {count} meeting?",
-    "other": "Remove {name} from People and {count} meetings?"
-  }
+  "Remove {name} from People?": "Remove {name} from People?"
 }

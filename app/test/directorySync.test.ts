@@ -28,7 +28,7 @@ it('removes the last heard room attendee immediately, keeps its transcript, and 
   s.db.prepare("DELETE FROM meeting_people WHERE person_id = ? AND source <> 'heard'").run(person.id)
   expect(s.db.prepare('SELECT source FROM meeting_people WHERE person_id = ?').all(person.id)).toEqual([{ source: 'heard' }])
   expect(s.directory.person(person.id)?.meetingCount).toBe(1)
-  expect(s.directory.previewDelete('person', person.id).meetings).toEqual([m.id])
+  expect(s.directory.previewDelete('person', person.id).linkedMeetings).toEqual([m.id])
   const before = content(s)
   expect(changeAttendee(m.id, 'remove', room, 0)).toBe(true)
   expect(s.meeting(m.id)).toMatchObject({ keepAttendees: true, attendees: [guest] })
@@ -62,7 +62,7 @@ it('repairs an already removed heard-only link on upgrade without changing meeti
   const before = [row(s, m.id), content(s)]
   // Even a stale link cannot affect a read or a deletion preview.
   expect(s.directory.meetingIds('person', person.id)).toEqual([])
-  expect(s.directory.previewDelete('person', person.id).meetings).toEqual([])
+  expect(s.directory.previewDelete('person', person.id).linkedMeetings).toEqual([])
   const reopened = fresh(file)
   expect(reopened.directory.people()).toEqual([])
   expect(reopened.directory.person(person.id)?.meetingCount).toBe(0)
@@ -111,10 +111,10 @@ it('deduplicates attendee spellings and sources for people and companies, and re
   expect(s.directory.meetingIds('person', person.id)).toEqual([first.id])
   expect(s.directory.person(person.id)).toMatchObject({ listed: true, meetingCount: 1, lastMet: null })
   expect(s.directory.company(person.companyId!)).toMatchObject({ peopleCount: 1, meetingCount: 1, lastMet: null })
-  expect(s.directory.previewDelete('person', person.id).meetings).toEqual([first.id])
+  expect(s.directory.previewDelete('person', person.id).linkedMeetings).toEqual([first.id])
   s.trashMeeting(first.id)
   expect(s.directory.person(person.id)).toMatchObject({ listed: true, meetingCount: 0 })
-  expect(s.directory.previewDelete('person', person.id).meetings).toEqual(s.directory.meetingIds('person', person.id, true))
+  expect(s.directory.previewDelete('person', person.id).linkedMeetings).toEqual(s.directory.meetingIds('person', person.id, true))
 })
 
 it('uses the same alias and email ownership matching for reads and deletion previews', () => {
@@ -132,7 +132,7 @@ it('uses the same alias and email ownership matching for reads and deletion prev
   expect(ids).toEqual(expect.arrayContaining([first.id, alias.id, later.id]))
   expect(ids).not.toContain(other.id)
   expect(s.directory.person(person.id)?.meetingCount).toBe(3)
-  expect(s.directory.previewDelete('person', person.id).meetings).toEqual(ids)
+  expect(s.directory.previewDelete('person', person.id).linkedMeetings).toEqual(ids)
   s.directory.delete('person', person.id)
   expect(s.meeting(other.id)?.attendees).toEqual([{ name: 'River Vale', email: 'different@fern.example' }])
 })
@@ -152,7 +152,7 @@ it('does not resurrect a removed attendee when undoing a merge or restoring old 
   expect(into.db.prepare('PRAGMA foreign_key_check').all()).toEqual([])
 })
 
-it('respects attendee removals on calendar linking and refresh, and global exclusions on new calendar attendees', () => {
+it('respects attendee removals on calendar linking and refresh, and lets a new calendar meeting add them again', () => {
   const s = fresh(), m = meeting(s, [room, guest]); initMeetings(s)
   const person = s.directory.people().find(p => p.name === room.name)!
   const event = { id: 'calendar', title: 'Planning', start: 100, end: 200, attendees: [room, guest], url: null }
@@ -163,8 +163,9 @@ it('respects attendee removals on calendar linking and refresh, and global exclu
   s.directory.delete('person', person.id)
   const next = meeting(s, [])
   linkEvent(next.id, event)
-  expect(s.meeting(next.id)?.attendees).toEqual([guest])
-  expect(meeting(s, [room, guest], { eventId: 'new-calendar' }).attendees).toEqual([guest])
+  expect(s.meeting(next.id)?.attendees).toEqual([room, guest])
+  expect(meeting(s, [room, guest], { eventId: 'new-calendar' }).attendees).toEqual([room, guest])
+  expect(s.meeting(m.id)?.attendees).toEqual([guest])
 })
 
 it('keeps name-only addresses stable and lets a known email owner take precedence over a matching name', () => {
@@ -178,7 +179,7 @@ it('keeps name-only addresses stable and lets a known email owner take precedenc
   for (const id of [first.id, second.id]) s.directory.ingestMeeting(row(s, id))
   expect(s.directory.person(automatic.id)).toMatchObject({ listed: false, meetingCount: 0 })
   expect(s.directory.person(person.id)?.meetingCount).toBe(3)
-  expect(s.directory.previewDelete('person', person.id).meetings).toEqual(s.directory.meetingIds('person', person.id))
+  expect(s.directory.previewDelete('person', person.id).linkedMeetings).toEqual(s.directory.meetingIds('person', person.id))
   expect(s.directory.meetingIds('person', person.id)).toEqual(expect.arrayContaining([first.id, second.id, owner.id]))
   expect(s.db.prepare('SELECT DISTINCT person_id FROM meeting_people').all()).toEqual([{ person_id: person.id }])
 })
