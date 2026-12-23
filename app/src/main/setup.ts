@@ -219,7 +219,7 @@ export class SetupController {
     if (this.paths) this.paths = { ...this.paths, llm: undefined, recommendedLlm: undefined }
     console.info('NOTES', 'another AI writes the notes: the notes models were removed')
     // nothing about this computer's notes model is shown, the better one included
-    this.set({ ...this._state, notesRemoved: undefined, notesError: undefined, notesDownloading: undefined, notesFraction: undefined, notesTotalBytes: undefined, notesEtaSec: undefined,
+    this.set({ ...this._state, notesError: undefined, notesDownloading: undefined, notesFraction: undefined, notesTotalBytes: undefined, notesEtaSec: undefined,
       notesUpgradeBytes: undefined, notesUpgradePending: undefined, notesUpgradeDownloading: undefined, notesUpgradeFraction: undefined, notesUpgradeTotalBytes: undefined, notesUpgradeEtaSec: undefined, notesUpgradeError: undefined, notesUpgradeInstalled: false })
   }
 

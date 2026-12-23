@@ -67,7 +67,7 @@ export function createNotesAiSettings(d: {
 
     async use(input: NotesAi & { key?: string }): Promise<NotesAiResult> {
       if (input.kind === 'local') {
-        if (saved()) { updateSettings(d.file, { notesAi: undefined, notesModelRemoved: undefined }); d.setup.restoreNotes(); d.changed() }
+        if (saved()) { updateSettings(d.file, { notesAi: undefined }); d.setup.restoreNotes(); d.changed() }
         return { ok: true, localBytes: 0 }
       }
       let ai: SavedNotesAi = { kind: input.kind }

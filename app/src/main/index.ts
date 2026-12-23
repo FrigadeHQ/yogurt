@@ -1106,14 +1106,21 @@ app.whenReady().then(() => {
     }
     return setup.downloadNotes(path)
   })
-  ipcMain.handle('models:remove', (event, id: unknown) => {
+  ipcMain.handle('models:remove', async (event, id: unknown) => {
     if (event.sender !== win?.webContents) return 'failed'
-    const result = modelStorage.remove(id)
+    // a loaded notes model is let go between jobs first: a summary being written finishes, Windows can't delete an
+    // open file, and its memory isn't held while summaries wait for a model
+    const notes = typeof id === 'string' && modelStorage.isNotes(id)
+    const result = notes && model.loaded()
+      ? await new Promise<ReturnType<typeof modelStorage.remove>>((done, fail) => {
+        queue.enqueue(async () => { await model.unload(); done(modelStorage.remove(id)) }, 'enhance').catch(fail)
+      })
+      : modelStorage.remove(id)
     // a notes model kept as a backup was deleted: nothing tries to load it
     setup.forgetMissingNotes()
     // the notes model in use was deleted: summaries go manual, and summaries and Ask say there's no model instead of
-    // downloading it again. A summary already being written finishes: the open file stays readable until it is let go.
-    if (result === 'removed' && model.local() && !setup.notesPath() && typeof id === 'string' && modelStorage.isNotes(id)) {
+    // downloading it again
+    if (result === 'removed' && notes && model.local() && !setup.notesPath()) {
       updateSettings(settingsFile, { notesModelRemoved: true })
       setup.notesModelRemoved()
     }

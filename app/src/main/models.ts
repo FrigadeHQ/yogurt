@@ -81,12 +81,12 @@ export function createModelStorage(o: { dir: string; catalog: Catalog; activity(
     const downloads = new Map([...activity.downloads].map(([p, fraction]) => [resolve(p), fraction]))
     const entries: { row: LocalModel; files: File[] }[] = []
     const backup = new Set((activity.backup ?? []).map(p => resolve(p)))
-    const add = (model: Pick<LocalModel, 'id' | 'name' | 'purpose'>, owned: File[], using: boolean, fraction?: number, spare = false, notes = false) => {
+    const add = (model: Pick<LocalModel, 'id' | 'name' | 'purpose'>, owned: File[], using: boolean, fraction?: number, spare = false) => {
       owned.forEach(f => files.delete(f.path))
       entries.push({ files: owned, row: { id: model.id, name: model.name, purpose: model.purpose, bytes: owned.reduce((n, f) => n + f.bytes, 0), inUse: using,
         ...(fraction !== undefined ? { fraction } : {}), ...(spare && !using ? { backup: true } : {}),
         // the notes model can go while in use: summaries and Ask then say there's no model (a job writing finishes first)
-        ...(using && !notes ? { blocked: 'in-use' as const } : fraction !== undefined ? { blocked: 'downloading' as const } : activity.busy ? { blocked: 'busy' as const } : {}),
+        ...(using && !isNotes(model.id) ? { blocked: 'in-use' as const } : fraction !== undefined ? { blocked: 'downloading' as const } : activity.busy ? { blocked: 'busy' as const } : {}),
       } })
     }
     for (const model of modelFiles(o.catalog, activity.installed, activity.parakeetOff)) {
@@ -98,7 +98,7 @@ export function createModelStorage(o: { dir: string; catalog: Catalog; activity(
       const owned = ['', '.ok', '.tested', ...(fraction !== undefined ? ['.part'] : [])]
         .map(suffix => files.get(path + suffix)).filter((f): f is File => !!f)
       if (!owned.length && fraction === undefined) continue
-      add(model, owned, inUse.has(path), fraction, backup.has(path), isNotes(model.id))
+      add(model, owned, inUse.has(path), fraction, backup.has(path))
     }
     if (files.size) {
       const leftovers = [...files.values()]
