@@ -8,6 +8,9 @@ vi.mock('electron', () => ({ default: {}, app: { getLocale: () => 'en-US' },
   ipcMain: { handle: (channel: string, handler: (...args: unknown[]) => unknown) => handlers.set(channel, handler) },
 }))
 const call = (channel: string, ...args: unknown[]) => handlers.get(channel)!({}, ...args)
+const catalog = () => call('search:directory') as import('../src/shared/types').SearchDirectory
+const counts = () => catalog().people.map(({ name, email, count }) => ({ name, email, count }))
+const domains = () => catalog().companies.map(({ domains, count }) => ({ domain: domains[0], count }))
 let store: Store
 const person = { name: 'Sample Participant', email: 'participant@example.test' }
 const make = (startedAt: number) => store.createMeeting({ title: `Sample meeting ${startedAt}`, startedAt, endedAt: startedAt + 1,
@@ -73,11 +76,11 @@ it('keeps search counts and merged identities separate from recent attendee reco
   add(2, [bare, peer])
   const archived = add(3, [person])
   store.trashMeeting(archived.id)
-  expect(call('search:people-with-counts')).toEqual([{ ...person, count: 2 }, { ...peer, count: 1 }])
+  expect(counts()).toEqual([{ ...person, count: 2 }, { ...peer, count: 1 }])
   expect(await call('search:query', '', undefined, [person])).toHaveLength(2)
   expect(call('search:people')).toEqual([bare, peer, person])
   store.restoreMeeting(archived.id)
-  expect(call('search:people-with-counts')).toEqual([{ ...person, count: 3 }, { ...peer, count: 1 }])
+  expect(counts()).toEqual([{ ...person, count: 3 }, { ...peer, count: 1 }])
 })
 
 it('preserves the fake slow-query switch for CI races and propagates read failures', async () => {
@@ -206,9 +209,10 @@ it('counts meetings for people at personal mail providers without offering those
   const work = { name: 'Guest Three', email: 'three@studio.example' }
   const meetings = [[guest], [guest, other], [guest, work], [work]]
   meetings.forEach((attendees, i) => store.updateMeeting(make(i).id, { attendees }))
-  expect(call('search:companies')).toEqual([{ domain: 'studio.example', count: 2 }])
+  // Replacing the fixture attendees leaves the original company in the directory with no meetings.
+  expect(domains()).toEqual([{ domain: 'studio.example', count: 2 }, { domain: 'example.test', count: 0 }])
   const person = { ...guest, email: 'one@gmail.com' }
-  expect(call('search:people-with-counts')).toContainEqual({ ...person, count: 3 })
+  expect(counts()).toContainEqual({ ...person, count: 3 })
   expect(call('search:page', { text: '', people: [person] })).toMatchObject({ total: 3 })
   expect(call('search:page', { text: '', companies: ['studio.example'] })).toMatchObject({ total: 2 })
   for (const domain of ['gmail.com', 'mail.yahoo.co.uk']) {
@@ -223,7 +227,82 @@ it('orders company domains by distinct live meetings, then alphabetically', () =
   add(2, [b]); add(3, [{ name: 'Avery', email: null }])
   add(4, [{ name: 'Cory', email: 'cory@gamma.example' }])
   const trashed = add(5, [{ name: 'Dee', email: 'dee@deleted.example' }]); store.trashMeeting(trashed.id)
-  expect(call('search:companies')).toEqual([{ domain: 'alpha.example', count: 2 }, { domain: 'beta.example', count: 2 }, { domain: 'gamma.example', count: 1 }])
+  expect(domains()).toEqual([{ domain: 'alpha.example', count: 2 }, { domain: 'beta.example', count: 2 }, { domain: 'gamma.example', count: 1 }, { domain: 'deleted.example', count: 0 }, { domain: 'example.test', count: 0 }])
+  expect(catalog().people.find(p => p.name === 'Dee')?.count).toBe(0)
   store.restoreMeeting(trashed.id)
-  expect(call('search:companies')).toEqual([{ domain: 'alpha.example', count: 2 }, { domain: 'beta.example', count: 2 }, { domain: 'deleted.example', count: 1 }, { domain: 'gamma.example', count: 1 }])
+  expect(domains()).toEqual([{ domain: 'alpha.example', count: 2 }, { domain: 'beta.example', count: 2 }, { domain: 'deleted.example', count: 1 }, { domain: 'gamma.example', count: 1 }, { domain: 'example.test', count: 0 }])
+})
+
+it('uses the profile for both searches after edits, including aliases, multiple addresses, and a shared meeting', async () => {
+  const d = store.directory
+  const a = { name: 'Alex Cedar', email: 'alex@cedar.example' }, b = { name: 'Alex Elm', email: 'alex@elm.example' }
+  const add = (i: number, attendees: typeof a[]) => store.createMeeting({ title: 'Pricing', startedAt: i, endedAt: i + 1, eventId: null, app: null, state: 'done', attendees })
+  const meetings = [add(1, [a]), add(2, [b]), add(3, [a, b])]
+  add(4, [{ name: 'Casey', email: 'casey@else.example' }])
+  const id = d.resolve(a)!, other = d.resolve(b)!
+  d.merge('person', other, id)
+  d.renamePerson(id, 'Alex Vale')
+  d.addAlias(id, 'Lex Quinn')
+  const { people } = call('search:directory') as import('../src/shared/types').SearchDirectory
+  const alex = people.find(row => row.personId === id)!
+  expect(alex).toMatchObject({ name: 'Alex Vale', count: 3, emails: [a.email, b.email] })
+  expect(people.some(row => row.personId === other)).toBe(false)
+  expect(alex.aliases).toContain('Lex Quinn')
+  expect(alex.mergedIds).toEqual([other])
+  const results = meetings.reverse().map(m => ({ meetingId: m.id }))
+  for (const query of ['Alex Vale', 'Lex Quinn', 'Alex Elm', b.email, 'pricing with Alex']) {
+    expect(await call('search:query', query)).toMatchObject(results)
+    expect(call('search:page', { text: query })).toMatchObject({ total: 3, results })
+  }
+  for (const filter of [alex, { ...b, personId: other }]) {
+    expect(await call('search:query', '', undefined, [filter])).toMatchObject(results)
+    expect(call('search:page', { text: '', people: [filter] })).toMatchObject({ total: d.meetingIds('person', id).length, results })
+  }
+  expect(call('search:page', { text: '', people: [{ ...a, personId: '../bad' }] })).toEqual({ total: 0, results: [] })
+  d.removeEmail(id, b.email)
+  expect(call('search:page', { text: '', people: [alex] })).toMatchObject({ total: 3 })
+  d.delete('person', id)
+  expect(call('search:page', { text: '', people: [alex] })).toEqual({ total: 0, results: [] })
+})
+
+it('filters by company through a merge, a manual assignment with no domain and a reassignment', async () => {
+  const a = { name: 'Ada', email: 'ada@oak.example' }, b = { name: 'Cam', email: 'cam@pine.example' }
+  const d = store.directory
+  for (const [i, attendees] of [[a], [b], [a, b]].entries()) store.createMeeting({ title: 'Launch', startedAt: i, endedAt: i + 1, eventId: null, app: null, state: 'done', attendees })
+  const oak = d.person(d.resolve(a)!)!.companyId!, pine = d.person(d.resolve(b)!)!.companyId!
+  d.merge('company', pine, oak)
+  d.renameCompany(oak, 'Studio')
+  const catalog = () => (call('search:directory') as import('../src/shared/types').SearchDirectory).companies
+  expect(catalog()).toMatchObject([{ id: oak, name: 'Studio', domains: ['oak.example', 'pine.example'], count: 3 }])
+  for (const choice of [oak, pine, 'pine.example']) expect(call('search:page', { text: '', companies: [choice] })).toMatchObject({ total: 3 })
+  expect(catalog()[0].mergedIds).toEqual([pine])
+  const next = d.createCompany('North')
+  expect(catalog().find(c => c.id === next)).toMatchObject({ count: 0, domains: [] })
+  d.setCompany(d.resolve(b)!, next)
+  expect(catalog().find(c => c.id === next)).toMatchObject({ count: 2, domains: [] })
+  for (const id of [oak, next]) {
+    expect(call('search:page', { text: '', companies: [id] })).toMatchObject({ total: d.meetingIds('company', id).length })
+    expect(await call('search:query', '', undefined, [], [id])).toHaveLength(2)
+  }
+})
+
+it('uses the saved address to disambiguate multiple affiliations consistently across search and company pages', () => {
+  const d = store.directory
+  const guest = (email: string) => ({ name: 'Rae', email })
+  const oak = guest('rae@oak.example'), pine = guest('rae@pine.example'), personal = guest('rae@gmail.com')
+  const add = (attendees: typeof oak[], startedAt: number) => store.createMeeting({ title: 'Review', startedAt, endedAt: startedAt + 1, eventId: null, app: null, state: 'done', attendees })
+  const first = add([oak], 1), second = add([pine], 2)
+  const a = d.person(d.resolve(oak)!)!, b = d.person(d.resolve(pine)!)!
+  d.merge('person', b.id, a.id)
+  d.addEmail(a.id, personal.email)
+  const unknown = add([personal], 3), both = add([oak, pine], 4)
+  for (const [id, match] of [[a.companyId!, first.id], [b.companyId!, second.id]]) {
+    expect(d.meetingIds('company', id)).toEqual([both.id, match])
+    expect(d.company(id)).toMatchObject({ peopleCount: 1, meetingCount: 2 })
+    expect(call('search:page', { text: '', companies: [id] })).toMatchObject({ total: 2 })
+    expect((call('search:directory') as import('../src/shared/types').SearchDirectory).companies.find(c => c.id === id)?.count).toBe(2)
+  }
+  expect(d.meetingIds('person', a.id)).toContain(unknown.id)
+  expect(d.meetingIds('person', a.id)).toHaveLength(4)
+  expect(call('search:page', { text: '', companies: [a.companyId, b.companyId] })).toMatchObject({ total: 3 })
 })

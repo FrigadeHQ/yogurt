@@ -50,6 +50,7 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   showNextMeeting?: boolean
   /** Request capture protection for every window; off unless enabled. */
   hideWhenSharing?: boolean
+  companyLogos?: boolean
   recordingIndicator?: RecordingIndicator
   /** This Mac's notch has been seen: Settings keeps the option in view while the built-in screen is closed. */
   notchSeen?: true

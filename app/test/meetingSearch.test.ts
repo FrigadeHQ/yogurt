@@ -266,14 +266,15 @@ describe('attendee filters', () => {
     const call = attending(10, [bare])
     for (const day of [3, 5, 9]) attending(day, [peer])
 
-    expect([...searchPeopleIndex(store.db).meetingCounts.keys()]).toEqual([person, peer]) // Same count, latest meeting was name-only.
+    expect(searchPeopleIndex(store.db).people.map(({name, email}) => ({name, email}))).toEqual([person, peer]) // Same count, latest meeting was name-only.
     attending(1, [peer])
-    expect([...searchPeopleIndex(store.db).meetingCounts.keys()]).toEqual([peer, person]) // Both forms in one meeting still count once.
+    expect(searchPeopleIndex(store.db).people.map(({name, email}) => ({name, email}))).toEqual([peer, person]) // Both forms in one meeting still count once.
     const meetings = [call.id, both.id, invite.id]
     expect(ids(person.name)).toEqual(meetings)
     expect(ids(person.email)).toEqual(meetings)
     expect(store.search('', Infinity, undefined, { people: [person] }).map(h => h.meetingId)).toEqual(meetings)
-    expect(store.meeting(call.id)?.attendees).toEqual([bare])
+    expect(store.meeting(call.id)?.attendees).toEqual([{ ...bare, name: person.name }])
+    expect(JSON.parse(String(store.db.prepare('SELECT attendees FROM meetings WHERE id = ?').get(call.id)!.attendees))).toEqual([bare])
 
     attending(11, [{ name: 'Riley', email: null }])
     expect(ids(person.email)).toEqual(meetings)

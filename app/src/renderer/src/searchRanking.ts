@@ -38,7 +38,8 @@ export function searchPalette<C extends Command, M extends Meeting, P extends Se
   const ranked = query.trim() ? commands.filter(c => !filtered || c.query !== undefined)
     .map(command => ({ command, score: scoreCommand(command, query) }))
     .filter(c => c.score >= 2).sort((a, b) => b.score - a.score) : []
-  const actions = ranked.filter(c => !c.command.id?.startsWith('folder-'))
+  const companies = ranked.filter(c => c.command.id?.startsWith('company-')).slice(0, 3)
+  const actions = ranked.filter(c => !c.command.id?.startsWith('folder-') && !c.command.id?.startsWith('company-'))
   const named = actions.filter(c => c.score >= 3)
   const first = query.trim() ? (named.length ? named : actions).map(c => c.command) : defaults
   const folders = ranked.filter(c => c.command.id?.startsWith('folder-')).slice(0, 3)
@@ -46,6 +47,7 @@ export function searchPalette<C extends Command, M extends Meeting, P extends Se
     ...(isSearchQuestion(askQuery) ? [{ kind: 'ask' as const, query: askQuery.trim() }] : []),
     ...first.slice(0, 3).map(command => ({ kind: 'command' as const, command })),
     ...people.slice(0, 3).map(person => ({ kind: 'person' as const, ...person })),
+    ...companies.map(({ command }) => ({ kind: 'command' as const, command })),
     ...folders.map(({ command }) => ({ kind: 'command' as const, command })),
     ...meetings.filter(meeting => !shortTitleQuery(query) || labelWords(meeting.title ?? '', language()).some(word => word.startsWith(normalize(query))))
       .slice(0, query.trim() ? PALETTE_MEETINGS : 2).map(meeting => ({ kind: 'meeting' as const, meeting })),
@@ -54,7 +56,7 @@ export function searchPalette<C extends Command, M extends Meeting, P extends Se
     const score = (row: typeof rows[number]) => row.kind === 'ask' ? 6
       : row.kind === 'command' ? scoreCommand(row.command, query)
       : row.kind === 'meeting' ? scoreCommand({ label: row.meeting.title ?? '', group: '' }, query)
-      : Math.max(...[row.person.name, row.person.email ?? ''].map(label => scoreCommand({ label, group: '' }, query)))
+      : Math.max(...[row.person.name, row.person.email ?? '', ...row.person.aliases ?? [], ...row.person.emails ?? []].map(label => scoreCommand({ label, group: '' }, query)))
     // A group's best match leads it; groups follow that same relevance order, with stable ties.
     const groups = new Map<string, typeof rows>()
     for (const row of rows.sort((a, b) => score(b) - score(a))) {

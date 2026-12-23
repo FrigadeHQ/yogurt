@@ -40,6 +40,7 @@ export function setup(o: { enabled?: boolean; changes?: boolean; platform?: stri
   let recording: ReturnType<Store['meeting']> | null = null
   const rec = <A extends unknown[], R>(name: string, fn: (...a: A) => R) => (...a: A): R => { calls.push([name, ...a]); return fn(...a) }
   const app: McpApp = {
+    logoImage: rec('logoImage', async (bytes: Buffer) => 'data:image/png;base64,' + bytes.toString('base64')),
     ask: rec('ask', async () => ({ answer: 'Travel stays flat [1].', sources: [{ n: 1, meetingId: older.id, title: 'Budget review', startedAt: older.startedAt, atMs: 65_000, excerpt: 'Travel spend is down a little.' }] })),
     comingUp: rec('comingUp', async () => ({ status: 'granted' as const, events: [EVENT] })),
     calendarDay: rec('calendarDay', async () => ({ status: 'granted' as const, events: [EVENT] })),

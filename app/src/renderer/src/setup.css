@@ -901,3 +901,45 @@ button.settings-row:focus-visible { --arrow-offset:2px;background-color:var(--ro
 .settings-icon-tile:has(:checked) .settings-icon-preview { outline:2px solid var(--primary);outline-offset:1px; }
 .settings-icon-tile:has(:focus-visible) .settings-icon-preview { outline:2px solid var(--focus);outline-offset:1px; }
 .settings-icon-tile:has([aria-disabled=true]) { cursor:default; }
+
+/* Logo results open over Settings so the switch stays beside the label. */
+.settings-screen .settings-logo-row { --logo-space:308px;align-items:flex-start;flex-wrap:nowrap; }
+/* Leave room for search, four headings and three companies even at the end of Settings. */
+.settings-logo-row:has(.logo-progress[aria-expanded=true])::after { content:"";position:absolute;inset-block-start:100%;height:var(--logo-space);width:1px;pointer-events:none; }
+.settings-logo-row .settings-row-copy { flex:1 1 0; }
+.logo-progress { display:flex;align-items:center;gap:6px;max-width:100%;min-height:26px;margin-block:4px -3px;margin-inline-start:-6px;padding:3px 6px;border-radius:6px;color:var(--ink);font-size:12px;font-weight:500;line-height:1.5;font-variant-numeric:tabular-nums;text-align:start; }
+.logo-progress>svg { flex:none;color:var(--muted); }
+.logo-progress progress { flex:0 1 56px;width:56px;min-width:24px;height:4px;appearance:none;border:0;border-radius:4px;overflow:hidden; }
+.logo-progress progress::-webkit-progress-bar { background:var(--control-pressed); }
+.logo-progress progress::-webkit-progress-value { background:var(--primary);border-radius:4px; }
+.logo-progress[aria-expanded=true] { background:var(--control);scroll-margin-block-end:var(--logo-space); }
+@media (hover:hover) { .logo-progress:hover { background:var(--control-hover); } }
+.logo-progress:focus-visible { outline:2px solid var(--focus);outline-offset:-2px; }
+.logo-results-header button:focus-visible { outline:2px solid var(--focus);outline-offset:-3px;border-radius:10px; }
+.settings-dropdown-popup.logo-results { display:flex;flex-direction:column;width:360px;min-width:0;max-width:min(var(--available-width),calc(100vw - 24px));max-height:min(360px,var(--available-height));padding:0;border-radius:12px;overscroll-behavior:contain; }
+.logo-results .logo-results-search { flex:none;margin:8px;padding:7px 9px;gap:8px; }
+.logo-results-search:focus-within { border-color:var(--focus);outline:1px solid var(--focus); }
+.logo-results-search input { min-width:0;line-height:18px; }
+.logo-results-search input:focus-visible { outline:none; }
+.logo-results-list { --logo-heading:32px;position:relative;min-height:0;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none; }
+.logo-results-list:focus-visible { outline:2px solid var(--focus);outline-offset:-3px;border-radius:0 0 11px 11px; }
+.logo-results-header { position:sticky;z-index:1;display:flex;align-items:center;height:var(--logo-heading);background:var(--card);box-shadow:inset 0 1px var(--line),0 1px var(--line);font-size:12px;font-weight:500; }
+.logo-results-header h3 { flex:1;min-width:0; }
+.logo-results-header h3 button { display:flex;align-items:center;gap:6px;width:100%;height:var(--logo-heading);padding-inline:14px;text-align:start; }
+.logo-results-header button span:first-child { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.logo-group-count { font-weight:400;font-variant-numeric:tabular-nums;color:var(--muted); }
+.logo-results-header svg { flex:none;color:var(--muted);visibility:hidden; }
+.logo-results-header[data-direction=down] svg,.logo-results-header[data-direction=up] svg { visibility:visible; }
+.logo-results-header[data-direction=up] svg { transform:rotate(180deg); }
+.logo-results-header .logo-results-retry { height:24px;padding-inline:7px;margin-inline-end:6px; }
+.logo-results-header .logo-results-retry:focus-visible { outline-offset:-1px;border-radius:6px; }
+@media (hover:hover) {
+  .logo-results-header:has(h3 button:hover) { background:color-mix(in srgb,var(--ink) 5%,var(--card)); }
+  .logo-results-header h3 button:hover svg { color:var(--ink); }
+}
+.logo-results-header:has(h3 button:active) { background:color-mix(in srgb,var(--ink) 9%,var(--card)); }
+.logo-results-list ul:last-child { min-height:var(--logo-room,0); }
+.logo-results-list li { display:flex;align-items:center;gap:9px;min-height:36px;padding:5px 14px;overflow-wrap:anywhere;line-height:1.4; }
+.logo-results-list bdi { margin-inline-start:auto;max-width:55%;color:var(--muted);font-size:12px; }
+.logo-results-list .people-company-avatar+bdi { margin-inline-start:0;max-width:none; }
+.logo-results-list p { padding:18px 14px;text-align:center;color:var(--muted); }

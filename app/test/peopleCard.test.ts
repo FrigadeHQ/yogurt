@@ -26,14 +26,15 @@ const attendees = [{ name: 'Attendee One', email: 'one@zeta.example' }, { name: 
 const meeting = { id: 'note', attendees, startedAt: 1, ownEmail: 'self@zeta.example' } as Meeting
 function setup(m: Meeting = meeting) {
   const renameAttendee = vi.fn().mockResolvedValue(true), changeAttendee = vi.fn().mockResolvedValue(true)
-  vi.stubGlobal('window', { yogurt: { meetings: { renameAttendee, changeAttendee } } })
+  const navigate = vi.fn()
+  vi.stubGlobal('window', { yogurt: { meetings: { renameAttendee, changeAttendee }, nav: { go: navigate } } })
   hooks.values = [false, 'Self']; hooks.index = 0; hooks.refs = []; hooks.refIndex = 0
   const root = People({ m }) as any
   const element = root.props.children[1]
   hooks.values = []; hooks.index = 0; hooks.refs = []; hooks.refIndex = 0
   const close = vi.fn()
   const render = () => { hooks.index = 0; hooks.refIndex = 0; hooks.effects = []; return element.type({ ...element.props, onClose: close }) }
-  return { render, renameAttendee, changeAttendee, close }
+  return { render, renameAttendee, changeAttendee, close, navigate }
 }
 afterEach(() => vi.unstubAllGlobals())
 it('renames and removes the original attendee after company sorting, keeping self uneditable', async () => {
@@ -189,4 +190,30 @@ it('opens with focus on the list, ahead of any row action', () => {
   const list = tree.findIndex(n => n.props?.['data-testid'] === 'people-list')
   expect(tree[list].props.tabIndex).toBe(-1)
   expect(tree.findIndex(n => n.type === 'button' || n.type?.name === 'Row')).toBeGreaterThan(list)
+})
+
+it('opens persistent person pages from sorted attendees and the self row', () => {
+  const { render, close, navigate } = setup()
+  render()
+  hooks.values[1] = { ids: ['one-id', 'two-id', 'self-id'], me: 'self-id' }
+  const rows = nodes(render()).filter(n => n.type?.name === 'Row')
+  rows[0].props.onOpen(); expect(navigate).toHaveBeenLastCalledWith('/people/two-id')
+  rows[1].props.onOpen(); expect(navigate).toHaveBeenLastCalledWith('/people/self-id')
+  expect(close).toHaveBeenLastCalledWith(false)
+})
+
+it('shows Invited only as muted attendee detail while retaining navigation for every source', () => {
+  const { render } = setup()
+  render()
+  hooks.values[1] = { ids: ['one', 'two'], me: 'self', sources: ['invited', 'heard'] }
+  const rows = nodes(render()).filter(n => n.type?.name === 'Row')
+  for (const row of rows) {
+    const start = hooks.index
+    hooks.index = start
+    const rendered = nodes(row.type(row.props))
+    const invited = rendered.find(n => n.props?.children === 'Invited')
+    if (row.props.person.email === attendees[0].email) expect(invited.props.className).toContain('text-muted')
+    else expect(invited).toBeUndefined()
+    expect(row.props.onOpen).toBeTypeOf('function')
+  }
 })

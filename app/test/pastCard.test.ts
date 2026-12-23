@@ -28,6 +28,33 @@ it('uses the event day and time for a late recording and the recording start wit
   }
 })
 
+it('opts into dates in the left column with the time on hover, preserving the default time and linked event date', () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(2026, 11, 20, 16))
+  try {
+    for (const [startedAt, label] of [
+      [new Date(2026, 11, 20, 14, 11).getTime(), 'Today'],
+      [new Date(2026, 11, 19, 9).getTime(), 'Yesterday'],
+      [new Date(2026, 11, 18, 10).getTime(), 'Dec 18'],
+      [new Date(2025, 11, 18, 10).getTime(), 'Dec 18, 2025'],
+    ] as const) {
+      const c = { ...meeting, startedAt }
+      const date = `<time dateTime="${new Date(startedAt).toISOString()}" title="${timeOf(startedAt)}">${label}</time>`
+      const html = render({ c, showDate: true })
+      expect(html).toContain(date)
+      expect(html.indexOf(date)).toBeLessThan(html.indexOf('meeting-description'))
+      expect(render({ c })).toContain(`<time>${timeOf(startedAt)}</time>`)
+    }
+    const eventStartedAt = new Date(2026, 11, 18, 10).getTime()
+    const c = { ...meeting, startedAt: Date.now(), eventId: 'calendar', eventStartedAt }
+    expect(render({ c, showDate: true })).toContain(`title="${timeOf(eventStartedAt)}">Dec 18</time>`)
+    expect(render({ c: { ...c, eventId: null }, showDate: true })).toContain('>Today</time>')
+    expect(render({ c: { ...c, eventStartedAt: null }, showDate: true })).toContain('>Today</time>')
+    expect(render({ c, showDate: true, loading: true })).not.toContain('<time')
+    expect(render({ c, showDate: true, fixed: true, when: 'Deletes tomorrow' })).not.toContain('<time')
+  } finally { vi.useRealTimers() }
+})
+
 it('uses the short AI line ahead of a summary and leaves a note without either on one line', () => {
   const c = { ...meeting, gist: 'Ship on Friday.', preview: 'The team agreed to release this week.' }
   const text = render({ c }).replace(/<[^>]+>/g, '')

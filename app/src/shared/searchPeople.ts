@@ -1,17 +1,18 @@
-import type { CalEvent, Person } from './types'
+import type { CalEvent, Person, SearchIdentity, SearchPerson } from './types'
 import { personEmail } from './people'
 import { matchesEvent } from './calendarIdentity'
 import { parseSearchQuery, searchWords, type SearchOptions } from './searchQuery'
 
 const nameKey = (name: string) => name.trim().toLocaleLowerCase().replace(/\s+/g, ' ')
-export const searchPersonKey = (person: Person) => person.email?.trim() ? `email:${personEmail(person.email)}` : `name:${nameKey(person.name)}`
+type Candidate = SearchIdentity & Partial<Pick<SearchPerson, 'aliases' | 'emails'>>
+export const searchPersonKey = (person: SearchIdentity) => person.personId ? `person:${person.personId}` : person.email?.trim() ? `email:${personEmail(person.email)}` : `name:${nameKey(person.name)}`
 export const uniqueSearchPeople = <P extends Person>(people: P[]) => [...new Map(people.map(p => [searchPersonKey(p), p])).values()]
-export type SearchPersonMatch<P extends Person = Person> = { person: P; start: number; end: number }
+export type SearchPersonMatch<P extends Candidate = Candidate> = { person: P; start: number; end: number }
 export const removeSearchSpan = (query: string, span: { start: number; end: number }) => (query.slice(0, span.start) + ' ' + query.slice(span.end)).replace(/\s+/g, ' ').trim()
 export const completeSearchPerson = (query: string, match: SearchPersonMatch) => query.slice(0, match.start) + (match.person.name.trim() || match.person.email || '') + query.slice(match.end)
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-export function matchSearchPeople<P extends Person>(query: string, people: P[], chosen: Person[] = [], options: SearchOptions = {}) {
+export function matchSearchPeople<P extends Candidate>(query: string, people: P[], chosen: Person[] = [], options: SearchOptions = {}) {
   if (!query.trim()) return { text: query, matches: [], suggestions: [] }
   const candidates = uniqueSearchPeople(people)
   const chosenKeys = new Set(chosen.map(searchPersonKey))
@@ -24,9 +25,10 @@ export function matchSearchPeople<P extends Person>(query: string, people: P[], 
   for (const person of candidates) {
     const selected = chosenKeys.has(searchPersonKey(person))
     const firstName = person.name.trim().split(/\s+/)[0]
-    const labels = [person.email?.trim(), ...(selected || person.name.trim().split(/\s+/).length > 1 ? [person.name.trim()] : [])].filter((s): s is string => !!s)
+    const labels = new Set([...(person.emails ?? [person.email ?? '']),
+      ...[person.name, ...person.aliases ?? []].map(n => n.trim()).filter(n => selected || /\s/.test(n))])
     for (const label of labels) {
-      if (!mayBeIn(label)) continue
+      if (!label || !mayBeIn(label)) continue
       const match = new RegExp(`(?<![\\p{L}\\p{N}@._+-])${escape(label).replace(/\s+/g, '\\s+')}(?![\\p{L}\\p{N}@._+-])`, 'iu').exec(query)
       if (match) { exact.push({ person, start: match.index, end: match.index + match[0].length }); break }
     }
@@ -51,22 +53,22 @@ export function matchSearchPeople<P extends Person>(query: string, people: P[], 
     if (matches.some(m => searchPersonKey(m.person) === searchPersonKey(person))) continue
     const ambiguous = longest.find(m => searchPersonKey(m.person) === searchPersonKey(person))
     if (ambiguous) { suggestions.push(ambiguous); continue }
-    const names = nameKey(person.name).split(/\s+/)
+    const names = [person.name, ...person.aliases ?? []].map(name => nameKey(name).split(/\s+/))
     let best: SearchPersonMatch<P> | undefined
     tokens.forEach((token, i) => {
       if (date && token.index! >= date.start && token.index! < date.end) return
       const word = token[0].toLocaleLowerCase()
-      if (!searchWords(word).length || word.length < 3 && word !== names[0]) return
+      if (!searchWords(word).length || word.length < 3 && !names.some(parts => word === parts[0])) return
       const offer = (end: number) => {
         if (!best || end - token.index! > best.end - best.start) best = { person, start: token.index!, end }
       }
-      if (person.email && personEmail(person.email).startsWith(word)) offer(token.index! + token[0].length)
-      names.forEach((_, j) => {
-        for (let k = 0; i + k < tokens.length && j + k < names.length; k++) {
+      if ((person.emails ?? [person.email]).some(email => email && personEmail(email).startsWith(word))) offer(token.index! + token[0].length)
+      for (const parts of names) parts.forEach((_, j) => {
+        for (let k = 0; i + k < tokens.length && j + k < parts.length; k++) {
           const part = tokens[i + k]
           if (date && part.index! >= date.start && part.index! < date.end) break
           if (k && !/^\s+$/.test(query.slice(tokens[i + k - 1].index! + tokens[i + k - 1][0].length, part.index))) break
-          if (!names[j + k].startsWith(part[0].toLocaleLowerCase())) break
+          if (!parts[j + k].startsWith(part[0].toLocaleLowerCase())) break
           offer(part.index! + part[0].length)
         }
       })

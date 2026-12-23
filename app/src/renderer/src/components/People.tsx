@@ -1,3 +1,4 @@
+import { personRoute, type AttendanceSource } from '../../../shared/directory'
 import { ActionTooltip } from './ActionTooltip'
 import { PopupLayer } from './PopupLayer'
 import { attendeeSuggestions, searchPersonKey } from '../../../shared/searchPeople'
@@ -96,6 +97,8 @@ export function People({ m }: { m: Meeting }) {
 
 function Card({ m, me, motionProps, chip, onClose }: { m: Meeting; me: string; motionProps: ReturnType<typeof usePopoverPresence>['props']; chip: RefObject<HTMLButtonElement | null>; onClose: (restore?: boolean) => void }) {
   const [text, setText] = useState('')
+  const [personIds, setPersonIds] = useState<{ ids: Array<string | null>; me: string | null; sources?: Array<AttendanceSource | null> }>({ ids: [], me: null })
+  useEffect(() => { let active = true; void window.yogurt.directory?.attendees(m.id).then(ids => { if (active) setPersonIds(ids) }).catch(() => {}); return () => { active = false } }, [m.id, m.attendees])
   const [adding, setAdding] = useState(() => !m.attendees.some(p => !same(p.name, me)))
   const [focused, setFocused] = useState(false)
   const [known, setKnown] = useState<Person[]>([]), [events, setEvents] = useState<CalEvent[]>([])
@@ -179,7 +182,8 @@ function Card({ m, me, motionProps, chip, onClose }: { m: Meeting; me: string; m
           {groups.map(group => <section key={group.domain} aria-label={group.label || t('Other people')}>
             <h4 className="company-heading" title={group.domain || undefined}>{group.label || t('Other people')}</h4>
             <ul>{group.people.map(({ p, i, mine }) => <Row key={searchPersonKey(p) + ':' + i} person={p} index={i} mine={mine}
-              onEdit={mine ? undefined : () => setEditing({ p, i })} onRemove={mine ? undefined : () => remove(p, i)} />)}</ul>
+              source={mine ? undefined : personIds.sources?.[i] ?? undefined}
+              onOpen={(mine ? personIds.me : personIds.ids[i]) ? () => { onClose(false); window.yogurt.nav.go(personRoute((mine ? personIds.me : personIds.ids[i])!)) } : undefined} onEdit={mine ? undefined : () => setEditing({ p, i })} onRemove={mine ? undefined : () => remove(p, i)} />)}</ul>
           </section>)}
         </div>
         <div className={`border-t border-line ${adding ? 'p-3' : ''}`}>
@@ -219,15 +223,18 @@ function Card({ m, me, motionProps, chip, onClose }: { m: Meeting; me: string; m
   )
 }
 
-function Row({ person, index, mine, onEdit, onRemove }: { person: Person; index: number; mine?: boolean; onEdit?: () => void; onRemove?: () => Promise<void> }) {
+function Row({ person, index, mine, source, onEdit, onRemove, onOpen }: { source?: AttendanceSource; onOpen?: () => void; person: Person; index: number; mine?: boolean; onEdit?: () => void; onRemove?: () => Promise<void> }) {
   const [removing, setRemoving] = useState(false)
   const name = personName(person.name)
   return (
     <li data-testid="people-row" data-me={mine ? '' : undefined} className={`person-row flex ${person.email ? 'min-h-[52px]' : 'min-h-10'} items-center gap-2 rounded-md px-2.5 py-1.5`}>
       <span className="person-initials" aria-hidden="true">{initials(name)}</span>
       <div className="min-w-0 flex-1 text-[13px]" title={person.email ?? undefined}>
-        {onEdit ? <span data-testid="people-name" className="block w-fit max-w-full cursor-default truncate text-start">{name}</span>
+        <div className="flex min-w-0 items-baseline gap-2">
+        {onOpen ? <button data-testid="people-name" className="block w-fit max-w-full truncate text-start hover:underline focus-visible:underline" onClick={onOpen}>{name}{mine && <span className="text-muted"> {t('(me)')}</span>}</button> : onEdit ? <span data-testid="people-name" className="block w-fit max-w-full cursor-default truncate text-start">{name}</span>
           : <span className="block truncate">{name}{mine && <span className="text-muted"> {t('(me)')}</span>}</span>}
+          {source === 'invited' && <span className="shrink-0 text-xs text-muted">{t('Invited')}</span>}
+        </div>
         {person.email && <span data-testid="people-email" className="block truncate text-xs leading-[17px] text-muted">{person.email}</span>}
       </div>
       {onEdit && <ActionTooltip><button disabled={removing} data-person-key={searchPersonKey(person)} data-index={index} data-testid="people-edit" aria-label={t('Edit attendee')} onClick={onEdit} className="ghost-btn workspace-icon person-action"><Pencil size={14} aria-hidden="true" /></button></ActionTooltip>}

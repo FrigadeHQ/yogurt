@@ -1,21 +1,23 @@
 import { join } from 'node:path'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
 import { meetingListTime } from '../shared/dates'
-import { searchPersonKey } from '../shared/searchPeople'
+import { isId } from './ipcArgs'
 import { PALETTE_MEETINGS, SEARCH_FILTER_LIMIT, shortTitleQuery, type SearchOptions } from '../shared/searchQuery'
-import type { Person, SearchResult } from '../shared/types'
+import type { SearchIdentity, SearchResult } from '../shared/types'
 import { Store, type SearchHit } from './store'
 import { askSearch, type AskThread } from './library/agentTools'
 import { Library } from './library/store'
-import { searchPeopleIndex } from './people'
 
-export function validPeople(store: Store, people: unknown): people is Person[] | undefined {
+export function validPeople(store: Store, people: unknown): people is SearchIdentity[] | undefined {
   if (people === undefined) return true
   if (!Array.isArray(people) || people.length > SEARCH_FILTER_LIMIT || people.some(p =>
     !p || typeof p.name !== 'string' || !(p.email === null || typeof p.email === 'string'))) return false
-  if (!people.length) return true
-  const known = new Set([...searchPeopleIndex(store.db).meetingCounts.keys()].map(searchPersonKey))
-  return people.every(p => known.has(searchPersonKey(p)))
+  return people.every(p => (p.personId === undefined || isId(p.personId)) && !!store.directory.searchPersonId(p))
+}
+
+export function validCompanies(companies: unknown): companies is string[] | undefined {
+  return companies === undefined || Array.isArray(companies) && companies.length <= SEARCH_FILTER_LIMIT &&
+    companies.every(c => isId(c) || typeof c === 'string' && c.length <= 253 && /^[^\s@]+\.[^\s@]+$/.test(c))
 }
 
 export function resultCards(store: Store, folder?: string, hits?: SearchHit[]): SearchResult[] {
@@ -32,16 +34,16 @@ export function resultCards(store: Store, folder?: string, hits?: SearchHit[]): 
 }
 
 /** ⌘K's meetings: what was typed, in this folder, with these people (unchecked, from the window) */
-export function paletteSearch(store: Store, q: string, folder: string | undefined, people: unknown, locale: SearchOptions): SearchResult[] {
-  if (!validPeople(store, people)) return []
-  const hits = shortTitleQuery(q) ? store.searchPage(q, PALETTE_MEETINGS, folder, { ...locale, people, field: 'title' }).hits
-    : q.trim() || people?.length ? store.search(q, PALETTE_MEETINGS, folder, { ...locale, people }) : undefined
+export function paletteSearch(store: Store, q: string, folder: string | undefined, people: unknown, locale: SearchOptions, companies?: unknown): SearchResult[] {
+  if (!validPeople(store, people) || !validCompanies(companies)) return []
+  const hits = q.trim() || people?.length || companies?.length ? store.searchPage(q, PALETTE_MEETINGS, folder,
+    { ...locale, people, companies, field: shortTitleQuery(q) ? 'title' : undefined }).hits : undefined
   return resultCards(store, folder, hits)
 }
 
 function searches(store: Store) {
   return {
-    palette: (q: string, folder: string | undefined, people: unknown, locale: SearchOptions) => paletteSearch(store, q, folder, people, locale),
+    palette: (q: string, folder: string | undefined, people: unknown, locale: SearchOptions, companies?: unknown) => paletteSearch(store, q, folder, people, locale, companies),
     ...askSearch({ store, library: new Library(store.db) }),
   }
 }

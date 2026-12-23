@@ -54,7 +54,7 @@ import { readSysInfo, toHardware, type GpuProbe } from './hardware'
 import { downloadDeps } from './downloader'
 import { proxyAwareFetch, proxySwitches } from './proxyFetch'
 import { wavOf } from './fakeCapture'
-import { askFakeNotifications, chatMeetings, fakeAccess, fakeDownloadDeps, fakeHardware, fakeHelper, fakeNow, fakeSettingsOpened, installFakeHooks, manyMeetings, messyMeeting, mediaCalls, previewMeetings, waitForFakeAudioMetadata } from './fake'
+import { askFakeNotifications, chatMeetings, fakeAccess, fakeCompanyIcon, fakeDownloadDeps, fakeHardware, fakeHelper, fakeNow, fakeSettingsOpened, installFakeHooks, manyMeetings, messyMeeting, mediaCalls, previewMeetings, waitForFakeAudioMetadata } from './fake'
 import { createPermissions } from './permissions'
 import { hookAccessibilityPanel } from './accessibilityPanel'
 import { hookPreferences, onboardingShowing } from './preferences'
@@ -128,6 +128,10 @@ import { hookSharing } from './sharingIpc'
 import { hookBackup } from './backupIpc'
 import { hookAutoExport } from './autoExportIpc'
 import { hookFolders } from './foldersIpc'
+import { hookDirectory } from './directoryIpc'
+import { companyLogos } from './companyLogos'
+import { siteIcon } from './siteIcon'
+import { logoImage } from './logoImage'
 import { granolaUsed } from './granola'
 import { hookGranola } from './granolaIpc'
 import { garbledPeople, meetingImporter } from './mcp/importMeeting'
@@ -889,6 +893,10 @@ app.whenReady().then(() => {
     setLogin: (on) => { if (!isFake()) setLoginItem(on) },
     setTrayVisible: (on) => menuBar?.setVisible(on),
     setShowNextMeeting: (on) => menuBar?.setShowNextMeeting(on),
+    companyLogosChanged: on => {
+      void logos.enable(on).catch(() => {})
+      if (!on) win?.webContents.send('meetings:changed')
+    },
     hideWhenSharingChanged: on => { shareGuard.setting(on); shareMicChanged(); menuBar?.refresh() },
     // A Dock tile that comes back shows the bundle icon until the picked one is drawn again.
     setDockVisible: (on) => { setDockVisible(on, win); if (on) updateAppIcon(true) },
@@ -1482,6 +1490,13 @@ app.whenReady().then(() => {
   const links = hookSharing({ store, window: () => win, busy: id => ['waiting', 'writing'].includes(notes.view(id).status) })
   const foldersChanged = () => { win?.webContents.send('folders:changed'); folderSuggestions.refresh() }
   hookFolders({ store, changed: foldersChanged })
+  store.directory.setSelfName(me())
+  const logos = companyLogos(store.db, (id, picture) => win?.webContents.send('directory:logo', id, picture),
+    isFake() || isPreview() ? fakeCompanyIcon : siteIcon, logoImage)
+  if (loadSettings(settingsFile).companyLogos === true) void logos.enable(true).catch(() => {})
+  const logoTimer = setInterval(() => { void logos.refresh().catch(() => {}) }, 24 * 60 * 60 * 1000)
+  app.on('will-quit', () => { clearInterval(logoTimer); logos.stop() })
+  hookDirectory({ store, logos, encode: logoImage, changed: () => win?.webContents.send('meetings:changed') })
   // every meeting to one file and back; what an import adds shows up on home
   /** a finished meeting's recordings as they were made, one per side: what AI apps are given and what the export folder gets */
   const recordingFiles = async (id: string) => {
@@ -1490,7 +1505,11 @@ app.whenReady().then(() => {
   }
   hookBackup({ getRecordingIndicator: () => visibilityOf(loadSettings(settingsFile), platform).recordingIndicator,
     setRecordingIndicator: preferences.setRecordingIndicator, db: store.db, meetingsDir: join(userDataDir(), 'meetings'), window: () => win, recording: () => !!activeMeeting() || !!resumingId,
-    changed: () => { win?.webContents.send('meetings:changed'); win?.webContents.send('conversations:list', conversations.list()); void indexer.refresh(); folderSuggestions.refresh() },
+    changed: () => {
+      store.directory.onDomainsChanged?.()
+      win?.webContents.send('meetings:changed'); win?.webContents.send('conversations:list', conversations.list())
+      void indexer.refresh(); folderSuggestions.refresh()
+    },
     beforeExport: () => { notes.retryDrafts(); return notes.pendingDraftId() } })
   // a copy of each meeting in the person's own folder, kept up to date; the database itself stays here
   hookAutoExport({ settingsFile, indexFile: join(userDataDir(), 'auto-export.json'), store, window: () => win, audio: recordingFiles,
@@ -1498,6 +1517,7 @@ app.whenReady().then(() => {
   // AI apps change things only through the functions behind the app's own buttons
   const noteSaved = (id: string, r: ReturnType<typeof notes.replace>) => { if (r === 'saved') win?.webContents.send('meetings:changed'); return r }
   const meetingActions: McpApp = {
+    logoImage,
     ask: (question, chips) => conversations.askOnce(question, chips),
     comingUp: () => calendarComingUp(),
     calendarDay: (at) => calendarDay(at),

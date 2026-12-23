@@ -22,6 +22,7 @@ it('keeps page names out of every top bar, with a named region and both history 
     ['', 'Meetings'], ['/meetings', 'Meetings'], ['/note/a', 'Launch &amp; review'],
     ['/chat', 'Ask'], ['/chat/abc-1', 'Ask'], ['/folder/s1', 'Acme &amp; co'],
     ['/folder/gone', 'Folder'], ['/search', 'Search meetings'], ['/shared-links', 'Shared links'], ['/trash', 'Trash'],
+    ['/people', 'People'], ['/people/person-1', 'People'], ['/people/companies', 'Companies'], ['/people/companies/company-1', 'Companies'],
   ]) {
     const html = workspace(route, { id: 'a', title: 'Launch & review' })
     expect(html).not.toContain('workspace-heading')
@@ -33,6 +34,22 @@ it('keeps page names out of every top bar, with a named region and both history 
 
 it('keeps a saved chat marked as the current Ask page in navigation', () => {
   expect(workspace('/chat/abc-1')).toMatch(/data-testid="nav-chat"[^>]*aria-current="page"/)
+})
+
+it.each([
+  ['/people', 'people'], ['/people/person-1', 'people'], ['/people/companies-person', 'people'],
+  ['/people/companies', 'companies'], ['/people/companies/company-1', 'companies'], ['/note/a', undefined],
+] as const)('keeps two directory sidebar items and selects only the parent of %s', (route, selected) => {
+  const html = workspace(route)
+  const buttons = [...html.matchAll(/<button\b[^>]*data-testid="nav-(people|companies)"[^>]*>[\s\S]*?<\/button>/g)]
+  expect(buttons.map(([, id]) => id)).toEqual(['people', 'companies'])
+  for (const [button, id] of buttons) {
+    expect(button.includes('aria-current="page"')).toBe(id === selected)
+    expect(button).toContain(`aria-label="${id === 'people' ? 'People' : 'Companies'}"`)
+    expect(button).toContain(`data-icon="${id === 'people' ? 'Users' : 'Building'}"`)
+    expect(button).toContain('width="16" height="16" viewBox="0 0 24 24"')
+    expect(button).toContain('stroke-width="2"')
+  }
 })
 
 it('keeps the flexible breadcrumb draggable and only its buttons non-draggable', () => {

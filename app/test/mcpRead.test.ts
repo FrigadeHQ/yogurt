@@ -61,12 +61,12 @@ describe('reading more through MCP', () => {
   })
   it('lists the people in meetings, and narrows list_meetings and search to one of them by name or email', async () => {
     const { mcp, older } = setup()
-    expect(await json(mcp, 'list_people')).toEqual([{ name: 'Ann Lee', email: 'ann@acme.com' }])
+    expect(await json(mcp, 'list_people')).toEqual([expect.objectContaining({ is_me: true }), expect.objectContaining({ name: 'Ann Lee', email: 'ann@acme.com', emails: ['ann@acme.com'] })])
     expect((await json(mcp, 'list_meetings', { person: 'ann@acme.com' })).map((m: { id: string }) => m.id)).toEqual([older.id])
     expect((await json(mcp, 'list_meetings', { person: 'ann lee' })).map((m: { id: string }) => m.id)).toEqual([older.id])
     expect((await json(mcp, 'search', { query: 'travel', person: 'Ann Lee' })).map((h: { meeting_id: string }) => h.meeting_id)).toEqual([older.id])
     const r = await call(mcp, 'list_meetings', { person: 'Ann Smith' })
-    expect(r).toMatchObject({ isError: true, text: expect.stringContaining('Ann Lee <ann@acme.com>') })
+    expect(r).toMatchObject({ isError: true, text: expect.stringContaining('list_people gives the ids') })
   })
   it('lists the Trash, which other reading tools never show', async () => {
     const { mcp, store, older } = setup()

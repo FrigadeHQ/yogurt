@@ -392,7 +392,7 @@ test('selection updates the shortcut and footer, and the secondary shortcut send
   } finally { await app.close() }
 })
 
-test('people filters recognize exact identities and require a choice for partial names', async () => {
+test('people open profiles on Enter or click and filter meetings on Tab', async () => {
   const { app, page } = await launch()
   try {
     const ids = await app.evaluate(() => {
@@ -407,21 +407,25 @@ test('people filters recognize exact identities and require a choice for partial
     const input = page.getByTestId('search-input')
     for (const query of ['Riley Example', 'riley@example.test']) {
       await input.fill(query)
-      await expect(page.getByTestId('search-person-filter')).toHaveCount(1)
+      await expect(page.getByTestId('search-person')).toHaveAttribute('aria-selected', 'true')
+      await expect(page.getByTestId('search-person-filter')).toHaveCount(0)
       await expect(page.getByTestId('search-person-highlight')).toHaveText(query)
       await expect(input).toHaveValue(query)
       await expect(page.getByTestId('command-settings')).toHaveCount(0)
       await expect(page.getByTestId('search-result')).toHaveCount(2)
+      await page.keyboard.press('Tab')
+      await expect(page.getByTestId('search-person-filter')).toHaveCount(1)
+      await expect(input).toHaveValue('Riley Example')
       await page.getByTestId('search-person-filter').getByRole('button').click()
       await expect(input).toHaveValue('')
     }
-    for (const key of ['Enter', 'Tab']) {
+    {
       await input.fill('Ril today')
       await expect(page.getByTestId('search-person-filter')).toHaveCount(0)
       await expect(page.getByTestId('search-person')).toHaveCount(1)
       await expect(page.getByTestId('search-result')).toHaveCount(3)
       await page.getByTestId('search-person').hover()
-      await page.keyboard.press(key)
+      await page.keyboard.press('Tab')
       await expect(page.getByTestId('search-person-filter')).toHaveCount(1)
       await expect(input).toHaveValue('Riley Example today')
       await expect(page.getByTestId('search-person-highlight')).toHaveText('Riley Example')
@@ -432,6 +436,20 @@ test('people filters recognize exact identities and require a choice for partial
       await expect(page.getByTestId('search-person-filter')).toHaveCount(0)
       await expect(input).toHaveValue('')
       await expect(page.getByTestId('search-result')).toHaveCount(2)
+    }
+    for (const useKeyboard of [true, false]) {
+      if (!useKeyboard) await page.keyboard.press('Meta+k')
+      await input.fill('Ril')
+      const profile = page.getByTestId('search-person')
+      await expect(profile).toHaveAttribute('aria-selected', 'true')
+      if (useKeyboard) await page.keyboard.press('Enter')
+      else await profile.click()
+      await expect(page.getByTestId('search')).toHaveCount(0)
+      await expect(page.getByTestId('people-page').getByRole('heading', { name: 'Riley Example', exact: true })).toBeVisible()
+      await page.getByTestId('profile-search-meetings').click()
+      const search = page.getByTestId('meeting-search')
+      await expect(search.getByRole('button', { name: 'People', exact: true })).toHaveAttribute('title', 'Riley Example')
+      await expect(search.getByRole('list', { name: 'Results' }).getByRole('listitem')).toHaveCount(2)
     }
   } finally { await app.close() }
 })

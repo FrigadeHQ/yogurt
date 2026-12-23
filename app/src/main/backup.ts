@@ -1,3 +1,4 @@
+import { mergeDirectoryBackup } from './directoryBackup'
 import { isRecordingIndicator, type RecordingIndicator } from '../shared/types'
 import { readDraftLines } from './store'
 import { segmentSpeaker } from './speakerName'
@@ -98,7 +99,7 @@ export function mergeBackup(into: DatabaseSync, from: DatabaseSync): { added: st
   if (!add.length && !chats.length && !folders.length && !tables(from).has('people') && !tables(from).has('own_emails')) return { added: [], skipped }
   // a backup from when voices had letters (Speaker A, B): those lines come in as Them, as this database's own did
   const lettered = tables(from).has('speakers')
-  const plan = plans(into, from, [{ table: 'meetings', column: 'id' }, ...meetingTables(into)])
+  const plan = plans(into, from, [{ table: 'meetings', column: 'id' }, ...meetingTables(into).filter(p => p.table !== 'meeting_people')])
   const carried = plans(into, from, carriedTables(into))
   const chatTables = carried.filter((p) => p.table !== 'folders'), folderTable = carried.filter((p) => p.table === 'folders')
   into.exec('BEGIN')
@@ -137,6 +138,7 @@ export function mergeBackup(into: DatabaseSync, from: DatabaseSync): { added: st
     }
     mergePeople(into, from)
     backfillPeople(into)
+    mergeDirectoryBackup(into, from, add)
     into.exec('COMMIT')
   } catch (e) { into.exec('ROLLBACK'); throw e }
   return { added: add, skipped }

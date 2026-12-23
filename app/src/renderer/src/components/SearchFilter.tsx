@@ -6,7 +6,7 @@ import { SEARCH_FILTER_LIMIT } from '../../../shared/searchQuery'
 import { Check, ChevronDown, X } from './Icons'
 import { Checkbox } from './Checkbox'
 
-type Choice = { value: string; label: string; icon?: ReactNode }
+type Choice = { value: string; label: string; icon?: ReactNode; keywords?: string[] }
 export function SearchFilter({ label, values = [], choices, change, multiple = false, ariaLabel = label }: {
   label: string; values?: string[]; choices: Choice[]; change: (values: string[]) => void; multiple?: boolean; ariaLabel?: string
 }) {
@@ -15,7 +15,8 @@ export function SearchFilter({ label, values = [], choices, change, multiple = f
   const trigger = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const popup = useRef<HTMLDivElement>(null)
-  const matches = choices.filter(c => c.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+  const term = query.trim().toLocaleLowerCase()
+  const matches = choices.filter(c => !term || c.label.toLocaleLowerCase().includes(term) || c.keywords?.some(k => k.toLocaleLowerCase().includes(term)))
   const current = choices.find(c => c.value === values[0])
   const caption = values.length > 1 ? t('{label}: {value}', { label, value: values.length }) : current?.label ?? label
   const choose = (value: string) => {

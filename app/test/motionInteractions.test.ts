@@ -1181,7 +1181,7 @@ it.each([false, true])('draws recent meetings and commands without a summary on 
   const recent = ['m1', 'm2', 'm3'].map(meetingId => ({ meetingId, title: 'Sample meeting', startedAt: 1000, parts: [], attendees: [], preview: 'Sample notes' }))
   const query = vi.fn()
   vi.stubGlobal('document', { activeElement: null })
-  vi.stubGlobal('window', { yogurt: { capabilities: {}, search: { query, peopleWithCounts: async () => [{ name: 'Sample Participant', email: null, count: 1 }] },
+  vi.stubGlobal('window', { yogurt: { capabilities: {}, search: { query, directory: async () => ({ people: [{ name: 'Sample Participant', email: null, count: 1 }], companies: [] }) },
     settings: { get: async () => ({ theme: 'light' }) }, meetings: { onChange: () => () => {} },
   } })
   for (let opened = 0; opened < 2; opened++) {
@@ -1340,7 +1340,7 @@ it('keeps the count last on people and folders when the keyboard hint changes', 
   const person = { name: 'Mara Vale', email: 'mara@vale.example', count: 136 }
   const folder = { id: 'f1', name: 'Marble proofs', icon: 'folder' as const, color: 'teal' as const, count: 1, createdAt: 1 }
   vi.stubGlobal('window', { yogurt: { capabilities: {}, meetings: { onChange: () => () => {} }, search: {
-    peopleWithCounts: async () => [person],
+    directory: async () => ({ people: [{ ...person, personId: 'mara', aliases: [], emails: [person.email] }], companies: [] }),
     query: async () => [{ meetingId: 'm1', title: 'Paper review', startedAt: 1, parts: [], attendees: [], preview: '' }],
   } } })
   const render = renderer(() => Search({ onSearchAll() {}, folders: [folder], onOpen() {}, onNavigate() {}, onSettingsChange() {}, onShortcuts() {}, onClose() {}, sidebarCollapsed: false }))
@@ -1371,11 +1371,11 @@ it('carries a resolved person, folder, date and the remaining words from the las
   vi.setSystemTime(new Date(2026, 10, 14, 12))
   vi.stubGlobal('document', { activeElement: null })
   vi.stubGlobal('HTMLButtonElement', class {})
-  const person = { name: 'Mara Vale', email: 'mara@vale.example' }
+  const person = { personId: 'mara', name: 'Mara Vale', email: 'mara@vale.example' }
   const folder: Folder = { id: 'f1', name: 'Paper', icon: 'folder', color: 'teal', count: 7, createdAt: 1 }
   const onSearchAll = vi.fn()
   vi.stubGlobal('window', { yogurt: { capabilities: {}, meetings: { onChange: () => () => {} }, search: {
-    peopleWithCounts: async () => [{ ...person, count: 7 }],
+    directory: async () => ({ people: [{ ...person, count: 7, aliases: [], emails: [person.email] }], companies: [] }),
     query: async () => Array.from({ length: 8 }, (_, i) => ({ meetingId: 'm' + i, title: 'Paper', startedAt: i, parts: [], attendees: [], preview: '' })),
   } } })
   const draw = renderer(() => Search({ onSearchAll, folder, onOpen() {}, onNavigate() {}, onSettingsChange() {}, onShortcuts() {}, onClose() {}, sidebarCollapsed: false }))
@@ -1399,10 +1399,10 @@ it('carries a resolved person, folder, date and the remaining words from the las
 it('edits and clears each full-search filter with multi-selection and resets pagination', async () => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date(2026, 10, 14, 12))
-  const mara = { name: 'Mara Vale', email: 'mara@vale.example' }, rowan = { name: 'Rowan Ellis', email: 'rowan@vale.example' }
+  const mara = { name: 'Mara Vale', email: 'mara@vale.example', personId: 'mara' }, rowan = { name: 'Rowan Ellis', email: 'rowan@vale.example', personId: 'rowan' }
   const folder: Folder = { id: 'f1', name: 'Paper', icon: 'folder', color: 'teal', count: 2, createdAt: 1 }
-  vi.stubGlobal('window', { yogurt: { search: { peopleWithCounts: async () => [{ ...mara, count: 7 }, { ...rowan, count: 2 }], companies: async () => [{ domain: 'vale.example', count: 7 }] } } })
-  let state: SearchRequest = { text: 'paper', offset: 50, people: [mara, rowan] }
+  vi.stubGlobal('window', { yogurt: { search: { directory: async () => ({ people: [{ ...mara, count: 7, mergedIds: ['old-mara'], aliases: ['Mimi'], emails: [mara.email] }, { ...rowan, count: 2, aliases: [], emails: [rowan.email] }], companies: [{ id: 'c1', name: 'Vale', mergedIds: ['old-vale'], domains: ['vale.example'], count: 7 }] }) } } })
+  let state: SearchRequest = { text: 'paper', offset: 50, people: [{ ...mara, personId: 'old-mara' }, rowan], companies: ['old-vale'] }
   const draw = renderer(() => MeetingSearch({ state, change: next => { state = next }, position: { current: 0 }, folders: [folder], open() {} }))
   draw(); vi.mocked(useEffect).mock.calls[1][0](); await vi.runAllTimersAsync()
   const filter = (name: string) => {
@@ -1411,13 +1411,15 @@ it('edits and clears each full-search filter with multi-selection and resets pag
       .find(f => (f.props.ariaLabel ?? f.props.label) === name).props
   }
   const pick = (name: string, values: string[]) => filter(name).change(values)
-  expect(filter('People').values).toEqual(['email:' + mara.email, 'email:' + rowan.email])
-  expect(filter('Company').choices).toEqual([{ value: 'vale.example', label: 'vale.example' }])
+  expect(filter('People').values).toEqual(['person:mara', 'person:rowan'])
+  expect(filter('People').choices[0].keywords).toEqual([mara.email, 'Mimi'])
+  expect(filter('Company').values).toEqual(['c1'])
+  expect(filter('Company').choices).toEqual([{ value: 'c1', label: 'Vale', keywords: ['vale.example'] }])
   for (const name of ['People', 'Company', 'Folder']) expect(filter(name).multiple).toBe(true)
-  pick('People', ['email:' + rowan.email]); pick('Company', ['vale.example']); pick('Folder', ['f1'])
+  pick('People', ['person:rowan']); pick('Company', ['c1']); pick('Folder', ['f1'])
   expect(filter('People').choices.map((c: { label: string }) => c.label)).toEqual([mara.name, rowan.name])
   pick('Date', ['7']); pick('In', ['summary']); pick('Sort', ['newest'])
-  expect(state).toEqual({ text: 'paper', offset: undefined, people: [rowan], companies: ['vale.example'], folders: ['f1'],
+  expect(state).toEqual({ text: 'paper', offset: undefined, people: [rowan], companies: ['c1'], folders: ['f1'],
     date: { start: new Date(2026, 10, 8).getTime(), end: new Date(2026, 10, 15).getTime() }, field: 'summary', newest: true })
   for (const label of ['People', 'Company', 'Folder', 'Date', 'In', 'Sort']) pick(label, [])
   expect(state).toEqual({ text: 'paper', offset: undefined, people: [], companies: [], folders: [], date: undefined, field: undefined, newest: false })
@@ -1509,7 +1511,7 @@ it('keeps result glyphs limited to saved folders and the separate full-search ac
     settings: { get: async () => ({ theme: 'light' }) },
     meetings: { onChange: () => () => {} },
     search: {
-      peopleWithCounts: async () => [{ name: 'Sample attendee', email: 'participant@example.test', count: 1 }],
+      directory: async () => ({ people: [{ personId: 'p1', name: 'Sample attendee', email: 'participant@example.test', count: 1, aliases: [], emails: ['participant@example.test'] }], companies: [] }),
       query: async () => [{ meetingId: 'm1', title: 'Planning', startedAt: 1000, parts: [], attendees: [], preview: '' }],
     },
   } })
@@ -1550,13 +1552,18 @@ it('keeps result glyphs limited to saved folders and the separate full-search ac
     const tree = render()
     inspect(tree)
     expect(find(tree, 'search-field-icon').props).toMatchObject({ size: 20, strokeWidth: 1.5, 'aria-hidden': 'true' })
-    if (query === 'Sample attendee') expect(find(tree, 'search-person-filter')).toBeDefined()
+    if (query === 'Sample attendee') {
+      expect(find(tree, 'search-person')).toBeDefined()
+      find(tree, 'search').props.onKeyDown({ key: 'Tab', target: find(tree, 'search-input').props.ref.current, nativeEvent: {}, preventDefault() {} })
+      render(); vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 7)![0](); await vi.runAllTimersAsync()
+      expect(find(render(), 'search-person-filter')).toBeDefined()
+    }
     if (query === 'November 11, 2028') expect(find(tree, 'search-date')).toBeDefined()
     find(tree, 'search').props.onKeyDown({ key: 'ArrowDown', nativeEvent: {}, preventDefault() {} })
     inspect(render())
   }
   expect([...icons.keys()]).toEqual(['command-folder-f1'])
-  expect([...options]).toEqual(expect.arrayContaining(['search-m1', 'command-folder-f1', 'command-all-meetings', 'search-person-email%3Aparticipant%40example.test']))
+  expect([...options]).toEqual(expect.arrayContaining(['search-m1', 'command-folder-f1', 'command-all-meetings', 'search-person-person%3Ap1']))
 })
 
 it('renders and selects Ask before a folder prefix without joining-word settings matches', async () => {
@@ -3727,4 +3734,44 @@ it.each([false, true].flatMap(rtl => [false, true].flatMap(narrow => [false, tru
   expect(height - bottom - Number.parseFloat(dialog.style.values['--chat-height'])).toBe(pane.top + 12)
   dispose()
   expect(dock.style.values['--player-chat-start']).toBeUndefined()
+})
+
+it.each(['Mar', 'Mara Vale', 'mara@vale.example', 'Maya Blue', 'second@vale.example', 'Vale Studio', 'vale.example'])('opens the matching profile for %s on click or Enter, and filters with Tab', async query => {
+  vi.useFakeTimers()
+  vi.stubGlobal('document', { activeElement: null })
+  vi.stubGlobal('HTMLButtonElement', class {})
+  const person = { personId: 'p1', name: 'Mara Vale', email: 'mara@vale.example', emails: ['mara@vale.example','second@vale.example'], aliases: ['Maya Blue'], count: 2 }
+  const company = { id: 'c1', name: 'Vale Studio', domains: ['vale.example'], count: 2 }
+  const onNavigate = vi.fn(), onSearchAll = vi.fn()
+  const firm = query === 'Vale Studio' || query === 'vale.example'
+  const destination = firm ? '/people/companies/c1' : '/people/p1'
+  vi.stubGlobal('window', { yogurt: { capabilities: {}, meetings: { onChange: () => () => {} }, search: {
+    directory: async () => ({ people: [person], companies: [company] }), query: async () => [],
+  } } })
+  const draw = renderer(() => Search({ onSearchAll, onOpen() {}, onNavigate, onSettingsChange() {}, onShortcuts() {}, onClose() {}, sidebarCollapsed: false }))
+  draw(); vi.mocked(useEffect).mock.calls[2][0](); await Promise.resolve()
+  const settle = async () => { draw(); vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 7)![0](); await vi.runAllTimersAsync() }
+  find(draw(), 'search-input').props.onChange({ target: { value: query } })
+  await settle()
+  const press = (key: string) => find(draw(), 'search').props.onKeyDown({ key, nativeEvent: {}, preventDefault() {}, target: find(draw(), 'search-input').props.ref.current })
+  const row = find(draw(), firm ? 'command-company-c1' : 'search-person')
+  expect(row.props['aria-selected']).toBe(true)
+  expect(renderToStaticMarkup(row)).toContain('Show meetings')
+  row.props.onClick()
+  expect(onNavigate).toHaveBeenCalledWith(destination)
+  press('Enter')
+  expect(onNavigate).toHaveBeenCalledTimes(2)
+  press('Tab')
+  await settle()
+  expect(onNavigate).toHaveBeenCalledTimes(2)
+  expect(find(draw(), firm ? 'search-company-filter' : 'search-person-filter')).toBeDefined()
+  find(draw(), 'command-all-meetings').props.onClick()
+  expect(onSearchAll).toHaveBeenCalledWith(expect.objectContaining(firm ? { companies: ['c1'], text: '' } : { people: [expect.objectContaining({ personId: 'p1' })], text: '' }))
+  if (!firm) {
+    for (const value of ['', person.name]) {
+      find(draw(), 'search-input').props.onChange({ target: { value } })
+      await settle()
+    }
+    expect(find(draw(), 'search-person').props['aria-selected']).toBe(true)
+  }
 })

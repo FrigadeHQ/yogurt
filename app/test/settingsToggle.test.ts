@@ -824,3 +824,110 @@ it.each(['darwin', 'win32', 'linux'])('shows the platform Dynamic previews on %s
   expect(images).toHaveLength(os === 'darwin' ? 3 : 2)
   expect(images.every(e => typeof e.props.src === 'string' && e.props.src.length > 0)).toBe(true)
 })
+
+it('explains whom Yogurt contacts before enabling company logos', async () => {
+  const write = vi.fn(async () => {})
+  vi.stubGlobal('window', { yogurt: { os: 'darwin', platform: 'darwin', capabilities: {}, settings: { setCompanyLogos: write } } })
+  const render = (focus: string) => host(() => Settings({ focus }), [{}, 'notDetermined', { showInMenuBar: true, recordingIndicator: 'pill' }])
+  expect(elements(render('general/app-behavior')()).some(e => e.props['data-testid'] === 'company-logos-toggle')).toBe(false)
+  const settings = render('connections')
+  const find = () => elements(settings()).find(e => e.props['data-testid'] === 'company-logos-toggle')
+  const toggle = host(() => SettingsToggle(find()!.props as any))
+  expect(toggle().props['aria-checked']).toBe(false)
+  expect(elements(settings()).find(e => e.props.htmlFor === find()!.props.id)?.props.children).toBe('Company logos')
+  expect(elements(settings()).find(e => e.props.id === toggle().props['aria-describedby'])?.type).toBe('p')
+  expect(elements(settings()).find(e => e.props.id === toggle().props['aria-describedby'])?.props.children)
+    .toBe('Yogurt finds logos for new and existing companies and refreshes them monthly. Company websites can see your IP address.')
+  await toggle().props.onClick()
+  expect(write).toHaveBeenCalledExactlyOnceWith(true)
+  expect(toggle().props['aria-checked']).toBe(true)
+})
+
+it('keeps logo results collapsed in connections, with retry only for missing logos after the pass', async () => {
+  const retryLogos = vi.fn(async () => {})
+  vi.stubGlobal('window', { yogurt: { os: 'darwin', capabilities: {}, directory: { retryLogos } } })
+  const render = host(() => Settings({ focus: 'connections' }), [{}, 'granted', { companyLogos: true }])
+  const progress = elements(render()).find(e => typeof e.type === 'function' && e.type.name === 'CompanyLogoStatus')!
+  const status = { checked: 2, total: 3, found: 1, active: ['fern.example'], missing: ['elm.example'], available: ['fir.example'] }
+  const draw = host(() => (progress.type as () => ReactNode)(), [status])
+  const trigger = elements(draw()).find(e => e.props['data-testid'] === 'company-logos-progress')!
+  expect(elements(trigger).some(e => e.props.children === '2 of 3 checked · 1 with logos')).toBe(true)
+  expect(elements(draw()).some(e => e.props['data-testid'] === 'company-logos-results')).toBe(false)
+  elements(draw()).find(e => e.props.onOpenChange)!.props.onOpenChange(true)
+  expect(elements(draw()).filter(e => e.type === 'bdi').map(e => e.props.children)).toEqual(['fern.example', 'fir.example', 'elm.example'])
+  expect(elements(draw()).some(e => e.props.children === 'Retry')).toBe(false)
+  status.total = 2; status.active = []
+  const done = elements(draw()).find(e => e.props['data-testid'] === 'company-logos-progress')!
+  expect(elements(done).some(e => e.props.children === '1 of 2 with logos')).toBe(true)
+  expect(elements(done).some(e => e.type === 'progress')).toBe(false)
+  await elements(draw()).find(e => e.props.children === 'Retry')!.props.onClick()
+  expect(retryLogos).toHaveBeenCalledOnce()
+})
+
+it('keeps the filter below the count as a full list narrows to one or no matches and fills again', () => {
+  vi.stubGlobal('window', { yogurt: { os: 'darwin', capabilities: {} } })
+  const render = host(() => Settings({ focus: 'connections' }), [{}, 'granted', { companyLogos: true }])
+  const progress = elements(render()).find(e => typeof e.type === 'function' && e.type.name === 'CompanyLogoStatus')!
+  const available = Array.from({ length: 397 }, (_, i) => `company${i}.example`)
+  const draw = host(() => (progress.type as () => ReactNode)(), [{ checked: 397, total: 397, found: 397, active: [], missing: [], available }, true])
+  for (const [value, count] of [['', 397], ['company396', 1], ['none', 0], ['', 397]] as const) {
+    elements(draw()).find(e => e.props['data-testid'] === 'company-logos-filter')!.props.onChange({ target: { value } })
+    const results = elements(draw())
+    expect(results.filter(e => e.type === 'bdi')).toHaveLength(count)
+    expect(results.find(e => e.type === Popover.Positioner)?.props).toMatchObject({ side: 'bottom', collisionAvoidance: { side: 'none' } })
+  }
+})
+
+it('keeps the logo switch in place and filters the result popover by domain', async () => {
+  vi.stubGlobal('window', { yogurt: { os: 'darwin', capabilities: {} } })
+  const render = host(() => Settings({ focus: 'connections' }), [{}, 'granted', { companyLogos: true }])
+  const progress = elements(render()).find(e => typeof e.type === 'function' && e.type.name === 'CompanyLogoStatus')!
+  const status = { checked: 2, total: 3, found: 1, active: ['fern.example'], missing: ['elm.example'], available: ['fir.example'] }
+  const draw = host(() => (progress.type as () => ReactNode)(), [status])
+  const byId = (id: string) => elements(draw()).find(e => e.props['data-testid'] === id)!
+  expect(elements(draw()).some(e => e.type === 'details')).toBe(false)
+  elements(draw()).find(e => e.props.onOpenChange)!.props.onOpenChange(true)
+  expect(byId('company-logos-results')).toBeDefined()
+  Object.assign(status, { total: 4, companies: {
+    'fern.example': { name: 'Fern Studio', picture: null }, 'oak.example': { name: 'Silver Hill', picture: null },
+    'fir.example': { name: 'Fir', picture: null }, 'elm.example': { name: 'Elm', picture: null },
+  } })
+  byId('company-logos-filter').props.onChange({ target: { value: 'silver' } })
+  expect(elements(draw()).filter(e => e.type === 'bdi').map(e => e.props.children)).toEqual(['oak.example'])
+  expect(elements(draw()).some(e => e.type === 'span' && e.props.children === 'Waiting')).toBe(true)
+  byId('company-logos-filter').props.onChange({ target: { value: 'ELM' } })
+  expect(elements(draw()).filter(e => e.type === 'bdi').map(e => e.props.children)).toEqual(['elm.example'])
+})
+
+it('jumps between all nonempty logo groups and keeps retry separate from navigation', () => {
+  vi.stubGlobal('window', { yogurt: { os: 'darwin', capabilities: {} } })
+  const render = host(() => Settings({ focus: 'connections' }), [{}, 'granted', { companyLogos: true }])
+  const progress = elements(render()).find(e => typeof e.type === 'function' && e.type.name === 'CompanyLogoStatus')!
+  const status = { checked: 2, total: 4, found: 1, active: ['fern.example'], missing: ['elm.example'], available: ['fir.example'],
+    companies: { 'oak.example': { name: 'Oak', picture: null } } }
+  const draw = host(() => (progress.type as () => ReactNode)(), [status, true])
+  const controls = () => elements(draw()).filter(e => e.props['data-testid']?.startsWith('company-logos-jump-'))
+  const labels = () => controls().map(b => elements(b).find(e => e.type === 'span')?.props.children)
+  expect(labels()).toEqual(['Checking now', 'Logo found', 'No logo found', 'Waiting'])
+  for (const button of controls()) {
+    expect(button.type).toBe('button')
+    expect(elements(draw()).some(e => e.type === 'ul' && e.props.id === button.props['aria-controls'])).toBe(true)
+  }
+  const list = { scrollTop: 500, clientHeight: 240 }
+  elements(draw()).find(e => e.props['data-testid'] === 'company-logos-list')!.props.ref.current = list
+  const click = (index: number, offsetTop: number) => controls()[index].props.onClick({
+    currentTarget: { closest: () => ({ offsetHeight: 32, nextElementSibling: { offsetTop } }) },
+  })
+  click(2, 9250)
+  expect(list.scrollTop).toBe(9250 - 3 * 32)
+  click(0, 32)
+  expect(list.scrollTop).toBe(0)
+  status.active = []
+  expect(labels()).toEqual(['Logo found', 'No logo found', 'Waiting'])
+  click(1, 9250)
+  expect(list.scrollTop).toBe(9250 - 2 * 32)
+  elements(draw()).find(e => e.props['data-testid'] === 'company-logos-filter')!.props.onChange({ target: { value: 'elm' } })
+  expect(labels()).toEqual(['No logo found'])
+  click(0, 32)
+  expect(list.scrollTop).toBe(0)
+})

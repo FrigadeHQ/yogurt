@@ -33,7 +33,7 @@ it('a name heard in the call becomes the invitee it matches: one row, the name, 
   } finally { s.close() }
 })
 
-it('a note already saved with the person twice is one row on the next open, without a people-changed notice', () => {
+it('opening a profile preserves saved attendee rows and the Summary baseline', () => {
   const path = file()
   let s = openStore(path)
   const m = linked(s)
@@ -47,9 +47,11 @@ it('a note already saved with the person twice is one row on the next open, with
   s = openStore(path)
   try {
     const attendees = s.meeting(m.id)!.attendees
-    expect(attendees).toEqual([{ name: 'Marina Costa de Souza', email: 'mcostadesouza@q-r.example' }, invite[1], invite[2]])
-    expect(s.writtenWith(m.id)).toBe(attendeeMembership(attendees))
-    expect(s.attendeeNoticeDismissed(m.id, attendeeMembership(attendees))).toBe(true)
+    expect(attendees).toHaveLength(4)
+    expect(s.db.prepare('SELECT attendees FROM meetings WHERE id = ?').get(m.id)!.attendees).toBe(JSON.stringify([...invite, heard]))
+    expect(s.writtenWith(m.id)).toBe(twice)
+    expect(s.attendeeNoticeDismissed(m.id, twice)).toBe(true)
+    expect(s.notes(m.id).enhanced).toBe('Summary')
   } finally { s.close() }
 })
 

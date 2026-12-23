@@ -250,8 +250,10 @@ export function hookCallNames(p: {
       const heard: string[] = []
       for (const name of othersIn(tl, o)) if (!known.has(norm(name))) { known.add(norm(name)); heard.push(name) }
       // the store folds a name into the invite's bare address it matches: "Marina Costa de Souza" is mcostadesouza@
-      if (cur && heard.length) p.store.updateMeeting(m.id, { attendees: [...cur.attendees, ...heard.map((name) => ({ name, email: null }))] })
-      const added = cur && heard.length ? (p.store.meeting(m.id)?.attendees.length ?? 0) - cur.attendees.length : 0, merged = heard.length - added
+      // The attendee editor freezes this list, just as it does for calendar linking.
+      const automatic = cur && !cur.keepAttendees ? heard : []
+      if (cur && automatic.length) p.store.updateMeeting(m.id, { attendees: [...cur.attendees, ...automatic.map((name) => ({ name, email: null }))] })
+      const added = cur && automatic.length ? (p.store.meeting(m.id)?.attendees.length ?? 0) - cur.attendees.length : 0, merged = automatic.length - added
       // A call that stayed Them throughout says nothing about why, and the readings are gone once the session ends.
       // Counts only, no names: main.log is pasted into public issues. Enough to tell "the app was never read" from
       // "it was read, and it marked nobody on the other side". Left off when nothing was read at all, where the

@@ -10,7 +10,7 @@ export const sections = {
   recording: { label: () => t('Recording & notes'), icon: AudioLines, synonyms: () => [t('Microphone'), t('Language'), t('Tell speakers apart')] },
   dictionary: { label: () => t('Dictionary'), icon: BookA, synonyms: () => [t('Words'), t('Replacements'), t('Custom words'), t('Heard as'), t('Write as')] },
   dictation: { label: () => t('Dictation'), icon: Mic, synonyms: () => [t('Shortcut'), t('Type with your voice'), t('Recent dictations')] },
-  connections: { label: () => t('Permissions & connections'), icon: Link, synonyms: () => [t('Microphone'), t('Call audio'), t('Names from your calls'), t('Calendars'), t('AI apps'), 'iPhone'] },
+  connections: { label: () => t('Permissions & connections'), icon: Link, synonyms: () => [t('Microphone'), t('Call audio'), t('Names from your calls'), t('Calendars'), t('AI apps'), t('Company logos'), 'iPhone'] },
   import: { label: () => t('Import'), icon: Upload, synonyms: () => ['Granola', t('Account'), 'CSV', t('API key')] },
   // the AIs by name too, so searching for one finds where to pick it ('Claude Code' and the rest are never translated)
   models: { label: () => t('Models'), icon: AiChip, synonyms: () => [t('AI model'), 'Claude Code', 'Codex', 'Ollama', 'LM Studio'] },

@@ -10,7 +10,7 @@ import { useSidebarPeek } from '../useSidebarPeek'
 import { useWorkspaceMotion } from '../useWorkspaceMotion'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { SIDEBAR_WIDTH, useSidebarWidth } from '../sidebarWidth'
-import { ChevronLeft, ChevronRight, MeetingFile, AskBubble, Search, SidebarToggle } from './Icons'
+import { ChevronLeft, ChevronRight, MeetingFile, AskBubble, Users, Building, Search, SidebarToggle } from './Icons'
 import type { MeetingView, Folder } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { command, keys, onMac } from '../keys'
@@ -61,8 +61,10 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
   const sidebar = useSidebarWidth(collapsed)
   const motion = useWorkspaceMotion(route, agendaJump, collapsed, sidebar.width)
   const note = route.startsWith('/note/')
-  // a saved chat (/chat/<id>) is still under Chat
-  const section = route.startsWith('/chat/') ? '/chat' : route
+  // Detail pages keep their parent section selected.
+  const section = route.startsWith('/chat/') ? '/chat'
+    : route === '/people/companies' || route.startsWith('/people/companies/') ? '/people/companies'
+    : route.startsWith('/people/') ? '/people' : route
   useEffect(() => {
     const dialogs = () => askOverDialogs([...document.querySelectorAll<HTMLElement>('[aria-modal="true"], [role="alertdialog"]')].map(d => d.dataset.testid))
     let waiting = 0
@@ -97,11 +99,13 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
   const links = [
     { route: '', label: t('Meetings'), Icon: MeetingFile },
     { route: '/chat', label: t('Ask'), Icon: AskBubble },
+    { route: '/people', label: t('People'), Icon: Users },
+    { route: '/people/companies', label: t('Companies'), Icon: Building },
   ]
   const folder = route.startsWith('/folder/') ? folders?.find((s) => route === `/folder/${s.id}`) : undefined
   const current = links.find((link) => link.route === section) ?? (route.startsWith('/folder/') ? { label: folder?.name ?? t('Folder') } : undefined)
   const label = note ? (meeting && route === `/note/${meeting.id}` ? meeting.title : t('Meeting')) : route === '/shared-links' ? t('Shared links') : route === '/trash' ? t('Trash') : route === '/search' ? t('Search meetings') : current?.label ?? t('Meetings')
-  const nav = (link: typeof links[number]) => <button key={link.route} data-testid={link.route === '' ? 'nav-home' : 'nav-chat'}
+  const nav = (link: typeof links[number]) => <button key={link.route} data-testid={link.route === '' ? 'nav-home' : link.route === '/people' ? 'nav-people' : link.route === '/people/companies' ? 'nav-companies' : 'nav-chat'}
     data-sidebar="menu-button" aria-label={link.label} className="workspace-nav" aria-current={section === link.route || link.route === '' && route === '/meetings' ? 'page' : undefined} onClick={() => reselect(link.route)}>
     <link.Icon size={16} aria-hidden="true" /><span>{link.label}</span>
   </button>

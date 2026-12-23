@@ -124,7 +124,7 @@ Meeting data stays local unless you share a note; Yogurt goes online for model d
 
 <br>
 
-> No. Your recordings, transcripts and notes stay on your computer, and the AI models run there too, so they don't learn from your meetings. Nobody at Yogurt can read them. The one thing that can reach us is a share link you choose to create. That copy is encrypted on your computer first, and the key never reaches our server. Yogurt also goes online to download its models, check for updates, read your calendar link if you add one, and fetch your Granola notes if you connect Granola.
+> No. Your recordings, transcripts and notes stay on your computer, and the AI models run there too, so they don't learn from your meetings. Nobody at Yogurt can read them. The one thing that can reach us is a share link you choose to create. That copy is encrypted on your computer first, and the key never reaches our server. Yogurt also goes online to download its models, check for updates, read your calendar link if you add one, and fetch your Granola notes if you connect Granola. If you turn on [Company logos](docs/README.md#privacy), Yogurt also checks each company’s website for its logo.
 
 </details>
 

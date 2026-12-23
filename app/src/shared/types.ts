@@ -119,6 +119,17 @@ export type YogurtApi = {
     /** the resting pill size, keeping its right edge fixed */
     size(w: number, h: number): void
   }
+  directory: {
+    setLogo(id: string, bytes: Uint8Array | null): Promise<boolean>
+    logoStatus(details?: boolean): Promise<import('./directory').LogoStatus>
+    retryLogos(): Promise<void>
+    onLogo(cb: (id: string, picture: string) => void): () => void
+    list(): Promise<import('./directory').DirectorySnapshot>
+    person(id: string): Promise<import('./directory').PersonDetails | null>
+    company(id: string): Promise<import('./directory').CompanyDetails | null>
+    attendees(meetingId: string): Promise<{ ids: Array<string | null>; me: string | null; sources: Array<import('./directory').AttendanceSource | null> }>
+    change(change: import('./directory').DirectoryChange): Promise<{ ok: true; value: import('./directory').DirectoryResult } | { ok: false; error: import('./directory').DirectoryErrorCode }>
+  }
   meetings: {
     /** consumes the initial recording reminder once, never on Resume */
     takeRecordingReminder(): Promise<string | null>
@@ -446,7 +457,7 @@ export type YogurtApi = {
     /** myName: what the person is called in meetings (their Mac's full name, macName, when they never changed it) */
     setMeetingReminders(value: MeetingReminders): Promise<void>
     setDetectMeetingsAutomatically(on: boolean): Promise<void>
-    get(): Promise<{ meetingReminders: MeetingReminders; detectMeetingsAutomatically: boolean; theme: Theme; openAtLogin: boolean; showInMenuBar: boolean; showNextMeeting: boolean; tellSpeakersApart: boolean; hideWhenSharing: boolean; recordingIndicator: RecordingIndicator; notchAvailable: boolean; /** this Mac has a notch, even while its screen is closed or off */ hasNotch: boolean; appVisibility: AppVisibility; appIcon: AppIcon; /** the language picked; '' follows the Mac */ language: string; /** the language in use */ locale: string; /** the Mac's language, among Yogurt's */ systemLocale: string; myName: string; macName: string; /** a recording stops by itself when its call ends (off: ask first) */ stopWhenCallEnds: boolean; recordingReminder: boolean; liveTranscript: boolean; transcriptionTiming: TranscriptionTiming; summaryTiming: SummaryTiming; /** the notes model was removed in Settings → Models: summaries stay manual */ notesModelRemoved: boolean; includeRecordingCredit: boolean; /** Settings → Beta: which of the things still being worked on are switched on */ beta: Record<import('./beta').BetaKey, boolean>; keepRecordings: boolean; /** personal jargon, spelled as typed */ jargon: string[]; dictionary: import('./dictionary').DictionaryEntry[]; /** the language people speak in meetings */ spoken: import('./spoken').Spoken; /** default summary language; '' follows the meeting */ summaryLanguage: string }>
+    get(): Promise<{ meetingReminders: MeetingReminders; detectMeetingsAutomatically: boolean; theme: Theme; openAtLogin: boolean; showInMenuBar: boolean; showNextMeeting: boolean; tellSpeakersApart: boolean; hideWhenSharing: boolean; recordingIndicator: RecordingIndicator; notchAvailable: boolean; /** this Mac has a notch, even while its screen is closed or off */ hasNotch: boolean; companyLogos: boolean; appVisibility: AppVisibility; appIcon: AppIcon; /** the language picked; '' follows the Mac */ language: string; /** the language in use */ locale: string; /** the Mac's language, among Yogurt's */ systemLocale: string; myName: string; macName: string; /** a recording stops by itself when its call ends (off: ask first) */ stopWhenCallEnds: boolean; recordingReminder: boolean; liveTranscript: boolean; transcriptionTiming: TranscriptionTiming; summaryTiming: SummaryTiming; /** the notes model was removed in Settings → Models: summaries stay manual */ notesModelRemoved: boolean; includeRecordingCredit: boolean; /** Settings → Beta: which of the things still being worked on are switched on */ beta: Record<import('./beta').BetaKey, boolean>; keepRecordings: boolean; /** personal jargon, spelled as typed */ jargon: string[]; dictionary: import('./dictionary').DictionaryEntry[]; /** the language people speak in meetings */ spoken: import('./spoken').Spoken; /** default summary language; '' follows the meeting */ summaryLanguage: string }>
     /** blank goes back to the Mac's full name */
     setName(name: string): Promise<void>
     setTheme(v: Theme): Promise<void>
@@ -454,6 +465,7 @@ export type YogurtApi = {
     setShowInMenuBar(on: boolean): Promise<void>
     setShowNextMeeting(on: boolean): Promise<void>
     setHideWhenSharing(on: boolean): Promise<void>
+    setCompanyLogos(on: boolean): Promise<void>
     setRecordingIndicator(value: RecordingIndicator): Promise<void>
     onNotchAvailable(cb: (available: boolean) => void): () => void
     setAppIcon(value: AppIcon): Promise<void>
@@ -486,11 +498,10 @@ export type YogurtApi = {
   }
   /** finds meetings by date, title, attendees, folders, transcript and notes; nothing typed: the latest. folder: only the meetings in it */
   search: {
-    query(q: string, folder?: string, people?: Person[]): Promise<SearchResult[]>
+    query(q: string, folder?: string, people?: SearchIdentity[], companies?: string[]): Promise<SearchResult[]>
     page(request: MeetingSearch): Promise<MeetingSearchPage>
     people(): Promise<Person[]>
-    peopleWithCounts(): Promise<SearchPerson[]>
-    companies(): Promise<{ domain: string; count: number }[]>
+    directory(): Promise<SearchDirectory>
   }
   /** named folders of meetings; a meeting can be in several, and deleting a folder keeps its meetings */
   folders: {
@@ -576,10 +587,13 @@ export type AgendaEvent = CalEvent & { note?: { id: string; state: Meeting['stat
 /** Start notes: the meeting's id, or why it didn't start (gone: the event left the calendar) */
 export type StartResult = { id: string; alreadyRecording?: true; resumeRequested?: true } | { error: 'gone' | 'failed' }
 /** one meeting found: parts is a piece of its notes or transcript, hit on the words matched */
-export type SearchPerson = Person & { count: number }
+export type SearchIdentity = Person & { personId?: string }
+export type SearchPerson = Person & { mergedIds?: string[]; personId: string; emails: string[]; aliases: string[]; count: number; companyId: string | null }
+export type SearchCompany = { mergedIds?: string[]; id: string; name: string; domains: string[]; count: number }
+export type SearchDirectory = { people: SearchPerson[]; companies: SearchCompany[] }
 export type SearchField = 'title' | 'mine' | 'summary' | 'transcript'
 export type MeetingSearch = {
-  text: string; people?: Person[]; folders?: string[]; companies?: string[]; date?: import('./searchQuery').SearchDate
+  text: string; people?: SearchIdentity[]; folders?: string[]; companies?: string[]; date?: import('./searchQuery').SearchDate
   field?: SearchField; newest?: boolean; offset?: number
 }
 export type MeetingSearchPage = { results: SearchResult[]; total: number }

@@ -1,4 +1,5 @@
 import { SettingsActions, SettingsStatus, SettingsChoices, SettingsSelect, SettingsLabel, SettingsInfo, SettingsDetailLink, titleOnOverflow } from '../components/SettingsKit'
+import { CompanyLogoStatus } from '../components/CompanyLogoStatus'
 import { AppIconPicker } from '../components/AppIconPicker'
 import { DictationSettings } from '../components/DictationSettings'
 import { MicShortcutSetting } from '../components/MicShortcutSetting'
@@ -456,8 +457,25 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
         {page('connections', () => <>
           {permissions(['mic', 'systemAudio', 'accessibility'], '')}
           <div className="settings-group">
-          {window.yogurt.capabilities.calendar && <SettingsDetailLink section="connections" detail="calendars" label={t('Calendars')} description={t('Yogurt reads these calendars and never changes them.')} value={calendar && (calendar === 'error' ? t('Unavailable') : calendar === 'granted' ? t('On') : t('Off'))} />}
-          {(!detail || indexing) && <AiApps summary />}
+            <div className="settings-row settings-logo-row">
+              <div className="settings-row-copy">
+                <SettingsLabel htmlFor="company-logos" className="settings-label">{t('Company logos')}</SettingsLabel>
+                <p className="settings-description" id="company-logos-description">{t('Yogurt finds logos for new and existing companies and refreshes them monthly. Company websites can see your IP address.')}</p>
+                {prefs?.companyLogos && !detail && section === 'connections' && !indexing && <CompanyLogoStatus />}
+              </div>
+              <SettingsToggle id="company-logos" data-testid="company-logos-toggle" role="switch" aria-checked={!!prefs?.companyLogos}
+                aria-describedby="company-logos-description" disabled={!prefs || general.busy('company-logos-retry')} className="settings-toggle"
+                onClick={() => {
+                  if (!prefs) return
+                  const on = !prefs.companyLogos
+                  return general.save(async () => {
+                    await window.yogurt.settings.setCompanyLogos(on)
+                    setPrefs(p => p && { ...p, companyLogos: on })
+                  }, 'company-logos-retry')
+                }}><span className="settings-toggle-knob" /></SettingsToggle>
+            </div>
+            {window.yogurt.capabilities.calendar && <SettingsDetailLink section="connections" detail="calendars" label={t('Calendars')} description={t('Yogurt reads these calendars and never changes them.')} value={calendar && (calendar === 'error' ? t('Unavailable') : calendar === 'granted' ? t('On') : t('Off'))} />}
+            {(!detail || indexing) && <AiApps summary />}
           </div>
           {(!detail || indexing) && <PhoneSettings />}
         </>)}

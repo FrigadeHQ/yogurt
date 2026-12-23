@@ -1,3 +1,4 @@
+import { directoryHandlers, directoryReadTools, directoryWriteTools } from './directory'
 import { AUDIO_SPEAKER } from '../../shared/audioUpload'
 import { isMine, micVoice } from '../../shared/micVoice'
 import { spokenLanguageName, type Spoken } from '../../shared/spoken'
@@ -24,6 +25,7 @@ type Track = 'me' | 'them'
 export type SaveOutcome = 'saved' | 'busy' | 'too-long' | 'failed'
 /** what the app does for AI apps: the functions behind its own buttons (index.ts), so nothing is done twice over */
 export type McpApp = {
+  logoImage(bytes: Buffer): Promise<string | null>
   ask(question: string, chips: ContextChip[]): Promise<{ unavailable: 'model' | 'recording' } | { answer: string; sources: LibrarySource[]; stopped?: true }>
   comingUp(): Promise<{ status: CalendarStatus; events: CalEvent[] }>
   calendarDay(at: number): Promise<{ status: CalendarStatus; events: CalEvent[] }>
@@ -80,7 +82,7 @@ const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 export const idArg = { type: 'string', description: 'The meeting id, from list_meetings or search' }
 export const folderArg = { type: 'string', description: 'A folder: its id or name, from list_folders' }
 const inFolder = { type: 'string', description: 'Only meetings in this folder: its id or name, from list_folders' }
-const person = { type: 'string', description: 'Only meetings with this person: their name or email, from list_people' }
+const person = { type: 'string', description: 'Only meetings with this person: their id, name or email, from list_people' }
 const readOnly = { readOnlyHint: true, destructiveHint: false, openWorldHint: false }
 /** The reading tools, in this computer's words: a Mac records AAC in .m4a, Windows and Linux Ogg Opus (a backup can bring either) */
 const readTools = (platform: string): Tool[] => [
@@ -98,8 +100,6 @@ const readTools = (platform: string): Tool[] => [
     inputSchema: { type: 'object', properties: { query: { type: 'string' }, folder: inFolder, person, limit: { type: 'number', description: 'Most meetings to return (default 20, at most 100)' } }, required: ['query'] } },
   { name: 'ask', description: "Yogurt answers a question from the person's meetings itself, on this computer, with numbered sources ([1], [2]) naming the meeting (with the link that opens it in Yogurt) and the moment. Optional folder or meeting_ids limit what it reads. Slower than search (it writes an answer); use it for questions that need meetings read and put together.",
     inputSchema: { type: 'object', properties: { question: { type: 'string' }, folder: { type: 'string', description: 'Only meetings in this folder' }, meeting_ids: { type: 'array', items: { type: 'string' }, description: 'Only these meetings (at most 40)' } }, required: ['question'] } },
-  { name: 'list_people', description: "The people in the person's meetings: name and email (null when the calendar gave none). Pass one as person to list_meetings or search.",
-    inputSchema: { type: 'object', properties: { limit: { type: 'number', description: 'Most to return (default 200, at most 1000)' } } } },
   { name: 'upcoming_meetings', description: "What is on the person's calendar for the rest of today and tomorrow, soonest first: event_id, title, start, end, calendar, meeting_link (the call's address, null when none), attendees, and meeting_id when Yogurt already has notes for it.",
     inputSchema: { type: 'object', properties: {} } },
   { name: 'calendar_day', description: "The events on one day of the person's calendar, earliest first, the same way upcoming_meetings gives them.",
@@ -114,11 +114,12 @@ const readTools = (platform: string): Tool[] => [
     ? "A meeting's recording as files on this Mac: one per side (track me: the person's microphone; them: the other side of the call), AAC in .m4a. Gives paths, which apps on this Mac can open."
     : "A meeting's recording as files on this computer: one per side (track me: the person's microphone; them: the other side of the call), Ogg Opus in .ogg (AAC in .m4a for a meeting recorded on a Mac). Gives paths, which apps on this computer can open.",
     inputSchema: { type: 'object', properties: { id: idArg }, required: ['id'] } },
+  ...directoryReadTools,
 ].map((t) => ({ ...t, annotations: readOnly }))
-export const mcpTools = (platform: string): Tool[] => [...readTools(platform), ...changeTools, ...importTools]
+export const mcpTools = (platform: string): Tool[] => [...readTools(platform), ...changeTools, ...importTools, ...directoryWriteTools]
 export const MCP_TOOLS = mcpTools('darwin')
 /** the tools that change something: only with "Let AI apps make changes" on */
-const CHANGES = new Set([...changeTools, ...importTools].map((t) => t.name))
+const CHANGES = new Set([...changeTools, ...importTools, ...directoryWriteTools].map((t) => t.name))
 
 export const iso = (ms: number | null | undefined) => (ms == null ? null : new Date(ms).toISOString())
 const clock = (ms: number) => { const s = Math.floor(ms / 1000); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = s % 60; const p = (n: number) => String(n).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(sec)}` : `${p(m)}:${p(sec)}` }
@@ -154,15 +155,13 @@ export function createMcp(d: McpDeps): Mcp {
     if (!f) throw new Refusal(`No folder ${JSON.stringify(want)}. The folders are: ${all.map((x) => x.name).join(', ') || 'none yet'}.`)
     return f
   }
-  /** a person by email or full name (any case); an unknown one names a few people there are */
-  const personOf = (v: unknown): Person | undefined => {
-    const want = text(v)?.toLowerCase()
-    if (!want) return undefined
-    const all = d.store.searchPeople()
-    const p = all.find((x) => x.email?.toLowerCase() === want) ?? all.find((x) => x.name.trim().toLowerCase() === want)
-    if (p) return p
-    const close = all.filter((x) => want.split(/\s+/).some((w) => x.name.toLowerCase().includes(w) || x.email?.toLowerCase().includes(w))).slice(0, 10)
-    throw new Refusal(`No one called ${JSON.stringify(text(v))} is in the meetings. ${close.length ? `Close: ${close.map((x) => x.email ? `${x.name} <${x.email}>` : x.name).join(', ')}.` : 'list_people gives everyone.'}`)
+  /** Stable directory IDs also cover aliases and all emails after a merge. */
+  const personOf = (v: unknown): string | undefined => {
+    if (v === undefined || v === null) return undefined
+    const want = str({ person: v }, 'person', { max: 254, required: true })!
+    const id = d.store.directory.canonical('person', want) ?? d.store.directory.resolve({ name: want, email: want.includes('@') ? want : null })
+    if (!id) throw new Refusal('No unique person matches that id, name or email. list_people gives the ids.')
+    return id
   }
   /** the calendar event the meeting is linked to, as last read (it stays without calendar access); null for none */
   const calendarEvent = (m: Meeting) => (m.eventId
@@ -194,7 +193,11 @@ export function createMcp(d: McpDeps): Mcp {
     }), null, 2)
   }
   /** a person narrows search the way search's people chips do (all their meetings, newest first, before the limit) */
-  const searchIn = (q: string, limit: number, folder?: string, p?: Person) => (p ? d.store.search(q, Infinity, folder, { people: [p] }) : d.store.search(q, limit, folder))
+  const searchIn = (q: string, limit: number, folder?: string, p?: string) => {
+    if (!p) return d.store.search(q, limit, folder)
+    const ids = new Set(d.store.directory.meetingIds('person', p))
+    return (q.trim() ? d.store.search(q, Infinity, folder) : d.store.searchPage('', -1, folder, {}, true).hits).filter(hit => ids.has(hit.meetingId))
+  }
 
   const tools: Record<string, (a: Args) => Promise<string>> = {
     async list_folders() {
@@ -264,9 +267,6 @@ export function createMcp(d: McpDeps): Mcp {
         sources: got.sources.map((s) => ({ n: s.n, meeting_id: s.meetingId, link: meetingLink(s.meetingId), title: s.title, start: iso(s.startedAt), at: s.atMs == null ? null : clock(s.atMs), excerpt: s.excerpt?.slice(0, 600) ?? null })),
       }, null, 2)
     },
-    async list_people(a) {
-      return JSON.stringify(d.store.searchPeople().slice(0, limitOf(a.limit, 200, 1000)).map((p) => ({ name: p.name, email: p.email ?? null })), null, 2)
-    },
     async upcoming_meetings() { return events(await d.app.comingUp()) },
     async calendar_day(a) { return events(await d.app.calendarDay(day(a, 'date', { required: true })!)) },
     async list_trash() {
@@ -293,7 +293,7 @@ export function createMcp(d: McpDeps): Mcp {
     },
   }
   const ctx: Ctx = { d, meetingOf, folderOf, summary, log }
-  Object.assign(tools, changeHandlers(ctx), importHandlers(ctx))
+  Object.assign(tools, changeHandlers(ctx), importHandlers(ctx), directoryHandlers(ctx))
 
   const ok = (msgId: unknown, result: object) => ({ jsonrpc: '2.0', id: msgId, result })
   const fail = (msgId: unknown, code: number, message: string) => ({ jsonrpc: '2.0', id: msgId ?? null, error: { code, message } })

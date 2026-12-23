@@ -1,3 +1,4 @@
+import { Directory, migrateDirectory } from './directory'
 import { segmentSpeaker, speakerName } from './speakerName'
 import type { CallSample } from './callNames/attribute'
 import type { TranscriptionState } from '../shared/transcription'
@@ -7,7 +8,7 @@ import { matchSearchPeople, uniqueSearchPeople } from '../shared/searchPeople'
 import { labelWords, oneEdit, parseSearchQuery, searchWords, shortTitleQuery, type SearchOptions } from '../shared/searchQuery'
 import { echoConfidence } from './asr/echo'
 import { backfillPeople, rememberPeople, resolvePeople, searchPeopleIndex } from './people'
-import { attendeeMembership, companyDomain, isRoom, matchingOwnEmail, mergeNamedPeople, normalizedEmail, personEmail, sameAttendeeMembership } from '../shared/people'
+import { attendeeMembership, matchingOwnEmail, mergeNamedPeople, normalizedEmail, personEmail, sameAttendeeMembership } from '../shared/people'
 import type { MeetingCardsRequest, MeetingSearch, SearchResult } from '../shared/types'
 import type { FolderSuggestionRecord } from '../shared/folderSuggestion'
 import { unusedPreparedNote } from '../shared/agendaNote'
@@ -294,9 +295,11 @@ export function timeQueries(db: DatabaseSync, note: (what: string, ms: number) =
 export class Store {
   /** public only so tests can poke at tables */
   readonly db: DatabaseSync
+  readonly directory: Directory
   constructor(file: string, o: { readOnly?: boolean } = {}) {
     this.db = o.readOnly ? new DatabaseSync(file, { readOnly: true }) : new DatabaseSync(file)
     timeQueries(this.db)
+    this.directory = new Directory(this.db)
     // a second connection that only reads (search's thread): the app's own connection set the tables up
     if (o.readOnly) return
     this.db.exec(`
@@ -441,16 +444,7 @@ export class Store {
         AND NOT EXISTS (SELECT 1 FROM segments s WHERE s.meeting_id = meetings.id)`)
       this.db.exec('PRAGMA user_version = 2')
     }
-    // A note saved with one person twice (a call's name beside the invite's bare address) is one row again; cheap, so every open.
-    try {
-      this.writeAtomically(() => {
-        for (const r of this.db.prepare("SELECT * FROM meetings WHERE attendees LIKE '%@%'").all() as Row[]) {
-          if (!(JSON.parse(String(r.attendees)) as Person[]).some(p => !p.email?.trim())) continue
-          const m = this.readMeeting(r), merged = this.mergeNames(m.id, m.attendees, m.ownEmail ?? null)
-          if (merged !== m.attendees) { rememberPeople(this.db, merged); this.replaceAttendees(m.id, attendeeMembership(m.attendees), merged) }
-        }
-      })
-    } catch (e) { console.warn('could not merge people listed twice', e) }
+    migrateDirectory(this.db)
   }
   /** Name-only people folded into the invitee each one is (mergeNamedPeople), by the names shown; never the owner's address or a name the person set. */
   private mergeNames(id: string, people: Person[], ownEmail?: string | null): Person[] {
@@ -469,7 +463,8 @@ export class Store {
   private readMeeting(r: Row): Meeting {
     const { ownEmail: savedOwnEmail, ...m } = toMeeting(r)
     const ownEmail = m.eventId ? normalizedEmail(savedOwnEmail) : matchingOwnEmail(m.attendees, this.ownEmails())
-    return { ...m, ...(ownEmail ? { ownEmail } : {}), attendees: resolvePeople(this.db, m.attendees) }
+    const names = this.directory.displayNames(m.id, m.attendees)
+    return { ...m, ...(ownEmail ? { ownEmail } : {}), attendees: resolvePeople(this.db, m.attendees).map((p, i) => ({ ...p, name: names[i] ?? p.name })) }
   }
   renameAttendee(id: string, index: number, raw: string, address?: string | null): boolean {
     const name = raw.replace(/\s+/g, ' ').trim().slice(0, 200)
@@ -494,6 +489,9 @@ export class Store {
         this.replaceAttendees(id, previous, people)
       }
       this.db.prepare('UPDATE meetings SET keep_attendees = 1 WHERE id = ?').run(id)
+      this.directory.ingestMeeting(this.db.prepare('SELECT * FROM meetings WHERE id = ?').get(id)!, 'confirmed')
+      const personId = this.directory.attendeeId(id, { name, email })
+      if (personId && !known) this.directory.renamePerson(personId, name)
       return true
     })
   }
@@ -523,6 +521,7 @@ export class Store {
 
   createMeeting(m: Omit<Meeting, 'id' | 'language' | 'titleSource'> & { language?: string | null; titleSource?: TitleSource; folderId?: string }, id: string = randomUUID()): Meeting {
     return this.writeAtomically(() => {
+      m = { ...m, attendees: this.directory.filterAttendees(m.attendees) }
       const language = m.language ?? null
       const ownEmail = m.eventId ? normalizedEmail(m.ownEmail) : null
       this.rememberOwnEmail(ownEmail)
@@ -530,12 +529,15 @@ export class Store {
       this.db.prepare('INSERT INTO meetings (id, title, started_at, ended_at, event_id, app, attendees, state, language, title_source, duration_ms, event_started_at, event_ended_at, event_title, event_calendar_name, event_calendar_source, source, source_id, transcription_pending, transcription_deferred, own_email, keep_attendees, summary_manual, summary_on_continue, transcription_state, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
         .run(id, m.title, m.startedAt, m.endedAt, m.eventId, m.app, JSON.stringify(m.attendees), m.state, language, titleSource, m.durationMs ?? null, m.eventStartedAt ?? null, m.eventEndedAt ?? null, m.eventTitle ?? null, m.eventCalendarName ?? null, m.eventCalendarSource ?? null, m.source ?? null, m.sourceId ?? null, Number(!!m.transcriptionPending), Number(!!m.transcriptionDeferred), ownEmail, Number(!!m.keepAttendees), Number(!!m.summaryManual), Number(!!m.summaryOnContinue), m.transcriptionState ?? null, m.createdAt ?? Date.now())
       rememberPeople(this.db, m.attendees)
+      this.directory.ingestMeeting(this.db.prepare('SELECT * FROM meetings WHERE id = ?').get(id)!, m.keepAttendees ? 'confirmed' : undefined)
       if (m.trashedAt != null) this.trashMeeting(id, m.trashedAt)
       if (m.folderId !== undefined) this.addToFolder(m.folderId, id)
       return this.meeting(id)!
     })
   }
   updateMeeting(id: string, patch: Partial<Omit<Meeting, 'id'>>) {
+    if (patch.attendees) patch = { ...patch, attendees: this.directory.filterAttendees(patch.attendees) }
+    const observed = patch.attendees
     if (patch.attendees) patch = { ...patch, attendees: this.mergeNames(id, patch.attendees, patch.ownEmail) }
     if (patch.ownEmail) this.rememberOwnEmail(patch.ownEmail)
     if (patch.attendees) rememberPeople(this.db, patch.attendees)
@@ -555,6 +557,13 @@ export class Store {
       vals.push(attendeeMembership(patch.attendees))
     }
     this.db.prepare(`UPDATE meetings SET ${assignments.join(', ')} WHERE id = ?`).run(...vals, id)
+    if (patch.attendees || patch.ownEmail || patch.eventId) {
+      const row = this.db.prepare('SELECT * FROM meetings WHERE id = ?').get(id)
+      if (row) {
+        this.directory.ingestMeeting(row, patch.keepAttendees ? 'confirmed' : undefined)
+        if (observed && patch.keepAttendees) this.directory.observeAttendees(id, observed.filter(p => !p.email), 'confirmed')
+      }
+    }
   }
   /** Refresh every note still linked to this occurrence, including alternate calendar IDs. */
   rememberEvent(event: CalEvent): Meeting[] {
@@ -674,7 +683,10 @@ export class Store {
     } catch(error) {this.db.exec('ROLLBACK');throw error}
   }
   saveRecordingSpeakers(id: string, samples: CallSample[]) {
-    if (samples.length) this.db.prepare('INSERT INTO recording_speakers (meeting_id,samples) VALUES (?,?)').run(id, JSON.stringify(samples))
+    if (samples.length) this.writeAtomically(() => {
+      this.db.prepare('INSERT INTO recording_speakers (meeting_id,samples) VALUES (?,?)').run(id, JSON.stringify(samples))
+      this.directory.observeCallSamples(id, samples)
+    })
   }
   recordingSpeakers(id: string): CallSample[] {
     const names = (value: unknown) => Array.isArray(value) && value.every(name => typeof name === 'string')
@@ -704,6 +716,7 @@ export class Store {
         const result=insert.run(id,s.track,s.startMs,s.endMs,s.text,s.speaker,s.hidden?1:0,s.echoConfident?1:0)
         if(s.hidden)this.db.prepare("INSERT INTO segments_fts(segments_fts,rowid,text) VALUES ('delete',?,?)").run(result.lastInsertRowid,s.text)
       }
+      this.directory.observeSpeakers(id, segments)
       this.clearTranscriptionDraft(id)
       // A replacement can keep the same line count, text length and timestamps.
       this.db.prepare("UPDATE library_sources SET signature='' WHERE meeting_id=?").run(id)
@@ -720,6 +733,7 @@ export class Store {
         // a hidden line is not for search
         if (s.hidden) this.db.prepare("INSERT INTO segments_fts(segments_fts, rowid, text) VALUES ('delete', ?, ?)").run(r.lastInsertRowid, s.text)
       }
+      for (const id of new Set(segs.map(s => s.meetingId))) this.directory.observeSpeakers(id, segs.filter(s => s.meetingId === id))
       this.db.exec('COMMIT')
     } catch (e) { this.db.exec('ROLLBACK'); throw e }
   }
@@ -796,7 +810,11 @@ export class Store {
     const up = this.db.prepare('UPDATE segments SET speaker = ? WHERE id = ?')
     this.db.exec('BEGIN')
     try {
-      for (const s of list) up.run(segmentSpeaker(s.speaker), s.id)
+      for (const s of list) {
+        up.run(segmentSpeaker(s.speaker), s.id)
+        const line = this.db.prepare('SELECT meeting_id, track, speaker, hidden FROM segments WHERE id = ?').get(s.id)
+        if (line) this.directory.observeSpeakers(String(line.meeting_id), [line])
+      }
       this.db.exec('COMMIT')
     } catch (e) { this.db.exec('ROLLBACK'); throw e }
   }
@@ -940,9 +958,12 @@ export class Store {
   /** Ranked meetings. Only read a snippet if the caller actually needs to show it. */
   searchMatches(q: string, options: SearchOptions & Omit<MeetingSearch, 'text'>, folder?: string) {
     const folders = options.folders?.length ? options.folders : folder ? [folder] : []
-    const { meetingCounts, resolve } = searchPeopleIndex(this.db)
-    const parsedPeople = options.field ? { text: q, matches: [] } : matchSearchPeople(q, [...meetingCounts.keys()], options.people, options)
+    const index = searchPeopleIndex(this.db)
+    const { resolve, members } = index
+    const companies = options.companies?.map(index.companyId)
+    const parsedPeople = options.field ? { text: q, matches: [] } : matchSearchPeople(q, index.people, options.people, options)
     const people = [...(options.people ?? []), ...parsedPeople.matches.map(m => m.person)].map(resolve)
+    if (people.some(p => !p)) return []
     const shortTitle = options.field === 'title' && shortTitleQuery(q)
     const parsed = shortTitle ? { words: [q.trim().toLocaleLowerCase(options.language)], date: undefined }
       : options.field ? { words: searchWords(q), date: undefined } : parseSearchQuery(parsedPeople.text, options)
@@ -955,7 +976,7 @@ export class Store {
       + (!folders.length ? '' : ` AND ${col} IN (SELECT meeting_id FROM folder_meetings WHERE folder_id IN (SELECT value FROM json_each(?)))`)
       + (date ? ` AND ${col} IN (SELECT id FROM meetings WHERE ${LIST_TIME} >= ? AND ${LIST_TIME} < ?)` : '')
     const args = [...(folders.length ? [JSON.stringify(folders)] : []), ...(date ? [date.start, date.end] : [])]
-    const rows = this.db.prepare(`SELECT id, title, attendees,
+    const rows = this.db.prepare(`SELECT id, title,
       (SELECT group_concat(f.name, char(10)) FROM folders f JOIN folder_meetings fm ON fm.folder_id = f.id WHERE fm.meeting_id = meetings.id) AS folders
       FROM meetings WHERE 1${inScope('id')} ORDER BY ${LIST_TIME} DESC, id DESC`).all(...args) as Row[]
     const tokens = (text: string) => text.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
@@ -972,11 +993,11 @@ export class Store {
     type Passage = { source: Source; term: string; pairs?: string[] }
     const found = new Map<string, { scores: number[]; tier: number; passage?: Passage }>()
     for (const row of rows) {
-      const guests = (JSON.parse(String(row.attendees)) as Person[]).filter(p => !isRoom(p)).map(resolve)
-      const withPeople = people.every(p => guests.includes(p))
-      if (!withPeople || options.companies?.length && !guests.some(p => options.companies!.includes(companyDomain(p)))) continue
+      const guests = members.get(String(row.id)) ?? []
+      if (!people.every(p => p && guests.includes(p))) continue
+      if (companies?.length && !companies.some(id => id && index.meetingCompanies.get(String(row.id))?.has(id))) continue
       const title = shortTitle ? labelWords(String(row.title), options.language) : tokens(String(row.title))
-      const attendees = tokens(guests.map(p => `${p.name} ${p.email ?? ''}`).join(' '))
+      const attendees = tokens(guests.flatMap(p => [p.name, ...p.emails, ...p.aliases]).join(' '))
       const folders = tokens(String(row.folders ?? ''))
       const scores = words.map((w, i) => {
         const prefix = i === words.length - 1
