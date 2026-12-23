@@ -65,8 +65,7 @@ export function migrateDirectory(db: DatabaseSync) {
         person_id TEXT NOT NULL REFERENCES directory_people(id), source TEXT NOT NULL CHECK(source IN ('invited','heard','confirmed')),
         PRIMARY KEY(meeting_id, attendee_key, source));
       CREATE INDEX meeting_people_person ON meeting_people(person_id, meeting_id, source);
-      CREATE TABLE directory_migration_counts (name_only_joins INTEGER NOT NULL, different_names INTEGER NOT NULL);
-      INSERT INTO directory_migration_counts VALUES (0, 0);
+      CREATE TABLE directory_migration_counts (attendee_sync INTEGER NOT NULL DEFAULT 1);
     `)
     for (const table of ['directory_people', 'companies']) {
       if (!db.prepare(`PRAGMA table_info(${table})`).all().some(c => c.name === 'deleted_at')) db.exec(`ALTER TABLE ${table} ADD COLUMN deleted_at INTEGER`)
@@ -82,7 +81,7 @@ export function migrateDirectory(db: DatabaseSync) {
     const directory = new Directory(db)
     if (existing && !hadLinks) directory.backfillCompanies()
     // Stream one meeting at a time. Speaker reads use segments_meeting; no transcript text is loaded.
-    if (!existing) for (const row of db.prepare('SELECT * FROM meetings ORDER BY started_at, id').iterate()) directory.ingestMeeting(row as Row, undefined, true)
+    if (!existing) for (const row of db.prepare('SELECT * FROM meetings ORDER BY started_at, id').iterate()) directory.ingestMeeting(row as Row)
     // Repair older independent speaker links once, without changing any saved meeting content.
     if (!db.prepare('PRAGMA table_info(directory_migration_counts)').all().some(c => c.name === 'attendee_sync')) {
       if (existing) for (const row of db.prepare('SELECT id, attendees FROM meetings').iterate()) directory.syncMeetingLinks(row)
@@ -185,9 +184,12 @@ export class Directory {
       const id = `${link.meeting_id}:${link.person_id}`, source = link.source as AttendanceSource
       if (sourceRank[source] > sourceRank[evidence.get(id) ?? 'invited']) evidence.set(id, source)
     }
+    // One read of the address owners and exclusions instead of a few queries per attendee.
+    const owners = new Map(this.sql('SELECT email, person_id FROM person_emails').all().map(r => [String(r.email), String(r.person_id)]))
+    const filter = this.attendeeFilter()
     return this.sql(`SELECT m.id, m.attendees, m.trashed_at, ${metTime} AS at FROM meetings m ORDER BY at DESC, m.id DESC`).all().map(row => ({
       id: String(row.id), before: String(row.attendees), at: Number(row.at), trashed: row.trashed_at != null,
-      people: this.meetingAttendees(row).map(p => ({ ...p, source: evidence.get(`${row.id}:${p.id}`) ?? 'invited' })),
+      people: this.meetingAttendees(row, owners, filter).map(p => ({ ...p, source: evidence.get(`${row.id}:${p.id}`) ?? 'invited' })),
     }))
   }
   /** Keep every evidence source on a saved attendee key, never on a removed speaker-only key. */
@@ -285,7 +287,7 @@ export class Directory {
       return false
     })
   }
-  ingestMeeting(row: Row, force?: AttendanceSource, migrating = false) {
+  ingestMeeting(row: Row, force?: AttendanceSource) {
     this.atomic(() => {
       const id = String(row.id), at = Number(row.started_at)
       const saved = JSON.parse(String(row.attendees)) as Person[], allowed = this.filterAttendees(saved)
@@ -333,14 +335,13 @@ export class Directory {
           }
         }
         if (joined) {
-          const known = records.get(personId) ?? this.record('person', personId), before = String(known.name)
+          const known = records.get(personId) ?? this.record('person', personId)
           records.set(personId, known)
           this.alias(personId, p.name)
           if (!known.name_set) {
             this.sql('UPDATE directory_people SET name = ?, name_key = ? WHERE id = ?').run(p.name, key(p.name), personId)
             known.name = p.name
           }
-          if (migrating) this.sql('UPDATE directory_migration_counts SET name_only_joins = name_only_joins + 1, different_names = different_names + ?').run(Number(key(before) !== key(p.name)))
         }
         if (p.email && own.has(p.email)) this.sql('UPDATE directory_people SET is_me = 1 WHERE id = ?').run(personId)
         // Imported meetings were recorded elsewhere; their guest list is the best record of who was there.

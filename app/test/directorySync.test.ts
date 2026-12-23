@@ -58,7 +58,7 @@ it('repairs an already removed heard-only link on upgrade without changing meeti
   s.saveRecordingSpeakers(m.id, [sample])
   s.db.prepare('UPDATE meetings SET attendees = ?, keep_attendees = 1 WHERE id = ?').run('[]', m.id)
   s.db.prepare("DELETE FROM meeting_people WHERE source <> 'heard'").run()
-  s.db.exec('ALTER TABLE directory_migration_counts DROP COLUMN attendee_sync')
+  s.db.exec('DROP TABLE directory_migration_counts; CREATE TABLE directory_migration_counts (name_only_joins INTEGER)')
   const before = [row(s, m.id), content(s)]
   // Even a stale link cannot affect a read or a deletion preview.
   expect(s.directory.meetingIds('person', person.id)).toEqual([])
@@ -185,7 +185,7 @@ it('keeps name-only addresses stable and lets a known email owner take precedenc
 
 it('rolls back the entire existing-directory repair if saved attendee JSON is invalid', () => {
   const s = fresh(), first = meeting(s, [room]), second = meeting(s, [])
-  s.db.exec('ALTER TABLE directory_migration_counts DROP COLUMN attendee_sync')
+  s.db.exec('DROP TABLE directory_migration_counts; CREATE TABLE directory_migration_counts (name_only_joins INTEGER)')
   s.db.prepare('UPDATE meetings SET attendees = ? WHERE id = ?').run('[]', first.id)
   s.db.prepare('UPDATE meetings SET attendees = ? WHERE id = ?').run('{', second.id)
   const before = s.db.prepare('SELECT * FROM meeting_people').all()

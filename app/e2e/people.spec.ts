@@ -171,7 +171,7 @@ test('@everywhere People and Companies sidebar navigation persists edits, links 
     await expect(page.locator('.people-company-row').filter({ hasText: 'Studio' })).toHaveCount(0)
     await page.getByTestId('company-delete-undo').click()
     await expect(page.getByRole('heading', { name: 'Studio', exact: true })).toBeVisible()
-    await expectNavigation('companies')
+    await expectNavigation('companies', true)
     const personId = await page.evaluate(async () => (await window.yogurt.directory.list()).people.find(p => p.name === 'Avery Reed')!.id)
     await page.reload()
     await page.evaluate(id => window.yogurt.nav.go(`/people/${id}`), personId)

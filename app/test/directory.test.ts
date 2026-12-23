@@ -44,7 +44,7 @@ describe('directory migration', () => {
     expect(s.directory.companies().map(c => [c.name, c.domains])).toEqual([['Cedar', ['cedar.example']], ['Fern', ['fern.example']]])
     expect(s.directory.people(true).some(p => p.name === 'Room')).toBe(false)
     expect(s.directory.meetingIds('person', jordan.id)).toEqual([m.id])
-    expect(s.db.prepare('SELECT * FROM directory_migration_counts').get()).toEqual({ name_only_joins: 1, different_names: 1, attendee_sync: 1 })
+    expect(s.db.prepare('PRAGMA table_info(directory_migration_counts)').all().map(c => c.name)).toEqual(['attendee_sync'])
     const snapshot = [s.directory.people(true), s.directory.companies(), s.db.prepare('SELECT * FROM meeting_people').all()]
     migrateDirectory(s.db)
     expect([s.directory.people(true), s.directory.companies(), s.db.prepare('SELECT * FROM meeting_people').all()]).toEqual(snapshot)
@@ -60,7 +60,6 @@ describe('directory migration', () => {
     ]), m.id)
     oldSchema(s); migrateDirectory(s.db)
     expect(s.directory.people(true)).toHaveLength(7)
-    expect(s.db.prepare('SELECT name_only_joins FROM directory_migration_counts').get()!.name_only_joins).toBe(0)
   })
   it('migrates a profile that another build already moved to user_version 3', () => {
     const s = fresh(); meeting(s, [{ name: 'Riley Moss', email: 'riley@fern.example' }])

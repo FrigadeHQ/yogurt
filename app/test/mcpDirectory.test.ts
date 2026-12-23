@@ -44,7 +44,6 @@ describe('directory MCP reads', () => {
     expect(snapshot(store)).toEqual(before)
     store.createMeeting({ title: 'Future', startedAt: 1, endedAt: 2, app: null, eventId: 'future', state: 'prepared', attendees: [{ name: 'Invitee', email: 'guest@cedar.example' }] })
     expect((await json(mcp, 'list_people')).some((p: any) => p.name === 'Invitee')).toBe(true)
-    for (const include_invited of [true, false]) expect((await json(mcp, 'list_people', { include_invited })).some((p: any) => p.name === 'Invitee')).toBe(true)
     store.trashMeeting(older.id)
     expect((await json(mcp, 'get_person', { id: p.id })).meetings).toEqual([])
   })

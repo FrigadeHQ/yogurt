@@ -69,11 +69,11 @@ export function PeoplePage({ route, go, open, search }: { route: string; go(rout
     }
     void load()
     const off = window.yogurt.meetings.onChange(() => void load())
-    const offLogo = window.yogurt.directory.onLogo?.((id, picture) => {
+    const offLogo = window.yogurt.directory.onLogo((id, picture) => {
       setLoaded(l => !l ? l : { ...l, data: { ...l.data, companies: l.data.companies.map(c => c.id === id ? { ...c, picture } : c) },
         detail: l.detail?.id === id ? { ...l.detail, picture } : l.detail })
     })
-    return () => { active = false; off(); offLogo?.() }
+    return () => { active = false; off(); offLogo() }
   }, [route, attempt])
   useEffect(() => { setDialog(undefined); setAddingNickname(false); setMenu(false) }, [personId, companyId])
   useEffect(() => { if ((personId || companyId) && loaded?.route === route) heading.current?.focus({ preventScroll: true }) }, [personId, companyId, loaded?.route])
@@ -104,19 +104,23 @@ export function PeoplePage({ route, go, open, search }: { route: string; go(rout
     .sort(directoryOrder(companySort, language())) : []
   const retry = () => setAttempt(value => value + 1)
   const closeDialog = () => { if (!saving.current) { setDialog(undefined); menuButton.current?.focus({ preventScroll: true }) } }
-  const merge = async () => {
-    if (!entity || !target || !kept || !merged) return
-    const fromRoute = route, kind = company ? 'company' : 'person', destination = company ? companyRoute : personRoute
-    const result = await save({ action: company ? 'merge_companies' : 'merge_people', source: entity.id, target: target.id, keep: kept.id, preview: false })
-    if (!result?.undo) return
-    const token = result.undo.token
+  // One Undo at a time: a newer merge or deletion replaces the last one's toast.
+  const undoToast = ({ token, expiresAt }: { token: string; expiresAt: number }, title: string, what: 'merge' | 'delete', back: string) => {
+    const prefix = company ? 'company' : 'people'
     toasts.close('directory-merge')
-    toasts.add({ id: 'directory-merge', type: 'success', title: t('{source} merged into {target}', { source: merged.name, target: kept.name }), timeout: Math.max(1, result.undo.expiresAt - Date.now()),
-      data: { testId: kind === 'company' ? 'company-merge-toast' : 'people-merge-toast', actionTestId: kind === 'company' ? 'company-merge-undo' : 'people-merge-undo' },
+    toasts.add({ id: 'directory-merge', type: 'success', title, timeout: Math.max(1, expiresAt - Date.now()),
+      data: { testId: `${prefix}-${what}-toast`, actionTestId: `${prefix}-${what}-undo` },
       actionProps: { children: t('Undo'), onClick: async () => {
-        if (await save({ action: 'undo_merge', token })) { toasts.close('directory-merge'); go(destination(entity.id)) }
+        if (await save({ action: 'undo_merge', token })) { toasts.close('directory-merge'); go(back) }
       } },
     })
+  }
+  const merge = async () => {
+    if (!entity || !target || !kept || !merged) return
+    const fromRoute = route, destination = company ? companyRoute : personRoute
+    const result = await save({ action: company ? 'merge_companies' : 'merge_people', source: entity.id, target: target.id, keep: kept.id, preview: false })
+    if (!result?.undo) return
+    undoToast(result.undo, t('{source} merged into {target}', { source: merged.name, target: kept.name }), 'merge', destination(entity.id))
     setDialog(undefined)
     if (currentRoute.current === fromRoute) go(destination(result.id ?? kept.id))
   }
@@ -142,14 +146,7 @@ export function PeoplePage({ route, go, open, search }: { route: string; go(rout
     const fromRoute = route, destination = company ? companyRoute : personRoute
     const result = await save({ action: company ? 'delete_company' : 'delete_person', id: entity.id, preview: false })
     if (!result?.undo) return
-    const token = result.undo.token
-    toasts.close('directory-merge')
-    toasts.add({ id: 'directory-merge', type: 'success', title: t('{name} deleted', { name: deleting.name }), timeout: Math.max(1, result.undo.expiresAt - Date.now()),
-      data: { testId: company ? 'company-delete-toast' : 'people-delete-toast', actionTestId: company ? 'company-delete-undo' : 'people-delete-undo' },
-      actionProps: { children: t('Undo'), onClick: async () => {
-        if (await save({ action: 'undo_merge', token })) { toasts.close('directory-merge'); go(destination(entity.id)) }
-      } },
-    })
+    undoToast(result.undo, t('{name} deleted', { name: deleting.name }), 'delete', destination(entity.id))
     setDialog(undefined)
     if (currentRoute.current === fromRoute) go(company ? '/people/companies' : '/people')
   }

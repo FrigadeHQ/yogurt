@@ -41,8 +41,8 @@ export function mergeDirectoryBackup(into: DatabaseSync, from: DatabaseSync, mee
       for (const alias of from.prepare('SELECT name, name_key FROM person_aliases WHERE person_id = ?').all(row.id)) into.prepare('INSERT OR IGNORE INTO person_aliases(person_id, name, name_key) VALUES (?, ?, ?)').run(id, alias.name, alias.name_key)
     }
     // Preserve redirects, including old IDs saved in navigation or an AI app's context.
+    const source = new Directory(from)
     for (const [table, mapping] of [['companies', companies], ['directory_people', people]] as const) {
-      const source = new Directory(from)
       for (const row of from.prepare(`SELECT * FROM ${table} WHERE merged_into IS NOT NULL`).iterate()) {
         if (into.prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(row.id)) continue
         const target = source.canonical(table === 'companies' ? 'company' : 'person', String(row.id))

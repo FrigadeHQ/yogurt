@@ -305,10 +305,6 @@
           "offset": {
             "type": "integer",
             "minimum": 0
-          },
-          "include_invited": {
-            "type": "boolean",
-            "description": "Deprecated compatibility argument; invitees are always included regardless of this value."
           }
         },
         "additionalProperties": false

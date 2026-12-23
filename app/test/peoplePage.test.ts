@@ -36,7 +36,7 @@ function setup(start = '/people') {
   const change = vi.fn(async (input: DirectoryChange) => { try { return { ok: true, value: applyDirectoryChange(store, input) } } catch (e) { return { ok: false, error: (e as DirectoryError).code } } })
   const api = { list: vi.fn(async () => ({ people: store.directory.people(true), companies: store.directory.companies() })),
     person: async (id: string) => { const p = store.directory.person(id); return p ? { ...p, meetings: store.meetingCards({ ids: store.directory.meetingIds('person', p.id), limit: -1 }) } : null },
-    company: async (id: string) => { const c = store.directory.company(id); return c ? { ...c, people: store.directory.people().filter(p => p.companyIds.includes(c.id)), meetings: store.meetingCards({ ids: store.directory.meetingIds('company', c.id), limit: -1 }) } : null }, change }
+    company: async (id: string) => { const c = store.directory.company(id); return c ? { ...c, people: store.directory.people().filter(p => p.companyIds.includes(c.id)), meetings: store.meetingCards({ ids: store.directory.meetingIds('company', c.id), limit: -1 }) } : null }, change, onLogo: (_: unknown) => () => {} }
   vi.stubGlobal('window', { yogurt: { directory: api, meetings: { onChange: () => () => {} } } })
   vi.stubGlobal('requestAnimationFrame', (fn: () => void) => { fn(); return 1 }); vi.stubGlobal('document', { getElementById: () => ({ focus: vi.fn(), scrollIntoView: vi.fn() }) })
   const search = vi.fn()

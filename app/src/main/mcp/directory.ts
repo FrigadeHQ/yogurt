@@ -12,7 +12,7 @@ const tool = (name: string, description: string, properties: object, required: s
   annotations: { readOnlyHint: !write, destructiveHint: destructive, idempotentHint: !write, openWorldHint: false },
 })
 export const directoryReadTools = [
-  tool('list_people', 'Everyone on a non-trashed meeting’s attendee list, plus people with saved identity details, with self pinned. Meeting membership follows saved attendees; speaker evidence only describes those links. Returns stable id, name, emails, aliases, companies, company (the first company), meeting_count, last_met and is_me. email is also returned for older clients. Pass an id, name or email as the person filter to list_meetings/search.', { limit, offset: { type: 'integer', minimum: 0 }, include_invited: { type: 'boolean', description: 'Deprecated compatibility argument; invitees are always included regardless of this value.' } }),
+  tool('list_people', 'Everyone on a non-trashed meeting’s attendee list, plus people with saved identity details, with self pinned. Meeting membership follows saved attendees; speaker evidence only describes those links. Returns stable id, name, emails, aliases, companies, company (the first company), meeting_count, last_met and is_me. email is also returned for older clients. Pass an id, name or email as the person filter to list_meetings/search.', { limit, offset: { type: 'integer', minimum: 0 } }),
   tool('get_person', 'One person and their meetings, including invitations. Merged ids resolve to the destination.', { id }, ['id']),
   tool('list_companies', 'Companies with display name, domains, origin, people and meeting counts. Personal email providers never become companies.', { limit, offset: { type: 'integer', minimum: 0 } }),
   tool('get_company', 'One company, its domains, people and meetings, counting shared meetings once.', { id }, ['id']),
@@ -56,7 +56,7 @@ export function directoryHandlers(ctx: Ctx): Record<string, (a: Args) => Promise
   const meetings = (kind: 'person' | 'company', id: string) => directory.meetingIds(kind, id).flatMap(id => { const m = d.store.meeting(id); return m ? [summary(m)] : [] })
   const page = <T>(all: T[], a: Args) => { const limit = integer(a, 'limit', 200, 1, 1000), offset = integer(a, 'offset', 0, 0, 1_000_000); return all.slice(offset, offset + limit) }
   const handlers: Record<string, (a: Args) => Promise<unknown>> = {
-    async list_people(a) { bool(a, 'include_invited'); const companies = companyMap(); return page(directory.people(), a).map(p => person(p, companies)) },
+    async list_people(a) { const companies = companyMap(); return page(directory.people(), a).map(p => person(p, companies)) },
     async get_person(a) { const p = directory.person(readId(a)); if (!p) throw new DirectoryError('missing'); return { ...person(p), meetings: meetings('person', p.id) } },
     async list_companies(a) { return page(directory.companies(), a).map(company) },
     async get_company(a) { const c = directory.company(readId(a)); if (!c) throw new DirectoryError('missing'); const companies = companyMap(); return { ...company(c), people: directory.people().filter(p => p.companyIds.includes(c.id)).map(p => person(p, companies)), meetings: meetings('company', c.id) } },
@@ -81,6 +81,7 @@ export function directoryHandlers(ctx: Ctx): Record<string, (a: Args) => Promise
       const cached = d.store.db.prepare('SELECT png FROM company_logo_cache WHERE domain = ?').get(company.domains[0] ?? '')
       const change = { id, name: company.name, had_logo: !!company.picture || !!cached?.png, has_logo: !!picture }
       if (preview) return { preview: change }
+      // Decoding takes a moment: the switch may have been turned off meanwhile.
       if (!d.enabled() || !d.changesEnabled()) throw new Refusal('Let AI apps make changes is off.')
       if (directory.companyLogoChoice(id) !== choice) throw new DirectoryError('conflict')
       directory.setCompanyLogo(id, picture)
