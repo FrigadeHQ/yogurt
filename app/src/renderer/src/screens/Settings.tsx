@@ -174,8 +174,8 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
       </ul></LoadingContent>
     </>
   }
-  const showNotchInfo = onMac() && !!prefs?.notchAvailable
-  const notchUnavailable = onMac() && !!prefs?.hasNotch && !prefs.notchAvailable
+  // a notch seen once keeps Notch in view, greyed out while the built-in screen is closed
+  const hasNotch = onMac() && !!prefs?.hasNotch, notchOpen = !!prefs?.notchAvailable
   const detectionOff = prefs?.detectMeetingsAutomatically === false
   const transcriptionTiming = prefs?.transcriptionTiming ?? 'live'
   const summaryTiming = prefs?.summaryTiming ?? 'after-call'
@@ -323,12 +323,12 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
             <div className="settings-row settings-indicator">
               <div className="settings-row-copy">
                 <SettingsLabel htmlFor="recording-indicator" className="settings-label">{t('Recording indicator')}</SettingsLabel>
-                {showNotchInfo && <SettingsInfo id="recording-indicator-notch-info">{t('The Notch option uses your MacBook’s built-in screen.')}</SettingsInfo>}
+                {hasNotch && notchOpen && <SettingsInfo id="recording-indicator-notch-info">{t('The Notch option uses your MacBook’s built-in screen.')}</SettingsInfo>}
                 <p id="recording-indicator-description" className="settings-description">{t('Appears only when you’re recording and Yogurt is in the background.')}</p>
-                {notchUnavailable && <p id="recording-indicator-notch-reason" className="settings-description">{t('Notch needs your MacBook’s built-in screen open.')}</p>}
+                {hasNotch && !notchOpen && <p id="recording-indicator-notch-info" className="settings-description">{t('Notch needs your MacBook’s built-in screen open.')}</p>}
               </div>
               <SettingsChoices preview="indicator" id="recording-indicator" data-testid="recording-indicator"
-                  aria-describedby={showNotchInfo ? 'recording-indicator-description recording-indicator-notch-info' : notchUnavailable ? 'recording-indicator-description recording-indicator-notch-reason' : 'recording-indicator-description'}
+                  aria-describedby={hasNotch ? 'recording-indicator-description recording-indicator-notch-info' : 'recording-indicator-description'}
                   value={prefs?.recordingIndicator === 'notch' && !prefs.notchAvailable ? 'pill' : prefs?.recordingIndicator ?? 'pill'}
                   disabled={!prefs || general.busy('recording-indicator-retry')} onValueChange={next => {
                     const value = next as RecordingIndicator
@@ -336,7 +336,7 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
                       await window.yogurt.settings.setRecordingIndicator(value)
                       setPrefs(await window.yogurt.settings.get())
                     }, 'recording-indicator-retry')
-                  }} items={[{ value: 'pill', label: t('Pill') }, ...(showNotchInfo || notchUnavailable ? [{ value: 'notch', label: t('Notch'), disabled: notchUnavailable }] : []), { value: 'off', label: t('Off') }]} />
+                  }} items={[{ value: 'pill', label: t('Pill') }, ...(hasNotch ? [{ value: 'notch', label: t('Notch'), disabled: !notchOpen }] : []), { value: 'off', label: t('Off') }]} />
             </div>
             {/* Linux has no way to keep a window out of a capture */}
             {(window.yogurt.platform === 'darwin' || window.yogurt.platform === 'win32') && <div className="settings-row">
