@@ -119,7 +119,7 @@ export function SettingsChoices({ id, value, items, onValueChange, preview, ...p
         </svg>) : item.value === 'pill' ? <RecordingPill time="" illustration /> : item.value === 'notch' ? (
           <span className="settings-notch-preview" dir="ltr">
             <Logo size={20} className="text-white" />
-            <StillMeter />
+            <StillMeter color="var(--pill-accent)" />
           </span>
         ) : null}
       </span>
