@@ -183,7 +183,8 @@ test('people added and removed by hand are saved, and the notes are written agai
     await page.keyboard.press('Enter')
     await expect(card.getByTestId('people-row')).toHaveCount(2)
     await expect(card.getByTestId('people-count')).toHaveCount(0)
-    await expect(card.getByTestId('people-name')).toHaveText('Maya Chen')
+    // your own row opens your profile too, so it has a name of its own
+    await expect(card.getByTestId('people-name')).toHaveText(['Maya Chen', /\(me\)/])
     await expect(card.getByTestId('people-email')).toHaveText('maya@example.com')
     await page.mouse.move(0, 0)
     await expect(card.getByTestId('people-remove')).toHaveCSS('opacity', '0')
@@ -193,7 +194,7 @@ test('people added and removed by hand are saved, and the notes are written agai
     await expect(page.getByTestId('note-attendees-summary')).toHaveText('Maya')
     expect((await page.evaluate((id) => window.yogurt.meetings.get(id), id))?.attendees).toEqual([{ name: 'Maya Chen', email: 'maya@example.com' }])
     await expect(editor).toContainText('With Maya Chen.', { timeout: 30_000 })
-    const attendee = card.getByTestId('people-row').filter({ has: page.getByTestId('people-name') })
+    const attendee = card.getByTestId('people-row').filter({ hasText: 'maya@example.com' })
     await attendee.hover()
     await attendee.getByTestId('people-remove').click()
     await expect(card.getByTestId('people-row')).toHaveCount(1)

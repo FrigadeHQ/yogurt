@@ -304,7 +304,7 @@ it('offers typed people and folders with the most meetings first, the latest met
     const at = (startedAt: number, attendees: Person[]) => store.createMeeting({ title: 'Planning', startedAt, endedAt: startedAt + 1, eventId: null, app: null, attendees, state: 'done' })
     const often = { name: 'Lane Often', email: 'often@example.test' }, lately = { name: 'Lane Lately', email: 'lately@example.test' }, once = { name: 'Lane Once', email: 'once@example.test' }
     const a = at(1, [often]), b = at(2, [often, once]), c = at(3, [lately])
-    expect(matchSearchPeople('lane', [...searchPeopleIndex(store.db).meetingCounts.keys()]).suggestions.map(m => m.person)).toEqual([often, lately, once])
+    expect(matchSearchPeople('lane', searchPeopleIndex(store.db).people).suggestions.map(({person: { name, email }}) => ({ name, email }))).toEqual([often, lately, once])
     const busy = store.createFolder('Lane busy'), latest = store.createFolder('Lane latest'), quiet = store.createFolder('Lane quiet')
     store.addToFolder(busy.id, a.id); store.addToFolder(busy.id, b.id); store.addToFolder(latest.id, c.id); store.addToFolder(quiet.id, a.id)
     expect(store.folders().sort(byMeetings).map(f => f.name)).toEqual(['Lane busy', 'Lane latest', 'Lane quiet'])

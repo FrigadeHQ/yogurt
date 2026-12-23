@@ -34,7 +34,7 @@
           },
           "person": {
             "type": "string",
-            "description": "Only meetings with this person: their name or email, from list_people"
+            "description": "Only meetings with this person: their id, name or email, from list_people"
           },
           "limit": {
             "type": "number",
@@ -134,7 +134,7 @@
           },
           "person": {
             "type": "string",
-            "description": "Only meetings with this person: their name or email, from list_people"
+            "description": "Only meetings with this person: their id, name or email, from list_people"
           },
           "limit": {
             "type": "number",
@@ -175,24 +175,6 @@
         "required": [
           "question"
         ]
-      },
-      "annotations": {
-        "readOnlyHint": true,
-        "destructiveHint": false,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "list_people",
-      "description": "The people in the person's meetings: name and email (null when the calendar gave none). Pass one as person to list_meetings or search.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "limit": {
-            "type": "number",
-            "description": "Most to return (default 200, at most 1000)"
-          }
-        }
       },
       "annotations": {
         "readOnlyHint": true,
@@ -299,6 +281,100 @@
             "description": "The meeting id, from list_meetings or search"
           }
         },
+        "required": [
+          "id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_people",
+      "description": "Everyone on a non-trashed meeting’s attendee list, plus people with saved identity details, with self pinned. Meeting membership follows saved attendees; speaker evidence only describes those links. Returns stable id, name, emails, aliases, companies, company (the first company), meeting_count, last_met and is_me. email is also returned for older clients. Pass an id, name or email as the person filter to list_meetings/search.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_person",
+      "description": "One person and their meetings, including invitations. Merged ids resolve to the destination.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The stable person or company id returned by the directory tools."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_companies",
+      "description": "Companies with display name, domains, origin, people and meeting counts. Personal email providers never become companies.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_company",
+      "description": "One company, its domains, people and meetings, counting shared meetings once.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The stable person or company id returned by the directory tools."
+          }
+        },
+        "additionalProperties": false,
         "required": [
           "id"
         ]
@@ -1260,6 +1336,516 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "rename_person",
+      "description": "Changes a person’s display name.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The stable person or company id returned by the directory tools."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "add_person_email",
+      "description": "Adds a normalized email. Addresses belong to only one person; merge people to move an address. Existing meeting links stay.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The stable person or company id returned by the directory tools."
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "email"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "remove_person_email",
+      "description": "Removes a normalized email. Addresses belong to only one person; merge people to move an address. Existing meeting links stay.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The stable person or company id returned by the directory tools."
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "email"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "add_person_alias",
+      "description": "Adds a nickname for a person. Email takes precedence. Without an email, a nickname must match exactly one person.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The stable person or company id returned by the directory tools."
+          },
+          "alias": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "alias"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "remove_person_alias",
+      "description": "Removes a nickname for a person. Email takes precedence. Without an email, a nickname must match exactly one person.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The stable person or company id returned by the directory tools."
+          },
+          "alias": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "alias"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "set_person_company",
+      "description": "Assigns a person to an existing company_id, creates one by name, or clears all memberships with company_id: null. Assignment changes only the first link. Provide exactly one of company_id or name. Domain edits never move people.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The stable person or company id returned by the directory tools."
+          },
+          "company_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "create_company",
+      "description": "Creates a company by display name. It may have no domains.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "set_company_logo",
+      "description": "Set a local company logo from base64 image bytes (PNG, JPEG, WebP or ICO, up to 256 KiB). No path, URL or data prefix. Replaces automatic logos. Use preview: true first, then false with the same image to confirm.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The stable person or company id returned by the directory tools."
+          },
+          "image": {
+            "type": "string",
+            "maxLength": 349528
+          },
+          "preview": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "image",
+          "preview"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "clear_company_logo",
+      "description": "Remove this company’s logo and keep showing its initial, even when website logos are enabled. Use preview: true first, then false to confirm.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The stable person or company id returned by the directory tools."
+          },
+          "preview": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "preview"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "rename_company",
+      "description": "Changes a company’s display name without changing its domains or people.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The stable person or company id returned by the directory tools."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "add_company_domain",
+      "description": "Adds a normalized work domain. A domain has one owner. A domain-origin company must retain one domain. People do not move.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The stable person or company id returned by the directory tools."
+          },
+          "domain": {
+            "type": "string",
+            "maxLength": 253
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "domain"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "remove_company_domain",
+      "description": "Removes a normalized work domain. A domain has one owner. A domain-origin company must retain one domain. People do not move.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The stable person or company id returned by the directory tools."
+          },
+          "domain": {
+            "type": "string",
+            "maxLength": 253
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "domain"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "merge_people",
+      "description": "Combines two records. source and target identify the pair; keep must equal one of those ids and chooses which stays main, retaining its name. The other record moves into it. First use preview: true to inspect exactly what would move, then preview: false with the same keep to confirm. The merged record remains a redirect. Returns an Undo token valid for eight seconds.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The stable person or company id returned by the directory tools."
+          },
+          "target": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The stable person or company id returned by the directory tools."
+          },
+          "keep": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Required: one of source or target. This record stays main."
+          },
+          "preview": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "target",
+          "keep",
+          "preview"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "merge_companies",
+      "description": "Combines two records. source and target identify the pair; keep must equal one of those ids and chooses which stays main, retaining its name. The other record moves into it. First use preview: true to inspect exactly what would move, then preview: false with the same keep to confirm. The merged record remains a redirect. Returns an Undo token valid for eight seconds.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The stable person or company id returned by the directory tools."
+          },
+          "target": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The stable person or company id returned by the directory tools."
+          },
+          "keep": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Required: one of source or target. This record stays main."
+          },
+          "preview": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "target",
+          "keep",
+          "preview"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "delete_person",
+      "description": "Removes a profile from People. Saved attendees, transcripts and notes stay unchanged. The person can reappear in future meetings. In the preview, meetings is empty and linkedMeetings lists the meetings linked to the profile, including Trash. Never allowed for self. First use preview: true, then preview: false to confirm. Use undo_directory_merge with the returned token within eight seconds to restore the profile.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The stable person or company id returned by the directory tools."
+          },
+          "preview": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "preview"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "delete_company",
+      "description": "Removes a company, clears its people’s membership without changing their meetings, and frees its domains. Those domains cannot automatically recreate a company. First use preview: true, then preview: false to confirm. Returns an eight-second Undo token; use undo_directory_merge to restore.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The stable person or company id returned by the directory tools."
+          },
+          "preview": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "preview"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "undo_directory_merge",
+      "description": "Undoes the latest people/company merge or deletion within eight seconds, using its Undo token. Undo restores deleted directory metadata and links. Conflicting edits are refused without partial changes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "token"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
         "openWorldHint": false
       }
     }

@@ -1,0 +1,173 @@
+/* The directory uses the same library rows, controls and theme tokens as meeting pages. */
+.people-page h1[tabindex="-1"]:focus { outline:none; }
+.directory-controls { display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 14px; }
+.directory-controls .people-filter { flex:1;min-width:0;margin:0;max-width:360px; }
+.directory-sort { display:inline-flex;align-items:center;gap:5px;min-height:30px;max-width:42%;margin-inline-end:-6px;padding:4px 6px;border-radius:6px;color:var(--muted);font-size:12px; }
+.directory-sort svg { flex:none; }
+.directory-sort[aria-expanded=true] { background:var(--control-hover);color:var(--ink); }
+.workspace-menu.directory-sort-menu { width:max-content;min-width:168px; }
+.people-directory-row { display:grid;grid-template-columns:28px minmax(100px,1fr) minmax(70px,.65fr) 98px 92px;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px var(--column-box-inset);text-align:start;border-radius:7px;font-size:13px;line-height:19px; }
+.people-directory { margin-inline:calc(-1 * var(--column-box-inset)); }
+.people-directory-row:active { background:var(--control-pressed); }
+.people-row-name { display:flex;align-items:baseline;gap:8px;min-width:0;overflow-wrap:anywhere; }
+.people-row-company { font-size:12px;color:var(--muted);overflow-wrap:anywhere; }
+.people-you { flex:none;align-self:center;padding:1px 6px;border-radius:5px;background:var(--control);color:var(--muted);font-size:11px;line-height:16px;font-weight:500;letter-spacing:normal; }
+.people-title:has(.note-title-btn):has(+.people-you) { flex:0 1 auto; }
+.people-row-count,.people-row-date { color:var(--muted);font-size:12px;text-align:end;font-variant-numeric:tabular-nums; }
+.people-company-row { grid-template-columns:28px minmax(140px,1fr) 74px 98px 92px; }
+.people-company-copy { display:flex;flex-direction:column;gap:2px;min-width:0; }
+.people-avatar { overflow:hidden; }
+.people-avatar svg,.workspace-menu .people-avatar svg { width:100%;height:100%;color:inherit; }
+.person-initials.people-company-avatar { position:relative;border-radius:25%;line-height:1;font-weight:610;white-space:nowrap; }
+.people-company-avatar:not([data-logo]) {
+  color:var(--letter-light);
+  background:color-mix(in srgb,currentColor 12%,var(--bg));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 10%,transparent);
+}
+.people-company-avatar[data-logo] { background:color-mix(in srgb,var(--logo-tint,transparent) 7%,white); }
+.people-company-avatar[data-logo=light] { background:#34353B; }
+.people-company-avatar img { position:absolute;display:block;width:100%;height:100%;max-width:none;object-fit:contain; }
+.people-company-avatar[data-logo]::after { content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--logo-tint,transparent) 18%,transparent); }
+@media (prefers-color-scheme:dark) {
+  .people-company-avatar:not([data-logo]) { color:var(--letter-dark); }
+  .people-company-avatar[data-logo] { background:color-mix(in srgb,var(--logo-tint,transparent) 13%,#262628); }
+  .people-company-avatar[data-logo=dark] { background:#F5F6FA; }
+}
+.people-company-avatar[data-logo=solid] { background:transparent; }
+.people-company-summary { display:flex;flex-wrap:wrap;align-items:center;gap:6px; }
+.people-company-count { color:var(--muted);font-size:12px;text-align:end;font-variant-numeric:tabular-nums; }
+.people-back { display:flex;align-items:center;gap:4px;width:fit-content;margin:0 0 18px;padding:4px 6px;margin-inline-start:-6px;border-radius:6px;font-size:12px;color:var(--muted); }
+.people-page .folder-heading { align-items:center;gap:9px; }
+.people-page .library-page-heading:has(.company-identity) { align-items:flex-start;margin-bottom:18px; }
+.people-page .folder-heading:has(.company-identity) { align-items:flex-start;gap:12px; }
+.people-page .folder-heading>.people-company-avatar { margin-top:5px; }
+.company-identity { min-width:0;flex:1; }
+.company-domains { display:flex;align-items:center;gap:5px;padding:1px 5px;margin-inline-start:-5px;max-width:100%;color:var(--muted);font-size:12px;line-height:19px;font-weight:400;letter-spacing:normal;border-radius:5px; }
+.company-domains span[dir] { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.company-domains svg { flex:none; }
+.app-modal.company-domain-editor { width:min(424px,calc(100vw - 40px)); }
+.company-domain-editor .modal-copy { padding-block-end:10px;padding-inline-end:54px; }
+.company-domain-editor>.workspace-icon { position:absolute;inset-inline-end:14px;top:16px; }
+.company-domain-editor ul { margin-inline:20px; }
+.company-domain-editor li { display:flex;align-items:center;gap:9px;min-height:36px;font-size:13px;line-height:19px; }
+.company-domain-editor li svg { flex:none;color:var(--muted); }
+.company-domain-editor li span { min-width:0;overflow-wrap:anywhere; }
+.company-domain-editor li .workspace-icon { flex:none;margin-inline-start:auto; }
+.company-domain-editor form { margin:12px 20px 20px; }
+.company-domain-editor .field-error { margin-top:8px; }
+.people-title { flex:1;overflow-wrap:anywhere; }
+.people-company-inline { display:inline-flex;align-items:center;gap:6px;min-width:0; }
+.people-page .folder-heading>.people-avatar:not(.people-company-avatar) { width:36px;height:36px;font-size:14px; }
+.people-properties { margin-block-start:18px;font-size:13px;line-height:20px; }
+.people-property { display:grid;grid-template-columns:minmax(112px,16%) minmax(0,1fr);column-gap:16px;align-items:start; }
+.people-property+.people-property { margin-block-start:4px; }
+.people-property-heading { display:flex;align-items:center;gap:3px;min-height:32px; }
+.people-property-heading .settings-info { flex:none;margin:0; }
+.people-property-heading .people-add-email { margin:0;padding:5px; }
+.people-property-label { padding-block:6px;color:var(--muted);font-weight:400;overflow-wrap:anywhere; }
+.people-property-values,.people-unpaired { display:flex;align-items:flex-start;flex-wrap:wrap;gap:4px;min-height:32px; }
+.people-property-values>ul { min-width:0;max-width:100%; }
+.people-property-value { display:flex;align-items:center;gap:8px;max-width:100%;min-height:32px; }
+.people-property-text { min-width:0;overflow-wrap:anywhere;user-select:text; }
+.people-company-link { display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;min-height:24px;padding:2px 6px;border-radius:6px;background:var(--control);text-align:start;font-size:12px; }
+.people-company-link>span[dir] { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.people-property-value .people-company-link { flex:none;max-width:44%; }
+.people-unpaired { padding-block:4px; }
+.people-property-value .people-remove-value { flex:none;width:22px;height:22px;color:var(--muted); }
+.people-property-values .people-add-email { margin-block:3px;margin-inline: -6px 0;padding:6px;min-height:26px; }
+.people-property-values>.people-email-form { flex:1 0 100%;min-width:0;padding:0; }
+.people-property-values .people-email-controls input { max-width:320px; }
+.people-property-values .people-email-controls { padding-block:2px; }
+.people-company-link:focus-visible { outline:2px solid var(--focus);outline-offset:2px; }
+@container meeting-library (width < 480px) {
+  .people-property { grid-template-columns:minmax(0,1fr); }
+  .people-property-label { padding-block:2px; }
+  .people-property-value { flex-wrap:wrap;gap:4px 6px; }
+  .people-property-text { max-width:100%; }
+  .people-property-value .people-company-link { max-width:calc(100% - 32px); }
+}
+.people-add-email { display:inline-flex;align-items:center;gap:5px;margin-inline-start:auto;padding:4px 6px;border-radius:6px;font-size:12px;color:var(--muted); }
+.people-email-form { padding:10px 0 2px; }
+.people-email-controls { display:flex;flex-wrap:wrap;align-items:center;gap:8px; }
+.people-email-controls input { flex-basis:180px; }
+.people-meeting-heading { display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:28px 0 12px; }
+.people-meeting-heading .settings-section-heading { margin:0; }
+.people-search-meetings { display:inline-flex;align-items:center;gap:5px;padding:4px 6px;margin-inline-end:-6px;border-radius:6px;color:var(--muted);font-size:12px;line-height:18px; }
+.people-page .profile-meetings { margin-top:0; }
+/* A date with a year can be wider than a time. Let the longest date set the start of both lines. */
+@container meeting-library (width >= 360px) {
+  .people-page .profile-meetings { margin-inline:calc(-1 * var(--column-box-inset));display:grid;grid-template-columns:max-content minmax(0,1fr) [status] max-content;column-gap:12px; }
+  .profile-meetings .native-meeting-row { margin-inline:0; }
+  .profile-meetings .native-meeting-row,.profile-meetings .native-meeting-card { grid-column:1/-1;grid-template-columns:subgrid; }
+  .profile-meetings .native-meeting-link { column-gap:var(--time-gap); }
+  .profile-meetings .meeting-content { display:contents; }
+  .profile-meetings .native-meeting-card .meeting-identity:has(time) { width:auto; }
+  .profile-meetings .native-meeting-link:not(:has(.meeting-meta)) .meeting-description { grid-column:2/-1; }
+  .profile-meetings .meeting-excerpt { grid-column:2/-1;margin-inline-start:0; }
+}
+.company-tabs { overflow-anchor:none; }
+.company-tab-bar { position:sticky;top:calc(-1 * var(--library-top,22px));z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:41px;border-bottom:1px solid var(--line);margin-bottom:5px;background:var(--bg); }
+.company-tab-bar .note-primary-tabs { border:none;margin-block:0 -1px;--tab-gap:24px;min-width:0;flex-wrap:nowrap; }
+.company-tab-bar .note-primary-tabs::after { display:none; }
+.company-tab-bar .note-primary-tabs [role=tab] { flex:0 1 auto;min-width:0; }
+.company-tab-bar .note-primary-tabs [role=tab][aria-selected=true] { border-bottom-color:var(--accent); }
+.company-tab-bar [role=tab]:focus-visible { outline:2px solid var(--focus);outline-offset:-2px;border-radius:5px; }
+.company-tab-count { font-size:12px;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums;margin-inline-start:6px; }
+.company-tab-bar .people-search-meetings { flex:none;max-width:43%; }
+.company-tab-bar .people-search-meetings span { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.company-tab-bar .people-search-meetings svg { flex:none; }
+.company-filter.shortcuts-search { width:min(218px,42%);height:29px;min-width:0;flex:none;padding-block:0;padding-inline:8px 4px;gap:6px;margin:0;background:var(--card); }
+.company-filter.shortcuts-search input { flex:1;font-size:12px; }
+.company-filter .workspace-icon { width:19px;height:19px; }
+.company-members .people-directory-row { min-height:46px;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) 98px 95px;padding-block:7px; }
+.company-member-email { font-size:12px;color:var(--muted);min-width:0;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.company-members .people-row-name>span:first-child { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+@container meeting-library (width < 620px) {
+  .company-members .people-directory-row { grid-template-columns:28px minmax(0,1fr) minmax(0,max-content);min-height:54px; }
+  .company-member-email { grid-column:2;grid-row:2; }
+  .company-members .people-row-count,.company-members .people-row-date { max-width:28cqw;overflow-wrap:anywhere; }
+}
+@container meeting-library (width < 500px) {
+  .company-tab-bar .note-primary-tabs { --tab-gap:16px; }
+  .company-tab-bar .people-search-meetings span { display:none; }
+  .company-tab-bar:has(.company-filter) { flex-wrap:wrap;gap:0;padding-bottom:6px; }
+  .company-filter.shortcuts-search { width:100%;margin-top:5px; }
+}
+.people-empty { padding-block:12px;color:var(--muted);font-size:13px;line-height:20px;overflow-wrap:anywhere; }
+.people-empty .workspace-button { margin-top:12px; }
+.people-merge-picker { width:min(440px,calc(100vw - 40px));display:flex;flex-direction:column;overscroll-behavior:contain; }
+.people-merge-picker .shortcuts-search { margin-inline:calc(20px - var(--column-box-inset)); }
+.people-merge-choices { min-height:0;max-height:42vh;overflow:auto;overscroll-behavior:contain;margin:0 calc(20px - var(--column-box-inset)) 12px;padding:2px 0; }
+.people-merge-choice { display:flex;align-items:center;gap:9px;width:100%;min-height:52px;padding:8px var(--column-box-inset);border-radius:6px;text-align:start;font-size:13px;line-height:19px; }
+.people-merge-email { display:block;color:var(--muted);font-size:12px;line-height:17px;overflow-wrap:anywhere; }
+.people-merge-choices>.people-empty { padding-inline:var(--column-box-inset); }
+.people-merge-confirm { width:min(480px,calc(100vw - 40px)); }
+.people-merge-main { min-width:0;margin:0 20px; }
+.people-merge-main legend { margin-bottom:10px;font-size:12px;line-height:18px; }
+.people-merge-main-options { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
+.people-merge-main-choice { align-items:flex-start;height:100%;border:1px solid var(--line);cursor:pointer; }
+.people-merge-main-choice input { flex:none;margin-top:3px;accent-color:var(--primary); }
+.people-merge-main-choice:has(:checked) { border-color:var(--primary);background:var(--control); }
+.people-merge-main-choice:has(:focus-visible) { outline:2px solid var(--focus);outline-offset:2px; }
+.people-merge-main:disabled .people-merge-main-choice { cursor:default;opacity:.65; }
+.people-merge-description { margin:14px 20px 18px;color:var(--muted);font-size:12px;line-height:18px;overflow-wrap:anywhere; }
+.people-page .shortcuts-search:focus-within { border-color:var(--focus);outline:1px solid var(--focus); }
+@media (hover:hover) {
+  .people-directory-row:hover,.people-merge-choice:hover { background:var(--row-hover); }
+  .people-company-link:hover { background:var(--control-hover); }
+  .people-property-value:not(:hover,:focus-within) .people-remove-value { opacity:0; }
+}
+@container meeting-library (width < 620px) {
+  .people-directory-row { grid-template-columns:28px minmax(0,1fr) auto;column-gap:9px;row-gap:1px; }
+  .people-directory-row>.person-initials { grid-row:1/3; }
+  .people-row-name { grid-column:2;grid-row:1; }
+  .people-row-company { grid-column:2;grid-row:2; }
+  .people-row-count { grid-column:3;grid-row:1; }
+  .people-row-date { grid-column:3;grid-row:2; }
+  .people-company-row { grid-template-columns:28px minmax(0,1fr) auto auto; }
+  .people-company-row>.people-company-copy { grid-column:2;grid-row:1/3; }
+  .people-company-row .people-row-name,.people-company-row .people-row-company { grid-column:auto;grid-row:auto; }
+  .people-company-count { grid-column:3;grid-row:1; }
+  .people-company-row .people-row-count { grid-column:4;grid-row:1; }
+  .people-company-row .people-row-date { grid-column:3/5;grid-row:2; }
+}

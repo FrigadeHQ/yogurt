@@ -44,6 +44,8 @@ Audio, transcripts, notes, and questions are processed locally. Yogurt does not 
 
 Yogurt connects to the internet to download models from Hugging Face, to get Apple's optional on-device speech assets (on a Mac), and to check GitHub for updates. After setup it keeps downloading in the background: first a smaller notes model, then the best one your computer can run, which can be large (about 14 GB on a Mac with 64 GB of memory, about 63 GB with 96 GB or more). Updates download in the background and install when you quit. Links open in your browser. Copying and exporting does not upload your content.
 
+**Company logos** is off by default. If you turn it on in **Settings → Permissions & connections**, Yogurt checks the first domain of each existing and new company for a website icon and refreshes it monthly. The website can see your IP address. Yogurt requests only `/favicon.ico` and, if needed, `/apple-touch-icon.png` over HTTPS. It sends no cookies, email addresses or meeting details and follows no redirects. Logos are stored on your computer. Turning the setting off removes downloaded logos. Logos you upload take priority. If you remove a logo, Yogurt leaves it blank. The same rules apply when an AI app with editing access sets or removes a logo.
+
 If you [connect an AI app](#connect-an-ai-app), it may send what it reads to its own online model. If you pick [another AI for notes](#another-ai-for-notes), meeting text goes to it: Settings says where.
 
 ## Your data

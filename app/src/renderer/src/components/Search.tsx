@@ -1,5 +1,6 @@
 import { ActionTooltip } from './ActionTooltip'
 import { ShortcutKeys } from './ShortcutKeys'
+import { companyRoute, personRoute } from '../../../shared/directory'
 import { settingsRoute, settingsSections } from '../../../shared/routes'
 import { sections } from '../settingsSections'
 import { useDialogFocus } from '../useDialogFocus'
@@ -9,8 +10,8 @@ import { MotionPopup } from './MotionPopup'
 import { motion } from '../motion'
 import { FolderGlyph } from './FolderAppearance'
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { Search as SearchIcon, CalendarDays, Keyboard, UserRound, X } from './Icons'
-import type { MeetingSearch, SearchPerson, SearchResult, SnippetPart, Folder, Person } from '../../../shared/types'
+import { Search as SearchIcon, Building, CalendarDays, Keyboard, UserRound, X } from './Icons'
+import type { MeetingSearch, SearchCompany, SearchDirectory, SearchPerson, SearchResult, SnippetPart, Folder, Person } from '../../../shared/types'
 import { t, language } from '../../../shared/i18n'
 import { command, keys, osWords } from '../keys'
 import { markWords } from '../../../shared/highlight'
@@ -65,14 +66,22 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
   }, [open])
   const [q, setQ] = useState(initial?.query ?? '')
   const [scope, setScope] = useState(folder)
-  const [people, setPeople] = useState<SearchPerson[]>([])
+  const [directory, setDirectory] = useState<SearchDirectory>({ people: [], companies: [] })
+  const [company, setCompany] = useState<SearchCompany>()
   const [chosenPeople, setChosenPeople] = useState<Person[]>(initial?.people ?? [])
   const searchOptions = { locale: navigator.language, language: language() }
-  const personQuery = matchSearchPeople(q, people, chosenPeople, searchOptions)
-  const selectedPeople = uniqueSearchPeople(personQuery.matches.map(({ person: { name, email } }) => ({ name, email })))
-  const peopleKey = selectedPeople.map(searchPersonKey).join('|')
+  const personQuery = matchSearchPeople(q, directory.people, chosenPeople, searchOptions)
+  const selectedPeople = uniqueSearchPeople(personQuery.matches.map(({ person: { personId, name, email } }) => ({ personId, name, email })))
+  // A name on its own remains a destination, even after typing the last letter. Tab commits the filter.
+  const exact = personQuery.matches.find(m => {
+    const term = q.trim().toLocaleLowerCase()
+    return !chosenPeople.some(p => searchPersonKey(p) === searchPersonKey(m.person))
+      && [m.person.name, ...m.person.aliases, ...m.person.emails].some(label => label.toLocaleLowerCase() === term)
+  })
+  const suggestions = exact ? [exact] : personQuery.suggestions
+  const peopleKey = [company?.id, ...selectedPeople.map(searchPersonKey), exact?.person.personId].join('|')
   const parsed = parseSearchQuery(personQuery.text, searchOptions)
-  const request = { q, text: parsed.text.trim(), scope, peopleKey, people: selectedPeople, date: parsed.date, jumpAt: parsed.jumpAt, suggestions: personQuery.suggestions }
+  const request = { q, text: parsed.text.trim(), scope, company, peopleKey, people: selectedPeople, date: parsed.date, jumpAt: parsed.jumpAt, suggestions, exact }
   const [results, setResults] = useState<(typeof request & { list: SearchResult[] }) | undefined>(() => !q.trim() && recent ? { ...request, list: recent } : undefined)
   const [active, setActive] = useState<number | null>(null)
   const [prefs, setPrefs] = useState<Awaited<ReturnType<typeof window.yogurt.settings.get>>>()
@@ -83,7 +92,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
     let sequence = 0
     const load = () => {
       const current = ++sequence
-      void window.yogurt.search.peopleWithCounts().then(p => { if (current === sequence) setPeople(p) }, () => { if (current === sequence) setError(true) })
+      void window.yogurt.search.directory().then(data => { if (current === sequence) setDirectory(data) }, () => { if (current === sequence) setError(true) })
     }
     load()
     const off = window.yogurt.meetings.onChange(load)
@@ -100,7 +109,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
     scrollSelection.current = false
     setActive(index)
   }
-  const cached = !q.trim() && scope?.id === folder?.id ? recent : undefined
+  const cached = !company && !q.trim() && scope?.id === folder?.id ? recent : undefined
 
   useEffect(() => {
     const scheduled = ++seq.current
@@ -108,7 +117,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
     const run = (sequence: number) => {
       // Enter or Retry can supersede this read before the debounce fires.
       if (sequence !== seq.current) return
-      void window.yogurt.search.query(q, scope?.id, selectedPeople).then(list => {
+      void window.yogurt.search.query(q, scope?.id, selectedPeople, company ? [company.id] : undefined).then(list => {
         if (sequence !== seq.current) return
         setQueryFailed(false); setResults({ ...request, list }); setActive(null)
       }, () => { if (sequence === seq.current) setQueryFailed(true) })
@@ -118,7 +127,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
     if (!q.trim()) { run(scheduled); return }
     const timer = setTimeout(() => run(scheduled), DEBOUNCE_MS)
     return () => clearTimeout(timer)
-  }, [q, scope, peopleKey, q.trim() ? people : undefined, searchOptions.language, searchOptions.locale, cached])
+  }, [q, scope, peopleKey, q.trim() ? directory : undefined, searchOptions.language, searchOptions.locale, cached])
 
   useEffect(() => {
     if (results || queryFailed) return
@@ -138,8 +147,9 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
   const typed = results?.q.trim() ?? ''
   const settled = results?.q === q && results?.scope?.id === scope?.id && results?.peopleKey === peopleKey
   const shown = results ?? request
-  const filtered = !!shown.date || shown.people.length > 0
+  const filtered = !!shown.date || !!shown.company || !shown.exact && shown.people.length > 0
   const navigate = (route: string) => { onNavigate(route) }
+  const openProfile = (path: string) => { navigate(path); setOpen(false) }
   const settingsAction = async (run: () => Promise<void>) => { await run(); onSettingsChange() }
   // Inside Settings, sections are places to go; elsewhere, settings found by name or by what's in them.
   const sectionCommands = settingsSections.map(id => ({
@@ -149,10 +159,12 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
   }))
   const allCommands: {
     id: string; label: string; group: string; run(): void | Promise<void>
-    query?: string; synonyms?: string[]; shortcut?: string; folder?: Folder
+    query?: string; synonyms?: string[]; shortcut?: string; folder?: Folder; company?: SearchCompany
   }[] = [
     { id: 'meetings', label: t('Meetings'), group: t('Go to'), run: () => navigate(''), shortcut: keys('⌘1') },
     { id: 'chat', synonyms: ['chat'], label: t('Ask'), group: t('Go to'), run: () => navigate('/chat'), shortcut: keys('⌘2') },
+    { id: 'people', label: t('People'), group: t('Go to'), run: () => navigate('/people') },
+    { id: 'companies', label: t('Companies'), group: t('Go to'), run: () => navigate('/people/companies') },
     { id: 'shared-links', label: t('Shared links'), group: t('Go to'), run: () => navigate('/shared-links') },
     { id: 'trash', label: t('Trash'), group: t('Go to'), run: () => navigate('/trash'), shortcut: keys('⌘3') },
     { id: 'settings', synonyms: ['preferences', 'prefs'], label: t('Settings'), group: t('Go to'), run: () => navigate('/settings'), shortcut: keys('⌘,') },
@@ -171,15 +183,21 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
   ].filter(c => (!c.id.startsWith('theme-') || !!prefs) && (c.id !== 'auto-stop' || prefs?.detectMeetingsAutomatically !== false))
   const rank = (search: typeof request, list: SearchResult[]) => {
     const date = searchDateCommand(search.jumpAt, search.q)
-    const commands: typeof allCommands = date ? [{ ...date, run: () => onNavigate('', date.at) }, ...allCommands] : allCommands
+    const term = search.q.trim().toLocaleLowerCase()
+    const companies = !search.company && term.length >= 2 && !search.people.length && !date
+      ? directory.companies.filter(c => [c.name, ...c.domains].some(s => s.toLocaleLowerCase().includes(term)))
+        .map(c => ({ id: 'company-' + c.id, company: c, group: t('Companies'), label: c.name, synonyms: c.domains,
+          query: c.domains.includes(term) ? search.q : undefined, run: () => openProfile(companyRoute(c.id)) }))
+      : []
+    const commands: typeof allCommands = date ? [{ ...date, run: () => onNavigate('', date.at) }, ...allCommands] : [...allCommands, ...companies]
     const defaults: typeof allCommands = inSettings ? sectionCommands : []
-    const matches = searchPalette(commands, list, search.q, search.q, search.suggestions, !!search.date || !!search.people.length, defaults)
-    if (!search.q.trim() && !inSettings) {
+    const matches = searchPalette(commands, list, search.q, search.q, search.suggestions, !!search.date || !!search.company || !!search.people.length, defaults)
+    if (!search.q.trim() && !search.company && !inSettings) {
       matches.rows.push(...commands.filter(c => c.id === 'settings').map(command => ({ kind: 'command' as const, command })))
     }
-    if (search.q.trim()) matches.rows.push({ kind: 'command', command: {
-      id: 'all-meetings', label: t("Search all meetings for '{query}'", { query: search.q.trim() }), group: '',
-      run: () => onSearchAll({ text: search.text.replace(/\s+/g, ' '), people: search.people, folders: search.scope ? [search.scope.id] : [], date: search.date }),
+    if (search.q.trim() || search.company) matches.rows.push({ kind: 'command', command: {
+      id: 'all-meetings', label: search.q.trim() ? t("Search all meetings for '{query}'", { query: search.q.trim() }) : t('Search meetings'), group: '',
+      run: () => onSearchAll({ text: search.text.replace(/\s+/g, ' '), people: search.people, ...(search.company && { companies: [search.company.id] }), folders: search.scope ? [search.scope.id] : [], date: search.date }),
     } })
     return matches
   }
@@ -189,12 +207,18 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
   const activeIndex = active !== null && rows[active] ? active : palette.active
   const selected = rows[activeIndex]
   const firstScrollable = rows.findIndex(row => row.kind === 'person' || row.kind === 'meeting' ||
-    row.kind === 'command' && (row.command.id.startsWith('folder-') || row.command.id === 'all-meetings'))
+    row.kind === 'command' && (row.command.company || row.command.id.startsWith('folder-') || row.command.id === 'all-meetings'))
   const topEnd = firstScrollable < 0 ? count : firstScrollable
   const last = rows.at(-1)
   const end = last?.kind === 'command' && last.command.id === 'all-meetings' ? count - 1 : count
   const dateLabel = shown.date && searchDateLabel(shown.date)
   const clearDate = () => { if (parsed.dateSpan) setQ(removeSearchSpan(q, parsed.dateSpan)); input.current?.focus() }
+  const editQuery = (value: string) => {
+    scrollSelection.current = true
+    setQ(value); setError(false)
+    // A manually erased filter must not silently reselect that person on the next search.
+    if (chosenPeople.length) setChosenPeople(matchSearchPeople(value, chosenPeople, chosenPeople, searchOptions).matches.map(m => m.person))
+  }
   const clearPerson = (person: Person) => {
     const key = searchPersonKey(person)
     setChosenPeople(current => current.filter(p => searchPersonKey(p) !== key))
@@ -203,7 +227,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
     input.current?.focus()
   }
   const pickPerson = (choice: SearchPersonMatch) => {
-    const match = personQuery.suggestions.find(m => searchPersonKey(m.person) === searchPersonKey(choice.person))
+    const match = suggestions.find(m => searchPersonKey(m.person) === searchPersonKey(choice.person))
     if (!match) return
     setChosenPeople(current => uniqueSearchPeople([...current.filter(p => p.name !== match.person.name), match.person]))
     setQ(completeSearchPerson(q, match)); input.current?.focus()
@@ -242,11 +266,15 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
     if (e.key === 'ArrowDown') { e.preventDefault(); scrollSelection.current = true; setActive(Math.min(Math.max(0, count - 1), activeIndex + 1)) }
     else if (e.key === 'ArrowUp') { e.preventDefault(); scrollSelection.current = true; setActive(Math.max(0, activeIndex - 1)) }
     else if (e.key === 'Backspace' && (parsed.date || selectedPeople.length) && e.target === input.current && input.current?.selectionStart === 0 && input.current.selectionEnd === 0) { e.preventDefault(); if (parsed.date) clearDate(); else clearPerson(selectedPeople[selectedPeople.length - 1]) }
+    else if (e.key === 'Backspace' && company && !q && e.target === input.current) { e.preventDefault(); setCompany(undefined) }
     else if (e.key === 'Enter') { e.preventDefault(); enter() }
     else if (e.key === 'Escape') { e.preventDefault(); setOpen(false) }
     else if (e.key === 'Tab') {
       e.preventDefault()
       if (!e.shiftKey && e.target === input.current && selected?.kind === 'person') { pickPerson(selected); return }
+      if (!e.shiftKey && e.target === input.current && selected?.kind === 'command' && selected.command.company) {
+        setCompany(selected.command.company); setQ(''); return
+      }
       const controls = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('input, button'))
       const at = controls.indexOf(document.activeElement as HTMLElement)
       controls[(at + (e.shiftKey ? -1 : 1) + controls.length) % controls.length]?.focus()
@@ -254,8 +282,9 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
   }
   const activate = (row: typeof rows[number] | undefined) => {
     if (row?.kind === 'meeting') onOpen(row.meeting.meetingId)
+    else if (row?.kind === 'command' && row.command.company) openProfile(companyRoute(row.command.company.id))
     else if (row?.kind === 'command') void runCommand(row.command)
-    else if (row?.kind === 'person') pickPerson(row)
+    else if (row?.kind === 'person') openProfile(personRoute(row.person.personId))
     else if (q.trim()) void ask(q.trim())
   }
   const enter = () => {
@@ -264,7 +293,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
     // Enter before the debounce finishes must act on the new query.
     if (isSearchQuestion(q)) { void ask(q.trim()); return }
     const mine = ++seq.current
-    void window.yogurt.search.query(q, scope?.id, selectedPeople).then(list => {
+    void window.yogurt.search.query(q, scope?.id, selectedPeople, company ? [company.id] : undefined).then(list => {
       if (mine !== seq.current) return
       setQueryFailed(false); setResults({ ...request, list }); setActive(null)
       const next = rank(request, list)
@@ -273,7 +302,8 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
   }
 
   const enterAsks = queryFailed ? !!q.trim() : !!typed && !selected
-  const groupHint = selected?.kind === 'person' ? { key: '⇥', label: t('Show meetings') }
+  const profile = selected?.kind === 'person' || selected?.kind === 'command' && !!selected.command.company
+  const groupHint = profile ? { key: '⇥', label: t('Show meetings') }
     : selected?.kind === 'command' && selected.command.folder && !enterAsks
       ? { key: '↵', label: t('Open folder') } : undefined
   const primaryHint = enterAsks || selected?.kind === 'ask' ? t('Ask')
@@ -297,7 +327,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
     if (row.kind === 'person') return <Fragment key={searchPersonKey(row.person)}>
       {previous?.kind !== 'person' && <li role="presentation" className="command-section">{t('People')}</li>}
       <li id={`search-person-${encodeURIComponent(searchPersonKey(row.person))}`} data-testid="search-person" role="option" aria-selected={activeIndex === i}
-        onMouseMove={(e) => hover(e, i)} onClick={() => pickPerson(row)} className="workspace-menu-row search-row command-row">
+        onMouseMove={(e) => hover(e, i)} onClick={() => activate(row)} className="workspace-menu-row search-row command-row">
         <MeetingGroupRow name={row.person.name || row.person.email || ''} email={row.person.email}
           count={row.person.count} hint={activeIndex === i ? groupHint : undefined} />
       </li>
@@ -327,12 +357,13 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
     return <li key={c.id} role="presentation">
       {c.group && (previous?.kind !== 'command' || previous.command.group !== c.group) && <p className="command-section">{c.group}</p>}
       <div id={`command-${c.id}`} data-testid={`command-${c.id}`} role="option" aria-selected={activeIndex === i} aria-current={current || undefined} aria-disabled={running}
-        onMouseMove={(e) => hover(e, i)} onClick={() => void runCommand(c)} className="workspace-menu-row search-row command-row">
+        onMouseMove={(e) => hover(e, i)} onClick={() => activate(row)} className="workspace-menu-row search-row command-row">
         {folder && <FolderGlyph appearance={folder} />}
         {c.id === 'all-meetings' && <SearchIcon size={15} aria-hidden="true" />}
         {folder ? <MeetingGroupRow name={c.label} count={folder.count} hint={activeIndex === i ? groupHint : undefined} />
+          : c.company ? <MeetingGroupRow name={c.company.name} email={c.company.domains[0]} count={c.company.count} hint={activeIndex === i ? groupHint : undefined} />
           : <span className="command-label">{c.label}{current && <span aria-hidden="true"> ✓</span>}</span>}
-        {!folder && activeIndex === i && (c.shortcut
+        {!folder && !c.company && activeIndex === i && (c.shortcut
           ? <ShortcutKeys value={c.shortcut} /> : returnKey)}
       </div>
     </li>
@@ -354,7 +385,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
                 ? <mark key={i} data-testid={`search-${part.kind}-highlight`}>{part.text}</mark> : <Fragment key={i}>{part.text}</Fragment>)}</span>
             </div>
             <input
-              data-testid="search-input" ref={input} autoFocus maxLength={200} value={q} onChange={(e) => { scrollSelection.current = true; setQ(e.target.value); setError(false) }} onScroll={syncHighlight}
+              data-testid="search-input" ref={input} autoFocus maxLength={200} value={q} onChange={e => editQuery(e.target.value)} onScroll={syncHighlight}
               placeholder={t('Ask, search, or open a meeting…')} aria-label={t('Search')} spellCheck={false}
               role="combobox" aria-expanded="true" aria-controls="search-results" aria-activedescendant={selected?.kind === 'meeting' ? `search-${selected.meeting.meetingId}` : selected?.kind === 'command' ? `command-${selected.command.id}` : selected?.kind === 'person' ? `search-person-${encodeURIComponent(searchPersonKey(selected.person))}` : selected ? 'search-ask' : undefined}
             />
@@ -364,7 +395,11 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
               <FolderGlyph appearance={shown.scope} size={14} /><span className="truncate">{shown.scope.name}</span>
               <ActionTooltip><button data-testid="search-scope-clear" onClick={() => { setScope(undefined); input.current?.focus() }} aria-label={t('Search all meetings')}><X size={13} aria-hidden="true" /></button></ActionTooltip>
             </span>}
-            {shown.people.map(person => <span key={searchPersonKey(person)} data-testid="search-person-filter" className="search-filter">
+            {shown.company && <span data-testid="search-company-filter" className="search-filter">
+              <Building size={14} aria-hidden="true" /><span className="truncate">{shown.company.name}</span>
+              <ActionTooltip><button onClick={() => { setCompany(undefined); input.current?.focus() }} aria-label={t('Remove {name}', { name: shown.company.name })}><X size={13} aria-hidden="true" /></button></ActionTooltip>
+            </span>}
+            {!shown.exact && shown.people.map(person => <span key={searchPersonKey(person)} data-testid="search-person-filter" className="search-filter">
               <UserRound size={14} aria-hidden="true" /><span className="truncate" title={person.email || person.name}>{person.name || person.email}</span>
               <ActionTooltip><button onClick={() => clearPerson(person)} aria-label={t('Remove {name}', { name: person.name || person.email || '' })}><X size={13} aria-hidden="true" /></button></ActionTooltip>
             </span>)}
@@ -386,7 +421,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
           <ul role="presentation" className="search-scroll">
             {rows.slice(topEnd, end).map((row, index) => renderRow(row, topEnd + index))}
             {results && filtered && !results.list.length && <li role="presentation" data-testid="search-filter-empty" className="px-5 py-8 text-center text-sm text-muted">
-              {searchFilterEmptyMessage(shown.people, dateLabel)}
+              {searchFilterEmptyMessage(shown.people, dateLabel) ?? t('No meetings match these filters.')}
             </li>}
             {!queryFailed && results && !end && !filtered && (
               <li role="presentation" data-testid="search-none" className="flex h-full items-center justify-center px-5 py-8 text-center text-sm text-muted">
@@ -401,7 +436,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
           {enterAsks
             ? <button className="search-ask-hint" data-testid="search-primary-hint" onClick={() => void ask(q.trim())}><kbd className="search-key">↵</kbd>{t('Ask')}</button>
             : groupHint ? <>
-              <span className="search-group-navigation"><kbd className="search-key">↑↓</kbd>{t('Navigate')}</span>
+              <span className="search-group-navigation"><kbd className="search-key">{profile ? '↵' : '↑↓'}</kbd>{profile ? t('Go to') : t('Navigate')}</span>
               <span className="search-group-compact" data-testid="search-primary-hint"><kbd className="search-key">{groupHint.key}</kbd>{groupHint.label}</span>
             </> : primaryHint && <span data-testid="search-primary-hint"><kbd className="search-key">↵</kbd>{primaryHint}</span>}
           {!!typed && primaryHint !== t('Ask')

@@ -170,11 +170,13 @@ describe('backup merge', () => {
 
   it('knows every table that holds a meeting\'s rows, and every table is one of them', () => {
     const s = fresh()
-    expect(meetingTables(s.db).map((t) => t.table).sort()).toEqual(['chat_turns', 'folder_meetings', 'library_chunks', 'library_sources', 'notes', 'recording_speakers', 'segments', 'transcription_drafts'])
+    expect(meetingTables(s.db).map((t) => t.table).sort()).toEqual(['chat_turns', 'folder_meetings', 'library_chunks', 'library_sources', 'meeting_people', 'notes', 'recording_speakers', 'segments', 'transcription_drafts', 'unlinked_attendees'])
     // a new table that is not tied to a meeting would be left out of backups: decide what a backup does with it, then list it here
     const all = (s.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%_fts%'").all() as Array<{ name: string }>).map((r) => r.name)
-    expect(all.filter((t) => t !== 'meetings' && !meetingTables(s.db).some((m) => m.table === t)).sort()).toEqual(['companion_changes', 'companion_devices', 'companion_meta', 'conversation_turns', 'conversations', 'folders', 'meeting_shares', 'own_emails', 'people'])
+    expect(all.filter((t) => t !== 'meetings' && !meetingTables(s.db).some((m) => m.table === t)).sort()).toEqual(['companies', 'companion_changes', 'companion_devices', 'companion_meta', 'company_domains', 'company_logo_cache', 'conversation_turns', 'conversations', 'directory_ignored', 'directory_migration_counts', 'directory_people', 'folders', 'meeting_shares', 'own_emails', 'people', 'person_aliases', 'person_emails', 'person_other_companies'])
     // The companion's tables are this Mac's own (its paired phone, what that phone has fetched): never carried.
+    // Website icons are a disposable cache. Explicit logos and clears travel with the company.
+    // Directory identities merge separately before imported meeting links; existing local edits and owners win.
     // Own addresses merge by email, like the people records. The remaining tables are carried on their own: a conversation and every turn of it, and folders (test/folders.test.ts)
     expect(carriedTables(s.db)).toEqual([{ table: 'conversations', column: 'id' }, { table: 'conversation_turns', column: 'conversation_id' }, { table: 'folders', column: 'id' }])
   })

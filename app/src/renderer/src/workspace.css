@@ -671,7 +671,8 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .folder-glyph { display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--folder-ink); }
 .folder-preview-tile { background:var(--folder-tint);color:var(--folder-ink); }
 .library-page-heading { display:flex;align-items:center;gap:12px;margin-bottom:9px; }
-.native-library>.library-page-heading>:last-child:not(h1) { margin-inline-start:auto;margin-inline-end:calc(-1 * var(--column-box-inset)); }
+/* The menu trigger is named too: an open Base UI menu adds focus guards after it, so it stops being :last-child. */
+.native-library>.library-page-heading>:is(:last-child:not(h1),.ask-menu-trigger) { margin-inline-start:auto;margin-inline-end:calc(-1 * var(--column-box-inset)); }
 .native-home .library-page-heading { align-items:flex-start;height:var(--button-height);min-height:34px; }
 .native-home .library-page-heading h1 { overflow-wrap:anywhere; }
 .native-home .library-page-heading>.home-search:last-child { width:200px;min-width:0;max-width:62%;margin:0;margin-inline-start:auto; }

@@ -7,6 +7,7 @@ import { openStore, type Meeting, type Store } from '../src/main/store'
 import { hookCallNames, watchIds, type WatchLine } from '../src/main/callNames'
 import { readCall, type AxNode } from '../src/main/callNames/parse'
 import { attendeeMembership } from '../src/shared/people'
+import { changeAttendee, initMeetings } from '../src/main/meeting'
 
 const dirs: string[] = [], stores: Store[] = []
 afterEach(() => { stores.splice(0).forEach((s) => s.close()); dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })) })
@@ -505,6 +506,31 @@ describe('hookCallNames', () => {
     expect(s.changed).toEqual([s.m.id])
   })
 
+  it.each(['remove', 'delete'] as const)('preserves transcript attribution at call end and changes attendance only for meeting removal (%s)', async action => {
+    const room = { name: 'Room (Willow, 2)', email: null }
+    const s = setup({ attendees: [room] }); initMeetings(s.store)
+    const person = s.store.directory.people()[0]
+    s.start(); s.audio(0, 1_000_100)
+    s.store.addSegments([{ meetingId: s.m.id, track: 'them', startMs: 1000, endMs: 3000, text: 'Original words.', speaker: room.name }])
+    for (let t = 1_000_000; t < 1_005_000; t += 500) s.emit(zoomLine(t, ['Avery Vale', room.name, 'River Finch'], room.name, 'Avery Vale'))
+    if (action === 'remove') expect(changeAttendee(s.m.id, 'remove', room, 0)).toBe(true)
+    else s.store.directory.delete('person', person.id)
+    s.stop(); s.transcribed()
+    await s.hook.finished(s.m.id)
+    expect(s.store.meeting(s.m.id)!.attendees.some(p => p.name === room.name)).toBe(action === 'delete')
+    expect(s.store.directory.people(true).some(p => p.name === room.name && p.listed)).toBe(false)
+    expect(s.store.segments(s.m.id).map(s => [s.speaker, s.text])).toEqual([[room.name, 'Original words.']])
+    expect(s.store.recordingSpeakers(s.m.id).some(s => s.participants.includes(room.name))).toBe(true)
+    if (action === 'remove') {
+      expect(s.store.meeting(s.m.id)!.attendees).toEqual([])
+      expect(s.store.directory.meetingIds('person', person.id)).toEqual([])
+      expect(s.store.db.prepare('SELECT * FROM directory_ignored').all()).toEqual([])
+    } else {
+      expect(s.store.meeting(s.m.id)!.attendees).toEqual([room, { name: 'River Finch', email: null }])
+      expect(s.store.directory.resolve(room)).toBeNull()
+    }
+  })
+
   it('keeps ambiguous invitees and adds the call name separately', async () => {
     const s = setup({ attendees: ['jamie', 'jquill'].map(local => ({ name: `${local}@example.test`, email: `${local}@example.test` })) })
     s.start()
@@ -524,7 +550,7 @@ describe('hookCallNames', () => {
     s.emit(zoomLine(1_000_000, ['Jamie Quill']))
     s.stop(); s.transcribed()
     await s.hook.finished(s.m.id)
-    expect(s.store.meeting(s.m.id)!.attendees).toEqual([...before, { name: 'Jamie Quill', email: null }])
+    expect(s.store.meeting(s.m.id)!.attendees).toEqual(renamed ? before : [...before, { name: 'Jamie Quill', email: null }])
     expect(s.store.db.prepare('SELECT seen_names FROM people WHERE email = ?').get(email)!.seen_names).not.toContain('Jamie Quill')
   })
 

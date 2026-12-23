@@ -33,6 +33,10 @@ it('lets Empty Trash shrink with its toolbar slot while retaining a 44px target'
 })
 
 describe('workspace routes', () => {
+  it('accepts both directories and their detail pages without trailing path or query fragments', () => {
+    for (const route of ['/people', '/people/person-1', '/people/companies', '/people/companies/company-1']) expect(isAppRoute(route)).toBe(true)
+    for (const route of ['/people/', '/people/companies/', '/people/companies/company-1/extra', '/people/companies?query=sample']) expect(isAppRoute(route)).toBe(false)
+  })
   it('accepts only local destinations and meeting IDs', () => {
     for (const route of ['', '/meetings', '/search', '/chat', '/trash', '/settings', '/settings/recording', '/settings/dictation', '/settings/notifications', '/settings/import', '/settings/connections', '/settings/storage', '/settings/calendar', '/settings/recordings', '/settings/notes-model', '/note/a-123', '/chat/c-123', '/folder/b-456']) expect(isAppRoute(route)).toBe(true)
     for (const route of [null, 1, '/note/', '/note/../secrets', '/note/a?x=1', '/search?q=sample', '/folder/', '/folder/../x', '/folders', '/settings/unknown', '/settings/notifications/unknown', '/settings/notes/updates', 'https://example.com', '/other']) expect(isAppRoute(route)).toBe(false)

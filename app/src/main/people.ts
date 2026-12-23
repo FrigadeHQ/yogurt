@@ -1,7 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { Person } from './store'
-import { attendeeMembership, companyDomain, isRoom, personEmail, resolvedPersonName } from '../shared/people'
-import { searchPersonKey, uniqueSearchPeople } from '../shared/searchPeople'
+import type { SearchCompany, SearchIdentity, SearchPerson } from '../shared/types'
+import { attendeeCompanies, Directory } from './directory'
+import { attendeeMembership, personEmail, resolvedPersonName } from '../shared/people'
 type PersonRow = { display_name: string | null; seen_names: string; first_seen: number; last_seen: number }
 export function rememberPeople(db: DatabaseSync, people: Person[], at = Date.now()) {
   const get = db.prepare('SELECT * FROM people WHERE email = ?')
@@ -31,35 +32,79 @@ export function resolvePeople(db: DatabaseSync, people: Person[], directory?: Ma
   })
 }
 
-/** The same search identity drives the meeting count and the meetings opened for that person. */
-export function searchPeopleIndex(db: DatabaseSync) {
-  const rows = db.prepare('SELECT attendees FROM meetings WHERE trashed_at IS NULL ORDER BY started_at DESC, id DESC').all()
-  const meetings = rows.map(row => (JSON.parse(String(row.attendees)) as Person[]).filter(p => !isRoom(p)))
-  const people = peopleDirectory(db)(uniqueSearchPeople(meetings.flat()))
-  const byKey = new Map(people.map(p => [searchPersonKey(p), p]))
-  const aliases = new Map<string, Person | null>()
-  for (const person of people) {
-    if (!person.email?.trim()) continue
-    const name = searchPersonKey({ name: person.name, email: null })
-    if (byKey.has(name)) aliases.set(name, aliases.has(name) ? null : person)
+// Read membership through the same resolver as the profile. Skip pictures and speaker evidence on the typing path.
+export function searchPeopleIndex(db: DatabaseSync, includeProfiles = false) {
+  const directory = new Directory(db)
+  const byId = new Map<string, SearchPerson>(), employers = new Map<string, SearchCompany>()
+  const owners = new Map<string, string>(), domains = new Map<string, string>()
+  const retained: string[] = []
+  const profiles = includeProfiles ? directory.profileRows('p.id, p.name, p.company_id')
+    : db.prepare('SELECT id, name, company_id FROM directory_people WHERE merged_into IS NULL AND deleted_at IS NULL').iterate()
+  for (const row of profiles) {
+    const personId = String(row.id)
+    if (row.retained) retained.push(personId)
+    byId.set(personId, { personId, name: String(row.name), email: null, emails: [], aliases: [], companyId: row.company_id as string | null, count: 0 })
   }
-  const resolve = (person: Person) => {
-    const key = searchPersonKey(person)
-    return aliases.get(key) ?? byKey.get(key) ?? person
+  for (const row of db.prepare('SELECT person_id, email FROM person_emails ORDER BY email').iterate()) {
+    const p = byId.get(String(row.person_id))
+    if (!p) continue
+    p.email ??= String(row.email)
+    p.emails.push(String(row.email))
+    owners.set(String(row.email), p.personId)
   }
-  const counts = new Map<Person, number>()
-  const companies = new Map<string, number>()
-  for (const attendees of meetings) {
-    const present = new Set(attendees.map(resolve))
-    for (const domain of new Set([...present].map(companyDomain).filter(Boolean))) companies.set(domain, (companies.get(domain) ?? 0) + 1)
-    for (const person of present) {
-      if (person.name.trim() || person.email?.trim()) counts.set(person, (counts.get(person) ?? 0) + 1)
+  for (const row of db.prepare('SELECT person_id, name FROM person_aliases ORDER BY name_key').iterate()) {
+    byId.get(String(row.person_id))?.aliases.push(String(row.name))
+  }
+  for (const row of db.prepare('SELECT id, name FROM companies WHERE merged_into IS NULL AND deleted_at IS NULL').iterate()) {
+    employers.set(String(row.id), { id: String(row.id), name: String(row.name), domains: [], count: 0 })
+  }
+  for (const row of db.prepare('SELECT domain, company_id FROM company_domains ORDER BY rowid').iterate()) {
+    domains.set(String(row.domain), String(row.company_id))
+    employers.get(String(row.company_id))?.domains.push(String(row.domain))
+  }
+  const companiesFor = attendeeCompanies(directory.companyLinks(), domains)
+  const meetingCompanies = new Map<string, Set<string>>()
+  const members = new Map<string, SearchPerson[]>()
+  const seen = new Set<SearchPerson>()
+  for (const row of db.prepare('SELECT id, attendees FROM meetings WHERE trashed_at IS NULL ORDER BY started_at DESC, id DESC').iterate()) {
+    const attendees = directory.meetingAttendees(row, owners)
+    const ids = new Set(attendees.map(p => p.id))
+    const guests: SearchPerson[] = [], companies = new Set(attendees.flatMap(companiesFor))
+    meetingCompanies.set(String(row.id), companies)
+    for (const id of ids) {
+      const person = byId.get(id)
+      if (!person) continue
+      person.count++
+      guests.push(person)
+      seen.add(person)
+    }
+    for (const id of companies) {
+      const company = employers.get(id)
+      if (company) company.count++
+    }
+    members.set(String(row.id), guests)
+  }
+  if (includeProfiles) {
+    // Navigation also includes saved profiles with no live meetings. Old filters follow merges.
+    for (const id of retained) seen.add(byId.get(id)!)
+    for (const kind of ['person', 'company'] as const) {
+      const table = kind === 'person' ? 'directory_people' : 'companies'
+      for (const row of db.prepare(`SELECT id FROM ${table} WHERE merged_into IS NOT NULL AND deleted_at IS NULL`).iterate()) {
+        const target = directory.canonical(kind, String(row.id))
+        const current = target && (kind === 'person' ? byId : employers).get(target)
+        if (current) (current.mergedIds ??= []).push(String(row.id))
+      }
     }
   }
-  // The scan is newest first, so stable sorting breaks count ties by the latest meeting.
-  return { resolve, meetingCounts: new Map([...counts].sort(([, a], [, b]) => b - a)),
-    companies: [...companies].sort(([a, ac], [b, bc]) => bc - ac || a.localeCompare(b)).map(([domain, count]) => ({ domain, count })),
+  // Newest meetings were read first, so a stable sort breaks ties by recency.
+  const people = [...seen].sort((a, b) => b.count - a.count)
+  const companies = [...employers.values()].filter(c => includeProfiles || c.count).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+  const resolve = (p: SearchIdentity) => {
+    const id = directory.searchPersonId(p)
+    return id ? byId.get(id) : undefined
   }
+  const companyId = (value: string) => domains.get(value) ?? directory.canonical('company', value)
+  return { people, companies, members, meetingCompanies, resolve, companyId }
 }
 
 export function backfillPeople(db: DatabaseSync) {

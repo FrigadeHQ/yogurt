@@ -284,3 +284,8 @@ export function chatMeetings(store: Store): string[] {
       '## Launch\n- The site goes live on Tuesday.\n## Next steps\n- **Bo Park:** Write the release notes.'),
   ]
 }
+
+// CI exercises the real image decoder without contacting a website.
+export const fakeCompanyIcon = async (domain: string) => domain === 'cedar.example'
+  ? Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
+  : null

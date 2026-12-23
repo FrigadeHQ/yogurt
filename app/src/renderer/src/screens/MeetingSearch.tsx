@@ -1,6 +1,6 @@
 import { ActionTooltip } from '../components/ActionTooltip'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import type { Folder, MeetingSearch as SearchRequest, MeetingSearchPage, Person, SearchField, SearchResult } from '../../../shared/types'
+import type { Folder, MeetingSearch as SearchRequest, MeetingSearchPage, Person, SearchDirectory, SearchField, SearchResult } from '../../../shared/types'
 import { language, t } from '../../../shared/i18n'
 import { markWords } from '../../../shared/highlight'
 import { matchSearchPeople, searchPersonKey, uniqueSearchPeople } from '../../../shared/searchPeople'
@@ -31,8 +31,7 @@ export function MeetingSearch({ state, change, position, folders, open }: {
   state: SearchRequest; change: (s: SearchRequest) => void; position: RefObject<number>; folders?: Folder[]; open: (id: string) => void
 }) {
   const input = useRef<HTMLInputElement>(null)
-  const [people, setPeople] = useState<Person[]>([])
-  const [companies, setCompanies] = useState<{ domain: string; count: number }[]>([])
+  const [{ people, companies }, setDirectory] = useState<SearchDirectory>({ people: [], companies: [] })
   const [directoryFailed, setDirectoryFailed] = useState(false)
   const [revision, setRevision] = useState(0)
   const [page, setPage] = useState<{ state: SearchRequest; data: MeetingSearchPage }>()
@@ -45,8 +44,8 @@ export function MeetingSearch({ state, change, position, folders, open }: {
   }, [])
   useEffect(() => {
     let live = true
-    void Promise.all([window.yogurt.search.peopleWithCounts(), window.yogurt.search.companies()]).then(([rows, domains]) => {
-      if (live) { setPeople(rows.map(({ name, email }) => ({ name, email }))); setCompanies(domains); setDirectoryFailed(false) }
+    void window.yogurt.search.directory().then(directory => {
+      if (live) { setDirectory(directory); setDirectoryFailed(false) }
     }, () => { if (live) setDirectoryFailed(true) })
     return () => { live = false }
   }, [revision])
@@ -72,8 +71,13 @@ export function MeetingSearch({ state, change, position, folders, open }: {
     if (scroll.current) scroll.current.scrollTop = 0
     change({ ...state, offset: undefined, ...values })
   }
-  const selected = state.people ?? []
-  const catalog = uniqueSearchPeople([...people, ...selected])
+  const selected = uniqueSearchPeople((state.people ?? []).map(p =>
+    people.find(row => p.personId ? row.personId === p.personId || row.mergedIds?.includes(p.personId) : p.email && row.emails.includes(p.email)) ?? p))
+  const selectedCompanies = [...new Set(state.companies?.map(id =>
+    companies.find(row => row.mergedIds?.includes(id) || row.domains.includes(id))?.id ?? id))]
+  const catalog = uniqueSearchPeople([...people.filter(row => row.count), ...selected])
+  const filterPeople = (choices: typeof catalog) => choices.map(({ name, email, personId }) => ({ name, email, personId }))
+  const keywords = new Map(people.map(p => [searchPersonKey(p), [...p.emails, ...p.aliases]]))
   const names = new Set<string>(), duplicates = new Set<string>()
   for (const p of catalog) { if (names.has(p.name)) duplicates.add(p.name); names.add(p.name) }
   const personLabel = (p: Person) => duplicates.has(p.name) && p.email && p.name !== p.email ? `${p.name} · ${p.email}` : p.name || p.email || ''
@@ -91,7 +95,7 @@ export function MeetingSearch({ state, change, position, folders, open }: {
     const person = matchSearchPeople(state.text, catalog, selected, locale)
     const parsed = parseSearchQuery(person.text, locale)
     if (parsed.date || person.matches.length) set({ text: parsed.text.trim().replace(/\s+/g, ' '),
-      people: uniqueSearchPeople([...selected, ...person.matches.map(m => m.person)]), date: parsed.date ?? state.date })
+      people: filterPeople(uniqueSearchPeople([...selected, ...person.matches.map(m => m.person)])), date: parsed.date ?? state.date })
   }
   const me = useMyName()
   const offset = state.offset ?? 0
@@ -107,10 +111,10 @@ export function MeetingSearch({ state, change, position, folders, open }: {
       </div>
       <div className="result-filters">
         <SearchFilter label={t('People')} multiple values={selected.map(searchPersonKey)}
-          choices={catalog.map(p => ({ value: searchPersonKey(p), label: personLabel(p) }))}
-          change={keys => set({ people: catalog.filter(p => keys.includes(searchPersonKey(p))) })} />
-        <SearchFilter label={t('Company')} multiple values={state.companies}
-          choices={companies.map(c => ({ value: c.domain, label: c.domain }))} change={companies => set({ companies })} />
+          choices={catalog.map(p => ({ value: searchPersonKey(p), label: personLabel(p), keywords: keywords.get(searchPersonKey(p)) }))}
+          change={keys => set({ people: filterPeople(catalog.filter(p => keys.includes(searchPersonKey(p)))) })} />
+        <SearchFilter label={t('Company')} multiple values={selectedCompanies}
+          choices={companies.filter(c => c.count || selectedCompanies.includes(c.id)).map(c => ({ value: c.id, label: c.name, keywords: c.domains }))} change={companies => set({ companies })} />
         <SearchFilter label={t('Folder')} multiple values={state.folders}
           choices={(folders ?? []).map(f => ({ value: f.id, label: f.name, icon: <FolderGlyph size={14} appearance={f} /> }))}
           change={folders => set({ folders })} />

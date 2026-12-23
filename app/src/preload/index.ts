@@ -101,6 +101,21 @@ const api: YogurtApi = {
     endDrag: () => { ipcRenderer.send('widget:drag-end') },
     size: (w, h) => { ipcRenderer.send('widget:size', w, h) },
   },
+  directory: {
+    setLogo: (id, bytes) => ipcRenderer.invoke('directory:set-logo', id, bytes),
+    logoStatus: details => ipcRenderer.invoke('directory:logo-status', details),
+    retryLogos: () => ipcRenderer.invoke('directory:retry-logos'),
+    list: () => ipcRenderer.invoke('directory:list'),
+    onLogo: cb => {
+      const on = (_e: unknown, id: string, picture: string) => cb(id, picture)
+      ipcRenderer.on('directory:logo', on)
+      return () => { ipcRenderer.off('directory:logo', on) }
+    },
+    person: id => ipcRenderer.invoke('directory:person', id),
+    company: id => ipcRenderer.invoke('directory:company', id),
+    attendees: id => ipcRenderer.invoke('directory:attendees', id),
+    change: change => ipcRenderer.invoke('directory:change', change),
+  },
   meetings: {
     takeRecordingReminder: () => ipcRenderer.invoke('meetings:take-recording-reminder'),
     get: (id) => ipcRenderer.invoke('meetings:get', id),
@@ -403,6 +418,7 @@ const api: YogurtApi = {
     setTheme: (v) => ipcRenderer.invoke('settings:theme', v),
     setShowInMenuBar: (on) => ipcRenderer.invoke('settings:menu-bar', on),
     setShowNextMeeting: (on) => ipcRenderer.invoke('settings:next-meeting', on),
+    setCompanyLogos: on => ipcRenderer.invoke('settings:company-logos', on),
     setHideWhenSharing: (on) => ipcRenderer.invoke('settings:hide-when-sharing', on),
     setRecordingIndicator: (value) => ipcRenderer.invoke('settings:recording-indicator', value),
     onNotchAvailable: (cb) => {
@@ -435,11 +451,10 @@ const api: YogurtApi = {
     setSpoken: (v) => ipcRenderer.invoke('settings:spoken', v),
   },
   search: {
-    query: (q, folder, people) => ipcRenderer.invoke('search:query', q, folder, people),
+    query: (q, folder, people, companies) => ipcRenderer.invoke('search:query', q, folder, people, companies),
     page: request => ipcRenderer.invoke('search:page', request),
     people: () => ipcRenderer.invoke('search:people'),
-    peopleWithCounts: () => ipcRenderer.invoke('search:people-with-counts'),
-    companies: () => ipcRenderer.invoke('search:companies'),
+    directory: () => ipcRenderer.invoke('search:directory'),
   },
   folders: {
     suggestion: (id) => ipcRenderer.invoke('folders:suggestion', id),

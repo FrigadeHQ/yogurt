@@ -11,6 +11,8 @@ import { toasts } from './TrashToast'
 import { motion, useReducedMotion, usePopoverPresence } from '../motion'
 import { PopupLayer } from './PopupLayer'
 
+export const folderPickerRowClass = 'flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-start text-sm hover:bg-[var(--line)] focus-visible:bg-[var(--line)] focus-visible:outline-none'
+
 export type FolderSuggestion = { folder: Folder; dismiss: () => void }
 
 /**
@@ -45,7 +47,7 @@ export function FolderPicker({ meetingId, meetingIds, memberships, suggestedId, 
       toasts.add({ type: 'error', title: t("Yogurt couldn't make that change. Try again.") })
     } finally { saving.current = false }
   }
-  const row = 'flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-start text-sm hover:bg-[var(--line)] focus-visible:bg-[var(--line)] focus-visible:outline-none'
+  const row = folderPickerRowClass
   return <div ref={list} data-testid={testId} className="folder-picker" role="group" aria-label={t('Folders')}>
     <div className="folder-picker-list">{all?.map((s) => <button key={s.id} data-suggested={s.id === suggestedId || undefined} role="menuitemcheckbox" aria-checked={inIt(s.id)} aria-disabled={busy || (!memberships && !mine)} data-testid="folder-option" onClick={() => void toggle(s.id)} className={row}>
       <FolderGlyph appearance={s} size={15} />

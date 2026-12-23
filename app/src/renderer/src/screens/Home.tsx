@@ -320,7 +320,7 @@ const RowText = memo(function RowText({ text }: { text: string }) {
 })
 
 /** when: a trailing label in place of time; fixed: not dragged onto folders */
-export function PastCard({ c, onOpen, openFolder, openFolders, when, fixed, me, selected, dragIds, showFolders = true, loading = false }: { selected?: boolean; dragIds?: string[]; loading?: boolean; c: MeetingCard; onOpen: (id: string) => void; openFolder?: (id: string) => void; openFolders?: (suggestedId: string) => void; when?: string; fixed?: boolean; me: string; showFolders?: boolean }) {
+export function PastCard({ c, onOpen, openFolder, openFolders, when, fixed, me, selected, dragIds, showFolders = true, showDate = false, loading = false }: { selected?: boolean; dragIds?: string[]; loading?: boolean; c: MeetingCard; onOpen: (id: string) => void; openFolder?: (id: string) => void; openFolders?: (suggestedId: string) => void; when?: string; fixed?: boolean; me: string; showFolders?: boolean; showDate?: boolean }) {
   const recording = c.state === 'recording'
   const status = loading ? undefined : meetingStatus(c)
   const people = loading ? '' : meetingRowPeople(c.attendees, me)
@@ -352,6 +352,7 @@ export function PastCard({ c, onOpen, openFolder, openFolders, when, fixed, me, 
           {selected && <Check size={16} data-testid="meeting-selected" aria-hidden="true" />}
           {loading ? <span className="loading-bar" style={{ width: 45 }} />
             : when ? !selected && <FileText size={16} aria-hidden="true" />
+            : showDate ? <time dateTime={new Date(meetingListTime(c)).toISOString()} title={timeOf(meetingListTime(c))}>{dayLabel(meetingListTime(c))}</time>
             : <time>{timeOf(meetingListTime(c))}</time>}
         </span>
         <span className="meeting-description">

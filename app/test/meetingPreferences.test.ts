@@ -164,3 +164,22 @@ it('saves dictionary words and aliases atomically and keeps the custom-word API 
   expect(save([])).toEqual({ entries: [] })
   expect(loadSettings(file)).toEqual({ theme: 'dark' })
 })
+
+it('only fetches company logos after an explicit opt-in and stops when switched off', () => {
+  dir = mkdtempSync(join(tmpdir(), 'yogurt-prefs-'))
+  const file = join(dir, 'settings.json'), changed = vi.fn()
+  const deps = { file, permissions: {} as Parameters<typeof hookPreferences>[0]['permissions'], ask: false,
+    setLogin: vi.fn(), setTrayVisible: vi.fn(), setShowNextMeeting: vi.fn(), setDockVisible: vi.fn(),
+    loginOn: () => false, macName: () => '', relaunch: () => false, companyLogosChanged: changed }
+  const { read } = hookPreferences(deps)
+  const set = (on: unknown) => handlers.get('settings:company-logos')!({}, on)
+  expect(read().companyLogos).toBe(false)
+  set('true')
+  expect(changed).not.toHaveBeenCalled()
+  set(true)
+  expect(changed).toHaveBeenCalledExactlyOnceWith(true)
+  expect(hookPreferences(deps).read().companyLogos).toBe(true)
+  set(false)
+  expect(changed).toHaveBeenLastCalledWith(false)
+  expect(loadSettings(file)).toEqual({})
+})
