@@ -56,7 +56,7 @@ describe.skipIf(process.platform === 'win32')('Apple Intelligence for notes', ()
 describe('a small context', () => {
   it('shrinks the notes and part summaries; larger contexts keep their sizes', () => {
     expect(notesTokens({ contextSize: APPLE_CONTEXT })).toBe(1024)
-    expect(summaryTokens({ contextSize: APPLE_CONTEXT })).toBe(512)
+    expect(summaryTokens({ contextSize: APPLE_CONTEXT })).toBe(682)
     expect(notesTokens({ contextSize: 16_384 })).toBe(2048)
     expect(summaryTokens({ contextSize: 16_384 })).toBe(700)
   })

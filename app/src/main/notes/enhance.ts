@@ -7,6 +7,7 @@ import { LOCALES } from '../../shared/i18n'
 import { respell, spellingLine, type MeetingWords } from '../vocab'
 import { revise, revisionInstruction, summaryBlocks, wholeInstruction } from './revise'
 import { tidyNotes } from './tidy'
+import { outline, stitchNotes } from './stitch'
 export { tidyNotes } from './tidy'
 
 /**
@@ -44,7 +45,10 @@ export const SUMMARY_TOKENS = 700
  * tokens, prompt and answer together); from 8,000 tokens up it is the sizes above, as for every other model.
  */
 export const notesTokens = (llm: Pick<Llm, 'contextSize'>): number => Math.min(NOTES_TOKENS, Math.floor(llm.contextSize / 4))
-export const summaryTokens = (llm: Pick<Llm, 'contextSize'>): number => Math.min(SUMMARY_TOKENS, Math.floor(llm.contextSize / 8))
+/** below this many tokens of context a model is small: a long meeting's parts are joined rather than summarised again (stitch.ts) */
+export const SMALL_CONTEXT = 8000
+export const smallContext = (llm: Pick<Llm, 'contextSize'>): boolean => llm.contextSize < SMALL_CONTEXT
+export const summaryTokens = (llm: Pick<Llm, 'contextSize'>): number => Math.min(SUMMARY_TOKENS, Math.floor(llm.contextSize / (smallContext(llm) ? 6 : 8)))
 /** a long meeting is read in parts of at most this: smaller parts keep more detail */
 export const MAX_PART_TOKENS = 12_000
 
@@ -198,13 +202,15 @@ function rewriteInstruction(note?: string): string[] {
 /** How part n's summary prompt starts, its transcript right after: the same whatever comes later, so it can be read in early */
 export const summaryHead = (n: number) => `Here is part ${n} of a long meeting's transcript. "You" is the person taking notes.\n<transcript>\n`
 
-export function summaryPrompt(part: string, n: number, language: string): string {
+export function summaryPrompt(part: string, n: number, language: string, stitch = false): string {
   const lang = language || 'the language the transcript is in'
   return [
     summaryHead(n) + part, '</transcript>',
     '',
     `Write compact notes on this part only, in ${lang}: every topic discussed with its concrete details (numbers, dates, names, tools, examples), what was decided, open questions, and who agreed to do what (by name, "You" for the person taking notes).`,
     'Short "- " bullets grouped under a "### " line naming the topic. Nothing else: no introduction, no closing line.',
+    // these notes are joined with the other parts' as they are: what someone will do goes where the joined notes list it
+    ...(stitch ? ['Name each topic in a few specific words. If someone said they will do something after the meeting, put it last under a "### Next steps" line, one bullet each, as "- **Name:** what they will do, by when" (when only if it was said). Leave that line out when nobody did.'] : []),
   ].join('\n')
 }
 
@@ -477,6 +483,10 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   // worked out here, from the lines themselves: once a long meeting is notes on its parts there are none to tell by
   const noYou = noYouIn(transcript)
   let parts = false
+  // a small model's long meeting: the parts' notes are joined, never summarised again
+  const stitch = smallContext(llm) && !blocks && !input.note?.trim()
+  const partLanguage = stitch && summaryLanguage ? summaryLanguage : language
+  let stitched: string | undefined
 
   for (let round = 0; round < 3; round++) {
     const lines = transcript.split('\n')
@@ -505,7 +515,7 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
       input.signal?.throwIfAborted()
       const n = summaries.length + 1
       if (ranges) onReading?.({ current: n, parts: ranges.slice() })
-      const notes = await llm.chat(summaryPrompt(piece, n, language), () => {}, { summary: true, maxTokens: summaryTokens(llm) })
+      const notes = await llm.chat(summaryPrompt(piece, n, partLanguage, stitch), () => {}, { summary: true, maxTokens: summaryTokens(llm) })
       summaries.push(tidyNotes(notes))
       if (ranges && n < ranges.length) {
         const name = partName(notes)
@@ -515,8 +525,18 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
     input.signal?.throwIfAborted()
     // If every part was read earlier there's no remaining range to report.
     if (round === 0) onReading?.(undefined)
+    if (stitch) { stitched = stitchNotes(summaries); break }
     transcript = summaries.map((s, i) => `Part ${i + 1}:\n${s}`).join('\n')
     parts = true
+  }
+
+  if (stitched !== undefined) {
+    onToken(stitched)
+    // the title is asked from the notes' outline: the notes themselves are more than a small context can hold
+    if (stitched) input.titleLater?.((model) => model.chat([titlePrompt(summaryLanguage ? '' : language, input.me, input.meeting.attendees)].join('\n'), () => {}, { maxTokens: 40, before: ['Here are the notes on a meeting, as headings and their first points.', outline(stitched!)], temperature: 0.3 })
+      .then((raw) => cleanTitle(raw, input.me), (e) => { console.error('a title from the notes failed', e); return '' }))
+    input.signal?.throwIfAborted()
+    return markMine(withoutCopies(stitched, input.mine), input.mine)
   }
 
   const titleLater = (prompt: string, written: string) => {
