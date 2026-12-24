@@ -693,12 +693,10 @@
   "That word or spelling is already in the dictionary.": "That word or spelling is already in the dictionary.",
   "Couldn't load settings.": "Couldn't load settings.",
   "Edit {name}": "Edit {name}",
-  "Use words or phrases of up to {limit} characters.": "Use words or phrases of up to {limit} characters.",
   "Summary options": "Summary options",
   "Dictation options": "Dictation options",
   "Change recording shortcuts and see all shortcuts.": "Change recording shortcuts and see all shortcuts.",
   "Choose languages for transcripts and summaries.": "Choose languages for transcripts and summaries.",
-  "Choose the notes model and copied-summary credit.": "Choose the notes model and copied-summary credit.",
   "Back up your meetings or save copies to a folder.": "Back up your meetings or save copies to a folder.",
   "Choose how AI apps can use your meetings.": "Choose how AI apps can use your meetings.",
   "Choose sounds, pasting and spoken language.": "Choose sounds, pasting and spoken language.",
@@ -754,5 +752,6 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "In {settings}, set the Globe key to “Do Nothing”.",
   "Keyboard settings": "Keyboard settings",
   "Turn on Yogurt": "Turn on Yogurt",
-  "If it’s missing, drag the icon into the list.": "If it’s missing, drag the icon into the list."
+  "If it’s missing, drag the icon into the list.": "If it’s missing, drag the icon into the list.",
+  "Choose templates, the notes model and copied-summary credit.": "Choose templates, the notes model and copied-summary credit."
 }

@@ -1,5 +1,6 @@
 import type { ChatRequest, Engine } from '../engine'
 import { fakePrompts } from '../fake'
+import { TEMPLATE_CHOICE_HEAD } from './chooseTemplate'
 import { FOLLOW_UP_HEAD } from './enhance'
 import { gistPrompt } from './gist'
 
@@ -20,6 +21,12 @@ export class FakeEngine implements Engine {
       // sure only of a folder the meeting's title names, like "Customer call with Acme" for Acme
       const named = data.folders.find((f: { name: string }) => data.meeting.title.toLowerCase().includes(f.name.toLowerCase()))
       return this.stream(JSON.stringify({ folder: named?.name ?? null, confidence: named ? 0.95 : 0.2 }), onToken, signal)
+    }
+    if (prompt.includes(TEMPLATE_CHOICE_HEAD)) {
+      const data = JSON.parse(prompt.slice(prompt.indexOf('{', prompt.lastIndexOf(TEMPLATE_CHOICE_HEAD))))
+      // sure only of a template the meeting's title names, like "1:1 with Bo"
+      const named = data.templates.find((x: { name: string }) => data.meeting.title.toLowerCase().includes(x.name.toLowerCase()))
+      return signal?.aborted ? '' : JSON.stringify({ template: named?.name ?? 'General', confidence: named ? 0.95 : 0.2 })
     }
     // a question across meetings: like a small model, the first two meetings found with every part of each cited
     if (prompt.includes('</meetings>')) {
@@ -53,9 +60,12 @@ export class FakeEngine implements Engine {
     const invited = /People invited: (.*)\. "You"/.exec(asked)?.[1]
     const own = /<notes>\n([\s\S]*?)\n<\/notes>/.exec(asked)?.[1].split('\n')[0].replace(/^\s*[-*]\s+/, '').trim()
     // the same meeting in the template the prompt asks for, without the headings it has nothing for
-    const oneOnOne = asked.includes('\n- This was a 1:1 '), standup = asked.includes('\n- This was a standup.')
-    const steps = [
-      oneOnOne ? '## Commitments' : '## Next steps',
+    const standup = asked.includes('\n- This was a standup.')
+    // a template's own headings, the first one and the one for what people will do; general names its topics itself
+    const headings = asked.includes('Use only these "## " headings') ? [...asked.matchAll(/^ {2}- "## ([^"]+)"(.*)$/gm)] : undefined
+    const stepsTitle = headings ? headings.find((h) => h[2].includes('"- **Name:**'))?.[1] : 'Next steps'
+    const steps = stepsTitle === undefined ? [] : [
+      `## ${stepsTitle}`,
       // the name from the call when the transcript has it, plain words when it is Them
       `- **${asked.includes('Bo Park: She will send a draft') ? 'Bo Park' : 'The others'}:** Send the release notes draft by Friday.`,
       '- **You:** Share the launch plan with the team.',
@@ -67,12 +77,12 @@ export class FakeEngine implements Engine {
       `## ${asked.includes('Bo Park: She will send a draft') ? 'Bo Park' : 'The others'}`, '- **Next**', '  - Send the release notes draft by Friday.',
       '## Team', '- The site goes live on **Tuesday**.',
     ].join('\n') : [
-      oneOnOne ? '## Their topics' : '## Launch plan',
+      `## ${headings ? headings[0]?.[1] : 'Launch plan'}`,
       ...(own ? [`- <mine>${own}</mine>`] : []),
       '- The site goes live on **Tuesday**.',
       '  - The email goes out on Wednesday morning.',
       ...(invited && invited !== 'not known' ? [`- With ${invited}.`] : []),
-      ...(oneOnOne ? [] : ['## Release notes']),
+      ...(headings ? [] : ['## Release notes']),
       '- A draft is due by Friday.',
       ...steps,
     ].join('\n')

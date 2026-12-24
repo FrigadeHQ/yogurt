@@ -879,6 +879,19 @@ button.settings-row:focus-visible { --arrow-offset:2px;background-color:var(--ro
 .dictionary-replacements-list>li:last-child .dictionary-inline-form { padding-block-end:0; }
 .dictionary-replacements-list .settings-status { margin-block:4px; }
 
+.template-intro { margin:0 0 14px; }
+/* An open template takes the place of the other summary options, with a heading and way back of its own. */
+.settings-content:has(>.template-editor)>:not(.template-editor) { display:none; }
+.settings-name-field.template-field { display:block;width:100%; }
+textarea.template-field { height:auto;min-height:32px;max-height:140px;padding-block:6px;line-height:18px;resize:none;field-sizing:content; }
+.template-sections { list-style:none;margin:0 0 12px;padding:0; }
+.template-sections>li { display:flex;align-items:flex-start;gap:8px;padding-block:12px;border-block-end:1px solid var(--line); }
+.template-sections>li:first-child { padding-block-start:0; }
+.template-section-fields { display:grid;flex:1;gap:6px;min-width:0; }
+.template-section-fields>input { font-weight:500; }
+.template-sections .dictionary-actions { padding-block-start:4px; }
+.template-aside { margin-inline-start:auto; }
+
 .settings-screen .settings-row.settings-detail-link { flex-wrap:nowrap; }
 .settings-screen .settings-detail-link .settings-row-copy { flex:1; }
 .settings-detail-value { flex:0 1 auto;min-width:0;max-width:35%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:end;font-size:13px;line-height:20px;color:var(--muted); }

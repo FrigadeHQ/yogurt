@@ -2,7 +2,7 @@ import { segmentSpeaker, speakerName } from './speakerName'
 import type { CallSample } from './callNames/attribute'
 import type { TranscriptionState } from '../shared/transcription'
 import { isSpoken, type Spoken } from '../shared/spoken'
-import { isSummaryTemplate, type SummaryTemplate } from '../shared/summaryTemplates'
+import { isTemplateId, type TemplateId } from '../shared/summaryTemplates'
 import { eventIds, matchesEvent, type CalEvent } from './calendar'
 import { matchSearchPeople, uniqueSearchPeople } from '../shared/searchPeople'
 import { labelWords, oneEdit, parseSearchQuery, searchWords, shortTitleQuery, type SearchOptions } from '../shared/searchQuery'
@@ -54,8 +54,10 @@ export type Meeting = {
   /** This recording is transcribed from its saved audio rather than live. */
   transcriptionDeferred?: boolean
   summaryManual?: boolean
-  /** the shape its summary is written in; none until the first one is written */
-  summaryTemplate?: SummaryTemplate
+  /** the template picked by hand for its summary, here or in an earlier meeting of the series */
+  summaryTemplate?: TemplateId
+  /** the one the AI chose for it, which the summary is written in while none is picked by hand */
+  suggestedTemplate?: TemplateId
   /** Stop holds an automatic summary until the person continues the transcript. */
   summaryOnContinue?: boolean
   transcriptionState?: TranscriptionState | null
@@ -77,7 +79,8 @@ export type Notes = { mine: string; enhanced: string | null; edited: boolean }
 
 const toMeeting = (r: Row): Meeting => ({
   ...(r.summary_manual ? { summaryManual: true } : {}),
-  ...(isSummaryTemplate(r.summary_template) ? { summaryTemplate: r.summary_template } : {}),
+  ...(isTemplateId(r.summary_template) ? { summaryTemplate: r.summary_template } : {}),
+  ...(isTemplateId(r.suggested_template) ? { suggestedTemplate: r.suggested_template } : {}),
   ...(r.summary_on_continue ? { summaryOnContinue: true } : {}),
   ...(r.transcription_state ? { transcriptionState: r.transcription_state as TranscriptionState } : {}),
   ...(r.transcription_again ? { transcriptionAgain: true } : {}),
@@ -307,6 +310,8 @@ export class Store {
       PRAGMA journal_mode = WAL;
       PRAGMA foreign_keys = ON;
       CREATE TABLE IF NOT EXISTS own_emails (email TEXT PRIMARY KEY);
+      -- The summary template last picked by hand in a repeating calendar event (calendarIdentity.ts seriesOf).
+      CREATE TABLE IF NOT EXISTS series_templates (series TEXT PRIMARY KEY, template TEXT NOT NULL);
       -- Kept after meeting deletion so its owner can still stop sharing. Credentials are sealed by safeStorage.
       CREATE TABLE IF NOT EXISTS meeting_shares (id TEXT PRIMARY KEY, meeting_id TEXT NOT NULL, payload TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS meeting_shares_meeting ON meeting_shares(meeting_id);
@@ -387,6 +392,7 @@ export class Store {
     this.db.exec('CREATE TABLE IF NOT EXISTS transcription_drafts (meeting_id TEXT NOT NULL REFERENCES meetings(id) ON DELETE CASCADE, payload TEXT NOT NULL)')
     if (!meetingCols.includes('summary_manual')) this.db.exec('ALTER TABLE meetings ADD COLUMN summary_manual INTEGER NOT NULL DEFAULT 0')
     if (!meetingCols.includes('summary_template')) this.db.exec('ALTER TABLE meetings ADD COLUMN summary_template TEXT')
+    if (!meetingCols.includes('suggested_template')) this.db.exec('ALTER TABLE meetings ADD COLUMN suggested_template TEXT')
     if (!meetingCols.includes('summary_on_continue')) this.db.exec('ALTER TABLE meetings ADD COLUMN summary_on_continue INTEGER NOT NULL DEFAULT 0')
     if (!meetingCols.includes('transcription_deferred')) this.db.exec('ALTER TABLE meetings ADD COLUMN transcription_deferred INTEGER NOT NULL DEFAULT 0')
     if (!meetingCols.includes('transcription_pending')) this.db.exec('ALTER TABLE meetings ADD COLUMN transcription_pending INTEGER NOT NULL DEFAULT 0')
@@ -512,6 +518,13 @@ export class Store {
     const email = normalizedEmail(value)
     return !!email && this.db.prepare('INSERT OR IGNORE INTO own_emails (email) VALUES (?)').run(email).changes > 0
   }
+  seriesTemplate(series: string): TemplateId | undefined {
+    const r = this.db.prepare('SELECT template FROM series_templates WHERE series = ?').get(series) as Row | undefined
+    return isTemplateId(r?.template) ? r.template : undefined
+  }
+  keepSeriesTemplate(series: string, template: TemplateId) {
+    this.db.prepare('INSERT INTO series_templates (series, template) VALUES (?, ?) ON CONFLICT(series) DO UPDATE SET template = excluded.template').run(series, template)
+  }
   close() { this.db.close() }
 
   writeAtomically<T>(write: () => T): T {
@@ -544,7 +557,7 @@ export class Store {
     if (patch.attendees) patch = { ...patch, attendees: this.mergeNames(id, patch.attendees, patch.ownEmail) }
     if (patch.ownEmail) this.rememberOwnEmail(patch.ownEmail)
     if (patch.attendees) rememberPeople(this.db, patch.attendees)
-    const col: Record<string, string> = { title: 'title', startedAt: 'started_at', endedAt: 'ended_at', eventId: 'event_id', eventStartedAt: 'event_started_at', eventEndedAt: 'event_ended_at', eventTitle: 'event_title', eventCalendarName: 'event_calendar_name', eventCalendarSource: 'event_calendar_source', ownEmail: 'own_email', app: 'app', attendees: 'attendees', keepAttendees: 'keep_attendees', state: 'state', language: 'language', titleSource: 'title_source', durationMs: 'duration_ms', transcriptionPending: 'transcription_pending', transcriptionDeferred: 'transcription_deferred', summaryManual: 'summary_manual', summaryTemplate: 'summary_template', summaryOnContinue: 'summary_on_continue', transcriptionState: 'transcription_state', transcriptionAgain: 'transcription_again', transcriptionSpoken: 'transcription_spoken', sourceId: 'source_id' }
+    const col: Record<string, string> = { title: 'title', startedAt: 'started_at', endedAt: 'ended_at', eventId: 'event_id', eventStartedAt: 'event_started_at', eventEndedAt: 'event_ended_at', eventTitle: 'event_title', eventCalendarName: 'event_calendar_name', eventCalendarSource: 'event_calendar_source', ownEmail: 'own_email', app: 'app', attendees: 'attendees', keepAttendees: 'keep_attendees', state: 'state', language: 'language', titleSource: 'title_source', durationMs: 'duration_ms', transcriptionPending: 'transcription_pending', transcriptionDeferred: 'transcription_deferred', summaryManual: 'summary_manual', summaryTemplate: 'summary_template', suggestedTemplate: 'suggested_template',summaryOnContinue: 'summary_on_continue', transcriptionState: 'transcription_state', transcriptionAgain: 'transcription_again', transcriptionSpoken: 'transcription_spoken', sourceId: 'source_id' }
     const keys = Object.keys(patch).filter((k) => k in col && (patch as Row)[k] !== undefined)
     if (!keys.length) return
     const vals = keys.map(k => {

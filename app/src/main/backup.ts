@@ -135,6 +135,11 @@ export function mergeBackup(into: DatabaseSync, from: DatabaseSync): { added: st
         if (email) save.run(email)
       }
     }
+    // the summary template picked for a repeating meeting: one picked here stands
+    if (tables(from).has('series_templates')) {
+      const save = into.prepare('INSERT OR IGNORE INTO series_templates (series, template) VALUES (?, ?)')
+      for (const row of from.prepare('SELECT series, template FROM series_templates').all() as Row[]) save.run(row.series, row.template)
+    }
     mergePeople(into, from)
     backfillPeople(into)
     into.exec('COMMIT')

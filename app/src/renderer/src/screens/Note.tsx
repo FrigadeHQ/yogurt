@@ -44,7 +44,7 @@ import { NoteDate } from '../components/NoteDate'
 import { StartRecording } from '../components/StartRecording'
 import { SpokenMenu } from '../components/SpokenMenu'
 import { TemplateMenu } from '../components/TemplateMenu'
-import type { SummaryTemplate } from '../../../shared/summaryTemplates'
+import type { TemplateId } from '../../../shared/summaryTemplates'
 import type { Spoken } from '../../../shared/spoken'
 import { RecordingHint } from '../components/RecordingHint'
 import { FolderChip, FolderPicker, type FolderSuggestion } from '../components/FolderPicker'
@@ -422,7 +422,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   }
   const saveStatus = mineSave.status === 'failed' || enhancedSave.status === 'failed' ? 'failed'
     : mineSave.status === 'saving' || enhancedSave.status === 'saving' ? 'saving' : 'saved'
-  const writeAgain = async (note?: string, template?: SummaryTemplate) => {
+  const writeAgain = async (note?: string, template?: TemplateId) => {
     if (!await saveAll()) return
     setEditedHere(false)
     void (template ? window.yogurt.notes.writeAgain(id, note, template) : window.yogurt.notes.writeAgain(id, note))
@@ -521,7 +521,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
             </div>
             {transcriptWorking && <span id="note-transcript-phase" hidden>{hold ?? t('Transcribing…')}</span>}
             {hasEnhanced && (displayedProcessing || modelWaiting) && <span id="note-summary-phase" hidden>{displayedSummary?.description ?? summaryLabel ?? t('Transcribing…')}</span>}
-            {primary === 'notes' && shown === 'enhanced' && generation && hasContent && notes.template && <div className="note-primary-tools"><TemplateMenu key={id} template={notes.template} suggested={notes.suggestedTemplate} edited={notes.edited || editedHere} unavailable={generation.reason} onPick={(template) => void writeAgain(undefined, template)} /></div>}
+            {primary === 'notes' && shown === 'enhanced' && generation && hasContent && notes.template !== undefined && <div className="note-primary-tools"><TemplateMenu key={id} template={notes.template} suggested={notes.suggestedTemplate} edited={notes.edited || editedHere} unavailable={generation.reason} onPick={(template) => void writeAgain(undefined, template)} /></div>}
             {primary === 'transcript' && <div className="note-primary-tools">{!trashed && <SpokenMenu id={id} recording={recording} unavailable={!recording && !m.stopSavePending && hasAudio === false ? t('This meeting has no audio to transcribe again in another language.') : undefined} transcribe={spoken => runTranscript(true,spoken)} />}<div ref={setTranscriptToolbar} className="note-transcript-tools" /></div>}
             <span data-testid="note-tab-indicator" className="note-tab-indicator" aria-hidden="true" />
           </div>

@@ -2,22 +2,23 @@ import { usePopoverPresence } from '../motion'
 import { ActionTooltip } from './ActionTooltip'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Check, ChevronDown } from './Icons'
-import { SUMMARY_TEMPLATES, type SummaryTemplate } from '../../../shared/summaryTemplates'
+import { templateIn, templateName, type TemplateId } from '../../../shared/summaryTemplates'
 import { t } from '../../../shared/i18n'
+import { useTemplates } from '../useTemplates'
 import { PopupLayer } from './PopupLayer'
 import { Modal, ModalClose } from './Modal'
-
-export const templateName = (template: SummaryTemplate) => template === 'one-on-one' ? '1:1' : template === 'standup' ? t('Standup') : t('General')
 
 /**
  * The summary's template beside the note's tabs, where the transcript has its language. Picking another writes the
  * summary again in it, asking first when that would replace edits.
  */
 export function TemplateMenu({ template, suggested, edited, unavailable, onPick }: {
-  template: SummaryTemplate; suggested?: SummaryTemplate; edited: boolean; /** why the picker stands still */ unavailable?: string; onPick: (template: SummaryTemplate) => void
+  /** null: the AI chooses one when it writes the summary */ template: TemplateId | null; suggested?: TemplateId; edited: boolean; /** why the picker stands still */ unavailable?: string; onPick: (template: TemplateId) => void
 }) {
   const [open, setOpen] = useState<false | 'pointer' | 'keyboard'>(false)
-  const [confirm, setConfirm] = useState<SummaryTemplate>()
+  const [confirm, setConfirm] = useState<TemplateId>()
+  const templates = useTemplates()
+  const name = template === null ? t('Auto') : templateName(templateIn(templates, template), t)
   const presence = usePopoverPresence(open)
   const root = useRef<HTMLDivElement>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -30,9 +31,9 @@ export function TemplateMenu({ template, suggested, edited, unavailable, onPick 
   }, [open])
   const mountMenu = useCallback((el: HTMLDivElement | null) => {
     menu.current = el
-    if (open) el?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus({ preventScroll: true })
+    if (open) (el?.querySelector<HTMLElement>('[aria-checked="true"]') ?? el?.querySelector<HTMLElement>('[role="menuitemradio"]'))?.focus({ preventScroll: true })
   }, [open])
-  const choose = (next: SummaryTemplate) => {
+  const choose = (next: TemplateId) => {
     setOpen(false); button.current?.focus({ preventScroll: true })
     if (next === template || unavailable) return
     if (edited) setConfirm(next)
@@ -57,19 +58,19 @@ export function TemplateMenu({ template, suggested, edited, unavailable, onPick 
           <ModalClose data-dialog-cancel data-testid="template-confirm-no" className="workspace-button">{t('Cancel')}</ModalClose>
         </div>
       </Modal>}
-      <ActionTooltip label={unavailable ?? t('Summary template')} wrap><button ref={button} data-testid="template-chip" aria-haspopup="menu" aria-expanded={!!open} aria-label={`${t('Summary template')}: ${templateName(template)}`}
+      <ActionTooltip label={unavailable ?? t('Summary template')} wrap><button ref={button} data-testid="template-chip" aria-haspopup="menu" aria-expanded={!!open} aria-label={`${t('Summary template')}: ${name}`}
         aria-disabled={!!unavailable} aria-description={unavailable} onClick={unavailable ? undefined : (e) => setOpen((o) => o ? false : e.detail > 0 ? 'pointer' : 'keyboard')} className="bar-btn aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs leading-5 text-muted hover:text-ink aria-expanded:text-ink">
-        <span data-testid="template-name" className="truncate">{templateName(template)}</span>
+        <span data-testid="template-name" className="max-w-[180px] truncate">{name}</span>
         <ChevronDown size={11} aria-hidden="true" className="shrink-0" />
       </button></ActionTooltip>
       {presence.value && (
         <PopupLayer anchor={button} offset={4}>
         <div ref={mountMenu} data-testid="template-menu" {...presence.props} data-anchor="end" role="menu" aria-label={t('Summary template')} onKeyDown={onKey}
           className="menu-entry workspace-menu">
-          {SUMMARY_TEMPLATES.map((x) => <button key={x} role="menuitemradio" aria-checked={x === template} data-testid={`template-${x}`} onClick={() => choose(x)} className="workspace-menu-row">
-            <span>{templateName(x)}</span>
-            {x === suggested && <small data-testid="template-suggested" className="text-[11px] text-muted">{t('Suggested')}</small>}
-            <Check size={15} aria-hidden="true" className={`ms-auto shrink-0 ${x === template ? '' : 'invisible'}`} />
+          {templates.map((x) => <button key={x.id} role="menuitemradio" aria-checked={x.id === template} data-testid={`template-${x.id}`} onClick={() => choose(x.id)} className="workspace-menu-row">
+            <span className="min-w-0 truncate">{templateName(x, t)}</span>
+            {x.id === suggested && <small data-testid="template-suggested" className="shrink-0 text-[11px] text-muted">{t('Suggested')}</small>}
+            <Check size={15} aria-hidden="true" className={`ms-auto shrink-0 ${x.id === template ? '' : 'invisible'}`} />
           </button>)}
         </div>
         </PopupLayer>

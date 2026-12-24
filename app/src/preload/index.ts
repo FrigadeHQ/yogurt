@@ -179,6 +179,17 @@ const api: YogurtApi = {
       return () => { ipcRenderer.removeListener('notes:changed', on) }
     },
   },
+  templates: {
+    list: () => ipcRenderer.invoke('templates:list'),
+    save: (template) => ipcRenderer.invoke('templates:save', template),
+    delete: (id) => ipcRenderer.invoke('templates:delete', id),
+    reset: (id) => ipcRenderer.invoke('templates:reset', id),
+    onChange: (cb) => {
+      const on = (_e: unknown, templates: import('../shared/summaryTemplates').Template[]) => cb(templates)
+      ipcRenderer.on('templates:changed', on)
+      return () => { ipcRenderer.removeListener('templates:changed', on) }
+    },
+  },
   share: {
     onProgress: cb => {
       const on = (_e: unknown, id: string, phase: 'encrypting' | 'uploading') => cb(id, phase)

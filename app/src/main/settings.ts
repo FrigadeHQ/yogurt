@@ -102,6 +102,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   /** names, products and acronyms to spell right in transcripts and notes (shared/jargon.ts) */
   jargon?: string[]
   heardAs?: Array<{ from: string; to: string }>
+  /** Settings → Summary options: the built-in ones that were changed, and the person's own (shared/summaryTemplates.ts) */
+  summaryTemplates?: import('../shared/summaryTemplates').SavedTemplate[]
   /** Settings → Dictation: off until turned on; the shortcut as an Electron accelerator (shared/dictation.ts) */
   dictation?: { on?: boolean; shortcut?: string; pasteDeferred?: boolean; playSounds?: boolean; pasteAutomatically?: boolean; restoreClipboard?: boolean; muteOthers?: boolean; showWords?: boolean }
   /** the language people speak in meetings: English only unless 'multi' or another language's code (shared/spoken.ts) */

@@ -25,6 +25,7 @@ import { meetingStatus } from '../src/shared/meetingStatus'
 import { noteTranscriptNotice } from '../src/renderer/src/components/Transcription'
 import { rewriteNote, templatePick } from '../src/main/ipcArgs'
 import { isSpoken } from '../src/shared/spoken'
+import { BUILT_IN_TEMPLATES } from '../src/shared/summaryTemplates'
 import { transcriptionBusy } from '../src/shared/transcription'
 import type { NoteView } from '../src/shared/types'
 
@@ -217,7 +218,7 @@ function app(o: {
   cleanup.push(onMeetingStart((m) => pass.forget(m.id)))
 
   const call = windowHandlers({ store, notes, savedTranscriptions: jobs, finishingPass: pass, uploads: { preparing: () => undefined }, stopSavePending: () => false,
-    isId: (x: unknown) => typeof x === 'string', known: (x: unknown) => typeof x === 'string' && !!store.meeting(x), canReread: () => true, transcriptionBusy, isSpoken, rewriteNote, templatePick })
+    isId: (x: unknown) => typeof x === 'string', known: (x: unknown) => typeof x === 'string' && !!store.meeting(x), canReread: () => true, transcriptionBusy, isSpoken, rewriteNote, templatePick, templates: { list: () => BUILT_IN_TEMPLATES } })
 
   /** a meeting recorded from its first word to its last, the call app read all the way */
   const record = () => {

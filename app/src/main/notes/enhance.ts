@@ -2,12 +2,13 @@ import { AUDIO_SPEAKER } from '../../shared/audioUpload'
 import { inRoom, micVoice } from '../../shared/micVoice'
 import { REWRITE_NOTE_MAX } from '../../shared/rewriteNote'
 import type { SummaryReading } from '../../shared/types'
-import type { SummaryTemplate } from '../../shared/summaryTemplates'
+import { templateIn, type Template } from '../../shared/summaryTemplates'
 import type { Person, Segment } from '../store'
 import { LOCALES } from '../../shared/i18n'
 import { respell, spellingLine, type MeetingWords } from '../vocab'
 import { revise, revisionInstruction, summaryBlocks, wholeInstruction } from './revise'
-import { stepsHeading, templateRules, withoutEmpty } from './templates'
+import { chooseTemplate, templateChoicePrompt } from './chooseTemplate'
+import { afterTopics, isPlainGeneral, stepsHeading, templateRules, withoutEmpty } from './templates'
 import { tidyNotes } from './tidy'
 export { tidyNotes } from './tidy'
 
@@ -87,7 +88,7 @@ type PromptInput = {
   /** a room whose voices were told apart: every line is a "Speaker", none says "You" (worked out from the transcript when left out) */
   noYou?: boolean
   /** the shape to write them in; left out, the general one */
-  template?: SummaryTemplate
+  template?: Template
 }
 
 /**
@@ -113,6 +114,12 @@ function onlyOther(attendees: Person[], me = ''): string | undefined {
   return others.length === 1 ? others[0] : undefined
 }
 
+/** How the notes prompt starts, to the transcript's end. Choosing the template asks after the same words (chooseTemplate.ts), so they are read once. */
+const transcriptPart = (transcript: string, parts?: boolean): string => (parts ? [
+  'You will write the notes for a meeting that just ended. It was long, so here are notes on each part of it, in order, written from its transcript ("You" is the person these notes are for):',
+  '<transcript>', transcript, '</transcript>',
+] : [transcriptHead + transcript, '</transcript>']).join('\n')
+
 /**
  * What stays the same comes first (the transcript, which only grows), then what can change after the meeting
  * (names, title, the person's notes), then how to write.
@@ -126,10 +133,7 @@ export function enhancePrompt(i: PromptInput): string {
   // told "**You:**" is for the person the notes are for, a model put it on a next step of a meeting where no line says "You"
   const noYou = i.noYou ?? noYouIn(i.parts ? '' : i.transcript)
   const context = [
-    ...(i.parts ? [
-      'You will write the notes for a meeting that just ended. It was long, so here are notes on each part of it, in order, written from its transcript ("You" is the person these notes are for):',
-      '<transcript>', i.transcript, '</transcript>',
-    ] : [transcriptHead + i.transcript, '</transcript>']),
+    transcriptPart(i.transcript, i.parts),
     '',
     i.revision ? 'Revise the current meeting summary according to the request at the end.'
       : 'Write the notes for this meeting, which just ended, for "You" to read later: the work that was talked about, what was decided, and who will do what.',
@@ -159,7 +163,8 @@ export function enhancePrompt(i: PromptInput): string {
     peopleRuleFor(!!i.parts || !i.transcript || /^Them: /m.test(i.transcript), !!i.parts || !i.transcript || /^Speaker \d+: /m.test(i.transcript)),
     ...(i.spelling ? [i.spelling] : []),
   ]
-  if (i.template && i.template !== 'general') return [...start, ...templateRules(i.template, { mine: !!mine, noYou }), ...rewriteInstruction(i.note)].join('\n')
+  if (i.template && i.template.layout !== 'topics') return [...start, ...templateRules(i.template, { mine: !!mine, noYou }), ...rewriteInstruction(i.note)].join('\n')
+  const own = i.template && !isPlainGeneral(i.template) ? afterTopics(i.template, noYou) : undefined
   return [
     ...start,
     '- Markdown only. Start right away with the first "## " topic: no title, no introduction, nothing after the last bullet.',
@@ -177,7 +182,7 @@ export function enhancePrompt(i: PromptInput): string {
       '- Their notes can be a plan or a script made before the meeting: a question or step in it goes in only if the transcript shows it was asked or done, with what came of it.',
     ] : []),
     '- Use only what was said or typed. Never make anything up.',
-    `- Last, "## Next steps" (in ${i.summaryLanguage ? 'the same language as the rest of the notes' : lang}) only if someone said they would do something after the meeting: one bullet each, as "- **Name:** what they will do, by when" (when only if it was said),${noYou ? '' : ' "**You:**" for the person these notes are for,'} plain words for someone without a name, like "**The designer:**". Leave out jokes, personal errands and what was already done during the meeting. Otherwise leave the section out.`,
+    ...(own ? own.rules : [`- Last, "## Next steps" (in ${i.summaryLanguage ? 'the same language as the rest of the notes' : lang}) only if someone said they would do something after the meeting: one bullet each, as "- **Name:** what they will do, by when" (when only if it was said),${noYou ? '' : ' "**You:**" for the person these notes are for,'} plain words for someone without a name, like "**The designer:**". Leave out jokes, personal errands and what was already done during the meeting. Otherwise leave the section out.`]),
     '',
     'The shape, with made-up placeholders:',
     '## <topic>',
@@ -185,8 +190,7 @@ export function enhancePrompt(i: PromptInput): string {
     '  - <detail>',
     '## <topic>',
     '- <point>',
-    '## Next steps',
-    '- **<Name>:** <task>, by <when>',
+    ...(own ? own.shape : ['## Next steps', '- **<Name>:** <task>, by <when>']),
     ...rewriteInstruction(i.note),
   ].join('\n')
 }
@@ -370,8 +374,10 @@ export type EnhanceInput = {
   summaryLanguage?: string
   /** the person who recorded it */
   me?: string
-  /** the shape of the summary; left out, the general one */
-  template?: SummaryTemplate
+  /** the shape of the summary; left out, the one chosen (choose), or the general one */
+  template?: Template
+  /** with no template given: the model chooses one of these first, going by the transcript. chosen hears which, before the summary is written */
+  choose?: { templates: readonly Template[]; chosen(template: Template): void }
   /** the meeting's names and companies: the transcript is respelled with them, and the model told how they are spelled */
   words?: MeetingWords
   /**
@@ -474,7 +480,11 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   const revision = blocks && revisionInstruction(blocks)
   // Leave room for the chat wrapper as well as the answer when revising.
   const promptBudget = llm.contextSize - NOTES_TOKENS - (blocks ? 64 : 0)
-  const base = { note: input.note, revision, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling: input.words && spellingLine(input.words), oneMic: oneMic(input.segments), template: input.template }
+  const base = { note: input.note, revision, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling: input.words && spellingLine(input.words), oneMic: oneMic(input.segments) }
+  let template = input.template
+  // a revision keeps the shape of the summary it changes
+  const choose = template || blocks ? undefined : input.choose
+  const choice = choose && { templates: choose.templates, title: input.meeting.title, attendees: input.meeting.attendees, ...(input.segments.some((s) => s.text.trim()) ? {} : { mine: input.mine.trim() }) }
   const segments = input.words ? input.segments.map((x) => ({ ...x, text: respell(x.text, input.words!) })) : input.segments
   const times: TimedText[] = []
   let transcript = transcriptText(segments, onReading ? times : undefined)
@@ -485,8 +495,11 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   for (let round = 0; round < 3; round++) {
     const lines = transcript.split('\n')
     const done = round === 0 ? reusable(lines, earlier) : []
-    const empty = enhancePrompt({ ...base, noYou, transcript: '', parts })
-    const [overhead, ...lineTokens] = await llm.count([blocks ? empty + '\n\n' + wholeInstruction : empty, ...lines])
+    // still to be chosen: there must be room for the choice, and for whichever template it is
+    const asks = (choose?.templates ?? [template]).map((x) => enhancePrompt({ ...base, template: x, noYou, transcript: '', parts })).map((x) => (blocks ? x + '\n\n' + wholeInstruction : x))
+    if (choice) asks.push(`${transcriptPart('', parts)}\n\n${templateChoicePrompt(choice)}`)
+    const counts = await llm.count([...asks, ...lines])
+    const overhead = Math.max(...counts.slice(0, asks.length)), lineTokens = counts.slice(asks.length)
     input.signal?.throwIfAborted()
     const total = lineTokens.reduce((a, b) => a + b + 1, 0)
     if (blocks && overhead > promptBudget) throw new Error('The summary is too long to revise')
@@ -529,7 +542,11 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
       .then((raw) => cleanTitle(raw, input.me), (e) => { console.error('a title from the notes failed', e); return '' }))
   }
 
-  const prompt = enhancePrompt({ ...base, noYou, transcript, parts })
+  if (choose && choice) {
+    template = await chooseTemplate(llm, transcriptPart(transcript, parts), choice, input.signal)
+    choose.chosen(template)
+  }
+  const prompt = enhancePrompt({ ...base, template, noYou, transcript, parts })
   if (blocks) {
     // The first reply selects the blocks to change. Only the finished revision is public.
     let readingInput = !parts
@@ -549,13 +566,19 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
 
   let md = tidyNotes(await llm.chat(prompt, (text) => { if (!input.signal?.aborted) onToken(text) }, { maxTokens: NOTES_TOKENS }), !!input.note?.trim())
   input.signal?.throwIfAborted()
-  if (input.template && input.template !== 'general') {
-    md = withoutEmpty(md, input.template)
+  if (template && !isPlainGeneral(template)) {
+    md = withoutEmpty(md, template)
+    // the model chose wrong: a general one has a place for everything
+    if (!md && choose && template.id !== 'general') {
+      const general = templateIn(choose.templates, 'general')
+      choose.chosen(general)
+      return enhance({ ...input, template: general, choose: undefined }, llm, onToken, onReading, earlier)
+    }
     // nothing of the meeting fits the template: the summary they have is never replaced by a blank one
     if (!md) throw new Error('Nothing in the meeting fits this template')
   }
   const written = md
-  const heading = stepsHeading(input.template)
+  const heading = stepsHeading(template)
   // the model sometimes stops before the next steps (it samples): ask for just that part, after what it wrote. Notes
   // with three sections or more and still none had none to give
   if (md && heading && !OWNER.test(md) && (md.match(/^## /gm) ?? []).length < 3) {
@@ -580,5 +603,5 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   titleLater(prompt, written)
   input.signal?.throwIfAborted()
   // a standup's own labels ("Done") are often ones they typed too: taken out as copies, what is under them would have no name
-  return markMine(input.template === 'standup' ? md : withoutCopies(md, input.mine), input.mine)
+  return markMine(template?.layout === 'people' ? md : withoutCopies(md, input.mine), input.mine)
 }
