@@ -1359,5 +1359,7 @@
   "Download and switch": "Descargar y cambiar",
   "Switching downloads {name} ({size}) to this Mac.": "Al cambiar se descarga {name} ({size}) en este Mac.",
   "Then {name} ({size}) downloads in the background.": "Después se descarga {name} ({size}) en segundo plano.",
-  "Switching downloads {name} ({size}) to this PC.": "Al cambiar se descarga {name} ({size}) en este PC."
+  "Switching downloads {name} ({size}) to this PC.": "Al cambiar se descarga {name} ({size}) en este PC.",
+  "Standup": "Reunión diaria",
+  "Summary template": "Plantilla del resumen"
 }

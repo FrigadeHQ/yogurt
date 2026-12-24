@@ -1347,5 +1347,7 @@
   "Download and switch": "Λήψη και εναλλαγή",
   "Switching downloads {name} ({size}) to this Mac.": "Με την εναλλαγή γίνεται λήψη του {name} ({size}) σε αυτό το Mac.",
   "Then {name} ({size}) downloads in the background.": "Έπειτα γίνεται λήψη του {name} ({size}) στο παρασκήνιο.",
-  "Switching downloads {name} ({size}) to this PC.": "Με την εναλλαγή γίνεται λήψη του {name} ({size}) σε αυτόν τον υπολογιστή."
+  "Switching downloads {name} ({size}) to this PC.": "Με την εναλλαγή γίνεται λήψη του {name} ({size}) σε αυτόν τον υπολογιστή.",
+  "Standup": "Σύντομη ημερήσια σύσκεψη",
+  "Summary template": "Πρότυπο σύνοψης"
 }

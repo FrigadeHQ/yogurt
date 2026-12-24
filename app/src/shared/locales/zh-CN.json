@@ -1266,5 +1266,7 @@
   "Download and switch": "下载并切换",
   "Switching downloads {name} ({size}) to this Mac.": "切换会将 {name}（{size}）下载到这台 Mac。",
   "Then {name} ({size}) downloads in the background.": "然后会在后台下载 {name}（{size}）。",
-  "Switching downloads {name} ({size}) to this PC.": "切换会将 {name}（{size}）下载到这台电脑。"
+  "Switching downloads {name} ({size}) to this PC.": "切换会将 {name}（{size}）下载到这台电脑。",
+  "Standup": "站会",
+  "Summary template": "摘要模板"
 }

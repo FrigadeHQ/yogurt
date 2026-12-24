@@ -1347,5 +1347,7 @@
   "Download and switch": "Lataa ja vaihda",
   "Switching downloads {name} ({size}) to this Mac.": "Vaihto lataa tälle Macille mallin {name} ({size}).",
   "Then {name} ({size}) downloads in the background.": "Sen jälkeen {name} ({size}) latautuu taustalla.",
-  "Switching downloads {name} ({size}) to this PC.": "Vaihto lataa tälle tietokoneelle mallin {name} ({size})."
+  "Switching downloads {name} ({size}) to this PC.": "Vaihto lataa tälle tietokoneelle mallin {name} ({size}).",
+  "Standup": "Päivittäispalaveri",
+  "Summary template": "Yhteenvedon malli"
 }

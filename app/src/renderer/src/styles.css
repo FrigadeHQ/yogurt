@@ -983,6 +983,8 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-primary-tools { display:flex;align-items:center;align-self:flex-start;height:34px;margin-inline-start:auto;min-width:32px;flex:0 1 auto;gap:8px; }
 .note-primary-tools [data-testid=spoken-chip] { --muted:#515151; }
 @media (prefers-color-scheme:dark) { .note-primary-tools [data-testid=spoken-chip] { --muted:#b1b1b3; } }
+.note-primary-tools [data-testid=template-chip] { --muted:#515151; }
+@media (prefers-color-scheme:dark) { .note-primary-tools [data-testid=template-chip] { --muted:#b1b1b3; } }
 .note-transcript-tools { width:32px;min-width:32px;flex:none;container-type:inline-size; }
 .note-primary-tools .transcript-toolbar { padding:0;border:0;flex-wrap:nowrap;width:100%;justify-content:flex-end; }
 .note-primary-tools .transcript-find-clip { width:clamp(240px,100cqw,376px); }
@@ -1440,6 +1442,8 @@ button.primary:disabled { background:var(--control);border-color:transparent;box
   .note-primary-tools { flex:none;gap:4px;min-width:0; }
   .note-primary-tools [data-testid=spoken-chip] { width:20px;padding-inline:2px; }
   .note-primary-tools [data-testid=spoken-chip]>span { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
+  .note-primary-tools [data-testid=template-chip] { width:20px;padding-inline:2px; }
+  .note-primary-tools [data-testid=template-chip]>span { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
 }
 
 /* Horizontal swipes stay put; every surface keeps its existing vertical scrolling and bounce. */

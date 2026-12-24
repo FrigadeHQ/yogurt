@@ -1296,5 +1296,7 @@
   "Download and switch": "Letöltés és váltás",
   "Switching downloads {name} ({size}) to this Mac.": "Váltáskor a(z) {name} ({size}) letöltődik erre a Macre.",
   "Then {name} ({size}) downloads in the background.": "Utána a(z) {name} ({size}) a háttérben töltődik le.",
-  "Switching downloads {name} ({size}) to this PC.": "Váltáskor a(z) {name} ({size}) letöltődik erre a gépre."
+  "Switching downloads {name} ({size}) to this PC.": "Váltáskor a(z) {name} ({size}) letöltődik erre a gépre.",
+  "Standup": "Napi stand-up",
+  "Summary template": "Összefoglaló sablonja"
 }

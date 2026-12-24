@@ -1404,5 +1404,7 @@
   "Download and switch": "Pobierz i przełącz",
   "Switching downloads {name} ({size}) to this Mac.": "Przełączenie pobierze {name} ({size}) na ten Mac.",
   "Then {name} ({size}) downloads in the background.": "Potem w tle pobierze się {name} ({size}).",
-  "Switching downloads {name} ({size}) to this PC.": "Przełączenie pobierze {name} ({size}) na ten komputer."
+  "Switching downloads {name} ({size}) to this PC.": "Przełączenie pobierze {name} ({size}) na ten komputer.",
+  "Standup": "Codzienny stand-up",
+  "Summary template": "Szablon podsumowania"
 }

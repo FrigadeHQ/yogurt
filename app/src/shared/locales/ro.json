@@ -1370,5 +1370,7 @@
   "Download and switch": "Descarcă și comută",
   "Switching downloads {name} ({size}) to this Mac.": "Comutarea descarcă {name} ({size}) pe acest Mac.",
   "Then {name} ({size}) downloads in the background.": "Apoi {name} ({size}) se descarcă în fundal.",
-  "Switching downloads {name} ({size}) to this PC.": "Comutarea descarcă {name} ({size}) pe acest PC."
+  "Switching downloads {name} ({size}) to this PC.": "Comutarea descarcă {name} ({size}) pe acest PC.",
+  "Standup": "Ședință zilnică",
+  "Summary template": "Șablon de rezumat"
 }

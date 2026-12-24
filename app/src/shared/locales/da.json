@@ -1341,5 +1341,7 @@
   "Download and switch": "Download og skift",
   "Switching downloads {name} ({size}) to this Mac.": "Når du skifter, downloades {name} ({size}) til denne Mac.",
   "Then {name} ({size}) downloads in the background.": "Derefter downloades {name} ({size}) i baggrunden.",
-  "Switching downloads {name} ({size}) to this PC.": "Når du skifter, downloades {name} ({size}) til denne pc."
+  "Switching downloads {name} ({size}) to this PC.": "Når du skifter, downloades {name} ({size}) til denne pc.",
+  "Standup": "Stand-up-møde",
+  "Summary template": "Resuméskabelon"
 }

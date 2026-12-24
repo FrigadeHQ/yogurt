@@ -23,7 +23,7 @@ import { openStore, type Store } from '../src/main/store'
 import { hookVoices, type TellApart } from '../src/main/voices'
 import { meetingStatus } from '../src/shared/meetingStatus'
 import { noteTranscriptNotice } from '../src/renderer/src/components/Transcription'
-import { rewriteNote } from '../src/main/ipcArgs'
+import { rewriteNote, templatePick } from '../src/main/ipcArgs'
 import { isSpoken } from '../src/shared/spoken'
 import { transcriptionBusy } from '../src/shared/transcription'
 import type { NoteView } from '../src/shared/types'
@@ -37,7 +37,7 @@ const part = (from: string, to: string) => {
   return main.slice(begin, end)
 }
 const HANDLERS = transpileModule(
-  part("  ipcMain.handle('transcript:run',", "  ipcMain.handle('meetings:resume',") + part('  const writeAgain = (id: unknown, note: unknown): boolean => {', "  app.on('will-quit', () => { void notes.stopGists()"),
+  part("  ipcMain.handle('transcript:run',", "  ipcMain.handle('meetings:resume',") + part('  const writeAgain = (id: unknown, note: unknown, pick?: unknown): boolean => {', "  app.on('will-quit', () => { void notes.stopGists()"),
   { compilerOptions: { target: ScriptTarget.ES2022, module: ModuleKind.ESNext } }).outputText
 function windowHandlers(deps: Record<string, unknown>) {
   const made = new Map<string, (event: unknown, ...args: unknown[]) => unknown>(), sender = {}
@@ -217,7 +217,7 @@ function app(o: {
   cleanup.push(onMeetingStart((m) => pass.forget(m.id)))
 
   const call = windowHandlers({ store, notes, savedTranscriptions: jobs, finishingPass: pass, uploads: { preparing: () => undefined }, stopSavePending: () => false,
-    isId: (x: unknown) => typeof x === 'string', known: (x: unknown) => typeof x === 'string' && !!store.meeting(x), canReread: () => true, transcriptionBusy, isSpoken, rewriteNote })
+    isId: (x: unknown) => typeof x === 'string', known: (x: unknown) => typeof x === 'string' && !!store.meeting(x), canReread: () => true, transcriptionBusy, isSpoken, rewriteNote, templatePick })
 
   /** a meeting recorded from its first word to its last, the call app read all the way */
   const record = () => {

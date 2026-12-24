@@ -1266,5 +1266,7 @@
   "Download and switch": "ดาวน์โหลดและสลับ",
   "Switching downloads {name} ({size}) to this Mac.": "การสลับจะดาวน์โหลด {name} ({size}) ลงใน Mac เครื่องนี้",
   "Then {name} ({size}) downloads in the background.": "จากนั้น {name} ({size}) จะดาวน์โหลดอยู่เบื้องหลัง",
-  "Switching downloads {name} ({size}) to this PC.": "การสลับจะดาวน์โหลด {name} ({size}) ลงใน PC เครื่องนี้"
+  "Switching downloads {name} ({size}) to this PC.": "การสลับจะดาวน์โหลด {name} ({size}) ลงใน PC เครื่องนี้",
+  "Standup": "ประชุมสแตนด์อัป",
+  "Summary template": "เทมเพลตสรุป"
 }

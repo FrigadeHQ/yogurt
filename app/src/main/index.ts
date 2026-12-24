@@ -81,7 +81,7 @@ import { activeMeeting, bindMeetingApp, changeAttendee, getMeeting, initMeetings
 import { deleteMeeting } from './deleteMeeting'
 import { emptyTrash, moveToTrash, purgeTrash } from './trash'
 import { createFinishingPass } from './finishingPass'
-import { isId, text, rewriteNote, notesAiInput } from './ipcArgs'
+import { isId, text, rewriteNote, templatePick, notesAiInput } from './ipcArgs'
 import { hookMics } from './mics'
 import { activeCapture, audioHelperPath, hookCapture, joinParts, onCaptureStart, onRecordingEvent, prepareAppend, recordingFinished, recordingPaused, recordingSettled, rejoinInterrupted, setMicMuted, setRecordingPaused, settleRecording, tell, type WarnCode } from './capture'
 import { createWidget } from './widget'
@@ -1570,15 +1570,15 @@ app.whenReady().then(() => {
   })
   ipcMain.handle('notes:stop', (_e, id: unknown) => { if (known(id)) return notes.stop(id) })
   // "Write again", from the note or an AI app; false when it can't start now
-  const writeAgain = (id: unknown, note: unknown): boolean => {
-    const instruction = rewriteNote(note)
-    if (!known(id) || instruction === undefined || transcriptionBusy(store.meeting(id)?.transcriptionState)) return false
+  const writeAgain = (id: unknown, note: unknown, pick?: unknown): boolean => {
+    const instruction = rewriteNote(note), template = templatePick(pick)
+    if (!known(id) || instruction === undefined || template === null || transcriptionBusy(store.meeting(id)?.transcriptionState)) return false
     // stopped while it was finished off after its recording: the rest of that first, then the summary
-    if (finishingPass.summarize(id, instruction)) return true
-    void notes.writeAgain(id, instruction, true)
+    if (finishingPass.summarize(id, instruction, template)) return true
+    void notes.writeAgain(id, instruction, true, template)
     return true
   }
-  ipcMain.handle('notes:write-again', (_e, id: unknown, note: unknown) => { writeAgain(id, note) })
+  ipcMain.handle('notes:write-again', (_e, id: unknown, note: unknown, template: unknown) => { writeAgain(id, note, template) })
   app.on('will-quit', () => { void notes.stopGists(); engine.dispose() })
   // an earlier quit or crash may have left parts unjoined: try again now
   const rejoined = rejoinInterrupted(join(userDataDir(), 'meetings'), async dir => {

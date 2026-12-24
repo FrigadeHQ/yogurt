@@ -1302,5 +1302,7 @@
   "Download and switch": "ডাউনলোড করে বদলান",
   "Switching downloads {name} ({size}) to this Mac.": "বদলালে এই Mac-এ {name} ({size}) ডাউনলোড হবে।",
   "Then {name} ({size}) downloads in the background.": "তারপর {name} ({size}) পেছনে ডাউনলোড হবে।",
-  "Switching downloads {name} ({size}) to this PC.": "বদলালে এই PC-তে {name} ({size}) ডাউনলোড হবে।"
+  "Switching downloads {name} ({size}) to this PC.": "বদলালে এই PC-তে {name} ({size}) ডাউনলোড হবে।",
+  "Standup": "স্ট্যান্ডআপ",
+  "Summary template": "সারাংশের টেমপ্লেট"
 }

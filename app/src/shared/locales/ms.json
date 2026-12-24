@@ -1266,5 +1266,7 @@
   "Download and switch": "Muat turun dan tukar",
   "Switching downloads {name} ({size}) to this Mac.": "Menukar akan memuat turun {name} ({size}) ke Mac ini.",
   "Then {name} ({size}) downloads in the background.": "Kemudian {name} ({size}) dimuat turun di latar belakang.",
-  "Switching downloads {name} ({size}) to this PC.": "Menukar akan memuat turun {name} ({size}) ke PC ini."
+  "Switching downloads {name} ({size}) to this PC.": "Menukar akan memuat turun {name} ({size}) ke PC ini.",
+  "Standup": "Mesyuarat harian",
+  "Summary template": "Templat ringkasan"
 }

@@ -1425,5 +1425,7 @@
   "Download and switch": "تنزيل والتبديل",
   "Switching downloads {name} ({size}) to this Mac.": "سيؤدي التبديل إلى تنزيل {name} ({size}) على هذا الـ Mac.",
   "Then {name} ({size}) downloads in the background.": "ثم يُنزَّل {name} ({size}) في الخلفية.",
-  "Switching downloads {name} ({size}) to this PC.": "سيؤدي التبديل إلى تنزيل {name} ({size}) على هذا الكمبيوتر."
+  "Switching downloads {name} ({size}) to this PC.": "سيؤدي التبديل إلى تنزيل {name} ({size}) على هذا الكمبيوتر.",
+  "Standup": "اجتماع يومي سريع",
+  "Summary template": "قالب الملخص"
 }

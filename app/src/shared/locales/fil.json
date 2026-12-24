@@ -1323,5 +1323,7 @@
   "Download and switch": "I-download at lumipat",
   "Switching downloads {name} ({size}) to this Mac.": "Kapag lumipat, mada-download ang {name} ({size}) sa Mac na ito.",
   "Then {name} ({size}) downloads in the background.": "Pagkatapos, mada-download ang {name} ({size}) sa background.",
-  "Switching downloads {name} ({size}) to this PC.": "Kapag lumipat, mada-download ang {name} ({size}) sa PC na ito."
+  "Switching downloads {name} ({size}) to this PC.": "Kapag lumipat, mada-download ang {name} ({size}) sa PC na ito.",
+  "Standup": "Stand-up",
+  "Summary template": "Template ng buod"
 }

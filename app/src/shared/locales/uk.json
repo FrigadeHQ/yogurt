@@ -1394,5 +1394,7 @@
   "Download and switch": "Завантажити й перемкнути",
   "Switching downloads {name} ({size}) to this Mac.": "Перемикання завантажить {name} ({size}) на цей Mac.",
   "Then {name} ({size}) downloads in the background.": "Потім у фоні завантажиться {name} ({size}).",
-  "Switching downloads {name} ({size}) to this PC.": "Перемикання завантажить {name} ({size}) на цей ПК."
+  "Switching downloads {name} ({size}) to this PC.": "Перемикання завантажить {name} ({size}) на цей ПК.",
+  "Standup": "Стендап",
+  "Summary template": "Шаблон підсумку"
 }

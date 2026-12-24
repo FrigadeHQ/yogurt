@@ -1266,5 +1266,7 @@
   "Download and switch": "Tải xuống và chuyển",
   "Switching downloads {name} ({size}) to this Mac.": "Khi chuyển, {name} ({size}) sẽ được tải xuống máy Mac này.",
   "Then {name} ({size}) downloads in the background.": "Sau đó {name} ({size}) sẽ tải xuống trong nền.",
-  "Switching downloads {name} ({size}) to this PC.": "Khi chuyển, {name} ({size}) sẽ được tải xuống máy tính này."
+  "Switching downloads {name} ({size}) to this PC.": "Khi chuyển, {name} ({size}) sẽ được tải xuống máy tính này.",
+  "Standup": "Họp nhanh hằng ngày",
+  "Summary template": "Mẫu tóm tắt"
 }

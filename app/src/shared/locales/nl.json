@@ -1344,5 +1344,7 @@
   "Download and switch": "Downloaden en overschakelen",
   "Switching downloads {name} ({size}) to this Mac.": "Overschakelen downloadt {name} ({size}) naar deze Mac.",
   "Then {name} ({size}) downloads in the background.": "Daarna downloadt {name} ({size}) op de achtergrond.",
-  "Switching downloads {name} ({size}) to this PC.": "Overschakelen downloadt {name} ({size}) naar deze pc."
+  "Switching downloads {name} ({size}) to this PC.": "Overschakelen downloadt {name} ({size}) naar deze pc.",
+  "Standup": "Stand-up",
+  "Summary template": "Sjabloon voor samenvatting"
 }

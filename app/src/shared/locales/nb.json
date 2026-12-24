@@ -1344,5 +1344,7 @@
   "Download and switch": "Last ned og bytt",
   "Switching downloads {name} ({size}) to this Mac.": "Når du bytter, lastes {name} ({size}) ned til denne Macen.",
   "Then {name} ({size}) downloads in the background.": "Deretter lastes {name} ({size}) ned i bakgrunnen.",
-  "Switching downloads {name} ({size}) to this PC.": "Når du bytter, lastes {name} ({size}) ned til denne pcen."
+  "Switching downloads {name} ({size}) to this PC.": "Når du bytter, lastes {name} ({size}) ned til denne pcen.",
+  "Standup": "Stand-up-møte",
+  "Summary template": "Sammendragsmal"
 }

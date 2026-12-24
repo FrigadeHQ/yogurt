@@ -1296,5 +1296,7 @@
   "Download and switch": "İndir ve geç",
   "Switching downloads {name} ({size}) to this Mac.": "Geçiş, {name} ({size}) modelini bu Mac’e indirir.",
   "Then {name} ({size}) downloads in the background.": "Ardından {name} ({size}) arka planda iner.",
-  "Switching downloads {name} ({size}) to this PC.": "Geçiş, {name} ({size}) modelini bu bilgisayara indirir."
+  "Switching downloads {name} ({size}) to this PC.": "Geçiş, {name} ({size}) modelini bu bilgisayara indirir.",
+  "Standup": "Günlük toplantı",
+  "Summary template": "Özet şablonu"
 }

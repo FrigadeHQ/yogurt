@@ -52,21 +52,27 @@ export class FakeEngine implements Engine {
     // who was there, as the prompt says: shown, so a note written again for new people can be told apart
     const invited = /People invited: (.*)\. "You"/.exec(asked)?.[1]
     const own = /<notes>\n([\s\S]*?)\n<\/notes>/.exec(asked)?.[1].split('\n')[0].replace(/^\s*[-*]\s+/, '').trim()
+    // the same meeting in the template the prompt asks for, without the headings it has nothing for
+    const oneOnOne = asked.includes('\n- This was a 1:1 '), standup = asked.includes('\n- This was a standup.')
     const steps = [
-      '## Next steps',
+      oneOnOne ? '## Commitments' : '## Next steps',
       // the name from the call when the transcript has it, plain words when it is Them
       `- **${asked.includes('Bo Park: She will send a draft') ? 'Bo Park' : 'The others'}:** Send the release notes draft by Friday.`,
       '- **You:** Share the launch plan with the team.',
     ]
     // not shown while it is written, so it comes back at once rather than at reading speed
     if (followUp) return signal?.aborted ? '' : steps.join('\n')
-    const md = [
-      '## Launch plan',
+    const md = standup ? [
+      '## You', '- **Next**', '  - Share the launch plan with the team.',
+      `## ${asked.includes('Bo Park: She will send a draft') ? 'Bo Park' : 'The others'}`, '- **Next**', '  - Send the release notes draft by Friday.',
+      '## Team', '- The site goes live on **Tuesday**.',
+    ].join('\n') : [
+      oneOnOne ? '## Their topics' : '## Launch plan',
       ...(own ? [`- <mine>${own}</mine>`] : []),
       '- The site goes live on **Tuesday**.',
       '  - The email goes out on Wednesday morning.',
       ...(invited && invited !== 'not known' ? [`- With ${invited}.`] : []),
-      '## Release notes',
+      ...(oneOnOne ? [] : ['## Release notes']),
       '- A draft is due by Friday.',
       ...steps,
     ].join('\n')

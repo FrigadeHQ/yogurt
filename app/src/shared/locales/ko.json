@@ -1266,5 +1266,7 @@
   "Download and switch": "다운로드하고 전환",
   "Switching downloads {name} ({size}) to this Mac.": "전환하면 이 Mac에 {name}({size})이(가) 다운로드돼요.",
   "Then {name} ({size}) downloads in the background.": "그다음 {name}({size})이(가) 백그라운드에서 다운로드돼요.",
-  "Switching downloads {name} ({size}) to this PC.": "전환하면 이 PC에 {name}({size})이(가) 다운로드돼요."
+  "Switching downloads {name} ({size}) to this PC.": "전환하면 이 PC에 {name}({size})이(가) 다운로드돼요.",
+  "Standup": "스탠드업",
+  "Summary template": "요약 템플릿"
 }
