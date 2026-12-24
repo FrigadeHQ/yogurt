@@ -55,6 +55,8 @@ export type YogurtApi = {
   os: string
   /** what this computer can do (shared/platform.ts): Windows and Linux hide the calendar and names from calls */
   capabilities: Capabilities
+  /** the computer's region as a locale (main/locale.ts regionLocale), for the first day of the week and numeric dates */
+  region: string
   /** test mode: stand-ins for models, audio and calendars */
   fake: boolean
   models: {

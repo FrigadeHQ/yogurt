@@ -96,6 +96,16 @@ it.each([
   expect(parseSearchQuery(text, { now: new Date(now), locale: 'en-GB', since: true }).date).toEqual({ start, end })
 })
 
+it.each([
+  ['es', '¿Qué pasó esta semana?'], ['de', 'Was ist diese Woche passiert?'], ['fr', "Que s'est-il passé cette semaine ?"],
+  ['pt', 'O que aconteceu esta semana?'], ['it', 'Che cosa è successo questa settimana?'], ['nl', 'Wat is er deze week gebeurd?'],
+])('narrows to the same meetings when the question is in %s', (_language, text) => {
+  const r = rig(3)
+  const english = r.tools.headStart(question), got = r.tools.headStart(text)
+  expect(got.meetings?.map(m => m.id)).toEqual(english.meetings?.map(m => m.id))
+  expect(got.period).toMatchObject({ from: english.period!.from, to: english.period!.to })
+})
+
 it('keeps an explicitly named meeting inside the period without matching date words as titles', () => {
   const r = rig(3)
   r.store.updateMeeting(r.ids[0], { title: 'Standup' })

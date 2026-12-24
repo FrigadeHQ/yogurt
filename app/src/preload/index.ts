@@ -5,7 +5,7 @@ import { audioUpload } from './audioUpload'
 import type { DictationView } from '../shared/dictation'
 import type { WidgetLayout } from '../shared/widgetMorph'
 import { contextBridge, ipcRenderer } from 'electron'
-import { capabilities, platformOf } from '../shared/platform'
+import { capabilities, platformOf, REGION_ARG } from '../shared/platform'
 import type { CompanionStatus } from '../shared/companion'
 import type { AutoExportState, ChatView, ConversationSummary, ConversationView, NoteView, PromptAction, PromptView, SetupState, UpdateStatus, WidgetView, YogurtApi } from '../shared/types'
 
@@ -20,6 +20,7 @@ const api: YogurtApi = {
   platform: process.platform,
   os: platformOf(process.platform, process.env),
   capabilities: capabilities(platformOf(process.platform, process.env)),
+  region: process.argv.find(arg => arg.startsWith(REGION_ARG))?.slice(REGION_ARG.length) || navigator.language,
   fake: process.env.YOGURT_FAKE === '1',
   models: {
     list: () => ipcRenderer.invoke('models:list'),

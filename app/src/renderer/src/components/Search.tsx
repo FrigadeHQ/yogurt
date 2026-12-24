@@ -67,7 +67,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
   const [scope, setScope] = useState(folder)
   const [people, setPeople] = useState<SearchPerson[]>([])
   const [chosenPeople, setChosenPeople] = useState<Person[]>(initial?.people ?? [])
-  const searchOptions = { locale: navigator.language, language: language() }
+  const searchOptions = { locale: window.yogurt.region, language: language(), anyLanguage: true, names: people.map(p => p.name) }
   const personQuery = matchSearchPeople(q, people, chosenPeople, searchOptions)
   const selectedPeople = uniqueSearchPeople(personQuery.matches.map(({ person: { name, email } }) => ({ name, email })))
   const peopleKey = selectedPeople.map(searchPersonKey).join('|')

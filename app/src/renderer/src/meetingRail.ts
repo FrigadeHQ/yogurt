@@ -34,7 +34,7 @@ export function railMovement(top: number) {
 }
 
 /** Like search, follow the device's regional week even if the person chose a different language for the app. */
-export function railWeekStart(lang: string, locale = globalThis.navigator?.language): number {
+export function railWeekStart(lang: string, locale = globalThis.window?.yogurt?.region): number {
   return weekStartsOn(locale || lang)
 }
 

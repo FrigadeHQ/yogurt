@@ -1,6 +1,9 @@
 import { PERMISSION_KINDS } from '../main/permissions'
 import type { PermissionKind } from './types'
 
+/** How the main window is started with the computer's region, for the preload to read: YogurtApi region */
+export const REGION_ARG = '--yogurt-region='
+
 /**
  * What Yogurt can do on each computer, in one place, so main and the windows hide the same things.
  * A Mac has everything, as it always had. Windows and Linux turn features on here as each one gets its own helper.

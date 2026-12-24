@@ -16,6 +16,11 @@ const DAY = 86_400_000
 export function localeTag(tag: string): string | undefined {
   try { return Intl.getCanonicalLocales(tag.split('@')[0].replaceAll('_', '-'))[0] } catch { return undefined }
 }
+/** The same tag with the region that keyword names: en-US@rg=eszzzz keeps the language and takes Spain's clock, dates and weeks. */
+export function regionTag(id: string): string | undefined {
+  const tag = localeTag(id), region = /[@;]rg=([a-z]{2})zzzz(?:;|$)/i.exec(id)?.[1]
+  return tag && region ? new Intl.Locale(tag, { region: region.toUpperCase() }).toString() : tag
+}
 /** whole calendar days from `ms` to today (0 today, 1 yesterday, -1 tomorrow) */
 export const daysAgo = (ms: number, now = Date.now()) =>
   Math.round((new Date(new Date(now).toDateString()).getTime() - new Date(new Date(ms).toDateString()).getTime()) / DAY)

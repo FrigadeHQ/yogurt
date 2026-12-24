@@ -1,14 +1,15 @@
-import { app, ipcMain } from 'electron'
+import { ipcMain } from 'electron'
 import { SEARCH_FILTER_LIMIT, SEARCH_PAGE_SIZE } from '../shared/searchQuery'
 import type { MeetingSearch } from '../shared/types'
 import { language as uiLanguage } from '../shared/i18n'
 import { isId } from './ipcArgs'
+import { regionLocale } from './locale'
 import { isFake } from './paths'
 import type { Store } from './store'
 import { searchPeopleIndex } from './people'
 import { paletteSearch, resultCards, validPeople, type searchThread } from './searchThread'
 
-const searchLocale = () => ({ locale: app.getLocale(), language: uiLanguage() })
+const searchLocale = () => ({ locale: regionLocale(), language: uiLanguage(), anyLanguage: true })
 function validRequest(store: Store, value: unknown): value is MeetingSearch {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const r = value as Record<string, unknown>

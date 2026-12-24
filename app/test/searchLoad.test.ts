@@ -6,7 +6,7 @@ import { matchSearchPeople } from '../src/shared/searchPeople'
 import { parseSearchQuery } from '../src/shared/searchQuery'
 
 const handlers = new Map<string, (...args: unknown[]) => Promise<unknown>>()
-vi.mock('electron', () => ({ default: {}, app: { getLocale: () => 'en-US' },
+vi.mock('electron', () => ({ default: {}, app: { getSystemLocale: () => 'en-US' },
   ipcMain: { handle: (channel: string, handler: (...args: unknown[]) => Promise<unknown>) => handlers.set(channel, handler) },
 }))
 

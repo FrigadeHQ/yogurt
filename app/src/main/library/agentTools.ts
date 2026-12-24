@@ -45,8 +45,9 @@ export function askSearch(d: Pick<Deps, 'store' | 'library'>) {
     initial(o: SearchContext, question: string, follow?: string[], previousQuestion?: string): ToolResult {
       let meetings = available(d.library, o.scope)
       const who = people(d.library), names = (m: typeof meetings[number]) => [...m.attendees, ...(who.get(m.id) ?? [])]
-      const filters = parseFilters(question, { now: o.now, names: meetings.flatMap(names) })
-      const dated = parseSearchQuery(question, { now: new Date(o.now), locale: o.locale, language: 'en', since: true })
+      const everyone = meetings.flatMap(names)
+      const filters = parseFilters(question, { now: o.now, names: everyone, locale: o.locale })
+      const dated = parseSearchQuery(question, { now: new Date(o.now), locale: o.locale, language: 'en', since: true, anyLanguage: true, names: everyone })
       if (dated.date) { filters.from = dated.date.start; filters.to = dated.date.end; filters.rest = dated.text }
       const period = filters.from !== undefined ? { from: filters.from, to: filters.to!, recap: /\b(?:what happened|summari[sz]e|recap|overview|catch me up|sum up)\b/i.test(question) && !/\b(?:about|regarding|on the topic)\b/i.test(filters.rest) } : undefined
       // Match a full title or a distinctive title word, never a substring inside a word.
@@ -86,7 +87,7 @@ export function askSearch(d: Pick<Deps, 'store' | 'library'>) {
       const nameWords = new Set(filters.people.flatMap(wordsOf))
       const topic = wordsOf(filters.rest).filter(w => !nameWords.has(w))
       if (!period && filters.people.length && topic.length) {
-        const hits = new Set(d.store.searchMatches(topic.join(' '), { now: new Date(o.now) }).map(h => h.meetingId))
+        const hits = new Set(d.store.searchMatches(topic.join(' '), { now: new Date(o.now), locale: o.locale }).map(h => h.meetingId))
         const relevant = meetings.filter(m => hits.has(m.id))
         if (relevant.length) meetings = relevant
       }
@@ -98,10 +99,10 @@ export function askSearch(d: Pick<Deps, 'store' | 'library'>) {
       const note = [filters.from !== undefined ? `The requested date range is ${new Date(filters.from).toLocaleDateString('en-US')} through ${new Date(filters.to!).toLocaleDateString('en-US')}, end exclusive.` : '', total > meetings.length ? 'Meeting list cut to the newest 12 meetings.' : ''].filter(Boolean).join(' ')
       return { ...(period ? { period } : {}), scoped: o.scope !== undefined, people: filters.people, searchIds, followed, needsTranscript, items: [], meetings: meetings.map(m => ({ id: m.id, title: m.title, date: new Date(m.startedAt).toISOString(), people: names(m) })), step: { kind: 'found', count: total, ...(period ? { period } : {}) }, ...(note ? { note } : {}) }
     },
-    words(now: number, topic: string, speakers: string[], ids: string[]) {
+    words({ now, locale }: Pick<SearchContext, 'now' | 'locale'>, topic: string, speakers: string[], ids: string[]) {
       const within = new Set(ids)
       const hits = speakers.length && !topic ? ids.map(meetingId => ({ meetingId, read: undefined }))
-        : d.store.searchMatches(topic, { now: new Date(now) }).filter(h => within.has(h.meetingId))
+        : d.store.searchMatches(topic, { now: new Date(now), locale }).filter(h => within.has(h.meetingId))
       // Every meeting supplies at least a fallback unless a specific speaker has to be heard.
       const candidates = speakers.length ? hits : hits.slice(0, 12)
       const byMeeting = d.store.searchLines(candidates.map(h => h.meetingId), topic, speakers, speakers.length ? 12 : 1)
@@ -200,7 +201,7 @@ function tools(d: Deps, o: SearchContext, search: Reads | AskThread) {
       const topic = speakers.length ? wordsOf(query).filter(w => !nameWords.has(w)).join(' ') : query
       selection()
       if (name === 'search_words') {
-        const hits = await search.words(o.now, topic, speakers, [...within.keys()])
+        const hits = await search.words({ now: o.now, locale: o.locale }, topic, speakers, [...within.keys()])
         const kept = hits.map(h => {
           const m = within.get(h.meetingId)!
           return { meetingId: m.id, title: m.title, startedAt: m.startedAt, atMs: h.atMs, text: h.text || summary(m.id)[0]?.text || m.title }

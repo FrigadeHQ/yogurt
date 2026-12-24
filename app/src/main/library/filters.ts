@@ -1,7 +1,11 @@
+import { englishDates } from '../../shared/dateWords'
+import { weekStartsOn } from '../../shared/meetingRail'
+
 /**
  * Dates and people read out of a question in plain code, no model: they narrow which meetings are searched before
- * anything else. English words only for now; a question in another language is searched whole.
- * from/to: a range of meeting start times (local days, weeks starting on Monday). people: full names it mentions.
+ * anything else. The rules are in English; date phrases in the languages of dateLanguages.ts are put into English
+ * first, and a question in any other language is searched whole.
+ * from/to: a range of meeting start times (local days, weeks starting as they do in the region). people: full names it mentions.
  * rest: the question without its date words, for the word search.
  */
 export type Filters = { from?: number; to?: number; people: string[]; rest: string }
@@ -16,17 +20,17 @@ const EVERYDAY = new Set(['will', 'may', 'mark', 'bill', 'june', 'april', 'augus
 const midnight = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime() }
 /** a local day moved by n days (daylight saving keeps it at midnight) */
 const addDays = (t: number, n: number) => { const d = new Date(t); d.setDate(d.getDate() + n); d.setHours(0, 0, 0, 0); return d.getTime() }
-const monday = (t: number) => addDays(midnight(t), -((new Date(t).getDay() + 6) % 7))
+const weekStart = (t: number, first: number) => addDays(midnight(t), -((new Date(t).getDay() - first + 7) % 7))
 const monthStart = (y: number, m: number) => new Date(y, m, 1).getTime()
 const monthOf = (w: string) => { const i = MONTHS.indexOf(w); return i >= 0 ? i : SHORT.indexOf(w) }
 
-type Rule = { re: RegExp; range: (m: RegExpMatchArray, now: number) => [number, number] | undefined }
+type Rule = { re: RegExp; range: (m: RegExpMatchArray, now: number, firstDay: number) => [number, number] | undefined }
 const RULES: Rule[] = [
   { re: /\b(?:in |over |during )?the (?:past|last) (\d{1,3}) days\b/i, range: (m, now) => [now - Number(m[1]) * DAY, now] },
   { re: /\btoday\b|\bthis (?:morning|afternoon|evening)\b/i, range: (_m, now) => [midnight(now), addDays(now, 1)] },
   { re: /\byesterday\b/i, range: (_m, now) => [addDays(now, -1), midnight(now)] },
-  { re: /\b(this|last|past) week\b/i, range: (m, now) => {
-    const start = monday(now)
+  { re: /\b(this|last|past) week\b/i, range: (m, now, firstDay) => {
+    const start = weekStart(now, firstDay)
     return m[1].toLowerCase() === 'this' ? [start, addDays(start, 7)] : [addDays(start, -7), start]
   } },
   { re: /\b(this|last|past) month\b/i, range: (m, now) => {
@@ -55,14 +59,15 @@ const RULES: Rule[] = [
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-/** names: everyone known from the meetings (invited, or seen speaking), as full names */
-export function parseFilters(question: string, o: { now: number; names: string[] }): Filters {
-  let rest = question
+/** names: everyone known from the meetings (invited, or seen speaking), as full names. locale: the region's, as in
+ * parseSearchQuery, so a week is the same days in the command bar */
+export function parseFilters(question: string, o: { now: number; names: string[]; locale?: string }): Filters {
+  let rest = englishDates(question, o.names)
   let range: [number, number] | undefined
   for (const r of RULES) {
     const m = rest.match(r.re)
     if (!m) continue
-    const found = r.range(m, o.now)
+    const found = r.range(m, o.now, weekStartsOn(o.locale))
     if (!found) continue
     range ??= found
     rest = rest.replace(m[0], ' ')
