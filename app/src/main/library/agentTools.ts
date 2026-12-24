@@ -8,6 +8,7 @@ import { fuse } from './vectors'
 import { parseSearchQuery } from '../../shared/searchQuery'
 import { questionKind } from './kind'
 import { parseFilters } from './filters'
+import { englishDates } from './dateWords'
 import { meetingWords, respell } from '../vocab'
 import type { AgentMeeting, AgentStep } from '../../shared/askAgent'
 
@@ -45,8 +46,9 @@ export function askSearch(d: Pick<Deps, 'store' | 'library'>) {
     initial(o: SearchContext, question: string, follow?: string[], previousQuestion?: string): ToolResult {
       let meetings = available(d.library, o.scope)
       const who = people(d.library), names = (m: typeof meetings[number]) => [...m.attendees, ...(who.get(m.id) ?? [])]
-      const filters = parseFilters(question, { now: o.now, names: meetings.flatMap(names) })
-      const dated = parseSearchQuery(question, { now: new Date(o.now), locale: o.locale, language: 'en', since: true })
+      const everyone = meetings.flatMap(names)
+      const filters = parseFilters(question, { now: o.now, names: everyone })
+      const dated = parseSearchQuery(englishDates(question, everyone), { now: new Date(o.now), locale: o.locale, language: 'en', since: true })
       if (dated.date) { filters.from = dated.date.start; filters.to = dated.date.end; filters.rest = dated.text }
       const period = filters.from !== undefined ? { from: filters.from, to: filters.to!, recap: /\b(?:what happened|summari[sz]e|recap|overview|catch me up|sum up)\b/i.test(question) && !/\b(?:about|regarding|on the topic)\b/i.test(filters.rest) } : undefined
       // Match a full title or a distinctive title word, never a substring inside a word.

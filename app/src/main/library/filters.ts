@@ -1,6 +1,9 @@
+import { englishDates } from './dateWords'
+
 /**
  * Dates and people read out of a question in plain code, no model: they narrow which meetings are searched before
- * anything else. English words only for now; a question in another language is searched whole.
+ * anything else. The rules are in English; date phrases in the languages of dateLanguages.ts are put into English
+ * first, and a question in any other language is searched whole.
  * from/to: a range of meeting start times (local days, weeks starting on Monday). people: full names it mentions.
  * rest: the question without its date words, for the word search.
  */
@@ -57,7 +60,7 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** names: everyone known from the meetings (invited, or seen speaking), as full names */
 export function parseFilters(question: string, o: { now: number; names: string[] }): Filters {
-  let rest = question
+  let rest = englishDates(question, o.names)
   let range: [number, number] | undefined
   for (const r of RULES) {
     const m = rest.match(r.re)
