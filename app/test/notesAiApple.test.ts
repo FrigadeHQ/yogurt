@@ -2,8 +2,9 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { appleAvailable, appleLlm } from '../src/main/notesAi/apple'
+import { APPLE_CONTEXT, appleAvailable, appleLlm } from '../src/main/notesAi/apple'
 import { NotesAiError } from '../src/main/notesAi/error'
+import { notesTokens, summaryTokens } from '../src/main/notes/enhance'
 
 // A stand-in for `yogurt-audio apple-intelligence`: never the real model.
 const dirs: string[] = []
@@ -49,5 +50,14 @@ describe.skipIf(process.platform === 'win32')('Apple Intelligence for notes', ()
   it('reports availability from the helper, and none without one', async () => {
     expect(await appleAvailable(undefined)).toBe(false)
     if (process.platform === 'darwin') expect(await appleAvailable(fake(''))).toBe(true)
+  })
+})
+
+describe('a small context', () => {
+  it('shrinks the notes and part summaries; larger contexts keep their sizes', () => {
+    expect(notesTokens({ contextSize: APPLE_CONTEXT })).toBe(1024)
+    expect(summaryTokens({ contextSize: APPLE_CONTEXT })).toBe(512)
+    expect(notesTokens({ contextSize: 16_384 })).toBe(2048)
+    expect(summaryTokens({ contextSize: 16_384 })).toBe(700)
   })
 })

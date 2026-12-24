@@ -39,6 +39,12 @@ export type PartSummary = { lines: string[]; summary: string }
 export const NOTES_TOKENS = 2048
 /** each part's summary of a long meeting */
 export const SUMMARY_TOKENS = 700
+/**
+ * The notes and each part's summary take a quarter and an eighth of a small context (Apple Intelligence reads about 4,000
+ * tokens, prompt and answer together); from 8,000 tokens up it is the sizes above, as for every other model.
+ */
+export const notesTokens = (llm: Pick<Llm, 'contextSize'>): number => Math.min(NOTES_TOKENS, Math.floor(llm.contextSize / 4))
+export const summaryTokens = (llm: Pick<Llm, 'contextSize'>): number => Math.min(SUMMARY_TOKENS, Math.floor(llm.contextSize / 8))
 /** a long meeting is read in parts of at most this: smaller parts keep more detail */
 export const MAX_PART_TOKENS = 12_000
 
@@ -394,13 +400,13 @@ export function cleanTitle(raw: string, me = ''): string {
 /** the most transcript (in tokens) the notes prompt holds whole, with room for the notes */
 export async function wholeBudget(llm: Pick<Llm, 'count' | 'contextSize'>, language: string, mine = ''): Promise<number> {
   const [overhead] = await llm.count([enhancePrompt({ title: '', attendees: [], mine, transcript: '', language, minutes: 60 })])
-  return llm.contextSize - overhead - NOTES_TOKENS
+  return llm.contextSize - overhead - notesTokens(llm)
 }
 
 /** the biggest part of a long meeting, in tokens */
 export async function partBudget(llm: Pick<Llm, 'count' | 'contextSize'>, language: string): Promise<number> {
   const [overhead] = await llm.count([summaryPrompt('', 1, language)])
-  return Math.max(500, Math.min(MAX_PART_TOKENS, llm.contextSize - overhead - SUMMARY_TOKENS - 64))
+  return Math.max(500, Math.min(MAX_PART_TOKENS, llm.contextSize - overhead - summaryTokens(llm) - 64))
 }
 
 /** the earlier parts that cover the transcript's first lines, as long as they match it line for line */
@@ -463,7 +469,7 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   const blocks = input.note?.trim() && input.current?.trim() ? summaryBlocks(input.current) : undefined
   const revision = blocks && revisionInstruction(blocks)
   // Leave room for the chat wrapper as well as the answer when revising.
-  const promptBudget = llm.contextSize - NOTES_TOKENS - (blocks ? 64 : 0)
+  const promptBudget = llm.contextSize - notesTokens(llm) - (blocks ? 64 : 0)
   const base = { note: input.note, revision, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling: input.words && spellingLine(input.words), oneMic: oneMic(input.segments) }
   const segments = input.words ? input.segments.map((x) => ({ ...x, text: respell(x.text, input.words!) })) : input.segments
   const times: TimedText[] = []
@@ -499,7 +505,7 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
       input.signal?.throwIfAborted()
       const n = summaries.length + 1
       if (ranges) onReading?.({ current: n, parts: ranges.slice() })
-      const notes = await llm.chat(summaryPrompt(piece, n, language), () => {}, { summary: true, maxTokens: SUMMARY_TOKENS })
+      const notes = await llm.chat(summaryPrompt(piece, n, language), () => {}, { summary: true, maxTokens: summaryTokens(llm) })
       summaries.push(tidyNotes(notes))
       if (ranges && n < ranges.length) {
         const name = partName(notes)
@@ -523,7 +529,7 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   if (blocks) {
     // The first reply selects the blocks to change. Only the finished revision is public.
     let readingInput = !parts
-    const revised = await revise(blocks, async (instruction, maxTokens = NOTES_TOKENS) => {
+    const revised = await revise(blocks, async (instruction, maxTokens = notesTokens(llm)) => {
       const request = prompt + '\n\n' + instruction
       const [size] = await llm.count([request])
       input.signal?.throwIfAborted()
@@ -537,7 +543,7 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
     return revised
   }
 
-  let md = tidyNotes(await llm.chat(prompt, (text) => { if (!input.signal?.aborted) onToken(text) }, { maxTokens: NOTES_TOKENS }), !!input.note?.trim())
+  let md = tidyNotes(await llm.chat(prompt, (text) => { if (!input.signal?.aborted) onToken(text) }, { maxTokens: notesTokens(llm) }), !!input.note?.trim())
   input.signal?.throwIfAborted()
   const written = md
   // the model sometimes stops before the next steps (it samples): ask for just that part, after what it wrote. Notes
