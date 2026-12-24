@@ -140,7 +140,7 @@ import { lastRecordedAt, AUDIO_SCHEME, audioExts, createAudioHandler, playbackFi
 import { helperDecode, wavDecode } from './asr/backfill'
 import { finishQuit, hookUpdates, isPreviewBuild, updatesOn } from './updates'
 import { companionDeviceName } from './companion/deviceName'
-import { createCompanion, type Companion } from './companion'
+import { createCompanion, type Companion, type CompanionDeps } from './companion'
 import { askSources } from './companion/handlers'
 import { hookCompanion } from './companion/ipc'
 import { companionWanted } from './companion/gate'
@@ -1795,9 +1795,7 @@ app.whenReady().then(() => {
   app.on('will-quit', () => { void companion?.stop() })
   const meetingsChanged = () => { win?.webContents.send('meetings:changed'); win?.webContents.send('folders:changed') }
   const companionOn = companionWanted(process.env, isFake())
-  // Linux without a secret service: the key is only scrambled on disk (the file is the person's own, mode 600)
-  if (companionOn && !safeStorage.isEncryptionAvailable()) console.warn('COMPANION key not sealed: no system keychain')
-  const companionReady = !companionOn ? Promise.resolve(undefined) : createCompanion({
+  const companionDeps: CompanionDeps = {
     store, userDataDir: userDataDir(), seal: sealSecret, open: openSecret, appVersion: app.getVersion(),
     deviceName: companionDeviceName, recording: () => !!activeMeeting(),
     // a test's companion stays on this computer: no firewall or Local Network prompt, nothing on the Wi-Fi
@@ -1832,8 +1830,19 @@ app.whenReady().then(() => {
       restored: (id) => { indexer.restored(id); meetingsChanged() },
       foldersChanged: () => { win?.webContents.send('folders:changed'); folderSuggestions.refresh() },
     },
-  }).then((c) => { companion = c; return c }, (err) => { console.error('COMPANION could not start', (err as Error).name); return undefined })
-  hookCompanion({ companion: companionReady, send: (s) => { if (win && !win.isDestroyed()) win.webContents.send('companion:status', s) } })
+  }
+  const startCompanion = async () => {
+    if (!companionOn) return undefined
+    try {
+      if (!isPreview() && !safeStorage.isEncryptionAvailable()) console.warn('COMPANION key not sealed: no system keychain')
+      companion = await createCompanion(companionDeps)
+      return companion
+    } catch (err) { console.error('COMPANION could not start', (err as Error).name); return undefined }
+  }
+  // Access to macOS Keychain can pause the main thread for a system prompt.
+  // An unpaired Mac has no connection to restore and needs no identity at launch.
+  const waitForPairing = companionOn && process.platform === 'darwin' && !store.db.prepare('SELECT 1 FROM companion_devices LIMIT 1').get()
+  hookCompanion({ companion: waitForPairing ? startCompanion : startCompanion(), send: (s) => { if (win && !win.isDestroyed()) win.webContents.send('companion:status', s) } })
   ipcMain.handle('meetings:cards', (_e, o: MeetingCardsRequest) => {
     const limit = Number.isFinite(o?.limit) ? Math.max(1, Math.min(1000, Math.trunc(o.limit))) : 40
     if (o?.folder !== undefined && !isId(o.folder)) return []

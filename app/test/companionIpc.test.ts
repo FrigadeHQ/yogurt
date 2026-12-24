@@ -32,6 +32,39 @@ beforeEach(() => { handlers.clear(); vi.clearAllMocks() })
 afterEach(() => vi.unstubAllGlobals())
 
 describe('companion IPC', () => {
+  it('leaves an unpaired Mac idle until the first explicit pairing and subscribes exactly once', async () => {
+    const f = fake()
+    const start = vi.fn(async () => f.c)
+    const sent: CompanionStatus[] = []
+    hookCompanion({ companion: start, send: s => sent.push(s) })
+    expect(await call('companion:status')).toEqual(idle)
+    expect(await call('companion:cancel-pairing')).toEqual(idle)
+    expect(await call('companion:unpair')).toEqual(idle)
+    expect(start).not.toHaveBeenCalled()
+    const opening = call('companion:start-pairing')
+    expect(await call('companion:status')).toEqual(idle)
+    expect(await opening).toEqual({ ok: true, status: idle })
+    await call('companion:cancel-pairing')
+    await call('companion:start-pairing')
+    expect(start).toHaveBeenCalledOnce()
+    expect(f.c.startPairing).toHaveBeenCalledTimes(2)
+    expect(f.c.cancelPairing).toHaveBeenCalledOnce()
+    const paired = { ...idle, paired: { name: 'Phone', lastSeen: null } }
+    f.set(paired)
+    expect(sent).toEqual([paired])
+    expect(await call('companion:status')).toEqual(paired)
+  })
+
+  it('shows a keychain error on demand when the unpaired desktop identity is locked', async () => {
+    const locked = { ...idle, error: 'keychain' as const }
+    const f = fake({ start: async () => { throw new Error('keychain') } })
+    f.set(locked)
+    hookCompanion({ companion: async () => f.c, send: () => {} })
+    expect(await call('companion:status')).toEqual(idle)
+    expect(await call('companion:start-pairing')).toEqual({ ok: false, status: locked })
+    expect(await call('companion:status')).toEqual(locked)
+  })
+
   it('opens only the fixed privacy pane on macOS, ignoring renderer-supplied URLs', async () => {
     vi.stubGlobal('process', { ...process, platform: 'darwin' })
     hookCompanion({ companion: Promise.resolve(undefined), send: () => {} })
