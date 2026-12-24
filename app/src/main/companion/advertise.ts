@@ -64,7 +64,10 @@ export function bonjourAdvertiser(log: (...parts: unknown[]) => void): Advertise
           const b = new Bonjour(undefined, (err: NodeJS.ErrnoException) => { if (bonjour === b) failure(err, 'mdns error') })
           bonjour = b
         }
-        const s = service = bonjour.publish({ name: a.name, type: 'yogurt', protocol: 'tcp', port: a.port, txt: a.txt })
+        // A host name of our own. Left out, bonjour-service announces address records under os.hostname(), the computer's
+        // own .local name; macOS takes those for another machine with its name and renames the Mac (my-mac-2, -3, ...).
+        const host = `${a.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'yogurt'}.local`
+        const s = service = bonjour.publish({ name: a.name, type: 'yogurt', protocol: 'tcp', port: a.port, txt: a.txt, host })
         // The dependency patch forwards send errors and emits up only after a successful announcement.
         s.on('error', (err: NodeJS.ErrnoException) => { if (service === s) failure(err, 'advert error') })
         s.on('up', () => {

@@ -8,7 +8,7 @@ import { bonjourAdvertiser, type Advertiser } from '../src/main/companion/advert
 vi.mock('node:os', () => ({ networkInterfaces: vi.fn() }))
 const require = createRequire(import.meta.url)
 const systemOs: typeof import('node:os') = require('node:os')
-const dns: { decode(buffer: Buffer): { answers?: { type: string; data: unknown; ttl: number }[] } } = require('dns-packet')
+const dns: { decode(buffer: Buffer): { answers?: { name: string; type: string; data: unknown; ttl: number }[] } } = require('dns-packet')
 const interfaces = (address: string, name = 'en0'): ReturnType<typeof networkInterfaces> => ({ [name]: [{ family: 'IPv4', internal: false, address, netmask: '255.255.255.0', cidr: `${address}/24`, mac: '02:00:00:00:00:01' }] })
 function network(value: ReturnType<typeof networkInterfaces>) {
   vi.mocked(networkInterfaces).mockReturnValue(value)
@@ -211,4 +211,16 @@ it('does not republish for reordered interfaces, and cannot resurrect after stop
   await vi.advanceTimersByTimeAsync(10_000)
   expect(sockets).toHaveLength(2)
   expect(sockets[1].close).toHaveBeenCalledOnce()
+})
+
+it('announces its addresses under a host name of its own, never the computer\'s, which macOS would answer by renaming the Mac', async () => {
+  vi.spyOn(systemOs, 'hostname').mockReturnValue('my-mac.local')
+  adv.publish({ ...advert, name: 'Yogurt 1a2b3c4d' })
+  await vi.advanceTimersByTimeAsync(2000)
+  const answers = socket.packets.flatMap(p => p.answers ?? [])
+  const hosts = answers.filter(r => r.type === 'A' || r.type === 'AAAA').map(r => r.name)
+  expect(hosts.length).toBeGreaterThan(0)
+  expect(new Set(hosts)).toEqual(new Set(['yogurt-1a2b3c4d.local']))
+  expect(answers.find(r => r.type === 'SRV')?.data).toMatchObject({ target: 'yogurt-1a2b3c4d.local', port: advert.port })
+  expect(JSON.stringify(answers)).not.toContain('my-mac')
 })
