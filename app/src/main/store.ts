@@ -941,11 +941,12 @@ export class Store {
   searchMatches(q: string, options: SearchOptions & Omit<MeetingSearch, 'text'>, folder?: string) {
     const folders = options.folders?.length ? options.folders : folder ? [folder] : []
     const { meetingCounts, resolve } = searchPeopleIndex(this.db)
-    const parsedPeople = options.field ? { text: q, matches: [] } : matchSearchPeople(q, [...meetingCounts.keys()], options.people, options)
+    const known = [...meetingCounts.keys()], reading = { ...options, names: known.map(p => p.name) }
+    const parsedPeople = options.field ? { text: q, matches: [] } : matchSearchPeople(q, known, options.people, reading)
     const people = [...(options.people ?? []), ...parsedPeople.matches.map(m => m.person)].map(resolve)
     const shortTitle = options.field === 'title' && shortTitleQuery(q)
     const parsed = shortTitle ? { words: [q.trim().toLocaleLowerCase(options.language)], date: undefined }
-      : options.field ? { words: searchWords(q), date: undefined } : parseSearchQuery(parsedPeople.text, options)
+      : options.field ? { words: searchWords(q), date: undefined } : parseSearchQuery(parsedPeople.text, reading)
     const { words } = parsed
     const date = options.date && parsed.date
       ? { start: Math.max(options.date.start, parsed.date.start), end: Math.min(options.date.end, parsed.date.end) }

@@ -4,7 +4,7 @@ import { hookSearch } from '../src/main/searchIpc'
 import * as peopleStore from '../src/main/people'
 
 const handlers = new Map<string, (...args: unknown[]) => unknown>()
-vi.mock('electron', () => ({ default: {}, app: { getLocale: () => 'en-US' },
+vi.mock('electron', () => ({ default: {}, app: { getLocale: () => 'en-US', getSystemLocale: () => 'en-US@rg=dezzzz' },
   ipcMain: { handle: (channel: string, handler: (...args: unknown[]) => unknown) => handlers.set(channel, handler) },
 }))
 const call = (channel: string, ...args: unknown[]) => handlers.get(channel)!({}, ...args)
@@ -14,6 +14,17 @@ const make = (startedAt: number) => store.createMeeting({ title: `Sample meeting
   eventId: null, app: null, state: 'done', attendees: [person] })
 beforeEach(() => { store = openStore(':memory:'); hookSearch(store) })
 afterEach(() => { store.close(); vi.restoreAllMocks(); vi.unstubAllEnvs(); vi.useRealTimers() })
+
+it('narrows to the week of the region, whatever the language of the search, in the palette and the full search', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 10, 4, 15) })
+  // in Germany last week was Monday 26 October to Sunday 1 November
+  const [, monday, sunday] = [new Date(2026, 9, 25, 12), new Date(2026, 9, 26, 12), new Date(2026, 10, 1, 12), new Date(2026, 10, 2, 12)].map(d => make(d.getTime()))
+  const lastWeek = [sunday, monday].map(m => ({ meetingId: m.id }))
+  for (const q of ['last week', 'la semana pasada', 'sample letzte Woche', 'vorige week']) {
+    expect(await call('search:query', q), q).toMatchObject(lastWeek)
+    expect(call('search:page', { text: q }), q).toMatchObject({ total: 2, results: lastWeek })
+  }
+})
 
 it('returns three recent cards without scanning attendees, with folder scope and trash respected', async () => {
   const folder = store.createFolder('Sample folder', { color: 'teal', icon: 'folder' })

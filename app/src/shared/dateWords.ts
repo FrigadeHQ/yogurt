@@ -8,10 +8,11 @@ import { LANGUAGES, PHRASES, type DateLanguage } from './dateLanguages'
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const UNITS = ['minutes', 'hours', 'days', 'weeks']
-const ENGLISH_DATES = new Set([...MONTHS, ...WEEKDAYS].map((w) => w.toLowerCase()))
+/** and the short months of other languages that are everyday English beside a number ("3 out of 5") */
+const ENGLISH_WORDS = new Set([...[...MONTHS, ...WEEKDAYS].map((w) => w.toLowerCase()), 'out', 'set', 'ago'])
 
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-const ENGLISH_TELLS = new Set('the what did and about with who how from this that were have our my when which why does said they you it for tell show give summarize summarise'.split(' '))
+const ENGLISH_TELLS = new Set('the what did and about with who how from since this that were have our my when which why does said they you it for tell show give summarize summarise'.split(' '))
 
 /** a table's pattern as a regular expression's source: accents may be missing (or spelled out: "ae"), any white space */
 const loose = (source: string) => source.normalize('NFC')
@@ -24,7 +25,7 @@ const loose = (source: string) => source.normalize('NFC')
 const whole = (words: string) => new RegExp(`^(?:${loose(words)})$`, 'iu')
 
 type Rule = { re: RegExp; english: string; kind?: 'alone' | 'of' | 'on' }
-type Compiled = { rules: Rule[]; tells: Set<string>; since: RegExp; every: RegExp; notAlone: RegExp; alsoNames: RegExp; words: Record<'month' | 'weekday' | 'n' | 'unit', RegExp[]> }
+type Compiled = { rules: Rule[]; tells: Set<string>; since: RegExp; every: RegExp; notAlone: RegExp; alsoNames: RegExp; ambiguous?: RegExp; words: Record<'month' | 'weekday' | 'n' | 'unit', RegExp[]> }
 
 function compile(l: DateLanguage): Compiled {
   const months = l.months.join('|')
@@ -41,20 +42,29 @@ function compile(l: DateLanguage): Compiled {
     return { re: new RegExp(`(?<![\\p{L}\\p{N}])(?:${loose(filled)})(?![\\p{L}\\p{N}])`, 'giu'), english, kind }
   }
   const kinds: Record<string, Rule['kind']> = { 'of {month}': 'of', 'on {weekday}': 'on' }
+  // the same days however a month is said, and "in October" is what every English rule reads
+  const read = (p: string) => p === 'last {month}' || p === 'of {month}' ? 'in {month}' : p
   return {
     rules: [
-      ...PHRASES.flatMap((p) => l.phrases[p].map((source) => rule(p, source, kinds[p]))),
-      rule('{month}', '{month}', 'alone'), rule('on {weekday}', '{weekday}{part}', 'alone'),
+      // written with a dash the same way in all of them: "5 - 12 octobre", "5.-12. Oktober"
+      rule('from {month} {day} to {day2}', '{day}\\.? ?[-–] ?{day2}\\.?(?: de)? {month}(?:(?: del?)? {year})?'),
+      ...PHRASES.flatMap((p) => l.phrases[p].map((source) => rule(read(p), source, kinds[p]))),
+      rule('in {month}', '{month}', 'alone'), rule('on {weekday}', '{weekday}{part}', 'alone'),
     ],
     tells: new Set(plain(l.tells).split(' ')),
     since: new RegExp(`(?<![\\p{L}\\p{N}])(?:${loose(l.since)})\\s+$`, 'iu'),
     every: new RegExp(`(?<![\\p{L}\\p{N}])(?:${loose(l.every)})\\s+$`, 'iu'),
-    notAlone: whole(l.notAlone), alsoNames: whole(l.alsoNames),
+    notAlone: whole(l.notAlone), alsoNames: whole(l.alsoNames), ambiguous: l.ambiguous ? whole(l.ambiguous) : undefined,
     words: { month: l.months.map((m, i) => whole(`${m}|(?:${l.shortMonths[i]})\\.?`)), weekday: l.weekdays.map(whole), n: l.numbers.map(whole), unit: l.units.map(whole) },
   }
 }
 
-let languages: Compiled[] | undefined
+const compiled = new Map<string, Compiled>()
+const compiledFor = (language: string) => {
+  let l = compiled.get(language)
+  if (!l) compiled.set(language, l = compile(LANGUAGES[language]))
+  return l
+}
 type Found = { start: number; end: number; text: string; english: string }
 
 function find(question: string, l: Compiled, isName: (word: string) => boolean): Found[] {
@@ -83,6 +93,8 @@ function find(question: string, l: Compiled, isName: (word: string) => boolean):
         if (name === 'unit') return UNITS[index(l.words.unit, w)]
         return name === 'n' && !/^\d/.test(w) ? String(index(l.words.n, w) + 1) : w
       })
+      // a range may end in its year
+      if (g.year && !english.includes('{year}')) text += ` ${g.year}`
       const since = /^(?:from|since|the last) /.test(text) ? null : l.since.exec(before)
       if (since && !found.some((f) => since.index < f.end && start > f.start)) {
         start = since.index
@@ -94,31 +106,64 @@ function find(question: string, l: Compiled, isName: (word: string) => boolean):
   return found.sort((a, b) => a.start - b.start)
 }
 
+const inNames = (word: string, names: string[]) => { const w = plain(word); return names.some((n) => plain(n).split(/\s+/).includes(w)) }
+
+type Span = { start: number; end: number }
+/** text: the question with its date phrases in English. typed: where a part of text is in the question as it was typed. */
+export type InEnglish = { language: string; text: string; typed: (span: Span) => Span }
+
 /** names: everyone known from the meetings, whose names are not dates */
-export function englishDates(question: string, names: string[] = []): string {
+export function datesInEnglish(question: string, names: string[] = []): InEnglish | undefined {
   const q = question.normalize('NFC')
   const wordsOf = (s: string) => plain(s).match(/\p{L}+/gu) ?? []
   const words = wordsOf(q)
   const tells = (set: Set<string>) => words.filter((w) => set.has(w)).length
-  const isName = (word: string) => { const w = plain(word); return names.some((n) => plain(n).split(/\s+/).includes(w)) }
+  const isName = (word: string) => inNames(word, names)
 
   const english = tells(ENGLISH_TELLS)
-  let best: { score: number; found: Found[] } | undefined
-  for (const l of languages ??= Object.values(LANGUAGES).map(compile)) {
+  let best: { score: number; found: Found[]; language: string } | undefined
+  for (const language of Object.keys(LANGUAGES)) {
+    const l = compiledFor(language)
     const told = tells(l.tells)
     // "Summarize El Domingo project" is English
     if (english && english >= told) continue
     let found = find(q, l, isName)
     // Nothing else says it is this language: a single word may be a name or a title ("Freitag contract"), and
     // "12 September" is English too.
-    if (!told) found = found.filter((f) => (f.text.trim().includes(' ') || wordsOf(f.text).length === words.length) && !wordsOf(f.text).some((w) => ENGLISH_DATES.has(w)))
+    if (!told) found = found.filter((f) => (f.text.trim().includes(' ') || wordsOf(f.text).length === words.length) && !wordsOf(f.text).some((w) => ENGLISH_WORDS.has(w)))
     if (!found.length) continue
     const score = told + found.reduce((n, f) => n + wordsOf(f.text).length, 0)
-    if (!best || score > best.score) best = { score, found }
+    if (!best || score > best.score) best = { score, found, language }
   }
-  if (!best) return question
+  if (!best) return undefined
 
-  let out = '', at = 0
-  for (const f of best.found) { out += q.slice(at, f.start) + f.english; at = f.end }
-  return out + q.slice(at)
+  let text = '', at = 0
+  const parts = best.found.map((f) => {
+    const start = (text += q.slice(at, f.start)).length
+    at = f.end
+    return { ...f, inText: { start, end: (text += f.english).length } }
+  })
+  text += q.slice(at)
+  // a phrase is taken whole, even where the English rules use only some of it ("the last 3 days")
+  const inQuestion = (i: number, edge: keyof Span) => {
+    const p = parts.filter((p) => edge === 'start' ? p.inText.start <= i : p.inText.start < i).at(-1)
+    return !p ? i : i >= p.inText.end ? p.end + i - p.inText.end : p[edge]
+  }
+  // accents typed as separate characters take more room than in q
+  const asTyped = (i: number) => {
+    if (q === question) return i
+    let n = i
+    while (n < question.length && (question.slice(0, n).normalize('NFC').length < i || /^\p{M}/u.test(question.slice(n)))) n++
+    return n
+  }
+  return { language: best.language, text, typed: ({ start, end }) => ({ start: asTyped(inQuestion(start, 'start')), end: asTyped(inQuestion(end, 'end')) }) }
+}
+
+export const englishDates = (question: string, names?: string[]) => datesInEnglish(question, names)?.text ?? question
+
+/** a date to a parser of that language, though it often means something else ("morgen" is tomorrow, or morning) or is
+ * someone in the meetings (Chris Hoy) */
+export function ambiguousDate(text: string, language: string, names: string[] = []): boolean {
+  const word = text.normalize('NFC').trim()
+  return Object.hasOwn(LANGUAGES, language) && (!!compiledFor(language).ambiguous?.test(word) || /^\p{Lu}\p{Ll}+$/u.test(word) && inNames(word, names))
 }

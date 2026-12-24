@@ -61,13 +61,13 @@ type Deps = { search?: AskThread; store: Pick<Store, 'meeting' | 'notes'>; libra
  * context: the question before, so a follow-up ("and the price?") is searched for what it follows on from.
  * follow: the meetings the answer before used, searched instead of all when the question narrows nothing itself.
  */
-export async function retrieve(d: Deps, question: string, o: { now: number; scope?: string[]; context?: string; follow?: string[] }): Promise<Retrieved> {
+export async function retrieve(d: Deps, question: string, o: { now: number; locale?: string; scope?: string[]; context?: string; follow?: string[] }): Promise<Retrieved> {
   let meetings = d.library.finished(!!o.scope)
   if (o.scope) { const s = new Set(o.scope); meetings = meetings.filter((m) => s.has(m.id)) }
   const people = new Map(d.library.people().map((p) => [p.meetingId, p.people]))
   const whoOf = (m: typeof meetings[number]) => new Set([...m.attendees, ...(people.get(m.id) ?? [])])
   const search = d.search ?? retrievalSearch(d.library)
-  const filters = await search.filters(question, { now: o.now, names: [...new Set(meetings.flatMap((m) => [...whoOf(m)]))] })
+  const filters = await search.filters(question, { now: o.now, locale: o.locale, names: [...new Set(meetings.flatMap((m) => [...whoOf(m)]))] })
   if (filters.from !== undefined) meetings = meetings.filter((m) => m.startedAt >= filters.from! && m.startedAt < filters.to!)
   if (filters.people.length) {
     // all the people named; any of them when no meeting has them all

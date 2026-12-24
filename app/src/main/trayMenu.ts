@@ -1,5 +1,5 @@
 import { language, t } from '../shared/i18n'
-import { dayLabel } from '../shared/dates'
+import { dayLabel, regionTag } from '../shared/dates'
 import { formatElapsed } from '../shared/wave'
 import { matchesEvent } from '../shared/calendarIdentity'
 import type { CalEvent } from './calendar'
@@ -45,16 +45,8 @@ function shortLabel(raw: string, limit = 60): string {
   return title
 }
 
-/** The system's locale can end in keywords, which Intl rejects as a language tag: a Mac with a Region different from its
- * language reports en-US@rg=eszzzz. Keep the language, and take the region the keyword names (Spain here) for the clock and dates. */
-function intlLocale(id: string): string {
-  const [tag, keywords = ''] = id.split('@')
-  const region = /(?:^|;)rg=([a-z]{2})zzzz(?:;|$)/i.exec(keywords)?.[1]
-  return region ? new Intl.Locale(tag, { region: region.toUpperCase() }).toString() : tag
-}
-
 export function formatTrayTime(start: number, dated: boolean, locale: string = language(), hour12?: boolean): string {
-  const date = new Date(start), tag = intlLocale(locale)
+  const date = new Date(start), tag = regionTag(locale)
   const time = date.toLocaleTimeString(tag, { hour: 'numeric', minute: '2-digit', hour12 })
   return dated ? `${date.toLocaleDateString(tag, { month: 'short', day: 'numeric' })} ${time}` : time
 }

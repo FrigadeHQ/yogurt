@@ -1,6 +1,6 @@
 /**
- * The date words of each language Ask reads besides English. To add a language, add its table to LANGUAGES: the types
- * ask for every phrase, and dateWords.ts does the rest.
+ * The date words of each language Ask and the command bar read besides English. To add a language, add its table to
+ * LANGUAGES: the types ask for every phrase, and dateWords.ts does the rest.
  *
  * Phrases are keyed by the English they stand for. They are regular expressions with these conveniences: a space is any
  * white space, an accent may be missing, capitals don't matter, and {weekday}, {month}, {n} and so on stand for the
@@ -42,6 +42,9 @@ export type DateLanguage = {
   notAlone: string
   /** months and weekdays that are also first names: written like a name, they need a word like "in" or "last" */
   alsoNames: string
+  /** left out of the phrases for meaning something else too, but a date to the parser the command bar uses in this language:
+   * there it is one only as the whole search */
+  ambiguous?: string
   phrases: Record<Phrase, string[]>
 }
 
@@ -57,9 +60,10 @@ const es: DateLanguage = {
   every: 'los|cada',
   notAlone: 'mayo',
   alsoNames: 'abril|julio|domingo',
+  ambiguous: 'mañana',
   phrases: {
-    'from {month} {day} to {month2} {day2}': ['(?:del?|desde el) {day} de {month} (?:al?|hasta el) {day2} de {month2}'],
-    'from {month} {day} to {day2}': ['(?:del?|desde el) {day} (?:al?|hasta el) {day2} de {month}'],
+    'from {month} {day} to {month2} {day2}': ['(?:(?:del?|desde el) )?{day} de {month} (?:al?|hasta el) {day2} de {month2}(?: del? {year})?'],
+    'from {month} {day} to {day2}': ['(?:(?:del?|desde el) )?{day} (?:al?|hasta el) {day2} de {month}(?: del? {year})?'],
     'from {weekday} to {weekday2}': ['(?:del?|desde el) {weekday} (?:al?|hasta el) {weekday2}'],
     '{month} {day} {year}': ['(?:el )?{day}(?: de)? {month}(?: del?)? {year}'],
     '{month} {day}': ['(?:el )?{day}(?: de)? {month}', '(?:el )?primero de {month}'],
@@ -103,6 +107,7 @@ const de: DateLanguage = {
   every: 'jede[mnr]?|frau|herrn?',
   notAlone: 'mai',
   alsoNames: 'juni|juli|august',
+  ambiguous: 'morgen|hier',
   phrases: {
     'from {month} {day} to {month2} {day2}': ['(?:vom |von )?{day}\\.? {month} bis(?: zum)? {day2}\\.? {month2}'],
     'from {month} {day} to {day2}': ['(?:vom |von )?{day}\\.? bis(?: zum)? {day2}\\.? {month}'],
@@ -199,8 +204,8 @@ const pt: DateLanguage = {
   // "marco" is March without its accent, or Marco
   alsoNames: 'abril|marco|domingo',
   phrases: {
-    'from {month} {day} to {month2} {day2}': ['(?:de|do dia|desde) {day} de {month} (?:até o dia|até|ao dia|ao?) {day2} de {month2}'],
-    'from {month} {day} to {day2}': ['(?:de|do dia|desde) {day} (?:até o dia|até|ao dia|ao?) {day2} de {month}'],
+    'from {month} {day} to {month2} {day2}': ['(?:(?:de|do dia|desde) )?{day} de {month} (?:até o dia|até|ao dia|ao?) {day2} de {month2}(?: de {year})?'],
+    'from {month} {day} to {day2}': ['(?:(?:de|do dia|desde) )?{day} (?:até o dia|até|ao dia|ao?) {day2} de {month}(?: de {year})?'],
     'from {weekday} to {weekday2}': ['(?:d[aeo]|desde(?: [ao])?) {weekday} (?:até(?: [ao])?|a|à|ao) {weekday2}'],
     '{month} {day} {year}': ['(?:(?:no |do )?dia |em )?{day}º?(?: de)? {month}(?: de)? {year}'],
     '{month} {day}': ['(?:(?:no |do )?dia |em )?{day}º?(?: de)? {month}', '(?:(?:no |do )?dia |em )?primeiro de {month}'],
@@ -288,6 +293,7 @@ const nl: DateLanguage = {
   every: 'elke|iedere',
   notAlone: 'mei',
   alsoNames: 'juni|juli|augustus',
+  ambiguous: 'morgen|hier|over .+',
   phrases: {
     'from {month} {day} to {month2} {day2}': ['(?:van |vanaf )?{day} {month} (?:tot en met|t/m|tot) {day2} {month2}'],
     'from {month} {day} to {day2}': ['(?:van |vanaf )?{day} (?:tot en met|t/m|tot) {day2} {month}'],

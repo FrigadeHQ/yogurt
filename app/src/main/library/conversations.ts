@@ -233,7 +233,7 @@ export function hookConversations(p: Deps) {
           if (got.timedOut) ac.abort()
           return
         }
-        const got = await retrieve(p, question, { now: now(), scope, context: lastTurn?.question, follow: followOn(lastTurn) })
+        const got = await retrieve(p, question, { now: now(), locale: p.locale?.(), scope, context: lastTurn?.question, follow: followOn(lastTurn) })
         if (p.model.needsLoad?.()) { turn.step = { kind: 'loading' }; later() }
         const llm = await p.model.llm(signal)
         // the names of every meeting found, spelled right

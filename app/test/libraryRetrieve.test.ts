@@ -43,7 +43,7 @@ async function rig(o: { embeds?: boolean } = {}) {
   const launch = add('Weekly sync', daysAgo(9), ['Bo Park'], [[null, 'Where are we?'], ['Bo Park', 'The site goes live on Tuesday.']], '## Launch\n- Live on Tuesday.\n## Next steps\n- **Bo Park:** Write the release notes.')
   const hiring = add('Hiring loop', daysAgo(2), ['Ann Lee'], [['Ann Lee', 'The candidate was strong on systems.']])
   await indexer.schedule()
-  const r = (q: string, x: { scope?: string[]; context?: string; follow?: string[] } = {}) => retrieve({ store, library, indexer, embedder }, q, { now, ...x })
+  const r = (q: string, x: { locale?: string; scope?: string[]; context?: string; follow?: string[] } = {}) => retrieve({ store, library, indexer, embedder }, q, { now, locale: 'en-GB', ...x })
   return { store, library, indexer, r, add, pricing, launch, hiring }
 }
 
@@ -153,6 +153,13 @@ describe('gathering across meetings', () => {
     expect(got.items[0].text).toContain('Send the quote')
     // a meeting without notes yet gives its transcript instead
     expect(got.items[1].text).toContain('strong on systems')
+  })
+  it('starts the week on the region\'s first day', async () => {
+    const t = await rig()
+    t.add('Sunday call', new Date(2026, 10, 1, 12).getTime(), [], [[null, 'Notes for the week.']])
+    const titles = async (locale: string) => (await t.r('my to-dos this week', { locale })).items.map((i) => i.title)
+    expect(await titles('en-GB')).toEqual(['Pricing call', 'Hiring loop'])
+    expect(await titles('en-US')).toEqual(['Pricing call', 'Hiring loop', 'Sunday call'])
   })
   it('without a date, the recent meetings', async () => {
     const t = await rig()

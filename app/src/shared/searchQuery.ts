@@ -16,12 +16,16 @@ import { casual as ar } from 'chrono-node/ar'
 import { casual as hans } from 'chrono-node/zh/hans'
 import { casual as hant } from 'chrono-node/zh/hant'
 import type { ParsedComponents } from 'chrono-node'
+import { ambiguousDate, datesInEnglish } from './dateWords'
+import { weekStartsOn } from './meetingRail'
 import type { Person } from './types'
 export type SearchDate = { start: number; end: number }
 export const PALETTE_MEETINGS = 5
 export const SEARCH_PAGE_SIZE = 50
 export const SEARCH_FILTER_LIMIT = 20
-export type SearchOptions = { now?: Date; locale?: string; language?: string; people?: Person[]; since?: boolean }
+/** locale: the region's, for the first day of the week and the order of numeric dates. anyLanguage: also read the date
+ * phrases of dateLanguages.ts, whatever the app's language; names: everyone in the meetings, whose names are not dates. */
+export type SearchOptions = { now?: Date; locale?: string; language?: string; people?: Person[]; since?: boolean; anyLanguage?: boolean; names?: string[] }
 const stopWords = new Set(['with', 'about', 'from', 'on', 'the', 'a', 'and', 'meeting'])
 export const searchWords = (text: string) => text.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w && !stopWords.has(w))
 // Function words should not make a label relevant in the active UI language.
@@ -72,8 +76,29 @@ const parsers: Record<string, Chrono> = { en, de, fr, ja, pt, nl, ru, es, uk, it
 const dayFirstEn = en.clone()
 dayFirstEn.parsers = en.parsers.map((p, i) => 'shouldSkipYearLikeDate' in p ? p : GB.parsers[i])
 
+export type ParsedSearch = { text: string; words: string[]; date?: SearchDate; jumpAt?: number; dateSpan?: { start: number; end: number } }
+
+export function parseSearchQuery(query: string, options: SearchOptions = {}): ParsedSearch {
+  const own = parseInLanguage(query, options)
+  const inEnglish = options.anyLanguage ? datesInEnglish(query, options.names) : undefined
+  if (!inEnglish) return own
+  const read = parseInLanguage(inEnglish.text, { now: options.now, locale: options.locale, language: 'en', since: true })
+  if (!read.dateSpan) return own
+  // "hier" is here in an app in German, not French for yesterday
+  const language = (options.language ?? options.locale ?? '').toLowerCase().split('-')[0]
+  if (inEnglish.language !== language && ambiguousDate(query, language)) return own
+  const { start, end } = inEnglish.typed(read.dateSpan)
+  // the app's language took more of it for the date: "ayer a las 10", "lundi 2 novembre"
+  if (own.dateSpan && own.dateSpan.start <= start && own.dateSpan.end >= end && own.dateSpan.end - own.dateSpan.start > end - start) return own
+  // "notas de la semana pasada": what joins the date to the rest goes with it, or "de" would be searched for
+  const joining = joiningWords[inEnglish.language].replaceAll(' ', '|')
+  const dateSpan = { start: new RegExp(`(?<![\\p{L}\\p{N}])(?:(?:${joining})\\s)+$`, 'iu').exec(query.slice(0, start))?.index ?? start, end }
+  const text = (query.slice(0, dateSpan.start) + ' ' + query.slice(end)).replace(/\s+/g, ' ').trim()
+  return { ...read, text, words: searchWords(text), dateSpan }
+}
+
 /** Calendar boundaries use local dates, including days that are not 24 hours long. */
-export function parseSearchQuery(query: string, { now = new Date(), locale = new Intl.DateTimeFormat().resolvedOptions().locale, language = locale, since: allowSince = false }: SearchOptions = {}) {
+function parseInLanguage(query: string, { now = new Date(), locale = new Intl.DateTimeFormat().resolvedOptions().locale, language = locale, since: allowSince = false, anyLanguage = false, names }: SearchOptions): ParsedSearch {
   let jumpAt: number | undefined
   let date: SearchDate | undefined
   let dateSpan: { start: number; end: number } | undefined
@@ -99,9 +124,7 @@ export function parseSearchQuery(query: string, { now = new Date(), locale = new
       start = new Date(now.getFullYear(), now.getMonth() + offset, 1)
       end = new Date(now.getFullYear(), now.getMonth() + offset + 1, 1)
     } else {
-      const info = new Intl.Locale(locale) as Intl.Locale & { getWeekInfo?: () => { firstDay: number }; weekInfo?: { firstDay: number } }
-      const first = info.getWeekInfo?.().firstDay ?? info.weekInfo?.firstDay ?? 1
-      const offset = -((now.getDay() - first + 7) % 7) - (period[1].toLowerCase() === 'last' ? 7 : 0)
+      const offset = -((now.getDay() - weekStartsOn(locale) + 7) % 7) - (period[1].toLowerCase() === 'last' ? 7 : 0)
       start = day(offset); end = day(offset + 7)
     }
     consume({ start: period.index, end: period.index + period[0].length }, start, end)
@@ -113,6 +136,7 @@ export function parseSearchQuery(query: string, { now = new Date(), locale = new
     if (parser === en && dayFirst) parser = dayFirstEn
     const midnight = (c: ParsedComponents) => new Date(c.get('year')!, c.get('month')! - 1, c.get('day')!)
     for (const result of parser.parse(query, now)) {
+      if (anyLanguage && query.trim() !== result.text.trim() && ambiguousDate(result.text, lang.split('-')[0], names)) continue
       const start = midnight(result.start), last = midnight(result.end ?? result.start)
       const span = { start: result.index, end: result.index + result.text.trimEnd().length }
       const before = query.slice(0, span.start)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { englishDates } from '../src/main/library/dateWords'
+import { englishDates } from '../src/shared/dateWords'
 import { parseFilters } from '../src/main/library/filters'
 import { parseSearchQuery } from '../src/shared/searchQuery'
 
@@ -8,11 +8,17 @@ const now = new Date(2026, 10, 4, 15, 30).getTime()
 const day = (y: number, m: number, d: number) => new Date(y, m, d).getTime()
 
 /** the ranges Ask uses: from its own rules, and with the beta, from the search's reader first (as agentTools does) */
-const ranges = (question: string, names: string[] = []) => {
-  const { from, to } = parseFilters(question, { now, names })
+const ranges = (question: string, names: string[] = [], locale = 'en-GB') => {
+  const { from, to } = parseFilters(question, { now, names, locale })
   const rules = from === undefined ? undefined : [from, to]
-  const date = parseSearchQuery(englishDates(question, names), { now: new Date(now), locale: 'en-GB', language: 'en', since: true }).date
+  const date = parseSearchQuery(question, { now: new Date(now), locale, language: 'en', since: true, anyLanguage: true, names }).date
   return { rules, search: date ? [date.start, date.end] : rules }
+}
+/** what the command bar reads, with the app in a language */
+const APP_LANGUAGES = ['en', 'es', 'de', 'fr', 'pt-BR', 'it', 'nl', 'ja', 'ko']
+const bar = (query: string, language: string, names: string[] = [], locale = 'en-GB') => {
+  const { date, dateSpan, words, jumpAt } = parseSearchQuery(query, { now: new Date(now), locale, language, anyLanguage: true, names })
+  return { range: date && [date.start, date.end], marked: dateSpan && query.slice(dateSpan.start, dateSpan.end), words, jumpAt }
 }
 
 // each phrase, and other ways of saying it, separated by |
@@ -270,12 +276,74 @@ describe.each(Object.keys(PHRASES))('dates in %s', (language) => {
     const question = `${ASK[language]} ${said}?`
     for (const q of [question, unaccented(question), question.normalize('NFD'), question.toUpperCase(), question.toLowerCase()]) expect(ranges(q), q).toEqual(want)
   })
+  it.each(cases)('the command bar marks "%s" and covers the days Ask does', (said) => {
+    for (const as of [(s: string) => s, unaccented, (s: string) => s.normalize('NFD')]) for (const app of ['en', language, 'ja']) {
+      const phrase = as(said), q = `${as(ASK[language])} ${phrase}?`, got = bar(q, app)
+      expect(got.range, `${q} (${app})`).toEqual(ranges(q).search)
+      expect(phrase).toContain(got.marked)
+    }
+  })
+})
+
+it.each(['en-US', 'en-GB', 'ar-EG'])('a week is the same days in Ask and the command bar in the region of %s', (locale) => {
+  const first = { 'en-US': day(2026, 10, 1), 'en-GB': day(2026, 10, 2), 'ar-EG': day(2026, 9, 31) }[locale]!
+  const from = (days: number) => { const d = new Date(first); return day(d.getFullYear(), d.getMonth(), d.getDate() + days) }
+  const said = [['last week', 'this week'], ['la semana pasada', 'esta semana'], ['letzte Woche', 'diese Woche'], ['la semaine dernière', 'cette semaine'], ['semana passada', 'esta semana'], ['la settimana scorsa', 'questa settimana'], ['vorige week', 'deze week']]
+  for (const [last, current] of said) for (const [q, range] of [[last, [from(-7), from(0)]], [current, [from(0), from(7)]]] as const) {
+    expect(ranges(q, [], locale), q).toEqual({ rules: range, search: range })
+    // the app's language doesn't change the region's week
+    for (const app of APP_LANGUAGES) if (q !== said[0][0] && q !== said[0][1] || app === 'en') expect(bar(q, app, [], locale).range, `${q} (${app})`).toEqual(range)
+  }
+})
+
+describe('the command bar', () => {
+  it('leaves only what to search for, without the word that joins the date to it', () => {
+    expect(bar('notas de la semana pasada', 'en')).toMatchObject({ marked: 'de la semana pasada', words: ['notas'] })
+    expect(bar('Standup letzte Woche', 'en')).toMatchObject({ marked: 'letzte Woche', words: ['standup'] })
+    expect(bar('budget en octobre', 'en')).toMatchObject({ marked: 'en octobre', words: ['budget'] })
+  })
+  it('offers to go to a single day, as in English', () => {
+    expect(bar('ayer', 'en').jumpAt).toBe(day(2026, 10, 3))
+    expect(bar('la semana pasada', 'en').jumpAt).toBeUndefined()
+  })
+  it('reads English as before', () => {
+    for (const q of ['standup nov 10', '10 nov', '10 nov 2025 at 3pm', 'since 10 nov', 'jun 8 - 10', '10 - 12 nov', '10/11', 'last week', 'past 3 days', 'last friday', 'in october', 'October', 'october roadmap', 'since October 5', 'may I ask', 'sunday standup', '3 out of 5', '5 out', '4 set', '2 ago', 'Mardi Gras plan', 'Marco 5', 'Freitag contract']) {
+      expect(parseSearchQuery(q, { now: new Date(now), locale: 'en-GB', language: 'en', anyLanguage: true }), q).toEqual(parseSearchQuery(q, { now: new Date(now), locale: 'en-GB', language: 'en' }))
+    }
+  })
+  it('still reads all that the parser of the app\'s language does', () => {
+    const cases: Record<string, string[]> = {
+      de: ['5. - 12. Oktober', '5.-12. Oktober 2025', '5.10.2026', 'am 5. Oktober um 10 Uhr', 'Montag - Mittwoch', 'Montag, 2. November', 'morgen um 10', 'morgen', 'Planung gestern', 'Mo'],
+      es: ['5 - 12 octubre', '5-12 de octubre', 'ayer a las 10', 'lunes 2 de noviembre', 'mañana', '10/11'],
+      fr: ['5 - 12 octobre', 'lundi 2 novembre', 'hier soir', 'réunion hier'],
+      'pt-BR': ['5 - 12 outubro', 'segunda', 'ontem à noite'],
+      it: ['5 - 12 ottobre', 'lunedì 2 novembre', 'Domenica'],
+      nl: ['5 - 12 oktober', 'maandag 2 november', 'morgen', 'over een week'],
+      ja: ['昨日', '会議 昨日'], ru: ['вчера'],
+    }
+    for (const [language, queries] of Object.entries(cases)) for (const q of queries) {
+      const before = parseSearchQuery(q, { now: new Date(now), locale: 'en-GB', language })
+      expect(before.date, q).toBeDefined()
+      expect(parseSearchQuery(q, { now: new Date(now), locale: 'en-GB', language, anyLanguage: true }), q).toEqual(before)
+    }
+  })
+  it('reads a word that is a date in one language and not in the app\'s by the app\'s', () => {
+    for (const language of ['de', 'nl']) expect(bar('hier', language).range).toBeUndefined()
+    expect(bar('hier', 'fr').range).toEqual([day(2026, 10, 3), day(2026, 10, 4)])
+    expect(bar("Qu'avons-nous décidé hier ?", 'de').range).toEqual([day(2026, 10, 3), day(2026, 10, 4)])
+  })
+})
+
+it('reads a range written with a dash, or with its year', () => {
+  for (const q of ['5 - 12 octubre', '5.-12. Oktober', '5–12 octobre', '5-12 de outubro', '5 - 12 ottobre', '5-12 oktober']) expect(ranges(q).search, q).toEqual([day(2026, 9, 5), day(2026, 9, 13)])
+  for (const q of ['del 5 al 12 de octubre de 2025', 'de 5 a 12 de outubro de 2025', '5.-12. Oktober 2025', 'du 5 au 12 octobre 2025']) expect(ranges(q).search, q).toEqual([day(2025, 9, 5), day(2025, 9, 13)])
 })
 
 describe('words that are not dates, or not only', () => {
   const none = (question: string, names: string[] = []) => {
     expect(englishDates(question, names)).toBe(question)
     expect(ranges(question, names)).toEqual({ rules: undefined, search: undefined })
+    for (const app of APP_LANGUAGES) expect(bar(question, app, names).range, `${question} (${app})`).toBeUndefined()
   }
   it('Spanish', () => {
     none('¿Qué hicimos por la mañana?')

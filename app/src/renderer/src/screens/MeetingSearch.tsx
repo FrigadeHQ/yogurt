@@ -87,9 +87,9 @@ export function MeetingSearch({ state, change, position, folders, open }: {
   const customDate = state.date && !period ? [{ value: 'range', label: searchDateLabel(state.date) }] : []
   const commitWords = () => {
     if (state.field) return
-    const locale = { locale: navigator.language, language: language() }
-    const person = matchSearchPeople(state.text, catalog, selected, locale)
-    const parsed = parseSearchQuery(person.text, locale)
+    const options = { locale: window.yogurt.region, language: language(), anyLanguage: true, names: [...names] }
+    const person = matchSearchPeople(state.text, catalog, selected, options)
+    const parsed = parseSearchQuery(person.text, options)
     if (parsed.date || person.matches.length) set({ text: parsed.text.trim().replace(/\s+/g, ' '),
       people: uniqueSearchPeople([...selected, ...person.matches.map(m => m.person)]), date: parsed.date ?? state.date })
   }
