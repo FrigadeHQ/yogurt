@@ -42,10 +42,11 @@ export function findCli(name: 'claude' | 'codex', o: Places & { exists?: (path: 
   return undefined
 }
 
-export type Found = { claude?: string; codex?: string; ollama?: string[]; lmstudio?: string[] }
+export type Found = { apple?: true; claude?: string; codex?: string; ollama?: string[]; lmstudio?: string[] }
 
-export async function detectNotesAi(o: { cli: (name: 'claude' | 'codex') => string | undefined; servers: Partial<Record<'ollama' | 'lmstudio', string>> }): Promise<Found> {
+export async function detectNotesAi(o: { cli: (name: 'claude' | 'codex') => string | undefined; /** Apple Intelligence can run on this Mac */ apple?: () => Promise<boolean>; servers: Partial<Record<'ollama' | 'lmstudio', string>> }): Promise<Found> {
   const found: Found = {}
+  if (await o.apple?.().catch(() => false)) found.apple = true
   for (const name of ['claude', 'codex'] as const) { const file = o.cli(name); if (file) found[name] = file }
   await Promise.all((['ollama', 'lmstudio'] as const).map(async (kind) => {
     const url = o.servers[kind]

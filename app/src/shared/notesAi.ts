@@ -2,7 +2,7 @@
  * Who writes the notes, titles and Ask's answers: this computer's own model (the default), or another AI the person
  * picked in Settings → Models. Speech, search and the voice model always stay on this computer.
  */
-export const NOTES_AI_KINDS = ['local', 'claude', 'codex', 'ollama', 'lmstudio', 'server'] as const
+export const NOTES_AI_KINDS = ['local', 'apple', 'claude', 'codex', 'ollama', 'lmstudio', 'server'] as const
 export type NotesAiKind = typeof NOTES_AI_KINDS[number]
 /** url and model: a server's (Ollama and LM Studio have their own address); a key goes from Settings to main, never back */
 export type NotesAi = { kind: NotesAiKind; url?: string; model?: string }
@@ -24,7 +24,7 @@ export type NotesAiResult = { ok: true; localBytes: number } | { ok: false; erro
 export const LOCAL_SERVERS = { ollama: 'http://127.0.0.1:11434/v1', lmstudio: 'http://127.0.0.1:1234/v1' } as const
 
 // what people know them as: Claude Code signs in as their Claude, Codex as their ChatGPT
-const NAMES = { claude: 'Claude', codex: 'ChatGPT', ollama: 'Ollama', lmstudio: 'LM Studio' } as const
+const NAMES = { apple: 'Apple Intelligence', claude: 'Claude', codex: 'ChatGPT', ollama: 'Ollama', lmstudio: 'LM Studio' } as const
 /** product names are never translated; a server goes by its address */
 export const notesAiName = (ai: NotesAi): string => ai.kind === 'server' ? hostOf(ai.url) : ai.kind === 'local' ? '' : NAMES[ai.kind]
 /** the tool itself, for what to do when it fails ("Claude Code isn’t signed in. Sign in to Claude Code…") */

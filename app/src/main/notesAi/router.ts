@@ -7,6 +7,7 @@ import { t } from '../../shared/i18n'
 import { forOs } from '../../shared/platform'
 import { NotesAiError, notesAiFailed } from './error'
 import { cliLlm } from './cli'
+import { APPLE_CONTEXT, appleLlm } from './apple'
 import { serverLlm } from './server'
 
 /** what Settings keeps: the choice, and a server's key sealed with the system keychain */
@@ -18,13 +19,20 @@ const CLI_CONTEXT = 128_000
 /** The chosen AI as the notes need it. key: the plain key, for a server only. Throws in plain words when it is gone. */
 export function providerLlm(ai: SavedNotesAi, o: { cli: (kind: 'claude' | 'codex') => string | undefined
   /** where Ollama and LM Studio answer (their usual addresses; test mode's stand-ins) */
-  servers?: Partial<Record<'ollama' | 'lmstudio', string>>; signal?: AbortSignal }): Llm {
+  servers?: Partial<Record<'ollama' | 'lmstudio', string>>
+  /** the helper that runs Apple Intelligence (a Mac only) */
+  apple?: () => string | undefined; signal?: AbortSignal }): Llm {
   const name = notesAiTool(ai)
   const count = async (texts: string[]) => texts.map(guessTokens)
   if (ai.kind === 'claude' || ai.kind === 'codex') {
     const file = o.cli(ai.kind)
     if (!file) throw notesAiFailed.gone(name)
     return { contextSize: CLI_CONTEXT, count, ...cliLlm({ kind: ai.kind, file, signal: o.signal }) }
+  }
+  if (ai.kind === 'apple') {
+    const file = o.apple?.()
+    if (!file) throw notesAiFailed.gone(name)
+    return { contextSize: APPLE_CONTEXT, count, ...appleLlm({ binary: file, signal: o.signal }) }
   }
   if (ai.kind === 'local') throw new Error('this computer’s model is not a provider')
   const url = (ai.kind === 'server' ? ai.url : (o.servers ?? LOCAL_SERVERS)[ai.kind]) ?? ''
