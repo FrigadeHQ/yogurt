@@ -12,7 +12,7 @@ import type { NotesAi } from '../src/shared/notesAi'
 const dirs: string[] = []
 afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })))
 
-function setup(o: { kept?: boolean; reply?: (ai: NotesAi & { key?: string }) => Promise<string>; found?: Awaited<ReturnType<Parameters<typeof createNotesAiSettings>[0]['detect']>> } = {}) {
+function setup(o: { kept?: boolean; open?: (sealed: string) => Promise<string>; reply?: (ai: NotesAi & { key?: string }) => Promise<string>; found?: Awaited<ReturnType<Parameters<typeof createNotesAiSettings>[0]['detect']>> } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-notes-ai-'))
   dirs.push(dir)
   const file = join(dir, 'settings.json')
@@ -28,7 +28,7 @@ function setup(o: { kept?: boolean; reply?: (ai: NotesAi & { key?: string }) => 
     localReady: () => false, saved: () => loadSettings(file).notesAi, provider: (ai, signal) => provider({ ...ai, ...(ai.key ? { key: ai.key.slice(7) } : {}) }, signal),
   })
   const settings = createNotesAiSettings({
-    file, router, seal: (k) => `sealed:${k}`, open: (k) => k.slice(7),
+    file, router, seal: (k) => `sealed:${k}`, open: o.open ?? ((k) => k.slice(7)),
     provider, detect: async () => o.found ?? { claude: '/bin/claude', ollama: ['qwen3:8b', 'gemma3'] },
     setup: {
       notesBytes: () => 9_700_000_000,
@@ -48,6 +48,34 @@ function setup(o: { kept?: boolean; reply?: (ai: NotesAi & { key?: string }) => 
 }
 
 describe('choosing another AI for notes', () => {
+  it('awaits a previously saved key and drops it if the server changes during the prompt', async () => {
+    let grant!: (key: string) => void
+    const delayed = new Promise<string>(resolve => { grant = resolve })
+    const { settings, asked, file } = setup({ open: () => delayed })
+    const server = { kind: 'server' as const, url: 'https://ai.example/v1', model: 'm' }
+    updateSettings(file, { notesAi: { ...server, key: 'sealed:example' } })
+    const pending = settings.use(server)
+    expect(asked).toEqual([])
+    updateSettings(file, { notesAi: undefined })
+    grant('example')
+    expect((await pending).ok).toBe(false)
+    expect(asked).toEqual([])
+    expect(loadSettings(file).notesAi).toBeUndefined()
+  })
+
+  it('a refused saved key makes no server request and leaves the sealed setting unchanged', async () => {
+    const { settings, asked, file } = setup({ open: async () => { throw new Error('private details') } })
+    const server = { kind: 'server' as const, url: 'https://ai.example/v1', model: 'm' }
+    const saved = { ...server, key: 'sealed:example' }
+    updateSettings(file, { notesAi: saved })
+    expect(await settings.models(server.url)).toEqual([])
+    const result = await settings.use(server)
+    expect(result.ok).toBe(false)
+    expect(JSON.stringify(result)).not.toContain('private details')
+    expect(asked).toEqual([])
+    expect(loadSettings(file).notesAi).toEqual(saved)
+  })
+
   it('off by default: this computer, with only what is found offered', async () => {
     const { settings } = setup()
     expect(await settings.state()).toEqual({ current: { kind: 'local' }, offered: ['local', 'claude', 'ollama', 'server'], models: { ollama: ['qwen3:8b', 'gemma3'] }, local: { kept: true, bytes: 9_700_000_000 , downloads: [] } })

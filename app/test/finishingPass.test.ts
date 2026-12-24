@@ -37,7 +37,7 @@ const part = (from: string, to: string) => {
   return main.slice(begin, end)
 }
 const HANDLERS = transpileModule(
-  part("  ipcMain.handle('transcript:run',", "  ipcMain.handle('meetings:resume',") + part('  const writeAgain = (id: unknown, note: unknown): boolean => {', "  app.on('will-quit', () => { void notes.stopGists()"),
+  part("  ipcMain.handle('transcript:run',", "  ipcMain.handle('meetings:resume',") + part('  const writeAgain = (id: unknown, note: unknown): boolean => {', "  quitTasks.push(() => { void notes.stopGists()"),
   { compilerOptions: { target: ScriptTarget.ES2022, module: ModuleKind.ESNext } }).outputText
 function windowHandlers(deps: Record<string, unknown>) {
   const made = new Map<string, (event: unknown, ...args: unknown[]) => unknown>(), sender = {}

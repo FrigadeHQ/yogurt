@@ -6,7 +6,7 @@ import { onThisComputer, sentTo, serverAddress, type NotesAi } from '../src/shar
 
 const answer = (text: string): Llm => ({ contextSize: 1000, count: async (xs) => xs.map((x) => x.length), chat: async (_p, onToken) => { onToken(text); return text } })
 
-function router(o: { saved?: NotesAi; localReady?: boolean; provider?: (ai: NotesAi) => Llm; backupContext?: number } = {}) {
+function router(o: { saved?: NotesAi; localReady?: boolean; provider?: (ai: NotesAi) => Llm | Promise<Llm>; backupContext?: number } = {}) {
   let saved = o.saved
   const asked: Array<{ ai: NotesAi; signal?: AbortSignal }> = []
   const local = { llm: async () => answer('local'), needsLoad: () => true, unload: async () => {}, loaded: () => 'model.gguf' }
@@ -18,6 +18,24 @@ function router(o: { saved?: NotesAi; localReady?: boolean; provider?: (ai: Note
 }
 
 describe('the notes model router', () => {
+  it('waits for a server credential without starting a different model or using a superseded choice', async () => {
+    let grant!: (llm: Llm) => void
+    const pending = new Promise<Llm>(resolve => { grant = resolve })
+    const saved = { kind: 'server' as const, url: 'https://ai.example/v1', model: 'm', key: 'sealed' }
+    const { r, choose } = router({ saved, provider: () => pending })
+    const first = r.llm()
+    choose({ kind: 'local' })
+    grant(answer('stale'))
+    await expect(first).rejects.toMatchObject({ name: 'AbortError' })
+    expect(await (await r.llm()).chat('new', () => {})).toBe('local')
+  })
+
+  it('keeps asynchronous credential refusals visible without silently falling back', async () => {
+    const { r } = router({ saved: { kind: 'server' }, provider: async () => { throw new NotesAiError('Storage unavailable') } })
+    await expect(r.llm()).rejects.toThrow('Storage unavailable')
+    expect(r.problem()).toBe('Storage unavailable')
+  })
+
   it('every caller gets this computer’s model until another AI is chosen, then that one', async () => {
     const { r, choose, asked } = router()
     expect(r.local()).toBe(true)

@@ -43,7 +43,7 @@ export function createNotesRouter(o: {
   localReady: () => boolean
   /** the saved choice; nothing: this computer */
   saved: () => SavedNotesAi | undefined
-  provider: (ai: SavedNotesAi, signal?: AbortSignal) => Llm
+  provider: (ai: SavedNotesAi, signal?: AbortSignal) => Llm | Promise<Llm>
   /** what the local model reads at once: with a backup, prompts are cut to fit it, so falling back never overflows it */
   backupContext?: number
 }) {
@@ -70,7 +70,18 @@ export function createNotesRouter(o: {
         return local ??= await o.local.llm(signal)
       }
       let llm: Llm
-      try { llm = o.provider(ai, signal) } catch (e) { llm = await fallBack(e) }
+      try {
+        signal?.throwIfAborted()
+        llm = await o.provider(ai, signal)
+        signal?.throwIfAborted()
+        // The person may have switched providers while the OS prompt was open.
+        if (ai.key) {
+          const current = chosen()
+          if (!current || current.key !== ai.key || choiceOf(current) !== choiceOf(ai)) {
+            throw new DOMException('Notes provider changed', 'AbortError')
+          }
+        }
+      } catch (e) { llm = await fallBack(e) }
       const line = () => local && forOs({ mac: t('Written on this Mac because {name} couldn’t be reached.', { name: notesAiName(ai) }),
         other: t('Written on this PC because {name} couldn’t be reached.', { name: notesAiName(ai) }) }, process.platform)
       return {

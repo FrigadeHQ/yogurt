@@ -23,7 +23,7 @@ export function createNotesAiSettings(d: {
   /** settings.json */
   file: string
   seal: (plain: string) => string
-  open: (sealed: string) => string
+  open: (sealed: string) => string | Promise<string>
   router: Pick<NotesRouter, 'problem'>
   provider: (ai: SavedNotesAi, signal?: AbortSignal) => Llm
   detect: () => Promise<Found>
@@ -38,9 +38,15 @@ export function createNotesAiSettings(d: {
   const failed = (error: string, signIn?: 'claude' | 'codex'): NotesAiResult => ({ ok: false, error, ...(signIn ? { signIn } : {}) })
 
   /** the saved key, only for the address it was saved with */
-  const keyFor = (url: string): string | undefined => {
+  const keyFor = async (url: string): Promise<string | undefined> => {
     const s = saved()
-    return s?.kind === 'server' && s.url === url && s.key ? d.open(s.key) : undefined
+    if (s?.kind !== 'server' || s.url !== url || !s.key) return undefined
+    const key = await d.open(s.key)
+    const current = saved()
+    if (current?.kind !== 'server' || current.url !== url || current.key !== s.key || current.model !== s.model) {
+      throw new DOMException('Notes provider changed', 'AbortError')
+    }
+    return key
   }
 
   return {
@@ -62,7 +68,8 @@ export function createNotesAiSettings(d: {
     async models(raw: string, key?: string): Promise<string[]> {
       const url = serverAddress(raw)
       if (!url) return []
-      return serverModels(url, { key: key?.trim() || keyFor(url), name: notesAiName({ kind: 'server', url }) }).catch(() => [])
+      try { return await serverModels(url, { key: key?.trim() || await keyFor(url), name: notesAiName({ kind: 'server', url }) }) }
+      catch { return [] }
     },
 
     async use(input: NotesAi & { key?: string }): Promise<NotesAiResult> {
@@ -81,7 +88,9 @@ export function createNotesAiSettings(d: {
         if (!model) return failed(t('Pick a model.'))
         ai = { ...ai, model }
       }
-      const key = ai.kind === 'server' ? input.key?.trim() || keyFor(ai.url!) : undefined
+      let key: string | undefined
+      try { key = ai.kind === 'server' ? input.key?.trim() || await keyFor(ai.url!) : undefined }
+      catch { return failed(t("Yogurt couldn't open secure storage.")) }
       const name = notesAiName(ai)
       const timeout = AbortSignal.timeout(d.testMs ?? TEST_MS)
       try {
