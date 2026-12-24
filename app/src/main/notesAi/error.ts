@@ -18,6 +18,9 @@ export const notesAiFailed = {
   model: (name: string, model: string) => new NotesAiError(t('{name} doesn’t have the model “{model}”.', { name, model })),
   slow: (name: string) => new NotesAiError(t('{name} took too long to answer.', { name }), true),
   stalled: (name: string) => new NotesAiError(t('{name} stopped answering.', { name }), true),
-  /** reason: what the AI itself said, cut short */
-  answer: (name: string, reason: string) => new NotesAiError(t('{name} couldn’t answer: {reason}', { name, reason: reason.trim().slice(0, 300) })),
+  /**
+   * reason: what the AI itself said, cut short. unreachable: it said it can't write this one (Apple Intelligence refusing
+   * or not ready), so a local model kept as a backup writes it instead.
+   */
+  answer: (name: string, reason: string, unreachable = false) => new NotesAiError(t('{name} couldn’t answer: {reason}', { name, reason: reason.trim().slice(0, 300) }), unreachable),
 }

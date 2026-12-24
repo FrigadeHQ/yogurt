@@ -56,12 +56,12 @@ export function appleLlm(o: { binary: string; signal?: AbortSignal; timeoutMs?: 
         lines.forEach(read)
       })
       child.stderr.on('data', (chunk: Buffer) => { err = (err + chunk.toString()).slice(-2000) })
-      child.on('error', (e: NodeJS.ErrnoException) => finish(e.code === 'ENOENT' ? notesAiFailed.gone(NAME) : notesAiFailed.answer(NAME, e.message)))
+      child.on('error', (e: NodeJS.ErrnoException) => finish(e.code === 'ENOENT' ? notesAiFailed.gone(NAME) : notesAiFailed.answer(NAME, e.message, true)))
       child.on('close', (code) => {
         if (done) return
         if (out.trim()) read(out)
-        if (failure !== undefined) { finish(notesAiFailed.answer(NAME, failure || 'it could not answer')); return }
-        if (code !== 0) { finish(notesAiFailed.answer(NAME, err.trim().split('\n').filter(Boolean).at(-1) || `exit ${code}`)); return }
+        if (failure !== undefined) { finish(notesAiFailed.answer(NAME, failure || 'it could not answer', true)); return }
+        if (code !== 0) { finish(notesAiFailed.answer(NAME, err.trim().split('\n').filter(Boolean).at(-1) || `exit ${code}`, true)); return }
         finish()
       })
       child.stdin.on('error', () => { /* it quit before reading: its exit says why */ })

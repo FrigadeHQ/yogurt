@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { APPLE_CONTEXT, appleAvailable, appleLlm } from '../src/main/notesAi/apple'
 import { NotesAiError } from '../src/main/notesAi/error'
+import { createNotesRouter } from '../src/main/notesAi/router'
+import type { Llm } from '../src/main/notes/enhance'
 import { notesTokens, summaryTokens } from '../src/main/notes/enhance'
 import { answerTokens, historyTurns } from '../src/main/chat'
 
@@ -42,6 +44,15 @@ describe.skipIf(process.platform === 'win32')('Apple Intelligence for notes', ()
     expect((e as Error).message).toContain('guardrail violation')
   })
 
+  it('counts what the model says it cannot do as unreachable, so a backup can write the note', async () => {
+    const refused = await appleLlm({ binary: fake(line({ t: 'error', message: 'guardrail violation' })) }).chat('x', () => {}).catch((x) => x)
+    expect((refused as NotesAiError).unreachable).toBe(true)
+    // the helper quitting with no word of why
+    const crashed = await appleLlm({ binary: fake('process.exit(3)') }).chat('x', () => {}).catch((x) => x)
+    expect(crashed).toBeInstanceOf(NotesAiError)
+    expect((crashed as NotesAiError).unreachable).toBe(true)
+  })
+
   it('is gone when the helper is missing', async () => {
     const e = await appleLlm({ binary: join(tmpdir(), 'no-such-yogurt-audio') }).chat('x', () => {}).catch((x) => x)
     expect(e).toBeInstanceOf(NotesAiError)
@@ -69,5 +80,46 @@ describe('chat in a small context', () => {
     expect(historyTurns({ contextSize: APPLE_CONTEXT })).toBe(2)
     expect(answerTokens({ contextSize: 16_384 })).toBe(1024)
     expect(historyTurns({ contextSize: 16_384 })).toBe(6)
+  })
+})
+
+describe.skipIf(process.platform === 'win32')('Apple Intelligence failing, with the local model kept as a backup', () => {
+  const local: Llm = { contextSize: 8192, count: async (xs) => xs.map((x) => x.length), chat: async (_p, onToken) => { onToken('local notes'); return 'local notes' } }
+  const router = (binary: string, localReady = true) => createNotesRouter({
+    local: { llm: async () => local, needsLoad: () => false, unload: async () => {}, loaded: () => 'model.gguf' },
+    localReady: () => localReady, saved: () => ({ kind: 'apple' }), backupContext: 8192,
+    provider: () => ({ contextSize: APPLE_CONTEXT, count: async (xs) => xs.map((x) => x.length), ...appleLlm({ binary }) }),
+  })
+
+  it('the local model writes the notes when Apple Intelligence refuses, and says so', async () => {
+    const r = router(fake(line({ t: 'error', message: 'guardrail violation' })))
+    const llm = await r.llm()
+    expect(await llm.chat('Summarize', () => {})).toBe('local notes')
+    expect(llm.fallback?.()).toContain('Apple Intelligence')
+  })
+
+  it('the local model writes them when the helper fails outright', async () => {
+    const llm = await router(fake('process.exit(3)')).llm()
+    expect(await llm.chat('Summarize', () => {})).toBe('local notes')
+  })
+
+  it('without a local model the note fails with what Apple said', async () => {
+    const llm = await router(fake(line({ t: 'error', message: 'guardrail violation' })), false).llm()
+    const e = await llm.chat('Summarize', () => {}).catch((x) => x)
+    expect((e as Error).message).toContain('guardrail violation')
+  })
+
+  it('after some words were written they are never swapped for the local model\'s', async () => {
+    const llm = await router(fake([line({ t: 'token', text: 'Half a ' }), line({ t: 'error', message: 'stopped' })].join('\n'))).llm()
+    const seen: string[] = []
+    const e = await llm.chat('Summarize', (t) => seen.push(t)).catch((x) => x)
+    expect(seen).toEqual(['Half a '])
+    expect((e as Error).message).toContain('stopped')
+  })
+
+  it('an answer that works is Apple Intelligence\'s, with no fallback line', async () => {
+    const llm = await router(fake([line({ t: 'token', text: 'Apple notes' }), line({ t: 'done' })].join('\n'))).llm()
+    expect(await llm.chat('Summarize', () => {})).toBe('Apple notes')
+    expect(llm.fallback?.()).toBeUndefined()
   })
 })
