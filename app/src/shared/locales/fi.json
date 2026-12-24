@@ -1348,5 +1348,7 @@
   "Switching downloads {name} ({size}) to this Mac.": "Vaihto lataa tälle Macille mallin {name} ({size}).",
   "Then {name} ({size}) downloads in the background.": "Sen jälkeen {name} ({size}) latautuu taustalla.",
   "Switching downloads {name} ({size}) to this PC.": "Vaihto lataa tälle tietokoneelle mallin {name} ({size}).",
-  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "Toimii tällä Macilla Apple Intelligencen avulla. Mikään ei poistu siltä. Se lukee vain vähän kerrallaan, joten pitkien kokousten muistiinpanot ovat lyhyempiä ja vähemmän yksityiskohtaisia ja vastaukset ovat tiiviitä."
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "Toimii tällä Macilla Apple Intelligencen avulla. Mikään ei poistu siltä. Se lukee vain vähän kerrallaan, joten pitkien kokousten muistiinpanot ovat lyhyempiä ja vähemmän yksityiskohtaisia ja vastaukset ovat tiiviitä.",
+  "Apple Intelligence couldn’t summarize part of this meeting. The transcript has all of it.": "Apple Intelligence ei voinut tiivistää osaa tästä kokouksesta. Litteroinnissa on koko kokous.",
+  "no notes came back": "muistiinpanoja ei saatu"
 }

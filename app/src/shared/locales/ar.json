@@ -1426,5 +1426,7 @@
   "Switching downloads {name} ({size}) to this Mac.": "سيؤدي التبديل إلى تنزيل {name} ({size}) على هذا الـ Mac.",
   "Then {name} ({size}) downloads in the background.": "ثم يُنزَّل {name} ({size}) في الخلفية.",
   "Switching downloads {name} ({size}) to this PC.": "سيؤدي التبديل إلى تنزيل {name} ({size}) على هذا الكمبيوتر.",
-  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "يعمل على هذا الـ Mac عبر Apple Intelligence. لا يغادر أي شيء جهازك. يقرأ كمية صغيرة في كل مرة، لذا تكون ملاحظات الاجتماعات الطويلة أقصر وأقل تفصيلًا وتكون الإجابات موجزة."
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "يعمل على هذا الـ Mac عبر Apple Intelligence. لا يغادر أي شيء جهازك. يقرأ كمية صغيرة في كل مرة، لذا تكون ملاحظات الاجتماعات الطويلة أقصر وأقل تفصيلًا وتكون الإجابات موجزة.",
+  "Apple Intelligence couldn’t summarize part of this meeting. The transcript has all of it.": "تعذّر على Apple Intelligence تلخيص جزء من هذا الاجتماع. النص الكامل يتضمّنه بالكامل.",
+  "no notes came back": "لم تَرِد أي ملاحظات"
 }

@@ -1267,5 +1267,7 @@
   "Switching downloads {name} ({size}) to this Mac.": "Khi chuyển, {name} ({size}) sẽ được tải xuống máy Mac này.",
   "Then {name} ({size}) downloads in the background.": "Sau đó {name} ({size}) sẽ tải xuống trong nền.",
   "Switching downloads {name} ({size}) to this PC.": "Khi chuyển, {name} ({size}) sẽ được tải xuống máy tính này.",
-  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "Chạy trên Mac này bằng Apple Intelligence. Không có gì rời khỏi máy. Mô hình chỉ đọc một lượng nhỏ mỗi lần, nên ghi chú của cuộc họp dài sẽ ngắn hơn, ít chi tiết hơn và câu trả lời ngắn gọn."
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "Chạy trên Mac này bằng Apple Intelligence. Không có gì rời khỏi máy. Mô hình chỉ đọc một lượng nhỏ mỗi lần, nên ghi chú của cuộc họp dài sẽ ngắn hơn, ít chi tiết hơn và câu trả lời ngắn gọn.",
+  "Apple Intelligence couldn’t summarize part of this meeting. The transcript has all of it.": "Apple Intelligence không thể tóm tắt một phần cuộc họp này. Bản chép lời có đầy đủ.",
+  "no notes came back": "không nhận được ghi chú nào"
 }

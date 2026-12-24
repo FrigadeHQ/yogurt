@@ -85,6 +85,8 @@ export function createNotesRouter(o: {
         ...llm,
         contextSize: backup && o.backupContext ? Math.min(llm.contextSize, o.backupContext) : llm.contextSize,
         fallback: line,
+        // Apple Intelligence's part-by-part notes get a last tidying pass from the local model, when it is downloaded
+        ...(ai.kind === 'apple' && backup ? { finisher: async () => local ?? await o.local.llm(signal) } : {}),
         chat: async (prompt, onToken, opts) => {
           if (local) return local.chat(prompt, onToken, opts)
           let wrote = false

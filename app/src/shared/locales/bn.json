@@ -1303,5 +1303,7 @@
   "Switching downloads {name} ({size}) to this Mac.": "বদলালে এই Mac-এ {name} ({size}) ডাউনলোড হবে।",
   "Then {name} ({size}) downloads in the background.": "তারপর {name} ({size}) পেছনে ডাউনলোড হবে।",
   "Switching downloads {name} ({size}) to this PC.": "বদলালে এই PC-তে {name} ({size}) ডাউনলোড হবে।",
-  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "এই Mac-এ Apple Intelligence দিয়ে চলে। কিছুই এই Mac থেকে বাইরে যায় না। এটি একবারে অল্প পড়ে, তাই লম্বা মিটিংয়ের নোট ছোট ও কম বিস্তারিত হয় এবং উত্তর সংক্ষিপ্ত হয়।"
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "এই Mac-এ Apple Intelligence দিয়ে চলে। কিছুই এই Mac থেকে বাইরে যায় না। এটি একবারে অল্প পড়ে, তাই লম্বা মিটিংয়ের নোট ছোট ও কম বিস্তারিত হয় এবং উত্তর সংক্ষিপ্ত হয়।",
+  "Apple Intelligence couldn’t summarize part of this meeting. The transcript has all of it.": "Apple Intelligence এই মিটিংয়ের একটি অংশের সারাংশ করতে পারেনি। ট্রান্সক্রিপ্টে পুরোটা আছে।",
+  "no notes came back": "কোনো নোট আসেনি"
 }

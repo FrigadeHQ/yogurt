@@ -32,23 +32,23 @@ describe.skipIf(process.platform === 'win32')('Apple Intelligence for notes', ()
     const file = fake([line({ t: 'token', text: 'We ship ' }), line({ t: 'token', text: 'Tuesday.' }), line({ t: 'done' }),
       `process.stderr.write(input)`].join('\n'))
     const seen: string[] = []
-    const answer = await appleLlm({ binary: file }).chat('Summarize', (t) => seen.push(t), { maxTokens: 50, before: ['a', 'b'] })
+    const answer = await appleLlm({ binary: file, retryMs: 0 }).chat('Summarize', (t) => seen.push(t), { maxTokens: 50, before: ['a', 'b'] })
     expect(answer).toBe('We ship Tuesday.')
     expect(seen).toEqual(['We ship ', 'Tuesday.'])
   })
 
   it('says why in plain words when it cannot answer', async () => {
     const file = fake(line({ t: 'error', message: 'guardrail violation' }))
-    const e = await appleLlm({ binary: file }).chat('x', () => {}).catch((x) => x)
+    const e = await appleLlm({ binary: file, retryMs: 0 }).chat('x', () => {}).catch((x) => x)
     expect(e).toBeInstanceOf(NotesAiError)
     expect((e as Error).message).toContain('guardrail violation')
   })
 
   it('counts what the model says it cannot do as unreachable, so a backup can write the note', async () => {
-    const refused = await appleLlm({ binary: fake(line({ t: 'error', message: 'guardrail violation' })) }).chat('x', () => {}).catch((x) => x)
+    const refused = await appleLlm({ binary: fake(line({ t: 'error', message: 'guardrail violation' })), retryMs: 0 }).chat('x', () => {}).catch((x) => x)
     expect((refused as NotesAiError).unreachable).toBe(true)
     // the helper quitting with no word of why
-    const crashed = await appleLlm({ binary: fake('process.exit(3)') }).chat('x', () => {}).catch((x) => x)
+    const crashed = await appleLlm({ binary: fake('process.exit(3)'), retryMs: 0 }).chat('x', () => {}).catch((x) => x)
     expect(crashed).toBeInstanceOf(NotesAiError)
     expect((crashed as NotesAiError).unreachable).toBe(true)
   })
@@ -88,7 +88,7 @@ describe.skipIf(process.platform === 'win32')('Apple Intelligence failing, with 
   const router = (binary: string, localReady = true) => createNotesRouter({
     local: { llm: async () => local, needsLoad: () => false, unload: async () => {}, loaded: () => 'model.gguf' },
     localReady: () => localReady, saved: () => ({ kind: 'apple' }), backupContext: 8192,
-    provider: () => ({ contextSize: APPLE_CONTEXT, count: async (xs) => xs.map((x) => x.length), ...appleLlm({ binary }) }),
+    provider: () => ({ contextSize: APPLE_CONTEXT, count: async (xs) => xs.map((x) => x.length), ...appleLlm({ binary, retryMs: 0 }) }),
   })
 
   it('the local model writes the notes when Apple Intelligence refuses, and says so', async () => {

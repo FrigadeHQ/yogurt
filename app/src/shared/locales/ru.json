@@ -1393,5 +1393,7 @@
   "Switching downloads {name} ({size}) to this Mac.": "При переключении на этот Mac скачается {name} ({size}).",
   "Then {name} ({size}) downloads in the background.": "Затем в фоне скачается {name} ({size}).",
   "Switching downloads {name} ({size}) to this PC.": "При переключении на этот ПК скачается {name} ({size}).",
-  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "Работает на этом Mac с Apple Intelligence. Ничего не покидает его. Модель читает понемногу за раз, поэтому заметки о долгих встречах получаются короче и менее подробными, а ответы краткие."
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "Работает на этом Mac с Apple Intelligence. Ничего не покидает его. Модель читает понемногу за раз, поэтому заметки о долгих встречах получаются короче и менее подробными, а ответы краткие.",
+  "Apple Intelligence couldn’t summarize part of this meeting. The transcript has all of it.": "Apple Intelligence не удалось кратко изложить часть этой встречи. В расшифровке есть всё.",
+  "no notes came back": "заметки не получены"
 }

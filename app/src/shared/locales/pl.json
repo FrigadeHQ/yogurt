@@ -1405,5 +1405,7 @@
   "Switching downloads {name} ({size}) to this Mac.": "Przełączenie pobierze {name} ({size}) na ten Mac.",
   "Then {name} ({size}) downloads in the background.": "Potem w tle pobierze się {name} ({size}).",
   "Switching downloads {name} ({size}) to this PC.": "Przełączenie pobierze {name} ({size}) na ten komputer.",
-  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "Działa na tym Macu z Apple Intelligence. Nic go nie opuszcza. Czyta tylko niewielką część naraz, więc notatki z długich spotkań są krótsze i mniej szczegółowe, a odpowiedzi zwięzłe."
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "Działa na tym Macu z Apple Intelligence. Nic go nie opuszcza. Czyta tylko niewielką część naraz, więc notatki z długich spotkań są krótsze i mniej szczegółowe, a odpowiedzi zwięzłe.",
+  "Apple Intelligence couldn’t summarize part of this meeting. The transcript has all of it.": "Apple Intelligence nie udało się podsumować części tego spotkania. Transkrypcja zawiera całość.",
+  "no notes came back": "nie otrzymano notatek"
 }

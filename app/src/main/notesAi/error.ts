@@ -6,7 +6,7 @@ import { t } from '../../shared/i18n'
  * a backup can write it instead. signIn: which one to open so the person can sign in.
  */
 export class NotesAiError extends Error {
-  constructor(message: string, readonly unreachable = false, readonly signIn?: 'claude' | 'codex') { super(message) }
+  constructor(message: string, readonly unreachable = false, readonly signIn?: 'claude' | 'codex', /** asking again may work */ readonly retry = false) { super(message) }
 }
 
 /** each way it can fail, said the same way wherever it happens; name: Claude Code, Ollama, a server's address… */
@@ -22,5 +22,5 @@ export const notesAiFailed = {
    * reason: what the AI itself said, cut short. unreachable: it said it can't write this one (Apple Intelligence refusing
    * or not ready), so a local model kept as a backup writes it instead.
    */
-  answer: (name: string, reason: string, unreachable = false) => new NotesAiError(t('{name} couldn’t answer: {reason}', { name, reason: reason.trim().slice(0, 300) }), unreachable),
+  answer: (name: string, reason: string, unreachable = false, retry = false) => new NotesAiError(t('{name} couldn’t answer: {reason}', { name, reason: reason.trim().slice(0, 300) }), unreachable, undefined, retry),
 }
