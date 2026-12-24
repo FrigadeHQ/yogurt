@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { APPLE_CONTEXT, appleAvailable, appleLlm } from '../src/main/notesAi/apple'
 import { NotesAiError } from '../src/main/notesAi/error'
 import { notesTokens, summaryTokens } from '../src/main/notes/enhance'
+import { answerTokens, historyTurns } from '../src/main/chat'
 
 // A stand-in for `yogurt-audio apple-intelligence`: never the real model.
 const dirs: string[] = []
@@ -59,5 +60,14 @@ describe('a small context', () => {
     expect(summaryTokens({ contextSize: APPLE_CONTEXT })).toBe(682)
     expect(notesTokens({ contextSize: 16_384 })).toBe(2048)
     expect(summaryTokens({ contextSize: 16_384 })).toBe(700)
+  })
+})
+
+describe('chat in a small context', () => {
+  it('answers shorter and carries fewer earlier questions; larger contexts keep their sizes', () => {
+    expect(answerTokens({ contextSize: APPLE_CONTEXT })).toBe(682)
+    expect(historyTurns({ contextSize: APPLE_CONTEXT })).toBe(2)
+    expect(answerTokens({ contextSize: 16_384 })).toBe(1024)
+    expect(historyTurns({ contextSize: 16_384 })).toBe(6)
   })
 })

@@ -4,7 +4,7 @@ import { restoreMeetingTitle } from '../meeting'
 import type { Store } from '../store'
 import type { NotesModel } from '../notes/model'
 import type { Queue } from '../notes/queue'
-import { ask as askMeeting, warm as warmMeeting, HISTORY_TURNS, ANSWER_TOKENS } from '../chat'
+import { ask as askMeeting, warm as warmMeeting, answerTokens, historyTurns } from '../chat'
 import { meetingWords, respell, spellingLine } from '../vocab'
 import type { ConversationSummary, ConversationTurn, ConversationView, LibrarySource } from '../../shared/types'
 import type { Library } from './store'
@@ -113,8 +113,8 @@ export function hookConversations(p: Deps) {
 
   /** the sources that fit the room left, best first; a single one too big is cut */
   async function fit(llm: Awaited<ReturnType<NotesModel['llm']>>, items: Item[], question: string, history: History, spelling: string): Promise<{ items: Item[]; history: History }> {
-    const total = llm.contextSize - ANSWER_TOKENS - MARGIN_TOKENS
-    let recent = history.slice(-HISTORY_TURNS)
+    const total = llm.contextSize - answerTokens(llm) - MARGIN_TOKENS
+    let recent = history.slice(-historyTurns(llm))
     const size = async (its: Item[], h: History) => (await llm.count([libraryPrompt({ items: its, question, history: h, now: now(), spelling })]))[0]
     // earlier turns go oldest first until they take at most a quarter of the room
     while (recent.length && (await size([], recent)) - (await size([], [])) > total / 4) recent = recent.slice(1)
@@ -261,7 +261,7 @@ export function hookConversations(p: Deps) {
         const answer = await llm.chat(libraryPrompt({ items, question, history: recent, now: now(), spelling }), (t) => {
           if (signal.aborted) return
           written += t; turn.answer = withoutPreamble(written, { streaming: true }); later()
-        }, { maxTokens: ANSWER_TOKENS })
+        }, { maxTokens: answerTokens(llm) })
         if (!signal.aborted) { completed = answer; const fallback = llm.fallback?.(); if (fallback) turn.fallback = fallback }
       } finally {
         // stopped by the queue alone (a recording needs the room): it starts over later, so what was written goes
