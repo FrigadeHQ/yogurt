@@ -1303,5 +1303,5 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "การสัมภาษณ์ผู้ใช้หรือทดสอบการใช้งาน เพื่อเรียนรู้ว่าผู้คนทำงานอย่างไรและต้องการอะไร ไม่ใช่การขายหรือจ้างงาน",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "ทีมวางแผนโปรเจกต์หรือสปรินต์ เช่น เป้าหมาย ขอบเขต กำหนดเวลา และความเสี่ยง",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "ทีมมองย้อนงานที่เสร็จแล้วว่าอะไรไปได้ดี อะไรไม่ดี และควรเปลี่ยนอะไร",
-  "Use words or phrases of up to {limit} characters.": "ใช้คำหรือวลีไม่เกิน {limit} อักขระ"
+  "Use words or phrases of up to {limit} characters.": "ใช้คำหรือวลีที่มีความยาวไม่เกิน {limit} อักขระ"
 }

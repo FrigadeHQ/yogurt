@@ -693,6 +693,7 @@
   "That word or spelling is already in the dictionary.": "That word or spelling is already in the dictionary.",
   "Couldn't load settings.": "Couldn't load settings.",
   "Edit {name}": "Edit {name}",
+  "Use words or phrases of up to {limit} characters.": "Use words or phrases of up to {limit} characters.",
   "Summary options": "Summary options",
   "Dictation options": "Dictation options",
   "Change recording shortcuts and see all shortcuts.": "Change recording shortcuts and see all shortcuts.",
