@@ -1492,7 +1492,7 @@ app.whenReady().then(() => {
     return (['me', 'them'] as const).flatMap((track) => { const path = trackFile(meetingDir(id), track, audioKinds); return path ? [{ track, path }] : [] })
   }
   hookBackup({ getRecordingIndicator: () => visibilityOf(loadSettings(settingsFile), platform).recordingIndicator,
-    setRecordingIndicator: preferences.setRecordingIndicator, db: store.db, meetingsDir: join(userDataDir(), 'meetings'), window: () => win, recording: () => !!activeMeeting() || !!resumingId,
+    setRecordingIndicator: preferences.setRecordingIndicator, templates, db: store.db, meetingsDir: join(userDataDir(), 'meetings'), window: () => win, recording: () => !!activeMeeting() || !!resumingId,
     changed: () => { win?.webContents.send('meetings:changed'); win?.webContents.send('conversations:list', conversations.list()); void indexer.refresh(); folderSuggestions.refresh() },
     beforeExport: () => { notes.retryDrafts(); return notes.pendingDraftId() } })
   // a copy of each meeting in the person's own folder, kept up to date; the database itself stays here

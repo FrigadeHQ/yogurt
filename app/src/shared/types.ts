@@ -209,10 +209,12 @@ export type YogurtApi = {
     list(): Promise<Template[]>
     /** a new one when it has no id */
     save(template: TemplateInput): Promise<TemplateSaved>
-    /** only one the person made */
+    /** any but General */
     delete(id: TemplateId): Promise<Template[]>
     /** a built-in one goes back to how it came */
     reset(id: TemplateId): Promise<Template[]>
+    /** brings back the built-in ones that were deleted */
+    restoreDefaults(): Promise<Template[]>
     onChange(cb: (templates: Template[]) => void): () => void
   }
   share: {

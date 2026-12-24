@@ -60,10 +60,10 @@ export class FakeEngine implements Engine {
     const invited = /People invited: (.*)\. "You"/.exec(asked)?.[1]
     const own = /<notes>\n([\s\S]*?)\n<\/notes>/.exec(asked)?.[1].split('\n')[0].replace(/^\s*[-*]\s+/, '').trim()
     // the same meeting in the template the prompt asks for, without the headings it has nothing for
-    const standup = asked.includes('\n- This was a standup.')
-    // a template's own headings, the first one and the one for what people will do; general names its topics itself
-    const headings = asked.includes('Use only these "## " headings') ? [...asked.matchAll(/^ {2}- "## ([^"]+)"(.*)$/gm)] : undefined
-    const stepsTitle = headings ? headings.find((h) => h[2].includes('"- **Name:**'))?.[1] : 'Next steps'
+    const standup = asked.includes('\n<instructions>\nThis is a standup.')
+    // the first section a template asks for, and the one for what people will do; general names its topics itself
+    const first = /\n<instructions>\n[^\n]*?Split (?:it|this) into ([^,.\n]+)/.exec(asked)?.[1]
+    const stepsTitle = /^## (.+)\n- \*\*<Name>:\*\*/m.exec(asked)?.[1]
     const steps = stepsTitle === undefined ? [] : [
       `## ${stepsTitle}`,
       // the name from the call when the transcript has it, plain words when it is Them
@@ -77,12 +77,12 @@ export class FakeEngine implements Engine {
       `## ${asked.includes('Bo Park: She will send a draft') ? 'Bo Park' : 'The others'}`, '- **Next**', '  - Send the release notes draft by Friday.',
       '## Team', '- The site goes live on **Tuesday**.',
     ].join('\n') : [
-      `## ${headings ? headings[0]?.[1] : 'Launch plan'}`,
+      `## ${first ? first[0].toUpperCase() + first.slice(1) : 'Launch plan'}`,
       ...(own ? [`- <mine>${own}</mine>`] : []),
       '- The site goes live on **Tuesday**.',
       '  - The email goes out on Wednesday morning.',
       ...(invited && invited !== 'not known' ? [`- With ${invited}.`] : []),
-      ...(headings ? [] : ['## Release notes']),
+      ...(first ? [] : ['## Release notes']),
       '- A draft is due by Friday.',
       ...steps,
     ].join('\n')

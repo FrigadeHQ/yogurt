@@ -24,7 +24,7 @@ const draw = (o: { template?: null; edited?: boolean; unavailable?: string } = {
 beforeEach(() => { hooks.values = []; onPick.mockClear() })
 
 it('lists every template, their own too, with the one in use checked and the suggested one marked', () => {
-  const board: Template = { id: 'board', name: 'Board', custom: true, layout: 'sections', sections: [{ title: 'Votes' }] }
+  const board: Template = { id: 'board', name: 'Board', custom: true, text: 'Votes.' }
   // the menu's own two states, then the list Settings keeps
   hooks.values = [undefined, undefined, [...BUILT_IN_TEMPLATES, board]]
   find(draw(), 'template-chip')!.props.onClick({ detail: 1 })
@@ -33,6 +33,15 @@ it('lists every template, their own too, with the one in use checked and the sug
   expect(['general', 'one-on-one', 'standup'].map(x => find(tree, `template-${x}`)!.props['aria-checked'])).toEqual([true, false, false])
   expect(find(find(tree, 'template-one-on-one'), 'template-suggested')).toBeDefined()
   expect(find(find(tree, 'template-standup'), 'template-suggested')).toBeUndefined()
+})
+
+it('leaves out a deleted built-in one, and calls a summary written with it General', () => {
+  hooks.values = ['pointer', undefined, BUILT_IN_TEMPLATES.filter(x => x.id !== 'sales')]
+  hooks.state = 0
+  const tree = TemplateMenu({ template: 'sales', edited: false, onPick })
+  expect(find(tree, 'template-sales')).toBeUndefined()
+  expect(find(tree, 'template-retro')).toBeDefined()
+  expect(find(tree, 'template-name')!.props.children).toBe('General')
 })
 
 it('rewrites at once when another is picked, and not when the same one is', () => {

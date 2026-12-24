@@ -184,6 +184,7 @@ const api: YogurtApi = {
     save: (template) => ipcRenderer.invoke('templates:save', template),
     delete: (id) => ipcRenderer.invoke('templates:delete', id),
     reset: (id) => ipcRenderer.invoke('templates:reset', id),
+    restoreDefaults: () => ipcRenderer.invoke('templates:restore-defaults'),
     onChange: (cb) => {
       const on = (_e: unknown, templates: import('../shared/summaryTemplates').Template[]) => cb(templates)
       ipcRenderer.on('templates:changed', on)

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { BrowserWindow, ipcMain } from 'electron'
 import { t } from '../../shared/i18n'
-import { builtInTemplate, checkTemplate, savedTemplates, templatesOf, type Template, type TemplateSaved } from '../../shared/summaryTemplates'
+import { BUILT_IN_TEMPLATES, builtInTemplate, canDelete, checkTemplate, MAX_TEMPLATES, savedTemplates, templatesOf, type SavedTemplate, type Template, type TemplateSaved } from '../../shared/summaryTemplates'
 import { loadSettings, updateSettings } from '../settings'
 
 /**
@@ -26,12 +26,24 @@ export function hookTemplates(d: { settingsFile: string }) {
     return { id, templates: keep(template.id ? templates.map((x) => (x.id === id ? saved : x)) : [...templates, saved]) }
   })
   ipcMain.handle('templates:delete', (_e, id: unknown) => {
-    // the built-in ones always stay
-    return templates.some((x) => x.id === id && x.custom) ? keep(templates.filter((x) => x.id !== id)) : templates
+    return templates.some((x) => x.id === id && canDelete(x.id)) ? keep(templates.filter((x) => x.id !== id)) : templates
   })
   ipcMain.handle('templates:reset', (_e, id: unknown) => {
     const was = typeof id === 'string' ? builtInTemplate(id) : undefined
     return was ? keep(templates.map((x) => (x.id === id ? was : x))) : templates
   })
-  return { list: (): readonly Template[] => templates }
+  // brings back only the deleted built-in ones, as they came; MAX_TEMPLATES is for the person's own, so there is always room
+  ipcMain.handle('templates:restore-defaults', () =>
+    keep([...BUILT_IN_TEMPLATES.map((x) => templates.find((y) => y.id === x.id) ?? x), ...templates.filter((x) => x.custom)]))
+  return {
+    list: (): readonly Template[] => templates,
+    /** what a backup takes along; nothing when every template is as it came */
+    saved(): SavedTemplate[] | undefined { const saved = savedTemplates(templates); return saved.length ? saved : undefined },
+    /** the templates of a backup, without the built-in ones deleted there: ones changed or made here stand, and ones deleted here stay deleted */
+    restore(saved: unknown[]) {
+      const theirs = templatesOf(saved), mine = templates.filter((x) => x.custom)
+      const added = theirs.filter((x) => x.custom && !mine.some((y) => y.id === x.id)).slice(0, Math.max(0, MAX_TEMPLATES - mine.length))
+      keep([...templates.flatMap((x) => (x.custom || x.changed ? [x] : theirs.filter((y) => y.id === x.id))), ...added])
+    },
+  }
 }

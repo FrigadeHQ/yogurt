@@ -298,6 +298,12 @@ describe('backup file', { timeout: 60_000 }, () => {
     expect(result).toEqual({ ok: true, added: 0, skipped: 0, showRecordingPill })
   })
 
+  it('takes the summary templates along, as they are saved', async () => {
+    const out = join(tmp(), 'backup.zip'), summaryTemplates = [{ id: 'sales', deleted: true as const }, { id: 'board', name: 'Board', text: 'Votes.' }]
+    await exportBackup({ db: fresh().db, meetingsDir: tmp(), out, appVersion: '1', summaryTemplates })
+    expect(await importBackup({ db: fresh().db, meetingsDir: tmp(), zip: out })).toEqual({ ok: true, added: 0, skipped: 0, summaryTemplates })
+  })
+
   it('successfully replaces the same backup path with a complete, importable archive', async () => {
     const s = fresh(), dest = tmp(), out = join(dest, 'Yogurt backup.zip'), recordings = tmp()
     const first = fill(s, 'First meeting', 'first')
