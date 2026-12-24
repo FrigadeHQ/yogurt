@@ -1296,5 +1296,6 @@
   "Download and switch": "Letöltés és váltás",
   "Switching downloads {name} ({size}) to this Mac.": "Váltáskor a(z) {name} ({size}) letöltődik erre a Macre.",
   "Then {name} ({size}) downloads in the background.": "Utána a(z) {name} ({size}) a háttérben töltődik le.",
-  "Switching downloads {name} ({size}) to this PC.": "Váltáskor a(z) {name} ({size}) letöltődik erre a gépre."
+  "Switching downloads {name} ({size}) to this PC.": "Váltáskor a(z) {name} ({size}) letöltődik erre a gépre.",
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "Ezen a Macen fut az Apple Intelligence segítségével. Semmi nem hagyja el. Egyszerre csak keveset olvas, ezért a hosszú megbeszélések jegyzetei rövidebbek és kevésbé részletesek, a válaszok pedig tömörek."
 }

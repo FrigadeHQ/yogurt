@@ -1266,5 +1266,6 @@
   "Download and switch": "ダウンロードして切り替える",
   "Switching downloads {name} ({size}) to this Mac.": "切り替えると、{name}（{size}）がこのMacにダウンロードされます。",
   "Then {name} ({size}) downloads in the background.": "その後、{name}（{size}）がバックグラウンドでダウンロードされます。",
-  "Switching downloads {name} ({size}) to this PC.": "切り替えると、{name}（{size}）がこのPCにダウンロードされます。"
+  "Switching downloads {name} ({size}) to this PC.": "切り替えると、{name}（{size}）がこのPCにダウンロードされます。",
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "この Mac 上で Apple Intelligence を使って動作します。データは Mac の外に出ません。一度に読める量が少ないため、長い会議のメモは短く詳細さも控えめになり、回答も簡潔です。"
 }

@@ -1341,5 +1341,6 @@
   "Download and switch": "Download og skift",
   "Switching downloads {name} ({size}) to this Mac.": "Når du skifter, downloades {name} ({size}) til denne Mac.",
   "Then {name} ({size}) downloads in the background.": "Derefter downloades {name} ({size}) i baggrunden.",
-  "Switching downloads {name} ({size}) to this PC.": "Når du skifter, downloades {name} ({size}) til denne pc."
+  "Switching downloads {name} ({size}) to this PC.": "Når du skifter, downloades {name} ({size}) til denne pc.",
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "Kører på denne Mac med Apple Intelligence. Intet forlader den. Den læser kun lidt ad gangen, så lange møder får kortere og mindre detaljerede noter, og svarene er korte."
 }

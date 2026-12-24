@@ -1317,5 +1317,6 @@
   "Download and switch": "डाउनलोड करें और बदलें",
   "Switching downloads {name} ({size}) to this Mac.": "बदलने पर इस Mac पर {name} ({size}) डाउनलोड होगा।",
   "Then {name} ({size}) downloads in the background.": "फिर {name} ({size}) बैकग्राउंड में डाउनलोड होगा।",
-  "Switching downloads {name} ({size}) to this PC.": "बदलने पर इस PC पर {name} ({size}) डाउनलोड होगा।"
+  "Switching downloads {name} ({size}) to this PC.": "बदलने पर इस PC पर {name} ({size}) डाउनलोड होगा।",
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "यह इस Mac पर Apple Intelligence के साथ चलता है। कुछ भी इससे बाहर नहीं जाता। यह एक बार में थोड़ा ही पढ़ता है, इसलिए लंबी मीटिंग के नोट छोटे और कम विस्तृत होते हैं और जवाब संक्षिप्त होते हैं।"
 }

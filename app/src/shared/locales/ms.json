@@ -1266,5 +1266,6 @@
   "Download and switch": "Muat turun dan tukar",
   "Switching downloads {name} ({size}) to this Mac.": "Menukar akan memuat turun {name} ({size}) ke Mac ini.",
   "Then {name} ({size}) downloads in the background.": "Kemudian {name} ({size}) dimuat turun di latar belakang.",
-  "Switching downloads {name} ({size}) to this PC.": "Menukar akan memuat turun {name} ({size}) ke PC ini."
+  "Switching downloads {name} ({size}) to this PC.": "Menukar akan memuat turun {name} ({size}) ke PC ini.",
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "Berjalan pada Mac ini dengan Apple Intelligence. Tiada apa-apa yang keluar daripadanya. Ia hanya membaca sedikit pada satu masa, jadi nota mesyuarat panjang menjadi lebih ringkas dan kurang terperinci, dan jawapan adalah ringkas."
 }

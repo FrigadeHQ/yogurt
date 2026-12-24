@@ -15,7 +15,7 @@ const label = (kind: NotesAiKind) => kind === 'local' ? osWords({ mac: t('Local 
 /** one plain line on what each choice is */
 const about = (kind: NotesAiKind) => ({
   local: () => osWords({ mac: t('Runs on this Mac. Nothing leaves it.'), other: t('Runs on this PC. Nothing leaves it.') }),
-  apple: () => t('Runs on this Mac with Apple Intelligence. Nothing leaves it. Its small context means long meetings are summarized in parts, so summaries are less detailed than with the local model.'),
+  apple: () => t('Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.'),
   claude: () => osWords({ mac: t('Uses the Claude Code app on this Mac with your Claude account. Yogurt never sees your sign-in.'), other: t('Uses the Claude Code app on this PC with your Claude account. Yogurt never sees your sign-in.') }),
   codex: () => osWords({ mac: t('Uses the Codex app on this Mac with your ChatGPT account. Yogurt never sees your sign-in.'), other: t('Uses the Codex app on this PC with your ChatGPT account. Yogurt never sees your sign-in.') }),
   ollama: () => osWords({ mac: t('Uses {name} on this Mac. Nothing leaves it.', { name: 'Ollama' }), other: t('Uses {name} on this PC. Nothing leaves it.', { name: 'Ollama' }) }),

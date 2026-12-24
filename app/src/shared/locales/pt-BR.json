@@ -1362,5 +1362,6 @@
   "Download and switch": "Baixar e trocar",
   "Switching downloads {name} ({size}) to this Mac.": "Ao trocar, {name} ({size}) é baixado para este Mac.",
   "Then {name} ({size}) downloads in the background.": "Depois, {name} ({size}) é baixado em segundo plano.",
-  "Switching downloads {name} ({size}) to this PC.": "Ao trocar, {name} ({size}) é baixado para este PC."
+  "Switching downloads {name} ({size}) to this PC.": "Ao trocar, {name} ({size}) é baixado para este PC.",
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "Roda neste Mac com o Apple Intelligence. Nada sai dele. Ele lê só um pouco por vez, então as notas de reuniões longas ficam mais curtas e menos detalhadas, e as respostas são breves."
 }

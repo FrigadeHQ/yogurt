@@ -1370,5 +1370,6 @@
   "Download and switch": "Descarcă și comută",
   "Switching downloads {name} ({size}) to this Mac.": "Comutarea descarcă {name} ({size}) pe acest Mac.",
   "Then {name} ({size}) downloads in the background.": "Apoi {name} ({size}) se descarcă în fundal.",
-  "Switching downloads {name} ({size}) to this PC.": "Comutarea descarcă {name} ({size}) pe acest PC."
+  "Switching downloads {name} ({size}) to this PC.": "Comutarea descarcă {name} ({size}) pe acest PC.",
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "Rulează pe acest Mac cu Apple Intelligence. Nimic nu îl părăsește. Citește doar puțin odată, așa că notițele pentru ședințele lungi sunt mai scurte și mai puțin detaliate, iar răspunsurile sunt concise."
 }
