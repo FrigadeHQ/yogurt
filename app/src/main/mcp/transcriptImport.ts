@@ -81,13 +81,26 @@ export function parseTranscript(text: string): ImportLine[] {
 /** about how long the words take to say (150 a minute), a second at least and half a minute at most */
 const sayMs = (text: string) => Math.min(30_000, Math.max(1_000, text.split(/\s+/).filter(Boolean).length * 400))
 
-/** Each line gets a start and an end: a missing start follows the line before, a missing end is where the next starts. */
+/**
+ * Each line gets a start and an end: a missing start follows the line before, a missing end is where the next starts.
+ * Lines without times between two timed ones share the time between them, so they stay in order.
+ */
 export function timedLines(lines: ImportLine[]): Array<{ startMs: number; endMs: number; speaker: string | null; text: string }> {
   const out: Array<{ startMs: number; endMs: number; speaker: string | null; text: string }> = []
+  const say = lines.map((l) => sayMs(l.text))
+  // for each line, the next given start and how long the lines without times before it take to say
+  const ahead: { next?: number; rest: number }[] = []
+  let given: number | undefined, words = 0
+  for (let i = lines.length - 1; i >= 0; i--) {
+    ahead[i] = { next: given, rest: words }
+    if (lines[i].startMs != null) { given = lines[i].startMs!; words = 0 } else words += say[i]
+  }
   lines.forEach((l, i) => {
-    const startMs = l.startMs ?? out.at(-1)?.endMs ?? 0
-    const next = lines.slice(i + 1).find((x) => x.startMs != null)?.startMs
-    const endMs = l.endMs != null && l.endMs >= startMs ? l.endMs : next != null && next > startMs ? next : startMs + sayMs(l.text)
+    const { next, rest } = ahead[i], before = out.at(-1)
+    const startMs = l.startMs ?? (before ? next != null && next >= before.startMs ? Math.min(before.endMs, next) : before.endMs : 0)
+    let endMs = startMs + say[i]
+    if (l.endMs != null && l.endMs >= startMs) endMs = l.endMs
+    else if (next != null && next > startMs) endMs = rest ? startMs + Math.min(say[i], Math.round((next - startMs) * say[i] / (say[i] + rest))) : next
     out.push({ startMs, endMs, speaker: l.speaker, text: l.text })
   })
   return out
