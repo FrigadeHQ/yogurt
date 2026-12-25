@@ -2,7 +2,7 @@ import { attachContext, chipScope, contextKey, type ContextChip, type ContextTar
 import { peopleDirectory, resolvePeople } from '../people'
 import type { DatabaseSync, StatementSync } from 'node:sqlite'
 import { createHash, randomUUID } from 'node:crypto'
-import type { Chunk } from './chunks'
+import { CHUNK_SCHEMA_VERSION, type Chunk } from './chunks'
 import type { AgentStep } from '../../shared/askAgent'
 import type { LibrarySource } from '../../shared/types'
 
@@ -139,7 +139,7 @@ export class Library {
       WHERE m.id = ? AND m.state IN ('done', 'stopped') AND m.trashed_at IS NULL`).get(meetingId) as Row | undefined
     if (!r) return undefined
     const rest = `${r.title}:${JSON.stringify(resolvePeople(this.db, JSON.parse(String(r.attendees))))}`
-    const sign = (lines: string) => createHash('sha1').update(`${lines}:${rest}`).digest('hex')
+    const sign = (lines: string) => createHash('sha1').update(`v${CHUNK_SCHEMA_VERSION}:${lines}:${rest}`).digest('hex')
     if (r.lines != null) {
       const signature = sign(String(r.lines))
       return signature === r.have ? undefined : { meetingId, signature, lines: String(r.lines) }

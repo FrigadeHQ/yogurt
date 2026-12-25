@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openStore, type Store } from '../src/main/store'
+import { CHUNK_SCHEMA_VERSION } from '../src/main/library/chunks'
 import { Library, libraryTables } from '../src/main/library/store'
 import { mergeBackup } from '../src/main/backup'
 import { resolvePeople } from '../src/main/people'
@@ -114,9 +115,9 @@ const sweep = (s: Store): string[] => (s.db.prepare(`SELECT m.id AS id, m.title 
   coalesce(sum(s.start_ms), 0) AS st, coalesce(sum(length(coalesce(s.speaker, ''))), 0) AS sp, ls.signature AS have
   FROM meetings m LEFT JOIN segments s ON s.meeting_id = m.id AND s.hidden = 0 LEFT JOIN library_sources ls ON ls.meeting_id = m.id
   WHERE m.state IN ('done', 'stopped') AND m.trashed_at IS NULL GROUP BY m.id ORDER BY m.started_at DESC`).all() as Array<Record<string, unknown>>)
-  .filter((r) => createHash('sha1').update(`${r.n}:${r.len}:${r.st}:${r.sp}:${r.title}:${JSON.stringify(resolvePeople(s.db, JSON.parse(String(r.attendees))))}`).digest('hex') !== r.have)
+  .filter((r) => createHash('sha1').update(`v${CHUNK_SCHEMA_VERSION}:${r.n}:${r.len}:${r.st}:${r.sp}:${r.title}:${JSON.stringify(resolvePeople(s.db, JSON.parse(String(r.attendees))))}`).digest('hex') !== r.have)
   .map((r) => String(r.id))
-/** the signature that check expects of one meeting */
+/** Legacy chunks had no schema version in the signature. */
 const sweepSignature = (s: Store, id: string): string => {
   const r = s.db.prepare(`SELECT m.title AS title, m.attendees AS attendees, count(s.id) AS n, coalesce(sum(length(s.text)), 0) AS len, coalesce(sum(s.start_ms), 0) AS st,
     coalesce(sum(length(coalesce(s.speaker, ''))), 0) AS sp FROM meetings m LEFT JOIN segments s ON s.meeting_id = m.id AND s.hidden = 0 WHERE m.id = ?`).get(id) as Record<string, unknown>
@@ -235,9 +236,11 @@ describe('what makes a meeting due for chunks again, looked at one meeting at a 
     r.s.db.prepare('DELETE FROM library_chunks WHERE meeting_id = ?').run(r.a.id)
     r.s.db.prepare("INSERT INTO library_chunks (meeting_id, start_ms, end_ms, text, speakers) VALUES (?, 0, 5000, 'made by the older version', '[]')").run(r.a.id)
     r.s.db.prepare("INSERT INTO library_sources (meeting_id, signature, people) VALUES (?, ?, '[]') ON CONFLICT(meeting_id) DO UPDATE SET signature = excluded.signature, people = excluded.people").run(r.a.id, sweepSignature(r.s, r.a.id))
-    expect([sweep(r.s), r.due()]).toEqual([[], []])
+    expect([sweep(r.s), r.due()]).toEqual([[r.a.id], [r.a.id]])
     expect(r.lib.page(10).find((m) => m.id === r.a.id)?.embedded).toBeNull()
     expect(r.lib.unembedded(r.a.id, 'gemma@512').map((c) => c.text)).toEqual(['made by the older version'])
+    index(r.lib, r.a.id)
+    expect([sweep(r.s), r.due()]).toEqual([[], []])
   })
 })
 
