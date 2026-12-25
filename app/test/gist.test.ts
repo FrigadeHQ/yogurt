@@ -7,7 +7,7 @@ import { openStore, type Store } from '../src/main/store'
 import { hookNotes } from '../src/main/notes'
 import { FakeEngine } from '../src/main/notes/fake'
 import { createNotesModel } from '../src/main/notes/model'
-import { cleanGist, createMeetingGists, GIST_CATCH_UP_LIMIT, gistPrompt } from '../src/main/notes/gist'
+import { chineseGistPrompt, cleanGist, createMeetingGists, GIST_CATCH_UP_LIMIT, gistPrompt } from '../src/main/notes/gist'
 import { createQueue, type JobKind } from '../src/main/notes/queue'
 
 const stores: Store[] = [], dirs: string[] = [], stops: Array<() => Promise<void>> = []
@@ -30,7 +30,7 @@ function setup(o: { recording?: () => boolean; smallMac?: boolean; ready?: () =>
     store.setNotes(m.id, { enhanced })
     return m
   }
-  const prompts = () => chat.mock.calls.map(([req]) => req.messages.at(-1)!.content).filter(p => p.startsWith(gistPrompt))
+  const prompts = () => chat.mock.calls.map(([req]) => req.messages.at(-1)!.content).filter(p => p.startsWith(gistPrompt) || p.startsWith(chineseGistPrompt))
   const settled = () => vi.waitFor(() => expect(queue.busy()).toBe(false))
   const notes = () => {
     const n = hookNotes({ store, model, queue, changed, onStop: () => {}, transcribed: async () => {}, language: () => null, send: () => {} })
@@ -40,6 +40,7 @@ function setup(o: { recording?: () => boolean; smallMac?: boolean; ready?: () =>
   return { store, engine, chat, model, queue, changed, gists, meeting, prompts, settled, notes }
 }
 const line = 'Tuesday launch agreed, release notes draft due Friday'
+const chineseLine = '提高青瓷杯抽检至36箱并暂停发货直至验收合格'
 
 describe('short line cleaner', () => {
   it.each([
@@ -50,6 +51,16 @@ describe('short line cleaner', () => {
     ['[Tuesday launch](https://example.com) agreed, release notes draft due Friday', line],
     ['«Lancement mardi et brouillon attendu vendredi.»', 'Lancement mardi et brouillon attendu vendredi'],
     ['「火曜日に公開、金曜日までに原稿を準備。」', '火曜日に公開、金曜日までに原稿を準備'],
+    [chineseLine, chineseLine],
+    ['青禾与山茶店试点预算定为2400元并安排验收', '青禾与山茶店试点预算定为2400元并安排验收'],
+    ['**一句话摘要：**“青瓷杯抽检增至36箱，确认无破损后恢复发货。”', '青瓷杯抽检增至36箱，确认无破损后恢复发货'],
+    ['會議摘要：「團隊決定先在兩間門市試行，預算上限為2,400元。」', '團隊決定先在兩間門市試行，預算上限為2,400元'],
+    ['AI 试点预算改为 128,500.50 元，验收后再推广', 'AI 试点预算改为 128,500.50 元，验收后再推广'],
+    ['抽检数量调整为36箱\n验收合格后恢复发货', ''],
+    ['抽检数量调整为36箱\r验收合格后恢复发货', ''],
+    ['中 ' + Array(15).fill('a').join(' '), ''],
+    ['甲'.repeat(39) + '𠮷', '甲'.repeat(39) + '𠮷'],
+    ['甲'.repeat(41), ''],
     ['', ''], ['**...**', ''], ['NONE', ''],
     ['This meeting covered the release plan', ''], ['The team discussed the release plan', ''],
     ['One short answer\nAnother competing answer', ''],
@@ -57,6 +68,43 @@ describe('short line cleaner', () => {
     [Array(15).fill('word').join(' '), ''],
     [Array(14).fill('word').join(' '), Array(14).fill('word').join(' ')],
   ])('cleans or rejects %j', (raw, expected) => expect(cleanGist(raw)).toBe(expected))
+})
+
+it.each(['A date for the 上海 pilot is still missing.', '新商品の発売日を金曜日に決めました。', '서울 본사에서 신규 계약을 검토합니다.'])('keeps the original prompt for %s', async input => {
+  const s = setup(), m = s.meeting(1, input)
+  await s.gists.schedule(m.id)
+  expect(s.prompts()).toEqual([`${gistPrompt}\n\nNotes:\n${input}`])
+})
+
+it('reports rejected lengths without logging meeting text or saving a clipped sentence', async () => {
+  const s = setup(), m = s.meeting(1, '会议内部资料')
+  const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+  s.chat.mockResolvedValue('特殊项目'.repeat(11))
+  await s.gists.schedule(m.id)
+  expect(s.store.gist(m.id)).toBeNull()
+  expect(s.chat).toHaveBeenCalledTimes(1)
+  const log = JSON.stringify(info.mock.calls)
+  expect(log).toContain('44 characters')
+  expect(log).not.toMatch(/会议内部资料|特殊项目/)
+})
+
+it('fills a missing Chinese short line once and preserves the edited notes, transcript and existing lines', async () => {
+  const s = setup(), m = s.meeting(1, null), existing = s.meeting(2)
+  const source = '## 抽检要求\n- 提高青瓷杯抽检数量，验收合格后恢复发货。'
+  s.store.setNotes(m.id, { enhanced: source, edited: true, mine: 'Personal notes stay private' })
+  s.store.addSegments([{ meetingId: m.id, track: 'me', startMs: 0, endMs: 1000, text: '提高到36箱', speaker: null }])
+  s.store.setGist(existing.id, '原来的一句话摘要')
+  const before = s.store.notes(m.id), transcript = s.store.segments(m.id)
+  s.chat.mockResolvedValue(chineseLine)
+  await s.gists.catchUp()
+  expect(s.prompts()).toEqual([`${chineseGistPrompt}\n\n会议纪要\n${source}`])
+  expect(s.store.meetingCards({ limit: 2, ids: [m.id] })[0].gist).toBe(chineseLine)
+  expect(s.store.meetingRail().find(r => r.id === m.id)?.summary).toBe(chineseLine)
+  expect(s.store.notes(m.id)).toEqual(before)
+  expect(s.store.segments(m.id)).toEqual(transcript)
+  expect(s.store.gist(existing.id)).toBe('原来的一句话摘要')
+  expect(s.store.meetingsWithoutGist(20)).toEqual([])
+  expect(s.changed.mock.calls).toEqual([[m.id]])
 })
 
 it('writes a line after the saved summary and title, refreshes it on rewrite, and leaves user edits alone', async () => {
