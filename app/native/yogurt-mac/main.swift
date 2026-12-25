@@ -386,10 +386,8 @@ let callControls: Set<String> = ["leave", "leave call", "hang up", "end call", "
 
 /// Whether one element is a control only a call has: by its label ("Leave", "Leave (⌘⇧H)") or, in Teams, its page id
 func isCallControl(_ e: AXUIElement) -> Bool {
-  guard Date() < callDiscoveryDeadline else { return false }
   if axText(axAttr(e, "AXDOMIdentifier")) == "hangup-button" { return true }
   for key in [kAXDescriptionAttribute, kAXTitleAttribute] as [String] {
-    guard Date() < callDiscoveryDeadline else { return false }
     // a label can carry its shortcut: "Leave (⌘⇧H)"
     if let s = axText(axAttr(e, key)) {
       let plain = s.replacingOccurrences(of: #"\s*\([^)]*\)\s*$"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespaces).lowercased()
@@ -431,22 +429,20 @@ func hasCallControl(_ w: AXUIElement, budget: Int = 1500) -> Bool {
     if (role == "AXButton" || role == "AXMenuItem" || role == "AXCheckBox") && isCallControl(e) { return true }
     // Chromium hides the rest of a page from accessibility while a modal popup is open in it (aria-modal): a Teams call
     // with a popup open shows only the popup, never its Leave button (#138)
-    if Date() < callDiscoveryDeadline, role == "AXWebArea", let kids = axAttr(e, kAXChildrenAttribute) as? [AXUIElement], kids.count == 1 {
+    if role == "AXWebArea", let kids = axAttr(e, kAXChildrenAttribute) as? [AXUIElement], kids.count == 1 {
       let classes = (axAttr(kids[0], "AXDOMClassList") as? [String]) ?? []
       let sub = axText(axAttr(kids[0], kAXSubroleAttribute)) ?? ""
       if sub == "AXApplicationDialog" || sub == "AXDialog" || classes.contains(where: { $0.contains("Popover") || $0.contains("Dialog") }) {
         if !note.contains("page shows only a popup") { note += "; page shows only a popup" }
       }
     }
-    if Date() < callDiscoveryDeadline && role == "AXWebArea" && err != .success && pages < 2 {
+    if role == "AXWebArea" && err != .success && pages < 2 {
       pages += 1
       let (pageErr, pageButtons) = searchButtons(e)
       if pageButtons.contains(where: isCallControl) { return true }
       note += pageErr == .success ? "; page search saw buttons, none a call control" : "; page search unavailable (\(pageErr.rawValue))"
     }
-    if Date() < callDiscoveryDeadline {
-      queue.append(contentsOf: (axAttr(e, kAXChildrenAttribute) as? [AXUIElement]) ?? [])
-    }
+    queue.append(contentsOf: (axAttr(e, kAXChildrenAttribute) as? [AXUIElement]) ?? [])
   }
   // no page in the window at all means the app never built it: what an unasked Chromium shows (#138)
   note += Date() >= callDiscoveryDeadline ? "; call discovery deadline reached" : left <= 0 ? "; walk stopped at \(budget) elements" : pages == 0 ? "; walk saw the whole window, no page in it" : "; walk saw the whole window"
@@ -467,7 +463,6 @@ func callWindows(_ app: AXUIElement, _ id: String, installedMeet: Bool = false, 
     // distinguish a meeting from the launcher. Never borrow the active tab from the main Chrome process.
     prepareBrowser()
     return (all.filter { w in
-      guard Date() < callDiscoveryDeadline else { return false }
       AXUIElementSetAttributeValue(w, "AXManualAccessibility" as CFString, kCFBooleanTrue)
       return hasCallControl(w)
     }, nil)
@@ -491,9 +486,7 @@ func callWindows(_ app: AXUIElement, _ id: String, installedMeet: Bool = false, 
   // Each window is asked for its page too, one cheap call each: that made Ardia build its page (#123), and the app-wide
   // ask alone left Teams with no Leave button (#138).
   if id.hasPrefix("com.microsoft.teams") {
-    for w in all.prefix(8) where Date() < callDiscoveryDeadline {
-      AXUIElementSetAttributeValue(w, "AXManualAccessibility" as CFString, kCFBooleanTrue)
-    }
+    for w in all.prefix(8) { AXUIElementSetAttributeValue(w, "AXManualAccessibility" as CFString, kCFBooleanTrue) }
     return (all.filter { hasCallControl($0) }, nil)
   }
   // Webex's meeting surfaces have stable accessibility identifiers; exclude its home window so it cannot hide another
@@ -507,9 +500,7 @@ func callWindows(_ app: AXUIElement, _ id: String, installedMeet: Bool = false, 
   // Teams chat and calendar can have the same title suffix as a call. Ask for the page before looking for call controls.
   func browserCall(_ w: AXUIElement, _ title: String) -> Bool {
     if !isTeamsTitle(title) { return isMeetTitle(title) }
-    guard Date() < callDiscoveryDeadline else { return false }
     prepareBrowser()
-    guard Date() < callDiscoveryDeadline else { return false }
     AXUIElementSetAttributeValue(w, "AXManualAccessibility" as CFString, kCFBooleanTrue)
     return hasCallControl(w)
   }
@@ -520,7 +511,7 @@ func callWindows(_ app: AXUIElement, _ id: String, installedMeet: Bool = false, 
     let w = focused as! AXUIElement
     let title = axText(axAttr(w, kAXTitleAttribute)) ?? ""
     if browserCall(w, title) { return ([w], nil) }
-    if !isMeetTitle(title), !isTeamsTitle(title), chromium.contains(id), Date() < callDiscoveryDeadline,
+    if !isMeetTitle(title), !isTeamsTitle(title), chromium.contains(id),
        let tab = browserTitle(id), browserCall(w, tab) { return ([w], tab) }
   }
   // The TypeScript reader picks one parser for the whole sample. Keep background windows from one service only.
