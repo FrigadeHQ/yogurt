@@ -80,7 +80,10 @@ import { activeMeeting, bindMeetingApp, changeAttendee, getMeeting, initMeetings
 import { deleteMeeting } from './deleteMeeting'
 import { emptyTrash, moveToTrash, purgeTrash } from './trash'
 import { createFinishingPass } from './finishingPass'
-import { isId, text, rewriteNote, notesAiInput } from './ipcArgs'
+import { isId, text, rewriteNote, notesAiInput, speechCloudInput } from './ipcArgs'
+import { cloudLanguages, createSpeechCloudSettings, FAKE_ADAPTERS } from './speechCloudSettings'
+import { isSpeechVendor } from '../shared/speechCloud'
+import { sonioxCleanups } from './asr/cloud/soniox'
 import { hookMics } from './mics'
 import { activeCapture, audioHelperPath, hookCapture, joinParts, onCaptureStart, onRecordingEvent, prepareAppend, recordingFinished, recordingPaused, recordingSettled, rejoinInterrupted, setMicMuted, setRecordingPaused, settleRecording, tell, type WarnCode } from './capture'
 import { createWidget } from './widget'
@@ -104,7 +107,7 @@ import { createNotesRouter, providerLlm, type SavedNotesAi } from './notesAi/rou
 import { createNotesAiSettings } from './notesAi/settings'
 import { detectNotesAi, findCli } from './notesAi/detect'
 import { openSignIn } from './notesAi/signIn'
-import { LOCAL_SERVERS } from '../shared/notesAi'
+import { knownNotesAi, LOCAL_SERVERS } from '../shared/notesAi'
 import { FakeEngine } from './notes/fake'
 import { hookNotes } from './notes'
 import { hookVoices } from './voices'
@@ -333,7 +336,7 @@ function createSetup(): SetupController {
       wantsWhisper,
       quiet: () => !transcribing(),
     },
-    notesElsewhere: () => !!loadSettings(join(userDataDir(), 'settings.json')).notesAi,
+    notesElsewhere: () => !!knownNotesAi(loadSettings(join(userDataDir(), 'settings.json')).notesAi),
     notesRemoved: () => loadSettings(join(userDataDir(), 'settings.json')).notesModelRemoved === true,
     cohereWanted,
   })
@@ -866,6 +869,13 @@ app.whenReady().then(() => {
   const sealSecret = (plain: string) => (!isPreview() && safeStorage.isEncryptionAvailable() ? `k:${safeStorage.encryptString(plain).toString('base64')}` : `b:${Buffer.from(plain).toString('base64')}`)
   const openSecret = (sealed: string) => (sealed.startsWith('k:') ? safeStorage.decryptString(Buffer.from(sealed.slice(2), 'base64'))
     : sealed.startsWith('b:') ? Buffer.from(sealed.slice(2), 'base64').toString() : sealed.replace(/^p:/, ''))
+  // test mode (and a preview) sends no audio anywhere: stand-in services, and a fetch that goes nowhere
+  const speechFetch = (isFake() ? async () => { throw new Error('no network in test mode') } : proxyAwareFetch({
+    resolveProxy: (url) => session.defaultSession.resolveProxy(url), systemFetch: (url, init) => net.fetch(url, init),
+  })) as typeof fetch
+  const speechCloud = createSpeechCloudSettings({ file: join(userDataDir(), 'settings.json'), seal: sealSecret, open: openSecret, fetchFn: speechFetch,
+    languages: () => cloudLanguages(spokenSetting(loadSettings(join(userDataDir(), 'settings.json')))),
+    ...(isFake() ? { adapters: FAKE_ADAPTERS } : {}) })
   const calendarLinks = caps.calendar ? createCalendarLinks({
     file: join(userDataDir(), 'settings.json'), get: getCalendar, seal: sealSecret, open: openSecret,
   }) : null
@@ -1007,6 +1017,12 @@ app.whenReady().then(() => {
     meetingDir: (id) => join(userDataDir(), 'meetings', id),
     // English only (the default) or Multi-language, read on each chunk so the footer's picker counts at once
     spoken: () => spokenSetting(loadSettings(settingsFile)),
+    // a cloud service picked in Settings → Models reads the audio first; this computer when it can't
+    cloud: {
+      current: () => (isFake() ? undefined : speechCloud.current()), recordings: speechCloud.recordings,
+      languages: () => cloudLanguages(spokenSetting(loadSettings(settingsFile))), fetchFn: speechFetch,
+      problem: speechCloud.problem, answered: speechCloud.answered,
+    },
     // Apple's on-device speech for the live words (macOS 26, Apple Silicon); fake mode has a stand-in when a test asks
     speech: {
       host: { platform: process.platform, arch: process.arch, osRelease: isFake() ? (process.env.YOGURT_FAKE_SPEECH === '1' ? '25.4.0' : '24.0.0') : os.release() }, binary: audioHelperPath(),
@@ -1072,7 +1088,7 @@ app.whenReady().then(() => {
   // Ollama and LM Studio where they always answer; test mode reaches only a stand-in a test serves (YOGURT_FAKE_OLLAMA)
   const notesServers = isFake() ? { ollama: process.env.YOGURT_FAKE_OLLAMA } : LOCAL_SERVERS
   const notesProvider = (ai: SavedNotesAi, signal?: AbortSignal) => providerLlm(ai, { cli: findNotesCli, servers: notesServers, signal })
-  const model = createNotesRouter({ local: localModel, localReady: () => !!setup.notesPath(), saved: () => loadSettings(settingsFile).notesAi, backupContext: memory.contextSize,
+  const model = createNotesRouter({ local: localModel, localReady: () => !!setup.notesPath(), saved: () => knownNotesAi(loadSettings(settingsFile).notesAi), backupContext: memory.contextSize,
     provider: (ai, signal) => notesProvider({ ...ai, ...(ai.key ? { key: openSecret(ai.key) } : {}) }, signal) })
   // first run: the notes model lands after recording already works; jobs wait in the queue for it
   // the embedding model (meaning search across meetings) runs in the same worker and is let go with the notes model
@@ -1398,6 +1414,17 @@ app.whenReady().then(() => {
     return notesAi.use(ai)
   })
   ipcMain.handle('notes-ai:delete-local', () => notesAi.deleteLocal())
+  // Settings → Models → Transcription
+  const fromMain = (e: Electron.IpcMainInvokeEvent) => { if (e.sender !== win?.webContents || e.senderFrame !== e.sender.mainFrame) throw new Error('Invalid sender') }
+  ipcMain.handle('speech-cloud:state', (e) => { fromMain(e); return speechCloud.state() })
+  ipcMain.handle('speech-cloud:use', (e, input: unknown) => {
+    fromMain(e)
+    const choice = speechCloudInput(input)
+    if (!choice) throw new Error('Invalid choice')
+    return speechCloud.use(choice)
+  })
+  ipcMain.handle('speech-cloud:recordings', (e, on: unknown) => { fromMain(e); speechCloud.setRecordings(on === true) })
+  ipcMain.handle('speech-cloud:remove-key', (e, vendor: unknown) => { fromMain(e); if (isSpeechVendor(vendor)) speechCloud.removeKey(vendor) })
   // a terminal running Claude Code or Codex, to sign in; the command to run by hand when there is no terminal to open.
   // Test mode never opens one
   ipcMain.handle('notes-ai:sign-in', (_e, kind: unknown) => {
@@ -1673,7 +1700,10 @@ app.whenReady().then(() => {
       // Music, recorder files and transcription still receive the same bounded graceful shutdown.
       // the companion says goodbye on the network (so the phone sees the computer leave), for half a second at most
       const companionStopped = Promise.race([companion?.stop(), new Promise((r) => setTimeout(r, 500))])
-      await Promise.all([media.resume(), settleRecording().then(() => settleTranscription()), companionStopped])
+      // then Soniox's deletes of what was uploaded, for three seconds at most
+      const transcribed = settleRecording().then(() => settleTranscription())
+        .then(() => Promise.race([sonioxCleanups(), new Promise((r) => setTimeout(r, 3000))]))
+      await Promise.all([media.resume(), transcribed, companionStopped])
       allowQuit = true
       finishQuit()
     })().catch((err) => console.error('quit was cancelled because saving or shutdown failed', err)).finally(() => {

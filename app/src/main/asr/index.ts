@@ -9,8 +9,8 @@ import { createPipeline, type Pipeline } from './pipeline'
 import { createCleanMic, type CleanMic } from './cleanMic'
 import { loadAec3 } from './aec3'
 import { echoConfidence } from './echo'
-import { appleSpeechAvailable, installSpeechLocale, readSpeechLocales, speechDisagrees, speechFits, wantedSpeechLocale, type SpeechHost, type SpeechLocales } from './appleSpeech'
-import { whisperLanguage, type Spoken } from '../../shared/spoken'
+import { appleSpeechAvailable, installSpeechLocale, languageName, readSpeechLocales, speechDisagrees, speechFits, wantedSpeechLocale, type SpeechHost, type SpeechLocales } from './appleSpeech'
+import { spokenOf, whisperLanguage, type Spoken } from '../../shared/spoken'
 import { basename, dirname, join } from 'node:path'
 import { createWhisperServer, parakeetServerPath, recoverer, vadModelPath, whisperServerPath, type WhisperServer } from './server'
 import { clipStart, hearsClip } from './speedCheck'
@@ -20,6 +20,11 @@ import { parakeetCovers } from './parakeet'
 import { cohereFirst, engineFor } from './routes'
 import { forkCohere } from './cohere'
 import { meetingWords, respell, whisperPrompt } from '../vocab'
+import type { SpeechVendor } from '../../shared/speechCloud'
+import type { CloudFailure } from './cloud/types'
+import { withCloud } from './cloud/withCloud'
+import { speaks } from './cloud/vendors'
+import { cloudLanguages } from '../speechCloudSettings'
 import { applyDictionary, type DictionaryEntry } from '../../shared/dictionary'
 import type { TranscriptPartial } from '../../shared/types'
 import { hasVoice, type Chunk } from './chunker'
@@ -30,7 +35,7 @@ import { MicInput } from './micInput'
  * echo check) that saves lines to the store and tells the window. A meeting's session is found by its id, whichever of
  * "meeting started" and "capture started" comes first, so the order the hooks were registered in does not matter.
  */
-type Session = { abort: AbortController; complete?: () => boolean; pipeline: Pipeline | null; priorLines: Set<number>; done?: Promise<void>; store?: SessionStore; refresh?: (id: string) => void
+type Session = { abort: AbortController; /** once everything is read: see readHere */ noteReread?: () => void; complete?: () => boolean; pipeline: Pipeline | null; priorLines: Set<number>; done?: Promise<void>; /** when what was left of it began to be finished */ finishingAt?: number; store?: SessionStore; refresh?: (id: string) => void
   /** a saved recording that could not be read to the end (transcribeRecorded): the meeting keeps waiting */
   failed?: boolean
   /** a live meeting whose speech engine was there: a transcript left incomplete is queued for its saved recording */
@@ -143,8 +148,13 @@ export function liveSilentMs(id: string, now = Date.now()): number {
   return Math.max(0, now - live.quietSince)
 }
 
-/** language: a fixed code instead of the spoken setting; null explicitly selects Auto. */
-export type RecordedOptions = { nameOf?: (startMs: number, endMs: number) => string | null; signal?: AbortSignal; progress?: (ms: number) => void; fromMs?: Partial<Record<Track,number>>; save?: (segments: Omit<Segment,'id'>[]) => void; language?: string | null }
+/** past this much audio waiting on a track, the cloud service is not waited for */
+const CLOUD_BACKLOG_MS = 30_000
+/** how long after Stop the cloud service is still given what is left */
+const CLOUD_AFTER_STOP_MS = 20_000
+
+/** ownAudio: the meeting's own first transcription (not Transcribe again or an uploaded file). language: a fixed code instead of the spoken setting; null explicitly selects Auto. */
+export type RecordedOptions = { nameOf?: (startMs: number, endMs: number) => string | null; signal?: AbortSignal; progress?: (ms: number) => void; fromMs?: Partial<Record<Track,number>>; save?: (segments: Omit<Segment,'id'>[]) => void; language?: string | null; ownAudio?: boolean }
 type Recorded = (id: string, tracks: Partial<Record<Track, AsyncIterable<Float32Array>>>, stopped?: () => boolean, options?: RecordedOptions) => Promise<boolean>
 let recorded: Recorded = async () => false
 /**
@@ -338,6 +348,16 @@ export function hookTranscription(p: {
   afterMeeting?: () => boolean
   /** the meeting's folder, where the mic without echo is kept for listening back (#166); none: not kept */
   meetingDir?: (meetingId: string) => string
+  /** the cloud speech service picked, if any (speechCloudSettings.ts): it reads finished chunks, and this computer whenever it can't */
+  cloud?: {
+    current(): { vendor: SpeechVendor; key: string } | undefined
+    /** also for saved recordings */
+    recordings(): boolean
+    languages(): string[]
+    fetchFn: typeof fetch
+    problem(vendor: SpeechVendor, kind: CloudFailure): void
+    answered(vendor: SpeechVendor): void
+  }
 }): () => void {
   idleMs = p.serverIdleMs ?? SERVER_IDLE_MS
   // the echo canceller is ready long before the first meeting: the mic's copy of their voice goes before whisper reads it
@@ -358,6 +378,28 @@ export function hookTranscription(p: {
     const abort = new AbortController()
     const signal = options?.signal ? AbortSignal.any([abort.signal, options.signal]) : abort.signal
     const ready = later ? undefined : p.beforeLoad?.()
+    const cloudNow = () => { try { return !later || options?.ownAudio || p.cloud?.recordings() ? p.cloud?.current() : undefined } catch (e) { console.error('reading the cloud speech choice failed', e); return undefined } }
+    // a recording read in a given language (null: any)
+    const cloudSpoken = () => { const only = options?.language; return only === undefined ? p.cloud!.languages() : only === null ? [] : cloudLanguages(spokenOf(only)) }
+    /** the service has failed since it last answered */
+    let cloudFailed = false
+    const cloudUsable = () => { const chosen = cloudNow(); return !!chosen && !cloudFailed && speaks(chosen.vendor, cloudSpoken()) }
+    /** whisper has a track Parakeet was to read */
+    let whisperLive = false
+    /** this computer can't keep up with the meeting on its own: without the service, the saved recording gives the rest */
+    const pauseIfSlow = () => {
+      if (later || !p.afterMeeting?.() || (p.parakeet?.() && !whisperLive) || !s.pipeline || s.pipeline.paused()) return
+      console.info('ASR this computer transcribes meetings after they end: live transcription pauses')
+      s.pipeline.pause()
+      warnOnce('live-paused')
+    }
+    /**
+     * Reading again replaces the whole transcript with this computer's: with a service picked, a meeting is noted for it
+     * only when this computer read more of it than the service did, which is known once it ends.
+     */
+    let readHere = 0, readThere = 0
+    const toNote: Array<() => void> = []
+    const onceReadHere = (note: () => void) => { if (!cloudNow()) note(); else toNote.push(note) }
     const url = (srv: WhisperServer) => ready ? ready.then(() => srv.url()) : srv.url()
     // A later live session cannot finish audio awaiting deferred transcription; the recording itself can.
     const priorSegments=later?p.store.segments?.(id)??[]:[]
@@ -470,9 +512,12 @@ export function hookTranscription(p: {
           onEngine: (track: Track, engine: string, why: string) => {
             console.info('ASR', `${track}: ${engine} reads this track: ${why}`)
             // the small whisper is all there is yet: this meeting is read again once the bigger one is in
-            if (engine === 'whisper' && !later && pk!.lid === model) { try { p.weakWhisper?.(id) } catch (e) { console.error('noting a meeting to read again failed', e) } }
+            if (engine === 'whisper' && !later && pk!.lid === model) onceReadHere(() => { try { p.weakWhisper?.(id) } catch (e) { console.error('noting a meeting to read again failed', e) } })
             // whisper can't keep up live on this computer (the speed check): the track's meeting is read from its recording
-            if (engine === 'whisper' && !later && p.afterMeeting?.()) pauseLive(`whisper reads the ${track} track (${why}) and can't keep up live on this computer`)
+            if (engine === 'whisper' && !later && p.afterMeeting?.()) {
+              whisperLive = true
+              if (!cloudUsable()) pauseLive(`whisper reads the ${track} track (${why}) and can't keep up live on this computer`)
+            }
           },
           onUncovered: (language: string) => { try { p.uncovered?.(language) } catch (e) { console.error('noting a language Parakeet does not cover failed', e) } },
         }
@@ -491,7 +536,13 @@ export function hookTranscription(p: {
             if (f.never && !cohereTrouble) { cohereTrouble = why; console.warn('ASR', `cohere-server never answered in this meeting (${why}): the next meetings start without it, and it is tried again when Yogurt is next started`) }
           },
         }
-        const wantCohere = () => { try { p.wantCohere?.(later ? undefined : id) } catch (e) { console.error('asking for Cohere failed', e) } }
+        const wantCohere = () => {
+          const ask = (meeting: string | undefined) => { try { p.wantCohere?.(meeting) } catch (e) { console.error('asking for Cohere failed', e) } }
+          if (later) return ask(undefined)
+          // fetched at once either way
+          if (cloudNow()) ask(undefined)
+          onceReadHere(() => ask(id))
+        }
         transcribe = createTranscriber({ ...(parakeet ? { parakeet } : {}), ...(cohere ? { cohere } : {}), wantCohere, url: () => url(srv), recover: (reason, used) => recoverer(srv, { slow: tooSlow, gaveUp })(reason, used),
           // a saved recording has no hurry: on the processor a request may take 10 times its audio
           timeoutMs: (n) => (later && srv.cpuOnly ? Math.max(srv.timeoutMs(n), Math.round((n / 16) * 10)) : srv.timeoutMs(n)),
@@ -502,6 +553,27 @@ export function hookTranscription(p: {
         console.warn('no speech model yet: this meeting is recorded but not transcribed')
         setTimeout(() => warnOnce('no-speech-model'), NO_MODEL_NOTE_DELAY_MS)
       }
+    }
+    // inside the mic wrapper below, so muted audio is cut out before anything can leave this computer
+    if (transcribe && p.cloud) {
+      const cloud = p.cloud
+      transcribe = withCloud(transcribe, {
+        cloud: cloudNow, fetchFn: cloud.fetchFn, signal,
+        languages: cloudSpoken,
+        onReadHere: () => { readHere++ },
+        onUnusable: pauseIfSlow,
+        onUnspoken: () => { warnOnce('cloud-language'); pauseIfSlow() },
+        // a saved recording has no hurry
+        hurried: () => !later && ((s.pipeline?.backlogMs() ?? 0) > CLOUD_BACKLOG_MS || Date.now() - (s.finishingAt ?? Infinity) > CLOUD_AFTER_STOP_MS),
+        onHeard: (code, chars) => hear(languageName(code), chars),
+        onProblem: (vendor, kind) => {
+          cloud.problem(vendor, kind)
+          warnOnce(kind === 'key' ? 'cloud-key' : kind === 'credit' ? 'cloud-credit' : 'cloud-down')
+          cloudFailed = true
+          pauseIfSlow()
+        },
+        onAnswered: (vendor) => { readThere++; cloudFailed = false; cloud.answered(vendor) },
+      })
     }
     if (transcribe && !later) {
       const read = transcribe
@@ -540,6 +612,7 @@ export function hookTranscription(p: {
     const cleanMic = transcribe && whole && p.meetingDir ? createCleanMic(p.meetingDir(id)) : undefined
     const s: Session = {
       abort, cleanMic, aborted: () => signal.aborted,
+      noteReread: () => { if (readHere > readThere) for (const note of toNote.splice(0)) note() },
       complete: () => !!transcribe && !pendingBefore && !saveFailed && !warned.has('transcribe-failed') && !s.failed && !signal.aborted && !s.pipeline?.paused() && !Object.keys(s.pipeline?.gaps() ?? {}).length,
       replacement: !!options?.save, later, liveEngine: !later && !!transcribe, store: p.store, refresh: p.refresh, speech: later ? null : speechLocaleFor(id), priorLines: new Set(p.store.segments?.(id).map((s) => s.id) ?? []),
       pipeline: transcribe ? createPipeline({ meetingId: id, transcribe, save: (segs) => {
@@ -562,9 +635,13 @@ export function hookTranscription(p: {
     // the speed check found no speech model that keeps up live here: the meeting is recorded, and the saved recording
     // gives the transcript once it ends (never a refusal to record). Not with Parakeet, which only reads live where it keeps up.
     if (!later && s.pipeline && p.afterMeeting?.() && !p.parakeet?.()) {
-      console.info('ASR this computer transcribes meetings after they end: live transcription is off')
-      s.pipeline.pause()
-      setTimeout(() => warnOnce('live-paused'), NO_MODEL_NOTE_DELAY_MS)
+      // a cloud service keeps up where this computer can't: only the quick readings, which are made here, are off
+      if (cloudUsable()) s.pipeline.setQuickReads(false)
+      else {
+        console.info('ASR this computer transcribes meetings after they end: live transcription is off')
+        s.pipeline.pause()
+        setTimeout(() => warnOnce('live-paused'), NO_MODEL_NOTE_DELAY_MS)
+      }
     }
     sessions.set(id, s)
     return s
@@ -705,8 +782,10 @@ function clearAfterGaps(id: string, s: Session) {
 /** After the recorder is done (no more audio coming), the pipeline finishes what it has, then echoes are swept */
 function finishSession(id: string, s: Session, audioDone: () => Promise<void> = () => Promise.resolve(), store?: SessionStore): Promise<void> {
   s.store ??= store
+  s.finishingAt ??= Date.now()
   let queued = false
   s.done ??= audioDone().then(() => s.pipeline?.finish()).then(() => {
+    s.noteReread?.()
     // stopped by the person: the recorder was done, so all of the mic has been through the echo canceller and its copy is whole
     if (s.cleanMic && s.pipeline) s.cleanMic.finish({ echo: s.pipeline.echoPresent(), ...s.pipeline.span(), failed: !!s.failed || (!!s.aborted?.() && !s.stopped) })
     if (!s.replacement) clearAfterGaps(id, s)

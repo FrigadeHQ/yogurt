@@ -228,3 +228,11 @@ it('cancels a queued language replacement without leaving a request to run again
  await jobs.start(id,true,'ja');jobs.stop(id);model=true;await jobs.pump()
  expect(store.meeting(id)?.transcriptionSpoken).toBeUndefined();expect(transcribe).not.toHaveBeenCalled();expect(store.segments(id)).toHaveLength(1)
 })
+
+it('marks a meeting\'s own first transcription as its own audio, not Transcribe again or an uploaded file',async()=>{
+ const own=note().id,upload=note().id;store.db.prepare('UPDATE meetings SET source=? WHERE id=?').run('audio-file',upload)
+ const asked=()=>!!transcribe.mock.calls.at(-1)?.[2].ownAudio
+ await jobs.start(own);await vi.waitFor(()=>expect(store.meeting(own)?.transcriptionState).toBe('done'));expect(asked()).toBe(true)
+ await jobs.start(upload);await vi.waitFor(()=>expect(store.meeting(upload)?.transcriptionState).toBe('done'));expect(asked()).toBe(false)
+ await jobs.start(own,true);await vi.waitFor(()=>expect(transcribe).toHaveBeenCalledTimes(3));expect(asked()).toBe(false)
+})

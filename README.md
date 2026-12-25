@@ -14,11 +14,11 @@
 
 ## Introduction
 
-Yogurt records your microphone and call audio, then transcribes and summarizes on your Mac, Windows or Linux computer. It also supports dictation into any input as well as naming speakers from Zoom, Teams and Google Meet.
+Yogurt records your microphone and call audio, then transcribes and summarizes on your Mac, Windows or Linux computer, unless you turn on a cloud transcription service with your own key. It also supports dictation into any input as well as naming speakers from Zoom, Teams and Google Meet.
 
 ## Why
 
-Our conversations should be our own business. Good notes shouldn't need third-party servers or an account. That's why we built Yogurt to record, transcribe and summarize on your computer. It goes online to download models and check for updates, and when you choose to share a note.
+Our conversations should be our own business. Good notes shouldn't need third-party servers or an account. That's why we built Yogurt to record, transcribe and summarize on your computer. It goes online to download models and check for updates, and when you choose to share a note. If you turn on a cloud transcription service with your own key, meeting audio goes to that company.
 
 ## Meet Yogurt
 
@@ -40,6 +40,7 @@ brew install yogurt
 - **Speak wherever you type.** Press a shortcut, talk, then press again. Yogurt will type your words in any app.
 - **Meeting summaries.** Yogurt writes up the conversation and any notes you add.
 - **Private by default.** Your audio, transcripts and AI processing stay on your computer.
+- **Cloud transcription, if you want it.** In **Settings → Models**, you can use AssemblyAI, Deepgram, ElevenLabs, OpenAI or Soniox with your own API key. Meeting audio then goes to that company, and your computer transcribes when the service can’t.
 - **Free and open source.** You can use Yogurt without an account.
 - **Who said what.** Yogurt names speakers from Zoom, Teams and Meet on Mac, Windows and Linux.
 - **Languages.** Pick any of 99 languages for meetings held in one, or Auto, which follows each side of the call in its own language and keeps up when someone switches languages mid-meeting.
@@ -57,10 +58,10 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 ## How it works
 
 1. **Record.** Start recording your microphone and call audio; you can add your own notes.
-2. **Transcribe.** Yogurt uses whisper.cpp and, on supported Macs, Apple SpeechAnalyzer.
+2. **Transcribe.** Yogurt uses whisper.cpp and, on supported Macs, Apple SpeechAnalyzer, or a cloud service if you turn one on.
 3. **Summarize and ask.** A local open-weight model runs through llama.cpp.
 
-Meeting data stays local unless you share a note; Yogurt goes online for model downloads and update checks.
+Meeting data stays local unless you share a note or turn on cloud transcription, which sends meeting audio to the company you pick; Yogurt goes online for model downloads and update checks.
 
 <details><summary>Where your meetings, recordings, settings and models are stored</summary>
 
@@ -116,7 +117,7 @@ Meeting data stays local unless you share a note; Yogurt goes online for model d
 
 <br>
 
-> Yes. After a one-time download of the AI models, transcription and summaries run locally on your computer.
+> Yes. After a one-time download of the AI models, transcription and summaries run locally on your computer. Cloud transcription, if you turn it on, needs the internet; without it, your computer transcribes.
 
 </details>
 
@@ -124,7 +125,7 @@ Meeting data stays local unless you share a note; Yogurt goes online for model d
 
 <br>
 
-> No. Your recordings, transcripts and notes stay on your computer, and the AI models run there too, so they don't learn from your meetings. Nobody at Yogurt can read them. The one thing that can reach us is a share link you choose to create. That copy is encrypted on your computer first, and the key never reaches our server. Yogurt also goes online to download its models, check for updates, read your calendar link if you add one, and fetch your Granola notes if you connect Granola.
+> No. Your recordings, transcripts and notes stay on your computer, and the AI models run there too, so they don't learn from your meetings. If you turn on a cloud transcription service with your own key, meeting audio goes to that company, under its terms. Nobody at Yogurt can read your meetings. The one thing that can reach us is a share link you choose to create. That copy is encrypted on your computer first, and the key never reaches our server. Yogurt also goes online to download its models, check for updates, read your calendar link if you add one, and fetch your Granola notes if you connect Granola.
 
 </details>
 
@@ -132,7 +133,7 @@ Meeting data stays local unless you share a note; Yogurt goes online for model d
 
 <br>
 
-> Yogurt keeps your meetings on your computer. Audio is never uploaded, and transcription and summaries run offline. Nothing from a meeting reaches us unless you create a share link for it. That makes it a good fit for client calls, therapy sessions, legal work and board meetings where audio can't go to a cloud service. You can also turn off saving audio in **Settings**, and Yogurt is open source, so anyone can check what it does. Let people know before you record them, and get their consent where the law requires it. Share links aren't the place for patient records or other regulated information.
+> Yogurt keeps your meetings on your computer. By default, audio is never uploaded, and transcription and summaries run offline. If you turn on a cloud transcription service with your own key, meeting audio goes to that company. Nothing from a meeting reaches us unless you create a share link for it. That makes it a good fit for client calls, therapy sessions, legal work and board meetings where audio can't go to a cloud service. You can also turn off saving audio in **Settings**, and Yogurt is open source, so anyone can check what it does. Let people know before you record them, and get their consent where the law requires it. Share links aren't the place for patient records or other regulated information.
 
 </details>
 
@@ -148,7 +149,7 @@ Meeting data stays local unless you share a note; Yogurt goes online for model d
 
 <br>
 
-> Yes. Use **Upload a file** to add an MP3, M4A or WAV recording. Yogurt transcribes it on your computer and writes notes, the same as for a live meeting.
+> Yes. Use **Upload a file** to add an MP3, M4A or WAV recording. Yogurt transcribes it on your computer and writes notes, the same as for a live meeting. If you use a cloud transcription service and turn it on for uploaded files, the audio goes to that company instead.
 
 </details>
 
@@ -196,7 +197,7 @@ Meeting data stays local unless you share a note; Yogurt goes online for model d
 
 <br>
 
-> Transcription uses Parakeet TDT 0.6B v3 (NVIDIA, CC BY 4.0) for the 25 languages it covers and Whisper for the rest, both through whisper.cpp; Whisper is large-v3-turbo or a smaller model depending on your computer. On supported Macs, Apple SpeechAnalyzer supplies live words while Parakeet or Whisper produces the saved transcript. After a meeting, the other side's speakers are told apart by voice with TitaNet Large (NVIDIA, CC BY 4.0) through sherpa-onnx and ONNX Runtime. Summaries and answers use a local open-weight model from the Gemma 4, gpt-oss or Qwen3 families, chosen for your hardware and run through llama.cpp. The app uses Electron and needs no account.
+> By default, transcription uses Parakeet TDT 0.6B v3 (NVIDIA, CC BY 4.0) for the 25 languages it covers and Whisper for the rest, both through whisper.cpp; Whisper is large-v3-turbo or a smaller model depending on your computer. On supported Macs, Apple SpeechAnalyzer supplies live words while Parakeet or Whisper produces the saved transcript. After a meeting, the other side's speakers are told apart by voice with TitaNet Large (NVIDIA, CC BY 4.0) through sherpa-onnx and ONNX Runtime. Summaries and answers use a local open-weight model from the Gemma 4, gpt-oss or Qwen3 families, chosen for your hardware and run through llama.cpp. The app uses Electron and needs no account.
 
 </details>
 

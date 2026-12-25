@@ -26,6 +26,12 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   introSeen?: boolean
   /** another AI writes the notes (Settings → Models); left out: this computer's model. A server's key is sealed like a calendar link */
   notesAi?: import('../shared/notesAi').NotesAi & { key?: string }
+  /** a cloud service turns speech into text (Settings → Models); left out: this computer */
+  speechVendor?: import('../shared/speechCloud').SpeechVendor
+  /** each service's API key, sealed like a calendar link; kept while this computer is picked */
+  speechKeys?: Partial<Record<import('../shared/speechCloud').SpeechVendor, string>>
+  /** the service also reads saved recordings and uploaded files; off unless turned on */
+  speechRecordings?: boolean
   /** The optional bigger notes model stays off until explicitly downloaded again. */
   notesUpgradeSkipped?: boolean
   /** no screen sets this: "whisper" turns Parakeet off and transcribes as before it existed (also YOGURT_ASR=whisper) */
