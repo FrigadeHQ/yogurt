@@ -5,7 +5,7 @@ import { join } from 'node:path'
 // The Mac helper is Swift; this pins the order that matters (#111). Teams shows its Leave and Mute buttons to
 // accessibility only once asked, and a Teams window counts as a call only when it has one of them, so the helper must
 // ask Teams for its tree before it looks for a call window there, not after it found one.
-const swift = readFileSync(join(__dirname, '../native/yogurt-mac/main.swift'), 'utf8')
+const swift = readFileSync(join(__dirname, '../native/yogurt-mac/main.swift'), 'utf8').replaceAll('\r\n', '\n')
 
 describe('call-watch on the installed Google Meet Chrome app', () => {
   it('accepts only Meet Chrome apps as Chrome watch targets and reports them as Chrome to the parser', () => {
