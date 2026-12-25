@@ -298,10 +298,10 @@ let chromium: Set<String> = ["com.google.Chrome", "company.thebrowser.Browser", 
 var askedTree = Set<pid_t>()
 
 /// Asks a Chromium or Electron app to build its page's accessibility tree, once per process. A browser is asked only
-/// once a window is a Meet call. Teams is asked before looking: a Teams window counts as a call only by its Leave or
-/// Mute button, and Teams shows those only once asked, so asking afterwards never finds a call (#111).
+/// once a window looks like a call. Teams is asked before checking for its Leave or Mute button, since those controls
+/// may not appear until it builds the tree (#111).
 func askTree(_ app: AXUIElement, _ r: NSRunningApplication, force: Bool = false) {
-  guard let id = r.bundleIdentifier, chromium.contains(id), !askedTree.contains(r.processIdentifier) else { return }
+  guard let id = callWatchBundleID(r), chromium.contains(id), !askedTree.contains(r.processIdentifier) else { return }
   guard force || id.hasPrefix("com.microsoft.teams") else { return }
   let manual = AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
   // AXManualAccessibility is Electron's. Chrome, and the new Teams (Chromium in a web view, not Electron), can ignore it
@@ -337,6 +337,8 @@ func axText(_ v: AnyObject?) -> String? {
 /// slow Zoom made a reading of 1,500 elements take minutes, so the reader went quiet for 18 minutes of a call (12-03).
 /// Past it, what was read so far goes out: a partial reading beats none.
 var readDeadline = Date.distantFuture
+// Stop starting discovery requests before the copy deadline. A synchronous AX request already in flight may finish later.
+var callDiscoveryDeadline = Date.distantFuture
 
 func axCopy(_ e: AXUIElement, depth: Int, maxDepth: Int, budget: inout Int, zoom: Bool) -> [String: Any] {
   budget -= 1
@@ -411,6 +413,7 @@ func searchButtons(_ e: AXUIElement) -> (AXError, [AXUIElement]) {
 /// call, so that comes first; a walk of at most `budget` elements is the fallback. The window itself can refuse the
 /// search while the page in it (its AXWebArea) answers, so the walk searches the first pages it meets (#138).
 func hasCallControl(_ w: AXUIElement, budget: Int = 1500) -> Bool {
+  guard Date() < callDiscoveryDeadline else { return false }
   var note: String
   let (err, buttons) = searchButtons(w)
   if err == .success {
@@ -420,7 +423,7 @@ func hasCallControl(_ w: AXUIElement, budget: Int = 1500) -> Bool {
     note = "search unavailable (\(err.rawValue))"
   }
   var left = budget, queue = [w], pages = 0
-  while !queue.isEmpty && left > 0 {
+  while !queue.isEmpty && left > 0 && Date() < callDiscoveryDeadline {
     let e = queue.removeFirst(); left -= 1
     let role = axText(axAttr(e, kAXRoleAttribute)) ?? ""
     if (role == "AXButton" || role == "AXMenuItem" || role == "AXCheckBox") && isCallControl(e) { return true }
@@ -442,17 +445,28 @@ func hasCallControl(_ w: AXUIElement, budget: Int = 1500) -> Bool {
     queue.append(contentsOf: (axAttr(e, kAXChildrenAttribute) as? [AXUIElement]) ?? [])
   }
   // no page in the window at all means the app never built it: what an unasked Chromium shows (#138)
-  note += left <= 0 ? "; walk stopped at \(budget) elements" : pages == 0 ? "; walk saw the whole window, no page in it" : "; walk saw the whole window"
+  note += Date() >= callDiscoveryDeadline ? "; call discovery deadline reached" : left <= 0 ? "; walk stopped at \(budget) elements" : pages == 0 ? "; walk saw the whole window, no page in it" : "; walk saw the whole window"
   // every window looked at, each said once, so the log says what each one gave
   if !lastControlLook.contains(note) { lastControlLook += (lastControlLook.isEmpty ? "" : " | ") + note }
   return false
 }
 
 func isMeetTitle(_ t: String) -> Bool { t.range(of: #"\bMeet\b"#, options: .regularExpression) != nil }
+// Match the same Teams titles as kindFor in src/main/callNames/index.ts.
+func isTeamsTitle(_ t: String) -> Bool { t.range(of: #"\bMicrosoft Teams\b|\|\s*Teams\b"#, options: [.regularExpression, .caseInsensitive]) != nil }
 
-/// The call windows, and the tab title when the one window was chosen by it because its accessibility title does not say Meet (Ardia's is "Ardia").
-func callWindows(_ app: AXUIElement, _ id: String) -> (wins: [AXUIElement], tab: String?) {
+/// The call windows, and the tab title when only the focused browser tab identifies the call.
+func callWindows(_ app: AXUIElement, _ id: String, installedMeet: Bool = false, prepareBrowser: () -> Void = {}) -> (wins: [AXUIElement], tab: String?) {
   let all = (axAttr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+  if installedMeet {
+    // The shim can expose an AX window without a title. Its verified origin selects the reader; call controls
+    // distinguish a meeting from the launcher. Never borrow the active tab from the main Chrome process.
+    prepareBrowser()
+    return (all.filter { w in
+      AXUIElementSetAttributeValue(w, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+      return hasCallControl(w)
+    }, nil)
+  }
   if id == "us.zoom.xos" {
     // The window list leaves out a window on another desktop or in full screen, but the app's children still have it:
     // a full-screen Zoom 7.2.5 meeting read as out of sight after 13 s and was never read again (#230), while its
@@ -483,21 +497,56 @@ func callWindows(_ app: AXUIElement, _ id: String) -> (wins: [AXUIElement], tab:
       return ident == "FloatingMediaWindow" || ident == "PopOutWindow"
     }, nil)
   }
-  // a browser: only windows whose front tab is a Meet call
-  let meet = all.filter { w in isMeetTitle(axText(axAttr(w, kAXTitleAttribute)) ?? "") }
-  if !meet.isEmpty || !chromium.contains(id) { return (meet, nil) }
-  // Ardia names its windows "Ardia": the Meet words are only in the tab title, which AppleScript reads, and the tab
-  // belongs to the focused window (#123)
-  guard let title = browserTitle(id), isMeetTitle(title),
-        let w = axAttr(app, kAXFocusedWindowAttribute), CFGetTypeID(w) == AXUIElementGetTypeID() else { return ([], nil) }
-  return ([w as! AXUIElement], title)
+  // Teams chat and calendar can have the same title suffix as a call. Ask for the page before looking for call controls.
+  func browserCall(_ w: AXUIElement, _ title: String) -> Bool {
+    if !isTeamsTitle(title) { return isMeetTitle(title) }
+    prepareBrowser()
+    AXUIElementSetAttributeValue(w, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+    return hasCallControl(w)
+  }
+  // Resolve the focused window first. An app-only AX title can hide a call that would otherwise lose to a
+  // recognizable background window. The active tab title belongs to the focused window (#123).
+  let focused = axAttr(app, kAXFocusedWindowAttribute)
+  if let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() {
+    let w = focused as! AXUIElement
+    let title = axText(axAttr(w, kAXTitleAttribute)) ?? ""
+    if browserCall(w, title) { return ([w], nil) }
+    if !isMeetTitle(title), !isTeamsTitle(title), chromium.contains(id),
+       let tab = browserTitle(id), browserCall(w, tab) { return ([w], tab) }
+  }
+  // The TypeScript reader picks one parser for the whole sample. Keep background windows from one service only.
+  var calls: [AXUIElement] = []
+  var teams: Bool?
+  for w in all {
+    guard Date() < callDiscoveryDeadline else { break }
+    if let focused, CFEqual(w, focused) { continue }
+    let title = axText(axAttr(w, kAXTitleAttribute)) ?? ""
+    let isTeams = isTeamsTitle(title)
+    if let teams, teams != isTeams { continue }
+    guard browserCall(w, title) else { continue }
+    teams = isTeams
+    calls.append(w)
+    if calls.count == 4 { break }
+  }
+  return (calls, nil)
+}
+
+/// Chrome's installed Meet app owns its own AX window. Use its real PID for AX, but the Chrome reader for its page.
+/// Other installed Chrome apps are not call targets, even if their window title happens to contain "Meet".
+func callWatchBundleID(_ r: NSRunningApplication) -> String? {
+  guard let id = r.bundleIdentifier else { return nil }
+  guard id.hasPrefix("com.google.Chrome.app.") else { return id }
+  guard let bundleURL = r.bundleURL, let bundle = Bundle(url: bundleURL),
+        let shortcut = bundle.object(forInfoDictionaryKey: "CrAppModeShortcutURL") as? String,
+        let url = URL(string: shortcut), url.scheme == "https", url.host == "meet.google.com" else { return nil }
+  return "com.google.Chrome"
 }
 
 /// The app a process on the mic belongs to: itself, or the app above it (Zoom's CptHost runs under zoom.us)
 func owningApp(_ pid: pid_t, ids: [String]) -> NSRunningApplication? {
   var pid = pid
   for _ in 0..<8 {
-    if let r = NSRunningApplication(processIdentifier: pid), let id = r.bundleIdentifier, ids.contains(id) { return r }
+    if let r = NSRunningApplication(processIdentifier: pid), let id = callWatchBundleID(r), ids.contains(id) { return r }
     var info = proc_bsdinfo()
     let size = Int32(MemoryLayout<proc_bsdinfo>.size)
     guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size, info.pbi_ppid > 1 else { return nil }
@@ -569,6 +618,7 @@ func watchCalls(every: Int, ids: [String], pids: [pid_t] = []) {
   while true {
     let started = Date()
     readDeadline = started.addingTimeInterval(2)
+    callDiscoveryDeadline = readDeadline.addingTimeInterval(-0.7)
     let t = Int(started.timeIntervalSince1970 * 1000)
     if !AXIsProcessTrusted() {
       line(["t": t, "error": "not-trusted"])
@@ -578,19 +628,30 @@ func watchCalls(every: Int, ids: [String], pids: [pid_t] = []) {
       let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
       // With the processes on the mic given, only their apps: two Zoom meetings are two processes, and the one not
       // being recorded must never give this meeting its names (#98)
-      let running = (pids.isEmpty ? ids.compactMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0).first } : pids.compactMap { owningApp($0, ids: ids) })
-        .sorted { a, _ in a.processIdentifier == front }
+      let owners = pids.compactMap { owningApp($0, ids: ids) }
+      let apps = NSWorkspace.shared.runningApplications
+      var candidates = pids.isEmpty ? ids.flatMap { id in apps.filter { callWatchBundleID($0) == id } } : owners
+      // Chrome may own the mic while the installed Meet app owns the window. Only look beyond Chrome's mic process
+      // for verified Meet shortcuts, not for other browsers or other native call apps.
+      if owners.contains(where: { $0.bundleIdentifier == "com.google.Chrome" }) {
+        candidates += apps.filter { $0.bundleIdentifier != "com.google.Chrome" && callWatchBundleID($0) == "com.google.Chrome" }
+      }
+      var seen = Set<pid_t>()
+      let running = candidates.filter { seen.insert($0.processIdentifier).inserted }
+        .sorted { a, b in a.processIdentifier == front && b.processIdentifier != front }
       var found: (NSRunningApplication, AXUIElement, [AXUIElement], String?)?
       var teams: (String, AXUIElement, pid_t)?
       for r in running {
+        guard Date() < callDiscoveryDeadline else { break }
         let app = AXUIElementCreateApplication(r.processIdentifier)
         AXUIElementSetMessagingTimeout(app, 0.3)
         askTree(app, r)
-        let (wins, tab) = callWindows(app, r.bundleIdentifier ?? "")
+        guard let id = callWatchBundleID(r) else { continue }
+        let (wins, tab) = callWindows(app, id, installedMeet: id != r.bundleIdentifier) { askTree(app, r, force: true) }
         if !wins.isEmpty { found = (r, app, wins, tab); break }
-        if teams == nil, let id = r.bundleIdentifier, id.hasPrefix("com.microsoft.teams") { teams = (id, app, r.processIdentifier) }
+        if teams == nil, id.hasPrefix("com.microsoft.teams") { teams = (id, app, r.processIdentifier) }
       }
-      if let (target, app, wins, tab) = found, let id = target.bundleIdentifier {
+      if let (target, app, wins, tab) = found, let id = callWatchBundleID(target) {
         askTree(app, target, force: true)
         // Asking the whole browser can still leave only its tabs and sidebar; asking the window itself makes it build
         // the page (tested on a live Meet call in Ardia, #123). It is one cheap call, so every reading asks again.
@@ -600,14 +661,11 @@ func watchCalls(every: Int, ids: [String], pids: [pid_t] = []) {
         callWindowNumbers[target.processIdentifier] = Set(wins.compactMap(windowNumber))
         let zoom = id == "us.zoom.xos"
         var budget = zoom ? 1500 : 4000
-        // the tab title belongs to the window that was focused when it was read
-        let focused = axAttr(app, kAXFocusedWindowAttribute)
         let out = wins.prefix(4).map { w -> [String: Any] in
           var o: [String: Any] = ["tree": axCopy(w, depth: 0, maxDepth: zoom ? 14 : 40, budget: &budget, zoom: zoom)]
-          // The parser skips a window whose title does not say Meet. Ardia's accessibility title is the app name, so the tab title is what gets written.
-          let axTitle = axText(axAttr(w, kAXTitleAttribute)) ?? ""
-          var title = axTitle
-          if !isMeetTitle(axTitle), let tab, let focused, CFEqual(w, focused) { title = tab }
+          // A tab title is returned only with the single window it identified.
+          var title = tab ?? axText(axAttr(w, kAXTitleAttribute)) ?? ""
+          if id != target.bundleIdentifier && !isMeetTitle(title) { title = "Google Meet" }
           if !title.isEmpty { o["title"] = title }
           if let x = axText(axAttr(w, kAXIdentifierAttribute)) { o["id"] = x }
           return o
