@@ -78,6 +78,15 @@ export type YogurtApi = {
     /** opens a terminal running Claude Code or Codex to sign in; the command to run by hand when it can't */
     signIn(kind: 'claude' | 'codex'): Promise<string | undefined>
   }
+  /** Settings → Models → Transcription: this computer, or a cloud service with the person's own key */
+  speechCloud: {
+    state(): Promise<import('./speechCloud').SpeechCloudState>
+    /** tries the key on a short clip first; only if it works is it saved. No vendor: this computer, saved at once */
+    use(choice: import('./speechCloud').SpeechCloudChoice): Promise<import('./speechCloud').SpeechCloudResult>
+    /** also use the service for saved recordings and uploaded files */
+    setRecordings(on: boolean): Promise<void>
+    removeKey(vendor: import('./speechCloud').SpeechVendor): Promise<void>
+  }
   setup: {
     state(): Promise<SetupState>
     /** called with each change; returns the way to stop listening */

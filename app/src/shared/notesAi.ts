@@ -20,6 +20,12 @@ export type NotesAiState = {
 /** localBytes: what deleting the local models would free; signIn: it isn't signed in, and can be opened to sign in */
 export type NotesAiResult = { ok: true; localBytes: number } | { ok: false; error: string; signIn?: 'claude' | 'codex' }
 
+/**
+ * The saved choice, if this Yogurt knows it. One saved by another version counts as this computer's model and stays
+ * in settings.json for the version that does.
+ */
+export const knownNotesAi = <T extends NotesAi>(ai: T | undefined): T | undefined => (ai && NOTES_AI_KINDS.includes(ai.kind) ? ai : undefined)
+
 /** where Ollama and LM Studio answer on this computer, the OpenAI way */
 export const LOCAL_SERVERS = { ollama: 'http://127.0.0.1:11434/v1', lmstudio: 'http://127.0.0.1:1234/v1' } as const
 

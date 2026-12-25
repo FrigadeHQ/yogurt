@@ -1,5 +1,6 @@
 import { REWRITE_NOTE_MAX } from '../shared/rewriteNote'
 import { NOTES_AI_KINDS, type NotesAi } from '../shared/notesAi'
+import { isSpeechVendor, type SpeechCloudChoice } from '../shared/speechCloud'
 
 /**
  * What the windows send is checked before it is used: a page should never be able to make main throw, or reach a
@@ -23,4 +24,14 @@ export function notesAiInput(x: unknown): (NotesAi & { key?: string }) | undefin
   if (!kind) return undefined
   const url = text(o.url, 2000), model = text(o.model, 300), key = text(o.key, 4000)
   return { kind, ...(url ? { url } : {}), ...(model ? { model } : {}), ...(key ? { key } : {}) }
+}
+
+/** Settings → Models → Transcription: no vendor is this computer; a vendor nobody knows is refused, not read as that */
+export function speechCloudInput(x: unknown): SpeechCloudChoice | undefined {
+  if (!x || typeof x !== 'object') return undefined
+  const o = x as Record<string, unknown>
+  if (o.vendor === undefined) return {}
+  if (!isSpeechVendor(o.vendor)) return undefined
+  const key = text(o.key, 4000)
+  return { vendor: o.vendor, ...(key ? { key } : {}) }
 }

@@ -34,6 +34,12 @@ const api: YogurtApi = {
     deleteLocal: () => ipcRenderer.invoke('notes-ai:delete-local'),
     signIn: kind => ipcRenderer.invoke('notes-ai:sign-in', kind),
   },
+  speechCloud: {
+    state: () => ipcRenderer.invoke('speech-cloud:state'),
+    use: choice => ipcRenderer.invoke('speech-cloud:use', choice),
+    setRecordings: on => ipcRenderer.invoke('speech-cloud:recordings', on),
+    removeKey: vendor => ipcRenderer.invoke('speech-cloud:remove-key', vendor),
+  },
   setup: {
     state: () => ipcRenderer.invoke('setup:state'),
     onState: (cb) => {

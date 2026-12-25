@@ -43,7 +43,11 @@ export class WidgetModel {
   warn(code: WarnCode | TranscribeWarn, now = Date.now()) {
     if (code === 'no-system-audio' || code === 'no-mic') return void this.missingAudio.add(code === 'no-mic' ? 'mic' : 'systemAudio')
     // a pause says the most: nothing more comes live, so a later hint never replaces it
-    const hint = code === 'live-paused' || ((code === 'transcribe-failed' || code === 'no-speech-model' || code === 'falling-behind') && this.textHint !== 'live-paused') ? code : null
+    // lines still come when the cloud service fails, so that notice never takes the place of one still being shown about missing lines
+    const cloud = (c: TranscribeWarn | null) => !!c?.startsWith('cloud-')
+    const hint = code === 'live-paused' || ((code === 'transcribe-failed' || code === 'no-speech-model' || code === 'falling-behind') && this.textHint !== 'live-paused') ? code
+      : code === 'cloud-key' || code === 'cloud-credit' || code === 'cloud-down' || code === 'cloud-language' ? (this.textHint === null || cloud(this.textHint) || (this.textHint !== 'live-paused' && now >= this.textHintAt + NOTICE_OPEN_MS) ? code : null)
+      : null
     if (!hint || hint === this.textHint) return
     this.textHint = hint; this.textHintAt = now
   }
@@ -82,6 +86,10 @@ export class WidgetModel {
       else if (this.textHint === 'transcribe-failed') note = { tone: 'hint', text: t('Some lines are missing for now. Yogurt will fill them in from the recording after the meeting.'), ...passed }
       else if (this.textHint === 'no-speech-model') note = { tone: 'hint', text: t("The speech model isn't ready yet, so only audio is being saved."), ...passed }
       else if (this.textHint === 'falling-behind') note = { tone: 'hint', text: t('Yogurt is falling behind. Some lines may be missing.'), ...passed }
+      else if (this.textHint === 'cloud-key') note = { tone: 'hint', text: t('Your cloud speech key didn’t work. Transcription continues on this computer.'), ...passed }
+      else if (this.textHint === 'cloud-credit') note = { tone: 'hint', text: t('Your cloud speech account is out of credit. Transcription continues on this computer.'), ...passed }
+      else if (this.textHint === 'cloud-down') note = { tone: 'hint', text: t('The cloud speech service isn’t answering. Transcription continues on this computer.'), ...passed }
+      else if (this.textHint === 'cloud-language') note = { tone: 'hint', text: t('Your cloud speech service doesn’t transcribe this language. Transcription continues on this computer.'), ...passed }
     }
     else if (this.savePending) note = { tone: 'hint', text: t('Recording stopped. Open Yogurt to finish saving.') }
     else if (this.micState === 'unconfirmed') note = { tone: 'hint', text: t('Mic mute couldn’t be confirmed.') }
