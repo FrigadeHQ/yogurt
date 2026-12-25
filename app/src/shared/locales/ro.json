@@ -682,6 +682,8 @@
   "{title} · in {time}": "{title} · peste {time}",
   "Paused · {title}": "Pe pauză · {title}",
   "Recording · {title}": "Se înregistrează · {title}",
+  "Use smaller model": "Folosiți modelul mai mic",
+  "Summaries and Ask keep working.": "Rezumatele și funcția Întrebați vor funcționa în continuare.",
   "Removing this model restores the smaller one.": "Eliminarea lui readuce modelul mai mic.",
   "The downloaded file is damaged.": "Descărcarea s-a corupt.",
   "The list is full.": "Lista e plină.",

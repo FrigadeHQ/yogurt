@@ -623,6 +623,8 @@
   "{title} · in {time}": "{title} · ในอีก {time}",
   "Paused · {title}": "หยุดชั่วคราว · {title}",
   "Recording · {title}": "กำลังบันทึก · {title}",
+  "Use smaller model": "ใช้โมเดลที่เล็กกว่า",
+  "Summaries and Ask keep working.": "ยังใช้การสรุปและถามได้ตามเดิม",
   "Removing this model restores the smaller one.": "เมื่อลบโมเดลนี้ ระบบจะนำโมเดลที่เล็กกว่ากลับมาใช้",
   "The downloaded file is damaged.": "ไฟล์ดาวน์โหลดเสียหาย",
   "The list is full.": "รายการเต็มแล้ว",

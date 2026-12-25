@@ -701,6 +701,8 @@
   "{title} · in {time}": "{title} · za {time}",
   "Paused · {title}": "Wstrzymano · {title}",
   "Recording · {title}": "Nagrywanie · {title}",
+  "Use smaller model": "Użyj mniejszego modelu",
+  "Summaries and Ask keep working.": "Podsumowania i funkcja Zapytaj nadal będą działać.",
   "Removing this model restores the smaller one.": "Jego usunięcie przywróci mniejszy model.",
   "The downloaded file is damaged.": "Pobrany plik jest uszkodzony.",
   "The list is full.": "Lista jest pełna.",

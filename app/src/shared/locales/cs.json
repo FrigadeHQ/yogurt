@@ -700,6 +700,8 @@
   "{title} · in {time}": "{title} · za {time}",
   "Paused · {title}": "Pozastaveno · {title}",
   "Recording · {title}": "Nahrává se · {title}",
+  "Use smaller model": "Použít menší model",
+  "Summaries and Ask keep working.": "Souhrny i funkce „Zeptat se“ budou dál fungovat.",
   "Removing this model restores the smaller one.": "Jeho odstraněním se obnoví menší model.",
   "The downloaded file is damaged.": "Stažený soubor je poškozený.",
   "The list is full.": "Seznam je plný.",

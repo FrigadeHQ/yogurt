@@ -653,6 +653,8 @@
   "{title} · in {time}": "{title} · {time} में",
   "Paused · {title}": "रुका हुआ · {title}",
   "Recording · {title}": "रिकॉर्ड हो रहा है · {title}",
+  "Use smaller model": "छोटा मॉडल इस्तेमाल करें",
+  "Summaries and Ask keep working.": "सारांश और «पूछें» काम करते रहेंगे।",
   "Removing this model restores the smaller one.": "इसे हटाने पर छोटा मॉडल वापस आ जाता है।",
   "The downloaded file is damaged.": "डाउनलोड खराब हो गया।",
   "The list is full.": "आपकी सूची भर गई है।",

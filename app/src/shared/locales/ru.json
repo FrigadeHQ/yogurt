@@ -693,6 +693,8 @@
   "{title} · in {time}": "{title} · через {time}",
   "Paused · {title}": "На паузе · {title}",
   "Recording · {title}": "Идёт запись · {title}",
+  "Use smaller model": "Использовать меньшую модель",
+  "Summaries and Ask keep working.": "Сводки и функция «Спросить» продолжат работать.",
   "Removing this model restores the smaller one.": "При её удалении восстанавливается меньшая модель.",
   "The downloaded file is damaged.": "Загруженный файл повреждён.",
   "The list is full.": "Список заполнен.",

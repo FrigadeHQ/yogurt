@@ -89,6 +89,7 @@ test('another AI for notes: only what is here is offered, tested before it is us
     rmSync(join(bin, 'signed-out'))
     await ai.getByTestId('notes-ai-retry').click()
     await expect(ai.getByTestId('notes-ai-said')).toHaveText('Using Claude')
+    await expect(page.getByTestId('models-notes-model')).toHaveCount(0)
     // asked once, in its own banner below the AI model (not in its row): keep the local models as a backup, or free the space
     const backup = page.getByTestId('notes-ai-backup')
     await expect(ai.locator('.settings-group').getByTestId('notes-ai-backup')).toHaveCount(0)

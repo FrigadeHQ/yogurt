@@ -665,6 +665,8 @@
   "{title} · in {time}": "{title} · om {time}",
   "Paused · {title}": "På pause · {title}",
   "Recording · {title}": "Optager · {title}",
+  "Use smaller model": "Brug mindre model",
+  "Summaries and Ask keep working.": "Resuméer og Spørg fungerer stadig.",
   "Removing this model restores the smaller one.": "Hvis du fjerner den, gendannes den mindre model.",
   "The downloaded file is damaged.": "Overførslen var beskadiget.",
   "The list is full.": "Din liste er fuld.",

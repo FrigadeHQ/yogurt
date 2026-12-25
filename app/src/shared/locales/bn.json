@@ -650,6 +650,8 @@
   "{title} · in {time}": "{title} · {time} পরে",
   "Paused · {title}": "বিরতিতে · {title}",
   "Recording · {title}": "রেকর্ড হচ্ছে · {title}",
+  "Use smaller model": "ছোট মডেল ব্যবহার করুন",
+  "Summaries and Ask keep working.": "সারাংশ ও «জিজ্ঞেস করুন» চালু থাকবে।",
   "Removing this model restores the smaller one.": "এটি সরিয়ে দিলে ছোট মডেলটি ফিরিয়ে আনা হয়।",
   "The downloaded file is damaged.": "ডাউনলোড নষ্ট হয়ে গেছে।",
   "The list is full.": "আপনার তালিকা ভরে গেছে।",

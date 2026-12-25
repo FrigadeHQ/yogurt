@@ -665,6 +665,8 @@
   "{title} · in {time}": "{title} · over {time}",
   "Paused · {title}": "Gepauzeerd · {title}",
   "Recording · {title}": "Opname · {title}",
+  "Use smaller model": "Kleiner model gebruiken",
+  "Summaries and Ask keep working.": "Samenvattingen en Vragen blijven werken.",
   "Removing this model restores the smaller one.": "Als je het verwijdert, wordt het kleinere model teruggezet.",
   "The downloaded file is damaged.": "De download is beschadigd.",
   "The list is full.": "Je lijst is vol.",

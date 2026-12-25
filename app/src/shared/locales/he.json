@@ -674,6 +674,8 @@
   "{title} · in {time}": "{title} · בעוד {time}",
   "Paused · {title}": "מושהה · {title}",
   "Recording · {title}": "מקליט · {title}",
+  "Use smaller model": "שימוש במודל הקטן יותר",
+  "Summaries and Ask keep working.": "הסיכומים ו״לשאול״ ימשיכו לעבוד.",
   "Removing this model restores the smaller one.": "הסרתו מחזירה את המודל הקטן יותר.",
   "The downloaded file is damaged.": "ההורדה פגומה.",
   "The list is full.": "הרשימה מלאה.",

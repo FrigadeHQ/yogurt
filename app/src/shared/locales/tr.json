@@ -650,6 +650,8 @@
   "{title} · in {time}": "{title} · {time} sonra",
   "Paused · {title}": "Duraklatıldı · {title}",
   "Recording · {title}": "Kayıt · {title}",
+  "Use smaller model": "Daha küçük modeli kullan",
+  "Summaries and Ask keep working.": "Özetler ve Sor çalışmaya devam eder.",
   "Removing this model restores the smaller one.": "Kaldırıldığında daha küçük model geri yüklenir.",
   "The downloaded file is damaged.": "İndirme bozuldu.",
   "The list is full.": "Listeniz dolu.",
