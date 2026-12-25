@@ -217,7 +217,9 @@ const MEET_NAME_MARK = 'notranslate'
 const MEET_WORDS = new Set(['meet', 'reframe', 'captions', 'chat', 'people', 'activities', 'host controls', 'present', 'raise hand', 'reactions', 'recaptcha', 'upgrade',
   'in the meeting', 'contributors', 'waiting to join', 'raised hands', 'hands raised', 'viewers', 'meeting host', 'host', 'co-host', 'admit', 'deny',
   // the words on a tile's own controls (#355: "Mute" was given lines of the transcript)
-  'mute', 'unmute', 'muted', 'unpin', 'remove'])
+  'mute', 'unmute', 'muted', 'unpin', 'remove',
+  // the badges Meet shows while it transcribes or records
+  'transcribing', 'recording'])
 /** a control: its text is its label, never a name (Close, Mute, in whatever language) */
 const CONTROL = new Set(['AXButton', 'AXLink', 'AXMenuItem', 'AXCheckBox', 'AXRadioButton', 'AXPopUpButton', 'AXMenuButton', 'AXTab',
   'push button', 'toggle button', 'link', 'menu item', 'check box', 'radio button', 'combo box', 'button'])
@@ -225,6 +227,15 @@ const CONTROL = new Set(['AXButton', 'AXLink', 'AXMenuItem', 'AXCheckBox', 'AXRa
 const MEET_CHAT = /\b(chat|messages?)\b/i
 /** the window and the page carry the meeting's name ("Weekly chat"): only what's inside them is checked for the chat panel */
 const MEET_PAGE = new Set(['AXWindow', 'AXWebArea', 'frame', 'document web', 'window'])
+/** a web page in the window. The window's title is the front tab's when it was listed, but the tree read can hold another
+ * tab's page (the tab switched meanwhile, or a browser that keeps every tab's page): only a page titled Meet, or with no
+ * title of its own, is read (a Windows call of three added "Mail", "Labels", "World Clock" from other tabs) */
+const PAGE = new Set(['AXWebArea', 'document web'])
+const otherPage = (up: AxNode[]) => {
+  const page = [...up].reverse().find((a) => PAGE.has(a.r))
+  const title = page?.t ?? page?.d
+  return !!title && !/\bMeet\b/.test(title)
+}
 /** lowercase words that sit inside real names: Ana María de la Cruz, Ludwig van Beethoven */
 const PARTICLES = new Set(['de', 'del', 'della', 'der', 'den', 'di', 'da', 'das', 'do', 'dos', 'du', 'la', 'le', 'van', 'von', 'ter', 'ten', 'y', 'e', 'bin', 'binti', 'al', 'el', 'ibn', 'zu'])
 
@@ -263,7 +274,7 @@ function readMeet(windows: AxWindow[], o: { talkingClasses?: string[] }): CallRe
     let marked = false
     walk(w.tree, (n) => { if (n.c?.includes(MEET_NAME_MARK)) marked = true })
     walk(w.tree, (n, up) => {
-      if (!STATIC_TEXT.has(n.r) || up.length < TILE_UP || up.some(isLive) || up.some((a) => !MEET_PAGE.has(a.r) && MEET_CHAT.test(a.d ?? a.t ?? ''))) return
+      if (!STATIC_TEXT.has(n.r) || up.length < TILE_UP || otherPage(up) || up.some(isLive) || up.some((a) => !MEET_PAGE.has(a.r) && MEET_CHAT.test(a.d ?? a.t ?? ''))) return
       const tile = up.slice(-TILE_UP)
       if (tile.some((a) => CONTROL.has(a.r)) || (marked && !tile.some((a) => a.c?.includes(MEET_NAME_MARK)))) return
       const text = n.v ?? n.t

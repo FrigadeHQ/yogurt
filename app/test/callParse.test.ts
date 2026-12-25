@@ -262,6 +262,31 @@ describe('Google Meet', () => {
   it('only windows showing a Meet call are read', () => {
     expect(readCall('meet', [meetWindow([meetTile('Dana Smith', ['v5h6Xc'])], 'Inbox - Gmail')]).participants).toEqual([])
   })
+
+  // A Windows user's Meet call of three added "Mail", "Labels", "More", "World Clock", "Timer", "London" and more as
+  // people: the pages of other tabs they opened during the call. The window's title said Meet when it was listed, but the
+  // tree read was another tab's page. Only the page that is the Meet call is read, by its own title.
+  const winTile = (name: string) => {
+    let n = node('label', { t: name })
+    for (let i = 0; i < 7; i++) n = node('panel', {}, n)
+    return n
+  }
+  const page = (title: string | undefined, texts: string[]) => node('document web', { i: 'RootWebArea', ...(title ? { t: title } : {}) }, ...texts.map(winTile))
+  const chrome = (...pages: AxNode[]) => win(node('frame', { t: 'Meet - abc-defg-hij - Google Chrome' }, node('panel', {}, ...pages)), 'Meet - abc-defg-hij - Google Chrome')
+  const otherTabs = ['Mail', 'Labels', 'More', 'Conversations', 'World Clock', 'Timer', 'London', 'Customise']
+
+  it("never reads another tab's page as people, though the window's title says Meet", () => {
+    expect(readCall('meet', [chrome(page('Meet - abc-defg-hij', ['Dana Smith', 'Ann Lee']), page('Inbox - Gmail', otherTabs.slice(0, 4)), page('World clock', otherTabs.slice(4)))]).participants)
+      .toEqual(['Dana Smith', 'Ann Lee'])
+    // the tab switched while the window was read: the only page is another one
+    expect(readCall('meet', [chrome(page('Inbox - Gmail', otherTabs))]).participants).toEqual([])
+    // a page with no title of its own is read as before
+    expect(readCall('meet', [chrome(page(undefined, ['Dana Smith']))]).participants).toEqual(['Dana Smith'])
+  })
+
+  it("Meet's own badges are never people: Transcribing, Recording", () => {
+    expect(readCall('meet', [chrome(page('Meet - abc-defg-hij', ['Dana Smith', 'Transcribing', 'Recording']))]).participants).toEqual(['Dana Smith'])
+  })
 })
 
 // ---- Teams: the People panel roster (measured on Linux), and the words other builds show ----
