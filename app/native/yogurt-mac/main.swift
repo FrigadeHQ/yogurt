@@ -27,7 +27,7 @@
 //   yogurt-mac mic-devices           → {"devices":[{"uid","name","default":bool}]}: every microphone, and which one the Mac uses now
 //   yogurt-mac ax-auth               → asks for Accessibility once (the system's own prompt), then {"trusted":bool}
 //   yogurt-mac settings-watch        → visible System Settings window bounds as they change, or {}, until stdin closes
-//   yogurt-mac fn-watch [KEY]        → standalone Fn (or right-shift, right-option, right-command, right-control) down/up/cancel until stdin closes; requires Accessibility
+//   yogurt-mac fn-watch [KEY]        → standalone Fn (or right-shift, right-option, right-command, right-control, or the ctrl-option chord) down/up/cancel until stdin closes; requires Accessibility
 //   yogurt-mac escape-watch          → "escape" at each Escape key-down (not its repeats) until stdin closes; the key still reaches the app in front; requires Accessibility
 //   yogurt-mac held cmd,shift        → returns once one of those keys is let go (dictation's push to talk)
 //   yogurt-mac call-watch MS [--pid N]... ID...
@@ -802,7 +802,63 @@ private final class FnWatch {
     }
   }
 }
+// A chord of modifiers held alone (Control+Option, the way other dictation apps do it), told like a solo key. What each input means
+// is in Chord.swift (ChordPress). The tap sees key-downs and clicks itself, in order with the modifier changes, so a key
+// pressed a few ms after the chord is never missed (the system's key-down counter can lag behind a fast chord).
+private let chordKeys: [String: CGEventFlags] = ["ctrl-option": [.maskControl, .maskAlternate]]
+/** How long the chord is held alone before down is told: a key pressed within it cancels without a sound or the pill */
+private let chordHoldOff: DispatchTimeInterval = .milliseconds(100)
+private final class ChordWatch {
+  var tap: CFMachPort?
+  var press: ChordPress
+  var settle: DispatchSourceTimer?
+  init(_ chord: CGEventFlags) { press = ChordPress(chord) }
+  func send(_ edges: [String]) { for edge in edges { FileHandle.standardOutput.write(Data((edge + "\n").utf8)) } }
+  func update(_ type: CGEventType, _ event: CGEvent) {
+    switch type {
+    case .tapDisabledByTimeout, .tapDisabledByUserInput:
+      send(press.cancel())
+      if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
+    case .keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown:
+      send(press.cancel())
+    case .flagsChanged:
+      let step = press.modifiers(event.flags)
+      send(step.edges)
+      if step.holdOff {
+        // strict: a plain timer in a background helper is coalesced and fired ~70 ms late
+        let timer = DispatchSource.makeTimerSource(flags: .strict, queue: .main)
+        timer.schedule(deadline: .now() + chordHoldOff, leeway: .milliseconds(2))
+        timer.setEventHandler { [weak self] in guard let self else { return }; self.send(self.press.holdOffEnded()) }
+        settle = timer
+        timer.resume()
+      }
+    default: break
+    }
+    if !press.pressed { settle?.cancel(); settle = nil }
+  }
+}
+func watchChord(_ chord: CGEventFlags) {
+  guard AXIsProcessTrusted() else { exit(2) }
+  // no App Nap or timer coalescing: the hold-off must end on time for push to talk to feel immediate
+  let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep, .latencyCritical],
+                                                      reason: "Control+Option dictation shortcut")
+  let watch = ChordWatch(chord)
+  let mask = [CGEventType.flagsChanged, .keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown]
+    .reduce(CGEventMask(0)) { $0 | CGEventMask(1) << $1.rawValue }
+  guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
+    eventsOfInterest: mask, callback: { _, type, event, context in
+      if let context { Unmanaged<ChordWatch>.fromOpaque(context).takeUnretainedValue().update(type, event) }
+      return Unmanaged.passUnretained(event)
+    }, userInfo: Unmanaged.passUnretained(watch).toOpaque()) else { exit(1) }
+  watch.tap = tap
+  CFRunLoopAddSource(CFRunLoopGetCurrent(), CFMachPortCreateRunLoopSource(nil, tap, 0), .commonModes)
+  CGEvent.tapEnable(tap: tap, enable: true)
+  DispatchQueue.global().async { while readLine() != nil {}; exit(0) }
+  watch.send(["ready"])
+  withExtendedLifetime((watch, activity)) { CFRunLoopRun() }
+}
 func watchFn(_ name: String) {
+  if let chord = chordKeys[name] { watchChord(chord); return }
   guard let key = soloKeys[name] else { exit(1) }
   // A session default tap uses the same Accessibility grant as paste. Never ask for a grant from the helper.
   guard AXIsProcessTrusted() else { exit(2) }

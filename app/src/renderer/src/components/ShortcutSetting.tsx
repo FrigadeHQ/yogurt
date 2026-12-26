@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { acceleratorOf, DICTATION_SHORTCUTS, sameShortcut, shortcutLabel, soloShortcutFrom, systemShortcut, type DictationSettings } from '../../../shared/dictation'
+import { acceleratorOf, CONTROL_OPTION, DICTATION_SHORTCUTS, sameShortcut, shortcutLabel, soloChordFrom, soloShortcutFrom, systemShortcut, type DictationSettings } from '../../../shared/dictation'
 import { t } from '../../../shared/i18n'
 import { Popover } from '@base-ui/react/popover'
 import { tx } from '../i18n'
@@ -32,6 +32,7 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh, onboarding = fal
   const [fnAction, setFnAction] = useState<boolean | null>()
   const [liveKeys, setLiveKeys] = useState('')
   const draft = useRef<string | null>(null)
+  const chord = useRef<string | null>(null)
   const capture = useRef<HTMLDivElement>(null)
   const restoreFocus = useRef(true)
   const session = useRef(0)
@@ -113,6 +114,8 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh, onboarding = fal
     }
     if ((e.key === 'Backspace' || e.key === 'Delete') && plain) { void choose(''); return }
     draft.current = null
+    // Control+Option held alone becomes the shortcut when one of them is let go (keyUp); any other key or modifier undoes it
+    chord.current = dictation ? soloChordFrom(e, mac()) : null
     if (e.key !== 'Fn' && e.getModifierState('Fn')) { setInvalid('key'); return }
     const accel = acceleratorOf(e, mac())
     const mods = [e.ctrlKey && 'Control', e.altKey && 'Alt', e.shiftKey && 'Shift', e.metaKey && (mac() ? 'Command' : 'Super')].filter(Boolean)
@@ -126,7 +129,7 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh, onboarding = fal
     if (!picking.current || e.nativeEvent?.isComposing || e.key === 'Tab') return
     e.preventDefault(); e.stopPropagation()
     if (saving.current || draft.current || invalid) return
-    const solo = dictation && (soloShortcutFrom(e, mac()) || (mac() && e.key === 'Fn' && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey ? 'Fn' : ''))
+    const solo = dictation && (chord.current || soloShortcutFrom(e, mac()) || (mac() && e.key === 'Fn' && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey ? 'Fn' : ''))
     if (solo) { draft.current = solo; setLiveKeys(shortcutLabel(solo, mac())) }
     else if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) setInvalid('modifier')
   }
@@ -135,7 +138,7 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh, onboarding = fal
   const presets = dictation ? DICTATION_SHORTCUTS[window.yogurt.platform] ?? [] : []
   const preset = presets.find(value => sameShortcut(value, s.shortcut, mac()))
   const custom = !!s.shortcut && !preset
-  const presetName = (value: string) => value === 'Fn' ? 'Fn' : value === 'RightOption' ? t('Right {key}', { key: 'Option' }) : value === 'RightCommand' ? t('Right {key}', { key: 'Command' }) : t('Default')
+  const presetName = (value: string) => value === 'Fn' ? 'Fn' : value === CONTROL_OPTION ? 'Control + Option' : value === 'RightOption' ? t('Right {key}', { key: 'Option' }) : value === 'RightCommand' ? t('Right {key}', { key: 'Command' }) : t('Default')
   const label = dictation ? t('Shortcut') : kind === 'recording' ? t('Start or stop recording') : kind === 'open' ? t('Open Yogurt') : t('Mute microphone')
   const descriptions = {
     normal: dictation ? t('Hold to talk, or tap to start and stop.') : kind === 'recording' ? t('A keyboard shortcut that works in any app.') : kind === 'open' ? t('Opens Yogurt’s window from any app.') : t('Works while recording, from any app.'),
