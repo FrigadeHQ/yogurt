@@ -1,5 +1,5 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { chmodSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -48,6 +48,44 @@ const pick = async (page: Page, testId: string, name: string) => {
 }
 
 const notesBackups = (page: Page) => page.evaluate(async () => (await window.yogurt.models.list()).models.filter((m) => m.backup).length)
+
+test('a pending macOS server key leaves navigation and settings responsive', async () => {
+  test.skip(process.platform !== 'darwin', 'macOS Keychain')
+  const profile = mkdtempSync(join(tmpdir(), 'yogurt-key-'))
+  const file = join(profile, 'settings.json')
+  const { server, url } = await fakeOllama()
+  writeFileSync(file, JSON.stringify({ welcomed: true, notesAi: { kind: 'server', url, model: 'llama3.2', key: 'k:Zml4dHVyZQ==' } }))
+  const app = await electron.launch({ args: [main], env: {
+    ...process.env, YOGURT_FAKE: '1', YOGURT_BACKGROUND: '1', YOGURT_USER_DATA: profile,
+  } })
+  try {
+    const page = await app.firstWindow()
+    await expect(page.getByTestId('home')).toBeVisible()
+    // Only the fake app and its temporary profile participate in this test.
+    await app.evaluate(({ safeStorage }) => {
+      const state = globalThis as unknown as { finishTestRead?: () => void }
+      safeStorage.decryptStringAsync = async data => {
+        if (data.toString() !== 'fixture') throw new Error('Unexpected test input')
+        await new Promise<void>(resolve => { state.finishTestRead = resolve })
+        return { result: 'fixture', shouldReEncrypt: false }
+      }
+    })
+    const pending = page.evaluate(url => window.yogurt.notesAi.models(url), url)
+    await expect.poll(() => app.evaluate(() => 'finishTestRead' in globalThis)).toBe(true)
+    const state = await page.evaluate(() => window.yogurt.notesAi.state())
+    expect(state.current).toMatchObject({ kind: 'server', hasKey: true })
+    expect(state.current).not.toHaveProperty('key')
+    await openFromCorner(page, 'settings-open', 'general')
+    await expect(page.getByTestId('settings-filter')).toBeVisible()
+    await app.evaluate(() => (globalThis as unknown as { finishTestRead: () => void }).finishTestRead())
+    expect(await pending).toContain('llama3.2')
+    expect(JSON.parse(readFileSync(file, 'utf8')).notesAi.key).toBe('k:Zml4dHVyZQ==')
+  } finally {
+    await app.close()
+    server.closeAllConnections()
+    server.close()
+  }
+})
 
 test('another AI for notes: only what is here is offered, tested before it is used, local models kept or deleted as asked, and the local model comes back', async () => {
   const bin = fakeClaude(), ollama = await fakeOllama()

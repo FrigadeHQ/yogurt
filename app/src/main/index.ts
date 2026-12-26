@@ -102,6 +102,7 @@ import { backendOrder, engineShim, SHIM, UtilityEngine } from './engine'
 import { createNotesModel } from './notes/model'
 import { createNotesRouter, providerLlm, type SavedNotesAi } from './notesAi/router'
 import { createNotesAiSettings } from './notesAi/settings'
+import { notesKeyReader } from './notesAi/key'
 import { detectNotesAi, findCli } from './notesAi/detect'
 import { openSignIn } from './notesAi/signIn'
 import { LOCAL_SERVERS } from '../shared/notesAi'
@@ -816,7 +817,15 @@ app.whenReady().then(() => {
   console.info('APP', `started by=${started} args=${startArgs(process.argv)}`)
   // #147: the person quit Yogurt, so an AI app (an older yogurt-mcp) doesn't start it until they open it themselves
   if (startedAfterQuit(userDataDir(), started)) { console.info('APP the person quit Yogurt: not starting for an AI app'); app.quit(); return }
-  app.on('will-quit', () => quitting(userDataDir()))
+  // Register one listener for the services owned by this startup. Keep shutdown
+  // in registration order, even if one service fails to release its resources.
+  const quitTasks: Array<() => void> = []
+  app.on('will-quit', () => {
+    for (const stop of quitTasks) {
+      try { stop() } catch (err) { console.error('APP shutdown task failed', err) }
+    }
+  })
+  quitTasks.push(() => quitting(userDataDir()))
   quietStart = createQuietStart({ reason: started, quit: () => app.quit(), busy: () => busyNow() })
   // GNOME shows the dock icon only from an installed desktop file; an AppImage or pnpm dev has none (test runs leave the home folder alone)
   if (process.platform === 'linux' && !isFake()) {
@@ -949,11 +958,11 @@ app.whenReady().then(() => {
     words: () => cleanJargon(loadSettings(settingsFile).jargon),
     read: (samples, signal, words) => readDictation(samples, { signal, words }), warm: warmDictation,
     quick: (samples, signal) => readDictation(samples, { signal, words: [], quick: true }) })
-  app.on('will-quit', () => dictation.stop())
+  quitTasks.push(() => dictation.stop())
   const micShortcut = hookMicShortcut(settingsFile)
-  app.on('will-quit', () => micShortcut.stop())
+  quitTasks.push(() => micShortcut.stop())
   const openShortcut = hookOpenShortcut({ settingsFile, open: showMain })
-  app.on('will-quit', () => openShortcut.stop())
+  quitTasks.push(() => openShortcut.stop())
   // names from the call: the call app is read while a meeting records, and each line of the other side gets the name talking then
   const callNames = hookCallNames({
     store, watch: !caps.callNames ? () => ({ stop() {} }) : isFake() ? fakeCallWatch : helperWatch(helperPath), myNames: () => [me(), macName()],
@@ -1072,8 +1081,9 @@ app.whenReady().then(() => {
   // Ollama and LM Studio where they always answer; test mode reaches only a stand-in a test serves (YOGURT_FAKE_OLLAMA)
   const notesServers = isFake() ? { ollama: process.env.YOGURT_FAKE_OLLAMA } : LOCAL_SERVERS
   const notesProvider = (ai: SavedNotesAi, signal?: AbortSignal) => providerLlm(ai, { cli: findNotesCli, servers: notesServers, signal })
+  const openNotesKey = notesKeyReader(process.platform, safeStorage, openSecret)
   const model = createNotesRouter({ local: localModel, localReady: () => !!setup.notesPath(), saved: () => loadSettings(settingsFile).notesAi, backupContext: memory.contextSize,
-    provider: (ai, signal) => notesProvider({ ...ai, ...(ai.key ? { key: openSecret(ai.key) } : {}) }, signal) })
+    provider: async (ai, signal) => notesProvider(ai.key ? { ...ai, key: await openNotesKey(ai.key, signal) } : ai, signal) })
   // first run: the notes model lands after recording already works; jobs wait in the queue for it
   // the embedding model (meaning search across meetings) runs in the same worker and is let go with the notes model
   const embedder = createEmbedder({ engine, modelPath: () => setup.installed()?.embed, id: bundledCatalog.embedding.id, dims: bundledCatalog.embedding.dims })
@@ -1218,7 +1228,7 @@ app.whenReady().then(() => {
     const stalls = watchMainThread(() => `recording=${!!activeMeeting()} writing=${notes.writing()} dictating=${dictating}`)
     powerMonitor.on('suspend', stalls.suspend)
     powerMonitor.on('resume', stalls.resume)
-    app.on('will-quit', () => {
+    quitTasks.push(() => {
       stalls.stop()
       powerMonitor.off('suspend', stalls.suspend)
       powerMonitor.off('resume', stalls.resume)
@@ -1385,7 +1395,7 @@ app.whenReady().then(() => {
   })
   // Settings → Models → AI model
   const notesAi = createNotesAiSettings({
-    file: settingsFile, seal: sealSecret, open: openSecret, router: model, provider: notesProvider, setup,
+    file: settingsFile, seal: sealSecret, open: openNotesKey, router: model, provider: notesProvider, setup,
     detect: () => detectNotesAi({ cli: findNotesCli, servers: notesServers }),
     afterCurrentJob: job => queue.enqueue(async () => { await localModel.unload(); await job() }, 'enhance'),
     changed: () => { queue.modelArrived(); conversations.refresh() },
@@ -1535,7 +1545,7 @@ app.whenReady().then(() => {
   const recordingShortcut = hookRecordingShortcut({ settingsFile, recording: meetingActions.recording,
     // like the menu bar's start, the shortcut leaves the window where it is
     start: () => recordingControls?.start({}, false), stop: id => stopMeeting(id, 'shortcut') })
-  app.on('will-quit', () => recordingShortcut.stop())
+  quitTasks.push(() => recordingShortcut.stop())
   const importer = meetingImporter({ store, me, app: meetingActions }, () => undefined, () => {})
   const granolaRows = () => store.db.prepare("SELECT source_id, attendees FROM meetings WHERE source = 'import' AND source_id GLOB 'granola:*'").all() as { source_id: string; attendees: string }[]
   hookGranola({
@@ -1578,7 +1588,7 @@ app.whenReady().then(() => {
     return true
   }
   ipcMain.handle('notes:write-again', (_e, id: unknown, note: unknown) => { writeAgain(id, note) })
-  app.on('will-quit', () => { void notes.stopGists(); engine.dispose() })
+  quitTasks.push(() => { void notes.stopGists(); engine.dispose() })
   // an earlier quit or crash may have left parts unjoined: try again now
   const rejoined = rejoinInterrupted(join(userDataDir(), 'meetings'), async dir => {
     const id = basename(dir), meeting = store.meeting(id)
@@ -1602,8 +1612,7 @@ app.whenReady().then(() => {
     transcribeWaiting: () => transcribeWaiting(),
   })
   onMeetingStopSaved(() => void transcribeWaiting())
-  app.on('will-quit', killAllWatches)
-  app.on('will-quit', killAllHelpers)
+  quitTasks.push(killAllWatches, killAllHelpers)
   let flushToken = 0
   const flushRenderer = (): Promise<boolean> => {
     const window = win
@@ -1680,8 +1689,7 @@ app.whenReady().then(() => {
       if (!allowQuit) resumeEditing()
     })
   })
-  app.on('will-quit', stopTranscriptionServer)
-  app.on('will-quit', stopTiming)
+  quitTasks.push(stopTranscriptionServer, stopTiming)
   const reminder = createRecordingReminder(() => recordingReminderOn(loadSettings(settingsFile)))
   onMeetingStart(reminder.started)
   onMeetingStop(reminder.stopped)
@@ -1792,7 +1800,7 @@ app.whenReady().then(() => {
   }
   tidyPrepared(); setInterval(tidyPrepared, 60_000).unref()
   // The companion starts listening only when a phone is paired or Settings starts pairing.
-  app.on('will-quit', () => { void companion?.stop() })
+  quitTasks.push(() => { void companion?.stop() })
   const meetingsChanged = () => { win?.webContents.send('meetings:changed'); win?.webContents.send('folders:changed') }
   const companionOn = companionWanted(process.env, isFake())
   // Linux without a secret service: the key is only scrambled on disk (the file is the person's own, mode 600)
@@ -1856,7 +1864,7 @@ app.whenReady().then(() => {
       start: spawnHelperWatch(helperPath, 'calendar-watch'),
       changed: () => { refreshCalendarConsumers(); win?.webContents.send('calendar:events-changed') },
     })
-    app.on('will-quit', () => calendarWatch.stop())
+    quitTasks.push(() => calendarWatch.stop())
   }
   ipcMain.handle('calendar:set-enabled', async (_e, id: unknown, enabled: unknown) => {
     if (!await setCalendarEnabled(settingsFile, id, enabled)) return false
