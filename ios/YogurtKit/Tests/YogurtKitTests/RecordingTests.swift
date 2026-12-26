@@ -140,6 +140,51 @@ private func no(_ b: Bool, _ loc: SourceLocation = #_sourceLocation) { #expect(!
         #expect(t.lines.count == 1)
     }
 
+    /// The older recognizer, as it behaves on device: after a pause it settles what was said (metadata, not isFinal) and
+    /// its next words start over; only the request's last words come as isFinal. Then a new request takes over.
+    @Test func olderRecognizerKeepsEverySentenceAcrossPausesAndRequests() {
+        var t = LiveTranscript()
+        var request = RecognizerUtterances()
+        func hear(_ text: String, _ start: Int, _ end: Int, settled: Bool = false) {
+            guard let r = request.take(text, settled: settled) else { return }
+            t.update(r.text, startMs: start, endMs: end, isFinal: r.isFinal)
+        }
+        hear("The garden", 0, 0)
+        hear("The garden club meets", 0, 0)
+        hear("The garden club meets on Tuesday.", 0, 2400, settled: true)
+        // after the pause the recognizer starts over with only the new words
+        hear("Bring", 0, 0)
+        #expect(t.lines.map(\.text) == ["The garden club meets on Tuesday."])
+        #expect(t.volatile == "Bring")
+        hear("Bring the seed trays", 0, 0)
+        hear("Bring the seed trays.", 5000, 6600, settled: true)
+        hear("And", 0, 0)
+        hear("And the watering cans", 0, 0)
+        #expect(t.lines.map(\.text) == ["The garden club meets on Tuesday.", "Bring the seed trays."])
+        #expect(t.volatile == "And the watering cans")
+        // Stop: what's still being heard is saved too
+        #expect(t.settled.map(\.text) == ["The garden club meets on Tuesday.", "Bring the seed trays.", "And the watering cans"])
+        // the request's own final has only its last words
+        hear("And the watering cans.", 9000, 10_500, settled: true)
+        // a recognizer that repeats what it settled, at the end or in the next words, adds it once
+        hear("And the watering cans.", 9000, 10_500, settled: true)
+        // the next request (each covers under a minute) starts its own
+        request = RecognizerUtterances()
+        hear("Thanks", 55_000, 55_000)
+        hear("Thanks everyone.", 55_000, 56_000, settled: true)
+        #expect(t.lines.map(\.text) == ["The garden club meets on Tuesday.", "Bring the seed trays.",
+                                        "And the watering cans.", "Thanks everyone."])
+        #expect(t.volatile == "")
+    }
+
+    @Test func olderRecognizerThatKeepsEarlierWordsInItsResultsAddsThemOnce() {
+        var request = RecognizerUtterances()
+        #expect(request.take("Lunch is at noon.", settled: true)! == ("Lunch is at noon.", true))
+        #expect(request.take("Lunch is at noon. Then", settled: false)! == ("Then", false))
+        #expect(request.take("Lunch is at noon. Then a walk.", settled: true)! == ("Then a walk.", true))
+        #expect(request.take("Lunch is at noon. Then a walk.", settled: true) == nil)
+    }
+
     @Test func aVeryLongRunIsSplitIntoReadableLines() {
         var t = LiveTranscript()
         for i in 0..<40 { t.update("and then we talked about item \(i)", startMs: i * 1000, endMs: i * 1000 + 900, isFinal: true) }

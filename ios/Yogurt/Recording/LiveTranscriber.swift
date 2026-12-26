@@ -346,14 +346,15 @@ final class RecognizerTranscriber: LiveTranscriber, @unchecked Sendable {
         open += 1
         let report = events.result
         var ended = false
+        var utterances = RecognizerUtterances()
         let task = recognizer.recognitionTask(with: req) { [weak self] result, error in
-            if let result {
+            // a pause settles what was said (metadata, not isFinal) and the next results start over without it
+            if let result, let heard = utterances.take(result.bestTranscription.formattedString,
+                                                         settled: result.isFinal || result.speechRecognitionMetadata != nil) {
                 let segs = result.bestTranscription.segments
                 let start = base + Int((segs.first?.timestamp ?? 0) * 1000)
                 let end = base + Int(((segs.last?.timestamp ?? 0) + (segs.last?.duration ?? 0)) * 1000)
-                let text = result.bestTranscription.formattedString
-                let final = result.isFinal
-                Task { @MainActor in report(text, start, max(start, end), final) }
+                Task { @MainActor in report(heard.text, start, max(start, end), heard.isFinal) }
             }
             guard let self, !ended, error != nil || result?.isFinal == true else { return }
             ended = true
