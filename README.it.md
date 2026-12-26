@@ -38,6 +38,7 @@ brew install yogurt
 ## Cosa fa
 
 - **Trascrizione in tempo reale.** Yogurt registra le chiamate e trascrive le parole mentre parli.
+- **Detta in qualsiasi app.** Su Mac e Windows, premi la scorciatoia da tastiera, parla e premila di nuovo. Yogurt scrive le tue parole nell’app. La dettatura non è disponibile su Linux.
 - **Riepiloghi delle riunioni.** Yogurt riassume la conversazione tenendo conto anche degli appunti che aggiungi.
 - **Privacy di serie.** L’audio, le trascrizioni e l’elaborazione con l’IA restano sul tuo computer.
 - **Gratuito e open source.** Puoi usare Yogurt senza un account.
@@ -57,7 +58,7 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 ## Come funziona
 
 1. **Registra.** Avvia la registrazione del microfono e dell’audio della chiamata e, se vuoi, aggiungi i tuoi appunti.
-2. **Trascrivi.** Yogurt usa whisper.cpp e, sui Mac compatibili, Apple SpeechAnalyzer.
+2. **Trascrivi.** Yogurt usa transcribe.cpp, whisper.cpp e, sui Mac compatibili, Apple SpeechAnalyzer.
 3. **Riassumi e fai domande.** Yogurt esegue in locale un modello a pesi aperti tramite llama.cpp.
 
 I dati delle riunioni restano sul tuo computer a meno che tu non condivida un appunto e Yogurt si collega a Internet per scaricare i modelli e verificare se ci sono aggiornamenti.
@@ -164,7 +165,7 @@ I dati delle riunioni restano sul tuo computer a meno che tu non condivida un ap
 
 <br>
 
-> Yogurt usa Parakeet di NVIDIA per l’inglese e altre 24 lingue europee e Whisper per tutte le altre lingue, con una precisione vicina a quella della trascrizione in cloud. Sui computer troppo lenti per Parakeet, Yogurt usa un modello Whisper più piccolo che commette più errori, soprattutto nelle lingue diverse dall’inglese. Puoi aggiungere nomi e parole a un vocabolario personalizzato per farli trascrivere correttamente.
+> La precisione rispetto alla trascrizione in cloud dipende dalla lingua e dal modello. Yogurt usa di preferenza Cohere Transcribe 2 Nano per inglese, spagnolo, olandese, tedesco, francese, italiano, portoghese, polacco, greco, giapponese, coreano, cinese, arabo e vietnamita. Parakeet è la prima scelta per altre 16 lingue europee e può sostituire Cohere nelle lingue supportate da entrambi. Whisper trascrive le lingue rimanenti e interviene quando nessuno degli altri due modelli è utilizzabile o la lingua è ancora sconosciuta. Sui computer più lenti, Yogurt può usare un modello Whisper più piccolo che commette più errori, soprattutto nelle lingue diverse dall’inglese. Puoi aggiungere nomi e parole a un vocabolario personalizzato per farli trascrivere correttamente.
 
 </details>
 
@@ -196,7 +197,7 @@ I dati delle riunioni restano sul tuo computer a meno che tu non condivida un ap
 
 <br>
 
-> Per la trascrizione, Yogurt usa Parakeet TDT 0.6B v3 (NVIDIA, CC BY 4.0) per le 25 lingue che supporta e Whisper per le altre, entrambi tramite whisper.cpp. La versione di Whisper è large-v3-turbo oppure un modello più piccolo, a seconda del computer. Sui Mac compatibili, Apple SpeechAnalyzer trascrive le parole in tempo reale, mentre Parakeet o Whisper produce la trascrizione che viene salvata. Dopo la riunione, Yogurt distingue le voci degli interlocutori all’altro capo della chiamata con TitaNet Large (NVIDIA, CC BY 4.0) tramite sherpa-onnx e ONNX Runtime. Per i riepiloghi e le risposte, Yogurt sceglie un modello a pesi aperti delle famiglie Gemma 4, gpt-oss o Qwen3 in base al tuo hardware e lo esegue in locale tramite llama.cpp. L’app usa Electron e non richiede un account.
+> Yogurt scarica Cohere Transcribe 2 Nano (Apache-2.0) in background la prima volta che serve e lo esegue tramite transcribe.cpp. Parakeet TDT 0.6B v3 (NVIDIA, CC BY 4.0) e Whisper usano entrambi whisper.cpp. A seconda del computer, Yogurt usa Whisper large-v3-turbo o un modello più piccolo. Sui Mac compatibili, Apple SpeechAnalyzer trascrive le parole in tempo reale, mentre Cohere, Parakeet o Whisper produce la trascrizione che viene salvata. Dopo la riunione, Yogurt distingue le voci degli interlocutori all’altro capo della chiamata con TitaNet Large (NVIDIA, CC BY 4.0) tramite sherpa-onnx e ONNX Runtime. Per i riepiloghi e le risposte, Yogurt sceglie un modello a pesi aperti delle famiglie Gemma 4, gpt-oss o Qwen3 in base al tuo hardware e lo esegue in locale tramite llama.cpp. L’app usa Electron e non richiede un account.
 
 </details>
 
