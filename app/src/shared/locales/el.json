@@ -668,6 +668,8 @@
   "{title} · in {time}": "{title} · σε {time}",
   "Paused · {title}": "Σε παύση · {title}",
   "Recording · {title}": "Ηχογράφηση · {title}",
+  "Use smaller model": "Χρήση μικρότερου μοντέλου",
+  "Summaries and Ask keep working.": "Οι περιλήψεις και το «Ρωτήστε» συνεχίζουν να λειτουργούν.",
   "Removing this model restores the smaller one.": "Η αφαίρεσή του επαναφέρει το μικρότερο μοντέλο.",
   "The downloaded file is damaged.": "Το αρχείο λήψης ήταν κατεστραμμένο.",
   "The list is full.": "Η λίστα είναι γεμάτη.",

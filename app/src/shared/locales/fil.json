@@ -665,6 +665,8 @@
   "{title} · in {time}": "{title} · makalipas ang {time}",
   "Paused · {title}": "Naka-pause · {title}",
   "Recording · {title}": "Nagre-record · {title}",
+  "Use smaller model": "Gamitin ang mas maliit na modelo",
+  "Summaries and Ask keep working.": "Gagana pa rin ang mga buod at Magtanong.",
   "Removing this model restores the smaller one.": "Kapag inalis ito, ibabalik ang mas maliit na modelo.",
   "The downloaded file is damaged.": "Nasira ang download.",
   "The list is full.": "Puno na ang listahan mo.",

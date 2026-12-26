@@ -17,8 +17,8 @@ import { retryToast, toasts } from '../components/TrashToast'
 import { LoadingContent } from '../components/LoadingContent'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, Check, Copy, Download, Upload } from '../components/Icons'
-import type { RecordingIndicator, AppVisibility, CalendarStatus, AutoExportState, McpStatus, PermissionKind, PermissionStatus, SetupState, Theme, UpdateStatus } from '../../../shared/types'
-import { notesDownloadText, notesUpgradeSize } from '../notesSetup'
+import type { RecordingIndicator, AppVisibility, CalendarStatus, AutoExportState, McpStatus, PermissionKind, PermissionStatus, Theme, UpdateStatus } from '../../../shared/types'
+import { NotesModel, useNotesAi } from '../components/NotesAiSettings'
 import { PermissionRow } from '../components/PermissionRow'
 import { LOCALES, language, t } from '../../../shared/i18n'
 import { keys, onMac, osWords } from '../keys'
@@ -244,7 +244,7 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
                   }, 'recording-credit-retry')
                 }}><span className="settings-toggle-knob" /></SettingsToggle>
             </div>
-            <NotesModel reveal={focus === 'notes-model'} />
+            <SummaryNotesModel reveal={focus === 'notes-model'} />
           </div>
         </>)}
         {detailPage('dictation', 'dictation-options', t('Dictation options'), () => <DictationSettings page="options" />)}
@@ -505,45 +505,9 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
   )
 }
 
-function NotesModel({ reveal = false }: { reveal?: boolean }) {
-  const [setup, setSetup] = useState<SetupState>()
-  const row = useRef<HTMLDivElement>(null)
-  useEffect(() => { if (reveal && setup?.notesUpgradeBytes) row.current?.scrollIntoView({ block: 'center', behavior: 'instant' }) }, [reveal, setup?.notesUpgradeBytes])
-  const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
-  useEffect(() => {
-    let current = false, active = true
-    const off = window.yogurt.setup.onState(state => { current = true; setSetup(state) })
-    void window.yogurt.setup.state().then(state => { if (active && !current) setSetup(state) })
-    return () => { active = false; off() }
-  }, [])
-  if (!setup?.notesUpgradeBytes || setup.notesRemoved) return null
-  const downloading = setup.notesUpgradePending || setup.notesUpgradeDownloading
-  const act = async () => {
-    setBusy(true); setFailed(false)
-    try {
-      if (setup.notesUpgradeInstalled) await window.yogurt.setup.removeUpgrade()
-      else if (downloading) await window.yogurt.setup.skipUpgrade()
-      else await window.yogurt.setup.downloadUpgrade()
-    } catch { setFailed(true) }
-    finally { setBusy(false) }
-  }
-  return <div ref={row} className="settings-row" data-testid="settings-notes-model">
-    <div className="settings-row-copy">
-      <span className="settings-label">{t('Better notes model')}</span>
-      <SettingsInfo>{setup.notesRestoreFraction !== undefined
-        ? t('The larger model keeps running summaries and Ask until then, and is removed after.')
-        : setup.notesUpgradeInstalled ? t('Removing this model restores the smaller one.')
-        : t("More detailed, accurate notes. Replaces the current model, so you don't keep both.")}</SettingsInfo>
-      {(setup.notesRestoreFraction !== undefined || downloading) && <p className="settings-description">{setup.notesRestoreFraction !== undefined
-        ? t('Getting the smaller model · {progress}', { progress: notesDownloadText(setup).detail }) : notesDownloadText(setup).detail}</p>}
-      {setup.notesUpgradeError && <p className="settings-description">{setup.notesUpgradeError}</p>}
-      {failed && <p role="alert" className="settings-description">{t("Yogurt couldn't change the notes model.")}</p>}
-    </div>
-    <button data-testid="settings-notes-model-action" className="workspace-button settings-action" aria-busy={busy || setup.notesUpgradeChanging} disabled={busy || setup.notesUpgradeChanging} onClick={() => void act()}>
-      {setup.notesUpgradeInstalled ? (busy || setup.notesUpgradeChanging ? t('Removing…') : t('Remove')) : downloading ? t('Skip') : t('Download ({size} GB)', { size: notesUpgradeSize(setup.notesUpgradeBytes) })}
-    </button>
-  </div>
+function SummaryNotesModel({ reveal }: { reveal: boolean }) {
+  const { upgrade } = useNotesAi()
+  return <NotesModel setup={upgrade} reveal={reveal} testId="settings-notes-model" />
 }
 
 /** Settings → Language: the interface's language, the Mac's unless one is picked. It changes at once, in every window */

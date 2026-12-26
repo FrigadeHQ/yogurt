@@ -623,6 +623,8 @@
   "{title} · in {time}": "{title} · sau {time}",
   "Paused · {title}": "Đã tạm dừng · {title}",
   "Recording · {title}": "Đang ghi · {title}",
+  "Use smaller model": "Dùng mô hình nhỏ hơn",
+  "Summaries and Ask keep working.": "Tính năng tóm tắt và Hỏi vẫn hoạt động.",
   "Removing this model restores the smaller one.": "Xóa mô hình này sẽ khôi phục mô hình nhỏ hơn.",
   "The downloaded file is damaged.": "Bản tải về bị hỏng.",
   "The list is full.": "Danh sách đã đầy.",

@@ -680,6 +680,8 @@
   "{title} · in {time}": "{title} · dans {time}",
   "Paused · {title}": "En pause · {title}",
   "Recording · {title}": "Enregistrement · {title}",
+  "Use smaller model": "Utiliser le modèle plus petit",
+  "Summaries and Ask keep working.": "Les résumés et la fonction Demander restent disponibles.",
   "Removing this model restores the smaller one.": "Le supprimer rétablit le modèle plus petit.",
   "The downloaded file is damaged.": "Le téléchargement est corrompu.",
   "The list is full.": "Votre liste est pleine.",

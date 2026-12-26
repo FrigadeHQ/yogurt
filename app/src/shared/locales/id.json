@@ -623,6 +623,8 @@
   "{title} · in {time}": "{title} · {time} lagi",
   "Paused · {title}": "Dijeda · {title}",
   "Recording · {title}": "Merekam · {title}",
+  "Use smaller model": "Gunakan model yang lebih kecil",
+  "Summaries and Ask keep working.": "Ringkasan dan Tanya tetap berfungsi.",
   "Removing this model restores the smaller one.": "Menghapusnya akan mengembalikan model yang lebih kecil.",
   "The downloaded file is damaged.": "Unduhan rusak.",
   "The list is full.": "Daftar Anda penuh.",

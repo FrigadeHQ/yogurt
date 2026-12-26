@@ -206,6 +206,8 @@ it('explains the notes model benefit and removal in every locale', () => {
     const table = load(id)
     for (const key of [
       "More detailed, accurate notes. Replaces the current model, so you don't keep both.",
+      'Use smaller model',
+      'Summaries and Ask keep working.',
       'Removing this model restores the smaller one.',
       'Getting the smaller model · {progress}',
       'The larger model keeps running summaries and Ask until then, and is removed after.',

@@ -650,6 +650,8 @@
   "{title} · in {time}": "{title} · {time} múlva",
   "Paused · {title}": "Szünetel · {title}",
   "Recording · {title}": "Felvétel folyamatban · {title}",
+  "Use smaller model": "Kisebb modell használata",
+  "Summaries and Ask keep working.": "Az összegzés és a Kérdezz továbbra is működik.",
   "Removing this model restores the smaller one.": "Eltávolításával a kisebb modell áll vissza.",
   "The downloaded file is damaged.": "A letöltés megsérült.",
   "The list is full.": "A lista megtelt.",

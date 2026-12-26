@@ -623,6 +623,8 @@
   "{title} · in {time}": "{title} · {time}後",
   "Paused · {title}": "已暫停 · {title}",
   "Recording · {title}": "正在錄音 · {title}",
+  "Use smaller model": "使用較小的模型",
+  "Summaries and Ask keep working.": "摘要和提問功能仍可正常使用。",
   "Removing this model restores the smaller one.": "移除此模型後，將恢復使用較小的模型。",
   "The downloaded file is damaged.": "下載的檔案已損毀。",
   "The list is full.": "列表已滿。",

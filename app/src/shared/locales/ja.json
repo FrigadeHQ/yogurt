@@ -623,6 +623,8 @@
   "{title} · in {time}": "{title} · {time}後",
   "Paused · {title}": "一時停止中 · {title}",
   "Recording · {title}": "録音中 · {title}",
+  "Use smaller model": "小さいモデルを使う",
+  "Summaries and Ask keep working.": "要約と質問は引き続き使えます。",
   "Removing this model restores the smaller one.": "削除すると、小さいモデルに戻ります。",
   "The downloaded file is damaged.": "ダウンロードしたデータが壊れていました。",
   "The list is full.": "リストがいっぱいです。",

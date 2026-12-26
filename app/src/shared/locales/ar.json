@@ -726,6 +726,8 @@
   "{title} · in {time}": "{title} · بعد {time}",
   "Paused · {title}": "متوقف مؤقتًا · {title}",
   "Recording · {title}": "جارٍ التسجيل · {title}",
+  "Use smaller model": "استخدم النموذج الأصغر",
+  "Summaries and Ask keep working.": "تظل الملخصات و«اسأل» متاحتين.",
   "Removing this model restores the smaller one.": "تؤدي إزالته إلى استعادة النموذج الأصغر.",
   "The downloaded file is damaged.": "التنزيل تالف.",
   "The list is full.": "قائمتك ممتلئة.",

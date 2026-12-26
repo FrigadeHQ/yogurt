@@ -1,9 +1,9 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { t } from '../../../shared/i18n'
 import { notesAiName, notesAiTool, sentTo, serverAddress, type NotesAi, type NotesAiKind, type NotesAiState } from '../../../shared/notesAi'
 import type { SetupState } from '../../../shared/types'
 import { osWords } from '../keys'
-import { modelSize, notesPercent } from '../notesSetup'
+import { modelSize, notesDownloadText, notesPercent, notesUpgradeSize } from '../notesSetup'
 import { Check, CircleAlert, Download, Globe, Info, LoaderCircle } from './Icons'
 import { LoadingContent } from './LoadingContent'
 import { SettingsActions, SettingsInfo, SettingsLabel, SettingsSelect, SettingsStatus } from './SettingsKit'
@@ -46,27 +46,70 @@ function Downloads({ list: [first, later] }: { list: { name: string; bytes: numb
 type Said = { kind: 'using'; name: string; localBytes: number } | { kind: 'freed'; bytes: number }
   | { kind: 'failed'; text: string; signIn?: 'claude' | 'codex'; manual?: string }
 
+export function useNotesAi() {
+  const [state, setState] = useState<NotesAiState>()
+  const [setup, setSetup] = useState<SetupState>()
+  useEffect(() => {
+    void window.yogurt.notesAi.state().then(setState)
+    const off = window.yogurt.setup.onState(setSetup)
+    void window.yogurt.setup.state().then(s => setSetup(current => current ?? s))
+    return off
+  }, [])
+
+  // A local model can still be installed as a backup while another AI writes the notes.
+  const upgrade = state?.current.kind === 'local' && setup?.notesUpgradeBytes
+    && !setup.notesRemoved && !setup.notesDownloading && !setup.notesError ? setup : undefined
+  return { state, setState, setup, upgrade }
+}
+
+export function NotesModel({ setup, testId, reveal = false }: { setup?: SetupState; testId: string; reveal?: boolean }) {
+  const row = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (reveal && setup?.notesUpgradeBytes) row.current?.scrollIntoView({ block: 'center', behavior: 'instant' }) }, [reveal, setup?.notesUpgradeBytes])
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  if (!setup?.notesUpgradeBytes) return null
+  const downloading = setup.notesUpgradePending || setup.notesUpgradeDownloading
+  const act = async () => {
+    setBusy(true); setFailed(false)
+    try {
+      if (setup.notesUpgradeInstalled) await window.yogurt.setup.removeUpgrade()
+      else if (downloading) await window.yogurt.setup.skipUpgrade()
+      else await window.yogurt.setup.downloadUpgrade()
+    } catch { setFailed(true) }
+    finally { setBusy(false) }
+  }
+  return <div ref={row} className="settings-row" data-testid={testId}>
+    <div className="settings-row-copy">
+      <span className="settings-label" data-settings-keywords={setup.notesUpgradeInstalled ? t('Use smaller model') : undefined}>{t('Better notes model')}</span>
+      <SettingsInfo>{setup.notesRestoreFraction !== undefined
+        ? t('The larger model keeps running summaries and Ask until then, and is removed after.')
+        : setup.notesUpgradeInstalled ? t('Removing this model restores the smaller one.')
+        : t("More detailed, accurate notes. Replaces the current model, so you don't keep both.")}</SettingsInfo>
+      {setup.notesUpgradeInstalled && setup.notesRestoreFraction === undefined && <p className="settings-description">{t('Summaries and Ask keep working.')}</p>}
+      {(setup.notesRestoreFraction !== undefined || downloading) && <p className="settings-description">{setup.notesRestoreFraction !== undefined
+        ? t('Getting the smaller model · {progress}', { progress: notesDownloadText(setup).detail }) : notesDownloadText(setup).detail}</p>}
+      {setup.notesUpgradeError && <p className="settings-description">{setup.notesUpgradeError}</p>}
+      {failed && <p role="alert" className="settings-description">{t("Yogurt couldn't change the notes model.")}</p>}
+    </div>
+    <button data-testid={`${testId}-action`} className="workspace-button settings-action" aria-busy={busy || setup.notesUpgradeChanging} disabled={busy || setup.notesUpgradeChanging} onClick={() => void act()}>
+      {setup.notesUpgradeInstalled ? (busy || setup.notesUpgradeChanging ? t('Removing…') : t('Use smaller model')) : downloading ? t('Skip') : t('Download ({size} GB)', { size: notesUpgradeSize(setup.notesUpgradeBytes) })}
+    </button>
+  </div>
+}
+
 /**
  * Settings → Models → AI model: the local model (the default), or another AI found here. Only what this computer has is
  * offered. Switching asks the AI a short question first; main saves it only when it answers. The local models then
  * stay as a backup unless the person deletes them.
  */
-export function NotesAiSettings() {
+export function NotesAiSettings({ state, setState, setup, upgrade }: ReturnType<typeof useNotesAi>) {
   const id = useId()
-  const [state, setState] = useState<NotesAiState>()
   const [draft, setDraft] = useState<NotesAi>()
   const [key, setKey] = useState('')
   const [listed, setListed] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [said, setSaid] = useState<Said>()
-  const [setup, setSetup] = useState<SetupState>()
   const refresh = () => window.yogurt.notesAi.state().then(s => { setState(s); setDraft(s.current) })
-  useEffect(() => {
-    void refresh()
-    const off = window.yogurt.setup.onState(setSetup)
-    void window.yogurt.setup.state().then(s => setSetup(current => current ?? s))
-    return off
-  }, [])
 
   const current = state?.current, pick = draft ?? current
   const url = pick?.kind === 'server' ? serverAddress(pick.url ?? '') : undefined
@@ -189,6 +232,7 @@ export function NotesAiSettings() {
             </div>
           </SettingsStatus>
         </div>}
+        <NotesModel setup={upgrade} testId="models-notes-model" />
       </div>}
       {said?.kind === 'using' && said.localBytes > 0 && <SettingsStatus data-testid="notes-ai-backup" className="settings-fn-info notes-ai-banner notes-ai-backup">
         <Info size={14} aria-hidden="true" />

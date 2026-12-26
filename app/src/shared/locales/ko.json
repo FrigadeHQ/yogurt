@@ -623,6 +623,8 @@
   "{title} · in {time}": "{title} · {time} 후",
   "Paused · {title}": "일시 정지됨 · {title}",
   "Recording · {title}": "녹음 중 · {title}",
+  "Use smaller model": "더 작은 모델 사용",
+  "Summaries and Ask keep working.": "요약과 질문을 계속 사용할 수 있습니다.",
   "Removing this model restores the smaller one.": "삭제하면 더 작은 모델이 복원됩니다.",
   "The downloaded file is damaged.": "다운로드한 파일이 손상됐어요.",
   "The list is full.": "목록이 가득 찼어요.",

@@ -671,6 +671,8 @@
   "{title} · in {time}": "{title} · {time} kuluttua",
   "Paused · {title}": "Keskeytetty · {title}",
   "Recording · {title}": "Tallennetaan · {title}",
+  "Use smaller model": "Käytä pienempää mallia",
+  "Summaries and Ask keep working.": "Tiivistelmät ja Kysy-toiminto toimivat edelleen.",
   "Removing this model restores the smaller one.": "Sen poistaminen palauttaa pienemmän mallin käyttöön.",
   "The downloaded file is damaged.": "Lataus vioittui.",
   "The list is full.": "Lista on täynnä.",

@@ -412,7 +412,7 @@ test('Settings shows restore progress without a title-bar download and keeps the
       await expect(row).not.toContainText('The larger model keeps running summaries and Ask')
       if (fail) {
         await expect(row.getByRole('alert')).toHaveText("Yogurt couldn't change the notes model.")
-        await expect(action).toHaveText('Remove')
+        await expect(action).toHaveText('Use smaller model')
       } else {
         await expect(row.getByRole('alert')).toHaveCount(0)
         await expect(action).toHaveText('Download (14 GB)')
@@ -421,19 +421,45 @@ test('Settings shows restore progress without a title-bar download and keeps the
   } finally { await app.close() }
 })
 
-test('Settings download, Skip, restart and Remove use the real setup controller', async () => {
+test('Models offers a paused upgrade once and keeps the download for a removed model', async () => {
+  const { app, page } = await launch()
+  try {
+    await app.evaluate(({ ipcMain }) => {
+      ipcMain.removeHandler('models:list')
+      ipcMain.handle('models:list', () => ({ models: [], bytes: 0, missing: [
+        { id: 'large', name: 'Larger model', purpose: 'Writes summaries and answers questions.', bytes: 14e9 },
+      ] }))
+    })
+    await go(page, '/settings/models')
+    const row = page.getByTestId('models-notes-model')
+    for (const inactive of [ready, { ...ready, notesUpgradeBytes: 14e9, notesRemoved: true }]) {
+      await setSetup(app, { ...ready, notesUpgradeBytes: 14e9, notesUpgradeError: 'Offline' })
+      await expect(row).toContainText('Offline')
+      await expect(row.getByRole('button', { name: 'Download (14 GB)' })).toBeVisible()
+      await expect(page.getByTestId('settings-models-missing')).toHaveCount(0)
+      await setSetup(app, inactive)
+      await expect(row).toHaveCount(0)
+      await expect(page.getByTestId('model-download')).toHaveAccessibleName('Download Larger model')
+    }
+  } finally { await app.close() }
+})
+
+test('Models switches to the smaller model, skips an upgrade and switches back after restart', async () => {
   test.setTimeout(60_000)
   const root = mkdtempSync(join(tmpdir(), 'yogurt-upgrade-controls-'))
   let { app, page } = await launch(root, '1600')
   try {
-    await go(page, '/settings/recording/summary-options')
-    const action = page.getByTestId('settings-notes-model-action')
-    await expect(action).toHaveText('Remove')
-    await expect(page.getByTestId('settings-notes-model')).toContainText('Removing this model restores the smaller one.')
-    await expect(page.getByTestId('settings-page-recording-summary-options')).not.toContainText(/gemma|qwen|gpt-oss|gguf|\bLLM\b|quantiz/i)
+    await go(page, '/settings/models')
+    const row = page.getByTestId('models-notes-model')
+    const action = page.getByTestId('models-notes-model-action')
+    await expect(action).toHaveText('Use smaller model')
+    await expect(row).toContainText('Removing this model restores the smaller one.')
+    await expect(row).toContainText('Summaries and Ask keep working.')
     await action.click()
     await expect(action).toHaveText(/^Download \([\d.]+ GB\)$/)
-    await expect(page.getByTestId('settings-notes-model')).toContainText("More detailed, accurate notes. Replaces the current model, so you don't keep both.")
+    expect(await page.evaluate(() => window.yogurt.settings.get())).toMatchObject({ notesModelRemoved: false, summaryTiming: 'after-call' })
+    expect(await page.evaluate(() => window.yogurt.setup.state())).toMatchObject({ notesUpgradeInstalled: false, notesUpgradeSkipped: true })
+    await expect(row).toContainText("More detailed, accurate notes. Replaces the current model, so you don't keep both.")
     await action.click()
     await expect(action).toHaveText('Skip')
     await action.click()
@@ -445,21 +471,22 @@ test('Settings download, Skip, restart and Remove use the real setup controller'
     await page.getByTestId('notes-setup-skip').click()
     await expect(page.getByTestId('notes-setup-open')).toHaveCount(0)
     await page.getByTestId('notes-skipped-toast').getByRole('button', { name: 'Settings', exact: true }).click()
-    await expect(page.getByTestId('settings')).toBeVisible()
-    await expect(action).toHaveText(/^Download \([\d.]+ GB\)$/)
+    await expect(page.getByTestId('settings-page-recording-summary-options')).toBeVisible()
+    await expect(page.getByTestId('settings-page-recording-summary-options')).not.toContainText(/gemma|qwen|gpt-oss|gguf|\bLLM\b|quantiz/i)
+    await expect(page.getByTestId('settings-notes-model-action')).toHaveText(/^Download \([\d.]+ GB\)$/)
     await app.close()
     ;({ app, page } = await launch(root, '1600'))
     await expect(page.getByTestId('notes-setup-open')).toHaveCount(0)
-    await go(page, '/settings/recording/summary-options')
-    const restarted = page.getByTestId('settings-notes-model-action')
+    await go(page, '/settings/models')
+    const restarted = page.getByTestId('models-notes-model-action')
     await expect(restarted).toHaveText(/^Download \([\d.]+ GB\)$/)
     await restarted.click()
     await closeSettings(page)
     await expect(page.getByTestId('home')).toBeVisible()
     await expect(page.getByTestId('notes-setup-open')).toBeVisible()
     await expect(page.getByTestId('notes-setup-open')).toHaveCount(0, { timeout: 10_000 })
-    await go(page, '/settings/recording/summary-options')
-    await expect(restarted).toHaveText('Remove')
+    await go(page, '/settings/models')
+    await expect(restarted).toHaveText('Use smaller model')
     await restarted.click()
     await expect(restarted).toHaveText(/^Download \([\d.]+ GB\)$/)
     expect(await page.evaluate(async () => (await window.yogurt.setup.state()).notesUpgradeSkipped)).toBe(true)
