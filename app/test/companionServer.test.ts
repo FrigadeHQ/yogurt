@@ -211,6 +211,14 @@ describe('companion sessions', () => {
     expect((await s.request('hello', { schema: 1 })).type).toBe('ok')
   })
 
+  it('says how much of a first frame came when it drops a silent connection, so a log shows a cut-off phone', async () => {
+    const { c, lines } = await paired({ limits: { firstFrameMs: 200 } })
+    const a = await raw(c.port()!)
+    a.socket.write(Buffer.from([0, 40, 0x7b]))
+    await a.closed
+    expect(lines).toContain('COMPANION closed silent bytes=3 from=IPv4')
+  })
+
   it('answers ping with pong, and closes a session that stays quiet', async () => {
     const { connect } = await paired({ limits: { idleMs: 300 } })
     const s = await connect()
