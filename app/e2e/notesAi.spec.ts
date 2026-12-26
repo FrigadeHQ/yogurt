@@ -4,6 +4,7 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { openStore } from '../src/main/store'
 import { openFromCorner } from './cornerNavigation'
 
 // Settings → Models → AI model, with stand-ins only: a fake `claude` command on the PATH and a fake Ollama on
@@ -26,13 +27,13 @@ printf '%s\\n' '{"type":"result","subtype":"success","is_error":false,"result":"
   return bin
 }
 
-async function fakeOllama(): Promise<{ server: Server; url: string }> {
+async function fakeOllama(answer = 'OK'): Promise<{ server: Server; url: string }> {
   const server = createServer((req, res) => {
     req.resume()
     req.on('end', () => {
       if (req.url === '/v1/models') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ data: [{ id: 'llama3.2' }, { id: 'nomic-embed-text' }] })); return }
       res.writeHead(200, { 'content-type': 'text/event-stream' })
-      res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: 'OK' } }] })}\n\ndata: [DONE]\n\n`)
+      res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: answer } }] })}\n\ndata: [DONE]\n\n`)
     })
   })
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
@@ -49,6 +50,37 @@ const pick = async (page: Page, testId: string, name: string) => {
 
 const notesBackups = (page: Page) => page.evaluate(async () => (await window.yogurt.models.list()).models.filter((m) => m.backup).length)
 
+test('a Chinese short line from the notes server reaches the meeting list and survives a restart', async () => {
+  const profile = mkdtempSync(join(tmpdir(), 'yogurt-zh-gist-'))
+  const body = '## 包装验收\n- 抽检数量提高到36箱，验收前暂停发货。'
+  const line = '青瓷杯抽检增至36箱，确认无破损后恢复发货'
+  const file = join(profile, 'yogurt.db')
+  const store = openStore(file)
+  let id: string
+  try {
+    id = store.createMeeting({ title: '青瓷杯包装', startedAt: Date.now() - 60000, endedAt: Date.now(), state: 'done', attendees: [], app: null, eventId: null }).id
+    store.setNotes(id, { enhanced: body, edited: true })
+  } finally { store.close() }
+  const checkList = async () => {
+    const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_BACKGROUND: '1', YOGURT_USER_DATA: profile } })
+    try {
+      const page = await app.firstWindow()
+      const row = page.getByTestId('past-note').filter({ hasText: '青瓷杯包装' })
+      await expect(row.getByTestId('past-note-preview')).toHaveText(line)
+    } finally { await app.close() }
+  }
+  const { server, url } = await fakeOllama(line)
+  try {
+    writeFileSync(join(profile, 'settings.json'), JSON.stringify({ welcomed: true, notesAi: { kind: 'server', url, model: 'llama3.2' } }))
+    await checkList()
+  } finally { server.closeAllConnections(); server.close() }
+  await checkList() // The second launch has no server.
+  const saved = openStore(file)
+  try {
+    expect(saved.gist(id)).toBe(line)
+    expect(saved.notes(id)).toMatchObject({ enhanced: body, edited: true })
+  } finally { saved.close() }
+})
 test('another AI for notes: only what is here is offered, tested before it is used, local models kept or deleted as asked, and the local model comes back', async () => {
   const bin = fakeClaude(), ollama = await fakeOllama()
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
