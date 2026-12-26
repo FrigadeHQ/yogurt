@@ -1266,5 +1266,8 @@
   "Download and switch": "下載並切換",
   "Switching downloads {name} ({size}) to this Mac.": "切換會將 {name}（{size}）下載到這台 Mac。",
   "Then {name} ({size}) downloads in the background.": "接著會在背景下載 {name}（{size}）。",
-  "Switching downloads {name} ({size}) to this PC.": "切換會將 {name}（{size}）下載到這台電腦。"
+  "Switching downloads {name} ({size}) to this PC.": "切換會將 {name}（{size}）下載到這台電腦。",
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "在這部 Mac 上透過 Apple Intelligence 執行，資料不會離開這部 Mac。它每次只能讀取少量內容，因此長會議的筆記會較短、較不詳細，回答也較簡短。",
+  "Apple Intelligence couldn’t summarize part of this meeting. The transcript has all of it.": "Apple Intelligence 無法摘要這場會議的某一部分。逐字稿中保留了全部內容。",
+  "no notes came back": "沒有傳回任何筆記"
 }

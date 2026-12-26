@@ -1403,5 +1403,8 @@
   "Download and switch": "Stáhnout a přepnout",
   "Switching downloads {name} ({size}) to this Mac.": "Přepnutím se do tohoto Macu stáhne {name} ({size}).",
   "Then {name} ({size}) downloads in the background.": "Potom se na pozadí stáhne {name} ({size}).",
-  "Switching downloads {name} ({size}) to this PC.": "Přepnutím se do tohoto počítače stáhne {name} ({size})."
+  "Switching downloads {name} ({size}) to this PC.": "Přepnutím se do tohoto počítače stáhne {name} ({size}).",
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "Běží na tomto Macu přes Apple Intelligence. Nic ho neopouští. Čte jen málo najednou, takže dlouhé schůzky mají kratší a méně podrobné poznámky a odpovědi jsou stručné.",
+  "Apple Intelligence couldn’t summarize part of this meeting. The transcript has all of it.": "Apple Intelligence nedokázala shrnout část této schůzky. Přepis ji obsahuje celou.",
+  "no notes came back": "nepřišly žádné poznámky"
 }

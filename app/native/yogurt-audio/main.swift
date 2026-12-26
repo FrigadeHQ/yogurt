@@ -17,10 +17,16 @@
 //   {"t":"mic","uid":string|null,"name":string|null}   the mic recording now, after each start: uid null is Auto (the Mac's default input)
 //   {"t":"speech","track":"me"|"them","final":bool,"startMs","endMs","text","words":[{"text","startMs","endMs"}]}  Apple's on-device speech (record --speech LOCALE, macOS 26)
 // yogurt-audio speech-locales → {"available","supported":[bcp47],"installed":[bcp47]}; speech-install LOCALE → {"installed":bool}
+// yogurt-audio apple-intelligence check → {"available":bool,"reason":string?,"contextSize":n}; apple-intelligence chat reads {"prompt","before":[text],"maxTokens","temperature","structured":"notes"?} on stdin
+//   (structured: the answer is one token, JSON of topics and next steps, in the fixed shape of notesSchema) and writes
+//   {"t":"token","text"} lines, then {"t":"done"} or {"t":"error","message"}: Apple Intelligence's on-device model (macOS 26), nothing leaves this Mac
 // mute ID and unmute ID reply with {"t":"mic-muted","id":ID,"muted":bool,"ms":meeting time}.
 // stdin: pause, resume, stop (end of input also stops), mic UID or mic auto (switch without stopping). Problems go to stderr.
 import AVFoundation
 import Speech
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
 import CoreAudio
 import Darwin
 import Foundation
@@ -1334,6 +1340,93 @@ if args.count >= 2, args[1] == "speech-locales" || args[1] == "speech-install" {
   exit(0)
   #else
   print(args[1] == "speech-locales" ? #"{"available":false,"supported":[],"installed":[]}"# : #"{"installed":false}"#)
+  exit(0)
+  #endif
+}
+// Apple Intelligence: the on-device language model, for notes. check says if it can run; chat answers one request, streaming.
+#if canImport(FoundationModels) && compiler(>=6.2)
+/// The shape of notes: topics (each with points and what was decided) and next steps (who, what, by when).
+@available(macOS 26, *)
+func notesSchema() throws -> GenerationSchema {
+  let text = DynamicGenerationSchema(type: String.self)
+  let texts = DynamicGenerationSchema(arrayOf: text)
+  let topic = DynamicGenerationSchema(name: "Topic", properties: [
+    .init(name: "title", description: "what the topic is about, in a few specific words", schema: text),
+    .init(name: "points", description: "what was said about it, one full point each, keeping names, numbers, dates and prices exactly as said", schema: texts),
+    .init(name: "decisions", description: "only what someone clearly decided or agreed; empty when nothing was", schema: texts),
+  ])
+  let step = DynamicGenerationSchema(name: "NextStep", properties: [
+    .init(name: "owner", description: "who said they will do it, by name, or You; empty when not said", schema: text),
+    .init(name: "task", description: "what they will do after the meeting", schema: text),
+    .init(name: "due", description: "by when, only if it was said; otherwise empty", schema: text),
+  ])
+  let notes = DynamicGenerationSchema(name: "Notes", properties: [
+    .init(name: "topics", schema: DynamicGenerationSchema(arrayOf: topic)),
+    .init(name: "nextSteps", description: "only tasks someone clearly said they would do after the meeting, never a restatement of a point or decision; empty when nobody did", schema: DynamicGenerationSchema(arrayOf: step)),
+  ])
+  return try GenerationSchema(root: notes, dependencies: [])
+}
+#endif
+if args.count >= 3, args[1] == "apple-intelligence" {
+  func line(_ o: [String: Any]) { if let d = try? JSONSerialization.data(withJSONObject: o) { print(String(data: d, encoding: .utf8)!); fflush(stdout) } }
+  #if canImport(FoundationModels) && compiler(>=6.2)
+  guard #available(macOS 26, *) else { line(["available": false, "reason": "needs macOS 26"]); exit(0) }
+  let model = SystemLanguageModel.default
+  if args[2] == "check" {
+    switch model.availability {
+    case .available: line(["available": true, "contextSize": 4096])
+    case .unavailable(let why): line(["available": false, "reason": String(describing: why)])
+    }
+    exit(0)
+  }
+  guard args[2] == "chat" else { fail("usage: yogurt-audio apple-intelligence check|chat") }
+  guard case .available = model.availability else { line(["t": "error", "message": "Apple Intelligence is not available on this Mac"]); exit(0) }
+  let input = FileHandle.standardInput.readDataToEndOfFile()
+  guard let req = (try? JSONSerialization.jsonObject(with: input)) as? [String: Any], let prompt = req["prompt"] as? String else { fail("apple-intelligence chat: expected JSON on stdin") }
+  let before = (req["before"] as? [String]) ?? []
+  // earlier turns are read in as a transcript: the session starts fresh each time (one request, one answer)
+  var full = prompt
+  if !before.isEmpty {
+    let turns = before.enumerated().map { $0.offset % 2 == 0 ? "<earlier_request>\n\($0.element)\n</earlier_request>" : "<your_answer>\n\($0.element)\n</your_answer>" }
+    full = turns.joined(separator: "\n\n") + "\n\n" + prompt
+  }
+  var options = GenerationOptions()
+  if let t = req["temperature"] as? Double { options.temperature = t }
+  if let m = req["maxTokens"] as? Int, m > 0 { options.maximumResponseTokens = m }
+  let done = DispatchSemaphore(value: 0)
+  Task {
+    do {
+      let session = LanguageModelSession(instructions: "You help a person with their meeting notes. Do exactly what each request asks, and answer with only the text it asks for.")
+      // notes in a fixed shape: the framework only lets the model write these fields, so decisions and owners can't get lost in prose
+      if req["structured"] as? String == "notes" {
+        // cut off by maxTokens or not decodable: asked again as free text below, which only ends early
+        if let answer = try? await session.respond(to: full, schema: try notesSchema(), options: options), answer.content.isComplete {
+          line(["t": "token", "text": answer.content.jsonString])
+          line(["t": "done"])
+          done.signal()
+          return
+        }
+      }
+      // a session remembers what it was asked: a second try starts a fresh one
+      let writing = req["structured"] == nil ? session : LanguageModelSession(instructions: "You help a person with their meeting notes. Do exactly what each request asks, and answer with only the text it asks for.")
+      var sent = ""
+      // each snapshot is the whole answer so far: only what is new goes out
+      for try await snapshot in writing.streamResponse(to: full, options: options) {
+        let text = snapshot.content
+        if text.hasPrefix(sent) { let new = String(text.dropFirst(sent.count)); if !new.isEmpty { line(["t": "token", "text": new]) } }
+        else { line(["t": "token", "text": text]) }
+        sent = text
+      }
+      line(["t": "done"])
+    } catch {
+      line(["t": "error", "message": error.localizedDescription])
+    }
+    done.signal()
+  }
+  _ = done.wait(timeout: .now() + 600)
+  exit(0)
+  #else
+  line(args[2] == "check" ? ["available": false, "reason": "this build was made without Apple Intelligence"] : ["t": "error", "message": "this build was made without Apple Intelligence"])
   exit(0)
   #endif
 }

@@ -1347,5 +1347,8 @@
   "Download and switch": "Λήψη και εναλλαγή",
   "Switching downloads {name} ({size}) to this Mac.": "Με την εναλλαγή γίνεται λήψη του {name} ({size}) σε αυτό το Mac.",
   "Then {name} ({size}) downloads in the background.": "Έπειτα γίνεται λήψη του {name} ({size}) στο παρασκήνιο.",
-  "Switching downloads {name} ({size}) to this PC.": "Με την εναλλαγή γίνεται λήψη του {name} ({size}) σε αυτόν τον υπολογιστή."
+  "Switching downloads {name} ({size}) to this PC.": "Με την εναλλαγή γίνεται λήψη του {name} ({size}) σε αυτόν τον υπολογιστή.",
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "Λειτουργεί σε αυτό το Mac με το Apple Intelligence. Τίποτα δεν φεύγει από αυτό. Διαβάζει λίγο κάθε φορά, επομένως οι σημειώσεις για μεγάλες συσκέψεις είναι πιο σύντομες και λιγότερο αναλυτικές και οι απαντήσεις είναι σύντομες.",
+  "Apple Intelligence couldn’t summarize part of this meeting. The transcript has all of it.": "Το Apple Intelligence δεν μπόρεσε να συνοψίσει μέρος αυτής της σύσκεψης. Η μεταγραφή την περιέχει ολόκληρη.",
+  "no notes came back": "δεν επιστράφηκαν σημειώσεις"
 }

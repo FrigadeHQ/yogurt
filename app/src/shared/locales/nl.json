@@ -1344,5 +1344,8 @@
   "Download and switch": "Downloaden en overschakelen",
   "Switching downloads {name} ({size}) to this Mac.": "Overschakelen downloadt {name} ({size}) naar deze Mac.",
   "Then {name} ({size}) downloads in the background.": "Daarna downloadt {name} ({size}) op de achtergrond.",
-  "Switching downloads {name} ({size}) to this PC.": "Overschakelen downloadt {name} ({size}) naar deze pc."
+  "Switching downloads {name} ({size}) to this PC.": "Overschakelen downloadt {name} ({size}) naar deze pc.",
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "Draait op deze Mac met Apple Intelligence. Er verlaat niets de Mac. Het leest maar weinig tegelijk, dus lange vergaderingen krijgen kortere, minder gedetailleerde notities en antwoorden zijn beknopt.",
+  "Apple Intelligence couldn’t summarize part of this meeting. The transcript has all of it.": "Apple Intelligence kon een deel van deze vergadering niet samenvatten. Het transcript bevat alles.",
+  "no notes came back": "er kwamen geen notities terug"
 }

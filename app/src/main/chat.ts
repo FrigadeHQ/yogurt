@@ -19,6 +19,12 @@ import type { AskStep, ChatTurn, ChatView } from '../shared/types'
 export const ANSWER_TOKENS = 1024
 /** earlier questions carried along: enough to follow up, not so many that they crowd the transcript */
 export const HISTORY_TURNS = 6
+/**
+ * A small context (Apple Intelligence reads about 4,000 tokens, prompt and answer together) gets a shorter answer and
+ * fewer earlier questions, so the meeting keeps most of the room; from 8,000 tokens up it is the sizes above.
+ */
+export const answerTokens = (llm: Pick<Model, 'contextSize'>): number => llm.contextSize < 8000 ? Math.min(ANSWER_TOKENS, Math.floor(llm.contextSize / 6)) : ANSWER_TOKENS
+export const historyTurns = (llm: Pick<Model, 'contextSize'>): number => llm.contextSize < 8000 ? 2 : HISTORY_TURNS
 /** room kept for the tokenizer guessing low */
 const MARGIN_TOKENS = 256
 /** the answer goes to the window at most this often while it is written */
@@ -155,7 +161,7 @@ type Model = Awaited<ReturnType<NotesModel['llm']>>
 
 /** What the model reads about the meeting for this question, sized to the room left by the question and history */
 async function prepare(d: Pick<Deps, 'store'>, llm: Model, m: Meeting, question: string, history: History, recording: boolean): Promise<{ context: string; recent: History }> {
-  const total = llm.contextSize - ANSWER_TOKENS - MARGIN_TOKENS
+  const total = llm.contextSize - answerTokens(llm) - MARGIN_TOKENS
   // the notes take at most a quarter of the room: long ones are cut at a line
   let notes = d.store.notes(m.id)
   const lines = d.store.segments(m.id)
@@ -168,7 +174,7 @@ async function prepare(d: Pick<Deps, 'store'>, llm: Model, m: Meeting, question:
     ;[tailTokens] = await llm.count([contextTail(m, notes, spelling)])
   }
   // earlier questions go oldest first until at least half the room is left for the transcript
-  let recent = history.slice(-HISTORY_TURNS)
+  let recent = history.slice(-historyTurns(llm))
   const overheadOf = async () => (await llm.count([chatPrompt({ context: '', question, history: recent, recording })]))[0]
   let overhead = await overheadOf()
   while (recent.length && overhead + tailTokens > total / 2) { recent = recent.slice(1); overhead = await overheadOf() }
@@ -231,7 +237,7 @@ export async function* ask(d: Deps, meetingId: string, question: string, history
       if (signal.aborted) return
       o.onStep?.({ kind: 'reading', title: m.title })
       // the engine ends an answer it is told to stop and returns what it had (no error)
-      const answer = await llm.chat(chatPrompt({ context, question, history: recent, recording }), (t) => { if (!signal.aborted) push(t) }, { maxTokens: ANSWER_TOKENS })
+      const answer = await llm.chat(chatPrompt({ context, question, history: recent, recording }), (t) => { if (!signal.aborted) push(t) }, { maxTokens: answerTokens(llm) })
       if (!signal.aborted) o.onComplete?.(answer, llm.fallback?.())
     } catch (e) {
       // stopped by the person: what was written stands

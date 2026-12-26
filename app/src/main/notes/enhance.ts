@@ -7,6 +7,12 @@ import { LOCALES } from '../../shared/i18n'
 import { respell, spellingLine, type MeetingWords } from '../vocab'
 import { revise, revisionInstruction, summaryBlocks, wholeInstruction } from './revise'
 import { tidyNotes } from './tidy'
+import { outline, stitchNotes } from './stitch'
+import { structuredNotes } from './structured'
+import { UNHEARD, verifyNotes } from './verify'
+import { keepsEverything, polishPrompt } from './polish'
+import { NotesAiError } from '../notesAi/error'
+import { t } from '../../shared/i18n'
 export { tidyNotes } from './tidy'
 
 /**
@@ -25,11 +31,14 @@ export type Llm = {
    * one answer; onToken gets the text as it is written. summary: notes on a part of a long meeting.
    * before: an earlier prompt and its answer, in that order, that this one follows on from
    */
-  chat(prompt: string, onToken: (text: string) => void, o?: { summary?: boolean; maxTokens?: number; before?: string[]; /** colder sampling for an answer that must come out the same each time */ temperature?: number }): Promise<string>
+  chat(prompt: string, onToken: (text: string) => void, o?: { summary?: boolean; maxTokens?: number; before?: string[]; /** colder sampling for an answer that must come out the same each time */ temperature?: number
+    /** notes in a fixed shape (structured.ts), from a model that can be held to one; others write Markdown as asked */ structured?: 'notes' }): Promise<string>
   /** reads the start of a prompt into the model without answering, so a prompt that starts the same way later reads only the rest */
   readAhead?(text: string, signal?: AbortSignal): Promise<void>
   /** another AI couldn't be reached, so the local model kept as a backup wrote this: the quiet line that says so */
   fallback?(): string | undefined
+  /** the local model, to tidy what a small model wrote part by part (Apple Intelligence with the local model downloaded) */
+  finisher?(): Promise<Llm>
 }
 
 /** A long meeting's part summarised while it was recorded: its transcript lines and the summary */
@@ -39,6 +48,17 @@ export type PartSummary = { lines: string[]; summary: string }
 export const NOTES_TOKENS = 2048
 /** each part's summary of a long meeting */
 export const SUMMARY_TOKENS = 700
+/**
+ * The notes and each part's summary take a quarter and an eighth of a small context (Apple Intelligence reads about 4,000
+ * tokens, prompt and answer together); from 8,000 tokens up it is the sizes above, as for every other model.
+ */
+export const notesTokens = (llm: Pick<Llm, 'contextSize'>): number => Math.min(NOTES_TOKENS, Math.floor(llm.contextSize / 4))
+/** below this many tokens of context a model is small: a long meeting's parts are joined rather than summarised again (stitch.ts) */
+export const SMALL_CONTEXT = 8000
+export const smallContext = (llm: Pick<Llm, 'contextSize'>): boolean => llm.contextSize < SMALL_CONTEXT
+/** what a fixed shape's description takes of a small context */
+const SCHEMA_TOKENS = 300
+export const summaryTokens = (llm: Pick<Llm, 'contextSize'>): number => Math.min(SUMMARY_TOKENS, Math.floor(llm.contextSize / (smallContext(llm) ? 6 : 8)))
 /** a long meeting is read in parts of at most this: smaller parts keep more detail */
 export const MAX_PART_TOKENS = 12_000
 
@@ -192,13 +212,15 @@ function rewriteInstruction(note?: string): string[] {
 /** How part n's summary prompt starts, its transcript right after: the same whatever comes later, so it can be read in early */
 export const summaryHead = (n: number) => `Here is part ${n} of a long meeting's transcript. "You" is the person taking notes.\n<transcript>\n`
 
-export function summaryPrompt(part: string, n: number, language: string): string {
+export function summaryPrompt(part: string, n: number, language: string, stitch = false): string {
   const lang = language || 'the language the transcript is in'
   return [
     summaryHead(n) + part, '</transcript>',
     '',
     `Write compact notes on this part only, in ${lang}: every topic discussed with its concrete details (numbers, dates, names, tools, examples), what was decided, open questions, and who agreed to do what (by name, "You" for the person taking notes).`,
     'Short "- " bullets grouped under a "### " line naming the topic. Nothing else: no introduction, no closing line.',
+    // these notes are joined with the other parts' as they are: what someone will do goes where the joined notes list it
+    ...(stitch ? ['Name each topic in a few specific words. If someone said they will do something after the meeting, put it last under a "### Next steps" line, one bullet each, as "- **Name:** what they will do, by when" (when only if it was said). Leave that line out when nobody did.'] : []),
   ].join('\n')
 }
 
@@ -296,12 +318,14 @@ export function markMine(md: string, mine: string): string {
   return md.split('\n').map((line) => {
     const lead = LIST.exec(line)
     if (!lead || line.includes('<mine>') || !open.length) return line
-    const body = line.slice(lead[0].length)
+    // a line marked for checking (verify.ts) is matched and styled without the mark, which stays outside their words
+    const all = line.slice(lead[0].length)
+    const body = all.endsWith(` ${UNHEARD}`) ? all.slice(0, -UNHEARD.length - 1) : all
     const w = words(body.replace(/\*\*[^*]+:\*\*/, ''))
     const i = open.findIndex((o) => overlap(o, w) / o.size >= 0.6 && overlap(o, w) / Math.max(1, w.size) >= 0.4)
     if (i === -1) return line
     open.splice(i, 1)
-    return `${lead[0]}<mine>${body}</mine>`
+    return `${lead[0]}<mine>${body}</mine>${all.slice(body.length)}`
   }).join('\n')
 }
 
@@ -394,13 +418,13 @@ export function cleanTitle(raw: string, me = ''): string {
 /** the most transcript (in tokens) the notes prompt holds whole, with room for the notes */
 export async function wholeBudget(llm: Pick<Llm, 'count' | 'contextSize'>, language: string, mine = ''): Promise<number> {
   const [overhead] = await llm.count([enhancePrompt({ title: '', attendees: [], mine, transcript: '', language, minutes: 60 })])
-  return llm.contextSize - overhead - NOTES_TOKENS
+  return llm.contextSize - overhead - notesTokens(llm)
 }
 
 /** the biggest part of a long meeting, in tokens */
 export async function partBudget(llm: Pick<Llm, 'count' | 'contextSize'>, language: string): Promise<number> {
   const [overhead] = await llm.count([summaryPrompt('', 1, language)])
-  return Math.max(500, Math.min(MAX_PART_TOKENS, llm.contextSize - overhead - SUMMARY_TOKENS - 64))
+  return Math.max(500, Math.min(MAX_PART_TOKENS, llm.contextSize - overhead - summaryTokens(llm) - 64 - (smallContext(llm) ? SCHEMA_TOKENS : 0)))
 }
 
 /** the earlier parts that cover the transcript's first lines, as long as they match it line for line */
@@ -445,6 +469,34 @@ function readingParts(times: TimedText[], done: PartSummary[], cuts: number[]): 
   })
 }
 
+/**
+ * Stitched notes tidied by the local model, where there is one. They stand as they are when it isn't there, can't hold
+ * them, fails, or changes anything more than their order (polish.ts).
+ */
+async function polished(llm: Llm, notes: string, language: string, signal?: AbortSignal): Promise<string> {
+  if (!llm.finisher || !notes) return notes
+  try {
+    const local = await llm.finisher()
+    signal?.throwIfAborted()
+    const prompt = polishPrompt(notes, language)
+    const [asked, written] = await local.count([prompt, notes])
+    const maxTokens = Math.ceil(written * 1.2) + 200
+    if (asked + maxTokens > local.contextSize) return notes
+    const tidy = tidyNotes(await local.chat(prompt, () => {}, { maxTokens, temperature: 0.3 }))
+    signal?.throwIfAborted()
+    return keepsEverything(notes, tidy) ? tidy : notes
+  } catch (e) {
+    signal?.throwIfAborted()
+    console.error('tidying the notes with the local model failed', e)
+    return notes
+  }
+}
+
+/** a fixed shape cut off part way is not notes: never shown as them */
+function wholeAnswer(answer: string): void {
+  if (answer.trimStart().startsWith('{')) throw new NotesAiError(t('{name} couldn’t answer: {reason}', { name: 'Apple Intelligence', reason: t('no notes came back') }), true)
+}
+
 /** everyone on one microphone and nobody told apart: every line says "You" whoever spoke (voices told apart have their own names) */
 const oneMic = (segments: Segment[]): boolean => inRoom(segments) && !segments.some((s) => micVoice(s))
 
@@ -462,8 +514,10 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   const minutes = input.segments.length ? (last - first) / 60_000 : undefined
   const blocks = input.note?.trim() && input.current?.trim() ? summaryBlocks(input.current) : undefined
   const revision = blocks && revisionInstruction(blocks)
+  // a small model writes new notes in a fixed shape, checks them, and joins a long meeting's parts; a rewrite stays free text
+  const small = smallContext(llm) && !blocks && !input.note?.trim()
   // Leave room for the chat wrapper as well as the answer when revising.
-  const promptBudget = llm.contextSize - NOTES_TOKENS - (blocks ? 64 : 0)
+  const promptBudget = llm.contextSize - notesTokens(llm) - (blocks ? 64 : 0) - (small ? SCHEMA_TOKENS : 0)
   const base = { note: input.note, revision, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling: input.words && spellingLine(input.words), oneMic: oneMic(input.segments) }
   const segments = input.words ? input.segments.map((x) => ({ ...x, text: respell(x.text, input.words!) })) : input.segments
   const times: TimedText[] = []
@@ -471,6 +525,17 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   // worked out here, from the lines themselves: once a long meeting is notes on its parts there are none to tell by
   const noYou = noYouIn(transcript)
   let parts = false
+  // a small model's long meeting: the parts' notes are joined, never summarised again
+  const partLanguage = small && summaryLanguage ? summaryLanguage : language
+  let stitched: string | undefined
+  // number and date words are read in English only (verify.ts)
+  const checkFigures = language === 'English' && (!summaryLanguage || summaryLanguage === 'English')
+  const people = [...input.meeting.attendees.map((a) => a.name ?? ''), input.me ?? '']
+  const checked = (md: string, source: string) => {
+    const r = verifyNotes(md, { text: `${source}\n${input.mine}\n${input.meeting.title}`, people }, checkFigures)
+    if (r.marked || r.unnamed) console.info('NOTES', `checked against the transcript: ${r.marked} lines marked, ${r.unnamed} names removed`)
+    return r.md
+  }
 
   for (let round = 0; round < 3; round++) {
     const lines = transcript.split('\n')
@@ -494,23 +559,75 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
     const cuts: number[] | undefined = round === 0 && times.length ? [] : undefined
     const pieces = from < lines.length ? splitForContext(lines.slice(from).join('\n'), target, count, cuts) : []
     const ranges = cuts?.length ? readingParts(times, done, cuts) : undefined
-    const summaries = done.map((p) => p.summary)
+    // parts read while recording are checked against their own lines too
+    const summaries = done.map((p) => (small ? checked(p.summary, p.lines.join('\n')) : p.summary))
+    let failed = 0, inARow = 0, n = summaries.length
+    let lastFailure: unknown
     for (const piece of pieces) {
       input.signal?.throwIfAborted()
-      const n = summaries.length + 1
+      n++
       if (ranges) onReading?.({ current: n, parts: ranges.slice() })
-      const notes = await llm.chat(summaryPrompt(piece, n, language), () => {}, { summary: true, maxTokens: SUMMARY_TOKENS })
-      summaries.push(tidyNotes(notes))
+      let answer: string
+      try {
+        answer = await llm.chat(summaryPrompt(piece, n, partLanguage, small), () => {}, { summary: true, maxTokens: summaryTokens(llm), ...(small ? { structured: 'notes' as const } : {}) })
+      } catch (e) {
+        // With no local model to stand in, one part a small model can't write (its safety rules) doesn't lose the rest.
+        // Only what the model itself answered is one part's trouble: gone or too slow would be every part's.
+        failed++; inARow++
+        if (!small || !(e instanceof NotesAiError) || !e.retry || input.signal?.aborted || inARow > 2) throw e
+        console.error('a part of the meeting could not be summarized', e)
+        lastFailure = e
+        continue
+      }
+      inARow = 0
+      const shaped = small ? structuredNotes(answer, '###') : undefined
+      if (small && shaped === undefined) wholeAnswer(answer)
+      const notes = shaped ?? answer
+      summaries.push(small ? checked(shaped ?? tidyNotes(answer), piece) : tidyNotes(answer))
       if (ranges && n < ranges.length) {
         const name = partName(notes)
         if (name) ranges[n - 1] = { ...ranges[n - 1], name }
       }
     }
+    // notes missing most of the meeting are not its notes: the ones there before are kept
+    if (failed > pieces.length - failed) throw lastFailure
     input.signal?.throwIfAborted()
     // If every part was read earlier there's no remaining range to report.
     if (round === 0) onReading?.(undefined)
+    if (small) {
+      stitched = stitchNotes(summaries)
+      if (!stitched) throw new NotesAiError(t('{name} couldn’t answer: {reason}', { name: 'Apple Intelligence', reason: t('no notes came back') }))
+      onToken(stitched)
+      stitched = await polished(llm, stitched, summaryLanguage || language, input.signal)
+      if (failed) stitched += `\n\n_${t('Apple Intelligence couldn’t summarize part of this meeting. The transcript has all of it.')}_`
+      break
+    }
     transcript = summaries.map((s, i) => `Part ${i + 1}:\n${s}`).join('\n')
     parts = true
+  }
+
+  // the notes' title is asked from their outline: the notes themselves can be more than a small context holds
+  const finishSmall = (written: string) => {
+    input.titleLater?.((model) => model.chat(titlePrompt(summaryLanguage ? '' : language, input.me, input.meeting.attendees), () => {}, { maxTokens: 40, before: ['Here are the notes on a meeting, as headings and their first points.', outline(written)], temperature: 0.3 })
+      .then((raw) => cleanTitle(raw, input.me), (e) => { console.error('a title from the notes failed', e); return '' }))
+    input.signal?.throwIfAborted()
+    return markMine(withoutCopies(written, input.mine), input.mine)
+  }
+  if (stitched !== undefined) return finishSmall(stitched)
+  /** the whole meeting's notes, when a small model was asked for the fixed shape and Markdown came (the local model standing in) */
+  let unshaped: string | undefined
+  if (small) {
+    // the whole meeting fit: one answer in the fixed shape, checked. Next steps are a field of it, so nothing is asked again.
+    const answer = await llm.chat(enhancePrompt({ ...base, noYou, transcript, parts }), (text) => { if (!input.signal?.aborted) onToken(text) }, { maxTokens: notesTokens(llm), structured: 'notes' })
+    input.signal?.throwIfAborted()
+    const shaped = structuredNotes(answer, '##')
+    if (shaped) {
+      const written = checked(shaped, transcript)
+      onToken(written)
+      return finishSmall(written)
+    }
+    // an empty shape is asked again as free text, below; Markdown goes on as any model's notes do
+    if (shaped === undefined) { wholeAnswer(answer); unshaped = answer }
   }
 
   const titleLater = (prompt: string, written: string) => {
@@ -523,7 +640,7 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   if (blocks) {
     // The first reply selects the blocks to change. Only the finished revision is public.
     let readingInput = !parts
-    const revised = await revise(blocks, async (instruction, maxTokens = NOTES_TOKENS) => {
+    const revised = await revise(blocks, async (instruction, maxTokens = notesTokens(llm)) => {
       const request = prompt + '\n\n' + instruction
       const [size] = await llm.count([request])
       input.signal?.throwIfAborted()
@@ -537,7 +654,7 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
     return revised
   }
 
-  let md = tidyNotes(await llm.chat(prompt, (text) => { if (!input.signal?.aborted) onToken(text) }, { maxTokens: NOTES_TOKENS }), !!input.note?.trim())
+  let md = tidyNotes(unshaped ?? await llm.chat(prompt, (text) => { if (!input.signal?.aborted) onToken(text) }, { maxTokens: notesTokens(llm) }), !!input.note?.trim())
   input.signal?.throwIfAborted()
   const written = md
   // the model sometimes stops before the next steps (it samples): ask for just that part, after what it wrote. Notes
@@ -563,5 +680,6 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   }
   titleLater(prompt, written)
   input.signal?.throwIfAborted()
-  return markMine(withoutCopies(md, input.mine), input.mine)
+  // a small model that answered in free text after all is checked like one that kept to the shape
+  return markMine(withoutCopies(small ? checked(md, transcript) : md, input.mine), input.mine)
 }

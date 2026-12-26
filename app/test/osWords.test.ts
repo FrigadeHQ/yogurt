@@ -37,6 +37,7 @@ describe('Mac text', () => {
     'No notes model on this Mac',
     'Not on this Mac',
     'On this Mac',
+    'Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.',
     'Runs on this Mac. Nothing leaves it.',
     'Saved on this Mac',
     'Summaries are off because there’s no notes model on this Mac. Download it in Settings to write summaries.',

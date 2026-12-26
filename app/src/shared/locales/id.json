@@ -1266,5 +1266,8 @@
   "Download and switch": "Unduh dan ganti",
   "Switching downloads {name} ({size}) to this Mac.": "Beralih akan mengunduh {name} ({size}) ke Mac ini.",
   "Then {name} ({size}) downloads in the background.": "Lalu {name} ({size}) diunduh di latar belakang.",
-  "Switching downloads {name} ({size}) to this PC.": "Beralih akan mengunduh {name} ({size}) ke PC ini."
+  "Switching downloads {name} ({size}) to this PC.": "Beralih akan mengunduh {name} ({size}) ke PC ini.",
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "Berjalan di Mac ini dengan Apple Intelligence. Tidak ada yang keluar darinya. Ia hanya membaca sedikit demi sedikit, sehingga catatan rapat yang panjang menjadi lebih singkat dan kurang rinci, dan jawabannya singkat.",
+  "Apple Intelligence couldn’t summarize part of this meeting. The transcript has all of it.": "Apple Intelligence tidak dapat merangkum sebagian rapat ini. Transkrip memuat seluruhnya.",
+  "no notes came back": "tidak ada catatan yang dihasilkan"
 }

@@ -1344,5 +1344,8 @@
   "Download and switch": "Last ned og bytt",
   "Switching downloads {name} ({size}) to this Mac.": "Når du bytter, lastes {name} ({size}) ned til denne Macen.",
   "Then {name} ({size}) downloads in the background.": "Deretter lastes {name} ({size}) ned i bakgrunnen.",
-  "Switching downloads {name} ({size}) to this PC.": "Når du bytter, lastes {name} ({size}) ned til denne pcen."
+  "Switching downloads {name} ({size}) to this PC.": "Når du bytter, lastes {name} ({size}) ned til denne pcen.",
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "Kjører på denne Macen med Apple Intelligence. Ingenting forlater den. Den leser bare litt om gangen, så lange møter får kortere og mindre detaljerte notater, og svarene er korte.",
+  "Apple Intelligence couldn’t summarize part of this meeting. The transcript has all of it.": "Apple Intelligence klarte ikke å oppsummere en del av dette møtet. Transkripsjonen har alt.",
+  "no notes came back": "ingen notater kom tilbake"
 }

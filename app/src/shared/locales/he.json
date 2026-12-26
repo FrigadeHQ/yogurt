@@ -1356,5 +1356,8 @@
   "Download and switch": "הורדה ומעבר",
   "Switching downloads {name} ({size}) to this Mac.": "המעבר יוריד את {name} ‏({size}) ל-Mac הזה.",
   "Then {name} ({size}) downloads in the background.": "אחר כך {name} ‏({size}) יורד ברקע.",
-  "Switching downloads {name} ({size}) to this PC.": "המעבר יוריד את {name} ‏({size}) למחשב הזה."
+  "Switching downloads {name} ({size}) to this PC.": "המעבר יוריד את {name} ‏({size}) למחשב הזה.",
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "פועל ב-Mac הזה עם Apple Intelligence. שום דבר לא יוצא ממנו. הוא קורא מעט בכל פעם, ולכן הסיכומים של פגישות ארוכות קצרים ופחות מפורטים והתשובות תמציתיות.",
+  "Apple Intelligence couldn’t summarize part of this meeting. The transcript has all of it.": "Apple Intelligence לא הצליח לסכם חלק מהפגישה הזו. התמלול כולל את כולה.",
+  "no notes came back": "לא התקבלו סיכומים"
 }

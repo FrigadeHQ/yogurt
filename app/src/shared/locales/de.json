@@ -1347,5 +1347,8 @@
   "Download and switch": "Herunterladen und wechseln",
   "Switching downloads {name} ({size}) to this Mac.": "Beim Wechsel wird {name} ({size}) auf diesen Mac geladen.",
   "Then {name} ({size}) downloads in the background.": "Danach wird {name} ({size}) im Hintergrund geladen.",
-  "Switching downloads {name} ({size}) to this PC.": "Beim Wechsel wird {name} ({size}) auf diesen PC geladen."
+  "Switching downloads {name} ({size}) to this PC.": "Beim Wechsel wird {name} ({size}) auf diesen PC geladen.",
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "Läuft auf diesem Mac mit Apple Intelligence. Nichts verlässt ihn. Es liest immer nur wenig auf einmal, daher werden Notizen langer Meetings kürzer und weniger detailliert, und Antworten fallen knapp aus.",
+  "Apple Intelligence couldn’t summarize part of this meeting. The transcript has all of it.": "Apple Intelligence konnte einen Teil dieses Meetings nicht zusammenfassen. Das Transkript enthält alles.",
+  "no notes came back": "es kamen keine Notizen zurück"
 }

@@ -4,7 +4,7 @@ import type { Meeting, Segment, Store } from '../store'
 import type { NotesModel } from './model'
 import type { Queue } from './queue'
 import { READ_BACKLOG_MS } from './queue'
-import { cutTurn, languageName, partBudget, reusable, summaryHead, summaryPrompt, SUMMARY_TOKENS, tidyNotes, transcriptHead, transcriptText, wholeBudget, type PartSummary } from './enhance'
+import { cutTurn, languageName, partBudget, reusable, summaryHead, summaryPrompt, summaryTokens, tidyNotes, transcriptHead, transcriptText, wholeBudget, type PartSummary } from './enhance'
 
 /**
  * Reading a meeting into the notes model while it is recorded, so the notes start within seconds of stopping
@@ -176,7 +176,7 @@ export function hookReadAhead(p: {
         // read in steps first (they can be stopped); the chat then only reads the question and writes
         await llm.readAhead(summaryHead(n) + part, signal)
         if (signal.aborted) return
-        const summary = tidyNotes(await llm.chat(summaryPrompt(part, n, language), () => {}, { summary: true, maxTokens: SUMMARY_TOKENS }))
+        const summary = tidyNotes(await llm.chat(summaryPrompt(part, n, language), () => {}, { summary: true, maxTokens: summaryTokens(llm) }))
         if (signal.aborted) return
         s.parts.push({ lines: lines.slice(from, end), summary })
         from = end

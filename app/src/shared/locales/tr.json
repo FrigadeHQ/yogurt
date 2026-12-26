@@ -1296,5 +1296,8 @@
   "Download and switch": "İndir ve geç",
   "Switching downloads {name} ({size}) to this Mac.": "Geçiş, {name} ({size}) modelini bu Mac’e indirir.",
   "Then {name} ({size}) downloads in the background.": "Ardından {name} ({size}) arka planda iner.",
-  "Switching downloads {name} ({size}) to this PC.": "Geçiş, {name} ({size}) modelini bu bilgisayara indirir."
+  "Switching downloads {name} ({size}) to this PC.": "Geçiş, {name} ({size}) modelini bu bilgisayara indirir.",
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "Bu Mac’te Apple Intelligence ile çalışır. Hiçbir şey Mac’ten çıkmaz. Aynı anda yalnızca az miktarda okur; bu yüzden uzun toplantıların notları daha kısa ve daha az ayrıntılı olur, yanıtlar da kısadır.",
+  "Apple Intelligence couldn’t summarize part of this meeting. The transcript has all of it.": "Apple Intelligence bu toplantının bir bölümünü özetleyemedi. Dökümde tamamı var.",
+  "no notes came back": "not gelmedi"
 }

@@ -1266,5 +1266,8 @@
   "Download and switch": "ดาวน์โหลดและสลับ",
   "Switching downloads {name} ({size}) to this Mac.": "การสลับจะดาวน์โหลด {name} ({size}) ลงใน Mac เครื่องนี้",
   "Then {name} ({size}) downloads in the background.": "จากนั้น {name} ({size}) จะดาวน์โหลดอยู่เบื้องหลัง",
-  "Switching downloads {name} ({size}) to this PC.": "การสลับจะดาวน์โหลด {name} ({size}) ลงใน PC เครื่องนี้"
+  "Switching downloads {name} ({size}) to this PC.": "การสลับจะดาวน์โหลด {name} ({size}) ลงใน PC เครื่องนี้",
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "ทำงานบน Mac เครื่องนี้ด้วย Apple Intelligence ไม่มีข้อมูลออกจากเครื่อง อ่านทีละน้อย ดังนั้นบันทึกของการประชุมที่ยาวจะสั้นลงและละเอียดน้อยลง และคำตอบจะกระชับ",
+  "Apple Intelligence couldn’t summarize part of this meeting. The transcript has all of it.": "Apple Intelligence สรุปบางส่วนของการประชุมนี้ไม่ได้ บทถอดความมีครบทั้งหมด",
+  "no notes came back": "ไม่ได้รับบันทึกกลับมา"
 }

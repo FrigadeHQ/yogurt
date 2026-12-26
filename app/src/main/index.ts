@@ -103,6 +103,7 @@ import { createNotesModel } from './notes/model'
 import { createNotesRouter, providerLlm, type SavedNotesAi } from './notesAi/router'
 import { createNotesAiSettings } from './notesAi/settings'
 import { detectNotesAi, findCli } from './notesAi/detect'
+import { appleAvailable } from './notesAi/apple'
 import { openSignIn } from './notesAi/signIn'
 import { LOCAL_SERVERS } from '../shared/notesAi'
 import { FakeEngine } from './notes/fake'
@@ -1071,7 +1072,9 @@ app.whenReady().then(() => {
   const findNotesCli = (kind: 'claude' | 'codex') => findCli(kind, { platform: process.platform, env: process.env, home: os.homedir(), common: !isFake() })
   // Ollama and LM Studio where they always answer; test mode reaches only a stand-in a test serves (YOGURT_FAKE_OLLAMA)
   const notesServers = isFake() ? { ollama: process.env.YOGURT_FAKE_OLLAMA } : LOCAL_SERVERS
-  const notesProvider = (ai: SavedNotesAi, signal?: AbortSignal) => providerLlm(ai, { cli: findNotesCli, servers: notesServers, signal })
+  // Apple Intelligence runs through the recorder's helper, on a Mac only (test mode has none)
+  const appleHelper = () => (process.platform === 'darwin' && !isFake() ? audioHelperPath() : undefined)
+  const notesProvider = (ai: SavedNotesAi, signal?: AbortSignal) => providerLlm(ai, { cli: findNotesCli, servers: notesServers, apple: appleHelper, signal })
   const model = createNotesRouter({ local: localModel, localReady: () => !!setup.notesPath(), saved: () => loadSettings(settingsFile).notesAi, backupContext: memory.contextSize,
     provider: (ai, signal) => notesProvider({ ...ai, ...(ai.key ? { key: openSecret(ai.key) } : {}) }, signal) })
   // first run: the notes model lands after recording already works; jobs wait in the queue for it
@@ -1386,7 +1389,7 @@ app.whenReady().then(() => {
   // Settings → Models → AI model
   const notesAi = createNotesAiSettings({
     file: settingsFile, seal: sealSecret, open: openSecret, router: model, provider: notesProvider, setup,
-    detect: () => detectNotesAi({ cli: findNotesCli, servers: notesServers }),
+    detect: () => detectNotesAi({ cli: findNotesCli, servers: notesServers, apple: () => appleAvailable(appleHelper()) }),
     afterCurrentJob: job => queue.enqueue(async () => { await localModel.unload(); await job() }, 'enhance'),
     changed: () => { queue.modelArrived(); conversations.refresh() },
   })

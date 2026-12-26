@@ -1266,5 +1266,8 @@
   "Download and switch": "다운로드하고 전환",
   "Switching downloads {name} ({size}) to this Mac.": "전환하면 이 Mac에 {name}({size})이(가) 다운로드돼요.",
   "Then {name} ({size}) downloads in the background.": "그다음 {name}({size})이(가) 백그라운드에서 다운로드돼요.",
-  "Switching downloads {name} ({size}) to this PC.": "전환하면 이 PC에 {name}({size})이(가) 다운로드돼요."
+  "Switching downloads {name} ({size}) to this PC.": "전환하면 이 PC에 {name}({size})이(가) 다운로드돼요.",
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "이 Mac에서 Apple Intelligence로 실행됩니다. 아무것도 Mac 밖으로 나가지 않습니다. 한 번에 조금씩만 읽기 때문에 긴 회의의 노트는 더 짧고 덜 자세하며 답변도 간결합니다.",
+  "Apple Intelligence couldn’t summarize part of this meeting. The transcript has all of it.": "Apple Intelligence가 이 회의의 일부를 요약하지 못했습니다. 전체 내용은 기록에 있습니다.",
+  "no notes came back": "노트가 생성되지 않았습니다"
 }

@@ -1323,5 +1323,8 @@
   "Download and switch": "I-download at lumipat",
   "Switching downloads {name} ({size}) to this Mac.": "Kapag lumipat, mada-download ang {name} ({size}) sa Mac na ito.",
   "Then {name} ({size}) downloads in the background.": "Pagkatapos, mada-download ang {name} ({size}) sa background.",
-  "Switching downloads {name} ({size}) to this PC.": "Kapag lumipat, mada-download ang {name} ({size}) sa PC na ito."
+  "Switching downloads {name} ({size}) to this PC.": "Kapag lumipat, mada-download ang {name} ({size}) sa PC na ito.",
+  "Runs on this Mac with Apple Intelligence. Nothing leaves it. It reads only a little at a time, so long meetings get shorter, less detailed notes and answers are brief.": "Tumatakbo sa Mac na ito gamit ang Apple Intelligence. Walang lumalabas dito. Kaunti lang ang binabasa nito sa bawat pagkakataon, kaya mas maikli at hindi gaanong detalyado ang mga tala ng mahahabang meeting, at maikli ang mga sagot.",
+  "Apple Intelligence couldn’t summarize part of this meeting. The transcript has all of it.": "Hindi na-summarize ng Apple Intelligence ang bahagi ng meeting na ito. Nasa transcript ang lahat.",
+  "no notes came back": "walang talang bumalik"
 }
