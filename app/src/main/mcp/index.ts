@@ -9,7 +9,7 @@ import { helperCopyPath, installHelper, LAUNCH_FILE, launchCommand, mcpAddress, 
 import { serveMcp } from './socket'
 
 /** yogurt-mcp, the program an AI app starts: it passes messages between that app and Yogurt */
-export function mcpHelperPath(): string {
+function mcpHelperPath(): string {
   const file = helperFile('mcp', process.platform)
   const candidates = [
     process.resourcesPath && join(process.resourcesPath, 'bin', file),

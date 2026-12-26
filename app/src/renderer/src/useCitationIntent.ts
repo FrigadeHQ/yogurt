@@ -2,7 +2,7 @@ import { visibleFocus } from './focusNavigation'
 import { useEffect, useRef } from 'react'
 import { citationHover } from './citationHover'
 
-export function selectionIn(element: HTMLElement) {
+function selectionIn(element: HTMLElement) {
   const selection = element.ownerDocument.getSelection()
   if (!selection || selection.isCollapsed) return false
   for (let i = 0; i < selection.rangeCount; i++) if (selection.getRangeAt(i).intersectsNode(element)) return true

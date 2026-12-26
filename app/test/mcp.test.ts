@@ -9,6 +9,29 @@ import { mcpAddress } from '../src/main/mcp/paths'
 import { randomBytes } from 'node:crypto'
 
 describe('the MCP server', () => {
+  it('advertises the reading argument schemas, required fields and complete annotations', async () => {
+    const { mcp } = setup()
+    const reply = await mcp.handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) as { result: { tools: typeof MCP_TOOLS } }
+    const tools = JSON.parse(JSON.stringify(reply.result.tools)) as Array<{
+      name: string; inputSchema: { properties: Record<string, unknown>; required?: string[] }; annotations: object
+    }>
+    const expected: Array<[string, string[] | undefined]> = [
+      ['get_meeting', ['id']], ['get_transcript', ['id']], ['export_meeting', ['id']], ['get_audio', ['id']],
+      ['list_meetings', undefined], ['search', ['query']], ['ask', ['question']],
+    ]
+    for (const [name, required] of expected) {
+      const tool = tools.find((t) => t.name === name)!
+      expect(tool.inputSchema.required, name).toEqual(required)
+      expect(tool.annotations, name).toEqual({ readOnlyHint: true, destructiveHint: false, openWorldHint: false })
+      if (required?.includes('id')) expect(tool.inputSchema.properties.id, name).toEqual({
+        type: 'string', description: 'The meeting id, from list_meetings or search',
+      })
+      if (name === 'list_meetings' || name === 'search') expect(tool.inputSchema.properties.folder, name).toEqual({
+        type: 'string', description: 'Only meetings in this folder: its id or name, from list_folders',
+      })
+      if (name === 'ask') expect(tool.inputSchema.properties.folder).toEqual({ type: 'string', description: 'Only meetings in this folder' })
+    }
+  })
   it('says who it is and that it has tools, in the protocol version the app asked for when it knows it', async () => {
     const { mcp } = setup()
     const r = await mcp.handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'claude-ai', version: '1' } } })
