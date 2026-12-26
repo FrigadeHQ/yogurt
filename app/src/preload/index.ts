@@ -172,12 +172,24 @@ const api: YogurtApi = {
     },
     keptEdits: (id) => { ipcRenderer.send('notes:kept-edits', id) },
     dismissPeopleChange: (id, membership) => ipcRenderer.invoke('notes:dismiss-people-change', id, membership),
-    writeAgain: (id, note) => ipcRenderer.invoke('notes:write-again', id, note),
+    writeAgain: (id, note, template) => ipcRenderer.invoke('notes:write-again', id, note, template),
     stop: (id) => ipcRenderer.invoke('notes:stop', id),
     onChange: (cb) => {
       const on = (_e: unknown, v: NoteView) => cb(v)
       ipcRenderer.on('notes:changed', on)
       return () => { ipcRenderer.removeListener('notes:changed', on) }
+    },
+  },
+  templates: {
+    list: () => ipcRenderer.invoke('templates:list'),
+    save: (template) => ipcRenderer.invoke('templates:save', template),
+    delete: (id) => ipcRenderer.invoke('templates:delete', id),
+    reset: (id) => ipcRenderer.invoke('templates:reset', id),
+    restoreDefaults: () => ipcRenderer.invoke('templates:restore-defaults'),
+    onChange: (cb) => {
+      const on = (_e: unknown, templates: import('../shared/summaryTemplates').Template[]) => cb(templates)
+      ipcRenderer.on('templates:changed', on)
+      return () => { ipcRenderer.removeListener('templates:changed', on) }
     },
   },
   share: {

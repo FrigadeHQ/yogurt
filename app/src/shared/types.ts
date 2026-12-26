@@ -12,6 +12,7 @@ import type { ContextChip, ContextTarget } from './askContext'
 import type { FolderAppearance } from './folderAppearance'
 import type { LiveWord } from './liveWords'
 import type { RailRow } from './meetingRail'
+import type { Template, TemplateId, TemplateInput, TemplateSaved } from './summaryTemplates'
 import type { Meeting, MeetingCard as StoredMeetingCard, Person, Segment, SnippetPart, Folder } from '../main/store'
 import type { CalEvent, CalendarSource, CalendarStatus } from '../main/calendar'
 /** a connected calendar link, as the window sees it: never its address */
@@ -199,11 +200,24 @@ export type YogurtApi = {
     /** the open note kept its unsaved edits over notes written again for new people */
     keptEdits(meetingId: string): void
     dismissPeopleChange(meetingId: string, membership: string): Promise<void>
-    /** writes the enhanced notes again */
-    writeAgain(meetingId: string, note?: string): Promise<void>
+    /** writes the enhanced notes again, in another template when one is given */
+    writeAgain(meetingId: string, note?: string, template?: TemplateId): Promise<void>
     stop(meetingId: string): Promise<void>
     /** status, the draft as it is written, and the saved notes; returns the way to stop listening */
     onChange(cb: (v: NoteView) => void): () => void
+  }
+  /** Settings → Summary options: the shapes a summary can be written in */
+  templates: {
+    list(): Promise<Template[]>
+    /** a new one when it has no id */
+    save(template: TemplateInput): Promise<TemplateSaved>
+    /** any but General */
+    delete(id: TemplateId): Promise<Template[]>
+    /** a built-in one goes back to how it came */
+    reset(id: TemplateId): Promise<Template[]>
+    /** brings back the built-in ones that were deleted */
+    restoreDefaults(): Promise<Template[]>
+    onChange(cb: (templates: Template[]) => void): () => void
   }
   share: {
     get(meetingId: string): Promise<import('./sharing').ShareView>
@@ -604,6 +618,8 @@ export type NoteSaveResult = { revision: number; status: 'saved' | 'failed'; ret
 export type SummaryReading = { current: number; parts: { startMs: number; endMs: number; name?: string }[] }
 export type NoteView = {
   meetingId: string; mine: string; enhanced: string | null; edited: boolean; status: NoteStatus; draft: string
+  /** what the summary is written in (or will be; null while the AI has yet to choose), and what the AI chose for it */
+  template?: TemplateId | null; suggestedTemplate?: TemplateId
   /** Input being processed by the loaded model, with ranges once a split is known. */
   reading?: 'transcript' | 'notes' | SummaryReading
   /**
