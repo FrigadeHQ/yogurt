@@ -102,6 +102,24 @@ describe('indexing meetings for chat across them', () => {
     expect(r.indexer.vectors().top(q, 5)).toEqual([])
   })
 
+  it('keeps an earlier failed chunk pending when a long meeting spans several batches', async () => {
+    let fail = true, attempts = 0
+    const r = rig({ embedPath: '/m/e.gguf', onEmbed: texts => {
+      if (fail && texts.some(t => t.includes('失败样本'))) { attempts++; throw new Error('sample unavailable') }
+    } })
+    const m = meeting(r.store, '中文长会议', Array.from({ length: 14 }, (_, i) =>
+      (i === 0 ? '失败样本' : '正常样本') + '本周成交均价。'.repeat(45)))
+    await r.indexer.schedule()
+    const count = r.library.chunksOf(m.id).length
+    expect(count).toBeGreaterThan(8)
+    expect(attempts).toBe(2) // one failed batch and one individual retry
+    expect(r.library.unembedded(m.id, r.embedder.model())).toHaveLength(1)
+    expect(r.library.vectors(r.embedder.model())).toHaveLength(count - 1)
+    fail = false
+    await r.indexer.schedule()
+    expect(r.library.vectors(r.embedder.model())).toHaveLength(count)
+  })
+
   it('stops between batches when other work comes, keeping what it embedded; it picks up there', async () => {
     // other work comes while the first batch is with the model
     const ac = new AbortController()
