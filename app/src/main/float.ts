@@ -15,11 +15,15 @@ export function floatOverFullScreen(w: Floating): void {
   w.setHiddenInMissionControl?.(true)
 }
 
+const onHyprland = (): boolean => !!process.env.HYPRLAND_INSTANCE_SIGNATURE
+
 /**
  * The floating windows' type. A Mac: the widget and the Take notes card are non-activating panels, the stop card a plain window.
  * Windows and Linux have no panels: a tool window stays out of Alt+Tab and the taskbar; focusable: false keeps it from taking focus.
  * Linux (X11, XWayland on Wayland): some window managers still focus a tool window that refuses focus (Mango, #193), and
  * the keyboard then stays on Yogurt for every app. A window that never takes focus is a notification there, which they never focus.
+ * Hyprland never delivers a click to an XWayland notification window, so a window people click (the cards, the recording pill)
+ * stays a tool window there; one that only shows something (the dictation pill) is still a notification.
  */
-export const floatingType = (os: string, mac?: 'panel', focusable = true): 'panel' | 'toolbar' | 'notification' | undefined =>
-  os === 'darwin' ? mac : os === 'linux' && !focusable ? 'notification' : 'toolbar'
+export const floatingType = (os: string, mac?: 'panel', focusable = true, clicked = true, hyprland = onHyprland()): 'panel' | 'toolbar' | 'notification' | undefined =>
+  os === 'darwin' ? mac : os === 'linux' && !focusable && !(clicked && hyprland) ? 'notification' : 'toolbar'

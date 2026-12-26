@@ -89,7 +89,7 @@ beforeEach(async () => {
   vi.useFakeTimers()
   state.cursor = { x: 500, y: 400 }
   state.displays = [display(1, 0, 0, 1200, 800), display(2, -1000, -200, 1000, 900)]
-  vi.stubEnv('YOGURT_BACKGROUND', '0')
+  vi.stubEnv('YOGURT_BACKGROUND', '0'); vi.stubEnv('HYPRLAND_INSTANCE_SIGNATURE', '')
   vi.resetModules(); state.handlers.clear(); state.windows.length = 0
   state.notifications.length = 0; state.fake = false; state.stopPending = false; state.supported = true
   state.finished.mockReset().mockResolvedValue(); open.mockReset(); stop.mockReset(); onScreenChanged.mockReset()
@@ -121,6 +121,13 @@ describe('floating recorder placement', () => {
     createWidget({ open, stop: vi.fn(), foreground: () => false, windowOs: 'linux', platform: 'linux' })
     state.start!({ id: 'meeting2', title: 'Review', startedAt: 0 })
     expect(state.windows.at(-1).options).toMatchObject({ type: 'notification', focusable: false, skipTaskbar: true })
+  })
+  it('on Hyprland, stays a tool window: Hyprland never delivers a click to an XWayland notification window', async () => {
+    vi.stubEnv('HYPRLAND_INSTANCE_SIGNATURE', 'abc')
+    const { createWidget } = await import('../src/main/widget')
+    createWidget({ open, stop: vi.fn(), foreground: () => false, windowOs: 'linux', platform: 'linux' })
+    state.start!({ id: 'meeting2', title: 'Review', startedAt: 0 })
+    expect(state.windows.at(-1).options).toMatchObject({ type: 'toolbar', focusable: false, skipTaskbar: true })
   })
   it('on Linux, hides a stopped pill and destroys it only once the next recording has its own', async () => {
     // X11: Electron crashes on a window destroyed while the X server still answers about its size (a quick stop)
