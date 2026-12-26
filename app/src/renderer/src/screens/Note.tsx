@@ -352,6 +352,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   if (step) lastSummary.current = { label: step.label, description: summaryLabel, hold }
   const displayedSummary = displayedProcessing === 'summarizing' ? lastSummary.current : undefined
   const transcriptWorking = !!displayedProcessing && displayedProcessing !== 'summarizing'
+  const transcriptLabel = hold ?? t('Transcribing…')
   // Start the exit with the job's completion, before the toolbar finishes fading.
   const workingTab = !processing || modelWaiting || hold ? null : processing === 'summarizing' ? 'summary' : 'transcript'
   // ResizeObserver already follows the animated button. Don't ease its underline a second time.
@@ -517,7 +518,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
               <TabLabel>{t('Transcript')}</TabLabel><TabLoader />
             </button>
             </div>
-            {transcriptWorking && <span id="note-transcript-phase" hidden>{hold ?? t('Transcribing…')}</span>}
+            {transcriptWorking && <span id="note-transcript-phase" hidden>{transcriptLabel}</span>}
             {hasEnhanced && (displayedProcessing || modelWaiting) && <span id="note-summary-phase" hidden>{displayedSummary?.description ?? summaryLabel ?? t('Transcribing…')}</span>}
             {primary === 'transcript' && <div className="note-primary-tools">{!trashed && <SpokenMenu id={id} recording={recording} unavailable={!recording && !m.stopSavePending && hasAudio === false ? t('This meeting has no audio to transcribe again in another language.') : undefined} transcribe={spoken => runTranscript(true,spoken)} />}<div ref={setTranscriptToolbar} className="note-transcript-tools" /></div>}
             <span data-testid="note-tab-indicator" className="note-tab-indicator" aria-hidden="true" />
@@ -540,7 +541,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
                 </div>
           </NoteReadingPane>
           {(primary === 'transcript' || transcriptVisited) && <section hidden={primary !== 'transcript'} id="note-transcript-panel" role="tabpanel" aria-labelledby="note-transcript-tab" className="note-content note-transcript-pane">
-            <Transcript notice={noteTranscriptNotice(m, { recording, hasAudio: !!hasAudio, hasTranscript, run: () => void runTranscript(), upload: () => void openAudioUpload() })} id={id} processing={transcribing || finishingTranscript} replacing={!!m.transcriptionAgain} recording={recording} active={primary === 'transcript'} inline scroll={readingScroll} floating={floating} toolbar={transcriptToolbar} focus={at?.ms != null ? { ...at, ms: at.ms } : undefined} />
+            <Transcript notice={noteTranscriptNotice(m, { recording, hasAudio: !!hasAudio, hasTranscript, run: () => void runTranscript(), upload: () => void openAudioUpload() })} id={id} processingLabel={transcribing || finishingTranscript ? transcriptLabel : undefined} replacing={!!m.transcriptionAgain} recording={recording} active={primary === 'transcript'} inline scroll={readingScroll} floating={floating} toolbar={transcriptToolbar} focus={at?.ms != null ? { ...at, ms: at.ms } : undefined} />
           </section>}
           </div>
         </div>

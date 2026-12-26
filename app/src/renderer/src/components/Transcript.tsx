@@ -186,12 +186,13 @@ const Row = memo(function Row({ line: l, focused, name, playing, playable, focus
  * The meeting's transcript: each turn carries who said it, following new lines
  * while it records; after the meeting a line plays from that moment, and the player sits at the bottom. The header searches it.
  */
-export function Transcript({ id, notice, processing=false, replacing=false, recording, inline = false, active = true, onClose, focus, toolbar, scroll, floating }: {
-  id: string; notice?: TranscriptNotice; processing?:boolean; replacing?:boolean; recording: boolean; inline?: boolean; active?: boolean; toolbar?: HTMLElement | null; onClose?: () => void
+export function Transcript({ id, notice, processingLabel, replacing=false, recording, inline = false, active = true, onClose, focus, toolbar, scroll, floating }: {
+  id: string; notice?: TranscriptNotice; processingLabel?: string; replacing?:boolean; recording: boolean; inline?: boolean; active?: boolean; toolbar?: HTMLElement | null; onClose?: () => void
   scroll?: RefObject<HTMLElement | null>; floating?: HTMLElement | null
   /** a line to show and mark (an answer's source): ms into the meeting; seq: each time it is asked for */
   focus?: { ms: number; match?: string; seq: number }
 }) {
+  const processing = processingLabel !== undefined
   const { lines:savedLines, draft, live, loaded, failed, retry } = useLines(id,replacing)
   const savedOrDraft=useMemo(()=>replacing?transcriptReplacement(savedLines,draft):savedLines,[savedLines,draft,replacing])
   // Clean reads without fillers, stutters and the other side's mm-hmm inside a turn; echoes never show, so they sit out
@@ -462,7 +463,11 @@ export function Transcript({ id, notice, processing=false, replacing=false, reco
       <div className="transcript-scroll-wrap relative flex min-h-0 flex-1 flex-col">
         <ScrollFade enabled={!scroll && active && loaded}><ol id="transcript-lines" data-loaded={loaded} data-loading-phase={loadingPhase} data-testid="transcript" data-replacing={replacing&&processing} ref={scroll ? undefined : el => { list.current = el }} onScroll={scroll ? undefined : onScroll} onWheel={theirs} onTouchStart={theirs} onPointerDown={theirs} onKeyDownCapture={theirs} onKeyDown={onKeyDown} onCopy={copyAsShown} className="loading-content transcript-loading-content flex flex-1 flex-col gap-2 overflow-y-auto px-4 pb-4 pt-2 text-sm leading-[1.55]">
           {!centered && noticeContent && <li className="transcription-notice-slot" data-testid={empty ? 'transcript-empty' : undefined}>{noticeContent}</li>}
-          {processing&&!notice&&!replacing&&timeline.length===0&&<li className="transcription-placeholder" aria-hidden="true"><p className="turn-head"><span className="loading-bar" style={{width:42}}/></p><p className="bubble bubble-them"><span className="loading-bar" style={{width:180}}/></p></li>}
+          {processing && !notice && !replacing && !failed && loadingPhase === 'ready' && timeline.length === 0 && (
+            <li className="px-1 text-[15px] text-muted" aria-hidden="true">
+              <span key={processingLabel} className="summary-step">{processingLabel}</span>
+            </li>
+          )}
           {failed && (timeline.length || processing || playable || notice ? <li><InlineError testId="transcript-read-error" retry={() => retry.current()} /></li>
             : <li className="flex flex-1"><ReadError testId="transcript-read-error" retry={() => retry.current()} /></li>)}
           {!failed && loadingPhase !== 'ready' && timeline.length===0 && <li className="loading-placeholder"><Loading layout="transcript" /></li>}

@@ -60,7 +60,7 @@ function harness(recording = true, lineCount = 1) {
         return memos[i].value
       })
       vi.mocked(useEffect).mockClear(); vi.mocked(useLayoutEffect).mockClear()
-      tree = Transcript({ id: 'meeting', recording, active, replacing, processing: replacing, scroll, inline: true })
+      tree = Transcript({ id: 'meeting', recording, active, replacing, processingLabel: replacing ? 'Transcribing…' : undefined, scroll, inline: true })
       const calls = [...vi.mocked(useLayoutEffect).mock.calls, ...vi.mocked(useEffect).mock.calls]
       const pending = calls.map(([run, deps], i) => ({ run, deps, i })).filter(({ deps, i }) => changed(deps, effects[i]?.deps))
       pending.forEach(({ i }) => effects[i]?.cleanup?.())
