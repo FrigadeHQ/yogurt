@@ -39,6 +39,7 @@ brew install yogurt
 ## Özellikler
 
 - **Canlı döküm.** Yogurt görüşmeleri kaydeder ve siz konuşurken söylenenleri yazıya döker.
+- **Her uygulamada sesle yazın.** Mac ve Windows’ta klavye kısayoluna basın, konuşun ve kısayola tekrar basın. Yogurt söylediklerinizi uygulamaya yazar. Linux’ta sesle yazma desteklenmez.
 - **Toplantı özetleri.** Yogurt, konuşmayı ve eklediğiniz notları birlikte özetler.
 - **Varsayılan olarak gizli.** Ses kayıtlarınız ve konuşma dökümleriniz bilgisayarınızda kalır, yapay zekâ da bilgisayarınızda çalışır.
 - **Ücretsiz ve açık kaynaklı.** Yogurt’u hesap açmadan kullanabilirsiniz.
@@ -58,7 +59,7 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 ## Nasıl çalışır?
 
 1. **Kaydedin.** Mikrofonunuzdan ve görüşmeden gelen sesi kaydetmeye başlayın. Kendi notlarınızı da ekleyebilirsiniz.
-2. **Yazıya dökün.** Yogurt, whisper.cpp’yi ve desteklenen Mac’lerde Apple SpeechAnalyzer’ı kullanır.
+2. **Yazıya dökün.** Yogurt, transcribe.cpp ile whisper.cpp’yi ve desteklenen Mac’lerde Apple SpeechAnalyzer’ı kullanır.
 3. **Özetleyin ve soru sorun.** Ağırlıkları açık bir model, llama.cpp aracılığıyla bilgisayarınızda çalışır.
 
 Bir notu paylaşmadığınız sürece toplantı verileri bilgisayarınızda kalır. Yogurt, modelleri indirmek ve güncellemeleri denetlemek için internete bağlanır.
@@ -165,7 +166,7 @@ Bir notu paylaşmadığınız sürece toplantı verileri bilgisayarınızda kal�
 
 <br>
 
-> Yogurt, İngilizce ve 24 diğer Avrupa dili için NVIDIA’nın Parakeet modelini, kalan diller için Whisper’ı kullanır. Sonuçların doğruluğu bulut hizmetlerine yakındır. Parakeet’i çalıştıracak kadar hızlı olmayan bilgisayarlarda daha küçük bir Whisper modeli kullanılır. Bu model özellikle İngilizce dışındaki dillerde daha fazla hata yapar. Adların ve sözcüklerin doğru yazılması için bunları özel sözlüğünüze ekleyebilirsiniz.
+> Bulut hizmetlerine kıyasla dökümün doğruluğu dile ve modele göre değişir. Yogurt, İngilizce, İspanyolca, Felemenkçe, Almanca, Fransızca, İtalyanca, Portekizce, Lehçe, Yunanca, Japonca, Korece, Çince, Arapça ve Vietnamca için öncelikle Cohere Transcribe 2 Nano’yu kullanır. 16 diğer Avrupa dili için ilk tercih Parakeet’tir. Parakeet, iki modelin de desteklediği dillerde Cohere’in yerini alabilir. Kalan dilleri Whisper yazıya döker. Diğer iki model kullanılamadığında veya dil henüz bilinmediğinde de Whisper devreye girer. Daha yavaş bilgisayarlarda Yogurt, özellikle İngilizce dışındaki dillerde daha fazla hata yapan daha küçük bir Whisper modeli kullanabilir. Adların ve sözcüklerin doğru yazılması için bunları özel sözlüğünüze ekleyebilirsiniz.
 
 </details>
 
@@ -197,7 +198,7 @@ Bir notu paylaşmadığınız sürece toplantı verileri bilgisayarınızda kal�
 
 <br>
 
-> Yogurt, konuşmayı yazıya dökmek için Parakeet TDT 0.6B v3 (NVIDIA, CC BY 4.0) modelinin desteklediği 25 dilde bu modeli, diğer dillerde ise Whisper’ı kullanır. İkisi de whisper.cpp üzerinden çalışır. Bilgisayarınıza göre Whisper’ın large-v3-turbo sürümü veya daha küçük bir modeli kullanılır. Desteklenen Mac’lerde Apple SpeechAnalyzer siz konuşurken sözcükleri ekrana getirir, kaydedilen dökümü ise Parakeet veya Whisper oluşturur. Toplantı bittikten sonra Yogurt, sherpa-onnx ve ONNX Runtime üzerinden çalışan TitaNet Large (NVIDIA, CC BY 4.0) ile karşı taraftaki konuşmacıları seslerinden ayırt eder. Özetler ve yanıtlar için donanımınıza göre Gemma 4, gpt-oss veya Qwen3 ailelerinden ağırlıkları açık bir model seçilir ve llama.cpp aracılığıyla bilgisayarınızda çalıştırılır. Uygulama Electron kullanır ve hesap gerektirmez.
+> Yogurt, Cohere Transcribe 2 Nano (Apache-2.0) modelini ilk kez ihtiyaç duyduğunda arka planda indirir ve transcribe.cpp üzerinden çalıştırır. Parakeet TDT 0.6B v3 (NVIDIA, CC BY 4.0) ve Whisper, whisper.cpp üzerinden çalışır. Bilgisayarınıza göre Whisper’ın large-v3-turbo sürümü veya daha küçük bir modeli kullanılır. Desteklenen Mac’lerde Apple SpeechAnalyzer siz konuşurken sözcükleri ekrana getirir, kaydedilen dökümü ise Cohere, Parakeet veya Whisper oluşturur. Toplantı bittikten sonra Yogurt, sherpa-onnx ve ONNX Runtime üzerinden çalışan TitaNet Large (NVIDIA, CC BY 4.0) ile karşı taraftaki konuşmacıları seslerinden ayırt eder. Özetler ve yanıtlar için donanımınıza göre Gemma 4, gpt-oss veya Qwen3 ailelerinden ağırlıkları açık bir model seçilir ve llama.cpp aracılığıyla bilgisayarınızda çalıştırılır. Uygulama Electron kullanır ve hesap gerektirmez.
 
 </details>
 

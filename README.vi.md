@@ -39,6 +39,7 @@ brew install yogurt
 ## Tính năng
 
 - **Chép lời trực tiếp.** Yogurt ghi âm cuộc gọi và chuyển lời nói thành văn bản ngay khi bạn nói.
+- **Nhập liệu bằng giọng nói trong mọi ứng dụng.** Trên Mac và Windows, hãy nhấn phím tắt, nói rồi nhấn lại. Yogurt sẽ nhập lời bạn nói vào ứng dụng. Tính năng này không có trên Linux.
 - **Tóm tắt cuộc họp.** Yogurt tổng hợp nội dung cuộc trò chuyện cùng những ghi chú bạn thêm vào.
 - **Riêng tư theo mặc định.** Bản ghi âm và bản chép lời được giữ trên máy bạn, mọi xử lý bằng AI cũng diễn ra ngay trên máy.
 - **Miễn phí và mã nguồn mở.** Bạn có thể dùng Yogurt mà không cần tài khoản.
@@ -58,7 +59,7 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 ## Cách hoạt động
 
 1. **Ghi âm.** Bắt đầu ghi âm từ micrô và cuộc gọi, bạn có thể tự thêm ghi chú trong lúc ghi.
-2. **Chép lời.** Yogurt dùng whisper.cpp và dùng thêm Apple SpeechAnalyzer trên các máy Mac được hỗ trợ.
+2. **Chép lời.** Yogurt dùng transcribe.cpp và whisper.cpp. Yogurt còn dùng Apple SpeechAnalyzer trên các máy Mac được hỗ trợ.
 3. **Tóm tắt và đặt câu hỏi.** Một mô hình có trọng số mở chạy ngay trên máy thông qua llama.cpp.
 
 Dữ liệu cuộc họp được giữ trên máy trừ khi bạn chia sẻ ghi chú, còn Yogurt kết nối mạng để tải mô hình và kiểm tra bản cập nhật.
@@ -165,7 +166,7 @@ Dữ liệu cuộc họp được giữ trên máy trừ khi bạn chia sẻ ghi
 
 <br>
 
-> Yogurt dùng Parakeet của NVIDIA cho tiếng Anh và 24 ngôn ngữ châu Âu khác, còn các ngôn ngữ còn lại dùng Whisper, nên độ chính xác gần bằng các dịch vụ chép lời trên đám mây. Nếu máy không đủ nhanh để chạy Parakeet, Yogurt dùng mô hình Whisper nhỏ hơn và dễ chép sai hơn, nhất là với các ngôn ngữ ngoài tiếng Anh. Bạn có thể thêm tên riêng và từ ngữ vào từ điển tùy chỉnh để Yogurt viết đúng chính tả.
+> Độ chính xác so với dịch vụ chép lời trên đám mây phụ thuộc vào ngôn ngữ và mô hình. Yogurt ưu tiên Cohere Transcribe 2 Nano cho tiếng Anh, tiếng Tây Ban Nha, tiếng Hà Lan, tiếng Đức, tiếng Pháp, tiếng Ý, tiếng Bồ Đào Nha, tiếng Ba Lan, tiếng Hy Lạp, tiếng Nhật, tiếng Hàn, tiếng Trung, tiếng Ả Rập và tiếng Việt. Parakeet là lựa chọn đầu tiên cho 16 ngôn ngữ châu Âu khác và có thể thay Cohere với những ngôn ngữ mà cả hai cùng hỗ trợ. Whisper chép lời cho các ngôn ngữ còn lại và được dùng khi cả hai mô hình kia đều không dùng được hoặc khi chưa xác định được ngôn ngữ. Trên máy chậm hơn, Yogurt có thể dùng mô hình Whisper nhỏ hơn và dễ chép sai hơn, nhất là với các ngôn ngữ ngoài tiếng Anh. Bạn có thể thêm tên riêng và từ ngữ vào từ điển tùy chỉnh để Yogurt viết đúng chính tả.
 
 </details>
 
@@ -197,7 +198,7 @@ Dữ liệu cuộc họp được giữ trên máy trừ khi bạn chia sẻ ghi
 
 <br>
 
-> Để chép lời, Yogurt dùng Parakeet TDT 0.6B v3 (NVIDIA, CC BY 4.0) cho 25 ngôn ngữ mà mô hình này hỗ trợ và Whisper cho các ngôn ngữ còn lại, cả hai đều chạy qua whisper.cpp, với phiên bản Whisper là large-v3-turbo hoặc một mô hình nhỏ hơn tùy cấu hình máy. Trên các máy Mac được hỗ trợ, Apple SpeechAnalyzer chép lời trực tiếp, còn Parakeet hoặc Whisper tạo bản chép lời để lưu lại. Sau cuộc họp, Yogurt dùng TitaNet Large (NVIDIA, CC BY 4.0) qua sherpa-onnx và ONNX Runtime để phân biệt người nói ở đầu bên kia dựa vào giọng nói. Để tóm tắt và trả lời câu hỏi, Yogurt chọn một mô hình có trọng số mở thuộc họ Gemma 4, gpt-oss hoặc Qwen3 phù hợp với phần cứng của bạn rồi chạy ngay trên máy qua llama.cpp. Ứng dụng dùng Electron và không yêu cầu tài khoản.
+> Yogurt tải Cohere Transcribe 2 Nano (Apache-2.0) ở chế độ nền khi cần dùng lần đầu và chạy mô hình này qua transcribe.cpp. Parakeet TDT 0.6B v3 (NVIDIA, CC BY 4.0) và Whisper đều chạy qua whisper.cpp. Tùy cấu hình máy, Yogurt dùng Whisper large-v3-turbo hoặc một mô hình nhỏ hơn. Trên các máy Mac được hỗ trợ, Apple SpeechAnalyzer chép lời trực tiếp, còn Cohere, Parakeet hoặc Whisper tạo bản chép lời để lưu lại. Sau cuộc họp, Yogurt dùng TitaNet Large (NVIDIA, CC BY 4.0) qua sherpa-onnx và ONNX Runtime để phân biệt người nói ở đầu bên kia dựa vào giọng nói. Để tóm tắt và trả lời câu hỏi, Yogurt chọn một mô hình có trọng số mở thuộc họ Gemma 4, gpt-oss hoặc Qwen3 phù hợp với phần cứng của bạn rồi chạy ngay trên máy qua llama.cpp. Ứng dụng dùng Electron và không yêu cầu tài khoản.
 
 </details>
 
