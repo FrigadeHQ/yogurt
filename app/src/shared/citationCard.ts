@@ -1,4 +1,5 @@
 import { AUDIO_SPEAKER } from './audioUpload'
+import { micVoice } from './micVoice'
 import type { LibrarySource } from './types'
 import { mdToDoc, type PMNode } from './markdown'
 import { citationExcerptLines, citationExcerptText, citationPassage, citationTargetIndex } from './citations'
@@ -47,7 +48,10 @@ export function citationCardPassage(source: LibrarySource, answerSentence: strin
     // Strip only prefixes verified against actual speech, never infer a name from an arbitrary colon.
     excerpt = citationExcerptText(excerpt).split('\n').map(text => {
       for (const line of lines) {
-        const prefix = `${line.speaker === AUDIO_SPEAKER ? 'Audio' : line.track === 'me' ? 'You' : line.speaker || 'Them'}: `
+        // a reading of part of the transcript puts the line's time first ("1887000ms Jenny: …"): the card opens at that moment
+        const at = `${line.startMs}ms `
+        if (text.startsWith(at)) text = text.slice(at.length)
+        const prefix = `${line.speaker === AUDIO_SPEAKER ? 'Audio' : line.track === 'me' ? micVoice(line) ?? 'You' : line.speaker || 'Them'}: `
         if (text.startsWith(prefix) && (text.slice(prefix.length).startsWith(citationExcerptText(line.text)) || citationExcerptText(line.text).startsWith(text.slice(prefix.length)))) return text.slice(prefix.length)
       }
       return text

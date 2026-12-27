@@ -36,9 +36,11 @@ test('Pause keeps the same note and frozen captured time; Resume continues and S
     const stop = page.getByRole('button', { name: 'Stop recording', exact: true })
     await expect(resume).toBeVisible()
     await expect(stop).toBeVisible()
-    const a = (await resume.boundingBox())!, b = (await stop.boundingBox())!
-    expect(a.x + a.width).toBeLessThanOrEqual(b.x)
-    expect(b.x + b.width).toBeLessThanOrEqual(720)
+    // side by side inside the narrow window, once the page has laid itself out again after the resize
+    await expect.poll(async () => {
+      const a = (await resume.boundingBox())!, b = (await stop.boundingBox())!
+      return a.x + a.width <= b.x && b.x + b.width <= 720
+    }).toBe(true)
     await resume.click()
     await expect(page.getByRole('button', { name: 'Pause recording', exact: true })).toBeVisible()
     await expect.poll(async () => (await page.evaluate(() => window.yogurt.widget.state()))!.elapsedMs).toBeGreaterThan(paused!.elapsedMs)

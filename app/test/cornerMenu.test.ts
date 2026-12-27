@@ -15,9 +15,9 @@ function nodes(node: ReactNode): ReactElement<Record<string, any>>[] {
   if (!isValidElement<Record<string, any>>(node)) return []
   return [node, ...nodes(node.props.children)]
 }
-function render(recording = false, visible = true) {
+function render(recording = false, visible = true, section = '/settings') {
   cursor = 0
-  tree = CornerMenu({ visible, section: '/settings', recording, go, shortcuts })
+  tree = CornerMenu({ visible, section, recording, go, shortcuts })
 }
 const props = (id: string) => nodes(tree).find(n => n.props['data-testid'] === id)?.props
 const root = () => nodes(tree).find(n => n.type === Menu.Root)!.props
@@ -43,11 +43,16 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-it('uses the approved seven rows and appends the downloaded version nearest the corner button', () => {
+it('groups workspace destinations below help and keeps a downloaded update closest to the trigger', () => {
   mount(); notify(ready); render()
-  expect(cornerRows).toEqual(['news','github','discord','shortcuts','feedback','settings','trash'])
+  expect(cornerRows).toEqual(['news','github','discord','ios','shortcuts','feedback','divider','shared-links','trash','settings'])
+  const rows = nodes(tree).filter(n => n.type === Menu.Item || n.type === Menu.LinkItem || n.type === Menu.Separator)
+  expect(rows.slice(0,-1).map(n => n.type === Menu.Separator ? 'divider' : n.props.label)).toEqual([
+    "What's new", 'Star us on GitHub', 'Join Discord', 'iOS and Watch beta', 'Keyboard shortcuts', 'Send feedback',
+    'divider', 'Shared links', 'Trash', 'Settings',
+  ])
   const items = nodes(tree).filter(n => n.type === Menu.Item || n.type === Menu.LinkItem)
-  expect(items.slice(0,-1).map(n => n.props.label)).toEqual(["What's new",'Star us on GitHub','Join Discord','Keyboard shortcuts','Send feedback','Settings','Trash'])
+  expect(items.filter(n => n.type === Menu.Item).slice(0,-1).map(n => n.props['aria-label'])).toEqual(['Keyboard shortcuts', 'Shared links', 'Trash', 'Settings'])
   expect(items.at(-1)?.props['data-testid']).toBe('update-restart')
   expect(JSON.stringify(tree)).toContain('Restart to update · 0.3.10')
   const links = items.filter(n => n.type === Menu.LinkItem)
@@ -56,15 +61,15 @@ it('uses the approved seven rows and appends the downloaded version nearest the 
     expect(trailing.map(node => isValidElement<{ className: string }>(node) ? node.props.className : node))
       .toEqual(link.props.href === cornerLinks.news ? ['corner-row-dot'] : [])
   }
-  expect(nodes(tree).filter(n => n.type === 'kbd').map(n => n.props.children)).toEqual(['⌘/', '⌘,', '⌘3'])
+  expect(nodes(tree).filter(n => n.type === 'kbd').map(n => n.props.children)).toEqual(['⌘/', '⌘3', '⌘,'])
   expect(links.map(n => n.props.href)).toEqual([
     'https://yogurt.so/updates', 'https://github.com/FrigadeHQ/yogurt', 'https://yogurt.so/discord',
-    'https://github.com/FrigadeHQ/yogurt/issues/new',
+    'https://testflight.apple.com/join/hRhjUzfx', 'https://github.com/FrigadeHQ/yogurt/issues/new',
   ])
   expect(props('settings-open')!['aria-current']).toBe('page')
   const focus = vi.fn()
   props('corner-menu-button')!.ref.current = { focus }
-  for (const [i, item] of ['settings-open', 'nav-trash', 'corner-shortcuts'].entries()) {
+  for (const [i, item] of ['settings-open', 'corner-shortcuts'].entries()) {
     root().onOpenChange(true); render()
     props(item)!.onClick(); render()
     expect(root().open).toBe(false)
@@ -75,7 +80,34 @@ it('uses the approved seven rows and appends the downloaded version nearest the 
     root().onOpenChangeComplete(false)
     expect(focus).toHaveBeenCalledTimes(i + 1)
   }
-  expect(go.mock.calls).toEqual([['/settings'],['/trash']]); expect(shortcuts).toHaveBeenCalledOnce()
+  expect(go).not.toHaveBeenCalled(); expect(shortcuts).toHaveBeenCalledOnce()
+  render(false, true, '/trash')
+  props('settings-open')!.onClick()
+  root().onOpenChangeComplete(false)
+  expect(go.mock.calls).toEqual([['/settings']])
+})
+
+it.each(['shared-links', 'trash'])('opens %s once after menu focus returns and marks the current page', destination => {
+  const route = '/' + destination
+  const item = () => props('corner-' + destination)!
+  const focus = vi.fn()
+  mount()
+  props('corner-menu-button')!.ref.current = { focus }
+  root().onOpenChange(true); render()
+  expect(item()['aria-current']).toBeUndefined()
+  item().onClick(); render()
+  expect(root().open).toBe(false)
+  expect(props('corner-menu')!.finalFocus).toBe(false)
+  expect(go).not.toHaveBeenCalled()
+  root().onOpenChangeComplete(false)
+  root().onOpenChangeComplete(false)
+  expect(focus).toHaveBeenCalledBefore(go)
+  expect(go).toHaveBeenCalledExactlyOnceWith(route)
+  root().onOpenChange(true); render(false, true, route)
+  expect(item()['aria-current']).toBe('page')
+  item().onClick(); render(false, true, route)
+  root().onOpenChangeComplete(false)
+  expect(go).toHaveBeenCalledOnce()
 })
 
 it('closes the menu with its sidebar and keeps a ready update on the corner trigger', () => {
@@ -124,7 +156,7 @@ it.each(['false','reject'])('keeps a failed restart visible and retryable (%s)',
   else restart.mockRejectedValueOnce(new Error('unavailable'))
   props('update-restart')!.onClick(); props('update-restart')!.onClick(); render()
   expect(props('update-restart')!.disabled).toBe(true); expect(restart).toHaveBeenCalledOnce()
-  await vi.waitFor(() => { render(); expect(JSON.stringify(tree)).toContain("Yogurt couldn't restart. Try again.") })
+  await vi.waitFor(() => { render(); expect(JSON.stringify(tree)).toContain("Yogurt couldn't restart.") })
   expect(root().open).toBe(true)
   props('update-restart')!.onClick()
   await vi.waitFor(() => { render(); expect(root().open).toBe(false) })

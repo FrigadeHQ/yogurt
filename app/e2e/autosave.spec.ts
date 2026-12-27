@@ -1,3 +1,4 @@
+import { closeSettings, openDetail, pressSettingsShortcut } from './cornerNavigation'
 import { selectNoteVersion } from './noteVersion'
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test'
 import { mkdtempSync, readFileSync } from 'node:fs'
@@ -23,7 +24,7 @@ const failWrites = (db: DatabaseSync) => db.exec("CREATE TRIGGER test_note_write
 const recoverWrites = (db: DatabaseSync) => db.exec('DROP TRIGGER IF EXISTS test_note_write_failure')
 const copyCalls = (app: ElectronApplication) => app.evaluate(() => (globalThis as unknown as { __copyCalls: number }).__copyCalls)
 
-test('failed My notes saves retain exact text across navigation and reload; Copy waits for successful retry', async () => {
+test('failed My notes saves retain exact text; export shows one error and Copy waits for retry', async () => {
   const { app, page, db, id } = await launch()
   try {
     await app.evaluate(({ ipcMain }) => {
@@ -45,7 +46,7 @@ test('failed My notes saves retain exact text across navigation and reload; Copy
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => !w.webContents.getURL().includes('#'))!.setSize(720, 520))
     await expect(page.getByTestId('note-mine')).toBeInViewport()
     const warning = (await page.getByTestId('note-save-status').boundingBox())!
-    const toolbar = (await page.getByTestId('note-bar').boundingBox())!
+    const toolbar = (await page.getByTestId('note-topbar').boundingBox())!
     expect(toolbar.y + toolbar.height).toBeLessThanOrEqual(warning.y)
     expect(warning.x).toBeGreaterThanOrEqual(0)
     expect(warning.x + warning.width).toBeLessThanOrEqual(720)
@@ -55,11 +56,15 @@ test('failed My notes saves retain exact text across navigation and reload; Copy
     await page.getByTestId('transcript-panel').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
     const transcript = (await page.getByTestId('transcript-panel').boundingBox())!
     expect(transcript.y).toBeGreaterThanOrEqual(40)
-    // Sidebar collapse can rewrap the warning after resize; compare both live bounds together.
-    await expect.poll(() => page.getByTestId('transcript-panel').evaluate(el => {
+    // The transcript grows inside the page scroller; its visible viewport must clear the warning.
+    await expect.poll(() => page.getByTestId('note-page-scroll').evaluate(el => {
       const warning = document.querySelector('[data-testid="note-save-status"]')!.getBoundingClientRect()
       return el.getBoundingClientRect().bottom - warning.top
     })).toBeLessThanOrEqual(0)
+    expect(await page.getByTestId('note-save-retry').evaluate(el => {
+      const b = el.getBoundingClientRect()
+      return el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))
+    })).toBe(true)
     await page.getByTestId('note-notes-tab').click()
     await expect(page.getByTestId('note-mine')).toHaveText(latest)
     await page.getByTestId('chat-open').click()
@@ -73,6 +78,13 @@ test('failed My notes saves retain exact text across navigation and reload; Copy
     await page.getByTestId('chat-close').click()
     await expect(page.getByTestId('note-save-retry')).toBeInViewport()
     expect(db.prepare('SELECT mine FROM notes WHERE meeting_id = ?').get(id)).toMatchObject({ mine: 'Earlier saved version' })
+    await page.getByTestId('share-button').click()
+    await page.getByTestId('share-export').click()
+    await expect(page.getByTestId('note-save-warning')).toHaveText("Couldn't save your changes")
+    await expect(page.getByTestId('note-save-retry')).toBeVisible()
+    await expect(page.getByTestId('share-export-error')).toHaveCount(0)
+    await expect(page.getByTestId('share-said')).toBeEmpty()
+    await expect(page.getByTestId('note-mine')).toHaveText(latest)
     await page.getByTestId('share-button').click()
     await page.getByTestId('share-copy-notes').click()
     await expect(page.getByTestId('share-said')).toContainText("Couldn't save your latest changes")
@@ -172,15 +184,20 @@ test('backup refuses unsaved text without replacing the previous archive; retry 
     const latest = 'Exact latest text included only after successful save.'
     await page.getByTestId('note-mine').fill(latest)
     await expect(page.getByTestId('note-save-status')).toHaveAttribute('data-state', 'failed')
-    await page.keyboard.press('Meta+,')
+    await pressSettingsShortcut(app, page)
+    await page.getByTestId('settings-nav-storage').click()
+    await openDetail(page, 'storage', 'backup')
     await page.getByTestId('backup-export').click()
-    await expect(page.getByTestId('backup-said')).toContainText('Save your latest note changes before exporting a backup.')
+    // Settings opens over the note, which is still holding the failed text: the export stops there and points back to it.
+    await expect(page.getByTestId('backup-said')).toHaveText("Couldn't save your latest changes. Return to your note.")
     expect(readFileSync(out)).toEqual(original)
-    await page.getByTestId('backup-open-note').click()
+    await closeSettings(page)
     // The failed side is visible immediately; no need to discover it behind Enhanced.
     await expect(page.getByTestId('note-mine')).toHaveText(latest)
     recoverWrites(db)
-    await page.keyboard.press('Meta+,')
+    await pressSettingsShortcut(app, page)
+    await page.getByTestId('settings-nav-storage').click()
+    await openDetail(page, 'storage', 'backup')
     await page.getByTestId('backup-export').click()
     await expect(page.getByTestId('backup-said')).toContainText('Exported 1 meeting')
     const unpacked = mkdtempSync(join(tmpdir(), 'yogurt-autosave-unpacked-'))
@@ -295,11 +312,13 @@ test('backup flushes a renderer-only draft after transport failure before invoki
     const latest = 'The renderer-only draft must reach main before backup.'
     await page.getByTestId('note-mine').fill(latest)
     await expect(page.getByTestId('note-save-status')).toHaveAttribute('data-state', 'failed')
-    await page.keyboard.press('Meta+,')
+    await pressSettingsShortcut(app, page)
+    await page.getByTestId('settings-nav-storage').click()
+    await openDetail(page, 'storage', 'backup')
     expect(db.prepare('SELECT mine FROM notes WHERE meeting_id = ?').get(id)).toEqual(stored)
     expect((await page.evaluate((id) => window.yogurt.notes.get(id), id))!.saves?.mine).toBeUndefined()
     await page.getByTestId('backup-export').click()
-    await expect(page.getByTestId('backup-said')).toHaveText("Couldn't save your latest changes. Return to your note and try again.")
+    await expect(page.getByTestId('backup-said')).toHaveText("Couldn't save your latest changes. Return to your note.")
     expect(await app.evaluate(() => (globalThis as unknown as { __backupCalls: number }).__backupCalls)).toBe(0)
     expect(readFileSync(out)).toEqual(original)
     await app.evaluate(() => (globalThis as unknown as { __recoverTransport(): void }).__recoverTransport())

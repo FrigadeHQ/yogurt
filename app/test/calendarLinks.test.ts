@@ -77,6 +77,19 @@ describe('calendar links (Windows and Linux): a private calendar address, kept o
     expect(events).toEqual([])
     expect(unavailable).toEqual(['Work'])
   })
+  it('refreshes an accepted reminder immediately and marks any offline fallback as unavailable', async () => {
+    let fail = false, text = ics('Work')
+    const r = rig(() => { if (fail) throw new Error('offline'); return text })
+    await r.links.add('https://example.com/cal.ics')
+    text = text.replace('SUMMARY:Standup', 'SUMMARY:Planning')
+    r.links.invalidate()
+    expect((await r.links.events(...day)).map(e => e.title)).toEqual(['Planning'])
+    expect(r.fetched).toHaveLength(2)
+    fail = true; r.links.invalidate()
+    const unavailable: string[] = []
+    expect((await r.links.events(...day, unavailable)).map(e => e.title)).toEqual(['Planning'])
+    expect(unavailable).toEqual(['Work'])
+  })
   it('keeps cached and healthy meetings, skips hidden feeds, and clears the warning on recovery', async () => {
     let offline = false
     const r = rig(url => {
@@ -116,4 +129,15 @@ describe('calendar links (Windows and Linux): a private calendar address, kept o
     expect(r.links.status()).toBe('notDetermined')
     expect(await r.links.events(...day)).toEqual([])
   })
+})
+
+it('passes the tray’s all-day request through a cached calendar link', async () => {
+  const text = ics('Work').replace('DTSTART:20261117T170000Z', 'DTSTART;VALUE=DATE:20261117').replace('DTEND:20261117T171500Z', 'DTEND;VALUE=DATE:20261118')
+  const r = rig(() => text)
+  await r.links.add('https://example.com/calendar.ics')
+  const from = new Date(2026, 10, 17).getTime(), to = new Date(2026, 10, 18).getTime()
+  expect(await r.links.events(from, to)).toEqual([])
+  expect(await r.links.events(from, to, undefined, [], true)).toEqual([expect.objectContaining({ allDay: true, title: 'Standup' })])
+  expect(await r.links.events(from, to)).toEqual([])
+  expect(r.fetched).toHaveLength(1)
 })

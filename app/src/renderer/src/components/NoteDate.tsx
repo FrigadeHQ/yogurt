@@ -1,46 +1,62 @@
+import { ActionTooltip } from './ActionTooltip'
+import { PopupLayer } from './PopupLayer'
 import { usePopoverPresence } from '../motion'
 import { Component, createRef, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { ScrollFade } from './ScrollFade'
-import { CalendarDays, Plus, ChevronDown, ChevronLeft, ChevronRight, Clock, ExternalLink, Link2Off } from './Icons'
+import { Plus, ChevronDown, ChevronLeft, ChevronRight, CalendarDays, Clock, ExternalLink, Unlink } from './Icons'
 import type { CalEvent, CalendarStatus, Meeting } from '../../../shared/types'
 import { language, t } from '../../../shared/i18n'
-import { noteDateLabel, timeOf } from '../dates'
+import { timeOf } from '../dates'
 import { eventTimeRange } from '../../../shared/dates'
 import { useJoinWindow } from '../useJoinWindow'
 import { useNoteCalendar, type NoteCalendar } from '../useNoteCalendar'
-import { useNotePopover } from '../useNotePopover'
+import { useNoteGlyphAlignment, useNotePopover } from '../useNotePopover'
 import { useLoadingState } from '../useLoadingState'
 import { nearestEvents, shiftCalendarDay } from '../../../shared/calendarPicker'
+import { matchesEvent } from '../../../shared/calendarIdentity'
 
-/** Give the linked name the space left after the other chips and actions choose their widths. */
-function fitNoteEventName(name: HTMLSpanElement | null) {
-  const button = name?.closest('button')
-  const chips = button?.closest('.note-metadata')
-  const row = chips?.closest('.note-meta-row')
-  const actions = row?.querySelector('.note-header-actions')
-  if (!name || !button || !row || !chips || !actions) return
-  const context = document.createElement('canvas').getContext('2d')!
-  const width = (el: Element) => el.getBoundingClientRect().width
-  const gap = (el: Element) => parseFloat(getComputedStyle(el).columnGap)
-  const fit = () => {
-    context.font = getComputedStyle(name).font
-    const minimum = context.measureText('0').width * 8
-    let onChipsLine = width(row) - (width(button) - width(name))
-    const chipGap = gap(chips)
-    for (const chip of chips.children) {
-      if (chip === button.parentElement) continue
-      observer.observe(chip)
-      if (chip.getClientRects().length) onChipsLine -= width(chip) + chipGap
-    }
-    const besideActions = onChipsLine - width(actions) - gap(row)
-    // When actions need their own line, give their space back to the name.
-    const budget = besideActions >= minimum ? besideActions : Math.max(minimum, onChipsLine)
-    name.style.maxInlineSize = `${budget}px`
+/** Keep the ellipsis in the text so the comma follows the last glyph. */
+export function fitEventName(title: string, fits: (text: string) => boolean) {
+  if (fits(title)) return title
+  const ends: number[] = []
+  for (const { index, segment } of new Intl.Segmenter().segment(title)) {
+    if (segment.trim()) ends.push(index + segment.length)
   }
-  const observer = new ResizeObserver(fit)
-  for (const el of [row, chips, actions, ...button.children]) observer.observe(el)
-  fit()
-  return () => observer.disconnect()
+  const shorten = (count: number) => title.slice(0, ends[count - 1]) + '…'
+  let low = 0, high = ends.length
+  while (low + 1 < high) {
+    const mid = Math.floor((low + high) / 2)
+    if (fits(shorten(mid))) low = mid
+    else high = mid
+  }
+  return low >= 3 ? shorten(low) : ''
+}
+
+function useEventName(title: string | undefined) {
+  const slot = useRef<HTMLSpanElement>(null)
+  const [fitted, setFitted] = useState<string | null>(null)
+  useLayoutEffect(() => {
+    const el = slot.current, name = el?.querySelector('.note-date-chip-name')
+    if (!el || !name || !title) return
+    const context = document.createElement('canvas').getContext('2d')!
+    const style = getComputedStyle(name)
+    context.letterSpacing = style.letterSpacing
+    context.font = getComputedStyle(el).font
+    const separator = context.measureText(', ').width
+    context.font = style.font
+    const measure = (text: string) => context.measureText(text).width + separator
+    // Shortening the text must not shrink the space we observe for it.
+    el.style.setProperty('--event-width', `${Math.ceil(measure(title))}px`)
+    const fit = () => {
+      const available = el.getBoundingClientRect().width
+      setFitted(available ? fitEventName(title, text => measure(text) <= available) : '')
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [title])
+  return { slot, name: fitted ?? title }
 }
 
 export function NoteDate({ m }: { m: Meeting }) {
@@ -48,19 +64,31 @@ export function NoteDate({ m }: { m: Meeting }) {
   const presence = usePopoverPresence(open)
   const chip = useRef<HTMLButtonElement>(null)
   const { details, refresh } = useNoteCalendar(m)
-  const event = details?.result.events.find(e => e.id === m.eventId || (m.eventId && e.aliases?.includes(m.eventId)))
+  const event = details?.result.events.find(e => matchesEvent(e, m.eventId))
   const eventTitle = m.eventId ? event?.title || m.eventTitle || (m.titleSource === 'calendar' && m.title) || t('Meeting') : undefined
   const color = event?.calendar?.id ? details?.colors[event.calendar.id] : undefined
-  const date = noteDateLabel(m.startedAt)
+  const start = eventTitle ? event?.start ?? m.eventStartedAt ?? m.startedAt : m.startedAt
+  const end = eventTitle ? event?.end ?? m.eventEndedAt : m.endedAt
+  const date = new Date(eventTitle ? start : m.createdAt ?? m.startedAt)
+  const dateOptions: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }
+  const when = eventTitle ? `${date.toLocaleDateString(language(), { ...dateOptions, weekday: 'short' })}, ${eventTimeRange(start, end)}`
+    : t('Created {date}', { date: date.toLocaleString(language(), { ...dateOptions, hour: 'numeric', minute: '2-digit' }) })
+  const canLink = window.yogurt.capabilities.calendar
+  const label = eventTitle ? `${eventTitle}, ${when}` : canLink ? `${t('Link a calendar event')} · ${when}` : when
+  const alternate = eventTitle !== m.title ? eventTitle?.replace(/[ \t\r\n\f]+/g, ' ').trim() : undefined
+  const { slot, name } = useEventName(alternate)
+  useNoteGlyphAlignment(chip, `${eventTitle}|${when}|${color}|${!!alternate}`)
   const close = useCallback(() => { setOpen(false); chip.current?.focus({ preventScroll: true }) }, [])
   return <div className="relative note-date-anchor">
-    <button ref={chip} title={eventTitle} data-testid="note-date" aria-label={eventTitle ? `${date} ${eventTitle}` : undefined} aria-haspopup="dialog" aria-expanded={!!open} onClick={e => setOpen(o => o ? false : e.detail > 0 ? 'pointer' : 'keyboard')}
+    <button ref={chip} title={eventTitle ?? label} data-testid="note-date" data-empty={!eventTitle || undefined} aria-label={label} aria-haspopup="dialog" aria-expanded={!!open} onClick={e => setOpen(o => o ? false : e.detail > 0 ? 'pointer' : 'keyboard')}
       className="note-chip note-date-chip flex items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] text-muted">
-      <CalendarDays size={14} aria-hidden="true" /><span>{date}</span>
-      {eventTitle && <>
-        <span aria-hidden="true" className={color ? 'note-date-chip-dot' : undefined} style={{ backgroundColor: color }}>{color ? null : ' · '}</span>
-        <span ref={fitNoteEventName} className="note-date-chip-name" dir="auto">{eventTitle}</span>
-      </>}
+      <span className="note-date-chip-icon" aria-hidden="true">{eventTitle ? color && <span className="note-date-chip-dot" style={{ backgroundColor: color }} /> : canLink ? <CalendarDays size={14} aria-hidden="true" /> : <Clock size={14} aria-hidden="true" />}</span>
+      <span className="note-date-chip-label" data-when={alternate ? when : undefined}>
+        {alternate && <span ref={slot} className="note-date-chip-event">
+          <span><span className="note-date-chip-name" dir="auto">{name}</span>{name && ', '}</span>
+        </span>}
+        <span className="note-date-chip-time">{when}</span>
+      </span>
     </button>
     {presence.value && <DateCard key={m.id} m={m} details={details} event={event} eventTitle={eventTitle} color={color} refreshLinked={refresh} chip={chip} motionProps={presence.props} onClose={close} />}
   </div>
@@ -85,7 +113,14 @@ function DateCard({ m, details, event, eventTitle, color, refreshLinked, chip, m
   const previous = useRef<HTMLButtonElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const recovery = useRef<HTMLButtonElement>(null)
-  useNotePopover(card, chip, onClose, !motionProps.inert)
+  const focusedSelection = useRef(m.eventId)
+  useLayoutEffect(() => {
+    if (focusedSelection.current === m.eventId || linking) return
+    focusedSelection.current = m.eventId
+    // The IPC reply can precede the new card; focus its committed controls.
+    ;(toggle.current ?? heading.current)?.focus({ preventScroll: true })
+  }, [m.eventId, linking])
+  const mountCard = useNotePopover(card, chip, onClose, !motionProps.inert)
   const days = useRef(new Map<string, Awaited<ReturnType<typeof window.yogurt.calendar.day>>>())
   if (details) {
     if (details.result.status !== 'granted') days.current.clear()
@@ -121,8 +156,9 @@ function DateCard({ m, details, event, eventTitle, color, refreshLinked, chip, m
     if (!calendar || linked) return
     const refresh = () => setRevision(n => n + 1)
     const off = window.yogurt.calendar.onChange(refresh)
+    const offEvents = window.yogurt.calendar.onEventsChange(refresh)
     window.addEventListener('focus', refresh)
-    return () => { off(); window.removeEventListener('focus', refresh) }
+    return () => { off(); offEvents(); window.removeEventListener('focus', refresh) }
   }, [calendar, linked])
   const refresh = () => linked ? refreshLinked() : setRevision(n => n + 1)
   const connect = () => void window.yogurt.calendar.connect().then(refresh, () => linked ? refreshLinked() : setResult({ status: 'error', events: [] }))
@@ -164,15 +200,15 @@ function DateCard({ m, details, event, eventTitle, color, refreshLinked, chip, m
     <p role="status" className="text-xs text-muted">{result.status === 'error' ? t("Yogurt couldn't read your calendar") : t('Calendar access is off')}</p>
     <div className="ms-auto flex shrink-0"><button ref={recovery} className="workspace-button" onClick={result.status === 'error' ? refresh : connect}>{result.status === 'error' ? t('Try again') : result.status === 'denied' ? t('Open System Settings') : t('Connect calendar')}</button></div>
   </div> : null
-  return <div ref={card} data-testid="note-date-card" {...motionProps} data-anchor="start" data-picking={browsing || picking} role="dialog" aria-label={t('Date')}
-    className="people-card menu-entry note-date-card absolute start-0 top-full z-30 mt-2 w-[min(340px,calc(100vw-48px))] rounded-lg border border-line bg-float text-ink shadow-[var(--shadow)]"
+  return <PopupLayer anchor={chip} align="start"><div ref={mountCard} data-testid="note-date-card" {...motionProps} data-anchor="start" data-picking={browsing || picking} role="dialog" aria-label={t('Date')}
+    className="people-card menu-entry note-date-card w-[min(340px,calc(100vw-48px))] rounded-lg border border-line bg-float text-ink shadow-[var(--shadow)]"
     onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (linked && picking) { setPicking(false); toggle.current?.focus({ preventScroll: true }) } else onClose() } }}>
     <NoteDateBody view={`${m.eventId ?? 'unlinked'}/${browsing ? 'picker' : 'details'}/${linked ? 'linked' : result?.status ?? (loadingPhase === 'skeleton' ? 'skeleton' : 'waiting')}`}>
       {showDate && <div className="agenda-inspector-heading">
         <h3 ref={heading} data-testid="note-date-heading" tabIndex={linked ? undefined : -1} aria-live="polite" aria-label={fullDate} title={fullDate}>{compactDate ? shortDate : fullDate}</h3>
         {browsing && (available || picking) && <div className="flex shrink-0 items-center gap-1">
-          <button type="button" ref={previous} className="ghost-btn workspace-icon" data-testid="note-date-previous" aria-label={t('Previous day')} disabled={linking} onClick={e => { pickerKeyboard.current = e.detail === 0; setPicking(true); browse(shiftCalendarDay(day, -1)) }}><ChevronLeft size={15} aria-hidden="true" /></button>
-          <button type="button" className="ghost-btn workspace-icon" data-testid="note-date-next" aria-label={t('Next day')} disabled={linking} onClick={e => { pickerKeyboard.current = e.detail === 0; setPicking(true); browse(shiftCalendarDay(day, 1)) }}><ChevronRight size={15} aria-hidden="true" /></button>
+          <ActionTooltip><button type="button" ref={previous} className="ghost-btn workspace-icon" data-testid="note-date-previous" aria-label={t('Previous day')} disabled={linking} onClick={e => { pickerKeyboard.current = e.detail === 0; setPicking(true); browse(shiftCalendarDay(day, -1)) }}><ChevronLeft size={15} aria-hidden="true" /></button></ActionTooltip>
+          <ActionTooltip><button type="button" className="ghost-btn workspace-icon" data-testid="note-date-next" aria-label={t('Next day')} disabled={linking} onClick={e => { pickerKeyboard.current = e.detail === 0; setPicking(true); browse(shiftCalendarDay(day, 1)) }}><ChevronRight size={15} aria-hidden="true" /></button></ActionTooltip>
         </div>}
       </div>}
       {linked && <div className="note-date-linked">
@@ -185,11 +221,11 @@ function DateCard({ m, details, event, eventTitle, color, refreshLinked, chip, m
           <ChevronDown size={15} aria-hidden="true" />
         </button>
         <div className="accordion note-date-motion note-date-picker-motion" data-open={picking} aria-hidden={!picking} inert={!picking}>
-          <div><div className="note-date-picker-space"><EventPicker keyboard={pickerKeyboard.current} open={picking} m={m} day={day} result={result} loading={loading} previous={toggle} linking={linking} onLinking={setLinking} onLinked={() => requestAnimationFrame(() => (toggle.current ?? heading.current)?.focus({ preventScroll: true }))} /></div></div>
+          <div><div className="note-date-picker-space"><EventPicker keyboard={pickerKeyboard.current} open={picking} m={m} day={day} result={result} loading={loading} previous={toggle} linking={linking} onLinking={setLinking} /></div></div>
         </div>
       </div>}
       {!linked && !browsing && <div className="accordion note-date-motion note-date-details-motion" data-open={true}><div><div className="note-date-details"><div className="agenda-inspector-line"><Clock size={15} aria-hidden="true" /><div>
-        <p>{timeOf(at)}{eventEnd != null ? ` – ${timeOf(eventEnd)}` : ` · ${t('{count} min', { count: minutes })}`}</p>
+        <p>{eventEnd != null ? eventTimeRange(at, eventEnd) : `${timeOf(at)} · ${t('{count} min', { count: minutes })}`}</p>
       </div></div>
       </div></div></div>}
       {linked && ((joinable && !result) || url || (result && (!available || !event))) && <div className="note-date-actions" aria-busy={!result}>
@@ -205,12 +241,12 @@ function DateCard({ m, details, event, eventTitle, color, refreshLinked, chip, m
         </div>
       </div>}
       {calendar && !linked && result?.status !== 'unsupported' && !browsing && recoveryAction}
-      {browsing && <EventPicker keyboard={pickerKeyboard.current} m={m} day={day} result={result} loading={loading} previous={previous} linking={linking} onLinking={setLinking} onLinked={() => requestAnimationFrame(() => (toggle.current ?? heading.current)?.focus({ preventScroll: true }))} />}
+      {browsing && <EventPicker keyboard={pickerKeyboard.current} m={m} day={day} result={result} loading={loading} previous={previous} linking={linking} onLinking={setLinking} />}
     </NoteDateBody>
-  </div>
+  </div></PopupLayer>
 }
 
-function EventPicker({ open = true, keyboard, m, day, result, loading, previous, linking, onLinking, onLinked }: { open?: boolean; keyboard: boolean; m: Meeting; day: number; result: { status: CalendarStatus; events: CalEvent[] } | undefined; loading: ReactNode; previous: RefObject<HTMLButtonElement | null>; linking: boolean; onLinking: (linking: boolean) => void; onLinked: () => void }) {
+function EventPicker({ open = true, keyboard, m, day, result, loading, previous, linking, onLinking }: { open?: boolean; keyboard: boolean; m: Meeting; day: number; result: { status: CalendarStatus; events: CalEvent[] } | undefined; loading: ReactNode; previous: RefObject<HTMLButtonElement | null>; linking: boolean; onLinking: (linking: boolean) => void }) {
   const [linkError, setLinkError] = useState(false)
   const list = useRef<HTMLDivElement>(null)
   const unlink = useRef<HTMLButtonElement>(null)
@@ -223,7 +259,7 @@ function EventPicker({ open = true, keyboard, m, day, result, loading, previous,
   const link = async (eventId: string | null) => {
     if (linking) return
     onLinking(true); setLinkError(false)
-    try { await window.yogurt.meetings.linkEvent(m.id, eventId, day); onLinked() }
+    try { await window.yogurt.meetings.linkEvent(m.id, eventId, day) }
     catch { setLinkError(true) }
     finally { onLinking(false) }
   }
@@ -241,12 +277,12 @@ function EventPicker({ open = true, keyboard, m, day, result, loading, previous,
       {!result ? loading
         : !result.events.length ? <p data-testid="note-date-events-none">{t('No events')}</p>
         : nearestEvents(events!, m.startedAt).map(e => <button key={e.id} data-event-id={e.id} data-testid="note-date-event" className="note-date-event" disabled={linking} onClick={() => void link(e.id)}>
-          <span><span className="sr-only">{t('Select calendar event')} </span><strong>{e.title || t('Meeting')}</strong><small>{timeOf(e.start)} – {timeOf(e.end)}</small>{e.calendar?.name && <small>{e.calendar.name}</small>}</span>
+          <span><span className="sr-only">{t('Select calendar event')} </span><strong>{e.title || t('Meeting')}</strong><small>{eventTimeRange(e.start, e.end)}</small>{e.calendar?.name && <small>{e.calendar.name}</small>}</span>
           <Plus size={15} aria-hidden="true" className="shrink-0 text-muted" />
         </button>)}
     </div></ScrollFade>}
-    {m.eventId && <button ref={unlink} data-testid="note-date-unlink" className="note-date-link" disabled={linking} onClick={() => void link(null)}><Link2Off size={14} aria-hidden="true" /><span>{t('Unlink calendar event')}<small>{t('Keep the title, attendees and notes.')}</small></span></button>}
-    {linkError && <p role="alert" className="text-xs text-danger">{t("Yogurt couldn't update the calendar link. Try again.")}</p>}
+    {m.eventId && <button ref={unlink} data-testid="note-date-unlink" className="note-date-link" disabled={linking} onClick={() => void link(null)}><Unlink size={14} aria-hidden="true" /><span>{t('Unlink calendar event')}<small>{t('Keep the title, attendees and notes.')}</small></span></button>}
+    {linkError && <p role="alert" className="text-xs text-danger">{t("Yogurt couldn't update the calendar link.")}</p>}
   </div>
 }
 

@@ -53,8 +53,13 @@ it('shows the edit warning only when needed and translates every new label', () 
       if (locale.id !== 'en') expect(t(key), locale.id).not.toBe(key)
     }
     const render = (edited: boolean) => renderToStaticMarkup(createElement(RegenerateForm, { hasSummary: true, active: true, edited, disabled: false, onClose() {}, onSubmit() {} }))
+    state.note = '  '
     expect(render(true)).toContain('data-testid="note-confirm"')
+    expect(render(true)).toContain('aria-describedby="note-rewrite-description"')
     expect(render(false)).not.toContain('data-testid="note-confirm"')
+    state.note = 'Change the first bullet'
+    expect(render(true)).not.toContain('note-rewrite-description')
+    expect(render(true)).not.toContain('data-testid="note-confirm"')
     expect(render(true)).not.toContain('type="checkbox"')
   }
 })

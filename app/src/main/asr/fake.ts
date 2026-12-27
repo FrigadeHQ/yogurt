@@ -1,5 +1,6 @@
 import type { Chunk } from './chunker'
 import type { Line } from './transcribe'
+import type { Engine } from './routes'
 import { fakePrompts } from '../fake'
 
 /**
@@ -18,9 +19,11 @@ const SAYS = {
   ],
 } as const
 
-export async function fakeTranscribe(c: Chunk, o?: { partial?: boolean }, prompt = '', language?: string): Promise<Line[]> {
-  fakePrompts.whisper.push(prompt)
+export async function fakeTranscribe(c: Chunk, o?: { partial?: boolean }, prompt = '', language?: string, engine: Engine = 'whisper'): Promise<Line[]> {
+  // Parakeet takes no prompt: only whisper is given the meeting's names and jargon
+  if (engine === 'whisper') fakePrompts.whisper.push(prompt)
   fakePrompts.languages.push(language ?? 'auto')
+  fakePrompts.engines.push(engine)
   const near = SAYS[c.track].reduce((a, b) => (Math.abs(b.at - c.startMs) < Math.abs(a.at - c.startMs) ? b : a))
   // a partial: the first words, about as many as have been said so far
   const words = near.text.split(' ')
@@ -30,4 +33,23 @@ export async function fakeTranscribe(c: Chunk, o?: { partial?: boolean }, prompt
   const text = o?.partial ? words.slice(0, Math.max(2, Math.min(words.length - 1, Math.round(words.length * (c.samples.length / 16000) / 5)))).join(' ')
     : !overlaps ? near.text : words.filter((_, i) => { const at = near.at + (i + 0.5) / words.length * (near.end - near.at); return at >= c.startMs && at < endMs }).join(' ')
   return text ? [{ track: c.track, startMs: c.startMs, endMs, text }] : []
+}
+
+/** how many words fake mode's last quick reading had, and whether it came back written differently */
+let quickWords = 0, rewritten = false
+
+/**
+ * fake mode's dictation: a fixed sentence, longer the longer the person talked (silence adds nothing), so tests can see it grow.
+ * A quick reading (the pill's live words) of the same words again comes back every other time as a real model may write
+ * it: with a capital and a full stop.
+ */
+export async function fakeDictation(samples: Float32Array, quick = false): Promise<string> {
+  const words = 'please send the quarterly report to frigade before thursday and book the design review for next week'.split(' ')
+  const spoken = samples.reduce((n, x) => n + (Math.abs(x) > 0.02 ? 1 : 0), 0)
+  const text = words.slice(0, Math.max(2, Math.min(words.length, Math.round(spoken / 16000 * 3)))).join(' ')
+  if (!quick) return text
+  const n = text.split(' ').length
+  rewritten = n === quickWords && !rewritten
+  quickWords = n
+  return rewritten ? `${text[0].toUpperCase()}${text.slice(1)}.` : text
 }

@@ -10,14 +10,21 @@ export const closeAction = (os: string, trayShown: boolean): 'hide' | 'minimize'
 /** Closing keeps the renderer alive; only the completed save/quit path may destroy it. */
 export function keepMainWindow(window: BrowserWindow, d: { background: boolean; canClose(): boolean; activate(): void; closeTo?(): 'hide' | 'minimize'; glass?: boolean
   /** a Mac: floats the window for a moment when brought forward, see show() */
-  lift?: boolean }) {
-  let ready = false, requested = false, foreground = false
+  lift?: boolean
+  /** left maximized: maximize() shows a hidden window at once, an empty pane before its first paint, so it waits for the first show */
+  maximize?: boolean }) {
+  const chrome = () => window.webContents.send('window:fullscreen', window.isFullScreen())
+  window.on('enter-full-screen', chrome)
+  window.on('leave-full-screen', chrome)
+  window.webContents.on('did-finish-load', chrome)
+  let ready = false, requested = false, foreground = false, maximize = d.maximize === true
   const show = (bringForward = false) => {
     if (d.background || window.isDestroyed()) return
     requested = true; foreground ||= bringForward
     if (!ready) return
     requested = false
     if (window.isMinimized()) window.restore()
+    if (maximize) { maximize = false; window.maximize() }
     // macOS may refuse to switch apps (the pill is a non-activating panel, Safari stays active); the window then
     // landed behind Safari, out of sight. Floating it for the show puts it on top either way.
     const lift = foreground && d.lift === true
@@ -42,4 +49,14 @@ export function keepMainWindow(window: BrowserWindow, d: { background: boolean; 
     else window.hide()
   })
   return show
+}
+
+/**
+ * Sends the main window to a route. Without presenting (notes started from the menu bar or the recording shortcut) the
+ * window stays as it is, hidden, minimised, behind other apps or not made yet, and is on the route when next opened.
+ */
+export function sendTo(d: { window(): BrowserWindow | undefined; create(): void; present(): void }, route: string, resume: boolean, present: boolean) {
+  if (present && !d.window()) d.create()
+  d.window()?.webContents.send('nav:go', route, resume)
+  if (present) d.present()
 }

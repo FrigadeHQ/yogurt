@@ -66,6 +66,8 @@ struct ConnectSheet: View {
             Text(S.pairIntro)
                 .font(.body)
                 .foregroundStyle(Theme.written)
+                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 16) {
                 step(1, S.pairStep1)
                 step(2, S.pairStep2)
@@ -73,29 +75,31 @@ struct ConnectSheet: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
+            // the page's one soft box, as on a note
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.Radius.box, style: .continuous))
             .padding(.top, 24)
             if localNetworkDenied && found.isEmpty {
                 // iOS said no to the local network: nothing can be found until it's allowed in Settings
                 VStack(alignment: .leading, spacing: 12) {
                     Text(S.localNetworkDenied).font(.subheadline).foregroundStyle(Theme.ink)
                         .fixedSize(horizontal: false, vertical: true)
-                    Button(S.openSettings) { Permission.openSettings() }
-                        .buttonStyle(PrimaryButtonStyle())
+                    Button { Permission.openSettings() } label: {
+                        WholeWords(text: S.openSettings, alignment: .center).multilineTextAlignment(.center)
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
                         .accessibilityIdentifier("open-settings")
                 }
                 .padding(.top, 24)
             } else if found.isEmpty {
                 HStack(spacing: 10) {
-                    ProgressView().controlSize(.small).tint(Theme.accent)
+                    ProgressView().controlSize(.small).tint(Theme.muted)
                     Text(S.pairLooking).font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink)
                 }
                 .padding(.top, 24)
             } else {
+                // a quiet label, as Home's day names and Settings' sections
                 Text(S.pairFound)
-                    .font(.caption.weight(.semibold))
-                    .textCase(.uppercase)
-                    .tracking(0.6)
+                    .font(Theme.Typo.dayHeader)
                     .accessibilityAddTraits(.isHeader)
                     .foregroundStyle(Theme.muted)
                     .padding(.top, 24).padding(.bottom, 8)
@@ -124,6 +128,7 @@ struct ConnectSheet: View {
                 .foregroundStyle(Theme.muted)
                 .frame(minWidth: 18, alignment: .leading)
             Text(text).font(.body).foregroundStyle(Theme.ink)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -166,7 +171,8 @@ struct CodeEntry: View {
             Button(action: back) {
                 Label(S.otherComputer, systemImage: "chevron.backward").font(.subheadline.weight(.medium))
             }
-            .foregroundStyle(Theme.accent)
+            // the way back is not the thing to do next: neutral
+            .foregroundStyle(Theme.muted)
             .frame(minHeight: 44)
             .padding(.bottom, 12)
             Text(S.codeHelp)
@@ -190,6 +196,10 @@ struct CodeEntry: View {
         .onAppear {
             #if DEBUG
             if let c = UserDefaults.standard.string(forKey: "pairCode") { code = c; return }
+            // `-pairDigits <digits>`: typed and left as they are, the field still the one being typed in
+            if let typed = UserDefaults.standard.string(forKey: "pairDigits") {
+                code = String(typed.filter(\.isASCII).filter(\.isNumber).prefix(6))
+            }
             #endif
             focused = true
         }
@@ -209,6 +219,10 @@ struct CodeEntry: View {
                     let digits = String(new.filter(\.isASCII).filter(\.isNumber).prefix(6))
                     if digits != new { code = digits; return }
                     if !digits.isEmpty { failed = nil }
+                    #if DEBUG
+                    // digits put there for a capture are never sent
+                    if UserDefaults.standard.object(forKey: "pairDigits") != nil { return }
+                    #endif
                     if digits.count == 6 { submit() }
                 }
             // a wider gap in the middle, so the code reads as 123 456
@@ -216,6 +230,8 @@ struct CodeEntry: View {
                 HStack(spacing: 8) { ForEach(0..<3, id: \.self) { box($0) } }
                 HStack(spacing: 8) { ForEach(3..<6, id: \.self) { box($0) } }
             }
+            // a code is read from left to right in every language, as the computer shows it
+            .environment(\.layoutDirection, .leftToRight)
             .allowsHitTesting(false)
         }
         .contentShape(Rectangle())

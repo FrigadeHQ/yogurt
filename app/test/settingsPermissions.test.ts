@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { NextMeetingSetting, PermissionRow } from '../src/renderer/src/screens/Settings'
+import { PermissionRow } from '../src/renderer/src/components/PermissionRow'
+import { NextMeetingSetting } from '../src/renderer/src/screens/Settings'
 import type { Access, PermissionKind } from '../src/shared/types'
 
 const row = (kind: PermissionKind, status: Access) => renderToStaticMarkup(createElement(PermissionRow, { kind, status, onAsk() {} }))
-const action = (html: string) => html.match(/<button\b[\s\S]*?<\/button>/)?.[0] ?? ''
+const action = (html: string) => html.match(/<button\b[^>]*data-testid="permission-(?:ask|open)"[\s\S]*?<\/button>/)?.[0] ?? ''
 
 describe('permission action hierarchy', () => {
   it('offers a primary Turn on without a redundant badge for permissions it can request', () => {
@@ -44,8 +45,10 @@ describe('permission action hierarchy', () => {
     }
   })
   it('does not offer an action the organization prohibits', () => {
-    expect(row('mic', 'restricted')).toContain('Managed by your organization')
-    expect(action(row('mic', 'restricted'))).toBe('')
+    for (const kind of ['mic', 'systemAudio', 'calendar', 'notifications', 'accessibility'] as const) {
+      expect(row(kind, 'restricted')).toContain('Managed by your organization')
+      expect(action(row(kind, 'restricted'))).toBe('')
+    }
   })
 })
 
@@ -61,10 +64,12 @@ it.each([
     const html = renderToStaticMarkup(createElement(NextMeetingSetting, { visible, on, onChange() {} }))
     if (!visible) expect(html).toBe('')
     else {
-      expect(html).toContain('for="settings-next-meeting"')
+      expect(html).toContain('id="settings-next-meeting-label"')
+      expect(html).toContain('aria-labelledby="settings-next-meeting-label"')
+      expect(html).not.toContain('<label')
       expect(html).toContain('Show the next meeting')
-      expect(action(html)).toContain('aria-describedby="next-meeting-description"')
-      expect(html).toContain(`<p id="next-meeting-description" class="settings-description">${description}</p>`)
+      expect(html).toContain('aria-describedby="next-meeting-description"')
+      expect(html).toContain(`<span id="next-meeting-description" class="sr-only">${description}</span>`)
       expect(html).toContain(`id="settings-next-meeting" role="switch" aria-checked="${on}"`)
     }
   }

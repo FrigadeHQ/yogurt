@@ -1,19 +1,5 @@
 import Foundation
 
-// The microphone meter, the same as desktop's (app/src/shared/wave.ts), so a voice moves the bars the same way.
-
-private let meterGain = 10.0
-
-/// 0…1 for the meter from a level in dBFS: −51 dBFS and below is still, −12 and above is full, and quiet speech
-/// gets more travel while loud speech keeps headroom.
-public func micLevel(dbfs: Double) -> Double {
-    guard dbfs.isFinite else { return 0 }
-    // desktop's capture level is 1 + dBFS / 60
-    let me = 1 + dbfs / 60
-    let level = max(0, min(1, (me - 0.15) / 0.65))
-    return meterGain * level / (1 + (meterGain - 1) * level)
-}
-
 /// dBFS of a buffer's samples, by RMS; silence is −∞.
 public func dbfs(rms samples: UnsafeBufferPointer<Float>) -> Double {
     guard !samples.isEmpty else { return -.infinity }
@@ -25,16 +11,95 @@ public func dbfs(rms samples: UnsafeBufferPointer<Float>) -> Double {
 
 public func dbfs(rms samples: [Float]) -> Double { samples.withUnsafeBufferPointer { dbfs(rms: $0) } }
 
-/// Smooths the meter's ~10 Hz feed: quick to rise, gentle to fall.
-public struct Wave: Sendable {
-    public var target: Double = 0
-    public private(set) var level: Double = 0
+/// Follows the microphone from −60 to 0 dBFS, including changes within a single stretch of speech.
+public struct InputEnvelope: Sendable {
+    private static let attack = 0.045, release = 0.14, hold = 0.3
+    private var start = 0.0, target = 0.0, at = 0.0
 
     public init() {}
 
-    public mutating func step(_ dtMs: Double) {
-        let tau = target > level ? 60.0 : 220.0
-        level += (target - level) * (1 - exp(-dtMs / tau))
-        if target == 0 && level < 0.002 { level = 0 }
+    public mutating func hear(_ sample: SpeechWave.Sample) {
+        guard sample.at.isFinite, sample.at > at else { return }
+        start = level(at: sample.at)
+        at = sample.at
+        // Give changes at speaking levels more range than those near silence or clipping.
+        let drive = sample.db.isFinite ? min(1, max(0, (sample.db + 60) / 60)) : 0
+        target = drive * drive * (3 - 2 * drive)
+    }
+
+    /// Project from the capture time so repeated reads never prolong a stale packet.
+    public func level(at now: TimeInterval) -> Double {
+        let elapsed = max(0, now - at)
+        let active = min(elapsed, Self.hold)
+        let time = target > start ? Self.attack : Self.release
+        let value = start + (target - start) * (1 - exp(-active / time))
+        return value * exp(-(elapsed - active) / Self.release)
+    }
+
+    public mutating func pause(at now: TimeInterval) {
+        start = 0
+        target = 0
+        at = now
+    }
+}
+
+/// Desktop's speech gate and travelling wave (app/src/shared/speechWave.ts), in seconds and raw dBFS.
+public struct SpeechWave: Sendable {
+    static let rise = 0.3, fall = 0.52, period = 0.9, hold = 0.3
+
+    public struct Sample: Sendable {
+        public var db: Double
+        public var at: TimeInterval
+
+        public init(db: Double = -.infinity, at: TimeInterval = 0) {
+            self.db = db; self.at = at
+        }
+    }
+
+    public struct State: Sendable {
+        public var drive = 0.0, phase = 0.0
+        public var energy: Double { drive * drive * (3 - 2 * drive) }
+        public var alpha: Double { 0.45 + 0.55 * energy }
+
+        public func heights(reduced: Bool) -> [Double] {
+            (0..<5).map { i in
+                let angle = reduced ? Double(i - 2) / 5
+                    : phase.truncatingRemainder(dividingBy: SpeechWave.period) / SpeechWave.period + Double(i - 4) / 5
+                return 0.7 * energy * (0.11 + 0.89 * (1 + cos(2 * .pi * angle)) / 2)
+            }
+        }
+    }
+
+    private var last = State(), at = 0.0
+    private(set) var speaking = false
+    private var recent: [Double] = []
+
+    public init() {}
+
+    public func state(at now: TimeInterval) -> State {
+        let elapsed = max(0, now - at)
+        let rise = speaking ? min(elapsed, Self.hold) : 0
+        let peak = min(1, last.drive + rise / Self.rise)
+        let fall = min(elapsed - rise, peak * Self.fall)
+        return State(drive: max(0, peak - (elapsed - rise) / Self.fall), phase: last.phase + rise + fall)
+    }
+
+    public mutating func hear(_ sample: Sample) {
+        // Rendering the same capture packet again must not hold speech open or fill the noise history.
+        guard sample.at.isFinite, sample.at > at else { return }
+        let db = sample.db.isFinite ? sample.db : -Double.infinity
+        recent.append(db)
+        if recent.count > 600 { recent.removeFirst() }
+        let floor = recent.count < 50 ? -Double.infinity : recent.sorted()[recent.count / 10]
+        let held = speaking && sample.at - at <= Self.hold
+        last = state(at: sample.at)
+        at = sample.at
+        speaking = db >= max(-44.4, floor + 10) || (held && db > max(-49.2, floor + 6))
+    }
+
+    public mutating func pause(at now: TimeInterval) {
+        last = State(drive: 0, phase: state(at: now).phase)
+        at = now
+        speaking = false
     }
 }

@@ -1,4 +1,4 @@
-import { openFromCorner } from './cornerNavigation'
+import { closeSettings, openFromCorner, openTrash } from './cornerNavigation'
 import { _electron as electron, expect, test } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -17,7 +17,7 @@ test('the hidden sidebar peeks over a full-width page and keeps folder actions a
     await page.getByTestId('folder-name-save').click()
     const corner = page.getByTestId('corner-menu-button')
     const footer = page.locator('.workspace-corner')
-    await expect(footer).toHaveCSS('border-top-width', '1px')
+    await expect(footer).toHaveCSS('border-top-width', '0px')
     const markInset = () => corner.locator('svg path').evaluate(mark =>
       Math.round(mark.getBoundingClientRect().left - mark.closest('.workspace-corner')!.getBoundingClientRect().left))
     await expect.poll(markInset).toBe(21)
@@ -31,9 +31,9 @@ test('the hidden sidebar peeks over a full-width page and keeps folder actions a
     const toggle = page.getByTestId('sidebar-expand')
     await page.mouse.move(500, 200)
     await toggle.hover()
-    await expect(page.getByRole('tooltip')).toHaveText('Show sidebar (⌃⌘S)')
+    await expect(page.getByRole('tooltip')).toHaveText('Show sidebar ⌃⌘S')
     await expect(panel).toBeVisible()
-    await expect(panel).toHaveCSS('pointer-events', 'auto')
+    await expect(panel.getByTestId('search-open')).toHaveCSS('pointer-events', 'auto')
     // Pause beyond the old 80ms deadline in the strip above the panel, outside the 124px window bar.
     await page.mouse.move(190, 47, { steps: 5 })
     await page.waitForTimeout(180)
@@ -47,11 +47,11 @@ test('the hidden sidebar peeks over a full-width page and keeps folder actions a
     await expect(panel.getByTestId('corner-menu-button')).toBeInViewport()
     await expect.poll(() => footer.evaluate(el => innerHeight - el.getBoundingClientRect().bottom)).toBe(0)
     expect(await content.evaluate(el => el.getBoundingClientRect().x)).toBe(0)
-    await expect(page.getByTestId('nav-trash')).toHaveCount(0)
-    await expect(page.getByTestId('settings-open')).toHaveCount(0)
+    await expect(panel.getByRole('button', { name: /^(Shared links|Trash|Settings)$/ })).toHaveCount(0)
+    await expect(page.getByTestId('corner-menu')).toHaveCount(0)
     await expect(page.getByTestId('nav-chat')).toHaveAccessibleName('Ask')
     await page.getByTestId('nav-chat').click()
-    await expect(page.getByTestId('workspace-heading')).toHaveText('Ask')
+    await expect(page.getByRole('region', { name: 'Ask', exact: true }).getByTestId('chat-page')).toBeVisible()
     await expect(panel).toHaveCount(0)
     await toggle.press('ArrowDown')
     await page.getByTestId('sidebar-folder-open').click({ button: 'right' })
@@ -69,8 +69,13 @@ test('the hidden sidebar peeks over a full-width page and keeps folder actions a
     await page.keyboard.press('Escape')
     await openFromCorner(page, 'settings-open')
     await expect(page.getByTestId('settings')).toBeVisible()
-    await openFromCorner(page, 'nav-trash')
-    await expect(page.getByTestId('workspace-heading')).toHaveText('Trash')
+    await closeSettings(page)
+    await openFromCorner(page, 'corner-shared-links')
+    await expect(page.getByTestId('shared-links-page').getByRole('heading', { level: 1 })).toHaveText('Shared links')
+    await expect(panel).toHaveCount(0)
+    await openTrash(page)
+    await expect(page.getByTestId('trash-page').getByRole('heading', { level: 1 })).toHaveText('Trash')
+    await expect(panel).toHaveCount(0)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await toggle.click()
     await page.getByTestId('sidebar-collapse').click()

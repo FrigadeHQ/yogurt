@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { ArrowDown } from './Icons'
 import { t } from '../../../shared/i18n'
 import { useFollowLatest } from '../useFollowLatest'
-import { ScrollFade } from './ScrollFade'
+import { createPortal } from 'react-dom'
 
-export function NoteReadingPane({ active, summary, generating, writing, resetting = false, scroll, children }: {
-  active: boolean; summary: boolean; generating: boolean; writing: boolean; resetting?: boolean; scroll: RefObject<HTMLElement | null>; children: ReactNode
+export function NoteReadingPane({ active, summary, generating, writing, scroll, floating, children }: {
+  active: boolean; summary: boolean; generating: boolean; writing: boolean; scroll: RefObject<HTMLElement | null>; floating?: HTMLElement | null; children: ReactNode
 }) {
   const frame = useRef<HTMLDivElement>(null), content = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(false)
@@ -18,15 +18,21 @@ export function NoteReadingPane({ active, summary, generating, writing, resettin
     document.addEventListener('visibilitychange', sync)
     return () => { observer.disconnect(); document.removeEventListener('visibilitychange', sync) }
   }, [active, generating])
-  const follow = useFollowLatest(scroll, content, active && writing && visible)
-  useLayoutEffect(() => { if (writing) follow.resume() }, [writing])
-  useLayoutEffect(() => { if (resetting && scroll.current) scroll.current.scrollTop = 0 }, [resetting, scroll])
-  return <div ref={frame} className="note-reading-frame" hidden={!active} data-resetting={resetting} data-generating={generating} data-active={active && generating && visible}>
+  const follow = useFollowLatest(scroll, content, active && writing && visible, false)
+  useLayoutEffect(() => {
+    const el = scroll.current
+    if (active && writing && visible && el && el.scrollHeight - el.scrollTop - el.clientHeight < 24) follow.resume()
+  }, [active, writing, visible])
+  // A long saved summary may have been scrolled well past the progress message.
+  useLayoutEffect(() => {
+    if (active && generating && !writing && scroll.current) scroll.current.scrollTop = 0
+  }, [active, generating, writing, scroll])
+  return <div ref={frame} className="note-reading-frame" hidden={!active} data-generating={generating} data-active={active && generating && visible}>
     <div className="note-reading-clip">
-      <ScrollFade enabled={active}><section ref={scroll} id="note-notes-panel" role="tabpanel" aria-labelledby={summary ? 'note-summary-tab' : 'note-notes-tab'} className="note-content note-notes-pane">
+      <section id="note-notes-panel" role="tabpanel" aria-labelledby={summary ? 'note-summary-tab' : 'note-notes-tab'} className="note-content note-notes-pane">
         <div ref={content} className="note-page-width note-notes-body">{children}</div>
-      </section></ScrollFade>
+      </section>
     </div>
-    {follow.behind && <button type="button" className="workspace-button note-latest" data-testid="note-summary-latest" onClick={follow.latest}><ArrowDown size={12} aria-hidden="true" />{t('Latest')}</button>}
+    {active && follow.behind && floating && createPortal(<button type="button" className="workspace-button note-latest" data-testid="note-summary-latest" onClick={follow.latest}><ArrowDown size={12} aria-hidden="true" />{t('Latest')}</button>, floating)}
   </div>
 }

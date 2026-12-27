@@ -94,6 +94,40 @@ describe('folders', () => {
     expect(s.foldersOf(m.id).map((x) => x.name)).toEqual(['Board'])
   })
 
+  it('counts direct memberships outside Trash for the sidebar and search', () => {
+    const s = fresh(), parent = s.createFolder('Print'), other = s.createFolder('Print proofs')
+    const shared = meeting(s, 'Shared review', 10), proof = meeting(s, 'Proof review', 20)
+    s.addToFolder(parent.id, shared.id)
+    s.addToFolder(other.id, shared.id)
+    s.addToFolder(other.id, proof.id)
+    const counts = () => s.folders().map(f => f.count)
+    expect(counts()).toEqual([1, 2])
+    s.trashMeeting(shared.id)
+    expect(counts()).toEqual([0, 1])
+    expect(s.folderMeetingIds(parent.id)).toEqual([])
+    expect(s.folderMeetingIds(other.id)).toEqual([proof.id])
+    s.restoreMeeting(shared.id)
+    expect(counts()).toEqual([1, 2])
+  })
+
+  it('keeps folder counts and latest starts when upgrading a library with meetings in Trash', () => {
+    const s = fresh(), a = s.createFolder('Drafts'), b = s.createFolder('Reviews')
+    const earlier = meeting(s, 'Draft', 10), latest = meeting(s, 'Review', 20)
+    s.addToFolder(a.id, earlier.id)
+    s.addToFolder(a.id, latest.id)
+    s.addToFolder(b.id, latest.id)
+    s.trashMeeting(latest.id)
+    s.db.exec('DROP INDEX meetings_trashed')
+    const file = String(s.db.prepare('PRAGMA database_list').get()!.file)
+    const reopened = openStore(file); stores.push(reopened)
+    const drafts = { ...a, count: 1, latestAt: 10 }
+    expect(reopened.folders()).toEqual([drafts, b])
+    expect(reopened.folder(a.id)).toEqual(drafts)
+    expect(reopened.foldersOf(latest.id)).toEqual([drafts, b])
+    reopened.restoreMeeting(latest.id)
+    expect(reopened.folders()).toEqual([{ ...a, count: 2, latestAt: 20 }, { ...b, count: 1, latestAt: 20 }])
+  })
+
   it('gives the meetings in a folder newest first, as ids for Chat and as cards for its page', () => {
     const s = fresh()
     const old = meeting(s, 'Old', 1000), mid = meeting(s, 'Mid', 2000), out = meeting(s, 'Elsewhere', 3000), last = meeting(s, 'New', 4000)

@@ -21,6 +21,13 @@ function rig(o: { loadFails?: number; chatFails?: number; chatError?: () => Erro
 }
 
 describe('the notes model when the graphics card gives up (Windows and Linux)', () => {
+  it('shares the retry when two callers are waiting for the same load', async () => {
+    const r = rig({ loadFails: 1 })
+    const models = await Promise.all([r.model.llm(), r.model.llm()])
+    expect(models.map(m => m.contextSize)).toEqual([8192, 8192])
+    expect(r.calls).toEqual(['load', 'load'])
+  })
+
   it('a load that gave up on the graphics card is tried once more, without it', async () => {
     const r = rig({ loadFails: 1 })
     await expect(r.model.llm()).resolves.toMatchObject({ contextSize: 8192 })

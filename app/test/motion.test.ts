@@ -55,7 +55,7 @@ it('makes closing controls inert immediately and cancels their removal on a fast
   expect(render(false).value).toBeUndefined()
 })
 
-it('retains keyboard popovers for the same exit and keeps context menus instant', () => {
+it('retains animated popovers for the shared exit and removes nonanimated ones immediately', () => {
   vi.useFakeTimers()
   const render = popover()
   expect(render(true).props['data-motion']).toBeUndefined()
@@ -136,23 +136,46 @@ it('keeps the anchored panel curve monotonic with a shorter close', () => {
   }
 })
 
-it('moves the sidebar and page together with the original timing and child layout', () => {
+it('fills the peek corner while its empty top strip passes clicks through to history', () => {
+  const css = readFileSync(new URL('../src/renderer/src/workspace.css', import.meta.url), 'utf8')
+  const toolbarHeight = css.match(/^\.workspace-toolbar \{[^}]*height:([^;]+);/m)?.[1]
+  const panel = css.match(/^\.sidebar-collapsed \.workspace-sidebar \{([^}]+)\}/m)![1]
+  const inner = css.match(/^\.sidebar-collapsed \.workspace-sidebar-inner \{([^}]+)\}/m)![1]
+  const top = Number(panel.match(/inset-block-start:(\d+)px/)?.[1] ?? 0)
+  const padding = inner.match(/padding-top:([^;]+);/)?.[1] ?? 'var(--titlebar-height)'
+  expect(top).toBe(0)
+  expect(toolbarHeight).toBe('var(--titlebar-height)')
+  expect(padding).toBe(toolbarHeight)
+  expect(panel).toContain('pointer-events:none;')
+  expect(inner).toContain('background-color:var(--chrome);border-end-end-radius:8px;')
+  expect(inner).not.toContain('border-start-end-radius')
+  expect(css).toContain('.sidebar-collapsed .workspace-sidebar:not([inert]) .workspace-sidebar-inner>* { pointer-events:auto; }')
+  expect(css).toMatch(/\.workspace-sidebar \{[^}]*inset-block:0;/)
+  expect(css).toContain('.sidebar-collapsed .workspace-sidebar-gap { width:0px; }')
+})
+
+it('keeps the divider and contents inside the sidebar in both directions', () => {
   const css = readFileSync(new URL('../src/renderer/src/workspace.css', import.meta.url), 'utf8')
   const source = readFileSync(new URL('../src/renderer/src/components/Workspace.tsx', import.meta.url), 'utf8')
-  expect(source).toContain('duration: sidebarMotion ? 0.2 : 0, ease: [0.22, 1, 0.36, 1]')
-  expect(source).toContain('<Sidebar.Gap className="workspace-sidebar-gap" transition={sidebarTransition}')
   expect(css).toContain('.workspace-sidebar[inert] { transform:translateX(-100%)')
   expect(css).toContain('.workspace:dir(rtl) .workspace-sidebar[inert] { transform:translateX(100%)')
   expect(css).toContain('.workspace-sidebar::after { content:"";position:absolute;inset-block:0;inset-inline-end:-1px;')
   expect(css).not.toContain('.workspace-sidebar-gap::after')
   expect(css).toContain('.workspace-sidebar-inner { display:flex;flex-direction:column;height:100%;min-height:0; }')
-  expect(css).toMatch(/\.workspace-sidebar \{[^}]*inset-block:52px 0;/)
+  expect(css).toMatch(/\.workspace-sidebar \{[^}]*inset-block:0;/)
+  expect(css).toContain('.workspace-sidebar-inner { padding-top:var(--titlebar-height); }')
   expect(css).not.toMatch(/\.sidebar-collapsed \.workspace-sidebar \{[^}]*(inset|top):/)
   expect(source + css).not.toContain('workspace-peek-shade')
-  expect(css).toContain('.workspace[data-sidebar-motion=true] .workspace-toolbar { transition:padding-inline-start 200ms cubic-bezier(.22,1,.36,1); }')
   expect(css).toMatch(/@media \(prefers-reduced-motion:reduce\)\s*\{\s*\.workspace-folder-caret,\.workspace-folder-panel,\.workspace-folder-panel>\* \{ transition:none;/)
   const styles = readFileSync(new URL('../src/renderer/src/styles.css', import.meta.url), 'utf8')
   for (const animation of ['icon-lift', 'icon-write', 'icon-turn']) expect(css + styles).not.toContain(animation)
+})
+
+it('shows separator focus on the divider and applies its drag feedback immediately', () => {
+  const css = readFileSync(new URL('../src/renderer/src/workspace.css', import.meta.url), 'utf8')
+  expect(css).not.toMatch(/\.workspace-sidebar-resize:is\([^{]+\)\s*\{[^}]*outline:\d+px/)
+  expect(css).toMatch(/\.workspace-sidebar:has\(>\.workspace-sidebar-resize:is\(:focus-visible[^{}]+::after\s*\{[^}]*background-color:/)
+  expect(css).toMatch(/\.workspace-sidebar-gap\[data-resizing\] \.workspace-sidebar::after\s*\{[^}]*transition:none;/)
 })
 
 it('turns the folder caret and fades the rows in step with the disclosure height', () => {

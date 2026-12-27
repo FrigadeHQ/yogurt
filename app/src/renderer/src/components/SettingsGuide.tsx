@@ -9,14 +9,16 @@ import { t } from '../../../shared/i18n'
  * While the person is in System Settings: where to click, with a picture of it, and that Yogurt notices by itself.
  * Some permissions only apply once Yogurt opens again, so one button does that (never while recording).
  */
-export function SettingsGuide({ kind, onOpenAgain, canRelaunch, art = true }: { kind: PermissionKind; onOpenAgain(): void; canRelaunch: boolean; /** false: the picture is shown elsewhere (the first run's illustration slot) */ art?: boolean }) {
+export function SettingsGuide({ kind, onOpenAgain, canRelaunch, art = true, waiting = t('This closes automatically when access is on.') }: { kind: PermissionKind; onOpenAgain(): void; canRelaunch: boolean; /** false: the picture is shown elsewhere */ art?: boolean
+  /** that Yogurt notices by itself, in the words of where the guide sits: a dialog closes, the first run's page stays */
+  waiting?: string }) {
   const [relaunchFailed, setRelaunchFailed] = useState(false)
   const c = permissionCopy(kind)
   return (
     <div data-testid="settings-guide" className="ob-guide">
       {art && <SettingsArt kind={kind} />}
       <p className="ob-guide-copy">{c.where}</p>
-      <p data-testid="settings-guide-waiting" role="status" className="ob-guide-waiting">{t('This closes automatically when access is on.')}</p>
+      <p data-testid="settings-guide-waiting" role="status" className="ob-guide-waiting">{waiting}</p>
       <div className="ob-guide-actions">
         <button data-testid="settings-guide-open" onClick={onOpenAgain} className="ghost-btn no-drag">
           <span>{t('Open System Settings')}</span><ExternalLink size={13} aria-hidden="true" className="rtl:-scale-x-100" />

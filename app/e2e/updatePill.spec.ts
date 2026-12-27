@@ -37,12 +37,15 @@ test('The corner button opens the approved menu by keyboard and offers a ready u
       await button.focus()
       await page.keyboard.press(key)
       await expect(menu.getByRole('menuitem')).toHaveText([
-        /What's new/, 'Star us on GitHub', 'Join Discord', /Keyboard shortcuts/,
-        'Send feedback', /Settings/, /Trash/, 'Restart to update · 9.9.9',
+        /What's new/, 'Star us on GitHub', 'Join Discord', 'iOS and Watch beta', /Keyboard shortcuts/,
+        'Send feedback', 'Shared links', /Trash/, /Settings/, 'Restart to update · 9.9.9',
       ])
       await expect(badge).toBeVisible()
       await expect(tip).toBeHidden()
-      await expect(menu.getByRole('separator')).toHaveCount(0)
+      await expect(menu.getByRole('separator')).toHaveCount(1)
+      await expect(menu.getByTestId('corner-trash')).toHaveAccessibleName('Trash')
+      await expect(menu.getByTestId('corner-trash').locator('kbd')).toHaveText(process.platform === 'darwin' ? '⌘3' : 'Ctrl+3')
+      await expect(menu.getByTestId('settings-open').locator('kbd')).toHaveText(process.platform === 'darwin' ? '⌘,' : 'Ctrl+,')
       await page.keyboard.press('Home')
       await expect(menu.getByRole('menuitem').first()).toBeFocused()
       await page.keyboard.press('ArrowDown')
@@ -63,7 +66,7 @@ test('The corner button opens the approved menu by keyboard and offers a ready u
     await expect(badge).toHaveCount(0)
     await expect(menu).toHaveCount(0)
     await button.click()
-    await expect(menu.getByRole('menuitem')).toHaveCount(7)
+    await expect(menu.getByRole('menuitem')).toHaveCount(9)
     const news = menu.getByRole('menuitem', { name: "What's new", exact: true })
     await expect(news.locator('.corner-row-dot')).toBeVisible()
     await expect(badge).toHaveCount(0)
@@ -75,23 +78,39 @@ test('The corner button opens the approved menu by keyboard and offers a ready u
   } finally { await app.close() }
 })
 
-test('a row moving beneath the pointer stays neutral and the keyboard can highlight immediately', async () => {
+test('a row appearing beneath the pointer stays neutral and the keyboard can highlight immediately', async () => {
   const { app, page } = await launch(undefined, '')
   try {
-    // Stretch the real entrance so Trash passes through the click position at a repeatable speed.
+    // Stretch the real entrance so the menu is still arriving for the whole test.
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.addStyleTag({ content: '.menu-entry.corner-menu { transition-duration: 40s; transition-timing-function: linear; clip-path: none; }' })
     const button = page.getByTestId('corner-menu-button'), menu = page.getByTestId('corner-menu')
-    const point = await button.evaluate(el => {
+    const last = menu.getByTestId('settings-open')
+    // The menu now opens in place above its button, so rest the pointer where its last row, Settings, will appear, then open it without moving.
+    await button.click()
+    await expect(page.getByTestId('corner-notice-dot')).toHaveCount(0)
+    const point = await last.evaluate(el => {
       const box = el.getBoundingClientRect()
       return { x: Math.floor(box.x + box.width / 2), y: Math.floor(box.y + box.height / 2) }
     })
-    await page.mouse.click(point.x, point.y)
-    await expect(page.getByTestId('corner-notice-dot')).toHaveCount(0)
-    const trash = menu.getByTestId('nav-trash')
-    await expect.poll(() => trash.evaluate((el, p) => el.contains(document.elementFromPoint(p.x, p.y)), point)).toBe(true)
-    await expect(trash).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-    await expect(trash).not.toHaveAttribute('data-highlighted', '')
+    await page.keyboard.press('Escape')
+    await expect(menu).toHaveCount(0)
+    await page.mouse.move(point.x, point.y)
+    await button.evaluate(el => {
+      const { x, y, width, height } = el.getBoundingClientRect()
+      const at = { bubbles: true, cancelable: true, composed: true, button: 0, detail: 1, clientX: x + width / 2, clientY: y + height / 2 }
+      el.dispatchEvent(new PointerEvent('pointerdown', { ...at, pointerType: 'mouse', isPrimary: true }))
+      el.dispatchEvent(new MouseEvent('mousedown', at))
+      el.dispatchEvent(new PointerEvent('pointerup', { ...at, pointerType: 'mouse', isPrimary: true }))
+      el.dispatchEvent(new MouseEvent('mouseup', at))
+      el.dispatchEvent(new MouseEvent('click', at))
+    })
+    await expect.poll(() => last.evaluate((el, p) => el.contains(document.elementFromPoint(p.x, p.y)), point)).toBe(true)
+    await expect(last).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(last).not.toHaveAttribute('data-highlighted', '')
+    // A click leaves focus on the button until the next frame, when the menu takes it. A key sent before that
+    // frame goes to the button, which ignores Home. The entrance is still running, so this is still "immediately".
+    await expect(menu).toBeFocused()
     await page.keyboard.press('Home')
     const first = menu.getByRole('menuitem').first()
     await expect(first).toBeFocused()
@@ -100,7 +119,7 @@ test('a row moving beneath the pointer stays neutral and the keyboard can highli
     await expect(menu).toHaveAttribute('data-suppress-hover', 'true')
     await page.mouse.move(point.x + 2, point.y)
     await expect(menu).not.toHaveAttribute('data-suppress-hover', 'true')
-    await expect(trash).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(last).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   } finally { await app.close() }
 })
 
@@ -113,7 +132,7 @@ test('unseen updates are badged during recording and ending recording only enabl
     await expect(button.getByTestId('corner-notice-dot')).toBeVisible()
     await expect(page.getByTestId('note-menu-button')).toBeVisible()
     await button.click()
-    await expect(page.getByTestId('update-restart')).toContainText('You can restart after recording')
+    await expect(page.getByTestId('update-restart')).toHaveAccessibleDescription('You can restart after recording')
     await expect(page.getByTestId('update-restart')).toBeDisabled()
     await page.keyboard.press('Escape')
     await page.getByTestId('note-pause').click()
@@ -136,7 +155,7 @@ for (const failure of ['false', 'reject'] as const) test(`keeps the update ready
       ipcMain.handle('updates:restart', () => { if (failure === 'reject') throw new Error('unavailable'); return false })
     }, failure)
     await page.getByTestId('corner-menu-button').click(); await page.getByTestId('update-restart').click()
-    await expect(page.getByTestId('corner-menu').getByRole('alert')).toHaveText("Yogurt couldn't restart. Try again.")
+    await expect(page.getByTestId('corner-menu').getByRole('alert')).toHaveText("Yogurt couldn't restart.")
     await expect(page.getByTestId('corner-notice-dot')).toBeVisible()
     await expect(page.getByTestId('update-restart')).toBeEnabled()
     expect(await restarts(app)).toBe(0)
@@ -189,18 +208,21 @@ test('keeps update and AI download controls visible available in their respectiv
         if (collapsed) await expect(corner).not.toBeInViewport()
         else await expect(corner).toBeInViewport()
         await expect.poll(() => page.evaluate((collapsed) => {
-          const controls = [...document.querySelectorAll<HTMLElement>('#workspace-sidebar:not([inert]) [data-testid="corner-menu-button"], [data-testid="notes-setup-open"], [data-testid="recording-return"], [data-testid="trash-empty"], .workspace-sidebar-toggle')]
-          return controls.length === (collapsed ? 4 : 5) && controls.every((control, index) => {
+          const controls = [...document.querySelectorAll<HTMLElement>('#workspace-sidebar:not([inert]) [data-testid="corner-menu-button"], [data-testid="notes-setup-open"], [data-testid="rec-bar"] button, [data-testid="trash-empty"], .workspace-sidebar-toggle')]
+          const errors = controls.flatMap((control, index) => {
             const box = control.getBoundingClientRect()
-            return box.width >= (control.matches('.workspace-sidebar-toggle, .corner-trigger') ? 28 : 44)
+            const fits = box.width >= (control.closest('[data-testid="rec-bar"]') || control.matches('.workspace-sidebar-toggle, .corner-trigger') ? 28 : 44)
+              && box.height >= 28
               && box.x >= 0 && box.right <= innerWidth
               && control.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
               && controls.slice(index + 1).every(other => {
                 const rect = other.getBoundingClientRect()
                 return box.right <= rect.x || box.x >= rect.right || box.bottom <= rect.y || box.y >= rect.bottom
               })
+            return fits ? [] : [{ control: control.dataset.testid, box: box.toJSON() }]
           })
-        }, collapsed)).toBe(true)
+          return { count: controls.length, errors }
+        }, collapsed)).toEqual({ count: collapsed ? 8 : 9, errors: [] })
       }
     }
   } finally { await app.close() }
@@ -220,7 +242,7 @@ test('Later survives a renderer reload but Settings still offers Restart', async
     expect(await restarts(app)).toBe(0)
     await page.reload(); await expect(page.getByTestId('home')).toBeVisible()
     await expect(page.getByTestId('corner-notice-dot')).toBeVisible()
-    await page.evaluate(() => window.yogurt.nav.go('/settings'))
+    await page.evaluate(() => window.yogurt.nav.go('/settings/general/updates'))
     await expect(page.getByTestId('updates-restart')).toBeVisible()
     await expect(page.getByTestId('updates-state')).toHaveAttribute('data-state', 'ready')
     await expect(page.getByTestId('updates-toggle')).toHaveAttribute('aria-checked', 'true')

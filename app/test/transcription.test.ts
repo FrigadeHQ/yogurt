@@ -1,9 +1,14 @@
+import { asrFor, type Installed } from '../src/main/setup'
+import { existsSync } from 'node:fs'
+import { activeMeeting, getMeeting, initMeetings, onMeetingStart, onMeetingStop, onMeetingStopSaved, startMeeting, stopMeeting } from '../src/main/meeting'
+import { createSavedTranscriptions } from '../src/main/savedTranscription'
 import { AUDIO_SPEAKER } from '../src/shared/audioUpload'
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Capture, encodeFrame, hookCapture, setMicMuted, setRecordingPaused, recordingFinished, type CaptureProc } from '../src/main/capture'
-import { liveSilentMs, hookTranscription, transcribeRecorded, settleTranscription, transcriptPartials, speechLocaleFor, spokenChanged, stopTranscriptionServer, transcribing, releaseIdleSpeech } from '../src/main/asr'
+import { liveSilentMs, hookTranscription, stopTranscript, transcribeRecorded, settleTranscription, transcriptPartials, speechLocaleFor, spokenChanged, stopTranscriptionServer, transcribing, releaseIdleSpeech, transcriptFinished, cancelTranscript } from '../src/main/asr'
+import { noteTranscriptNotice } from '../src/renderer/src/components/Transcription'
 import type { Spoken } from '../src/shared/spoken'
 import type { TranscriptPartial } from '../src/shared/types'
 import { openStore, type Meeting, type Store } from '../src/main/store'
@@ -49,14 +54,14 @@ const disposers: Array<() => void> = []
 afterEach(async () => { disposers.splice(0).forEach((d) => d()); await settleTranscription(2000); stopTranscriptionServer() })
 
 /** both hooks over one shared start/stop fan-out, registered in the order asked for */
-function rig(order: 'capture-first' | 'transcription-first', t: { transcriber?: (c: Chunk, heard?: (language: string, chars: number) => void, opts?: { partial?: boolean }) => Promise<Line[]> | Line[]; sendPartial?: (p: TranscriptPartial) => void; modelPath?: () => string | undefined; refresh?: (id: string) => void; holdMs?: number; queued?: (id: string) => void } = {}) {
+function rig(order: 'capture-first' | 'transcription-first', t: { dictionary?: () => import('../src/shared/dictionary').DictionaryEntry[]; transcriber?: (c: Chunk, heard?: (language: string, chars: number) => void, opts?: { partial?: boolean }) => Promise<Line[]> | Line[]; sendPartial?: (p: TranscriptPartial) => void; modelPath?: () => string | undefined; refresh?: (id: string) => void; holdMs?: number; queued?: (id: string) => void } = {}) {
   const starts: Array<(m: Meeting) => void> = [], stops: Array<(m: Meeting) => void> = []
   const onStart = (fn: (m: Meeting) => void) => { starts.push(fn); return () => {} }
   const onStop = (fn: (m: Meeting) => void) => { stops.push(fn); return () => {} }
   const procs: ReturnType<typeof fakeProc>[] = []
   const sent: string[] = [], warns: string[] = []
   const hookT = () => disposers.push(hookTranscription({
-    store, modelPath: t.modelPath ?? (() => '/model.bin'), send: (s) => sent.push(`${s.track}:${s.text}`), warn: (c) => warns.push(c),
+    dictionary: t.dictionary, store, modelPath: t.modelPath ?? (() => '/model.bin'), send: (s) => sent.push(`${s.track}:${s.text}`), warn: (c) => warns.push(c),
     sendPartial: t.sendPartial, refresh: t.refresh, holdMs: t.holdMs, queued: t.queued, transcriber: 'transcriber' in t ? t.transcriber : async (c) => says(c), onStart, onStop, pidFile: undefined,
   }))
   const hookC = () => hookCapture({
@@ -74,6 +79,44 @@ function rig(order: 'capture-first' | 'transcription-first', t: { transcriber?: 
 }
 
 describe('live transcription of a meeting', () => {
+  it('applies current aliases on both tracks while leaving previously stored transcript lines untouched', async () => {
+    let entries = [{ word: 'Zimora', heardAs: ['simora'] }]
+    const r = rig('transcription-first', { dictionary: () => entries, holdMs: 0, transcriber: c => [{ track: c.track, startMs: c.startMs, endMs: c.startMs + 1000, text: 'SIMORA, simora and simoras.' }] })
+    const m = meeting()
+    store.addSegments([{ meetingId: m.id, track: 'them', startMs: 0, endMs: 500, text: 'simora was here.', speaker: null }])
+    r.begin(m)
+    r.procs[0].say('me', 2000)
+    await vi.waitFor(() => expect(r.sent).toContain('me:Zimora, Zimora and simoras.'))
+    entries = [{ word: 'Zimora Revised', heardAs: ['simora'] }]
+    r.procs[0].say('them', 5000)
+    await r.stop(m)
+    expect(r.sent).toContain('them:Zimora Revised, Zimora Revised and simoras.')
+    const texts = store.segments(m.id).map(s => s.text)
+    expect(texts).toContain('simora was here.')
+    expect(texts).toContain('Zimora, Zimora and simoras.')
+  })
+
+  it('cancels a finishing live transcript without waiting for the old read or accepting its late words', async () => {
+    let release!: () => void
+    const read = vi.fn((c: Chunk) => new Promise<Line[]>(resolve => { release = () => resolve(says(c)) }))
+    const r = rig('transcription-first', { transcriber: read }), m = meeting()
+    store.addSegments([{ meetingId: m.id, track: 'them', startMs: 0, endMs: 1000, text: 'Keep the saved words.', speaker: null }])
+    const before = store.segments(m.id)
+    r.begin(m); r.procs[0].say('them', 2000)
+    await vi.waitFor(() => expect(read).toHaveBeenCalled())
+    const stopping = r.stop(m)
+    await recordingFinished(m.id)
+    try {
+      await cancelTranscript(m.id)
+      expect(transcribing()).toBe(false)
+      expect(store.meeting(m.id)?.transcriptionPending).toBe(true)
+      expect(store.segments(m.id)).toEqual(before)
+      release(); await stopping
+      expect(store.segments(m.id)).toEqual(before)
+      expect(transcriptPartials()).toEqual([])
+    } finally { release(); await stopping }
+  })
+
   it('keeps the visible mic words until a delayed final replaces them while muted', async () => {
     const shown: string[] = []
     let finish!: (lines: Line[]) => void
@@ -185,7 +228,8 @@ describe('live transcription of a meeting', () => {
     save.mockRestore()
     expect(store.meeting(m.id)?.transcriptionPending).toBe(true)
   })
-  it('a resumed recording spells new words from the current invite without rewriting retained transcript', async () => {
+  // respelling a name that opens a sentence needs a word list: CI's Windows and Linux test machines have none
+  it.skipIf(!existsSync('/usr/share/dict/words'))('a resumed recording spells new words from the current invite without rewriting retained transcript', async () => {
     const r = rig('transcription-first', { transcriber: (c) => [{ track: c.track, startMs: c.startMs, endMs: c.startMs + 1000, text: 'Zentric ships Tuesday.' }] })
     const m = meeting()
     store.updateMeeting(m.id, { attendees: [{ name: 'Ann Lee', email: 'ann@zentrik.example' }] })
@@ -417,12 +461,13 @@ describe('when whisper cannot keep up', () => {
     }
     return { made, make }
   }
-  function hooks(make: (model: string) => import('../src/main/asr/server').WhisperServer, smaller: string[] = [], capture = true, afterMeeting = false) {
+  function hooks(make: (model: string) => import('../src/main/asr/server').WhisperServer, smaller: string[] = [], capture = true, afterMeeting = false, parakeet?: { model: string; lid: string }, spoken: 'en' | 'multi' = 'en') {
     const starts: Array<(m: Meeting) => void> = [], stops: Array<(m: Meeting) => void> = []
     const warns: string[] = [], queued: string[] = []
     disposers.push(hookTranscription({
       store, modelPath: () => '/turbo.bin', smallerModels: () => smaller, send: () => {}, warn: (c) => warns.push(c), server: make, serverIdleMs: 60_000, holdMs: 0,
       queued: (id) => queued.push(id), onStart: (fn) => { starts.push(fn) }, onStop: (fn) => { stops.push(fn) }, afterMeeting: () => afterMeeting,
+      ...(parakeet ? { parakeet: () => parakeet, spoken: () => spoken } : {}),
     }))
     const procs: ReturnType<typeof fakeProc>[] = []
     if (capture) hookCapture({
@@ -433,6 +478,69 @@ describe('when whisper cannot keep up', () => {
       end: async (m: Meeting) => { stops.forEach((f) => f(m)); procs.at(-1)?.exit(0); await recordingFinished(m.id); await settleTranscription(5000) } }
   }
   const quietly = () => { const w = vi.spyOn(console, 'warn').mockImplementation(() => {}); return () => w.mockRestore() }
+
+  it.each([
+    { name: 'live-capable whisper', installed: { asr: '/model.bin' }, spoken: 'en' },
+    { name: 'automatic after-meeting whisper', installed: { asr: '/model.bin', asrAfterMeeting: true as const }, spoken: 'en' },
+    { name: 'stronger multilingual whisper on the processor', installed: { asr: '/base.bin', asrMulti: '/small.bin', asrMultiCpu: true as const }, spoken: 'multi' },
+    { name: 'Parakeet with after-meeting whisper', installed: { asr: '/model.bin', asrAfterMeeting: true as const }, spoken: 'en', parakeet: { model: '/parakeet.bin', lid: '/base.bin' } },
+  ].flatMap(config => (['after-call', 'manual'] as const).map(timing => ({ ...config, timing }))))('$timing with $name uses the saved queue once without live speech', async ({ installed, spoken, parakeet, timing }) => {
+    let live = false
+    initMeetings(store, () => ({ transcriptionTiming: live ? 'live' : timing }))
+    const speech = vi.fn(() => 'en-US')
+    const server = servers('http://speech.test', Infinity)
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+      segments: [{ start: 0, end: 0.5, text: 'A decision after lunch.' }],
+      tokens: ['▁A', '▁decision', '▁after', '▁lunch.'].map((text, i) => ({ text, start: i * 0.1, end: i * 0.1 + 0.1, logprob: -0.01 })),
+    })))
+    const proc = fakeProc()
+    const start = vi.fn(() => new Capture(proc.proc))
+    hookCapture({ dirOf: () => '/synthetic', onStart: fn => disposers.push(onMeetingStart(fn)),
+      onStop: fn => disposers.push(onMeetingStop(fn)), stopMeeting, speech, start, join: async () => {} })
+    const selected = asrFor(installed, spoken as Spoken)
+    const warn = vi.fn()
+    disposers.push(hookTranscription({ store, modelPath: () => selected.path, cpuOnly: () => selected.cpu,
+      afterMeeting: () => selected.afterMeeting, spoken: () => spoken as Spoken, parakeet: () => parakeet,
+      server: server.make, warn, send: () => {} }))
+    const summarize = vi.fn()
+    const jobs = createSavedTranscriptions({ store, ready: () => true, recording: () => !!activeMeeting(),
+      tracks: async id => { await recordingFinished(id); return { them: (async function* () { yield tone(1) })() } },
+      transcribe: (id, tracks, options) => transcribeRecorded(id, tracks, undefined, options), summarize, changed: () => {} })
+    disposers.push(onMeetingStopSaved(() => jobs.resume()))
+    const m = startMeeting({ title: 'Lunch', app: null, event: null })
+    try {
+      live = true
+      proc.say('them', 0)
+      await tick()
+      expect(start).toHaveBeenCalledOnce()
+      expect(speech).not.toHaveBeenCalled()
+      expect(server.made).toHaveLength(0)
+      expect(fetch).not.toHaveBeenCalled()
+      expect(store.segments(m.id)).toEqual([])
+      expect(summarize).not.toHaveBeenCalled()
+      stopMeeting(m.id)
+      if (timing === 'manual') {
+        await recordingFinished(m.id);await jobs.pump()
+        expect(server.made).toHaveLength(0);expect(fetch).not.toHaveBeenCalled()
+        expect(summarize).not.toHaveBeenCalled()
+        await jobs.start(m.id)
+      }
+      await vi.waitFor(() => expect(summarize).toHaveBeenCalledExactlyOnceWith(m.id))
+      expect(server.made.map(s => s.model)).toEqual(parakeet ? [selected.path, parakeet.model, parakeet.lid] : [selected.path])
+      expect(warn).not.toHaveBeenCalled()
+      expect(store.segments(m.id)).toMatchObject([{ track: 'them', text: 'A decision after lunch.' }])
+      expect(store.meeting(m.id)).toMatchObject({ transcriptionState: 'done' })
+      expect(store.meeting(m.id)?.transcriptionPending).toBeFalsy()
+      expect(store.meeting(m.id)?.transcriptionDeferred).toBeFalsy()
+      await jobs.pump()
+      expect(summarize).toHaveBeenCalledExactlyOnceWith(m.id)
+    } finally {
+      jobs.shutdown()
+      if (activeMeeting()) stopMeeting(m.id)
+      await recordingFinished(m.id)
+      fetch.mockRestore()
+    }
+  })
 
   it('too slow on the processor with no smaller model: live transcription pauses, says so, and the saved recording finishes it', async () => {
     const restore = quietly()
@@ -448,6 +556,75 @@ describe('when whisper cannot keep up', () => {
     expect(store.segments(m.id).map((x) => x.startMs)).toEqual([500])
     expect(store.meeting(m.id)?.transcriptionState).toBe('queued')
     expect(h.queued).toEqual([m.id])
+    restore()
+  })
+
+  // #217: Parakeet on a modest processor read at 1.15 to 1.74 x the audio, and live transcription paused for the rest of
+  // the meeting, while whisper sat on an RTX 5070 that keeps up easily
+  it('Parakeet too slow on the processor, whisper on the graphics card: whisper reads on live, nothing pauses', async () => {
+    const restore = quietly()
+    const { createServer } = await import('node:http')
+    // answers like both servers: whisper's segments and Parakeet's tokens
+    const both = createServer((q, r) => { q.resume(); q.on('end', () => r.end(JSON.stringify({ detected_language: 'english', detected_language_probability: 0.99,
+      segments: [{ start: 0, end: 0.5, text: ' Fine words here today' }],
+      tokens: [{ text: '▁Fine', start: 0, end: 0.1, logprob: -0.05 }, { text: '▁words', start: 0.1, end: 0.2, logprob: -0.05 }, { text: '▁here', start: 0.2, end: 0.3, logprob: -0.05 }, { text: '▁today.', start: 0.3, end: 0.5, logprob: -0.05 }] }))) })
+    await new Promise<void>((res) => both.listen(0, '127.0.0.1', () => res()))
+    disposers.push(() => both.close())
+    const url = `http://127.0.0.1:${(both.address() as { port: number }).port}`
+    const made: Array<{ model: string; timed: number }> = []
+    const make = (model: string) => {
+      const rec = { model, timed: 0 }
+      made.push(rec)
+      const pk = model === '/pk.bin'
+      return { url: async () => url, resetBudget: () => {}, gpuAgain: () => false, timeoutMs: () => 30_000,
+        timed: () => { rec.timed++ }, get tooSlow() { return pk && rec.timed >= 1 }, cpuRtf: pk ? 1.15 : null, cpuOnly: pk, slow: () => {},
+        wedged: async () => url, alive: async () => true, kill: () => {}, stop: async () => {} } as unknown as import('../src/main/asr/server').WhisperServer
+    }
+    const h = hooks(make, [], true, false, { model: '/pk.bin', lid: '/turbo.bin' })
+    const m = meeting()
+    h.begin(m)
+    h.procs[0].say('them', 500)
+    await vi.waitFor(() => expect(made.find((x) => x.model === '/pk.bin')?.timed).toBe(1))
+    h.procs[0].say('them', 4000)
+    await vi.waitFor(() => expect(made.find((x) => x.model === '/turbo.bin')?.timed).toBeGreaterThan(0))
+    await h.end(m)
+    expect(h.warns).not.toContain('live-paused')
+    expect(store.segments(m.id).map((x) => x.startMs)).toEqual([500, 4000])
+    expect(h.queued).toEqual([])
+    restore()
+  })
+
+  it('the small language whisper too slow on the processor, whisper on the graphics card: whisper reads on live, nothing pauses', async () => {
+    const restore = quietly()
+    const { createServer } = await import('node:http')
+    // answers like both servers: whisper's segments and Parakeet's tokens
+    const both = createServer((q, r) => { q.resume(); q.on('end', () => r.end(JSON.stringify({ detected_language: 'english', detected_language_probability: 0.99,
+      segments: [{ start: 0, end: 0.5, text: ' Fine words here today' }],
+      tokens: [{ text: '▁Fine', start: 0, end: 0.1, logprob: -0.05 }, { text: '▁words', start: 0.1, end: 0.2, logprob: -0.05 }, { text: '▁here', start: 0.2, end: 0.3, logprob: -0.05 }, { text: '▁today.', start: 0.3, end: 0.5, logprob: -0.05 }] }))) })
+    await new Promise<void>((res) => both.listen(0, '127.0.0.1', () => res()))
+    disposers.push(() => both.close())
+    const url = `http://127.0.0.1:${(both.address() as { port: number }).port}`
+    const made: Array<{ model: string; timed: number }> = []
+    const make = (model: string) => {
+      const rec = { model, timed: 0 }
+      made.push(rec)
+      const lid = model === '/lid.bin'
+      return { url: async () => url, resetBudget: () => {}, gpuAgain: () => false, timeoutMs: () => 30_000,
+        timed: () => { rec.timed++ }, get tooSlow() { return lid && rec.timed >= 1 }, cpuRtf: lid ? 1.05 : null, cpuOnly: lid, slow: () => {},
+        wedged: async () => url, alive: async () => true, kill: () => {}, stop: async () => {} } as unknown as import('../src/main/asr/server').WhisperServer
+    }
+    const h = hooks(make, [], true, false, { model: '/pk.bin', lid: '/lid.bin' }, 'multi')
+    const m = meeting()
+    h.begin(m)
+    h.procs[0].say('them', 500)
+    await vi.waitFor(() => expect(made.find((x) => x.model === '/lid.bin')?.timed).toBe(1))
+    h.procs[0].say('them', 4000)
+    await vi.waitFor(() => expect(made.find((x) => x.model === '/turbo.bin')?.timed).toBeGreaterThan(0))
+    await h.end(m)
+    expect(made.find((x) => x.model === '/lid.bin')?.timed).toBe(1)
+    expect(h.warns).not.toContain('live-paused')
+    expect(store.segments(m.id).map((x) => x.startMs)).toEqual([500, 4000])
+    expect(h.queued).toEqual([])
     restore()
   })
 
@@ -655,6 +832,24 @@ describe('a meeting recorded before the speech model was in (#30)', () => {
     expect(progress).toHaveBeenCalled()
     expect(store.meeting(m.id)?.transcriptionPending).not.toBe(true)
   })
+  it('aborting a saved read releases its session while a model response is still pending', async () => {
+    let release!: () => void
+    const abort = new AbortController(), progress = vi.fn()
+    const read = vi.fn((c: Chunk) => new Promise<Line[]>(resolve => { release = () => resolve(says(c)) }))
+    rig('transcription-first', { transcriber: read })
+    const m = meeting()
+    store.updateMeeting(m.id, { state: 'stopped', transcriptionPending: true })
+    const pending = transcribeRecorded(m.id, { them: track(1) }, undefined, { signal: abort.signal, progress })
+    await vi.waitFor(() => expect(read).toHaveBeenCalled())
+    try {
+      abort.abort()
+      expect(await pending).toBe(false)
+      expect(transcribing()).toBe(false)
+      release(); await Promise.resolve()
+      expect(store.segments(m.id)).toEqual([])
+      expect(progress).not.toHaveBeenCalled()
+    } finally { release(); await pending }
+  })
   it('retains an interrupted uploaded transcript for restart recovery, but never calls it complete', async () => {
     const abort = new AbortController(), progress = vi.fn()
     rig('transcription-first', { transcriber: c => { abort.abort(); return says(c) } })
@@ -688,6 +883,30 @@ describe('a meeting recorded before the speech model was in (#30)', () => {
     expect(store.untranscribedMeetings().map((x) => x.id)).toEqual([m.id])
     expect(queued).toEqual([m.id])
   })
+  it('stopped by the person while its last words are read, it ends at once and stays stopped: nothing is queued, the lines it has are kept', async () => {
+    let let_go!: () => void
+    const held = new Promise<void>((resolve) => { let_go = resolve })
+    let calls = 0
+    const queued: string[] = []
+    const r = rig('transcription-first', { holdMs: 0, queued: (id) => queued.push(id), transcriber: async (c) => { if (calls++) await held; return says(c) } })
+    const m = meeting()
+    r.begin(m); r.procs[0].say('them', 500); r.procs[0].say('them', 4000)
+    await vi.waitFor(() => expect(store.segments(m.id)).toHaveLength(1))
+    // while it records there is nothing of this kind to stop
+    expect(await stopTranscript(m.id)).toBe(false)
+    const ending = r.stop(m)
+    await vi.waitFor(() => expect(calls).toBe(2))
+    expect(await stopTranscript(m.id)).toBe(true)
+    await ending
+    expect(transcribing()).toBe(false)
+    expect(store.meeting(m.id)).toMatchObject({ transcriptionPending: true, transcriptionState: 'stopped' })
+    expect(store.untranscribedMeetings()).toEqual([])
+    expect(queued).toEqual([])
+    // the answer that was on its way is not written: the saved recording is read from where the lines end instead
+    let_go(); await tick()
+    expect(store.segments(m.id).map((x) => x.startMs)).toEqual([500])
+    expect(await stopTranscript(m.id)).toBe(false)
+  })
   it('without the model yet, nothing happens and the meeting keeps waiting', async () => {
     rig('transcription-first', { modelPath: () => undefined })
     const m = meeting()
@@ -699,11 +918,12 @@ describe('a meeting recorded before the speech model was in (#30)', () => {
 
 
 describe('live silence for call detection', () => {
-  it('requires fresh input on both tracks and resets for either voice, pause, gaps and live words', async () => {
+  it.each([false, true])('requires fresh audio and resets for voices, pause and gaps (deferred %s)', async deferred => {
     let now = 10_000, ms = 0
     const time = vi.spyOn(Date, 'now').mockImplementation(() => now)
     const r = rig('transcription-first', { transcriber: () => [] }), m = meeting()
-    r.begin(m)
+    if (deferred) store.updateMeeting(m.id, { transcriptionDeferred: true, transcriptionPending: true })
+    r.begin(store.meeting(m.id)!)
     const output = r.procs[0].proc.stdout as PassThrough
     const frame = (voice?: 'me' | 'them', tracks: readonly ('me' | 'them')[] = ['me', 'them']) => {
       now += 100; ms += 100
@@ -726,8 +946,10 @@ describe('live silence for call detection', () => {
       now += 3001; expect(liveSilentMs(m.id)).toBe(0)
       frame(); expect(liveSilentMs(m.id)).toBe(0)
       quiet(610)
-      output.write(encodeFrame({ t: 'speech', track: 'me', final: false, text: 'Still talking', startMs: ms, endMs: ms + 100 }))
-      expect(liveSilentMs(m.id)).toBe(0)
+      if (!deferred) {
+        output.write(encodeFrame({ t: 'speech', track: 'me', final: false, text: 'Still talking', startMs: ms, endMs: ms + 100 }))
+        expect(liveSilentMs(m.id)).toBe(0)
+      }
       quiet(610)
       // One missing track is unknown input, not a quiet conversation.
       for (let i = 0; i < 31; i++) { now += 100; ms += 100; output.write(encodeFrame({ t: 'pcm', track: 'me', ms, samples: new Float32Array(1600) })) }
@@ -749,5 +971,41 @@ describe('live silence for call detection', () => {
     r.procs[0].say('me', 0)
     expect(liveSilentMs(m.id, Date.now() + 60_000)).toBe(0)
     await r.stop(m)
+  })
+})
+
+describe('the Transcript tab from Stop to the summary', () => {
+  // Opening Transcript after Stop, before the summary, used to offer "Continue transcription" for words Yogurt was
+  // still finishing on its own
+  it.each([true, false])('never offers to transcribe while Yogurt finishes the live transcript (lines before Stop: %s)', async heard => {
+    initMeetings(store, () => ({ transcriptionTiming: 'live' }))
+    const proc = fakeProc()
+    let release!: () => void
+    const held = new Promise<void>(resolve => { release = resolve })
+    hookCapture({ dirOf: () => '/synthetic', onStart: fn => disposers.push(onMeetingStart(fn)), onStop: fn => disposers.push(onMeetingStop(fn)),
+      stopMeeting, start: () => new Capture(proc.proc), join: async () => {} })
+    // the words said last are still being read when the meeting stops
+    disposers.push(hookTranscription({ store, modelPath: () => '/model.bin', send: () => {}, warn: () => {}, holdMs: 0,
+      transcriber: async (c, _heard, o) => { if (o?.partial) return []; if (!heard || c.startMs > 0) await held; return says(c) } }))
+    const m = startMeeting({ title: 'Standup', app: null, event: null })
+    /** what the Transcript tab offers, opened now, as Note.tsx asks for it (with the audio there: the worst case) */
+    const frames: Array<[string, ReturnType<typeof noteTranscriptNotice>]> = []
+    const open = (when: string) => {
+      const v = getMeeting(m.id)!
+      frames.push([when, noteTranscriptNotice(v, { recording: v.state === 'recording', hasAudio: true, hasTranscript: store.segments(m.id).length > 0, run: () => {}, upload: () => {} })])
+    }
+    proc.say('them', 0)
+    if (heard) await vi.waitFor(() => expect(store.segments(m.id)).toHaveLength(1))
+    proc.say('them', 2000)
+    await tick(); open('recording')
+    stopMeeting(m.id); open('stopped')
+    await tick(); open('finishing')
+    expect(store.meeting(m.id)).toMatchObject({ state: 'stopped', transcriptionPending: true })
+    release()
+    await recordingFinished(m.id); await transcriptFinished(m.id); open('transcribed')
+    expect(store.meeting(m.id)?.transcriptionPending).toBeFalsy()
+    // the summary is written: the notes mark the meeting done
+    store.updateMeeting(m.id, { state: 'done' }); open('summarized')
+    expect(frames.filter(([, notice]) => notice)).toEqual([])
   })
 })

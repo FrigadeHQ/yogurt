@@ -1,3 +1,4 @@
+import type { AskThread } from './agentTools'
 import type { Store } from '../store'
 import { meetingWords, respell } from '../vocab'
 import type { Library } from './store'
@@ -25,9 +26,32 @@ export type Retrieved = { kind: Kind; filters: Filters; items: Item[] }
 /** words that say nothing about what to find */
 const STOP = new Set(('what when where which while who whom whose why how did does doing done the and for about say said says tell told was were are is that this these those with from have has had having our ours my mine you your yours they them their there here been being will would could should can may might any all some also into just like then than out get got its his her hers she him one two from please give show list want need know meeting meetings call calls talk talked talking mention mentioned think thought anything something everything really very much many more most other others same such only own over under again further once ' +
   'did not yes went going goes gone felt feel').split(' '))
-const wordsOf = (q: string) => [...new Set(q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && !STOP.has(w)))]
+export const wordsOf = (q: string) => [...new Set(q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && !STOP.has(w)))]
 
-type Deps = { store: Pick<Store, 'meeting' | 'notes'>; library: Library; indexer: Pick<Indexer, 'ensure' | 'vectors'>; embedder: Pick<Embedder, 'query' | 'ready'> }
+/**
+ * A name or title in the question narrows the search only when every other word asked about that the meetings hold
+ * is in the narrowed meetings too. Read wrongly (a call's "Meeting host" label saved as an attendee, a meeting titled
+ * just "Meeting" in "in some meeting"), it then can't hide the meeting with the answer, in any language: it checks the
+ * words, not a list of them. said: the names or titles that matched, whose own words don't count.
+ */
+export function narrows(library: Pick<Library, 'wordHits'>, said: string[], rest: string, ids: string[]): boolean {
+  const own = new Set(said.flatMap(wordsOf))
+  return wordsOf(rest).filter((w) => !own.has(w)).every((w) => !library.wordHits([w], undefined, 1).length || library.wordHits([w], ids, 1).length > 0)
+}
+
+export function retrievalSearch(library: Library) {
+  return {
+    filters: parseFilters,
+    narrows: (said: string[], rest: string, ids: string[]) => narrows(library, said, rest, ids),
+    ranked(words: string[], ids?: string[], limit = 300) {
+      const at = new Map<number, number>()
+      library.wordHits(words, ids, limit, at)
+      return at
+    },
+  }
+}
+
+type Deps = { search?: AskThread; store: Pick<Store, 'meeting' | 'notes'>; library: Library; indexer: Pick<Indexer, 'ensure' | 'vectors'>; embedder: Pick<Embedder, 'query' | 'ready'> }
 
 /**
  * What to answer from, for a question across meetings: dates and people (and a scope, say a folder) narrow the
@@ -37,24 +61,27 @@ type Deps = { store: Pick<Store, 'meeting' | 'notes'>; library: Library; indexer
  * context: the question before, so a follow-up ("and the price?") is searched for what it follows on from.
  * follow: the meetings the answer before used, searched instead of all when the question narrows nothing itself.
  */
-export async function retrieve(d: Deps, question: string, o: { now: number; scope?: string[]; context?: string; follow?: string[] }): Promise<Retrieved> {
+export async function retrieve(d: Deps, question: string, o: { now: number; locale?: string; scope?: string[]; context?: string; follow?: string[] }): Promise<Retrieved> {
   let meetings = d.library.finished(!!o.scope)
   if (o.scope) { const s = new Set(o.scope); meetings = meetings.filter((m) => s.has(m.id)) }
   const people = new Map(d.library.people().map((p) => [p.meetingId, p.people]))
   const whoOf = (m: typeof meetings[number]) => new Set([...m.attendees, ...(people.get(m.id) ?? [])])
-  const filters = parseFilters(question, { now: o.now, names: [...new Set(meetings.flatMap((m) => [...whoOf(m)]))] })
+  const search = d.search ?? retrievalSearch(d.library)
+  const filters = await search.filters(question, { now: o.now, locale: o.locale, names: [...new Set(meetings.flatMap((m) => [...whoOf(m)]))] })
   if (filters.from !== undefined) meetings = meetings.filter((m) => m.startedAt >= filters.from! && m.startedAt < filters.to!)
   if (filters.people.length) {
     // all the people named; any of them when no meeting has them all
     const all = meetings.filter((m) => filters.people.every((p) => whoOf(m).has(p)))
-    meetings = all.length ? all : meetings.filter((m) => filters.people.some((p) => whoOf(m).has(p)))
+    const theirs = all.length ? all : meetings.filter((m) => filters.people.some((p) => whoOf(m).has(p)))
+    if (await search.narrows(filters.people, filters.rest, theirs.map(m => m.id))) meetings = theirs
+    else filters.people = []
   }
   // "how did you think it went?" is about the meeting just discussed, unless its words are found only elsewhere (a new subject)
   let followed = false
   if (!o.scope && filters.from === undefined && !filters.people.length && o.follow?.length) {
     const before = new Set(o.follow)
     const kept = meetings.filter((m) => before.has(m.id))
-    const hits = d.library.chunks(d.library.wordHits(wordsOf(filters.rest), undefined, EACH)).map((c) => c.meetingId)
+    const hits = d.library.chunks([...(await search.ranked(wordsOf(filters.rest), undefined, EACH)).keys()]).map((c) => c.meetingId)
     if (kept.length && (!hits.length || hits.some((id) => before.has(id)))) { meetings = kept; followed = true }
   }
   const narrowed = !!o.scope || filters.from !== undefined || filters.people.length > 0 || followed
@@ -64,10 +91,10 @@ export async function retrieve(d: Deps, question: string, o: { now: number; scop
   // how "it" went needs to know which meeting: with nothing narrowing them, search like any question
   if (kind === 'overview' && !narrowed) kind = 'find'
   if (!meetings.length) return { kind, filters, items: [] }
-  d.indexer.ensure(ids)
+  await d.indexer.ensure(ids)
 
-  const lineAt = new Map<number, number>()
-  const words = d.library.wordHits(wordsOf(filters.rest), narrowed ? ids : undefined, 300, lineAt).slice(0, EACH)
+  const lineAt = await search.ranked(wordsOf(filters.rest), narrowed ? ids : undefined)
+  const words = [...lineAt.keys()].slice(0, EACH)
   const q = d.embedder.ready() ? await d.embedder.query(o.context ? `${o.context}\n${question}` : question) : undefined
   const near = q ? d.indexer.vectors().top(q, EACH, narrowed ? new Set(ids) : undefined) : []
   let ranked = d.library.chunks(fuse([words, near])).filter((c) => byId.has(c.meetingId))

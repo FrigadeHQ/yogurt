@@ -1,6 +1,9 @@
 import { PERMISSION_KINDS } from '../main/permissions'
 import type { PermissionKind } from './types'
 
+/** How the main window is started with the computer's region, for the preload to read: YogurtApi region */
+export const REGION_ARG = '--yogurt-region='
+
 /**
  * What Yogurt can do on each computer, in one place, so main and the windows hide the same things.
  * A Mac has everything, as it always had. Windows and Linux turn features on here as each one gets its own helper.
@@ -44,10 +47,10 @@ export function platformOf(real: string, env: Record<string, string | undefined>
   return fake === 'darwin' || fake === 'win32' || fake === 'linux' ? fake : real
 }
 
-export type HelperKind = 'system' | 'audio' | 'mcp' | 'whisper'
+export type HelperKind = 'system' | 'audio' | 'mcp' | 'whisper' | 'parakeet'
 /** The helper programs in resources/bin. The Mac's system helper is yogurt-mac; on Windows and Linux it is yogurt-system. */
 export function helperFile(kind: HelperKind, platform: string): string {
-  const base = { system: platform === 'darwin' ? 'yogurt-mac' : 'yogurt-system', audio: 'yogurt-audio', mcp: 'yogurt-mcp', whisper: 'whisper-server' }[kind]
+  const base = { system: platform === 'darwin' ? 'yogurt-mac' : 'yogurt-system', audio: 'yogurt-audio', mcp: 'yogurt-mcp', whisper: 'whisper-server', parakeet: 'parakeet-server' }[kind]
   return platform === 'win32' ? `${base}.exe` : base
 }
 
@@ -61,7 +64,7 @@ export function supportedKinds(c: Capabilities): PermissionKind[] {
 }
 
 /** keys a Mac shortcut means something else on Windows and Linux (⌃⌘ is no pair there; full screen is F11) */
-const PC_KEYS: Record<string, string> = { '⌃⌘S': 'Ctrl+Shift+S', '⌃⌘A': 'Ctrl+Shift+A', '⌃⌘F': 'F11', '⌥⇧⌘V': 'Ctrl+Shift+V' }
+const PC_KEYS: Record<string, string> = { '⌃⌘S': 'Ctrl+Shift+S', '⌃⌘A': 'Ctrl+Shift+A', '⌃⌘F': 'F11', '⌥⇧⌘V': 'Ctrl+Shift+V', '⌘↩': 'Ctrl+Enter' }
 /** A shortcut written the Mac's way (⌘K, ⇧⌘C) as this computer writes it: the same on a Mac, Ctrl+K and Ctrl+Shift+C elsewhere */
 export function shortcutLabel(mac: string, platform: string): string {
   if (platform === 'darwin') return mac
@@ -75,6 +78,29 @@ export function shortcutLabel(mac: string, platform: string): string {
 /** The key held for commands (⌘K): ⌘ on a Mac, Ctrl on Windows and Linux (without the Windows key, which the system keeps) */
 export const commandKey = (e: { metaKey: boolean; ctrlKey: boolean }, platform: string): boolean =>
   platform === 'darwin' ? e.metaKey : e.ctrlKey && !e.metaKey
+
+const SYMBOL_CODES: Record<string, string> = { '/': 'Slash', '[': 'BracketLeft', ']': 'BracketRight', ',': 'Comma' }
+/**
+ * The key a shortcut press means, named the way KeyboardEvent.code names QWERTY's: 'KeyK', 'Digit1', 'Slash'. It goes by
+ * what the key types, so ⌘K is the K key on Dvorak or AZERTY too (#330: matching e.code, a key's position, made every
+ * shortcut land on the wrong key there). A key that types no Latin letter, digit or symbol of ours keeps its position:
+ * Russian and Greek layouts, dead keys, Alt held on a Mac. So does a symbol's key on a layout with no key of its own for
+ * that symbol (German has none for / or ]), and the number keys where they type symbols (AZERTY). layout: what this layout's keys type unshifted, once it is known. '' is
+ * no shortcut key.
+ */
+export function shortcutKey(e: { key: string; code: string }, layout?: ReadonlySet<string>): string {
+  const k = e.key ?? ''
+  // a named key ("Enter", "Dead") or a letter from another alphabet: its position
+  if (k.length !== 1 || k.charCodeAt(0) > 127) return e.code
+  if (/[a-z]/i.test(k)) return `Key${k.toUpperCase()}`
+  if (/[0-9]/.test(k)) return `Digit${k}`
+  if (SYMBOL_CODES[k]) return SYMBOL_CODES[k]
+  // the number row types symbols without Shift on AZERTY: those keys are still 1, 2, 3
+  if (/^Digit\d$/.test(e.code)) return e.code
+  // another symbol: the position counts only where one of ours sits on QWERTY and this layout has no key for it
+  const ours = Object.keys(SYMBOL_CODES).find((s) => SYMBOL_CODES[s] === e.code)
+  return ours && !layout?.has(ours) ? e.code : ''
+}
 
 /** One sentence's words on each computer: a Mac's as they always were; Windows and Linux share one (other) or have their own */
 export type OsWords = { mac: string } & ({ other: string } | { windows: string; linux: string })

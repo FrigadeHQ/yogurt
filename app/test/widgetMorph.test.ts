@@ -1,21 +1,42 @@
 import { describe, expect, it } from 'vitest'
-import { WidgetIntent, widgetContains, widgetDragLayout, widgetExpanded, widgetLayout, widgetRestLayout, widgetSettings, widgetSizedPill } from '../src/shared/widgetMorph'
+import { notchLayout, WidgetIntent, WidgetRow, widgetContains, widgetDragLayout, widgetExpanded, widgetHoverArea, widgetLayout, widgetRestLayout, widgetSettings, widgetSizedPill } from '../src/shared/widgetMorph'
 import { WidgetModel } from '../src/main/widgetModel'
 
+it('keeps a wider scaled notch inside the native click target limit', () => {
+  const display = { id: 1, bounds: { x: 0, y: 0, width: 3456, height: 2234 } }
+  const camera = { displayId: 1, left: 1543, right: 1913, height: 64 }
+  const layout = notchLayout(display, camera)!
+  expect(layout.open.width).toBe(600)
+  expect(layout.bounds.x + layout.notch!.x).toBe(camera.left)
+  expect(layout.open.height).toBe(328)
+  expect(layout.bounds.height).toBe(layout.open.height)
+  expect(layout.pill.height).toBe(70)
+})
+
 describe('recorder hover intent', () => {
-  it('opens after 220ms of rest and closes 480ms after leaving', () => {
+  it('opens the notch on entry without waiting for rest and keeps the 480ms close delay', () => {
+    const intent = new WidgetIntent(0)
+    intent.enter(100)
+    expect(intent.tick(100)).toBe(true)
+    intent.move(110)
+    expect(intent.tick(110)).toBeNull()
+    intent.leave(200)
+    expect(intent.tick(679)).toBeNull()
+    expect(intent.tick(680)).toBe(false)
+  })
+  it('opens after 120ms of rest and closes 480ms after leaving', () => {
     const intent = new WidgetIntent()
     intent.enter(0)
-    expect(intent.tick(219)).toBeNull()
+    expect(intent.tick(119)).toBeNull()
     intent.move(100)
-    expect(intent.tick(319)).toBeNull()
-    expect(intent.tick(320)).toBe(true)
+    expect(intent.tick(219)).toBeNull()
+    expect(intent.tick(220)).toBe(true)
     intent.leave(400)
     expect(intent.tick(879)).toBeNull()
     expect(intent.tick(880)).toBe(false)
   })
-  it('cancels leaving on reentry and waits 650ms after a drag', () => {
-    const intent = new WidgetIntent()
+  it.each([0, 120])('cancels leaving on reentry and waits 650ms after a drag (open delay %s)', delay => {
+    const intent = new WidgetIntent(delay)
     intent.enter(0); intent.tick(220); intent.leave(300); intent.enter(400)
     expect(intent.tick(1000)).toBeNull()
     intent.leave(1000); intent.tick(1480)
@@ -54,14 +75,47 @@ describe('recorder hover intent', () => {
   })
 })
 
+describe('recorder row width', () => {
+  it('asks for a new fit only when the row really changed width', () => {
+    const row = new WidgetRow()
+    row.fitted(49.3)
+    // The watcher's first report, and any repeat of it, is the width the pill already fits.
+    expect(row.moved(49.3)).toBe(false)
+    expect(row.moved(49.3004)).toBe(false)
+    // A wider font or badge while the clock keeps four characters.
+    expect(row.moved(52.1)).toBe(true)
+    row.fitted(52.1)
+    expect(row.moved(52.1)).toBe(false)
+    expect(row.moved(49.3)).toBe(true)
+  })
+  it('never asks for a fit before the first one, or for a row with no width', () => {
+    const row = new WidgetRow()
+    expect(row.moved(49.3)).toBe(false)
+    row.fitted(49.3)
+    expect(row.moved(0)).toBe(false)
+    expect(row.moved(Number.NaN)).toBe(false)
+  })
+  it('settles after one fit per width, however often the watcher reports', () => {
+    const row = new WidgetRow()
+    row.fitted(49.3)
+    let fits = 0
+    for (const width of [52.1, 52.1, 52.1, 52.1]) if (row.moved(width)) { fits++; row.fitted(width) }
+    expect(fits).toBe(1)
+  })
+})
+
 describe('recorder geometry', () => {
   const area = { x: -1200, y: -100, width: 1200, height: 900 }
-  it.each([-1200, -200])('keeps the card and its shared edge fixed through mute, timer growth and unmute at x=%s', x => {
-    const initial = widgetLayout({ x, y: 0, width: 75, height: 42 }, area)
+  it('adds no hover area around a floating pill even at the top of a display', () => {
+    const frame = widgetLayout({ x: -600, y: area.y, width: 79, height: 42 }, area)
+    expect(widgetHoverArea(frame)).toBeNull()
+  })
+  it.each([-1200, -200])('keeps the card and its shared edge fixed through mute, row growth and unmute at x=%s', x => {
+    const initial = widgetLayout({ x, y: 0, width: 79, height: 42 }, area)
     const left = x === area.x
     const edge = left ? initial.pill.x : initial.pill.x + initial.pill.width
     let frame = initial
-    for (const width of [124, 75, 82, 131, 82, 75]) {
+    for (const width of [128, 79, 109, 158, 109, 79]) {
       const pill = widgetSizedPill(frame, width + 0.2)
       expect(pill).toEqual({ ...initial.pill, width, x: left ? edge : edge - width })
       frame = { ...frame, pill }

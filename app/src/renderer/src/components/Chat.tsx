@@ -26,6 +26,7 @@ export function Ask({ id, recording, anchor, onSource }: { id: string; recording
   const animateOpen = useRef(false)
   const closing = useRef(false)
   useEffect(() => { setOpen(false); setConversationId(undefined); setError(false); closing.current = false }, [id])
+  useLayoutEffect(() => { if (!open) setToastDialog(null) }, [open, id])
   useEffect(() => {
     const media = window.matchMedia('(max-width: 999px)')
     const change = () => setNarrow(media.matches)
@@ -46,7 +47,8 @@ export function Ask({ id, recording, anchor, onSource }: { id: string; recording
     setToastDialog(dialog, expand && !narrow, animate)
     const running = animations.current.some(animation => animation.playState === 'running')
     const style = getComputedStyle(shell)
-    const interrupted = running ? { '--ask-left': style.left, '--ask-top': style.top, width: style.width, height: style.height, borderRadius: style.borderRadius } : undefined
+    // Computed radii retain values like 999px; animate the radius the box can actually paint.
+    const interrupted = running ? { '--ask-left': style.left, '--ask-top': style.top, width: style.width, height: style.height, borderRadius: `${Math.min(parseFloat(style.borderRadius), parseFloat(style.width) / 2, parseFloat(style.height) / 2)}px` } : undefined
     const was = { shell: style.opacity,
       dialog: getComputedStyle(dialog).opacity, body: getComputedStyle(body).opacity, button: getComputedStyle(button).opacity }
     animations.current.forEach(animation => animation.cancel()); animations.current = []
@@ -59,7 +61,7 @@ export function Ask({ id, recording, anchor, onSource }: { id: string; recording
       return fade
     }
     const from = button.getBoundingClientRect(), to = dialog.getBoundingClientRect()
-    const buttonRadius = parseFloat(getComputedStyle(button).borderRadius)
+    const buttonRadius = Math.min(parseFloat(getComputedStyle(button).borderRadius), from.width / 2, from.height / 2)
     const collapsed = { '--ask-left': `${from.x - to.x - 1}px`, '--ask-top': `${from.y - to.y - 1}px`, width: `${from.width}px`, height: `${from.height}px`, borderRadius: `${buttonRadius}px` }
     const expanded = { '--ask-left': '-1px', '--ask-top': '-1px', width: 'calc(100% + 2px)', height: 'calc(100% + 2px)', borderRadius: '12px' }
     shell.style.overflow = 'clip'
@@ -89,22 +91,44 @@ export function Ask({ id, recording, anchor, onSource }: { id: string; recording
       return
     }
     const dialog = panel.current
+    const footer = anchor.parentElement?.querySelector<HTMLElement>('.note-footer')
     const position = () => {
       const bounds = anchor.getBoundingClientRect()
-      dialog.style.setProperty('--chat-bottom', `${Math.max(16, innerHeight - bounds.bottom + 12)}px`)
+      const dock = footer?.querySelector<HTMLElement>('.transcript-player-dock')
+      let bottom = innerHeight - (trigger.current?.getBoundingClientRect().bottom ?? innerHeight - 18)
+      if (dock) {
+        const player = dock.getBoundingClientRect(), pane = footer!.getBoundingClientRect(), chat = dialog.getBoundingClientRect()
+        const space = (getComputedStyle(dialog).direction === 'rtl' ? pane.right - chat.right : chat.left - pane.left) - 12
+        if (space >= player.width + 16) {
+          dock.style.setProperty('--player-chat-start', `${Math.min((pane.width - player.width) / 2, space - player.width)}px`)
+          bottom = innerHeight - player.bottom
+        } else {
+          // At narrow widths the full controls cannot sit side by side; keep a gap above the player.
+          dock.style.removeProperty('--player-chat-start')
+          bottom = innerHeight - player.top + 12
+        }
+      }
+      dialog.style.setProperty('--chat-bottom', `${bottom}px`)
       // Reminders and download notices must not push Ask over the recording controls.
-      dialog.style.setProperty('--chat-height', `${narrow ? 440 : Math.max(0, bounds.height - 24)}px`)
+      dialog.style.setProperty('--chat-height', `${Math.max(0, innerHeight - bottom - bounds.top - 12)}px`)
     }
-    position()
     // Native modal behavior makes the covered note inert at narrow widths; desktop stays editable.
     if (narrow) dialog.showModal(); else dialog.show()
+    position()
     dialog.querySelector('textarea')?.focus({ preventScroll: true })
     morph(true, animateOpen.current)
     animateOpen.current = false
     const observer = new ResizeObserver(position)
     observer.observe(anchor)
+    // The player can appear or change rows while chat is open.
+    const playerObserver = new MutationObserver(position)
+    if (footer) playerObserver.observe(footer, { attributes: true, attributeFilter: ['style'] })
     window.addEventListener('resize', position)
-    return () => { observer.disconnect(); window.removeEventListener('resize', position); setToastDialog(null); dialog.close() }
+    return () => {
+      observer.disconnect(); playerObserver.disconnect(); window.removeEventListener('resize', position)
+      footer?.querySelector<HTMLElement>('.transcript-player-dock')?.style.removeProperty('--player-chat-start')
+      setToastDialog(null); dialog.close()
+    }
   }, [open, narrow, anchor])
   const close = (animate = true) => {
     if (closing.current) return
@@ -131,7 +155,7 @@ export function Ask({ id, recording, anchor, onSource }: { id: string; recording
           {error && <InlineError testId="chat-open-error"><span>{t("Couldn't load this conversation.")}</span>
             <button className="workspace-button" onClick={() => setAttempt(n => n + 1)}>{t('Try again')}</button>
           </InlineError>}
-          <AskConversation key={`${id}/${conversationVersion}`} id={conversationId ?? ''} pendingDraftKey={`meeting/${id}`} loadError={error} panel recording={recording} onSelect={next => { setConversationId(next); setConversationVersion(version => version + 1) }} onClose={() => close()}
+          <AskConversation key={`${id}/${conversationVersion}`} id={conversationId ?? ''} pendingDraftKey={`meeting/${id}`} loadError={error} panel openMeetingId={id} recording={recording} onSelect={next => { setConversationId(next); setConversationVersion(version => version + 1) }} onClose={() => close()}
             onExpand={conversationId ? () => { rememberScrollPositions(); close(false); window.yogurt.nav.go(`/chat/${conversationId}`) } : undefined}
             onDeleted={() => { close(false); setConversationId(undefined); window.yogurt.nav.go('/chat') }}
             onSource={(source, match) => { close(false); onSource(source, match) }} />

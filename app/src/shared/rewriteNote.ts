@@ -1,2 +1,2 @@
 /** A one-time instruction for regenerating a summary. */
-export const REWRITE_NOTE_MAX = 240
+export const REWRITE_NOTE_MAX = 500

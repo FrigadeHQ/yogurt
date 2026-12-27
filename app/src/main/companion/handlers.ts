@@ -5,7 +5,7 @@ import { createReadStream } from 'node:fs'
 import { mkdir, open, rm, stat, type FileHandle } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import type { Store } from '../store'
-import { applyOp, changesSince, type Op, type OpDeps } from './records'
+import { applyOp, changesSince, FOLDER_OP_KINDS, type FolderOp, type Op, type OpDeps } from './records'
 import { CHUNK_BYTES } from './frames'
 
 export type Scope = { folderId?: string; meetingIds?: string[] }
@@ -17,7 +17,7 @@ export const askSources = (sources: { n: number; meetingId: string; title: strin
   sources.map((s) => ({ n: s.n, meetingId: s.meetingId, title: s.title, atMs: s.atMs, text: s.excerpt ?? '' }))
 /** titleSource: 'default' for the phone's "Meeting at 3:04 PM", 'model' when Apple's model wrote it, 'typed' when the person did */
 /** language: the code of the language it was spoken in ('de'), as whisper takes it; left out when the phone didn't say */
-export type UploadMeeting = { id: string; title: string; titleSource: 'default' | 'model' | 'typed'; startedAt: number; endedAt: number; attendees: { name: string; email: string | null }[]; language?: string }
+export type UploadMeeting = { id: string; title: string; titleSource: 'default' | 'model' | 'typed'; startedAt: number; endedAt: number; trashedAt?: number; attendees: { name: string; email: string | null }[]; language?: string }
 export type PhoneDraft = { myNotes: string; transcript: { startMs: number; endMs: number; text: string }[]; summary?: string }
 
 export type HandlerDeps = {
@@ -29,9 +29,14 @@ export type HandlerDeps = {
   ops: Omit<OpDeps, 'nowMs'> & { /** a trash the desktop's own UI would refuse right now (saving, resuming) */ trashBlocked?: (meetingId: string) => boolean }
   now: () => number
   log: (...parts: unknown[]) => void
+  /** only a Mac decodes an older phone's m4a */
+  platform?: NodeJS.Platform
 }
 
 export type Hello = { desktopId: string; desktopName: string; desktopVersion: string }
+/** What this version takes beyond the first requests, said in the hello reply: a phone offers making, changing and
+ * deleting folders only to a computer that says folderEdits */
+export const CAN = ['folderEdits']
 
 /** Where an upload's audio collects until all of it is in */
 export const MAX_AUDIO = 2 * 1024 ** 3
@@ -82,6 +87,7 @@ function meetingOf(v: unknown): UploadMeeting {
   const language = languageOf(v.language)
   return {
     id: id(v.id), title: str(v.title, 200).trim() || 'Recording', startedAt, endedAt, ...(language ? { language } : {}),
+    ...(v.trashedAt == null ? {} : { trashedAt: ms(v.trashedAt) }),
     // anything else (left out, or from a newer phone) counts as the default title
     titleSource: v.titleSource === 'model' || v.titleSource === 'typed' ? v.titleSource : 'default',
     attendees: attendees.map((a) => {
@@ -105,11 +111,11 @@ function draftOf(body: Record<string, unknown>): PhoneDraft {
 }
 
 type Upload = { meeting: UploadMeeting; draft: PhoneDraft; file?: FileHandle; base: string; path: string; mime: string; next: number; of: number; size: number }
-/** what a phone may send: WAV (16 kHz mono, every platform transcribes it), or m4a from an older phone (Mac only) */
+/** what a phone may send: WAV (16 kHz mono, every platform transcribes it), or m4a from an older phone (only a Mac decodes it) */
 const AUDIO_TYPES: Record<string, string> = { 'audio/wav': '.wav', 'audio/mp4': '.m4a' }
 
 /** One phone's requests. `uploadDir` holds audio being received; it's emptied when the handlers are made. */
-export function createHandlers(d: HandlerDeps & { hello: () => Hello; uploadDir: string }) {
+export function createHandlers(d: HandlerDeps & { hello: (phoneModel?: unknown) => Hello; uploadDir: string }) {
   const uploads = new Map<string, Upload>()
   /** imports running now: a re-sent upload waits for its import to say whether the meeting really is in */
   const importing = new Map<string, Promise<void>>()
@@ -149,6 +155,8 @@ export function createHandlers(d: HandlerDeps & { hello: () => Hello; uploadDir:
     const index = int(body.index, 0, MAX_CHUNKS), of = int(body.of, 1, MAX_CHUNKS)
     const mime = body.mime === undefined ? 'audio/mp4' : body.mime
     if (index >= of || typeof mime !== 'string' || !AUDIO_TYPES[mime]) throw bad()
+    // refused before it is sent: the phone keeps the recording and tries again, as WAV once it can make one
+    if (mime === 'audio/mp4' && (d.platform ?? process.platform) !== 'darwin') { d.log('COMPANION', 'm4a needs a Mac', meetingId); throw new RequestError('failed') }
     if (importing.has(meetingId)) {
       if (await imported(meetingId)) return { received: index, done: true, imported: true }
       throw new RequestError('gone')
@@ -186,8 +194,15 @@ export function createHandlers(d: HandlerDeps & { hello: () => Hello; uploadDir:
 
   async function op(body: Record<string, unknown>) {
     const kinds = ['setMine', 'rename', 'addToFolder', 'removeFromFolder', 'trash', 'restore']
-    if (typeof body.kind !== 'string' || !kinds.includes(body.kind)) throw bad()
-    const o: Op = {
+    const folderKinds: readonly string[] = FOLDER_OP_KINDS
+    if (typeof body.kind !== 'string' || !(kinds.includes(body.kind) || folderKinds.includes(body.kind))) throw bad()
+    // an edit to a folder itself names the folder and when it was made, and no meeting
+    const o: Op | FolderOp = folderKinds.includes(body.kind) ? {
+      kind: body.kind as FolderOp['kind'], folderId: id(body.folderId), at: ms(body.at),
+      ...(body.name !== undefined ? { name: str(body.name, 200) } : {}),
+      ...(body.icon !== undefined ? { icon: str(body.icon, 64) } : {}),
+      ...(body.color !== undefined ? { color: str(body.color, 64) } : {}),
+    } : {
       kind: body.kind as Op['kind'], meetingId: id(body.meetingId),
       ...(body.folderId !== undefined ? { folderId: id(body.folderId) } : {}),
       ...(body.text !== undefined ? { text: str(body.text, 1_000_000) } : {}),
@@ -232,7 +247,7 @@ export function createHandlers(d: HandlerDeps & { hello: () => Hello; uploadDir:
       switch (msg.type) {
         case 'hello': {
           if (body.schema !== 1) throw new RequestError('schema')
-          return await ok({ ...d.hello(), epoch: changesSince(d.store, Number.MAX_SAFE_INTEGER, 1).epoch })
+          return await ok({ ...d.hello(body.phoneModel), epoch: changesSince(d.store, Number.MAX_SAFE_INTEGER, 1).epoch, can: CAN })
         }
         case 'pull': {
           const since = int(body.since ?? 0), limit = int(body.limit ?? 200, 1, 10_000)

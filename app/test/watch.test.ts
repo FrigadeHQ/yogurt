@@ -348,7 +348,8 @@ describe('binding a call after any recording start', () => {
     await w.tick(); clock += 10_000
     reading = { micApps: [mic], events: [], runningApps: [callAppId(mic.bundleId)!] }; await w.tick()
     expect(active?.app).toBe(appName)
-    reading = { micApps: [], events: [] }; clock += 10_000; await w.tick()
+    // the mic let go in a call that goes on: the app that runs it is still running
+    reading = { micApps: [], events: [], runningApps: [callAppId(mic.bundleId)!] }; clock += 10_000; await w.tick()
     expect(log).toEqual([])
     clock += 20_000; await w.tick()
     expect(log).toEqual(['stop'])
@@ -383,6 +384,43 @@ describe('binding a call after any recording start', () => {
   })
 })
 
+
+// macOS 26: the Phone app runs a FaceTime call answered from its banner and quits a few seconds after hang-up (#380)
+describe('FaceTime ends when the app running the call quits', () => {
+  const ft = { bundleId: 'com.apple.avconferenced', name: 'avconferenced' }
+  let asked: Array<string[] | undefined>
+  const ftWatcher = () => new Watcher({
+    read: async (_now, o) => { asked.push(o?.owners); return reading }, now: () => clock, active: () => active,
+    bindApp: (_id, app) => (active = { ...active!, app }),
+    offer: (p) => log.push('offer:' + p.key), askStop: () => log.push('stop'), hide: () => log.push('hide'),
+    silentMs: () => silent, autoStop: (m) => log.push('auto:' + m.id), autoStopOn: () => auto,
+  })
+  beforeEach(() => { asked = []; active = meeting({ app: 'FaceTime' }); silent = 0; auto = true; w = ftWatcher() })
+  it('stops two seconds after the Phone app quits and FaceTime is off the mic, with no quiet minute', async () => {
+    reading = { micApps: [ft], events: [], runningApps: ['com.apple.mobilephone'] }
+    await w.tick()
+    // hung up: off the mic, the Phone app still closing
+    reading = { micApps: [], events: [], runningApps: ['com.apple.mobilephone'] }
+    clock += 1500; await w.tick()
+    reading = { micApps: [], events: [], runningApps: [] }
+    clock += 1500; await w.tick()
+    expect(log).toEqual(['auto:m1'])
+    // the app that runs FaceTime's calls is asked about even with nothing on the mic
+    expect(asked.at(-1)).toEqual(['com.apple.FaceTime', 'com.apple.mobilephone'])
+  })
+  it('a call that goes on with the mic let go for a moment, the Phone app still running, is not stopped', async () => {
+    reading = { micApps: [ft], events: [], runningApps: ['com.apple.mobilephone'] }
+    await w.tick()
+    reading = { micApps: [], events: [], runningApps: ['com.apple.mobilephone'] }
+    for (let i = 0; i < 5; i++) { clock += 1500; await w.tick() }
+    expect(log).toEqual([])
+  })
+  it('a Zoom recording is never asked about the Phone app', async () => {
+    active = meeting({ app: 'Zoom' })
+    await w.tick()
+    expect(asked.at(-1) ?? []).toEqual([])
+  })
+})
 
 it('does not keep a FaceTime recording alive for the shared daemon after FaceTime exits', async () => {
   active = meeting({ app: 'FaceTime' }); silent = 60_000; auto = true; w = autoWatcher()
@@ -495,7 +533,7 @@ it('Close does not change automatic-stop rules when the setting is enabled later
 // when the call ended nothing stopped: a hand start never stopped by itself, and the stop card needs a quiet minute. The
 // meeting window and its Leave button going away is a second sign the call ended, even while Zoom keeps the mic.
 describe('the call window going away ends the call', () => {
-  let win: { goneMs: number } | null
+  let win: { goneMs: number; tab?: boolean } | null
   const windowWatcher = () => new Watcher({
     read: async () => reading, now: () => clock, active: () => active,
     bindApp: (_id, app) => (active = { ...active!, app }),
@@ -517,10 +555,20 @@ describe('the call window going away ends the call', () => {
   it('a note started by hand stops by itself once Zoom\'s meeting window is gone, though Zoom keeps the mic', async () => {
     const info = vi.spyOn(console, 'info')
     await callStartedByHand()
-    clock += 8_000; win = { goneMs: 8_000 }; await w.tick()
+    clock += 8_000; win = { goneMs: 8_000 }; silent = 8_000; await w.tick()
     expect(log).toEqual(['auto:m1'])
-    expect(info).toHaveBeenCalledWith('CALL gone meeting=m1 app=Zoom idle_ms=0 silent_ms=0 via=window window_ms=8000 mic=us.zoom.xos')
+    expect(info).toHaveBeenCalledWith('CALL gone meeting=m1 app=Zoom idle_ms=0 silent_ms=8000 via=window window_ms=8000 mic=us.zoom.xos')
     info.mockRestore()
+  })
+  // 12-03: the window reader stalled for 18 minutes mid-call, then read Zoom's window as gone; the recording ended
+  // while Zoom held the mic and people were still talking, and the rest of the meeting went unrecorded
+  it('a window that looks gone while the app holds the mic and people are talking only asks: it is no hang-up', async () => {
+    await callStartedByHand()
+    clock += 8_000; win = { goneMs: 8_000 }; silent = 27; await w.tick()
+    expect(log).toEqual(['stop'])
+    // gone quiet with the window still gone: that is the call over
+    clock += 8_000; win = { goneMs: 16_000 }; silent = 8_000; await w.tick()
+    expect(log).toEqual(['stop', 'hide', 'auto:m1'])
   })
   it('keeps logging the mic every 10 s while the stop card is up', async () => {
     const info = vi.spyOn(console, 'info')
@@ -566,10 +614,229 @@ describe('the call window going away ends the call', () => {
     win = { goneMs: 0 }; clock += 1_500; await w.tick()
     expect(log).toEqual([])
   })
+  // Hanging up a Zoom call took over ten seconds to end the recording: Zoom let go of the mic, its window went away a
+  // moment later, and the eight-second wait for the window started only then. Both gone together is the hang-up.
+  describe('Zoom hung up: its window gone and Zoom off the mic at once', () => {
+    const onCall = async (app = zoom) => { active = meeting(); reading = { micApps: [app], events: [] }; win = { goneMs: 0 }; await w.tick() }
+    it('ends the recording after two seconds of both, and watches for the call to come back', async () => {
+      const info = vi.spyOn(console, 'info')
+      await onCall()
+      reading = { micApps: [], events: [] }
+      clock += 1_500; win = { goneMs: 1_000 }; await w.tick()
+      expect(log).toEqual([])
+      clock += 1_500; win = { goneMs: 2_500 }; await w.tick()
+      expect(log).toEqual(['auto:m1'])
+      expect(info).toHaveBeenCalledWith('CALL gone meeting=m1 app=Zoom idle_ms=3000 silent_ms=0 via=hung-up window_ms=2500 mic=none')
+      info.mockRestore()
+    })
+    it('not while Zoom still holds the mic: a window that looks gone for a few seconds is a blip', async () => {
+      await onCall()
+      for (let ms = 1_500; ms <= 6_000; ms += 1_500) { clock += 1_500; win = { goneMs: ms }; await w.tick() }
+      expect(log).toEqual([])
+    })
+    it('not while the window is there: Zoom lets go of the mic for a moment in a call that goes on', async () => {
+      await onCall()
+      reading = { micApps: [], events: [] }
+      for (let i = 0; i < 4; i++) { clock += 1_500; await w.tick() }
+      expect(log).toEqual([])
+    })
+    it('not when Zoom never had the mic in this recording (a call on the phone): the window alone decides, at eight seconds', async () => {
+      active = meeting(); reading = { micApps: [], events: [] }; win = { goneMs: 0 }; await w.tick()
+      clock += 3_000; win = { goneMs: 3_000 }; await w.tick()
+      clock += 3_000; win = { goneMs: 6_000 }; await w.tick()
+      expect(log).toEqual([])
+      clock += 2_000; win = { goneMs: 8_000 }; await w.tick()
+      expect(log).toEqual(['auto:m1'])
+    })
+  })
+
+  // The window gone and the app off the mic together look like a hang-up, yet the window reader has read a window gone
+  // mid-call and Zoom lets go of the mic for a moment: the log says how long both lasted in a call that went on
+  // (under the two seconds that end a Zoom call), so the wait can be judged against real calls.
+  describe('the log of a call that went on', () => {
+    const lines = (info: { mock: { calls: unknown[][] } }, start: string) => info.mock.calls.map(([l]) => String(l)).filter((l) => l.startsWith(start))
+    const onCall = async () => { active = meeting(); reading = { micApps: [zoom], events: [] }; win = { goneMs: 0 }; await w.tick() }
+    it('says how long the window was gone and the app off the mic at once', async () => {
+      const info = vi.spyOn(console, 'info')
+      await onCall()
+      reading = { micApps: [], events: [] }
+      clock += 1_500; win = { goneMs: 1_000 }; await w.tick()
+      expect(lines(info, 'CALL went-on')).toEqual([])
+      clock += 1_500; win = { goneMs: 0 }; await w.tick()
+      expect(lines(info, 'CALL went-on')).toEqual(['CALL went-on meeting=m1 app=Zoom both_ms=1000 on_mic=false window_ms=0'])
+      // once per time, and the recording goes on
+      clock += 1_500; await w.tick()
+      expect(lines(info, 'CALL went-on')).toHaveLength(1)
+      expect(log).toEqual([])
+      info.mockRestore()
+    })
+    it('says so too when the mic is what comes back', async () => {
+      const info = vi.spyOn(console, 'info')
+      await onCall()
+      reading = { micApps: [], events: [] }
+      clock += 1_500; win = { goneMs: 4_000 }; await w.tick()
+      reading = { micApps: [zoom], events: [] }
+      clock += 1_500; win = { goneMs: 5_500 }; await w.tick()
+      expect(lines(info, 'CALL went-on')).toEqual(['CALL went-on meeting=m1 app=Zoom both_ms=1500 on_mic=true window_ms=5500'])
+      info.mockRestore()
+    })
+    it('says nothing when only one of the two went away, or when the recording stopped', async () => {
+      const info = vi.spyOn(console, 'info')
+      await onCall()
+      clock += 1_500; win = { goneMs: 1_500 }; await w.tick()
+      clock += 1_500; win = { goneMs: 0 }; await w.tick()
+      reading = { micApps: [], events: [] }; clock += 1_500; await w.tick()
+      reading = { micApps: [zoom], events: [] }; clock += 1_500; await w.tick()
+      reading = { micApps: [], events: [] }; clock += 8_000; win = { goneMs: 8_000 }; await w.tick()
+      expect(log).toEqual(['auto:m1'])
+      expect(lines(info, 'CALL went-on')).toEqual([])
+      info.mockRestore()
+    })
+    it('says how long the app was off the mic each time it takes it again', async () => {
+      const info = vi.spyOn(console, 'info')
+      await onCall()
+      clock += 1_500; await w.tick()
+      reading = { micApps: [], events: [] }; clock += 1_500; await w.tick(); clock += 1_500; await w.tick()
+      reading = { micApps: [zoom], events: [] }; clock += 1_500; await w.tick()
+      clock += 1_500; await w.tick()
+      expect(lines(info, 'CALL mic-back')).toEqual(['CALL mic-back meeting=m1 app=Zoom off_ms=4500'])
+      info.mockRestore()
+    })
+    it('joining late is no mic coming back: the app was never on it in this recording', async () => {
+      const info = vi.spyOn(console, 'info')
+      active = meeting(); reading = { micApps: [], events: [] }; await w.tick()
+      reading = { micApps: [zoom], events: [] }; clock += 20_000; await w.tick()
+      expect(lines(info, 'CALL mic-back')).toEqual([])
+      info.mockRestore()
+    })
+  })
+  // #138 11-25: a Teams popup hid the call for 10 s, the recording stopped as call-ended, and the call went on 7 more
+  // minutes with Teams on the mic. A recording ending dismisses its call until the app lets go of the mic, so no offer came.
+  it('a call that ended by its window but comes back while the app still holds the mic is offered again', async () => {
+    const looks: Array<{ app: string | null; back: () => void }> = []
+    w = new Watcher({
+      read: async () => reading, now: () => clock, active: () => active,
+      bindApp: (_id, app) => (active = { ...active!, app }),
+      offer: (p) => log.push('offer:' + p.key), askStop: () => log.push('stop'), hide: () => log.push('hide'),
+      silentMs: () => silent, callWindow: () => win,
+      autoStop: (m) => { log.push('auto:' + m.id); active = null; w.cleared() }, autoStopOn: () => auto,
+      lookForCall: (m, back) => looks.push({ app: m.app, back }),
+    })
+    active = meeting(); reading = { micApps: [zoom], events: [] }; win = { goneMs: 0 }; await w.tick()
+    clock += 8_000; win = { goneMs: 8_000 }; silent = 8_000; await w.tick()
+    expect(log).toEqual(['auto:m1'])
+    expect(looks.map((l) => l.app)).toEqual(['Zoom'])
+    // still on the mic, the window not back yet: no offer (a call that ended while the app keeps the mic stays quiet)
+    for (let i = 0; i < 5; i++) { clock += 1_500; await w.tick() }
+    expect(log).toEqual(['auto:m1'])
+    // the window with people is back
+    looks[0].back(); clock += 1_500; await w.tick()
+    expect(log).toEqual(['auto:m1', 'offer:app:us.zoom.xos'])
+    // one offer, not a stream
+    for (let i = 0; i < 5; i++) { clock += 1_500; await w.tick() }
+    expect(log.filter((l) => l.startsWith('offer'))).toHaveLength(1)
+  })
+  it('no look for the call coming back when the app let go of the mic (that call is over)', async () => {
+    const looks: string[] = []
+    w = new Watcher({
+      read: async () => reading, now: () => clock, active: () => active, bindApp: (_id, app) => (active = { ...active!, app }),
+      offer: () => {}, askStop: () => {}, hide: () => {}, silentMs: () => silent, callWindow: () => win,
+      autoStop: () => {}, autoStopOn: () => true, lookForCall: (m) => looks.push(m.id),
+    })
+    active = meeting(); reading = { micApps: [zoom], events: [] }; win = { goneMs: 0 }; await w.tick()
+    reading = { micApps: [], events: [] }; clock += 8_000; win = { goneMs: 8_000 }; await w.tick()
+    expect(looks).toEqual([])
+  })
   it('a card start still ends by the mic as before', async () => {
     active = meeting()
     reading = { micApps: [zoom], events: [] }; await w.tick()
     reading = { micApps: [], events: [] }; silent = 60_000; clock += 5_000; await w.tick()
     expect(log).toEqual(['auto:m1'])
+  })
+  // 12-09: a Meet call in Chrome ended and the recording ran on. Its tab is followed now, but another tab brought to the
+  // front hides it from the reader as well, while the call goes on and the browser keeps the mic.
+  describe('a Meet tab', () => {
+    const chrome = { bundleId: 'com.google.Chrome.helper', name: 'Google Chrome Helper' }
+    const onMeet = async () => {
+      active = meeting({ app: 'Chrome' }); reading = { micApps: [chrome], events: [], runningApps: ['com.google.Chrome'] }; win = { goneMs: 0, tab: true }; await w.tick()
+    }
+    const offMic = () => { reading = { ...reading, micApps: [] } }
+    /** ticks 1.5 s apart, the tab gone all along */
+    const away = async (ms: number) => { for (let t = 0; t < ms; t += 1_500) { clock += 1_500; win = { goneMs: win!.goneMs + 1_500, tab: true }; await w.tick() } }
+    it('the call ends (the tab goes and the browser leaves the mic): stops eight seconds later like Zoom, even with sound in the room', async () => {
+      const info = vi.spyOn(console, 'info')
+      await onMeet(); offMic()
+      await away(7_500)
+      expect(log).toEqual([])
+      await away(1_500)
+      expect(log).toEqual(['auto:m1'])
+      expect(info).toHaveBeenCalledWith('CALL gone meeting=m1 app=Chrome idle_ms=9000 silent_ms=0 via=window window_ms=9000 mic=none')
+      info.mockRestore()
+    })
+    it.each([true, false])('another tab in front while the browser keeps the mic is the call going on: no stop and no question, however long or quiet (stopping on: %s)', async on => {
+      auto = on
+      await onMeet(); silent = 60_000
+      await away(10 * MIN)
+      expect(log).toEqual([])
+    })
+    it('the browser off the mic for a moment while the tab is behind another is a blip; for good, the call ends eight seconds later, not at once', async () => {
+      await onMeet()
+      await away(MIN)
+      offMic(); await away(3_000)
+      reading = { ...reading, micApps: [chrome] }; await away(1_500)
+      expect(log).toEqual([])
+      offMic(); await away(7_500)
+      expect(log).toEqual([])
+      await away(1_500)
+      expect(log).toEqual(['auto:m1'])
+    })
+  })
+})
+
+describe('automatic meeting detection', () => {
+  it('withdraws the offer immediately and only offers again after detection is enabled', async () => {
+    reading = { micApps: [zoom], events: [] }
+    await w.tick()
+    expect(log).toEqual(['offer:app:us.zoom.xos'])
+    w.setDetectionEnabled(false)
+    expect(w.onCall()).toBe(false)
+    await w.tick()
+    expect(log).toEqual(['offer:app:us.zoom.xos', 'hide'])
+    w.setDetectionEnabled(true)
+    await w.tick()
+    expect(log.at(-1)).toBe('offer:app:us.zoom.xos')
+  })
+
+  it.each([false, true])('leaves a manual or ongoing recording under user control when auto-stop is %s', async enabled => {
+    w = autoWatcher()
+    auto = enabled
+    active = meeting()
+    reading = { micApps: [zoom], events: [] }
+    await w.tick()
+    w.setDetectionEnabled(false)
+    reading = { micApps: [], events: [] }
+    clock += 10 * MIN
+    silent = 10 * MIN
+    await w.tick()
+    active = meeting({ id: 'manual', app: null })
+    await w.tick()
+    expect(w.onCall()).toBe(true)
+    expect(active.app).toBeNull()
+    expect(log).toEqual(['hide'])
+  })
+
+  it('skips signal reads while off and discards a read started before an off/on cycle', async () => {
+    let finish!: (reading: Reading) => void
+    const read = vi.fn(() => new Promise<Reading>(resolve => { finish = resolve }))
+    w = new Watcher({ read, now: () => clock, active: () => active, bindApp: vi.fn(), offer: vi.fn(p => log.push(p.key)), askStop: vi.fn(), hide: vi.fn() })
+    const old = w.tick()
+    w.setDetectionEnabled(false)
+    w.setDetectionEnabled(true)
+    finish({ micApps: [zoom], events: [] })
+    await old
+    expect(log).toEqual([])
+    w.setDetectionEnabled(false)
+    await w.tick()
+    expect(read).toHaveBeenCalledTimes(1)
   })
 })

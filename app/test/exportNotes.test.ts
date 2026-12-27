@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fileNameFor, shareTarget, toClipboard, toMarkdownFile, toPlainText, transcriptDoc } from '../src/shared/exportNotes'
+import { fileNameFor, shareTarget, toClipboard, toMarkdownFile, toPlainText, transcriptClipboard, transcriptDoc } from '../src/shared/exportNotes'
 import { language, setLanguage } from '../src/shared/i18n'
 import { docToMd } from '../src/shared/markdown'
 import type { Meeting, Segment } from '../src/shared/types'
@@ -70,11 +70,28 @@ describe('toMarkdownFile', () => {
     expect(file.split('\n')[2]).toMatch(/^.*2026.* · Recorded with \[Yogurt\]\(https:\/\/yogurt\.so\)$/)
   })
   it('leaves out the transcript section when nothing was heard', () => expect(toMarkdownFile(meeting, 'x', [])).not.toContain('Transcript'))
+  it.each(['| --- | --- |', '| :--- | ---: |'])('keeps table text and its alignment row when copying or exporting: %s', rule => {
+    const table = `| Plan | Price |\n${rule}\n| Starter | $0 |\n| Team | $12 |`
+    expect(toClipboard(table).text).toBe(table)
+    expect(toMarkdownFile(meeting, table, [], false)).toContain(`\n\n${table}\n`)
+    expect(toMarkdownFile(meeting, '', [], false, table)).toContain(`## My notes\n\n${table}\n`)
+  })
 })
 
 describe('transcriptDoc', () => {
   it('copies as plain turns', () => {
     expect(toPlainText(docToMd(transcriptDoc(segments.slice(0, 3))))).toBe('You (0:00)\nHi all. Starting now.\n\nMaya (0:06)\nHello *there*')
+  })
+  it('puts no space between lines in a language written without spaces', () => {
+    expect(toPlainText(docToMd(transcriptDoc([seg('me', 0, 'その長い顎には歯が並び'), seg('me', 3000, '郊外には別の手術があり。'), seg('me', 5000, 'つまり'), seg('me', 6000, 'OK then.'), seg('me', 7000, 'Right.')])))).toBe('You (0:00)\nその長い顎には歯が並び郊外には別の手術があり。つまり OK then. Right.')
+  })
+})
+
+describe('transcriptClipboard', () => {
+  it('gives one line per turn, and a paragraph per turn with the name in bold', () => {
+    const { text, html } = transcriptClipboard([...segments.slice(0, 3), seg('them', 9000, 'a < b & "c"', 'Ann Lee')])
+    expect(text).toBe('[0:00] You: Hi all. Starting now.\n[0:06] Maya: Hello *there*\n[0:09] Ann Lee: a < b & "c"')
+    expect(html).toBe('<p>[0:00] <strong>You</strong>: Hi all. Starting now.</p><p>[0:06] <strong>Maya</strong>: Hello *there*</p><p>[0:09] <strong>Ann Lee</strong>: a &lt; b &amp; &quot;c&quot;</p>')
   })
 })
 
@@ -100,6 +117,7 @@ describe('more shapes', () => {
   it('gives nothing for empty notes', () => {
     expect(toClipboard('').text).toBe('')
     expect(toClipboard('  \n ').text.trim()).toBe('')
+    expect(toClipboard('## ', true)).toEqual({ text: '', html: '' })
   })
   it('puts the title in the file as typed, with Markdown characters made literal', () => {
     expect(toMarkdownFile({ ...meeting, title: 'Q3 *plan* [x]' }, 'n', []).startsWith('# Q3 \\*plan\\* \\[x\\]\n')).toBe(true)

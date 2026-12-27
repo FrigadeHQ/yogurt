@@ -43,12 +43,17 @@ export function setup(o: { enabled?: boolean; changes?: boolean; platform?: stri
     ask: rec('ask', async () => ({ answer: 'Travel stays flat [1].', sources: [{ n: 1, meetingId: older.id, title: 'Budget review', startedAt: older.startedAt, atMs: 65_000, excerpt: 'Travel spend is down a little.' }] })),
     comingUp: rec('comingUp', async () => ({ status: 'granted' as const, events: [EVENT] })),
     calendarDay: rec('calendarDay', async () => ({ status: 'granted' as const, events: [EVENT] })),
-    settings: () => ({ myName: 'Sam Rivera', locale: 'en', spoken: 'en', summaryLanguage: '', jargon: ['Acme'], stopWhenCallEnds: true, keepRecordings: false }),
+    settings: () => ({ myName: 'Sam Rivera', locale: 'en', spoken: 'en', summaryLanguage: '', jargon: ['Acme'], stopWhenCallEnds: true, keepRecordings: false, liveTranscript: true, transcriptionTiming: 'live', summaryTiming: 'after-call' }),
     changed: rec('changed', () => {}),
     imported: rec('imported', () => {}),
     rename: rec('rename', (id: string, title: string) => { store.updateMeeting(id, { title, titleSource: 'user' }); return true }),
     setAttendees: rec('setAttendees', (id: string, people) => { store.updateMeeting(id, { attendees: people, keepAttendees: true }); return true }),
     linkEvent: rec('linkEvent', async (id: string, eventId: string) => { if (eventId !== EVENT.id) return false; store.updateMeeting(id, { eventId }); return true }),
+    prepare: rec('prepare', async (eventId: string) => {
+      if (eventId !== EVENT.id) return null
+      const had = store.meetingForEvent(EVENT.id)
+      return had?.id ?? store.createMeeting({ title: EVENT.title, startedAt: EVENT.start, endedAt: null, eventId: EVENT.id, app: null, attendees: EVENT.attendees, state: 'prepared' }).id
+    }),
     unlinkEvent: rec('unlinkEvent', (id: string) => { store.updateMeeting(id, { eventId: null }); return true }),
     trash: rec('trash', (id: string) => { store.trashMeeting(id); return 'trashed' as const }),
     restore: rec('restore', (id: string) => { store.restoreMeeting(id); return true }),
@@ -65,6 +70,8 @@ export function setup(o: { enabled?: boolean; changes?: boolean; platform?: stri
     recording: () => recording ?? null,
     setJargon: rec('setJargon', (terms: string[]) => terms),
     setSpoken: rec('setSpoken', () => true),
+    setTranscriptionTiming: rec('setTranscriptionTiming', () => true),
+    setSummaryTiming: rec('setSummaryTiming', () => true),
     setSummaryLanguage: rec('setSummaryLanguage', () => true),
     ...o.app,
   }

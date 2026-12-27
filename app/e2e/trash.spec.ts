@@ -1,4 +1,5 @@
-import { openFromCorner } from './cornerNavigation'
+import { expectFolderCount } from './folderCount'
+import { openTrash, pressSettingsShortcut } from './cornerNavigation'
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { existsSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -24,12 +25,11 @@ async function withMeetings(app: ElectronApplication, page: Page) {
 }
 const row = (page: Page, title: string) => page.locator('.native-meeting-row').filter({ hasText: title })
 const del = async (page: Page, title: string) => {
-  await row(page, title).hover()
-  await row(page, title).getByTestId('past-note-more').click()
+  await row(page, title).click({ button: 'right' })
   await page.getByTestId('past-note-trash').click()
   // The previous toast can still be visible while the asynchronous list refresh is pending.
   await expect(row(page, title)).toHaveCount(0)
-  await expect(page.getByTestId('trash-toast')).toContainText('Moved to the Trash')
+  await expect(page.getByTestId('trash-toast')).toContainText('Moved to Trash')
 }
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const) test(`a moving row keeps its click target (${reducedMotion})`, async () => {
@@ -48,8 +48,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) test(`a moving
         return animation
       }
     })
-    await row(page, 'Budget review').hover()
-    await row(page, 'Budget review').getByTestId('past-note-more').click()
+    await row(page, 'Budget review').click({ button: 'right' })
     await page.getByTestId('past-note-trash').click()
     await expect(page.getByTestId('past-note')).toHaveCount(3)
     await expect(page.getByTestId('trash-undo')).toBeVisible()
@@ -71,35 +70,32 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) test(`a moving
   } finally { await app.close() }
 })
 
-test('meeting rows swap metadata for More without shifting content and share pointer and keyboard actions', async () => {
+test('meeting rows keep the time in place on hover and share pointer and keyboard context actions', async () => {
   const { app, page } = await launch()
   try {
     await withMeetings(app, page)
-    const card = row(page, 'Budget review'), link = card.locator('.native-meeting-link'), more = card.getByTestId('past-note-more')
+    const card = row(page, 'Budget review'), link = card.locator('.native-meeting-link')
     await page.mouse.move(0, 0)
-    await expect(more).toHaveCSS('opacity', '0')
-    const meta = card.locator('.meeting-meta')
-    await expect(meta).toHaveCSS('opacity', '1')
+    const time = link.locator('time')
+    await expect(time).toBeVisible()
+    await expect(time).not.toBeEmpty()
+    await expect(link).not.toContainText(/\d+ min\b/)
+    const stamp = await time.innerText()
     const before = await link.boundingBox()
-    const metaBefore = await meta.boundingBox()
-    const rowBox = await card.boundingBox()
-    expect(rowBox!.x + rowBox!.width - metaBefore!.x - metaBefore!.width).toBeCloseTo(8)
     await card.hover()
-    await expect(more).toHaveCSS('opacity', '1')
-    await expect(more).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-    await expect(meta).toHaveCSS('opacity', '0')
-    expect((await meta.boundingBox())!.width).toEqual(metaBefore!.width)
+    await expect(card.getByRole('button')).toHaveCount(1)
+    await expect(card.getByRole('checkbox')).toHaveCount(0)
+    await expect(time).toBeVisible()
+    await expect(time).toHaveText(stamp)
     expect(await link.boundingBox()).toEqual(before)
-    await more.hover()
-    expect(await more.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(await more.evaluate(el => {
-      const probe = document.createElement('span'); probe.style.backgroundColor = 'var(--control-hover)'; el.append(probe)
-      const color = getComputedStyle(probe).backgroundColor; probe.remove(); return color
-    }))
     await page.mouse.move(0, 0)
     await link.focus()
     await page.keyboard.press('Tab')
-    await expect(more).toBeFocused()
-    await page.keyboard.press('Space')
+    await expect(row(page, 'Weekly sync').locator('.native-meeting-link')).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(link).toBeFocused()
+    await expect(time).toHaveText(stamp)
+    await page.keyboard.press('Shift+F10')
     const menu = page.getByTestId('meeting-row-menu')
     await expect(menu.getByRole('menuitem')).toHaveText(['Select', 'Add to folder', 'Move to Trash'])
     await expect(menu.getByRole('menuitem', { name: 'Select', exact: true })).toBeFocused()
@@ -140,7 +136,7 @@ test('toasts follow appearance; the latest deletion can be undone from the keybo
       if (theme === 'dark') expect(red).toBeLessThan(80)
       else expect(red).toBeGreaterThan(220)
       expect(alpha).toBeGreaterThan(230)
-      await expect(toast).toHaveCSS('color', theme === 'dark' ? 'rgb(231, 230, 235)' : 'rgb(41, 41, 44)')
+      await expect(toast).toHaveCSS('color', theme === 'dark' ? 'rgb(231, 230, 235)' : 'rgb(41, 41, 41)')
       await page.getByTestId('trash-undo').focus()
       await page.keyboard.press('Enter')
       await expect(toast).toHaveCount(0)
@@ -179,12 +175,13 @@ test('the toast countdown pauses on hover and focus, then dismisses when time ru
     await expect(toast).toBeVisible()
     await page.getByTestId('search-open').focus()
     await expect(toast).toHaveCount(0, { timeout: 10_000 })
-    await openFromCorner(page, 'nav-trash')
+    await openTrash(page)
     await expect(page.getByTestId('trash-row')).toContainText('Weekly sync')
     const trashRow = page.getByTestId('trash-row')
     await page.mouse.move(0, 0)
     await expect(trashRow.locator('.trash-actions')).toHaveCSS('opacity', '0')
-    await expect(trashRow.locator('.meeting-meta time')).toHaveText(/\d+:\d+/)
+    // the days left are rounded down, so a meeting trashed a moment ago has 29 of its 30
+    await expect(trashRow.locator('.meeting-meta')).toHaveText('Deletes in 29 days')
     await expect(trashRow.locator('.meeting-meta')).toHaveCSS('opacity', '1')
     // Quiet focus on the row keeps metadata in place. Focusing a hidden action must reveal it.
     await trashRow.focus()
@@ -201,8 +198,8 @@ test('the toast countdown pauses on hover and focus, then dismisses when time ru
     await expect(trashRow.getByTestId('trash-restore')).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(trashRow.getByTestId('trash-delete')).toBeFocused()
-    await expect(trashRow.getByTestId('trash-restore')).toHaveAttribute('title', 'Restore')
-    await expect(trashRow.getByTestId('trash-delete')).toHaveAttribute('title', 'Delete now')
+    await expect(trashRow.getByTestId('trash-restore')).toHaveAccessibleName('Restore')
+    await expect(trashRow.getByTestId('trash-delete')).toHaveAccessibleName('Delete now')
 
   } finally { await app.close() }
 })
@@ -219,17 +216,16 @@ test('the Trash: deleted meetings wait there, out of Meetings, folders and searc
     await expect(page.getByTestId('folder-title')).toHaveText('Team')
     await page.getByTestId('nav-home').click()
     await page.getByTestId('past-note').filter({ hasText: 'Weekly sync' }).dragTo(page.getByTestId('sidebar-folder').filter({ hasText: 'Team' }).getByTestId('sidebar-folder-open'))
-    const count = page.getByTestId('sidebar-folder').filter({ hasText: 'Team' }).getByTestId('sidebar-folder-count')
-    await expect(count).toHaveText('1')
+    await expectFolderCount(page, 'Team', 1)
 
     await del(page, 'Weekly sync')
     await del(page, 'Design crit')
     await expect(page.getByTestId('past-note')).toHaveCount(2)
-    await expect(count).toHaveText('0')
+    await expectFolderCount(page, 'Team', 0)
     expect((await page.evaluate(() => window.yogurt.search.query('Weekly'))).map((h) => h.title)).toEqual([])
 
-    await openFromCorner(page, 'nav-trash')
-    await expect(page.getByTestId('workspace-heading')).toHaveText('Trash')
+    await openTrash(page)
+    await expect(page.getByTestId('trash-page').getByRole('heading', { level: 1 })).toHaveText('Trash')
     await expect(page.getByTestId('trash-page')).toContainText('deleted for good after 30 days')
     // the last deleted first
     await expect(page.getByTestId('trash-row')).toHaveText([/Design crit/, /Weekly sync/])
@@ -238,16 +234,27 @@ test('the Trash: deleted meetings wait there, out of Meetings, folders and searc
     await page.getByTestId('trash-row').filter({ hasText: 'Design crit' }).getByTestId('past-note').click()
     await expect(page.getByTestId('note-trashed')).toContainText('This note is in the Trash.')
     await expect(page.getByTestId('note-resume')).toHaveCount(0)
+    const choices = page.getByTestId('recording-choices')
+    const resume = page.getByRole('menuitem', { name: 'Resume recording', exact: true })
+    await choices.click()
+    await expect(page.getByTestId('recording-unattached')).toBeVisible()
+    await expect(resume).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(choices).toBeFocused()
     await page.getByTestId('note-restore').click()
     await expect(page.getByTestId('note-trashed')).toHaveCount(0)
-    await openFromCorner(page, 'nav-trash')
+    await choices.click()
+    await expect(resume).toBeEnabled()
+    await page.keyboard.press('Escape')
+    await expect(choices).toBeFocused()
+    await openTrash(page)
     await expect(page.getByTestId('trash-row')).toHaveText([/Weekly sync/])
 
     await page.getByTestId('trash-row').hover()
     await page.getByTestId('trash-row').getByTestId('trash-restore').click()
     await expect(page.getByTestId('trash-none')).toContainText('The Trash is empty')
     await expect(page.getByTestId('trash-empty')).toHaveCount(0)
-    await expect(count).toHaveText('1')
+    await expectFolderCount(page, 'Team', 1)
     await page.getByTestId('nav-home').click()
     await expect(page.getByTestId('past-note')).toHaveCount(4)
     expect((await page.evaluate(() => window.yogurt.search.query('Weekly'))).map((h) => h.title)).toEqual(['Weekly sync'])
@@ -260,12 +267,17 @@ test('Empty Trash asks first, then deletes every meeting in it for good, recordi
     await withMeetings(app, page)
     const ids = await page.evaluate(async () => (await window.yogurt.meetings.cards({ limit: 2 })).map((c) => c.id))
     for (const id of ids) expect(await page.evaluate((id) => window.yogurt.meetings.trash(id), id)).toBe('trashed')
-    await openFromCorner(page, 'nav-trash')
+    await openTrash(page)
     await expect(page.getByTestId('trash-row')).toHaveCount(2)
     await page.getByTestId('trash-empty').click()
     const confirm = page.getByTestId('trash-empty-confirm')
     await expect(confirm).toContainText('2 meetings, with their notes, transcripts and recordings, are removed from this Mac for good.')
     await expect(page.getByTestId('trash-empty-cancel')).toBeFocused()
+    // Settings does not open over the question, nor answer it (the request has reached the window after a round trip to main)
+    await pressSettingsShortcut(app, page)
+    await page.evaluate(async () => { await window.yogurt.nav.current(); await new Promise(done => setTimeout(done, 100)) })
+    await expect(page.getByTestId('settings-dialog')).toHaveCount(0)
+    await expect(confirm).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(confirm).toHaveCount(0)
     await expect(page.getByTestId('trash-row')).toHaveCount(2)

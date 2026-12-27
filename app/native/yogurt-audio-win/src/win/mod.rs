@@ -12,14 +12,17 @@ use std::time::{Duration, Instant};
 use windows::core::{implement, w, Interface, Ref, Result as WinResult, HRESULT, HSTRING, IUnknown, PCWSTR};
 use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
 use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
-use windows::Win32::Foundation::{CloseHandle, E_ACCESSDENIED, E_FAIL, HANDLE, PROPERTYKEY, WAIT_OBJECT_0};
+use windows::Win32::Foundation::{CloseHandle, E_ACCESSDENIED, E_FAIL, E_INVALIDARG, HANDLE, PROPERTYKEY, WAIT_OBJECT_0};
 use windows::Win32::Media::Audio::*;
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, IAgileObject, IAgileObject_Impl, CLSCTX_ALL, COINIT_MULTITHREADED, STGM_READ};
 use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS};
 use windows::Win32::System::Threading::{CreateEventW, GetCurrentProcessId, SetEvent, WaitForSingleObject};
 
 use crate::gap::GapFiller;
+use crate::open::{self, Format};
+use crate::resample::To48k;
 use crate::out::log;
+use crate::stamp::Stamps;
 
 /// What the capture threads and Windows tell the recorder
 pub enum Ev {
@@ -148,6 +151,9 @@ pub enum StartError {
     Failed(String),
 }
 
+// open.rs spells the stream flags out as numbers so its tests run anywhere; they are Windows' own
+const _: () = assert!(open::CONVERT == AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY && open::LOOPBACK == AUDCLNT_STREAMFLAGS_LOOPBACK);
+
 fn start_error(e: windows::core::Error) -> StartError {
     if e.code() == E_ACCESSDENIED {
         StartError::Denied
@@ -169,26 +175,103 @@ fn format(channels: u16) -> WAVEFORMATEX {
     }
 }
 
-/// Shared mode, 200 ms buffer; mono first, stereo where the stream refuses mono. Returns the channel count.
-fn initialize(client: &IAudioClient, loopback: bool) -> WinResult<u16> {
-    let mut flags = AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
-    if loopback {
-        flags |= AUDCLNT_STREAMFLAGS_LOOPBACK;
-    }
-    let mut last = None;
-    for ch in [1u16, 2] {
-        let f = format(ch);
-        match unsafe { client.Initialize(AUDCLNT_SHAREMODE_SHARED, flags, 2_000_000, 0, &f, None) } {
-            Ok(()) => return Ok(ch),
+/// Shared mode; the tries and their order are in open.rs: mono first, stereo where the stream refuses mono, then the
+/// device's own format where Windows won't convert at all, then that format with the buffer Windows picks. Each try
+/// gets a fresh client: a client whose Initialize failed can refuse every later try (#268: "the parameter is incorrect"
+/// on every mic and output of one computer). Each refusal is logged, with the device's own format. Returns the client,
+/// the channel count and the rate.
+fn initialize(fresh: impl Fn() -> WinResult<IAudioClient>, loopback: bool) -> WinResult<(IAudioClient, (u16, u32))> {
+    let side = if loopback { "output" } else { "microphone" };
+    let mut last: windows::core::Error = E_FAIL.into();
+    for t in open::TRIES {
+        let client = fresh()?;
+        let flags = open::flags(t.format, loopback);
+        let own_buffer = t.buffer_hns == open::WINDOWS_BUFFER_HNS;
+        let (got, ch, rate) = match t.format {
+            Format::Float48k(ch) => {
+                let f = format(ch);
+                (unsafe { client.Initialize(AUDCLNT_SHAREMODE_SHARED, flags, t.buffer_hns, 0, &f, None) }, ch, 48_000)
+            }
+            Format::Own => {
+                let Ok(mix) = (unsafe { client.GetMixFormat() }) else { break };
+                let w = unsafe { *mix };
+                let (tag, bits, ch, rate, extra) = (w.wFormatTag, w.wBitsPerSample, w.nChannels, w.nSamplesPerSec, w.cbSize);
+                if !own_buffer {
+                    // what Windows says before it is asked to open: "yes" here and a refusal below is not about the format
+                    let mut closest: *mut WAVEFORMATEX = std::ptr::null_mut();
+                    let check = unsafe { client.IsFormatSupported(AUDCLNT_SHAREMODE_SHARED, mix, Some(&mut closest)) };
+                    if !closest.is_null() {
+                        unsafe { CoTaskMemFree(Some(closest as *const _)) };
+                    }
+                    log(&format!("{side}: its own format is tag {tag:#x}, {bits} bits, {ch} channels at {rate} Hz (extra {extra}, format check {:#x})", check.0));
+                }
+                // shared mode mixes in 32-bit float; anything else isn't read here
+                let float = bits == 32 && (tag == 3 || tag == 0xFFFE);
+                let got = if float { unsafe { client.Initialize(AUDCLNT_SHAREMODE_SHARED, flags, t.buffer_hns, 0, mix, None) } } else { Err(E_FAIL.into()) };
+                unsafe { CoTaskMemFree(Some(mix as *const _)) };
+                if !float {
+                    break;
+                }
+                (got, ch, rate)
+            }
+        };
+        let what = match (t.format, own_buffer) {
+            (Format::Float48k(ch), _) => format!("48 kHz float in {ch} channel(s) refused"),
+            (Format::Own, false) => "its own format refused too".to_string(),
+            (Format::Own, true) => "its own format with the buffer Windows picks refused too".to_string(),
+        };
+        match got {
+            Ok(()) => {
+                if t.format == Format::Own {
+                    let frames = unsafe { client.GetBufferSize() }.unwrap_or(0);
+                    let buffer = if own_buffer { format!(", with the buffer Windows picks ({frames} frames)") } else { String::new() };
+                    log(&format!("recording in the device's own format{buffer}: {ch} channels at {rate} Hz"));
+                }
+                return Ok((client, (ch, rate)));
+            }
             Err(e) => {
                 if e.code() == E_ACCESSDENIED {
                     return Err(e);
                 }
-                last = Some(e)
+                log(&format!("{side}: {what}: {e}"));
+                last = e
             }
         }
     }
-    Err(last.unwrap_or_else(|| E_FAIL.into()))
+    if last.code() == E_INVALIDARG {
+        name_recording_guard();
+    }
+    Err(last)
+}
+
+/// Every way of opening a device was refused as "the parameter is incorrect": security software that stops programs it
+/// doesn't trust from recording looks just like that (#268). Said once, when such a program is running.
+fn name_recording_guard() {
+    static SAID: AtomicBool = AtomicBool::new(false);
+    if SAID.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let running = running_programs();
+    if let Some(name) = open::recording_guard(running.iter().map(String::as_str)) {
+        log(&format!("{name} is running on this computer: it can stop programs it doesn't trust from recording, and Windows then refuses every microphone and output like this. Allowing Yogurt (yogurt-audio.exe) to record in {name} should fix it"));
+    }
+}
+
+/// The names of the programs running now (Yogurt.exe, ...)
+fn running_programs() -> Vec<String> {
+    let mut names = Vec::new();
+    unsafe {
+        let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return names };
+        let mut e = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+        let mut more = Process32FirstW(snap, &mut e).is_ok();
+        while more {
+            let len = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(e.szExeFile.len());
+            names.push(String::from_utf16_lossy(&e.szExeFile[..len]));
+            more = Process32NextW(snap, &mut e).is_ok();
+        }
+        let _ = CloseHandle(snap);
+    }
+    names
 }
 
 /// A running capture thread; stopping waits for it
@@ -248,7 +331,7 @@ fn read_packet(cap: &IAudioCaptureClient, channels: u16) -> WinResult<Option<(Ve
 
 /// Starts a stream on its own thread; the thread reports whether it got going before this returns
 fn spawn(
-    setup: impl FnOnce() -> Result<(IAudioClient, u16, bool), StartError> + Send + 'static,
+    setup: impl FnOnce() -> Result<(IAudioClient, (u16, u32), bool), StartError> + Send + 'static,
     each: impl FnMut(Option<(Vec<f32>, u64)>) + Send + 'static,
     lost: impl FnOnce() + Send + 'static,
 ) -> Result<Stream, StartError> {
@@ -258,7 +341,7 @@ fn spawn(
     let thread = std::thread::spawn(move || {
         com();
         let mut each = each;
-        let (client, ch, excl) = match setup() {
+        let (client, (ch, rate), excl) = match setup() {
             Ok(x) => x,
             Err(e) => {
                 let _ = ready_tx.send(Err(e));
@@ -277,14 +360,15 @@ fn spawn(
             return;
         }
         let _ = ready_tx.send(Ok(excl));
+        let mut to48k = (rate != 48_000).then(|| To48k::new(rate));
         'run: while !s.load(Ordering::SeqCst) {
             std::thread::sleep(POLL);
             let mut got = false;
             loop {
                 match read_packet(&cap, ch) {
-                    Ok(Some(p)) => {
+                    Ok(Some((samples, qpc))) => {
                         got = true;
-                        each(Some(p))
+                        each(Some((match to48k.as_mut() { Some(r) => r.process(&samples), None => samples }, qpc)))
                     }
                     Ok(None) => break,
                     Err(e) => {
@@ -320,6 +404,7 @@ fn spawn(
 /// The microphone: the one with this ID, or Windows' default input
 pub fn start_mic(uid: Option<String>, tx: Sender<Ev>, generation: u64, clock: Clock) -> Result<Stream, StartError> {
     let lost_tx = tx.clone();
+    let mut stamps = Stamps::new("microphone");
     spawn(
         move || {
             let dev = match &uid {
@@ -327,13 +412,12 @@ pub fn start_mic(uid: Option<String>, tx: Sender<Ev>, generation: u64, clock: Cl
                 None => default_input(),
             }
             .ok_or(StartError::NoDevice)?;
-            let client: IAudioClient = unsafe { dev.Activate(CLSCTX_ALL, None) }.map_err(start_error)?;
-            let ch = initialize(&client, false).map_err(start_error)?;
-            Ok((client, ch, false))
+            let (client, fmt) = initialize(|| unsafe { dev.Activate(CLSCTX_ALL, None) }, false).map_err(start_error)?;
+            Ok((client, fmt, false))
         },
         move |p| {
             if let Some((s, qpc)) = p {
-                let heard = (qpc != 0).then(|| clock.qpc_ms(qpc));
+                let heard = (qpc != 0).then(|| stamps.heard(clock.qpc_ms(qpc), clock.now_ms(), s.len()));
                 let _ = tx.send(Ev::Mic(s, generation, heard));
             }
         },
@@ -386,19 +470,17 @@ pub fn start_system(tx: Sender<Ev>, clock: Clock) -> Result<Vec<Stream>, StartEr
 fn start_output(lane: usize, id: Option<String>, process: bool, tx: Sender<Ev>, clock: Clock) -> Result<Stream, StartError> {
     let lost_tx = tx.clone();
     let mut gap = GapFiller::new(clock.now_ms());
+    let mut stamps = Stamps::new("system audio");
     spawn(
         move || {
             let parent = if process { parent_pid() } else { 0 };
             if parent != 0 {
-                match process_loopback(parent) {
-                    Ok(client) => match initialize(&client, true) {
-                        Ok(ch) => {
-                            log("system audio: every app except Yogurt");
-                            return Ok((client, ch, true));
-                        }
-                        Err(e) => log(&format!("process loopback didn't start ({e}): recording the whole output")),
-                    },
-                    Err(e) => log(&format!("process loopback isn't available ({e}): recording the whole output")),
+                match initialize(|| process_loopback(parent), true) {
+                    Ok((client, fmt)) => {
+                        log("system audio: every app except Yogurt");
+                        return Ok((client, fmt, true));
+                    }
+                    Err(e) => log(&format!("process loopback didn't start ({e}): recording the whole output")),
                 }
             }
             let e = enumerator().map_err(start_error)?;
@@ -407,20 +489,20 @@ fn start_output(lane: usize, id: Option<String>, process: bool, tx: Sender<Ev>, 
                 None => unsafe { e.GetDefaultAudioEndpoint(eRender, eConsole) },
             }
             .map_err(|_| StartError::NoDevice)?;
-            let client: IAudioClient = unsafe { dev.Activate(CLSCTX_ALL, None) }.map_err(start_error)?;
-            let ch = initialize(&client, true).map_err(start_error)?;
+            let (client, fmt) = initialize(|| unsafe { dev.Activate(CLSCTX_ALL, None) }, true).map_err(start_error)?;
             let name = friendly_name(&dev).unwrap_or_default();
             if lane == 0 {
                 log(&format!("system audio: the whole output, Yogurt's own sound included ({name})"));
             } else {
                 log(&format!("system audio: the communication device too, where calls play ({name})"));
             }
-            Ok((client, ch, false))
+            Ok((client, fmt, false))
         },
         move |p| match p {
             Some((s, qpc)) => {
                 let frames = s.len();
-                let heard = if qpc != 0 { clock.qpc_ms(qpc) } else { clock.now_ms() - frames as f64 / 48.0 };
+                let now = clock.now_ms();
+                let heard = if qpc != 0 { stamps.heard(clock.qpc_ms(qpc), now, frames) } else { now - frames as f64 / 48.0 };
                 let skip = gap.packet(heard, frames);
                 if skip < frames {
                     let _ = tx.send(Ev::Sys(lane, s[skip..].to_vec(), heard + skip as f64 / 48.0));

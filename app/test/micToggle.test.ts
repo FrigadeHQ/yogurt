@@ -1,8 +1,17 @@
 import { createElement } from 'react'
+import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
 import { MicToggle } from '../src/renderer/src/components/MicToggle'
 import type { MicState } from '../src/shared/types'
+
+it('keeps red mute feedback on neutral surfaces and white pressed-cell feedback on the purple recorder', () => {
+  const read = (file: string) => readFileSync(new URL(`../src/renderer/src/${file}`, import.meta.url), 'utf8')
+  expect(read('styles.css')).toMatch(/\.note-mic-action\[aria-pressed=true\]:not\(:where\(\.workspace-recorder \*\)\) \{ color:var\(--danger\);/)
+  expect(read('styles.css')).toContain(':not(:where(.workspace-recorder *)) { background:var(--control-pressed); }')
+  expect(read('workspace.css')).toContain('.workspace-recorder .note-record-action[aria-pressed=true] { background:#FFFFFF26;color:var(--primary-ink); }')
+  expect(read('workspace.css')).toMatch(/\.workspace-recorder :is\(\.recorder-open,\.note-record-action\):focus-visible \{ outline:2px solid var\(--primary-ink\)/)
+})
 
 it('sets the native disabled attribute while paused, switching, or awaiting a confirmed mic state', () => {
   const button = (state: MicState, paused = false) =>

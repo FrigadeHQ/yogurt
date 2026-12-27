@@ -5,7 +5,10 @@ it('assigns named speakers in first appearance order, keeping repeats and unknow
   const order = speakerOrder([], [null, '', 'Ada', 'Bo', 'Ada', 'Cy', 'Dee', 'Eli', 'Fay', 'Gia', 'Hal'])
   expect(order).toEqual(['Ada', 'Bo', 'Cy', 'Dee', 'Eli', 'Fay', 'Gia', 'Hal'])
   expect(order.map(name => speakerColor('them', name, order))).toEqual([0, 1, 2, 3, 4, 5, 6, 0])
-  expect(speakerColor('me', 'Ada', order)).toBeUndefined()
+  // the person's own lines have no colour; a voice told apart in a room (on the mic) has its own, like a name on a call
+  expect(speakerColor('me', 'me', order)).toBeUndefined()
+  expect(speakerColor('me', null, order)).toBeUndefined()
+  expect(speakerColor('me', 'Ada', order)).toBe(0)
   expect(speakerColor('them', null, order)).toBeUndefined()
   expect(speakerColor('them', 'Unknown', order)).toBeUndefined()
 })
@@ -32,7 +35,7 @@ it('uses the seven folder inks on the note and always-dark preview', async () =>
   // The charcoal recorder's names sit straight on the pill, never on a white chip.
   expect(theme).not.toMatch(/widget-preview-speaker[^{]*\{[^}]*background/)
   const violetBackgrounds = [...theme.matchAll(/--bg: (#[\dA-F]{6});/g)].map(match => match[1])
-  expect(violetBackgrounds).toEqual(['#FFFFFF', '#18191D', '#FFFFFF', '#1B1B1D'])
+  expect(violetBackgrounds).toEqual(['#FFFFFF', '#18191D', '#FAFAFA', '#1B1B1D'])
   const palettes = accents.map((accent, i) => [accent, ...inks.map(m => m[i + 2])])
   const luminance = (hex: string) => {
     const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)

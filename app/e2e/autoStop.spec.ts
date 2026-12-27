@@ -1,4 +1,4 @@
-import { openFromCorner } from './cornerNavigation'
+import { closeSettings, openFromCorner } from './cornerNavigation'
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -93,12 +93,14 @@ test('the grace can be shortened in fake mode', async () => {
 test('switched off in Settings: it asks as before', async () => {
   const { app, page, userData } = await launch()
   try {
-    await openFromCorner(page, 'settings-open')
+    await openFromCorner(page, 'settings-open', 'recording')
     const toggle = page.getByTestId('autostop-toggle')
     await expect(toggle).toHaveAttribute('aria-checked', 'true')
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-checked', 'false')
     await expect.poll(() => JSON.parse(readFileSync(join(userData, 'settings.json'), 'utf8')).stopWhenCallEnds).toBe(false)
+    await closeSettings(page)
+    await expect(page.getByTestId('home')).toBeVisible()
     await callAndRecord(app, page)
     await fake(app, 'silence', 60_000)
     await signals(app, { micApps: [], events: [event()] })
@@ -146,7 +148,8 @@ for (const call of [
     // Core Audio can report the audio helper instead of its owning app.
     await signals(app, { micApps: [{ bundleId: call.bundleId, name: 'Audio helper' }], events: [e], runningApps: [call.owner] })
     await expect.poll(bound).toBe(call.name)
-    await signals(app, { micApps: [], events: [e] })
+    // the mic let go in a call that goes on: the app that runs it is still running
+    await signals(app, { micApps: [], events: [e], runningApps: [call.owner] })
     // started by hand: a browser's pre-join screen letting go of the mic stopped one mid-meeting, so it keeps going
     await advance(app, 10_000)
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')

@@ -1,11 +1,32 @@
 import type { WidgetView } from './types'
 
 export type WidgetRect = { x: number; y: number; width: number; height: number }
-export type WidgetSurface = WidgetRect & { radius: number }
-export type WidgetLayout = { bounds: WidgetRect; pill: WidgetRect; open: WidgetRect; up: boolean }
+export type WidgetSurface = WidgetRect & { radius: number; notch?: true }
+export type WidgetLayout = { bounds: WidgetRect; pill: WidgetRect; open: WidgetRect; up: boolean; notch?: WidgetRect }
 
 const CARD_WIDTH = 340, MAX_CARD_HEIGHT = 446
+export const MAX_WIDGET_SURFACE = 600
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n))
+
+/** Inner edges of the two safe menu-bar areas, relative to the built-in display in points. */
+export type DisplayNotch = { displayId: number; left: number; right: number; height: number }
+
+export function notchLayout(display: { id: number; bounds: WidgetRect }, notch: DisplayNotch | null): WidgetLayout | null {
+  if (!notch || notch.displayId !== display.id) return null
+  const { left, right, height } = notch, area = display.bounds
+  // Equal ears keep the compact surface centered on the camera.
+  const ear = 11 + 20 + 8
+  if (right <= left || height <= 0) return null
+  const cameraWidth = right - left
+  const width = Math.min(area.width, MAX_WIDGET_SURFACE, Math.ceil(cameraWidth) + 2 * 128)
+  const x = clamp(Math.round((left + right - width) / 2), 0, area.width - width)
+  if (left - x < ear || x + width - right < ear) return null
+  // 240pt of wrapped transcript, plus a 24pt status row when needed.
+  const bounds = { x: area.x + x, y: area.y, width, height: Math.ceil(height) + 264 }
+  return { bounds, up: false, notch: { x: left - x, y: 0, width: cameraWidth, height },
+    pill: { x: left - x - ear, y: 0, width: 2 * ear + cameraWidth, height: height + 6 },
+    open: { x: 0, y: 0, width, height: bounds.height } }
+}
 
 /** Keep the pill's corner fixed; turn inward at the display edges. */
 export function widgetLayout(pill: WidgetRect, area: WidgetRect): WidgetLayout {
@@ -25,6 +46,17 @@ export function widgetSizedPill({ pill, open, bounds }: WidgetLayout, measured: 
   const width = Math.min(Math.round(measured), bounds.width)
   const x = pill.x === open.x ? pill.x : pill.x + pill.width - width
   return { ...pill, x: clamp(x, 0, bounds.width - width), width }
+}
+
+/**
+ * The width the pill last fitted its row to. The clock's digits are all one width, but the row can still change
+ * without the clock gaining a character: a font that arrives late, another display scale, a wider badge. The first
+ * report from a watcher, and any repeat of the same width, asks for nothing, so fitting can never loop.
+ */
+export class WidgetRow {
+  width = 0
+  fitted(width: number) { this.width = width }
+  moved(width: number) { return this.width > 0 && width > 0 && Math.abs(width - this.width) >= 0.01 }
 }
 
 /** Keep the dragged surface under the pointer and enough native space for the card to reopen. */
@@ -80,22 +112,36 @@ export function widgetExpanded(layout: WidgetLayout, warning: boolean): WidgetRe
 export function widgetContains(rect: WidgetSurface, x: number, y: number): boolean {
   if (x < rect.x || y < rect.y || x > rect.x + rect.width || y > rect.y + rect.height) return false
   const radius = Math.min(rect.radius, rect.width / 2, rect.height / 2)
+  if (rect.notch && y < rect.y + radius) return true
   const dx = x - clamp(x, rect.x + radius, rect.x + rect.width - radius)
   const dy = y - clamp(y, rect.y + radius, rect.y + rect.height - radius)
   return dx * dx + dy * dy <= radius * radius
+}
+
+export const NOTCH_HOVER_MARGIN = { below: 12, side: 4 }
+
+/** Anchor hover to the compact pill even while the painted surface changes size. */
+export function widgetHoverArea({ notch, pill }: WidgetLayout, { below, side } = NOTCH_HOVER_MARGIN): WidgetSurface | null {
+  if (!notch) return null
+  const top = 4 // Leave room to skim the screen edge.
+  return {
+    x: pill.x - side, y: pill.y + top, width: pill.width + 2 * side, height: pill.height + below - top,
+    radius: 12 + side, notch: true,
+  }
 }
 
 export const widgetSettings = (note: WidgetView['note']) => note?.code === 'no-mic' ? 'mic' : note?.code === 'no-system-audio' ? 'systemAudio' : null
 
 /** Hover deadlines stop during a press and wait for quiet after a drag. */
 export class WidgetIntent {
+  constructor(private readonly openDelay = 120) {}
   open = false
   over = false
   pressed = false
   warning = false
   quiet = 0
   due: { at: number; open: boolean } | null = null
-  enter(now: number) { this.over = true; this.due = !this.pressed && !this.open ? { at: Math.max(now + 220, this.quiet), open: true } : null }
+  enter(now: number, delay = this.openDelay) { this.over = true; this.due = !this.pressed && !this.open ? { at: Math.max(now + delay, this.quiet), open: true } : null }
   move(now: number) { if (!this.open && !this.pressed) this.enter(now) }
   leave(now: number) { this.over = false; this.due = !this.pressed && this.open && !this.warning ? { at: Math.max(now + 480, this.quiet), open: false } : null }
   press() { this.pressed = true; this.due = null }

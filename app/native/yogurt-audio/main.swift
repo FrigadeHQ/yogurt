@@ -3,6 +3,7 @@
 // macOS 14.2+; the audio-capture permission needs 14.4). Yogurt never joins the call.
 //   yogurt-audio record --dir DIR [--part N --start-ms X] [--mic-muted] [--mic UID]
 //   yogurt-audio join --dir DIR
+//   yogurt-audio mute-others   (dictation) every other app silent until stdin closes or SIGTERM; Yogurt's own sounds still play
 // A restart after a crash is part N (N >= 1) and carries on at meeting time X: it writes DIR/me.N.m4a and DIR/them.N.m4a,
 // whose file time starts at X, and its pcm ms continue from X. Existing parts are never deleted.
 // join stitches me.m4a, me.1.m4a, ... (and them) into one me.m4a and one them.m4a on meeting time (silence in the gaps),
@@ -307,6 +308,17 @@ func stringProp(_ obj: AudioObjectID, _ sel: AudioObjectPropertySelector) -> Str
   var s: Unmanaged<CFString>?
   guard AudioObjectGetPropertyData(obj, &a, 0, nil, &size, &s) == noErr, let v = s else { return nil }
   return v.takeRetainedValue() as String
+}
+/// AirPods and other Bluetooth headsets
+func isBluetooth(_ dev: AudioObjectID) -> Bool {
+  var a = address(kAudioDevicePropertyTransportType), t: UInt32 = 0, size = UInt32(MemoryLayout<UInt32>.size)
+  guard AudioObjectGetPropertyData(dev, &a, 0, nil, &size, &t) == noErr else { return false }
+  return t == kAudioDeviceTransportTypeBluetooth || t == kAudioDeviceTransportTypeBluetoothLE
+}
+func defaultOutput() -> AudioObjectID? {
+  var a = address(kAudioHardwarePropertyDefaultOutputDevice), dev = AudioObjectID(0), size = UInt32(MemoryLayout<AudioObjectID>.size)
+  guard AudioObjectGetPropertyData(system, &a, 0, nil, &size, &dev) == noErr, dev != kAudioObjectUnknown else { return nil }
+  return dev
 }
 func defaultInput() -> AudioObjectID? {
   var a = address(kAudioHardwarePropertyDefaultInputDevice), dev = AudioObjectID(0), size = UInt32(MemoryLayout<AudioObjectID>.size)
@@ -672,6 +684,14 @@ func speechLocale(_ wanted: String, in list: [Locale]) -> Locale? {
 
 #endif
 
+/// The mic to go back to: the chosen one that went away during this recording (left), once it is here again and the
+/// recording is still on Auto (using is nil). The Mac's own mic is off with the lid closed, so staying on it lost the
+/// person's side (#363).
+func micBack(using: String?, left: String?, here: (String) -> Bool) -> String? {
+  guard using == nil, let left, here(left) else { return nil }
+  return left
+}
+
 // MARK: recorder
 
 let testing = ProcessInfo.processInfo.environment["YOGURT_AUDIO_TEST"] == "1"
@@ -688,8 +708,11 @@ final class Recorder {
   var micTries = 0
   /// the microphone the person chose (its UID); nil is Auto, the Mac's default input, followed as it changes
   var micUID: String? = argValue("--mic")
+  /// the chosen microphone that was unplugged during this recording, gone back to when it is plugged in again
+  var micLeft: String?
   /// Apple's live speech per track (macOS 26, when asked for with --speech), as Any so older Macs never see the type
   var speech: [String: Any] = [:]
+  var wantedSpeech = argValue("--speech")
   var micSpeechGeneration = 0
 
   init(dir: URL) {
@@ -746,7 +769,7 @@ final class Recorder {
 
   func start() {
     me.openWriter(); them.openWriter()
-    if let wanted = argValue("--speech") { startSpeech(wanted) }
+    if let wanted = wantedSpeech { startSpeech(wanted) }
     // a remembered mic that isn't here today: Auto, quietly (nothing was lost mid-meeting)
     if let uid = micUID, micDevice(uid: uid) == nil { log("the chosen microphone isn't here: using the Mac's"); micUID = nil }
     mic.device = micUID.flatMap(micDevice)
@@ -767,8 +790,15 @@ final class Recorder {
     listen(kAudioHardwarePropertyDefaultOutputDevice) { [unowned self] in self.rebuildSystem() }
     // Auto follows the Mac's input; a chosen mic stays put
     listen(kAudioHardwarePropertyDefaultInputDevice) { [unowned self] in if self.micUID == nil { self.rebuildMic() } }
-    // a chosen mic unplugged: back to Auto
-    listen(kAudioHardwarePropertyDevices) { [unowned self] in if let uid = self.micUID, micDevice(uid: uid) == nil { self.rebuildMic() } }
+    // a chosen mic unplugged: back to Auto; plugged in again: back to it
+    listen(kAudioHardwarePropertyDevices) { [unowned self] in
+      if let uid = self.micUID, micDevice(uid: uid) == nil { self.rebuildMic() }
+      else if let uid = micBack(using: self.micUID, left: self.micLeft, here: { micDevice(uid: $0) != nil }) {
+        log("the chosen microphone is back: using it again")
+        self.micUID = uid; self.micLeft = nil
+        self.rebuildMic()
+      }
+    }
     NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: nil) { [weak self] n in
       guard let self, (n.object as? AVAudioEngine) === self.mic.engine else { return }
       work.async { self.restartMic() }
@@ -824,6 +854,7 @@ final class Recorder {
       guard !self.finishing else { return }
       if let uid = self.micUID, micDevice(uid: uid) == nil {
         log("the chosen microphone went away: using the Mac's")
+        self.micLeft = uid
         self.micUID = nil
         send(["t": "warn", "code": "mic-gone"])
       }
@@ -861,6 +892,8 @@ final class Recorder {
   func chooseMic(_ arg: String) {
     let uid: String? = arg == "auto" ? nil : arg
     if let uid, micDevice(uid: uid) == nil { log("no microphone \(uid) here"); reportMic(); return }
+    // the person's own choice stands, Auto too
+    micLeft = nil
     if uid == micUID && mic.engine != nil { reportMic(); return }
     micUID = uid
     me.resync()
@@ -891,7 +924,7 @@ final class Recorder {
       } else {
         micMuted = !inputReady()
         if !micMuted { micFrom = boundary }
-        if !micMuted, let wanted = argValue("--speech") { startSpeech(wanted, micOnly: true) }
+        if !micMuted, let wanted = wantedSpeech { startSpeech(wanted, micOnly: true) }
       }
     }
     send(["t": "mic-muted", "id": id, "muted": micMuted, "ms": startOffsetMs + boundary])
@@ -902,6 +935,12 @@ final class Recorder {
     switch c {
     case "pause": paused = true; me.flushPending(); them.flushPending()
     case "resume": paused = false; me.resync(); them.resync()
+    case _ where c.hasPrefix("speech "):
+      let locale = String(c.dropFirst(7))
+      guard !finishing, wantedSpeech == nil, !locale.isEmpty,
+            locale.utf8.allSatisfy({ (65...90).contains($0) || (97...122).contains($0) || (48...57).contains($0) || $0 == 45 }) else { return }
+      wantedSpeech = locale
+      startSpeech(locale)
     case _ where c.hasPrefix("mute ") || c.hasPrefix("unmute "):
       let fields = c.split(separator: " ")
       guard fields.count == 2, let id = Int(fields[1]) else { return }
@@ -1187,6 +1226,15 @@ if args.count >= 3, args[1] == "speech-clock", let rate = Double(args[2]) {
   }
   exit(0)
 }
+// Tests: the mic to go back to, "USING LEFT HERE..." lines in (- for none), its UID or - per line out
+if args.count >= 2, args[1] == "mic-back" {
+  while let line = readLine() {
+    let p = line.split(separator: " ").map(String.init)
+    guard p.count >= 2 else { continue }
+    print(micBack(using: p[0] == "-" ? nil : p[0], left: p[1] == "-" ? nil : p[1], here: { p.dropFirst(2).contains($0) }) ?? "-")
+  }
+  exit(0)
+}
 // Local measurement only: a 16 kHz mono wav through Apple's speech in LOCALE, final lines as speech frames on stdout
 // A recording made before the speech model was in, transcribed later (#30): the file as 16 kHz mono float32
 // (little-endian) on stdout, nothing else. One converter for the whole file, so its filter carries across buffers.
@@ -1289,8 +1337,79 @@ if args.count >= 2, args[1] == "speech-locales" || args[1] == "speech-install" {
   exit(0)
   #endif
 }
+// Dictation: a muted tap on every process but Yogurt's. Muting only stops their sound reaching the speakers
+// (CATapMuted), so a meeting's own tap still records the other side. A tap does nothing, its mute included, until a
+// running device holds it: so, like the recorder, a private device around it, clocked by the speakers, runs and throws
+// the sound away. System Audio Recording must already be allowed: this never asks. stdout: one "muting" line once the
+// device runs; every failure is one stderr line. The tap and device are this process's, so they end with it, crash
+// included, and the sound comes back.
+if args.count >= 2, args[1] == "mute-others" {
+  guard audioCapturePermission() == 0 else { log("mute-others: System Audio Recording is not allowed"); exit(0) }
+  // Dictating into a Bluetooth headset (AirPods) that is also the speakers: a muting device built on it garbles its mic.
+  if let input = defaultInput(), let output = defaultOutput(), isBluetooth(input), isBluetooth(output) {
+    log("mute-others: dictating into a Bluetooth headset, other apps are not muted"); exit(0)
+  }
+  var tap = AudioObjectID(kAudioObjectUnknown), agg = AudioObjectID(kAudioObjectUnknown)
+  var proc: AudioDeviceIOProcID?
+  /// set on the work queue once the device has run
+  var running = false
+  let end: (Int32) -> Never = { code in
+    if let proc { AudioDeviceStop(agg, proc); AudioDeviceDestroyIOProcID(agg, proc) }
+    if agg != kAudioObjectUnknown { AudioHardwareDestroyAggregateDevice(agg) }
+    if tap != kAudioObjectUnknown { AudioHardwareDestroyProcessTap(tap) }
+    exit(code)
+  }
+  signal(SIGTERM, SIG_IGN)
+  let term = DispatchSource.makeSignalSource(signal: SIGTERM, queue: work)
+  term.setEventHandler { end(0) }
+  term.resume()
+  Thread.detachNewThread { while readLine() != nil {}; work.async { end(0) } }
+  work.sync {
+    var excluded = yogurtProcesses()
+    let desc = CATapDescription(stereoGlobalTapButExcludeProcesses: excluded)
+    desc.uuid = UUID()
+    desc.isPrivate = true
+    desc.muteBehavior = .muted
+    var err = AudioHardwareCreateProcessTap(desc, &tap)
+    guard err == noErr else { tap = AudioObjectID(kAudioObjectUnknown); log("mute-others: tap failed: \(err)"); end(1) }
+    // Yogurt's sound from a process that starts meanwhile is left out as soon as Core Audio lists it (main starts this
+    // only once the start cue is over: built alongside it, it held the beep back)
+    var list = address(kAudioHardwarePropertyProcessObjectList)
+    AudioObjectAddPropertyListenerBlock(system, &list, work) { _, _ in
+      let now = yogurtProcesses()
+      guard Set(now) != Set(excluded) else { return }
+      excluded = now
+      desc.processes = now
+      var a = address(kAudioTapPropertyDescription), d = desc
+      let err = withUnsafePointer(to: &d) { AudioObjectSetPropertyData(tap, &a, 0, nil, UInt32(MemoryLayout<CATapDescription>.size), $0) }
+      if err != noErr { log("mute-others: couldn't leave Yogurt's new sound out: \(err)") }
+    }
+    // the same device as the recorder's (a tap alone never runs). ponytail: built on the output at the press; a new
+    // default output mid-dictation isn't followed, the dictation ends first
+    guard let outUID = defaultOutputUID() else { log("mute-others: no output device"); end(1) }
+    let dict: [String: Any] = [
+      kAudioAggregateDeviceNameKey: "Yogurt", kAudioAggregateDeviceUIDKey: UUID().uuidString,
+      kAudioAggregateDeviceMainSubDeviceKey: outUID, kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: outUID]],
+      kAudioAggregateDeviceIsPrivateKey: true, kAudioAggregateDeviceIsStackedKey: false, kAudioAggregateDeviceTapAutoStartKey: false,
+      kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: desc.uuid.uuidString, kAudioSubTapDriftCompensationKey: true]],
+    ]
+    err = AudioHardwareCreateAggregateDevice(dict as CFDictionary, &agg)
+    guard err == noErr else { agg = AudioObjectID(kAudioObjectUnknown); log("mute-others: aggregate device failed: \(err)"); end(1) }
+    var ran = false // the audio thread's own
+    err = AudioDeviceCreateIOProcIDWithBlock(&proc, agg, nil) { _, _, _, _, _ in
+      if ran { return }
+      ran = true
+      work.async { running = true; _ = writeAll("muting\n".data(using: .utf8)!) }
+    }
+    guard err == noErr else { proc = nil; log("mute-others: io proc failed: \(err)"); end(1) }
+    err = AudioDeviceStart(agg, proc)
+    guard err == noErr else { log("mute-others: start failed: \(err)"); end(1) }
+    work.asyncAfter(deadline: .now() + 2) { if !running { log("mute-others: the device never ran, other apps are not muted") } }
+  }
+  withExtendedLifetime(term) { dispatchMain() }
+}
 guard args.count >= 4, (args[1] == "record" || args[1] == "join" || args[1] == "inspect" || args[1] == "compact"), let dirArg = argValue("--dir") else {
-  fail("usage: yogurt-audio record --dir DIR [--part N --start-ms X] [--speech LOCALE] | join --dir DIR | inspect --dir DIR | compact --dir DIR --out STAGING | speech-locales | speech-install LOCALE")
+  fail("usage: yogurt-audio record --dir DIR [--part N --start-ms X] [--speech LOCALE] | join --dir DIR | inspect --dir DIR | compact --dir DIR --out STAGING | speech-locales | speech-install LOCALE | mute-others")
 }
 let dir = URL(fileURLWithPath: dirArg)
 if args[1] == "inspect" { inspectAudio(dir); exit(0) }

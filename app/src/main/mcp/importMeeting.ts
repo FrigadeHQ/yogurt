@@ -1,7 +1,7 @@
 import { NOTES_MAX } from '../notes'
 import { TITLE_MAX, PEOPLE_MAX } from '../meeting'
 import { Refusal, bool, list, people, str, time, type Args } from './args'
-import type { Ctx, Tool } from './server'
+import type { Ctx, McpApp, McpDeps, Tool } from './server'
 import { parseTranscript, timedLines, toSegments, type ImportLine } from './transcriptImport'
 
 /**
@@ -14,7 +14,10 @@ export const IMPORT_LINES_MAX = 20_000
 export const IMPORT_BATCH_MAX = 50
 const BATCH_LINES_MAX = 50_000
 const LINE_MAX = 10_000
-const TEXT_MAX = 2_000_000
+export const TEXT_MAX = 2_000_000
+
+/** An older Granola import kept everyone as one person, named with the whole list or an email */
+export const garbledPeople = (people: { name: string; email: string | null }[]) => people.length === 1 && !people[0].email && /[@,]/.test(people[0].name)
 
 const meetingProps = {
   title: { type: 'string', description: `At most ${TITLE_MAX} characters` },
@@ -55,7 +58,9 @@ function linesOf(v: unknown[]): ImportLine[] {
   })
 }
 
-export function importHandlers({ d, folderOf, log }: Ctx): Record<string, (a: Args) => Promise<string>> {
+type ImportDeps = Pick<McpDeps, 'store' | 'me'> & { app: Pick<McpApp, 'imported' | 'changed' | 'notesReady' | 'rewriteSummary'> }
+
+export function meetingImporter(d: ImportDeps, folderOf: Ctx['folderOf'], log: Ctx['log']) {
   const s = d.store
   /** one meeting, checked whole before anything is saved */
   const check = (a: Args) => {
@@ -80,11 +85,43 @@ export function importHandlers({ d, folderOf, log }: Ctx): Record<string, (a: Ar
     const folderName = str(a, 'folder', { max: 200 })
     let folder: ReturnType<typeof folderOf>
     try { folder = folderOf(folderName) } catch (e) { if (!(e instanceof Refusal) || !createFolder) throw e }
-    return { title, startedAt, endedAt, attendees, lines, summary: summary?.trim() ? summary : null, mine: mine ?? '', writeSummary, sourceId, folder, newFolder: !folder && createFolder ? folderName : undefined }
+    return { title, startedAt, endedAt, attendees, lines, summary: summary?.trim() ? summary : null, mine: mine ?? '', writeSummary, sourceId, folder, newFolder: !folder && createFolder ? folderName : undefined, folders: folderNames(a) }
   }
-  const save = (m: ReturnType<typeof check>) => {
+  /** Folders by name, made when missing (the Granola import files a meeting in each folder it had there) */
+  const folderNames = (a: Args) => {
+    const names: string[] = []
+    for (const [i, v] of (list(a, 'folders', { max: 100 }) ?? []).entries()) {
+      if (typeof v !== 'string') throw new Refusal(`folders[${i}] must be text.`)
+      const name = v.replace(/\s+/g, ' ').trim().slice(0, 200)
+      if (name && !names.some(n => n.toLowerCase() === name.toLowerCase())) names.push(name)
+    }
+    return names
+  }
+  // the names are already unique, so a folder made here is never looked up again
+  const fileIn = (meetingId: string, names: string[]) => {
+    const existing = s.folders()
+    for (const name of names) s.addToFolder((existing.find(x => x.name.toLowerCase() === name.toLowerCase()) ?? s.createFolder(name)).id, meetingId)
+    return names.length > 0
+  }
+  const save = (m: ReturnType<typeof check>, fillMissingTranscript = false) => {
     const already = m.sourceId ? s.meetingFromSource('import', m.sourceId) : undefined
-    if (already) return { id: already.id, title: already.title, already_imported: true }
+    if (already) {
+      // A CSV export can supply the transcript missing from an earlier Basic import.
+      if (fillMissingTranscript && m.lines.length && !s.segments(already.id, { hidden: true, last: 1 }).length) {
+        const timed = timedLines(m.lines)
+        s.addSegments(toSegments(already.id, timed, d.me()))
+        if (already.endedAt === already.startedAt) s.updateMeeting(already.id, { endedAt: already.startedAt + timed[timed.length - 1].endMs })
+        d.app.imported(already.id)
+      }
+      if (m.sourceId?.startsWith('granola:') && garbledPeople(already.attendees) && m.attendees.length && !garbledPeople(m.attendees)) {
+        s.updateMeeting(already.id, { attendees: m.attendees })
+        d.app.imported(already.id)
+      }
+      // Importing again files meetings brought in before their folders came along, but only those in no folder yet:
+      // a meeting someone took out of a folder stays out.
+      if (already.trashedAt == null && !s.foldersOf(already.id).length && fileIn(already.id, m.folders)) d.app.changed('folders')
+      return { id: already.id, title: already.title, already_imported: true }
+    }
     const timed = timedLines(m.lines)
     const meeting = s.createMeeting({ title: m.title, titleSource: 'user', startedAt: m.startedAt, endedAt: m.endedAt ?? m.startedAt + (timed.at(-1)?.endMs ?? 0),
       eventId: null, app: null, attendees: m.attendees, keepAttendees: true, state: 'done', source: 'import', ...(m.sourceId ? { sourceId: m.sourceId } : {}) })
@@ -94,17 +131,18 @@ export function importHandlers({ d, folderOf, log }: Ctx): Record<string, (a: Ar
       s.setNotes(meeting.id, { mine: m.mine, enhanced: m.summary, edited: m.summary != null })
       const f = m.folder ?? (m.newFolder ? s.folders().find((x) => x.name.toLowerCase() === m.newFolder!.toLowerCase()) ?? s.createFolder(m.newFolder) : undefined)
       if (f) s.addToFolder(f.id, meeting.id)
-      log(`create_meeting made ${meeting.id}: ${timed.length} lines${m.summary ? ', a summary' : ''}${f ? `, in ${f.id}` : ''}`)
+      const filed = fileIn(meeting.id, m.folders)
+      log(`create_meeting made ${meeting.id}: ${timed.length} lines${m.summary ? ', a summary' : ''}${f ? `, in ${f.id}` : ''}${filed ? `, in ${m.folders.length} folder(s)` : ''}`)
       d.app.imported(meeting.id)
-      if (f) d.app.changed('folders')
+      if (f || filed) d.app.changed('folders')
       if (m.writeSummary) d.app.rewriteSummary(meeting.id, '')
       return { id: meeting.id, title: meeting.title, start: new Date(meeting.startedAt).toISOString(), lines: timed.length, folder: f ? { id: f.id, name: f.name } : null,
         summary: m.summary ? 'given' : m.writeSummary ? (d.app.notesReady() ? 'Yogurt is writing it' : 'Yogurt writes it once its notes model has downloaded') : 'none' }
     } catch (e) { s.deleteMeeting(meeting.id); throw e }
   }
   return {
-    async create_meeting(a) { return JSON.stringify(save(check(a)), null, 2) },
-    async import_meetings(a) {
+    one: (a: Args, fillMissingTranscript = false) => save(check(a), fillMissingTranscript),
+    batch(a: Args) {
       const all = list(a, 'meetings', { max: IMPORT_BATCH_MAX, required: true })!
       const checked = all.map((m, i) => {
         if (!m || typeof m !== 'object' || Array.isArray(m)) return { index: i, error: 'Each meeting must be an object, as create_meeting takes it.' }
@@ -112,7 +150,15 @@ export function importHandlers({ d, folderOf, log }: Ctx): Record<string, (a: Ar
       })
       const total = checked.reduce((n, c) => n + ('meeting' in c && c.meeting ? c.meeting.lines.length : 0), 0)
       if (total > BATCH_LINES_MAX) throw new Refusal(`These meetings have ${total} transcript lines together: at most ${BATCH_LINES_MAX} a call. Send fewer at a time.`)
-      return JSON.stringify(checked.map((c) => ('meeting' in c && c.meeting ? { index: c.index, ...save(c.meeting) } : c)), null, 2)
+      return checked.map((c) => ('meeting' in c && c.meeting ? { index: c.index, ...save(c.meeting) } : c))
     },
+  }
+}
+
+export function importHandlers({ d, folderOf, log }: Ctx): Record<string, (a: Args) => Promise<string>> {
+  const importer = meetingImporter(d, folderOf, log)
+  return {
+    async create_meeting(a) { return JSON.stringify(importer.one(a), null, 2) },
+    async import_meetings(a) { return JSON.stringify(importer.batch(a), null, 2) },
   }
 }

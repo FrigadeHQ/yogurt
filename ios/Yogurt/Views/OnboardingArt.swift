@@ -1,12 +1,16 @@
 import SwiftUI
+import YogurtKit
 
-/*
- * The first run's pictures, drawn from the app's own surfaces like desktop's OnboardingArt.tsx: soft cards in both
- * themes and one purple. Each shows what its screen does. They are hidden from VoiceOver: the words beside them say
- * the same thing. Motion stops under Reduce Motion, showing the end of each story.
- */
-
-enum OnboardingArtKind { case welcome, microphone, speech, computer, ready }
+// Every step after the first has a picture made of the app's own parts: the lit shape (microphone), words being
+// written as they are heard (speech), this iPhone and the computer (computer) and meetings arriving (ready). They are
+// pictures: nothing in them is shaped like a button, so each step has one thing to press. The copy explains them to
+// VoiceOver.
+enum OnboardingArtKind: Equatable {
+    case microphone, speech
+    /// the connected computer's name; nil before one is connected
+    case computer(String?)
+    case ready
+}
 
 struct OnboardingArt: View {
     let kind: OnboardingArtKind
@@ -14,304 +18,372 @@ struct OnboardingArt: View {
     var body: some View {
         Group {
             switch kind {
-            case .welcome: WelcomeArt()
             case .microphone: MicArt()
             case .speech: SpeechArt()
-            case .computer: ComputerArt()
+            case .computer(let name): LinkArt(name: name)
             case .ready: ReadyArt()
             }
         }
+        // pictures, not text to read: they keep their proportions when the text size goes up
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }
 
-/// A soft floating card, desktop's `.ob-card`.
-private struct ArtCard: ViewModifier {
-    var radius: CGFloat = 18
-    func body(content: Content) -> some View {
-        content
-            // the shadow sits on the card's shape only, so the words inside stay crisp
-            .background {
-                RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Theme.float)
-                    .shadow(color: .black.opacity(0.07), radius: 18, y: 10)
-            }
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.line))
+/// The illustrations use the slow rise and fall of a phrase.
+private final class OnboardingWave {
+    private var wave = SpeechWave()
+    var sample = SpeechWave.Sample()
+
+    func energy(at date: Date, still: Bool) -> Double {
+        let at = date.timeIntervalSinceReferenceDate
+        if still { wave.pause(at: at) } else { wave.hear(sample) }
+        return wave.state(at: at).energy
     }
 }
 
-private extension View {
-    func artCard(radius: CGFloat = 18) -> some View { modifier(ArtCard(radius: radius)) }
-}
-
-/// A grey bar standing in for text.
-private struct Skeleton: View {
-    var width: CGFloat
-    var body: some View { Capsule().fill(Theme.line).frame(width: width, height: 7) }
-}
-
-/// A small chip with an icon, like the "On this iPhone" badge.
-private struct ArtChip: View {
-    let symbol: String
-    let text: String
-    var body: some View {
-        Label(text, systemImage: symbol)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(Theme.art)
-            .padding(.horizontal, 10).frame(height: 28)
-            .background(Theme.artSoft, in: Capsule())
-    }
-}
-
-/// The recording pill: a beating dot and the time.
-private struct RecordingDot: View {
-    @Environment(\.accessibilityReduceMotion) private var still
-    @State private var on = false
-    var body: some View {
-        HStack(spacing: 6) {
-            Circle().fill(Theme.art).frame(width: 7, height: 7)
-                .opacity(on ? 0.35 : 1)
-            Text("0:24").font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(Theme.ink)
-        }
-        .padding(.horizontal, 10).frame(height: 26)
-        .background(Theme.card, in: Capsule())
-        .onAppear {
-            guard !still else { return }
-            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { on = true }
-        }
-    }
-}
-
-/// The meeting written down: a note with its summary, and that it stays on the phone.
-private struct WelcomeArt: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(S.artMeeting).font(.headline).foregroundStyle(Theme.heading)
-                    Text(S.artWhen).font(.caption).foregroundStyle(Theme.muted)
-                }
-                Spacer()
-                RecordingDot()
-            }
-            Text(S.summary.uppercased())
-                .font(.caption2.weight(.semibold)).tracking(0.6)
-                .foregroundStyle(Theme.muted)
-                .padding(.top, 16).padding(.bottom, 8)
-            VStack(alignment: .leading, spacing: 8) {
-                bullet(S.artPoint1)
-                bullet(S.artPoint2)
-                HStack(spacing: 8) { dot; Skeleton(width: 120) }
-            }
-        }
-        .padding(18)
-        .padding(.bottom, 10)
-        .frame(width: 270)
-        .artCard()
-        .overlay(alignment: .bottomLeading) {
-            ArtChip(symbol: "iphone", text: S.artOnPhone).offset(x: -14, y: 14)
-        }
-    }
-
-    private var dot: some View { Circle().fill(Theme.art).frame(width: 5, height: 5) }
-
-    private func bullet(_ text: String) -> some View {
-        HStack(spacing: 8) { dot; Text(text).font(.subheadline).foregroundStyle(Theme.written).lineLimit(1) }
-    }
-}
-
-/// The sound coming in: one lane like desktop's recorder, its five bars moving.
-private struct MicArt: View {
-    @Environment(\.accessibilityReduceMotion) private var still
-    @State private var t = false
-    private let peaks: [CGFloat] = [0.54, 0.8, 1, 0.72, 0.42]
+/// The recording screen's wash, for the first screen: the accent rising from the foot, breathing slowly as if someone
+/// were talking quietly. Still with Reduce Motion, and away from the screen (the wash itself sees to both).
+struct OnboardingWash: View {
+    @State private var wave = OnboardingWave()
 
     var body: some View {
-        VStack(spacing: 14) {
-            HStack(spacing: 12) {
-                Image(systemName: "mic.fill")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Theme.art)
-                    .frame(width: 38, height: 38)
-                    .background(Theme.artSoft, in: Circle())
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(S.artYou).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1).fixedSize()
-                    Text(S.micTitle).font(.caption).foregroundStyle(Theme.muted)
-                }
-                Spacer(minLength: 8)
-                HStack(spacing: 4) {
-                    ForEach(peaks.indices, id: \.self) { i in
-                        Capsule().fill(Theme.art)
-                            .frame(width: 4, height: 30 * (t ? peaks[i] : peaks[(i + 2) % peaks.count] * 0.5))
-                            .animation(still ? nil : .easeInOut(duration: 0.42 + Double(i) * 0.06).repeatForever(autoreverses: true), value: t)
+        RecordingWash(level: wave.energy, still: false)
+            .task {
+                do {
+                    while !Task.isCancelled {
+                        for sample in OnboardingSpeechLevels.phrase() {
+                            try Task.checkCancellation()
+                            // quieter than a voice at the microphone: the wash only breathes
+                            wave.sample = .init(db: sample.level * 36 - 60, at: Date().timeIntervalSinceReferenceDate)
+                            try await Task.sleep(for: .milliseconds(sample.milliseconds))
+                        }
                     }
-                }
-                .frame(height: 30)
-                .layoutPriority(-1)
+                } catch is CancellationError { return }
+                catch { wave.sample = .init() }
             }
-            .padding(14)
-            .artCard(radius: 16)
-            HStack(spacing: 12) {
-                Image(systemName: "waveform")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(Theme.muted)
-                    .frame(width: 38, height: 38)
-                    .background(Theme.control, in: Circle())
-                VStack(alignment: .leading, spacing: 6) { Skeleton(width: 90); Skeleton(width: 60) }
-                Spacer()
-            }
-            .padding(14)
-            .artCard(radius: 16)
-            .opacity(0.6)
-            .scaleEffect(0.94)
-        }
-        .frame(width: 290)
-        // under Reduce Motion the bars stand still at their peaks
-        .onAppear { t = true }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
-/// The words written down as they're said, on the phone.
+/// The microphone step: the recording screen's lit shape with its halo, which swells as if someone were speaking.
+/// Still with Reduce Motion (the halo itself sees to that).
+private struct MicArt: View {
+    @State private var wave = OnboardingWave()
+    private let size: CGFloat = 112
+
+    var body: some View {
+        Image(systemName: "mic.fill")
+            .font(.system(size: 36, weight: .medium))
+            .foregroundStyle(Theme.onAccent)
+            .frame(width: size, height: size)
+            .background { StopFace(size: size) }
+            .background {
+                StopGlow(level: wave.energy, still: false)
+                    .frame(width: size * 1.4, height: size * 1.4)
+            }
+            .frame(width: size * 1.4, height: size * 1.4)
+            .task {
+                do {
+                    while !Task.isCancelled {
+                        for sample in OnboardingSpeechLevels.phrase() {
+                            try Task.checkCancellation()
+                            wave.sample = .init(db: sample.level * 60 - 60, at: Date().timeIntervalSinceReferenceDate)
+                            try await Task.sleep(for: .milliseconds(sample.milliseconds))
+                        }
+                    }
+                } catch is CancellationError { return }
+                catch { wave.sample = .init() }
+            }
+    }
+}
+
+/// The speech step: words arriving as they are heard, on the page itself, in the manner of the recording screen. Two
+/// lines come in word by word, set as the live words are there (the newest in full ink, the one before it stepped
+/// back), over the recording screen's soft wash, which moves as if someone were speaking. Then they fade and begin
+/// again. Nothing here is a control and nothing has an edge: no card, no button shape, no meter. With Reduce Motion
+/// both lines are simply there and nothing moves.
 private struct SpeechArt: View {
     @Environment(\.accessibilityReduceMotion) private var still
-    @State private var caret = false
+    @State private var text = ["", ""]
+    @State private var faded = false
+    @State private var wave = OnboardingWave()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            turn(S.me, "0:12", S.artLine1, me: true)
-            turn(S.them, "0:18", S.artLine2, me: false)
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 8) {
-                    Text(S.me).font(.caption.weight(.semibold)).foregroundStyle(Theme.art)
-                    Text("0:25").font(.caption2.monospacedDigit()).foregroundStyle(Theme.muted)
-                }
-                HStack(spacing: 4) {
-                    Skeleton(width: 110)
-                    RoundedRectangle(cornerRadius: 1).fill(Theme.art).frame(width: 2, height: 14).opacity(caret ? 0 : 1)
-                }
-            }
+            line(example: S.artLine1, text: text[0], newest: !still && text[1].isEmpty)
+            line(example: S.artLine2, text: text[1], newest: true)
         }
-        .padding(18)
-        .frame(width: 270, alignment: .leading)
-        .artCard()
-        .overlay(alignment: .topTrailing) {
-            ArtChip(symbol: "lock.fill", text: S.artWritten).offset(x: 12, y: -14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .opacity(faded ? 0 : 1)
+        .animation(still ? nil : .easeOut(duration: 0.5), value: text[1].isEmpty)
+        .animation(still ? nil : .easeInOut(duration: 0.45), value: faded)
+        .padding(.top, 8)
+        .padding(.bottom, 72)
+        .background {
+            // the wash from the recording screen, rising under the words and reaching the edges of the screen; it
+            // fades out upwards and downwards, so it has no edge of its own
+            RecordingWash(level: wave.energy, still: still)
+                .padding(.horizontal, -24)
+                .mask {
+                    LinearGradient(stops: [.init(color: Color.black.opacity(0), location: 0),
+                                           .init(color: Color.black, location: 0.45),
+                                           .init(color: Color.black, location: 0.7),
+                                           .init(color: Color.black.opacity(0), location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .padding(.horizontal, -24)
+                }
         }
-        .onAppear {
+        .task(id: still) {
+            text = ["", ""]
+            faded = false
             guard !still else { return }
-            withAnimation(.easeInOut(duration: 0.55).repeatForever(autoreverses: true)) { caret = true }
+            do {
+                while !Task.isCancelled {
+                    try await Task.sleep(for: .milliseconds(600))
+                    for (row, example) in [S.artLine1, S.artLine2].enumerated() {
+                        for prefix in OnboardingTranscript.prefixes(example) {
+                            try Task.checkCancellation()
+                            text[row] = prefix
+                            try await Task.sleep(for: .milliseconds(320))
+                        }
+                        try await Task.sleep(for: .milliseconds(800))
+                    }
+                    // both lines stay a while, then go, and it begins again
+                    try await Task.sleep(for: .milliseconds(2600))
+                    faded = true
+                    try await Task.sleep(for: .milliseconds(500))
+                    text = ["", ""]
+                    faded = false
+                }
+            } catch is CancellationError { return }
+            catch { text = [S.artLine1, S.artLine2] }
+        }
+        .task(id: still) {
+            wave.sample = .init()
+            guard !still else { return }
+            do {
+                while !Task.isCancelled {
+                    for sample in OnboardingSpeechLevels.phrase() {
+                        try Task.checkCancellation()
+                        wave.sample = .init(db: sample.level * 60 - 60, at: Date().timeIntervalSinceReferenceDate)
+                        try await Task.sleep(for: .milliseconds(sample.milliseconds))
+                    }
+                }
+            } catch is CancellationError { return }
+            catch { wave.sample = .init() }
         }
     }
 
-    private func turn(_ who: String, _ at: String, _ text: String, me: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Text(who).font(.caption.weight(.semibold)).foregroundStyle(me ? Theme.art : Theme.ink)
-                Text(at).font(.caption2.monospacedDigit()).foregroundStyle(Theme.muted)
+    private func line(example: String, text: String, newest: Bool) -> some View {
+        // Reserve each finished line so wrapping words cannot move the other line.
+        words(example)
+            .hidden()
+            .overlay(alignment: .topLeading) {
+                words(still ? example : text)
+                    .opacity(newest ? 1 : 0.5)
             }
-            Text(text).font(.subheadline).foregroundStyle(Theme.written).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}
-
-/// The computer and the phone side by side on the same Wi-Fi.
-private struct ComputerArt: View {
-    var body: some View {
-        HStack(alignment: .bottom, spacing: 0) {
-            laptop
-            link.padding(.bottom, 40)
-            phone
-        }
     }
 
-    private var laptop: some View {
-        VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 7) {
-                HStack(spacing: 4) { ForEach(0..<3, id: \.self) { _ in Circle().fill(Theme.line).frame(width: 5, height: 5) } }
-                    .padding(.bottom, 3)
-                row(64); row(48); row(56)
-            }
-            .padding(12)
-            .frame(width: 150, height: 100, alignment: .topLeading)
-            .artCard(radius: 12)
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .fill(Theme.control)
-                .frame(width: 176, height: 9)
-                .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(Theme.line))
-        }
-    }
-
-    private var phone: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Capsule().fill(Theme.line).frame(width: 24, height: 5).frame(maxWidth: .infinity).padding(.bottom, 4)
-            row(30); row(40); row(24)
-        }
-        .padding(10)
-        .frame(width: 66, height: 122, alignment: .top)
-        .artCard(radius: 14)
-    }
-
-    private var link: some View {
-        ZStack {
-            Line().stroke(Theme.art.opacity(0.5), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [2, 6]))
-                .frame(width: 64, height: 2)
-            Image(systemName: "wifi")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(Theme.art)
-                .frame(width: 34, height: 34)
-                .background(Theme.artSoft, in: Circle())
-                .overlay(Circle().strokeBorder(Theme.float, lineWidth: 3))
-        }
-        .frame(width: 64)
-    }
-
-    /// a meeting row: a small tile and a line of text
-    private func row(_ w: CGFloat) -> some View {
-        HStack(spacing: 5) {
-            RoundedRectangle(cornerRadius: 3).fill(Theme.artSoft).frame(width: 10, height: 10)
-            Skeleton(width: w)
-        }
-    }
-
-    private struct Line: Shape {
-        func path(in r: CGRect) -> Path { Path { p in p.move(to: CGPoint(x: r.minX, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)) } }
-    }
-}
-
-/// Home, ready: a couple of meetings and the Record button.
-private struct ReadyArt: View {
-    var body: some View {
-        VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(S.meetings).font(.headline).foregroundStyle(Theme.heading).padding(.bottom, 8)
-                meeting(S.artMeeting, S.artWhen, initials: "MA")
-                meeting(S.artMeeting2, S.artWhen2, initials: nil)
-            }
+    private func words(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(Theme.Typo.liveLine)
+            .tracking(-0.4)
+            .foregroundStyle(Theme.ink)
+            .lineSpacing(3)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-            Label(S.record, systemImage: "mic.fill")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Theme.onAccent)
-                .frame(maxWidth: .infinity, minHeight: 32)
-                .background(Theme.accent, in: Capsule())
-                .padding(.top, 14)
+    }
+}
+
+/// The computer step: this iPhone and the computer side by side, each in the app's soft shape with its name under it.
+/// Before they are connected the computer is only an outline, with the two ways things will travel between them.
+/// Once they are, the computer is lit as Record is, with a green tick and its own name, and dots run from one to the
+/// other. With Reduce Motion the dots are simply there.
+private struct LinkArt: View {
+    let name: String?
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var beat = 0
+    private let size: CGFloat = 104
+
+    private var linked: Bool { name != nil }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 6) {
+            device("iphone", label: S.askThisPhone, lit: false, there: true)
+            between
+                .frame(width: 44, height: size)
+            device("laptopcomputer", label: name ?? S.computer, lit: linked, there: linked)
         }
-        .padding(16)
-        .frame(width: 270)
-        .artCard()
+        .animation(.easeOut(duration: 0.35), value: linked)
+        .task(id: linked && !still) {
+            beat = 0
+            guard linked, !still else { return }
+            do {
+                while !Task.isCancelled {
+                    try await Task.sleep(for: .milliseconds(420))
+                    // three dots in turn, then a rest
+                    beat = (beat + 1) % 4
+                }
+            } catch { return }
+        }
     }
 
-    private func meeting(_ title: String, _ when: String, initials: String?) -> some View {
-        HStack(spacing: 10) {
-            Group {
-                if let initials { Text(initials).font(.caption2.weight(.semibold)) } else { Image(systemName: "person.2").font(.caption) }
+    @ViewBuilder private var between: some View {
+        if linked {
+            HStack(spacing: 7) {
+                ForEach(0..<3, id: \.self) { k in
+                    Circle()
+                        .fill(Theme.accent)
+                        .frame(width: 7, height: 7)
+                        .opacity(still ? 0.8 : beat == k ? 1 : 0.3)
+                }
             }
-            .foregroundStyle(Theme.written)
-            .frame(width: 32, height: 32)
-            .background(Theme.control, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink)
-                Text(when).font(.caption).foregroundStyle(Theme.muted)
+            .animation(still ? nil : .easeInOut(duration: 0.3), value: beat)
+        } else {
+            Image(systemName: "arrow.left.arrow.right")
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(Theme.faint)
+        }
+    }
+
+    private func device(_ symbol: String, label: String, lit: Bool, there: Bool) -> some View {
+        VStack(spacing: 12) {
+            Image(systemName: symbol)
+                .font(.system(size: 36, weight: .regular))
+                .foregroundStyle(lit ? Theme.onAccent : there ? Theme.ink : Theme.faint)
+                .frame(width: size, height: size)
+                .background { shape(lit: lit, there: there) }
+                .overlay(alignment: .bottomTrailing) {
+                    if lit {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 26, weight: .semibold))
+                            .foregroundStyle(Theme.live)
+                            .background(Theme.bg, in: Circle())
+                            .offset(x: 2, y: 2)
+                            .transition(.opacity)
+                    }
+                }
+            Text(label)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(there ? Theme.written : Theme.muted)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+                .frame(width: size + 20)
+        }
+    }
+
+    @ViewBuilder private func shape(lit: Bool, there: Bool) -> some View {
+        if lit {
+            StopFace(size: size)
+        } else if there {
+            StopBlob().fill(Theme.card)
+        } else {
+            StopBlob().stroke(Theme.faint, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [4, 6]))
+        }
+    }
+}
+
+/// The last step: what Home will hold. Today's meetings arrive one after another on the page itself, set as Home sets
+/// them, and fade away downwards as a list that goes on. It is a picture of a list: no button, no screen inside the
+/// screen. With Reduce Motion the rows are simply there.
+private struct ReadyArt: View {
+    private struct Row: Sendable {
+        let title: String
+        let meta: String
+    }
+
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var shown = 0
+
+    /// Words the app already has in every language, with times set the way Home sets them.
+    private var rows: [Row] {
+        let day = Calendar.current.startOfDay(for: Date())
+        func meta(_ hour: Double, _ minutes: Int) -> String {
+            Format.time(day.addingTimeInterval(hour * 3600)) + " · " + S.minutes(minutes)
+        }
+        return [Row(title: S.meeting, meta: meta(9.5, 45)),
+                Row(title: S.voiceNote, meta: meta(11.25, 3)),
+                Row(title: S.personalNotes, meta: meta(14, 20)),
+                Row(title: S.meeting, meta: meta(16.5, 30))]
+    }
+
+    var body: some View {
+        let list = rows
+        let count = list.count
+        VStack(alignment: .leading, spacing: 0) {
+            Text(S.today)
+                .font(Theme.Typo.dayHeader)
+                .foregroundStyle(Theme.muted)
+                .padding(.bottom, 6)
+            ForEach(0..<count, id: \.self) { k in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(list[k].title)
+                        .font(Theme.Typo.rowTitle)
+                        .foregroundStyle(Theme.rowInk)
+                        .lineLimit(1)
+                    Text(list[k].meta)
+                        .font(Theme.Typo.meta)
+                        .foregroundStyle(Theme.muted)
+                        .lineLimit(1)
+                }
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .opacity(k < shown ? 1 : 0)
+                .offset(y: k < shown ? 0 : 10)
             }
         }
-        .padding(.vertical, 5)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // the list goes on: its last rows fade into the page
+        .mask {
+            LinearGradient(stops: [.init(color: Color.black, location: 0),
+                                   .init(color: Color.black, location: 0.4),
+                                   .init(color: Color.black.opacity(0), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+        }
+        .animation(still ? nil : .easeOut(duration: 0.4), value: shown)
+        .task(id: still) {
+            shown = still ? count : 0
+            guard !still else { return }
+            do {
+                try await Task.sleep(for: .milliseconds(500))
+                for k in 1...count {
+                    try Task.checkCancellation()
+                    shown = k
+                    try await Task.sleep(for: .milliseconds(380))
+                }
+            } catch { return }
+        }
+    }
+}
+
+/// Use the recording transcript's word boundaries, including languages without spaces.
+enum OnboardingTranscript {
+    static func prefixes(_ text: String) -> [String] {
+        var arrivals = LiveWordArrivals()
+        arrivals.update(text, at: .distantPast)
+        var prefix = ""
+        return arrivals.words.map { prefix += $0.text; return prefix }
+    }
+}
+
+/// Uneven syllables at 4–6 Hz, separated by word gaps and a longer breath between phrases.
+enum OnboardingSpeechLevels {
+    static func phrase() -> [(level: Double, milliseconds: Int)] {
+        var samples: [(level: Double, milliseconds: Int)] = []
+        for _ in 0..<Int.random(in: 3...6) {
+            for _ in 0..<Int.random(in: 1...4) {
+                let beat = Int.random(in: 170...250)
+                let attack = Int.random(in: 65...105)
+                samples.append((Double.random(in: 0.3...1), attack))
+                samples.append((Double.random(in: 0.01...0.09), beat - attack))
+            }
+            samples.append((0, Int.random(in: 130...280)))
+        }
+        samples.append((0, Int.random(in: 650...1_400)))
+        return samples
     }
 }

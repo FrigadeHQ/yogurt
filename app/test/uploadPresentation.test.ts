@@ -1,42 +1,75 @@
 import {readFileSync} from 'node:fs'
 import {afterEach,expect,it,vi} from 'vitest'
-import {useState,type ReactElement,type ReactNode} from 'react'
+import {useLayoutEffect,useState,type ReactElement,type ReactNode} from 'react'
 import {Transcript} from '../src/renderer/src/components/Transcript'
-import {Swap,SwapText} from '../src/renderer/src/components/Swap'
+import {useLoadingState} from '../src/renderer/src/useLoadingState'
 import {TranscriptionControl, TranscriptionNotice, transcriptionNotice, type TranscriptNotice} from '../src/renderer/src/components/Transcription'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {stepUploadClock,uploadClock} from '../src/shared/audioUpload'
 
 vi.mock('react',async original=>({...await original<typeof import('react')>(),useState:vi.fn(),useRef:(current:unknown)=>({current}),useMemo:(fn:()=>unknown)=>fn(),useCallback:(fn:unknown)=>fn,useEffect:vi.fn(),useLayoutEffect:vi.fn()}))
 vi.mock('../src/renderer/src/i18n',()=>({useLanguage(){}}))
-vi.mock('../src/renderer/src/useLoadingState',()=>({useLoadingState:()=> 'ready'}))
-afterEach(()=>vi.clearAllMocks())
+vi.mock('../src/renderer/src/useLoadingState',()=>({useLoadingState:vi.fn(()=> 'ready')}))
+afterEach(()=>{vi.clearAllMocks();vi.unstubAllGlobals()})
 function elements(node:ReactNode):ReactElement<any>[] {
  if(Array.isArray(node))return node.flatMap(elements)
  if(!node||typeof node!=='object'||!('props' in node))return []
  const el=node as ReactElement<any>
  return [el,...elements(el.props.children)]
 }
-function transcriptElements(processing: boolean, hasLines: boolean, replacing = false, notice?: TranscriptNotice) {
+function transcriptElements(processingLabel: string | undefined, hasLines: boolean, replacing = false, notice?: TranscriptNotice) {
  const lines=hasLines?[{id:1,meetingId:'sample',track:'them',startMs:0,endMs:1000,text:'The draft is ready.'}]:[]
+ // draft, lines, failed, loaded, live parts, …
  const states:unknown[]=[[],lines,false,true,{},false,false,['them']]
- vi.mocked(useState).mockImplementation((initial?:unknown):[unknown,()=>void]=>[states.length?states.shift():typeof initial==='function'?initial():initial,()=>{}])
- return elements(Transcript({id:'sample',recording:false,processing,replacing,notice}))
+ vi.mocked(useState).mockImplementation((initial?:unknown):[unknown,()=>void]=>[states.length?states.shift():typeof initial==='function'?initial():initial,vi.fn()])
+ return elements(Transcript({id:'sample',recording:false,processingLabel,replacing,notice}))
 }
-const transcript = (processing: boolean, hasLines: boolean, replacing = false) =>
-  transcriptElements(processing, hasLines, replacing).map(e => e.props.className)
-it('shows the transcription placeholder only until the first text, and hides playback while working',()=>{
- expect(transcript(true,false)).toContain('transcription-placeholder')
- for(const replacing of [false,true]) {
-  const working=transcript(true,true,replacing)
-  expect(working).not.toContain('transcription-placeholder')
-  expect(working).not.toContain('transcript-player-dock')
- }
- expect(transcript(false,true)).toContain('transcript-player-dock')
+it.each(['Transcribing…', 'Waiting for dictation to finish'])('shows only the tab label “%s” until the first text', label => {
+  const list = transcriptElements(label, false).filter(e => e.type === 'li')
+  expect(list).toHaveLength(1)
+  expect(list[0].props['aria-hidden']).toBe('true')
+  expect(renderToStaticMarkup(list[0])).toContain(`<span class="summary-step">${label}</span>`)
+  expect(transcriptElements(label, true).some(e => e.props.className === 'summary-step')).toBe(false)
 })
 
-const rows = (notice: TranscriptNotice | undefined, hasLines = false, processing = false) =>
-  transcriptElements(processing, hasLines, false, notice).filter(e => e.type === 'li')
+it.each(['waiting', 'skeleton', 'revealing'] as const)('keeps the status out of the %s phase of a saved transcript read', phase => {
+  vi.mocked(useLoadingState).mockReturnValueOnce(phase)
+  const list = transcriptElements('Transcribing…', false).filter(e => e.type === 'li')
+  expect(list.map(e => e.props.className)).toEqual(['loading-placeholder'])
+})
+
+it('keeps the status out of replacements and hides playback while working', () => {
+  for (const hasLines of [false, true]) {
+    const working = transcriptElements('Transcribing…', hasLines, true).map(e => e.props.className)
+    expect(working).not.toContain('summary-step')
+    expect(working).not.toContain('transcript-player-dock')
+  }
+  expect(transcriptElements('Transcribing…', true).map(e => e.props.className)).not.toContain('transcript-player-dock')
+  expect(transcriptElements(undefined, true).map(e => e.props.className)).toContain('transcript-player-dock')
+})
+
+it('reserves the player offset and its changing height for following and searching the transcript', () => {
+ const dock = transcriptElements(undefined,true).find(e=>e.props.className==='transcript-player-dock')!
+ let height = 42, bottom = 64, resized = () => {}
+ const element = {getBoundingClientRect:()=>({height})}
+ dock.props.ref.current = element
+ vi.stubGlobal('document',{querySelector:()=>null})
+ vi.stubGlobal('window',{addEventListener(){},removeEventListener(){}})
+ vi.stubGlobal('getComputedStyle',()=>({bottom:`${bottom}px`}))
+ const disconnect = vi.fn()
+ vi.stubGlobal('ResizeObserver',class {constructor(callback:()=>void){resized=callback} observe(){} disconnect=disconnect})
+ const cleanup = vi.mocked(useLayoutEffect).mock.calls[0][0]()
+ const setter = vi.mocked(useState).mock.results.map(result=>result.value[1]).find(set=>set.mock.calls.length)!
+ expect(setter).toHaveBeenLastCalledWith(122)
+ height = 80; resized() // A wrapped playback error must not cover the follow button either.
+ expect(setter).toHaveBeenLastCalledWith(160)
+ bottom = 12; resized()
+ expect(setter).toHaveBeenLastCalledWith(108)
+ cleanup?.(); expect(disconnect).toHaveBeenCalledOnce()
+})
+
+const rows = (notice: TranscriptNotice | undefined, hasLines = false, processingLabel?: string) =>
+  transcriptElements(processingLabel, hasLines, false, notice).filter(e => e.type === 'li')
 
 it('puts a failed file and its working retry in one empty row', () => {
   const run = vi.fn()
@@ -44,9 +77,9 @@ it('puts a failed file and its working retry in one empty row', () => {
   expect(list).toHaveLength(1)
   expect(list[0].props['data-testid']).toBe('transcript-empty')
   const html = renderToStaticMarkup(list[0])
-  expect(html).toContain('empty-tile')
+  expect(html).not.toContain('empty-tile')
   expect(html).toContain('couldn&#x27;t transcribe this file.')
-  expect(html).toContain('>Transcribe</button>')
+  expect(html).toContain('>Try again</button>')
   expect(html).not.toContain('Nothing heard yet.')
   const view = elements(list[0]).find(e => e.type === TranscriptionNotice)!
   const retry = elements(TranscriptionNotice(view.props)).find(e => e.type === 'button')!
@@ -66,19 +99,34 @@ it('keeps the notice above retained lines and offers Continue transcription', ()
   expect(html).not.toContain('empty-tile')
 })
 
-it('keeps the silent empty state even when a completed job has audio and no notice', () => {
+it.each([
+  ['stopped', true, 'Transcription stopped.', 'Continue transcription'],
+  ['error', true, 'couldn&#x27;t transcribe this file.', 'Try again'],
+  ['manual', false, 'You can transcribe this call when you are ready.', 'Transcribe'],
+] as const)('a %s transcription says why alongside its one action', (state, hasLines, message, action) => {
+  const html = renderToStaticMarkup(TranscriptionNotice({ notice: transcriptionNotice(state, () => {}, false)!, centered: !hasLines, hasLines }))
+  expect(html).toContain(message)
+  expect(html.match(/<button[^>]*>(?:<svg.*?<\/svg>)?([^<]*)<\/button>/)?.[1]).toBe(action)
+})
+
+it('offers nothing while Yogurt finishes a transcript on its own (no job state)', () => {
+  expect(transcriptionNotice(undefined, () => {}, false)).toBeUndefined()
+  expect(transcriptionNotice(null, () => {}, false)).toBeUndefined()
+})
+
+it('shows the inactive empty state when a completed job has audio and no notice', () => {
   const list = rows(transcriptionNotice('done', () => {}, false))
   expect(list).toHaveLength(1)
-  expect(renderToStaticMarkup(list[0])).toContain('Nothing heard yet.')
+  expect(renderToStaticMarkup(list[0])).toContain('This meeting has no transcript.')
 })
 
 it.each([['waiting-model', 'Waiting for the speech model'], ['waiting-recording', 'Waiting for recording to stop']] as const)(
   'centres %s alone while waiting for the first line', (state, message) => {
-    const list = rows(transcriptionNotice(state, () => {}, false), false, true)
+    const list = rows(transcriptionNotice(state, () => {}, false), false, 'Transcribing…')
     expect(list).toHaveLength(1)
     const html = renderToStaticMarkup(list[0])
     expect(html).toContain(message)
-    expect(html).not.toMatch(/<button|Nothing heard yet|transcription-placeholder/)
+    expect(html).not.toMatch(/<button|Nothing heard yet|summary-step/)
   },
 )
 
@@ -89,24 +137,59 @@ it('keeps the upload recovery action and alert in both presentations', () => {
     const html = renderToStaticMarkup(first)
     expect(html).toContain('role="alert"')
     expect(html).toContain('>Upload a file</button>')
-    expect(html.includes('empty-tile')).toBe(!hasLines)
+    expect(first.props['data-testid']).toBe(hasLines ? undefined : 'transcript-empty')
+    expect(html).not.toContain('empty-tile')
   }
 })
-it('keeps the shared busy button box and label, without the extra inset edge',()=>{
+it('pairs transcription progress with Stop and keeps Cancel during upload preparation',()=>{
  const css=readFileSync(new URL('../src/renderer/src/styles.css',import.meta.url),'utf8')
  const busy=css.match(/\.note-resume-action\[data-processing=true\] \{([^}]+)\}/)![1]
  expect(busy).not.toMatch(/border-color:|background:/)
  expect(busy).not.toMatch(/box-shadow|gradient/)
  for(const state of ['preparing','transcribing'] as const) {
-  const control=TranscriptionControl({state,onStop:()=>{}})
-  expect(control.props.className).toContain('note-resume-action')
+  const onStop=vi.fn()
+  const control=TranscriptionControl({state,onStop}).props.children
+  expect(control.props.className).toBe('ghost-btn note-resume-action meeting-status')
+  expect(control.props['data-testid']).toBe('transcription-stop')
+  expect(control.props['aria-label']).toBe(state==='preparing'?'Cancel':'Stop transcription')
+  expect(control.props.title).toBeUndefined()
   expect(control.props['data-processing']).toBe('true')
   expect(control.props['aria-busy']).toBe('true')
   const children=elements(control)
-  expect(children.find(e=>e.type===SwapText)?.props.text).toBe(state==='preparing'?'Preparing audio…':'Transcribing…')
   expect(children.some(e=>e.props.className==='chat-step')).toBe(false)
-  const icon=children.find(e=>e.type===Swap)!
-  expect(elements(Swap(icon.props)).some(e=>e.props.className==='summary-stop-square')).toBe(true)
+  const html=renderToStaticMarkup(control)
+  expect(html).toContain(state==='preparing'?'>Cancel<':'>Stop<')
+  expect(html.includes('>Transcribing<')).toBe(state==='transcribing')
+  expect(html.includes('data-icon="Loader"')).toBe(state==='transcribing')
+  expect(html).toContain('class="summary-stop-square"')
+  control.props.onClick()
+  expect(onStop).toHaveBeenCalledOnce()
+ }
+})
+it('shows the reason for a hold in the toolbar and keeps Stop available',()=>{
+ const reason='Waiting for dictation to finish'
+ for(const summarizing of [true,false]) {
+  const onStop=vi.fn()
+  const tip=TranscriptionControl({state:summarizing?undefined:'transcribing',summary:summarizing?reason:undefined,onStop,waiting:reason})
+  expect(tip.props.label).toBe(reason)
+  const control=tip.props.children
+  expect(control.props['aria-label']).toBe(summarizing?'Stop summarizing':'Stop transcription')
+  expect(control.props['aria-description']).toBe(reason)
+  expect(control.props['data-testid']).toBe(summarizing?'summary-stop':'transcription-stop')
+  const html=renderToStaticMarkup(control)
+  expect(html).toContain('>'+reason+'<')
+  expect(html).toContain('>Stop<')
+  expect(html).not.toMatch(/>(Summarizing|Transcribing)</)
+  expect(html).not.toContain('data-icon="Loader"')
+  control.props.onClick()
+  expect(onStop).toHaveBeenCalledOnce()
+  const running=TranscriptionControl({state:summarizing?undefined:'transcribing',summary:summarizing?'Reading the transcript':undefined,onStop})
+  expect(running.props.label).toBeUndefined()
+  expect(running.props.children.props['aria-description']).toBeUndefined()
+  const busy=renderToStaticMarkup(running.props.children)
+  expect(busy).toContain(summarizing?'>Reading the transcript<':'>Transcribing<')
+  expect(busy).toContain('data-icon="Loader"')
+  expect(busy).not.toContain('>Waiting<')
  }
 })
 it('steps minutes and hours without changing the chosen date, including midnight',()=>{
@@ -115,4 +198,19 @@ it('steps minutes and hours without changing the chosen date, including midnight
  expect(new Date(stepUploadClock(at,60))).toEqual(new Date(2026,10,17,0,59))
  expect(new Date(stepUploadClock(+new Date(2026,10,17),-1))).toEqual(new Date(2026,10,17,23,59))
  expect(new Date(stepUploadClock(uploadClock('2:45 PM',at,'en')!,1))).toEqual(new Date(2026,10,17,14,46))
+})
+
+it('keeps manual transcription quiet during the call and offers Transcribe after Stop', () => {
+ const run=vi.fn()
+ const during=TranscriptionNotice({notice:{kind:'manual-call'},centered:true,hasLines:false})
+ expect(elements(during).some(e=>e.type==='button')).toBe(false)
+ expect(renderToStaticMarkup(during)).toContain('You can transcribe this call when you are ready.')
+ const notice=transcriptionNotice('manual',run,false)!
+ const after=TranscriptionNotice({notice,centered:true,hasLines:false})
+ const button=elements(after).find(e=>e.type==='button')!
+ expect(button.props.children).toContain('Transcribe')
+ expect(button.props.className).toBe('workspace-button')
+ button.props.onClick();expect(run).toHaveBeenCalledOnce()
+ const disabled=TranscriptionNotice({notice:transcriptionNotice('manual',run,true)!,centered:true,hasLines:false})
+ expect(elements(disabled).find(e=>e.type==='button')!.props.disabled).toBe(true)
 })

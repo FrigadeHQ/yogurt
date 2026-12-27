@@ -4,12 +4,12 @@ import { useLoadingState } from '../useLoadingState'
 
 /** A fading copy must not clear the live field's ref when it unmounts. */
 export function loadingDecoration(children: ReactNode): ReactNode {
-  return Children.map(children, child => {
-    if (!isValidElement(child)) return child
-    const element = child as ReactElement<{ children?: ReactNode; ref?: unknown; id?: string; 'data-testid'?: string }>
-    return cloneElement(element, { ref: null, ...(typeof child.type === 'string' ? { id: undefined, 'data-testid': undefined } : {}) },
-      element.props.children === undefined ? undefined : loadingDecoration(element.props.children))
-  })
+  // Keep the single element expected by wrappers such as tooltip triggers.
+  if (Array.isArray(children)) return Children.map(children, loadingDecoration)
+  if (!isValidElement(children)) return children
+  const element = children as ReactElement<{ children?: ReactNode; ref?: unknown; id?: string; 'data-testid'?: string }>
+  return cloneElement(element, { ref: null, ...(typeof children.type === 'string' ? { id: undefined, 'data-testid': undefined } : {}) },
+    element.props.children === undefined ? undefined : loadingDecoration(element.props.children))
 }
 
 /** A shared layout can be its own skeleton; inert prevents placeholder controls receiving focus. */

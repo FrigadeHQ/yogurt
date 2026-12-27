@@ -14,6 +14,15 @@ const transcript: LibrarySource = { ...source, atMs: 0, excerpt: 'You: The revie
 } }
 
 describe('citation card source treatment', () => {
+  // A reading of part of the transcript puts each line's time in front of it for the assistant ("1887000ms Jenny: …").
+  // The card is opened at that moment by a click, so the quote shows the words alone.
+  it('leaves a line\'s time in milliseconds out of the quote', () => {
+    const card = citationCardPassage({ ...transcript, excerpt: '0ms You: The review is done.\n1887000ms Jenny: We can move the handoff to tomorrow.\n1895000ms Them: That gives everyone time to check the notes.' }, 'Handoff tomorrow.')
+    expect([card.before.text, card.match.text, card.after.text].join(' ')).toBe('The review is done. We can move the handoff to tomorrow. That gives everyone time to check the notes.')
+    // a number the speaker said stays: only a line's own time is taken off
+    const said = citationCardPassage({ ...transcript, excerpt: '0ms You: 250ms is the budget.', transcript: { speakers: [], lines: [{ track: 'me', speaker: 'me', startMs: 0, text: '250ms is the budget.' }] } }, 'The budget.')
+    expect(said.match.text).toBe('250ms is the budget.')
+  })
   it('selects the supporting quote from a notes bullet without adding its neighbors', () => {
     const preview = citationCardPassage({ ...source, excerpt: '## Next steps\n- **You:** Send the plan.\n- **Jenny:** Book the room.\n- Review on Friday.' }, 'Jenny will book the room.')
     expect(preview.match.text).toBe('Jenny: Book the room.')

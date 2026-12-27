@@ -33,8 +33,14 @@ test('Ask shares meeting history and drafts, and Command-J starts the right cont
     await input.fill('Keep this question for later')
     await input.press('Escape')
     await page.getByTestId('nav-chat').click()
+    // The note's toolbar buttons slide away first, moving Recent with them: a click during that lands elsewhere.
+    await expect(page.locator('.toolbar-leaving')).toHaveCount(0)
     await page.getByTestId('chat-recent').click()
     await page.getByTestId('chat-history-item').filter({ hasText: 'What was decided?' }).click()
+    // The list may hand focus back to its button just after it closes; opening the picker before that would send
+    // Escape's focus there. It doesn't always, so wait for the frames it would happen in rather than for the focus.
+    await expect(page.getByTestId('chat-recent-list')).toHaveCount(0)
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
     await expect(page.getByTestId('chat-page-turn')).toHaveCount(1)
     await expect(page.getByTestId('chat-page-input')).toHaveValue('Keep this question for later')
     await expect(page.getByTestId('ask-scope')).toHaveCount(1)
@@ -151,10 +157,19 @@ test('the note panel and full conversation expose Rename and a single Delete con
     await page.getByTestId('chat-delete-cancel').click()
     await expect(page.getByTestId('chat-delete-confirm')).toHaveCount(0)
     await expect(page.getByTestId('chat-panel')).toBeVisible()
+    // Focus is back on More: with its hover label showing, Esc puts the label away first, then the panel
+    await expect(page.getByTestId('chat-menu')).toBeFocused()
+    await page.getByTestId('chat-menu').hover()
+    await expect(page.getByRole('tooltip')).toHaveText('More')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('tooltip')).toBeHidden()
+    await expect(page.getByTestId('chat-panel')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('chat-panel')).toHaveCount(0)
     await page.getByTestId('sidebar-expand').press('ArrowDown')
     await page.getByTestId('nav-chat').click()
+    // The note's toolbar buttons slide away first, moving Recent with them: a click during that lands elsewhere.
+    await expect(page.locator('.toolbar-leaving')).toHaveCount(0)
     await page.getByTestId('chat-recent').click()
     await page.getByTestId('chat-history-item').filter({ hasText: 'Decisions' }).click()
     await expect(page.locator('.ask-conversation-head h2')).toHaveText('Decisions')
@@ -163,69 +178,6 @@ test('the note panel and full conversation expose Rename and a single Delete con
     await page.getByTestId('chat-delete-yes').click()
     await expect(page.getByTestId('chat-empty')).toBeVisible()
     expect((await page.evaluate(() => window.yogurt.conversations.list())).some(c => c.title === 'Decisions')).toBe(false)
-  } finally { await app.close() }
-})
-
-test('Ask has soft thread edges, compact bubbles, and expands the same reading position', async () => {
-  const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_FAKE_LLM_MS: '10', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-ask-edges-')),
-  } })
-  try {
-    const page = await app.firstWindow()
-    await expect(page.getByTestId('home')).toBeVisible()
-    const meeting = await app.evaluate(() => (globalThis as any).__fake__.bigMeeting(5)) as string
-    await page.evaluate(id => window.yogurt.nav.go(`/note/${id}`), meeting)
-    await expect(page.getByTestId('chat-open')).toBeVisible()
-    await page.keyboard.press('Meta+j')
-    const panel = page.getByTestId('chat-panel'), input = page.getByTestId('chat-input')
-    await expect(panel).toHaveCSS('width', '420px')
-    await expect(panel.locator('.ask-conversation-head')).toHaveCSS('border-bottom-width', '0px')
-    await expect(panel.locator('.ask-composer')).toHaveCSS('border-top-width', '0px')
-    await expect(page.getByTestId('chat-suggestion')).toHaveCount(3)
-    const suggestions = await page.getByTestId('chat-suggestion').all()
-    const boxes = await Promise.all(suggestions.map(s => s.boundingBox()))
-    for (let i = 1; i < boxes.length; i++) {
-      expect(boxes[i]!.y).toBeGreaterThan(boxes[i - 1]!.y + boxes[i - 1]!.height)
-      expect(boxes[i]!.x + boxes[i]!.width).toBeCloseTo(boxes[0]!.x + boxes[0]!.width, 1)
-    }
-    await input.fill('Hello'); await input.press('Enter')
-    await expect(page.getByTestId('chat-turn')).toHaveAttribute('data-status', 'done', { timeout: 15_000 })
-    await expect(page.getByTestId('chat-question')).toHaveCSS('height', '36px')
-    await expect(page.getByTestId('chat-question')).toHaveCSS('padding', '8px 12px')
-    await expect(panel.getByTestId('ask-scope')).toHaveCount(1)
-    await expect(page.getByTestId('chat-suggestion')).toHaveCount(0)
-    const view = await page.evaluate(async id => window.yogurt.conversations.get(await window.yogurt.conversations.current([{ kind: 'meeting', id }])), meeting)
-    // Long saved content makes both viewports overflow without a model-dependent answer length.
-    await app.evaluate(({ ipcMain }, view) => {
-      ipcMain.removeHandler('conversations:get')
-      ipcMain.handle('conversations:get', () => ({ ...view, draft: 'Keep my draft', turns: Array.from({ length: 30 }, (_, i) => ({
-        id: i + 1, question: `Question ${i + 1}`, answer: 'A saved paragraph about the meeting. '.repeat(20), status: 'done', sources: [],
-      })) }))
-    }, view)
-    // Escape folds Ask back into its button; reopening after that loads the saved draft
-    await input.press('Escape'); await expect(panel).toHaveCount(0); await page.keyboard.press('Meta+j')
-    await expect(input).toHaveValue('Keep my draft')
-    const thread = panel.locator('.ask-thread')
-    for (const colorScheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
-      await thread.evaluate(el => { el.scrollTop = 200 })
-      await expect.poll(() => thread.evaluate(el => getComputedStyle(el).maskImage)).toContain('linear-gradient')
-    }
-    await expect(page.getByTestId('chat-latest')).toBeVisible()
-    await page.getByTestId('chat-expand').click()
-    await expect(panel).toHaveCount(0)
-    await expect(page.getByTestId('chat-page-input')).toHaveValue('Keep my draft')
-    await expect(page.getByTestId('chat-page-turn')).toHaveCount(30)
-    await expect.poll(() => page.locator('.ask-thread').evaluate(el => el.scrollTop)).toBeCloseTo(200, 0)
-    await page.getByTestId('chat-recent').focus()
-    await page.keyboard.press('Meta+j')
-    await expect(page.getByTestId('chat-page-input')).toBeFocused()
-    await expect(page.getByTestId('chat-page-input')).toHaveValue('Keep my draft')
-    await expect(page.getByTestId('ask-scope')).toContainText(view!.chips[0].title)
-    expect(await page.locator('.ask-thread').evaluate(el => el.scrollTop)).toBeCloseTo(200, 0)
-    expect(await page.evaluate(() => window.yogurt.nav.current())).toBe(`/chat/${view!.id}`)
-    await page.getByTestId('chat-latest').click()
-    await expect(page.getByTestId('chat-latest')).toHaveCount(0)
   } finally { await app.close() }
 })
 
@@ -284,22 +236,31 @@ test('Ask anchors context growth and retains picker results between searches', a
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
       const dark = colorScheme === 'dark'
-      const ink = dark ? 'rgb(231, 230, 235)' : 'rgb(41, 41, 44)'
-      const muted = dark ? 'rgb(167, 164, 173)' : 'rgb(96, 96, 102)'
+      const ink = dark ? 'rgb(231, 230, 235)' : 'rgb(41, 41, 41)'
+      const muted = dark ? 'rgb(167, 164, 173)' : 'rgb(81, 81, 81)'
+      // At rest the scope is a quiet label with no fill, and Clear stays out of sight.
       await input.hover()
-      await expect(group).toHaveCSS('background-color', dark ? 'rgb(59, 59, 62)' : 'rgb(228, 228, 231)')
+      await expect(group).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
       await expect(scope).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-      await expect(clear).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-      await expect(scope).toHaveCSS('color', ink)
-      await expect(scope.locator('[data-icon="FileText"]')).toHaveCSS('color', dark ? 'rgb(183, 128, 255)' : 'rgb(111, 0, 255)')
+      await expect(scope).toHaveCSS('color', muted)
+      await expect(scope.locator('[data-icon="FileText"]')).toHaveCSS('color', muted)
       await expect(scope.locator('[data-icon="ChevronDown"]')).toHaveCSS('color', muted)
+      await expect(clear).toHaveCSS('opacity', '0')
+      // Pointing at it brings Clear out.
+      await scope.hover()
+      await expect(clear).toHaveCSS('opacity', '1')
       await expect(clear).toHaveCSS('color', muted)
       await clear.hover()
       await expect(clear).toHaveCSS('color', ink)
     }
+    // With the pointer away, the keyboard alone brings Clear out.
+    await input.hover()
+    await expect(clear).toHaveCSS('opacity', '0')
     await scope.focus()
+    await expect(clear).toHaveCSS('opacity', '1')
     await scope.press('Tab')
     await expect(clear).toBeFocused()
+    await expect(clear).toHaveCSS('opacity', '1')
     await clear.press('Space')
     await expect(scope).toHaveText('All meetings')
     await expect(input).toBeFocused()

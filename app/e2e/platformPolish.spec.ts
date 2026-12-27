@@ -45,8 +45,13 @@ for (const platform of ['win32', 'linux']) {
       await expect(page.getByTestId('home')).toBeVisible({ timeout: 15_000 })
       expect(await fake(app, 'tray')).toEqual(expect.arrayContaining(['New recording', 'Open Yogurt', 'Settings…', 'Quit Yogurt']))
       expect(await fake(app, 'trayAccelerators')).toEqual({ 'Settings…': 'Ctrl+,' })
+      const before = (await fake(app, 'main')) as { presented: number }
       await fake(app, 'trayClick', 'new')
       await expect.poll(() => fake(app, 'tray')).toContain('Stop recording')
+      // the window is sent to the new note but not brought forward
+      const after = (await fake(app, 'main')) as { presented: number; route: string }
+      expect(after.presented).toBe(before.presented)
+      expect(after.route).toMatch(/^\/note\//)
       // no music player is paused off a Mac (capabilities.mediaPause)
       expect(((await fake(app, 'main')) as { mediaCalls: string[][] }).mediaCalls).toEqual([])
       await fake(app, 'trayClick', 'stop')

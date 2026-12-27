@@ -75,6 +75,17 @@ describe('deleting only a recording', () => {
     expect(await s.remove(() => true)).toBe('kept')
     expect(await s.remove(() => false)).toBe('deleted')
   })
+  it('does not wait for a summary when summaries are by hand, but still for the setting and a finished transcript', async () => {
+    const s = setup({ summary: false })
+    s.store.updateMeeting(s.m.id, { summaryManual: true })
+    expect(await s.remove(() => true)).toBe('kept')
+    s.store.updateMeeting(s.m.id, { transcriptionPending: true })
+    expect(await s.remove(() => false)).toBe('not-transcribed')
+    s.store.updateMeeting(s.m.id, { transcriptionPending: false })
+    expect(await s.remove(() => false)).toBe('deleted')
+    expect(readdirSync(s.dir)).toEqual(['metadata.json'])
+    expect(s.store.segments(s.m.id).map(l => l.text)).toEqual(['Launch on Tuesday'])
+  })
   it('keeps older recordings when delayed summaries arrive, and deletes only after the current opt-out time', async () => {
     const s = setup({ summary: false }), file = join(s.root, 'settings.json')
     const keep = (endedAt: number | null) => keepsRecording(loadSettings(file), endedAt)
@@ -152,4 +163,11 @@ describe('deleting only a recording', () => {
     expect(s.store.notes(s.m.id).enhanced).toContain('Launch Tuesday')
     expect(existsSync(join(s.dir, 'me.m4a'))).toBe(false)
   })
+})
+
+it('retains audio for a language re-read whose live transcript just finished', async () => {
+  const s = setup()
+  s.store.updateMeeting(s.m.id, { transcriptionSpoken: 'ja', transcriptionPending: false })
+  expect(await s.remove(() => false)).toBe('not-transcribed')
+  expect(existsSync(join(s.dir, 'me.m4a'))).toBe(true)
 })

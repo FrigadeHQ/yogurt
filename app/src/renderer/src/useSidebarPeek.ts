@@ -41,7 +41,7 @@ export function useSidebarPeek(collapsed: boolean, route: string) {
   // Observe the page so the edge never takes a click or scrollbar drag from it.
   const trackEdge = (event: PointerEvent) => {
     const atEdge = document.documentElement.dir === 'rtl' ? event.clientX >= window.innerWidth - 16 : event.clientX < 16
-    if (!atEdge || event.clientY < 52) return cancel()
+    if (!atEdge || event.clientY < 44) return cancel()
     if ((event.target as Element).closest('button, a[href], input, select, textarea, [contenteditable=true], [role=button], [role=scrollbar]')) return cancel()
     schedulePeek(event, 'edge')
   }
@@ -61,7 +61,8 @@ export function useSidebarPeek(collapsed: boolean, route: string) {
     if (!sidebar) return
     // Layout offsets describe the entire destination even on the first frame of the slide.
     let left = sidebar.offsetLeft, right = left + sidebar.offsetWidth
-    if (event.clientY < sidebar.offsetTop && toggle.current) {
+    // The title-bar path still joins the button and panel when the fill reaches the top.
+    if (event.clientY < 44 && toggle.current) {
       const button = toggle.current.getBoundingClientRect()
       left = Math.min(left, button.left)
       right = Math.max(right, button.right)
@@ -78,7 +79,7 @@ export function useSidebarPeek(collapsed: boolean, route: string) {
     if (!open) return
     if (mode === 'keyboard') panel.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
     const escape = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || childPopupOpen()) return
+      if (e.key !== 'Escape' || e.defaultPrevented || childPopupOpen() || document.querySelector('[role="tooltip"]:not([aria-hidden="true"])')) return
       e.preventDefault()
       e.stopPropagation()
       dismiss(true)

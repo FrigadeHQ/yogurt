@@ -103,6 +103,7 @@ private final class DesktopSide: @unchecked Sendable {
             let hello = try await side.next()
             #expect(hello["type"] as? String == "hello")
             #expect((hello["body"] as? [String: Any])?["schema"] as? Int == 1)
+            #expect((hello["body"] as? [String: Any])?["phoneModel"] as? String == "iPhone18,1")
             try await side.send(["id": hello["id"]!, "type": "ok", "body": ["desktopId": "d1", "desktopName": "Test Mac", "desktopVersion": "1", "epoch": "e1"]])
             try await side.send(["type": "changed", "body": ["cursor": 3]])
             for i in 0..<2 {
@@ -115,7 +116,7 @@ private final class DesktopSide: @unchecked Sendable {
             try await side.send(["id": bad["id"]!, "type": "error", "body": ["code": "gone"]])
             return side.rekeysSeen
         }
-        let s = try await NoiseSession.open(p, phone: phone, desktopKey: desktop.publicKey, appVersion: "1.0", rekeyBytes: 100_000)
+        let s = try await NoiseSession.open(p, phone: phone, desktopKey: desktop.publicKey, appVersion: "1.0", rekeyBytes: 100_000, phoneModel: "iPhone18,1")
         #expect(s.hello == DesktopHello(desktopId: "d1", desktopName: "Test Mac", desktopVersion: "1", epoch: "e1"))
         var changed = false
         s.onChanged = { changed = true }
@@ -127,6 +128,21 @@ private final class DesktopSide: @unchecked Sendable {
         #expect(changed)
         // the phone's sending key moved each time it had sent more than the limit (before the 2nd and 3rd request)
         #expect(try await server.value == 2)
+        s.close()
+    }
+
+    @Test func theHelloReplySaysWhatTheDesktopCanTake() async throws {
+        let (p, d) = pair()
+        let side = DesktopSide(d)
+        Task.detached { [desktop, phone] in
+            try await side.handshake(desktop: desktop, phoneKey: phone.publicKey)
+            let hello = try await side.next()
+            try await side.send(["id": hello["id"]!, "type": "ok",
+                                 "body": ["desktopId": "d1", "desktopName": "Mac", "desktopVersion": "2", "epoch": "e1", "can": ["folderEdits"]]])
+        }
+        let s = try await NoiseSession.open(p, phone: phone, desktopKey: desktop.publicKey, appVersion: "1.0")
+        // a desktop that sends no list (the other tests here) is an older one: `can` is empty
+        #expect(s.hello == DesktopHello(desktopId: "d1", desktopName: "Mac", desktopVersion: "2", epoch: "e1", can: ["folderEdits"]))
         s.close()
     }
 

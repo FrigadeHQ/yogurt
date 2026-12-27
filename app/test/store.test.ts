@@ -226,7 +226,60 @@ describe('store', () => {
     expect(s.markInterrupted()).toBe(0)
   })
 
-  it('lists past meetings as cards a page at a time, with the first words of their notes', () => {
+  // #394: a meeting cut off by a crash or quit kept no end, so its note never offered Resume, even reopened seconds later
+  it('gives an interrupted recording an end: its audio\'s last write, else its last line, else now', () => {
+    const s = fresh()
+    const heard = s.createMeeting({ ...base, startedAt: 1_000 })
+    const lines = s.createMeeting({ ...base, startedAt: 2_000 })
+    const nothing = s.createMeeting({ ...base, startedAt: 3_000 })
+    const done = s.createMeeting({ ...base, startedAt: 4_000, state: 'done' })
+    s.addSegments([{ meetingId: lines.id, track: 'them', startMs: 0, endMs: 61_000, text: 'Hello.', speaker: null }])
+    expect(s.markInterrupted(900_000, (id) => (id === heard.id ? 500_000 : null))).toBe(3)
+    expect(s.meeting(heard.id)?.endedAt).toBe(500_000)
+    expect(s.meeting(lines.id)?.endedAt).toBe(63_000)
+    expect(s.meeting(nothing.id)?.endedAt).toBe(900_000)
+    expect(s.meeting(done.id)?.endedAt ?? null).toBe(null)
+  })
+
+  it('pages by event start and id across a tie, both in Meetings and in a folder', () => {
+    const s = fresh()
+    const folder = s.createFolder('Studio')
+    const make = (startedAt: number, eventStartedAt?: number) => s.createMeeting({
+      ...base, state: 'done', startedAt, eventId: eventStartedAt == null ? null : 'event-' + startedAt, eventStartedAt,
+    })
+    const newer = make(30), late = make(40, 20), early = make(5, 20), older = make(10)
+    const tied = [late.id, early.id].sort().reverse()
+    const expected = [newer.id, ...tied, older.id]
+    for (const id of expected) s.addToFolder(folder.id, id)
+    for (const scope of [undefined, folder.id]) {
+      const first = s.meetingCards({ limit: 2, folder: scope })
+      const second = s.meetingCards({ limit: 3, folder: scope, before: { at: 20, id: first[1].id } })
+      expect([...first, ...second].map(m => m.id)).toEqual(expected)
+    }
+    expect(s.folderMeetingChoices(folder.id).map(m => m.id)).toEqual(expected)
+    expect(s.meeting(late.id)?.startedAt).toBe(40)
+    s.updateMeeting(late.id, { eventId: null, eventStartedAt: null })
+    expect(s.meetingCards({ limit: 1 })[0].id).toBe(late.id)
+  })
+
+  it('keeps prep searchable without using it as a subtitle in Meetings, folders or search', () => {
+    const s = fresh()
+    const folder = s.createFolder('Studio')
+    const m = s.createMeeting({ ...base, state: 'prepared', startedAt: 30, eventId: 'event', eventStartedAt: 30 })
+    s.addToFolder(folder.id, m.id)
+    s.setNotes(m.id, { mine: 'Ask about lighthouse funding.' })
+    const previews = () => [s.meetingCards({ limit: 1 }), s.meetingCards({ folder: folder.id, limit: 1 }),
+      s.meetingCards({ ids: [m.id], limit: 1 })].map(cards => cards[0].preview)
+    expect(previews()).toEqual(['', '', ''])
+    expect(s.search('lighthouse', 1)[0].snippet).toContain('lighthouse')
+    s.setNotes(m.id, { enhanced: '  ' })
+    expect(previews()).toEqual(['', '', ''])
+    s.setNotes(m.id, { enhanced: '## Next steps\n- **Send** the schedule.' })
+    expect(previews()).toEqual(['Send the schedule.', 'Send the schedule.', 'Send the schedule.'])
+    expect(s.notes(m.id).mine).toBe('Ask about lighthouse funding.')
+  })
+
+  it('lists past meetings a page at a time with summary previews and no personal notes', () => {
     const s = fresh()
     const ms = [1, 2, 2, 3].map((at, i) => s.createMeeting({ ...base, title: `M${i}`, startedAt: at, state: 'done' }))
     s.setNotes(ms[3].id, { mine: 'my own line', enhanced: '## Launch plan\n- The site goes **live** on <mine>Tuesday</mine>.\n- Email after' })
@@ -239,7 +292,7 @@ describe('store', () => {
     // the meeting at the same moment is not lost between pages
     expect([...page1, ...page2].map((c) => c.title).sort()).toEqual(['M0', 'M1', 'M2', 'M3'])
     const all = [...page1, ...page2]
-    expect(all.find((c) => c.title === 'M0')!.preview).toBe('just mine second')
+    expect(all.find((c) => c.title === 'M0')!.preview).toBe('')
     expect(all.find((c) => c.title === 'M1')!.preview).toBe('')
   })
 
@@ -533,13 +586,15 @@ it('migrates old meetings with nullable snapshot columns and preserves them acro
       expect(schema.find(c => c.name === name)).toMatchObject({ notnull: 0, dflt_value: null })
       expect(row[name]).toBeNull()
     }
-    expect(migrated.meeting('old')).toMatchObject({ title: 'My old note', keepAttendees: true, attendees: [], startedAt: 50, eventId: 'event', eventStartedAt: 100 })
+    expect(migrated.meeting('old')).toMatchObject({ title: 'My old note', keepAttendees: true, attendees: [], startedAt: 50, createdAt: 50, eventId: 'event', eventStartedAt: 100 })
     expect(migrated.meeting('old')).not.toHaveProperty('eventEndedAt')
     migrated.rememberEvent({ id: 'event', title: 'Event', start: 100, end: 200, attendees: [], url: null, calendar: { id: 'work', name: 'Work', source: 'Calendar' } })
   } finally { migrated.close() }
   const reopened = openStore(file); stores.push(reopened)
   expect(reopened.meeting('old')).toMatchObject({ title: 'My old note', startedAt: 50, eventEndedAt: 200, eventTitle: 'Event', eventCalendarName: 'Work', eventCalendarSource: 'Calendar' })
   expect(reopened.notes('old').mine).toBe('My existing notes')
+  reopened.updateMeeting('old', { startedAt: 500 })
+  expect(reopened.meeting('old')).toMatchObject({ startedAt: 500, createdAt: 50 })
 })
 
 describe('meetings recorded before transcripts were tracked (#30)', () => {
@@ -584,4 +639,19 @@ it('keeps where an imported meeting came from, and its id there, so it is brough
   expect(s.meeting(m.id)).toMatchObject({ source: 'import', sourceId: 'granola-123' })
   expect(s.meetingFromSource('import', 'granola-123')?.id).toBe(m.id)
   expect(s.meetingFromSource('import', 'other')).toBeUndefined()
+})
+
+it.each(['manual', 'queued', 'stopped'] as const)('recording startup clears obsolete transcription work while respecting %s', state => {
+  const s = fresh()
+  const m = s.createMeeting({ ...base, startedAt: 1, transcriptionPending: true, transcriptionState: state })
+  const line = { meetingId: m.id, track: 'them' as const, startMs: 0, endMs: 1000, text: 'Saved words.', speaker: null }
+  s.addSegments([line])
+  s.beginTranscriptionReplacement(m.id)
+  s.addTranscriptionDraft(m.id, [{ ...line, text: 'Unfinished replacement.' }])
+  s.clearTranscriptionState(m.id)
+  expect(s.meeting(m.id)?.transcriptionState).toBe(state === 'manual' ? 'manual' : undefined)
+  expect(s.meeting(m.id)?.transcriptionAgain).toBeUndefined()
+  expect(s.meeting(m.id)?.transcriptionPending).toBe(true)
+  expect(s.transcriptionDraft(m.id)).toEqual([])
+  expect(s.segments(m.id)).toMatchObject([line])
 })

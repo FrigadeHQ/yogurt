@@ -1,0 +1,47 @@
+.announcement-slot {
+  --announcement-step:6px;--announcement-surface:var(--bg);--announcement-art-shadow:0 3px 12px #17171a0c;
+  position:relative;isolation:isolate;margin-bottom:12px;padding-top:var(--announcement-step);display:flex;flex-direction:column;justify-content:flex-end;
+}
+@media (prefers-color-scheme:dark) {
+  .announcement-slot { --announcement-surface:var(--sidebar-field);--announcement-art-shadow:0 3px 12px #0002; }
+}
+.announcement-slot[data-covered=true] { visibility:hidden;pointer-events:none; }
+.announcement-frame { position:relative; }
+.announcement-front { position:relative;z-index:1; }
+.announcement-card { position:relative;display:flex;flex-direction:column;min-width:0;padding:14px;border:1px solid var(--sidebar-field-edge);border-radius:10px;background:var(--announcement-surface); }
+.announcement-copy { display:flex;flex-direction:column;flex:none;min-width:0; }
+.announcement-card h2 { padding-inline-end:20px;margin:0 0 6px;font-size:13px;line-height:19px;font-weight:600;white-space:normal;overflow-wrap:anywhere;text-wrap:pretty; }
+.announcement-card p { margin:0;font-size:13px;line-height:19px;color:var(--ink);text-wrap:pretty;overflow-wrap:anywhere; }
+.announcement-card .announcement-action { align-self:flex-start;min-height:32px;max-width:100%;margin-top:10px;padding:3px 0;border:0;border-radius:4px;background:transparent;color:var(--accent);font-size:13px;line-height:19px;font-weight:600;white-space:normal;text-align:start; }
+.announcement-dismiss { position:absolute;inset-inline-end:7px;top:7px;z-index:3;display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:transparent;color:var(--muted); }
+.announcement-card button:is(:focus-visible,[data-focus-ring]) { outline:2px solid var(--focus);outline-offset:2px; }
+@media (hover:hover) {
+  .announcement-dismiss:hover { background:var(--row-hover); }
+  .announcement-card .text-action:hover { color:var(--accent);text-decoration:underline;text-underline-offset:3px; }
+}
+.announcement-art { position:relative;flex:none;height:94px;margin:-8px -8px 12px;border-radius:5px;overflow:hidden;background:var(--row-hover); }
+.announcement-import { position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--muted); }
+.announcement-import-arrow { transform:rotate(180deg); }
+.announcement-import-arrow:dir(rtl) { transform:none; }
+.announcement-edge { position:absolute;inset-inline:0;bottom:0;height:100%;z-index:0;border:1px solid var(--sidebar-field-edge);border-radius:10px;background:var(--announcement-surface);opacity:var(--edge-opacity);transform:translateY(calc(-1 * var(--announcement-step))) scaleX(.94);pointer-events:none; }
+.announcement-advance { position:absolute;inset-inline:0;bottom:0;height:100%;z-index:2;overflow:hidden;border-radius:10px;pointer-events:none; }
+.announcement-reveal,.announcement-incoming { position:absolute;inset:0; }
+.announcement-incoming .announcement-card { position:absolute;bottom:0;width:100%; }
+.announcement-reveal { overflow:hidden;transform:translateY(-100%); }
+.announcement-incoming { transform:translateY(100%); }
+@media (prefers-reduced-motion:reduce) {
+  .announcement-reveal { transform:none;opacity:0; }
+  .announcement-incoming { transform:none; }
+}
+.announcement-card[data-layout=compact] { display:block;padding:12px 10px; }
+.announcement-card[data-layout=compact] .announcement-action { margin-top:8px; }
+.announcement-media { position:relative;flex:1;min-height:112px;margin:-6px -6px 12px;border-radius:8px;overflow:hidden;background:var(--row-hover);text-align:start; }
+.announcement-play { position:absolute;inset:0;margin:auto;display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:50%;background:var(--float);color:var(--ink);box-shadow:var(--announcement-art-shadow); }
+.announcement-dictation { position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px; }
+.announcement-dictation .search-shortcut { max-width:calc(100% - 12px);flex-wrap:wrap;justify-content:center; }
+@media (max-height:839px) {
+  .announcement-slot { margin-bottom:4px; }
+  .announcement-art { display:none; }
+  .announcement-media { min-height:26px;margin:-4px -4px 4px; }
+  .announcement-play { width:24px;height:24px; }.announcement-play svg { width:13px;height:13px; }
+}

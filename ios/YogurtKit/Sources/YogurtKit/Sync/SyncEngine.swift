@@ -19,6 +19,7 @@ public protocol SyncNetwork: AnyObject {
 @MainActor
 public final class LiveNetwork: SyncNetwork {
     private let browser: DesktopBrowser
+    private let phoneModel = phoneModelIdentifier()
     private var path: PathWatcher?
 
     public init(browser: DesktopBrowser = BonjourBrowser()) { self.browser = browser }
@@ -45,7 +46,7 @@ public final class LiveNetwork: SyncNetwork {
                 do { t = try await NWTransport.connect(to: endpoint) } catch SyncError.localNetworkDenied { throw SyncError.localNetworkDenied } catch { throw PairingError.unreachable }
                 defer { t.close() }
                 do {
-                    return try await pairExchange(t, code: code, phoneName: phoneName, phoneKey: phoneKey, phoneId: phoneId)
+                    return try await pairExchange(t, code: code, phoneName: phoneName, phoneKey: phoneKey, phoneId: phoneId, phoneModel: phoneModel)
                 } catch SyncError.remote("busy") where attempt < 3 {
                     try await Task.sleep(for: .milliseconds(1200))
                 } catch let e as PairingError {
@@ -62,7 +63,7 @@ public final class LiveNetwork: SyncNetwork {
         // a refused key counts only if every endpoint refused it
         try await eachEndpoint(at.endpoints, soft: { $0 as? SyncError == .unrecognised }) { endpoint in
             let t = try await NWTransport.connect(to: endpoint)
-            do { return try await NoiseSession.open(t, phone: phone, desktopKey: desktopKey, appVersion: appVersion) } catch {
+            do { return try await NoiseSession.open(t, phone: phone, desktopKey: desktopKey, appVersion: appVersion, phoneModel: phoneModel) } catch {
                 t.close()
                 throw error
             }
@@ -115,6 +116,8 @@ public final class SyncEngine: SyncEngineProtocol {
     public private(set) var revision = 0
     /// iOS refuses the local network for Yogurt: nothing can be found until it's allowed in Settings
     public private(set) var localNetworkDenied = false
+    /// Whether the paired computer takes folder edits, as of its last hello. Nil until its first hello.
+    public private(set) var takesFolderEdits: Bool?
 
     @ObservationIgnored private let store: Store
     @ObservationIgnored private let vault: PairingVault
@@ -151,12 +154,22 @@ public final class SyncEngine: SyncEngineProtocol {
     /// recordings the computer didn't take: how many tries so far, and not before when
     @ObservationIgnored private var uploadWaits: [String: (tries: Int, until: ContinuousClock.Instant)] = [:]
     @ObservationIgnored private var uploadRetry: Task<Void, Never>?
+    public private(set) var uploadingId: String?
     var uploadFolder: URL { config.uploadFolder }
     var audioFolder: URL { config.audioFolder }
     /// a recording that waits a moment before going to the computer (its draft notes and title are being written)
     @ObservationIgnored public var holdsUpload: @MainActor (String) -> Bool = { _ in false }
 
     private static let lastSyncKey = "yogurt.sync.lastSync"
+    private static let folderEditsKey = "yogurt.sync.folderEdits"
+    /// what the hello reply's `can` list holds when the computer takes changes to folders
+    static let folderEdits = "folderEdits"
+
+    private func rememberFolderEdits(_ takes: Bool?) {
+        guard takes != takesFolderEdits else { return }
+        takesFolderEdits = takes
+        if let takes { defaults.set(takes, forKey: Self.folderEditsKey) } else { defaults.removeObject(forKey: Self.folderEditsKey) }
+    }
     var lastSync: Date? {
         get { (defaults.object(forKey: Self.lastSyncKey) as? Double).map { Date(timeIntervalSince1970: $0) } }
         set { defaults.set(newValue?.timeIntervalSince1970, forKey: Self.lastSyncKey) }
@@ -172,6 +185,7 @@ public final class SyncEngine: SyncEngineProtocol {
         pairing = vault.load()
         status = .notPaired
         if let pairing { status = .offline(pairing.desktopName, lastSync: lastSync) }
+        if pairing != nil { takesFolderEdits = defaults.object(forKey: Self.folderEditsKey) as? Bool }
         network.watchPath { [weak self] in self?.networkChanged() }
         network.watchLocalNetwork { [weak self] in self?.localNetworkChanged($0) }
     }
@@ -375,6 +389,7 @@ public final class SyncEngine: SyncEngineProtocol {
             try? vault.save(p)
             pairing = p
         }
+        rememberFolderEdits(s.hello.can.contains(Self.folderEdits))
         // this computer's database was replaced or started afresh: what is here came from another log
         if let epoch = s.hello.epoch, let mine = store.epoch, epoch != mine {
             try? store.resetForNewEpoch()
@@ -409,6 +424,12 @@ public final class SyncEngine: SyncEngineProtocol {
 
     private var name: String { pairing?.desktopName ?? "" }
 
+    /// The paired computer's name, also while the status has no room for it (looking for it, or a problem).
+    public var pairedComputerName: String? {
+        guard let name = pairing?.desktopName, !name.isEmpty else { return nil }
+        return name
+    }
+
     // MARK: - Pairing
 
     public func pair(with desktop: DiscoveredDesktop, code: String) async throws {
@@ -426,6 +447,7 @@ public final class SyncEngine: SyncEngineProtocol {
             try? store.forgetDesktop()
             dropAudio()
             lastSync = nil
+            rememberFolderEdits(nil)
         }
         pairing = p
         revision += 1
@@ -442,6 +464,7 @@ public final class SyncEngine: SyncEngineProtocol {
         try? store.forgetDesktop()
         dropAudio()
         lastSync = nil
+        rememberFolderEdits(nil)
         revision += 1
         status = .notPaired
         if !looking { stopBrowsing() }
@@ -485,7 +508,12 @@ public final class SyncEngine: SyncEngineProtocol {
             try await pull(s, from: fullPull ? 0 : nil)
             fullPull = false
             var again = try await sendOps(s)
-            again = try await sendUploads(s) || again
+            let imported = try await sendUploads(s)
+            if !imported.isEmpty {
+                // A fresh phone meeting can only be moved to Trash once the computer has imported it.
+                _ = try await sendOps(s, for: imported)
+                again = true
+            }
             if again || fullPull {
                 try await pull(s, from: fullPull ? 0 : nil)
                 fullPull = false
@@ -560,31 +588,76 @@ public final class SyncEngine: SyncEngineProtocol {
     }
 
     /// In order; each is cleared only once the desktop said ok. True when any was answered.
-    private func sendOps(_ s: DesktopSession) async throws -> Bool {
+    private func sendOps(_ s: DesktopSession, for meetingIDs: Set<String>? = nil) async throws -> Bool {
         var answered = false
         // a meeting whose op has to wait keeps its later ops waiting too, so they arrive in order
         var held = Set<String>()
-        for p in store.pendingOps() where !held.contains(p.op.meetingId) {
+        // the same for a folder whose change has to wait
+        var heldFolders = Set<String>()
+        // folders made here that have to wait: a meeting goes into one only after the folder itself has gone
+        var unmade = Set<String>()
+        // changes to folders the computer has answered. They stay queued, and so stay showing, until its folders are
+        // here: the list never shows a moment with neither the change nor the computer's answer to it.
+        var answeredFolderOps: [String] = []
+        let folderEdits = s.hello.can.contains(Self.folderEdits)
+        for p in store.pendingOps() {
+            let folderEdit = p.op.kind.isFolderEdit
+            if folderEdit {
+                // a change to a folder itself waits for a computer that takes them (an older one would refuse it for
+                // good), for the round that sends everything, and behind an earlier change to the same folder
+                let folder = p.op.folderId ?? ""
+                if !folderEdits || meetingIDs != nil || heldFolders.contains(folder) {
+                    heldFolders.insert(folder)
+                    if p.op.kind == .createFolder { unmade.insert(folder) }
+                    continue
+                }
+            } else {
+                if held.contains(p.op.meetingId) { continue }
+                if let meetingIDs, !meetingIDs.contains(p.op.meetingId) { continue }
+                if store.staysOnPhone(p.op.meetingId) { continue }
+                if let folder = p.op.folderId, unmade.contains(folder) { continue }
+            }
             let body = try JSONSerialization.jsonObject(with: JSONEncoder().encode(p.op)) as? [String: Any] ?? [:]
             do {
                 let r = try await s.request("op", body, timeout: .seconds(30))
                 try still(s)
-                let merged = r["merged"] as? Bool == true
-                try store.markSent(p.id, merged: merged)
-                // both sides had changed My notes: the desktop may not echo, so its text is fetched again
-                if merged { fullPull = true }
+                // a change the computer did not take because its own is newer (`kept`) ends like one it took: the
+                // queued change goes, and the computer's folder is what shows
+                if p.op.folderId != nil {
+                    answeredFolderOps.append(p.id)
+                } else {
+                    let merged = r["merged"] as? Bool == true
+                    try store.markSent(p.id, merged: merged)
+                    // both sides had changed My notes: the desktop may not echo, so its text is fetched again
+                    if merged { fullPull = true }
+                }
             } catch SyncError.remote(let code) {
                 try still(s)
                 if code == "busy" || code == "failed" || (code == "gone" && notUploaded(p.op.meetingId)) {
-                    held.insert(p.op.meetingId)
+                    if folderEdit {
+                        heldFolders.insert(p.op.folderId ?? "")
+                        if p.op.kind == .createFolder { unmade.insert(p.op.folderId ?? "") }
+                    } else {
+                        held.insert(p.op.meetingId)
+                    }
                     continue
                 }
                 // refused for good: dropped, and (unless the meeting is gone) the desktop's copy replaces the phone's
                 log.notice("op \(p.op.kind.rawValue, privacy: .public) refused: \(code, privacy: .public)")
-                try store.markSent(p.id)
-                if code != "gone" { fullPull = true }
+                if p.op.folderId != nil {
+                    // nothing of it was written into the computer's folders here, so there is nothing to fetch again
+                    answeredFolderOps.append(p.id)
+                } else {
+                    try store.markSent(p.id)
+                    if code != "gone" { fullPull = true }
+                }
             }
             answered = true
+            revision += 1
+        }
+        if !answeredFolderOps.isEmpty {
+            try await pull(s, from: nil)
+            for id in answeredFolderOps { try store.markSent(id) }
             revision += 1
         }
         return answered
@@ -604,17 +677,21 @@ public final class SyncEngine: SyncEngineProtocol {
         await syncNow()
     }
 
-    private func sendUploads(_ s: DesktopSession) async throws -> Bool {
-        var any = false
+    private func sendUploads(_ s: DesktopSession) async throws -> Set<String> {
+        var imported = Set<String>()
         // one still recording (no end yet) waits until it's finished
         let now = ContinuousClock.now
         let waiting = store.localRecordings().filter {
             $0.uploadedAt == nil && $0.endedAt != nil && !holdsUpload($0.id) && (uploadWaits[$0.id]?.until ?? now) <= now
         }
         for (i, rec) in waiting.enumerated() {
+            // Another recording may have been deleted while the previous one was sending.
+            guard !store.audioDeleted(rec.id) else { continue }
+            uploadingId = rec.id
+            defer { uploadingId = nil }
             if session === s { status = .connected(name, syncing: waiting.count - i) }
             do {
-                if try await upload(rec, over: s) { any = true }
+                if try await upload(rec, over: s) { imported.insert(rec.id) }
                 uploadWaits[rec.id] = nil
             } catch let e as SyncError where e == .closed || e == .timeout {
                 throw e
@@ -629,7 +706,7 @@ public final class SyncEngine: SyncEngineProtocol {
         // gone meanwhile (imported, discarded): nothing to wait for
         let open = Set(store.localRecordings().filter { $0.uploadedAt == nil }.map(\.id))
         uploadWaits = uploadWaits.filter { open.contains($0.key) }
-        return any
+        return imported
     }
 
     /// True once the desktop has the meeting for good.
@@ -639,6 +716,7 @@ public final class SyncEngine: SyncEngineProtocol {
             "id": rec.id, "title": rec.title, "titleSource": rec.titleSource.rawValue, "startedAt": ms(rec.startedAt), "endedAt": ms(rec.endedAt ?? rec.startedAt),
             "attendees": rec.attendees.map { ["name": $0.name ?? "", "email": $0.email as Any? ?? NSNull()] },
         ]
+        if let trashedAt = store.meeting(rec.id)?.trashedAt { meeting["trashedAt"] = ms(trashedAt) }
         // the computer transcribes it again in the language it was spoken in, instead of its own setting
         if let language = rec.language { meeting["language"] = language }
         var body: [String: Any] = ["meeting": meeting, "myNotes": rec.myNotes,
@@ -723,6 +801,35 @@ public final class SyncEngine: SyncEngineProtocol {
         return try JSONDecoder().decode(RemoteAnswer.self, from: JSONSerialization.data(withJSONObject: r))
     }
 
+    /// Deletes only files on this phone. The computer requires audio to import a new recording.
+    public func deleteAudio(meetingId id: String) throws {
+        guard uploadingId != id else { throw SyncError.remote("busy") }
+        let fm = FileManager.default
+        var files: [URL] = []
+        do {
+            files = try fm.contentsOfDirectory(at: config.audioFolder, includingPropertiesForKeys: nil).filter {
+                let stem = $0.deletingPathExtension().lastPathComponent
+                return (stem == id + "-me" || stem == id + "-them") && PlayerLogic.canPlay(ext: $0.pathExtension)
+            }
+        } catch CocoaError.fileReadNoSuchFile {}
+        if let rec = try store.localRecording(id) {
+            guard rec.id == id, rec.audioURL.lastPathComponent == id + ".m4a" else { throw SyncError.badMessage }
+            let wav = wavURL(id)
+            files += [wav, wav.appendingPathExtension("part"), rec.audioURL]
+        }
+        try store.db.transaction {
+            try store.markAudioDeleted(id)
+            for file in files {
+                do {
+                    guard try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else { throw CocoaError(.fileWriteInvalidFileName) }
+                    try fm.removeItem(at: file)
+                } catch CocoaError.fileReadNoSuchFile {} catch CocoaError.fileNoSuchFile {}
+            }
+        }
+        uploadWaits[id] = nil
+        revision += 1
+    }
+
     /// A track fetched before, if it's still in the caches folder.
     public func cachedAudio(meetingId: String, track: String = "them") -> URL? {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: config.audioFolder.path)) ?? []
@@ -737,6 +844,7 @@ public final class SyncEngine: SyncEngineProtocol {
     /// One track of a desktop meeting's audio ("me" is the mic, "them" the call; a phone recording is "them"),
     /// fetched once into the caches folder under the kind of file the computer has. `progress` goes from 0 to 1.
     public func audioURL(meetingId: String, track: String = "them", progress: (@MainActor (Double) -> Void)? = nil) async throws -> URL {
+        guard !store.audioDeleted(meetingId) else { throw SyncError.remote("gone") }
         if let file = cachedAudio(meetingId: meetingId, track: track) { return file }
         guard let s = session else { throw SyncError.notConnected }
         try PrivateFolder.make(config.audioFolder)
@@ -757,6 +865,7 @@ public final class SyncEngine: SyncEngineProtocol {
                 return index >= of - 1
             }
             try out.close()
+            guard !store.audioDeleted(meetingId) else { throw SyncError.remote("gone") }
             let file = config.audioFolder.appending(path: "\(meetingId)-\(track).\(ext.lowercased())")
             try? FileManager.default.removeItem(at: file)
             try FileManager.default.moveItem(at: part, to: file)

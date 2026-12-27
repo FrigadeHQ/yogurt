@@ -20,12 +20,12 @@ describe('the MCP server', () => {
     const { mcp } = setup()
     const r = await mcp.handle({ jsonrpc: '2.0', id: 3, method: 'tools/list' }) as { result: { tools: Array<{ name: string; annotations: { readOnlyHint: boolean; destructiveHint: boolean } }> } }
     const tools = r.result.tools
-    const reading = ['list_folders', 'list_meetings', 'get_meeting', 'get_transcript', 'search', 'ask', 'list_people', 'upcoming_meetings', 'calendar_day', 'list_trash', 'get_settings', 'export_meeting', 'get_audio']
+    const reading = ['list_folders', 'list_meetings', 'get_meeting', 'get_transcript', 'live_transcript', 'search', 'ask', 'list_people', 'upcoming_meetings', 'calendar_day', 'list_trash', 'get_settings', 'export_meeting', 'get_audio']
     expect(tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name)).toEqual(reading)
     expect(tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name)).toEqual(['create_folder', 'rename_folder', 'delete_folder', 'add_to_folder', 'remove_from_folder',
       'accept_folder_suggestion', 'dismiss_folder_suggestion', 'rename_meeting', 'set_attendees', 'link_calendar_event', 'unlink_calendar_event', 'trash_meeting', 'restore_meeting',
-      'set_my_notes', 'set_summary', 'rewrite_summary', 'start_recording', 'pause_recording', 'resume_recording', 'stop_recording', 'set_custom_words', 'set_spoken_language',
-      'set_summary_language', 'create_meeting', 'import_meetings'])
+      'prepare_meeting', 'set_my_notes', 'set_summary', 'rewrite_summary', 'start_recording', 'pause_recording', 'resume_recording', 'stop_recording', 'set_custom_words', 'set_spoken_language',
+      'set_transcription_timing', 'set_summary_timing', 'set_summary_language', 'create_meeting', 'import_meetings'])
     expect(tools.filter((t) => t.annotations.destructiveHint).map((t) => t.name)).toEqual(['delete_folder', 'set_attendees', 'trash_meeting', 'set_my_notes', 'set_summary', 'rewrite_summary', 'stop_recording', 'set_custom_words'])
     // never anything that deletes for good
     expect(tools.map((t) => t.name).filter((n) => /empty|purge|delete_meeting|delete_audio|forever/.test(n))).toEqual([])
@@ -104,6 +104,15 @@ describe('the MCP server', () => {
     const hits = await json(mcp, 'search', { query: 'travel' })
     expect(hits[0]).toMatchObject({ meeting_id: older.id, title: 'Budget review' })
     expect(hits[0].snippet).toMatch(/\*\*travel\*\*/i)
+  })
+  it('gives each meeting a link that opens it in Yogurt, wherever it names one', async () => {
+    const { mcp, older } = setup()
+    const link = `yogurt://meeting/${older.id}`
+    expect((await json(mcp, 'list_meetings', { query: 'travel' }))[0].link).toBe(link)
+    expect((await json(mcp, 'get_meeting', { id: older.id })).link).toBe(link)
+    expect((await json(mcp, 'search', { query: 'travel' }))[0].link).toBe(link)
+    const said = await mcp.handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }) as { result: { instructions: string } }
+    expect(said.result.instructions).toContain('yogurt://meeting/')
   })
   it("gives the audio files' paths on this Mac", async () => {
     const { mcp, older, dir } = setup()

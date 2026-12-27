@@ -17,6 +17,8 @@ export type CallSample = {
   ok?: boolean
   /** the most people the app showed in the last minute: a stage showing two of a bigger call is no call of two */
   most?: number
+  /** who the app showed unmuted (Zoom), for naming voices after the meeting */
+  unmuted?: string[]
 }
 
 /** a reading stands until the next one, but never longer than this: a stuck app never keeps naming someone */
@@ -24,11 +26,33 @@ export const HOLD_MS = 2000
 /** a name needs more than this share of the line */
 const MOST = 0.5
 
-const norm = (s: string) => s.normalize('NFKC').replace(/\s+/g, ' ').trim().toLocaleLowerCase()
+/** what follows the comma in "Okafor, Jr." is not a given name, so that one is never flipped */
+const SUFFIX = /^(jr|sr|ii|iii|iv|phd|md|esq)\.?$/
+/**
+ * A name for comparing only. Exchange and Outlook calendars write "Okafor, Riley" where the call apps write
+ * "Riley Okafor", so a bare "family, given" comma is flipped and the two forms compare equal. Without this the
+ * people a call shows are added to the meeting a second time, beside the ones the calendar already gave, and the
+ * person using Yogurt is not recognised as themselves when the two sources disagree on the order. Only the bare
+ * two-part form is flipped: an email, more than one comma, a name suffix, or a trailing qualifier a directory
+ * appends ("Okafor, Riley (Contoso)") is left as it is, and still compares unequal to the call's form.
+ */
+export const norm = (s: string) => {
+  const flat = s.normalize('NFKC').replace(/\s+/g, ' ').trim().toLocaleLowerCase()
+  const m = /^([^,@]+),\s*([^,@]+)$/.exec(flat)
+  if (!m) return flat
+  // the halves are trimmed, so "Okafor , Riley" gives the same key as "Okafor, Riley": a stray space would
+  // otherwise survive the flip, compare unequal to the call's form, and miscount the words below
+  const family = m[1].trim(), given = m[2].trim()
+  const plain = (x: string) => x.length > 0 && x.split(' ').length <= 3
+  return plain(family) && plain(given) && !SUFFIX.test(given) ? `${given} ${family}` : flat
+}
 
 type Opts = { /** the person's own name in Settings, and the Mac's: never a name for the other side */ myNames?: string[] }
 
-const isMe = (name: string, s: CallSample, o: Opts) => {
+/** all that telling the person recording from the other side needs of a reading: who it marked, and who they are */
+type Marks = Pick<CallSample, 'speaking' | 'me'>
+
+const isMe = (name: string, s: Pick<CallSample, 'me'>, o: Opts) => {
   const n = norm(name)
   return (s.me != null && norm(s.me) === n) || (o.myNames ?? []).some((m) => m && norm(m) === n)
 }
@@ -61,10 +85,20 @@ function steadyMarks(sorted: CallSample[], atMs: number, o: Opts): Set<string> {
   return new Set([...marked].filter(([, n]) => n >= STEADY_SHARE * seen.length).map(([p]) => p))
 }
 
+/**
+ * How many readings marked someone who is not the person using Yogurt. Marks of the person themselves are the
+ * only ones whoAt() throws away, so counting every mark would say the app named a speaker when nothing it said
+ * could ever have named one.
+ */
+export const markedOther = (samples: readonly Marks[], o: Opts = {}) =>
+  samples.filter((s) => s.speaking.some((n) => !isMe(n, s, o))).length
+
 /** who the other side was at one reading, or null when it can't be told */
 function whoAt(s: CallSample, o: Opts, steady: Set<string> = new Set()): string | null {
   if (s.ok === false) return null
-  const people = [...new Map(s.participants.map((p) => [norm(p), p])).values()]
+  // the first written form of each person wins, as in othersIn: now that norm() collapses "family, given" with
+  // "given family", the two must agree on which form they keep or a speaker is named a form the People list lacks
+  const people = s.participants.filter((p, i) => s.participants.findIndex((q) => norm(q) === norm(p)) === i)
   const roster = new Set(people.map(norm))
   // A floating speaker tile can name someone before (or after) the roster refreshes. In that case this is not
   // evidence of a two-person call, so do not assign their speech to the one other roster entry.
@@ -108,4 +142,33 @@ export function othersIn(samples: CallSample[], o: Opts = {}): string[] {
   // someone marked "me" in a later reading is never one of the others
   const me = new Set(samples.flatMap((s) => (s.me ? [norm(s.me)] : [])))
   return [...out].filter(([k]) => !me.has(k)).map(([, v]) => v)
+}
+
+/**
+ * The one other person of a call that never showed anyone else: one other name in every reading of who was there,
+ * never more than two people on screen, and no one else marked as talking. Every word from the other side was theirs,
+ * however few lines the app could name (it can lose the window, or read too slowly, for the rest of a call). Null when
+ * the call showed a third person at any point, or nobody at all.
+ */
+export function onlyOther(samples: CallSample[], o: Opts = {}): string | null {
+  const others = othersIn(samples, o)
+  if (others.length !== 1) return null
+  const one = norm(others[0])
+  const someoneElse = samples.some((s) => s.ok !== false && ((s.most ?? 0) > 2 || s.speaking.some((p) => !isMe(p, s, o) && norm(p) !== one)))
+  return someoneElse ? null : others[0]
+}
+
+/** the call app named at least this share of the other side's lines: what is left are the gaps between people */
+const MOSTLY_NAMED = 2 / 3
+
+/**
+ * A call whose app showed who is in it, and named most of what was said, has no Them. A line the app named no one
+ * for (two people at once, a word said over someone else) is given to the last person who spoke, or to the first
+ * one when nobody has yet. Where the app named only a few lines (it could not tell who was talking for long
+ * stretches), the last speaker is no guide to the rest, and they stay Them.
+ */
+export function fillFromLast(speakers: Array<string | null>): Array<string | null> {
+  if (speakers.filter((x) => x).length < MOSTLY_NAMED * speakers.length) return speakers
+  let last = speakers.find((x) => x) ?? null
+  return speakers.map((x) => (x ? (last = x) : last))
 }

@@ -27,6 +27,10 @@ public struct Meeting: Sendable, Codable, Identifiable, Hashable {
         self.id = id; self.title = title; self.startedAt = startedAt; self.endedAt = endedAt; self.attendees = attendees
         self.app = app; self.trashedAt = trashedAt; self.language = language; self.oneMic = oneMic
     }
+
+    public func canMoveToTrash(recordingID: String?) -> Bool {
+        trashedAt == nil && id != recordingID
+    }
 }
 
 public struct Notes: Sendable, Codable, Identifiable, Hashable {
@@ -56,7 +60,24 @@ public struct Folder: Sendable, Codable, Identifiable, Hashable {
     public var id: String
     public var name: String
     public var createdAt: Date
-    public init(id: String, name: String, createdAt: Date) { self.id = id; self.name = name; self.createdAt = createdAt }
+    /// its icon and colour; the plain folder when the computer sent none (an older version)
+    public var appearance: FolderAppearance
+
+    public init(id: String, name: String, createdAt: Date, appearance: FolderAppearance = .standard) {
+        self.id = id; self.name = name; self.createdAt = createdAt; self.appearance = appearance
+    }
+
+    /// A folder name the way the computer keeps one: one line, trimmed, at most 200 UTF-16 units (cut at a whole
+    /// character). Blank is no name.
+    public static func name(_ typed: String) -> String {
+        let oneLine = typed.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+        var out = ""
+        for c in oneLine {
+            guard out.utf16.count + c.utf16.count <= 200 else { break }
+            out.append(c)
+        }
+        return out.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 }
 
 public struct Person: Sendable, Codable, Identifiable, Hashable {
@@ -69,17 +90,95 @@ public struct Person: Sendable, Codable, Identifiable, Hashable {
 
 /// The wire `op` body.
 public struct Op: Sendable, Codable, Hashable {
-    public enum Kind: String, Sendable, Codable { case setMine, rename, addToFolder, removeFromFolder, trash, restore }
+    public enum Kind: String, Sendable, Codable {
+        case setMine, rename, addToFolder, removeFromFolder, trash, restore
+        /// a folder made, renamed, given another icon or colour, or deleted here: these are about no meeting
+        case createFolder, renameFolder, setFolderAppearance, deleteFolder
+
+        /// a change to a folder itself, not to what is in it
+        public var isFolderEdit: Bool {
+            switch self {
+            case .createFolder, .renameFolder, .setFolderAppearance, .deleteFolder: true
+            case .setMine, .rename, .addToFolder, .removeFromFolder, .trash, .restore: false
+            }
+        }
+    }
     public var kind: Kind
+    /// empty for a change to a folder itself, and then left out of the wire body
     public var meetingId: String
     public var folderId: String?
     public var text: String?
     public var title: String?
     /// for setMine: the desktop's mineHash the edit started from, so the desktop can tell if both sides changed
     public var baseHash: String?
+    /// a folder's name, for createFolder and renameFolder
+    public var name: String?
+    /// a folder's icon and colour, for createFolder and setFolderAppearance: always both
+    public var icon: FolderIcon?
+    public var color: FolderColor?
+    /// for a change to a folder: when the person made it here (ms since 1970), not when it was sent, so the computer
+    /// can tell which side changed the folder last
+    public var at: Int64?
 
     public init(kind: Kind, meetingId: String, folderId: String? = nil, text: String? = nil, title: String? = nil, baseHash: String? = nil) {
         self.kind = kind; self.meetingId = meetingId; self.folderId = folderId; self.text = text; self.title = title; self.baseHash = baseHash
+    }
+
+    /// A folder made here. The phone picks its id, a lowercase UUID.
+    public static func createFolder(_ folderId: String, name: String, appearance: FolderAppearance, at: Date) -> Op {
+        var op = Op(kind: .createFolder, meetingId: "", folderId: folderId)
+        op.name = name; op.icon = appearance.icon; op.color = appearance.color; op.at = ms(at)
+        return op
+    }
+
+    public static func renameFolder(_ folderId: String, to name: String, at: Date) -> Op {
+        var op = Op(kind: .renameFolder, meetingId: "", folderId: folderId)
+        op.name = name; op.at = ms(at)
+        return op
+    }
+
+    public static func setFolderAppearance(_ folderId: String, to appearance: FolderAppearance, at: Date) -> Op {
+        var op = Op(kind: .setFolderAppearance, meetingId: "", folderId: folderId)
+        op.icon = appearance.icon; op.color = appearance.color; op.at = ms(at)
+        return op
+    }
+
+    /// Only the folder goes. Its meetings stay.
+    public static func deleteFolder(_ folderId: String, at: Date) -> Op {
+        var op = Op(kind: .deleteFolder, meetingId: "", folderId: folderId)
+        op.at = ms(at)
+        return op
+    }
+
+    enum CodingKeys: String, CodingKey { case kind, meetingId, folderId, text, title, baseHash, name, icon, color, at }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try c.decode(Kind.self, forKey: .kind)
+        meetingId = try c.decodeIfPresent(String.self, forKey: .meetingId) ?? ""
+        folderId = try c.decodeIfPresent(String.self, forKey: .folderId)
+        text = try c.decodeIfPresent(String.self, forKey: .text)
+        title = try c.decodeIfPresent(String.self, forKey: .title)
+        baseHash = try c.decodeIfPresent(String.self, forKey: .baseHash)
+        name = try c.decodeIfPresent(String.self, forKey: .name)
+        icon = try c.decodeIfPresent(FolderIcon.self, forKey: .icon)
+        color = try c.decodeIfPresent(FolderColor.self, forKey: .color)
+        at = try c.decodeIfPresent(Int64.self, forKey: .at)
+    }
+
+    /// Only what the kind carries: a change to a folder goes without a meetingId, and nothing is sent as null.
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(kind, forKey: .kind)
+        if !meetingId.isEmpty { try c.encode(meetingId, forKey: .meetingId) }
+        try c.encodeIfPresent(folderId, forKey: .folderId)
+        try c.encodeIfPresent(text, forKey: .text)
+        try c.encodeIfPresent(title, forKey: .title)
+        try c.encodeIfPresent(baseHash, forKey: .baseHash)
+        try c.encodeIfPresent(name, forKey: .name)
+        try c.encodeIfPresent(icon, forKey: .icon)
+        try c.encodeIfPresent(color, forKey: .color)
+        try c.encodeIfPresent(at, forKey: .at)
     }
 
     /// A title typed here, trimmed and cut to the 200 UTF-16 units the computer takes (it refuses a longer one), at
@@ -105,8 +204,9 @@ public struct PendingOp: Sendable, Codable, Identifiable, Hashable {
     }
 }
 
-/// A meeting recorded on the phone, kept (with its audio) until the desktop has it.
+/// A meeting recorded on the phone or watch, kept (with its audio) until the desktop has it.
 public struct LocalRecording: Sendable, Codable, Identifiable, Hashable {
+    public enum Source: String, Sendable, Codable { case phone, watch }
     /// who gave it its title, so the computer knows whether to name it: the default "Meeting at 3:04 PM", Apple's
     /// model, or the person (the wire's uploadMeeting titleSource)
     public enum TitleSource: String, Sendable, Codable { case `default`, model, typed }
@@ -119,6 +219,7 @@ public struct LocalRecording: Sendable, Codable, Identifiable, Hashable {
     public var id: String
     public var title: String
     public var titleSource: TitleSource = .default
+    public var source: Source = .phone
     public var startedAt: Date
     public var endedAt: Date?
     public var attendees: [Attendee]
@@ -131,7 +232,10 @@ public struct LocalRecording: Sendable, Codable, Identifiable, Hashable {
     /// the spoken language (BCP-47) it was transcribed in, for its notes and the computer; nil from an older build
     public var language: String?
 
-    enum CodingKeys: String, CodingKey { case id, title, titleSource, startedAt, endedAt, attendees, audioPath, myNotes, transcript, summary, uploadedAt, language }
+    /// From the Watch, and the phone hasn't transcribed its audio yet: one it has is given its language, words or none.
+    public var needsPhoneTranscript: Bool { source == .watch && language == nil && uploadedAt == nil }
+
+    enum CodingKeys: String, CodingKey { case id, title, titleSource, source, startedAt, endedAt, attendees, audioPath, myNotes, transcript, summary, uploadedAt, language }
 
     /// The app container's path changes with updates and restores, so the audio is kept relative to it.
     public func encode(to encoder: Encoder) throws {
@@ -142,6 +246,7 @@ public struct LocalRecording: Sendable, Codable, Identifiable, Hashable {
         try c.encode(id, forKey: .id)
         try c.encode(title, forKey: .title)
         try c.encode(titleSource, forKey: .titleSource)
+        try c.encode(source, forKey: .source)
         try c.encode(startedAt, forKey: .startedAt)
         try c.encodeIfPresent(endedAt, forKey: .endedAt)
         try c.encode(attendees, forKey: .attendees)
@@ -162,6 +267,7 @@ public struct LocalRecording: Sendable, Codable, Identifiable, Hashable {
         audioURL = path.hasPrefix("/") ? URL(fileURLWithPath: path) : URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(path)
         title = try c.decodeIfPresent(String.self, forKey: .title) ?? ""
         titleSource = (try? c.decodeIfPresent(TitleSource.self, forKey: .titleSource)) ?? .default
+        source = try c.decodeIfPresent(Source.self, forKey: .source) ?? .phone
         startedAt = try c.decodeIfPresent(Date.self, forKey: .startedAt) ?? Date(timeIntervalSince1970: 0)
         endedAt = try c.decodeIfPresent(Date.self, forKey: .endedAt)
         attendees = try c.decodeIfPresent([Attendee].self, forKey: .attendees) ?? []
@@ -281,6 +387,11 @@ public struct FolderRecord: Sendable, Codable {
     public var id: String
     public var name: String
     public var createdAt: Double
+    /// the computer's names for the icon and colour; left out by an older computer
+    public var icon: String?
+    public var color: String?
+    /// its place in the computer's list, lowest first; left out by an older computer
+    public var position: Double?
 }
 
 public struct FolderMembersRecord: Sendable, Codable {

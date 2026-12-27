@@ -35,6 +35,11 @@ export function createPipeline(p: {
   maxQueuedMs?: number
   /** for tests: stand in for the echo detector */
   echoForTests?: EchoCheck
+  /**
+   * lines of the other side read before this reading began (a recording read on from where its lines end): a mic line
+   * read now may be the copy of one of them
+   */
+  theirs?: Line[]
   /** trouble worth telling the person about; each kind is reported once */
   onWarn?: (kind: Exclude<TranscribeWarn, 'no-speech-model'>) => void
   /** who said a line of the other side, as the call app showed it (callNames); null: Them */
@@ -56,10 +61,10 @@ export function createPipeline(p: {
   const warned = new Set<string>()
   const warn = (k: 'transcribe-failed' | 'falling-behind') => { if (!warned.has(k)) { warned.add(k); try { p.onWarn?.(k) } catch (e) { console.error('warning failed', e) } } }
   let idle: Array<() => void> = []
-  const them: Line[] = []
+  const them: Line[] = [...(p.theirs ?? [])]
   /** is their voice reaching the mic in this meeting (no headphones)? only then are echo lines hidden */
   const echo = new EchoDetector()
-  const echoCheck = (): EchoCheck => p.echoForTests ?? { echo: echo.present(), correlatedAt: (ms) => echo.correlatedAt(ms), over: (a, b) => echo.over(a, b) }
+  const echoCheck = (): EchoCheck => p.echoForTests ?? { echo: echo.present(), correlatedAt: (ms) => echo.correlatedAt(ms), over: (a, b) => echo.over(a, b), offsetMs: echo.offsetMs() }
   let held: Array<{ line: Line; readyAt: number; chunkStartMs: number; chunkEndMs: number }> = []
   let timer: NodeJS.Timeout | undefined
   let echoDropped = 0
@@ -212,7 +217,7 @@ export function createPipeline(p: {
   }
   const cut = chunker(queue, p.emitPartial ? partial : undefined)
   // their voice taken off the mic before it is cut into chunks; the echo detector above hears the mic as recorded
-  const aec = createEchoCancel({ make: p.cancelEcho ?? aec3, out: (track, ms, samples) => {
+  const aec = createEchoCancel({ make: p.cancelEcho ?? aec3, offsetMs: () => echo.offsetMs(), out: (track, ms, samples) => {
     if (track === 'me' && p.cleanMic) { try { p.cleanMic(ms, samples) } catch (e) { console.error('keeping the mic without echo failed', e) } }
     cut.push(track, ms, samples)
   } })
@@ -249,6 +254,13 @@ export function createPipeline(p: {
       echo.push(track, ms, samples)
       aec.push(track, ms, samples)
     },
+    /**
+     * Audio that already has its lines (the part of a recording before the point it is read on from): listened to and
+     * nothing else, so the echo between the tracks is known for what is read after it as it was when the meeting
+     * was recorded. Without it a short rest of a recording is too little to hear the echo in, and its mic lines
+     * that are copies of the other side would show as the person's own.
+     */
+    hear(track: Track, ms: number, samples: Float32Array) { if (!closed) echo.push(track, ms, samples) },
     /** the meeting is over: what is left is transcribed, held lines are checked and saved now */
     finish(): Promise<void> {
       finishing ??= (async () => {
@@ -295,6 +307,8 @@ export function createPipeline(p: {
     echoPresent: () => echoCheck().echo ?? false,
     echoAt: (ms: number) => echoCheck().correlatedAt?.(ms) ?? true,
     echoOver: (startMs: number, endMs: number) => echoCheck().over?.(startMs, endMs),
+    /** how far the mic track sat behind theirs (undefined: together) */
+    echoOffset: () => echoCheck().offsetMs,
   }
 }
 export type Pipeline = ReturnType<typeof createPipeline>

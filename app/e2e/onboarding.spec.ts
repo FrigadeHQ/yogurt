@@ -2,6 +2,7 @@ import { _electron as electron, expect, test, type ElectronApplication, type Pag
 import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { finishFirstRun, permissionRow } from './firstRun'
 
 const main = join(import.meta.dirname, '../out/main/index.js')
 
@@ -52,7 +53,7 @@ test('first run records as soon as speech and speakers are in; notes say they ar
     await expect.poll(async () => (await page.evaluate((id) => window.yogurt.transcript.get(id), id)).length, { timeout: 30_000 }).toBeGreaterThanOrEqual(2)
     await page.getByTestId('note-stop').click()
     await page.getByRole('tab', { name: 'Summary', exact: true }).click()
-    await expect(page.getByTestId('note-enhanced-model-download')).toContainText("Your summary is waiting for Yogurt's AI to download.")
+    await expect(page.getByTestId('note-enhanced-model-download')).toContainText("Waiting for Yogurt AI to download")
     // a question waits too, and says why (never as if notes were being written)
     await page.getByTestId('chat-open').click()
     await page.getByTestId('chat-input').fill('What was decided?')
@@ -65,7 +66,7 @@ test('first run records as soon as speech and speakers are in; notes say they ar
   } finally { await app.close() }
 })
 
-// ---- the launch screen, the intro, each permission step, Finish setup and the recording's own message ----
+// ---- the launch screen, the intro, the permissions page, Finish setup and the recording's own message ----
 
 const launchWith = (userData: string, env: Record<string, string> = {}) =>
   electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...env } })
@@ -104,147 +105,136 @@ test('the welcome says what Yogurt is on one screen, and Get started goes on to 
     const page = await app.firstWindow()
     const intro = page.getByTestId('intro-page')
     await expect(intro.getByRole('heading')).toHaveText('Take note.')
-    await expect(page.getByTestId('intro-next')).toBeFocused()
+    // the page's words take the keyboard, and Enter is its main button
+    await expect(intro.getByRole('heading')).toBeFocused()
     await expect(page.getByTestId('intro-next')).toHaveText('Get started')
-    await expect(page.getByRole('img', { name: 'Step 1 of 5', exact: true })).toBeVisible()
-    await page.getByTestId('intro-next').click()
-    await expect(page.getByTestId('onboarding-step')).toHaveAttribute('data-step', 'record')
+    await expect(page.getByRole('img', { name: 'Step 1 of 4', exact: true })).toBeVisible()
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('onboarding-permissions')).toBeVisible()
+    await expect(page.getByTestId('step-title')).toBeFocused()
     await expect.poll(() => settingsOf(dir).introSeen).toBe(true)
-    // no account, no terms, no login step: only what the Mac needs
-    await expect(page.getByRole('img', { name: 'Step 2 of 5', exact: true })).toBeVisible()
+    // no account and no terms: the permissions, dictation, and a last page
+    await expect(page.getByRole('img', { name: 'Step 2 of 4', exact: true })).toBeVisible()
+    // Back says so, and goes to the page before
+    await expect(page.getByTestId('step-back')).toHaveText('Back')
+    await page.getByTestId('step-back').click()
+    await expect(intro.getByRole('heading')).toBeFocused()
+    await expect(page.getByTestId('step-back')).toHaveCount(0)
   } finally { await app.close() }
   // reopened halfway (say, after a restart for a permission): straight back to the permissions
   const again = await launchWith(dir, firstRun)
   try {
     const page = await again.firstWindow()
-    await expect(page.getByTestId('onboarding-step')).toHaveAttribute('data-step', 'record')
+    await expect(page.getByTestId('onboarding-permissions')).toBeVisible()
     await expect(page.getByTestId('intro-page')).toHaveCount(0)
+    // the first page shown has nowhere to go back to
+    await expect(page.getByTestId('step-back')).toHaveCount(0)
   } finally { await again.close() }
 })
 
-test('every screen keeps Allow and the quiet Not now action centered in the same place', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  const app = await launchWith(dir, firstRun)
-  try {
-    const page = await app.firstWindow()
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    const box = async (id: string) => (await page.getByTestId(id).boundingBox())!
-    await page.waitForTimeout(500)
-    const start = await box('intro-next')
-    await page.getByTestId('intro-next').click()
-    const step = page.getByTestId('onboarding-step')
-    let first: { allow: { x: number; y: number; height: number }; later: { x: number; y: number; height: number } } | undefined
-    for (const screen of ['record', 'calendar', 'notifications', 'accessibility']) {
-      await expect(step).toHaveAttribute('data-step', screen)
-      // the step's entrance settles before measuring
-      await page.waitForTimeout(500)
-      const allow = await box('step-allow'), later = await box('step-later')
-      expect(later.height).toBe(26)
-      expect(later.y + later.height / 2).toBe(allow.y + allow.height / 2)
-      await expect(page.getByTestId('step-later')).toHaveClass(/text-action/)
-      await expect(page.getByTestId('step-later')).toHaveCSS('font-size', '13px')
-      await expect(page.getByTestId('step-later')).toHaveCSS('min-width', '112px')
-      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(2))
-      await expect(page.locator('.ob-stage')).toBeHidden()
-      await expect(page.getByTestId('step-allow')).toBeInViewport()
-      await expect(page.getByTestId('step-later')).toBeInViewport()
-      expect(await page.locator('.ob-side').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
-      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(1))
-      await expect(page.getByTestId('step-later')).toHaveCSS('padding-inline-start', '19px')
-      await expect(page.getByTestId('step-later')).toHaveCSS('line-height', await page.getByTestId('step-allow').evaluate(el => getComputedStyle(el).lineHeight))
-      await page.getByTestId('step-later').hover()
-      await expect(page.getByTestId('step-later')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-      expect(allow.height).toBe(start.height)
-      if (first) {
-        expect(allow.y).toBe(first.allow.y)
-        expect(allow.x).toBe(first.allow.x)
-        expect(later.y).toBe(first.later.y)
-      } else first = { allow, later }
-      await page.getByTestId('step-later').click()
-    }
-    await expect(page.getByTestId('home')).toBeVisible({ timeout: 15_000 })
-  } finally { await app.close() }
-})
-
-test('every permission step leads with what it gives, Allow asks the Mac, and Accessibility goes through System Settings and back', async () => {
+test('one page asks for every permission: each row says why and whether recording needs it, Allow asks the Mac in any order, and Accessibility goes through System Settings and back', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
   const app = await launchWith(dir, firstRun)
   try {
     const page = await app.firstWindow()
     await page.getByTestId('intro-next').click()
-    const step = page.getByTestId('onboarding-step')
-    await expect(step).toHaveAttribute('data-step', 'record')
-    await expect(page.getByTestId('step-title')).toHaveText('Microphone')
-    await expect(page.getByTestId('step-reason')).toHaveText('Allow microphone access to transcribe your voice.')
-    // the picture: you through the mic, the others through the Mac's sound
-    await expect(page.getByTestId('record-art')).toContainText('You')
-    await expect(page.getByTestId('record-art')).toContainText('Everyone else')
-    const lanes = page.getByTestId('record-art').locator('.ob-lane')
-    const myMeter = lanes.nth(0).locator('.ob-wave i').first()
-    const otherMeter = lanes.nth(1).locator('.ob-wave i').first()
-    const quietTile = await lanes.nth(0).locator('.ob-lane-icon').evaluate(el => getComputedStyle(el).backgroundColor)
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await expect(myMeter).toHaveCSS('animation-name', 'ob-speech')
-    await expect(otherMeter).toHaveCSS('animation-name', 'none')
-    await page.getByTestId('step-allow').click()
-    await expect(step).toHaveAttribute('data-kind', 'systemAudio')
-    await expect(page.getByTestId('step-title')).toHaveText('Call audio')
-    await expect(lanes.nth(0).locator('.ob-lane-icon')).toHaveCSS('background-color', quietTile)
-    await expect(myMeter).toHaveCSS('animation-name', 'none')
-    await expect(otherMeter).toHaveCSS('animation-name', 'ob-speech')
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await expect(otherMeter).toHaveCSS('animation-name', 'none')
-    await expect(page.getByTestId('step-reason')).toHaveText('The permission may mention your screen. Only sound is recorded to transcribe the other speakers.')
-    expect(await fake(app, 'permissions')).toMatchObject({ mic: 'granted', systemAudio: 'unknown' })
-    for (const kind of ['systemAudio', 'calendar', 'notifications']) {
-      await expect(step).toHaveAttribute('data-kind', kind)
-      await expect(page.getByTestId('step-title')).not.toHaveText(/^Can Yogurt/)
-      await expect(page.getByTestId('step-later')).toHaveText('Not now')
-      await expect(page.getByTestId('step-allow')).toHaveText('Allow')
-      await page.getByTestId('step-allow').click()
-    }
+    await expect(page.getByTestId('step-title')).toHaveText('Permissions')
+    // a row each, in order, named as System Settings names them, each with why; two groups say whether recording needs it
+    const rows = page.getByTestId('onboarding-permissions').getByTestId('permission-row')
+    await expect(rows.locator('[id^="permission-title-"]')).toHaveText(['Microphone', 'Screen & System Audio Recording', 'Calendars', 'Notifications', 'Accessibility'])
+    const groups = page.getByTestId('onboarding-permissions').getByTestId('permission-group')
+    await expect(groups.getByRole('heading')).toHaveText(['Required', 'Optional'])
+    await expect(groups.nth(0).locator('[id^="permission-title-"]')).toHaveText(['Microphone', 'Screen & System Audio Recording'])
+    await expect(groups.nth(1).locator('[id^="permission-title-"]')).toHaveText(['Calendars', 'Notifications', 'Accessibility'])
+    await expect(rows.getByTestId('permission-detail')).toHaveText(['Writes down what you say.', 'Writes down what other participants say.', 'Puts the meeting name and guest list in your notes.', 'Alerts you before meetings and when calls start.', 'Adds speaker names to your transcript.'])
+    const row = (kind: string) => permissionRow(page, kind)
+    const allow = (kind: string) => row(kind).getByTestId('permission-allow')
+    await expect(allow('mic')).toHaveAccessibleName('Allow Microphone')
+    await expect(allow('mic')).toHaveAccessibleDescription('Required Writes down what you say.')
+    await expect(allow('calendar')).toHaveAccessibleDescription('Optional Puts the meeting name and guest list in your notes.')
+    // no row is the main one: Continue is the page's main button, and it waits for the two that recording needs
+    await expect(rows.locator('[data-primary]')).toHaveCount(0)
+    const go = page.getByTestId('step-continue')
+    await expect(go).toBeDisabled()
+    await expect(page.getByText('Turn on the microphone and call audio to continue.')).toHaveCount(0)
+    const later = page.getByTestId('step-later')
+    await expect(later).toHaveAccessibleName('Set up later')
+    await expect(later).toBeEnabled()
+    // Enter is Continue's key, so while Continue is shut it does nothing: no row is asked, and the page stays
+    await expect(page.getByTestId('step-title')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(row('mic')).toHaveAttribute('data-state', 'open')
+    await expect(page.getByTestId('onboarding-permissions')).toBeVisible()
+    // one picture for the whole page: the two sounds a recording is made of, each still until its row is on
+    const art = page.getByTestId('record-art')
+    const lane = (kind: string) => art.locator(`.ob-lane[data-channel="${kind}"]`)
+    await expect(art.locator('.ob-lane-who')).toHaveText(['You', 'Everyone else'])
+    await expect(lane('mic')).toHaveAttribute('data-active', 'false')
+    await expect(lane('systemAudio')).toHaveAttribute('data-active', 'false')
+    // any order: the calendar first is fine, and it neither opens Continue nor changes the picture
+    await expect(allow('calendar')).toHaveText('Allow')
+    await allow('calendar').click()
+    await expect(row('calendar')).toHaveAttribute('data-state', 'done')
+    await expect(row('calendar').getByTestId('permission-on')).toHaveText('On')
+    await expect(go).toBeDisabled()
+    await expect(art).toBeVisible()
+    await expect(lane('mic')).toHaveAttribute('data-active', 'false')
+    await allow('mic').click()
+    await expect(row('mic')).toHaveAttribute('data-state', 'done')
+    await expect(lane('mic')).toHaveAttribute('data-active', 'true')
+    await expect(lane('systemAudio')).toHaveAttribute('data-active', 'false')
+    // its button went with it: the next Allow is ready for the keyboard
+    await expect(allow('systemAudio')).toBeFocused()
+    await expect(go).toBeDisabled()
+    await expect(later).toBeEnabled()
+    expect(await fake(app, 'permissions')).toMatchObject({ mic: 'granted', systemAudio: 'unknown', calendar: 'granted' })
+    await allow('systemAudio').click()
+    await expect(row('systemAudio')).toHaveAttribute('data-state', 'done')
+    await expect(lane('systemAudio')).toHaveAttribute('data-active', 'true')
+    // both recording needs are on: Continue is live, though two optional rows are still open
+    await expect(go).toBeEnabled()
+    await expect(later).toHaveCount(0)
     expect(await fake(app, 'permissions')).toMatchObject({ mic: 'granted', systemAudio: 'granted' })
-    await expect(step).toHaveAttribute('data-step', 'accessibility')
-    await expect(page.getByTestId('step-title')).toHaveText('See who said what')
-    // the picture of why: You and Them becoming names
-    await expect(page.getByTestId('speaker-names-art')).toContainText('Them')
-    const art = page.getByTestId('speaker-names-art')
-    await expect(art.locator('.ob-tile-name')).toHaveText(['Nina', 'You', 'Maya'])
-    await expect(art.locator('.ob-swap-to')).toHaveText(['Nina', 'Maya'])
-    await page.getByTestId('step-allow').click()
-    // only System Settings turns it on: the pane opens, with where to click
+    await allow('notifications').click()
+    await expect(row('notifications')).toHaveAttribute('data-state', 'done')
+    await allow('accessibility').click()
+    // only System Settings turns it on: the pane opens, and where to click takes the picture's place
     await expect(page.getByTestId('settings-guide')).toBeVisible()
+    await expect(art).toHaveCount(0)
     await expect(page.getByTestId('settings-window-art')).toContainText('Accessibility')
-    await expect(page.getByTestId('step-title')).toHaveText('Turn on Yogurt in System Settings')
-    await expect(page.getByTestId('step-reason')).toHaveText('In Accessibility, find Yogurt and turn it on.')
+    await expect(page.getByRole('region', { name: 'Turn on Yogurt in System Settings', exact: true })).toContainText('In Accessibility, find Yogurt and turn it on.')
+    await expect(row('accessibility')).toHaveAttribute('data-state', 'away')
+    await expect(row('accessibility').getByTestId('permission-waiting')).toHaveText('Finish in System Settings')
+    await expect(allow('accessibility')).toHaveCount(0)
     expect((await fake(app, 'main') as { systemSettings: string[] }).systemSettings).toEqual([expect.stringContaining('Privacy_Accessibility')])
     // turned on there: noticed without a click (the poll), and Continue goes on
     await fake(app, 'permission', ['accessibility', 'granted'])
-    await expect(page.getByTestId('step-title')).toHaveText('All set', { timeout: 5000 })
-    await expect(page.getByTestId('step-allow')).toHaveText('Continue')
-    await page.getByTestId('step-allow').click()
-    await expect(page.getByTestId('home')).toBeVisible({ timeout: 15_000 })
+    await expect(row('accessibility')).toHaveAttribute('data-state', 'done', { timeout: 5000 })
+    // on: the picture is back
+    await expect(art).toBeVisible()
+    await expect(page.getByTestId('settings-guide')).toHaveCount(0)
+    await expect(go).toHaveText('Continue')
+    await go.click()
+    await finishFirstRun(page)
     expect(await fake(app, 'permissions')).toEqual({ mic: 'granted', systemAudio: 'granted', calendar: 'granted', notifications: 'granted', accessibility: 'granted' })
-    // open at login is never asked, and stays off
-    expect(settingsOf(dir)).toMatchObject({ welcomed: true })
-    expect(settingsOf(dir).openAtLogin).toBeFalsy()
+    // Open at login is on unless the last page's switch is turned off
+    expect(settingsOf(dir)).toMatchObject({ welcomed: true, openAtLogin: true })
     await expect(page.getByTestId('finish-setup')).toHaveCount(0)
   } finally { await app.close() }
 })
 
-test('turned off before: the step says so, opens System Settings with the guide, notices it on return, and can reopen Yogurt', async () => {
+test('turned off before: the row says so, opens System Settings with the guide, notices it on return, and can reopen Yogurt', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
   const app = await launchWith(dir, { YOGURT_FAKE_PERMISSIONS: 'denied', YOGURT_FAKE_CALENDAR: 'granted' })
   try {
     const page = await app.firstWindow()
     await page.getByTestId('intro-next').click()
-    await expect(page.getByTestId('onboarding-step')).toHaveAttribute('data-step', 'record')
-    await expect(page.getByTestId('onboarding-step')).toHaveAttribute('data-kind', 'mic')
-    await expect(page.getByTestId('step-allow')).toHaveText('Open System Settings')
-    await expect(page.getByTestId('step-access-status')).toContainText('only System Settings can turn it on')
-    await page.getByTestId('step-allow').click()
-    await expect(page.getByTestId('settings-guide')).toBeVisible()
-    await expect(page.getByTestId('step-reason')).toHaveText('In Microphone, find Yogurt and turn it on.')
+    const mic = permissionRow(page, 'mic')
+    await expect(mic).toHaveAttribute('data-state', 'denied')
+    await expect(mic.getByTestId('permission-detail')).toHaveText('Turned off before. Turn it on in System Settings.')
+    await mic.getByTestId('permission-allow').click()
+    const guide = page.getByTestId('settings-guide')
+    await expect(guide).toContainText('In Microphone, find Yogurt and turn it on.')
     await expect(page.getByTestId('settings-window-art')).toContainText('Microphone')
     expect((await fake(app, 'main') as { systemSettings: string[] }).systemSettings).toEqual([expect.stringContaining('Privacy_Microphone')])
     await page.getByText('Still not working?', { exact: true }).click()
@@ -252,48 +242,55 @@ test('turned off before: the step says so, opens System Settings with the guide,
     await expect.poll(async () => (await fake(app, 'main') as { relaunched: number }).relaunched).toBe(1)
     await fake(app, 'permission', ['mic', 'granted'])
     await focus(page)
-    await expect(page.getByTestId('step-title')).toHaveText('All set')
-    await page.getByTestId('step-allow').click()
-    // the same screen goes on with the call audio, turned off before too: no prompt pops up, it waits for a click
-    await expect(page.getByTestId('onboarding-step')).toHaveAttribute('data-kind', 'systemAudio')
-    await expect(page.getByTestId('step-allow')).toHaveText('Open System Settings')
+    await expect(mic).toHaveAttribute('data-state', 'done')
+    // the call audio, turned off before too: no prompt pops up, its row waits for a click
+    const audio = permissionRow(page, 'systemAudio')
+    await expect(audio).toHaveAttribute('data-state', 'denied')
     // the call audio pane, and its own list
-    await page.getByTestId('step-allow').click()
-    await expect(page.getByTestId('step-reason')).toContainText('under System Audio Recording Only, turn on Yogurt.')
+    await audio.getByTestId('permission-allow').click()
+    await expect(guide).toContainText('under System Audio Recording Only, turn on Yogurt.')
+    // it cannot be fixed right now: Continue stays shut, and "Set up later" goes on anyway
+    await expect(page.getByTestId('step-continue')).toBeDisabled()
     await page.getByTestId('step-later').click()
-    await expect(page.getByTestId('onboarding-step')).toHaveAttribute('data-step', 'notifications')
+    await expect(page.getByTestId('onboarding-dictation')).toBeVisible()
   } finally { await app.close() }
 })
 
-test('"Not now" everywhere: home lists what is missing, essentials first, and can be put away until something new goes missing', async () => {
+test('everything put off: home lists what is missing, essentials first, and can be put away until something new goes missing', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
   const app = await launchWith(dir, firstRun)
   try {
     const page = await app.firstWindow()
     await page.getByTestId('intro-next').click()
-    for (let i = 0; i < 4; i++) await page.getByTestId('step-later').click()
-    await expect(page.getByTestId('home')).toBeVisible({ timeout: 15_000 })
+    await page.getByTestId('step-later').click()
+    await finishFirstRun(page)
     await page.getByTestId('finish-setup-open').click()
     const items = page.getByTestId('finish-setup-item')
     await expect(page.getByTestId('finish-setup-open')).toHaveAccessibleName('Finish setup')
-    await expect(page.getByTestId('finish-setup-open').locator('circle')).toBeVisible()
-    await expect(page.getByTestId('finish-setup').getByRole('heading', { name: 'Optional setup' })).toBeVisible()
+    const rocket = page.getByTestId('finish-setup-open').locator('svg[data-icon="Rocket"]')
+    await expect(rocket).toBeVisible()
+    await expect(rocket).toHaveAttribute('aria-hidden', 'true')
+    const count = page.getByTestId('finish-setup-open').locator('.search-group-count')
+    await expect(count).toBeVisible()
+    await expect(count).toHaveText('4')
+    await expect(page.getByTestId('finish-setup').getByRole('heading')).toHaveText(['Finish setup'])
     await expect(items).toHaveCount(4)
     await expect(page.locator('[data-testid="finish-setup-item"][data-kind="calendar"]')).toHaveCount(0)
     await expect(items.nth(0)).toHaveAttribute('data-kind', 'mic')
-    await expect(items.nth(0).getByTestId('finish-setup-detail')).toHaveText('Captures your voice.')
+    await expect(items.getByTestId('finish-setup-detail')).toHaveText(['Writes down what you say.', 'Writes down what other participants say.', 'Alerts you before meetings and when calls start.', 'Adds speaker names to your transcript.'])
     await expect(items.nth(1)).toHaveAttribute('data-kind', 'systemAudio')
-    await expect(items.nth(2).getByTestId('finish-setup-detail')).toBeVisible()
+    await expect(items.nth(2)).toHaveAttribute('data-kind', 'notifications')
     const originalHeight = await page.getByTestId('finish-setup').evaluate(el => el.getBoundingClientRect().height)
     for (const item of await items.all()) {
       await expect(item.locator('svg')).toHaveCount(0)
       await expect(item.getByTestId('finish-setup-fix')).toHaveText('Turn on')
       const detail = item.getByTestId('finish-setup-detail')
       await expect(detail).toBeVisible()
-      expect(await detail.evaluate(el => getComputedStyle(el).whiteSpace)).toBe('nowrap')
       expect(await detail.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
     }
-    await expect(page.getByTestId('finish-setup-close')).toHaveAttribute('title', 'Close')
+    await expect(page.getByTestId('finish-setup-close')).not.toHaveAttribute('title')
+    await page.getByTestId('finish-setup-close').hover()
+    await expect(page.getByRole('tooltip')).toHaveText('Close')
     expect(await page.locator('.finish-setup-controls button').evaluateAll(buttons => buttons.map(b => b.getAttribute('aria-label')))).toEqual(['More', 'Close'])
     await page.getByTestId('finish-setup-close').focus()
     expect(await page.getByTestId('finish-setup').evaluate(el => el.getBoundingClientRect().height)).toBe(originalHeight)
@@ -311,6 +308,12 @@ test('"Not now" everywhere: home lists what is missing, essentials first, and ca
     await expect(page.getByTestId('finish-setup-hide')).toHaveCount(0)
     await expect(page.getByTestId('finish-setup')).toBeVisible()
     await expect(page.getByTestId('finish-setup-more')).toBeFocused()
+    // With More's hover label showing, Esc puts the label away first, then the card
+    await page.getByTestId('finish-setup-more').hover()
+    await expect(page.getByRole('tooltip')).toHaveText('More')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('tooltip')).toBeHidden()
+    await expect(page.getByTestId('finish-setup')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('finish-setup')).toHaveCount(0)
     await expect(page.getByTestId('finish-setup-open')).toBeVisible()
@@ -318,6 +321,7 @@ test('"Not now" everywhere: home lists what is missing, essentials first, and ca
     // a Mac prompt: Turn on asks, and the row goes
     await items.nth(0).getByTestId('finish-setup-fix').click()
     await expect(items).toHaveCount(3)
+    await expect(count).toHaveText('3')
     expect((await fake(app, 'permissions') as Record<string, string>).mic).toBe('granted')
     // System Settings: the guide in a dialog, closed by itself once it is on
     await page.locator('[data-testid="finish-setup-item"][data-kind="accessibility"]').getByTestId('finish-setup-fix').click()
@@ -326,12 +330,14 @@ test('"Not now" everywhere: home lists what is missing, essentials first, and ca
     await fake(app, 'permission', ['accessibility', 'granted'])
     await expect(page.getByTestId('permission-guide')).toHaveCount(0, { timeout: 5000 })
     await expect(items).toHaveCount(2)
+    await expect(count).toHaveText('2')
     await page.getByTestId('finish-setup-more').click()
     await page.getByTestId('finish-setup-hide').click()
     await expect(page.getByTestId('finish-setup')).toHaveCount(0)
     await expect.poll(() => settingsOf(dir).setupDismissed).toEqual(['systemAudio', 'notifications'])
     await page.getByTestId('setup-undo').click()
     await expect(page.getByTestId('finish-setup-open')).toBeVisible()
+    await expect(count).toHaveText('2')
     expect(settingsOf(dir).setupDismissed).toEqual([])
     await page.getByTestId('finish-setup-open').click()
     await page.getByTestId('finish-setup-more').click()
@@ -343,6 +349,11 @@ test('"Not now" everywhere: home lists what is missing, essentials first, and ca
     await expect(page.getByTestId('finish-setup-open')).toBeVisible()
     await page.getByTestId('finish-setup-open').click()
     await expect(items.nth(0)).toHaveAttribute('data-kind', 'mic')
+    await expect(count).toHaveText('3')
+    for (const kind of ['mic', 'systemAudio', 'notifications']) await fake(app, 'permission', [kind, 'granted'])
+    await focus(page)
+    await expect(page.getByTestId('finish-setup-open')).toHaveCount(0)
+    await expect(page.getByTestId('finish-setup')).toHaveCount(0)
   } finally { await app.close() }
 })
 
@@ -354,7 +365,7 @@ test('starting a recording without the mic says so under the note, with a button
     const page = await app.firstWindow()
     await page.getByTestId('intro-next').click()
     await page.getByTestId('step-later').click()
-    await expect(page.getByTestId('home')).toBeVisible({ timeout: 15_000 })
+    await finishFirstRun(page)
     await fake(app, 'permission', ['systemAudio', 'unknown'])
     await page.getByTestId('new-note').or(page.getByTestId('past-empty').getByRole('button')).first().click()
     const hint = page.getByTestId('rec-hint')
@@ -377,9 +388,9 @@ test('a "no" at the Mac\'s prompt when recording starts says so too', async () =
   const app = await launchWith(dir, { YOGURT_FAKE_PERMISSIONS: 'granted', YOGURT_FAKE_ANSWER: 'deny' })
   try {
     const page = await app.firstWindow()
-    // nothing to ask: the intro, then home
+    // no permission to ask: the intro, dictation, the last page, then home
     await page.getByTestId('intro-next').click()
-    await expect(page.getByTestId('home')).toBeVisible({ timeout: 15_000 })
+    await finishFirstRun(page)
     await fake(app, 'permission', ['systemAudio', 'unknown'])
     await page.getByTestId('new-note').or(page.getByTestId('past-empty').getByRole('button')).first().click()
     await expect(page.getByTestId('rec-hint')).toHaveAttribute('data-code', 'no-system-audio')

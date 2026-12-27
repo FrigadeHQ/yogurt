@@ -26,8 +26,6 @@ pub struct Track {
     sum_sq: f64,
     count: usize,
     start_offset_ms: f64,
-    /// false: no pcm frames out (join writes files only)
-    pub stream: bool,
     out: Out,
 }
 
@@ -43,17 +41,8 @@ impl Track {
     /// a recording's track: DIR/me.ogg, or DIR/me.N.ogg for part N
     pub fn new(name: &'static str, dir: &std::path::Path, part: u32, start_offset_ms: f64, out: Out) -> Self {
         let file = if part == 0 { format!("{name}.ogg") } else { format!("{name}.{part}.ogg") };
-        Self::with(name, dir.join(file), part == 0, start_offset_ms, out)
-    }
-    /// a track that writes to a given file (join)
-    pub fn file(name: &'static str, path: PathBuf) -> Self {
-        let mut t = Self::with(name, path, true, 0.0, Box::new(|_| {}));
-        t.stream = false;
-        t
-    }
-    fn with(name: &'static str, path: PathBuf, fresh: bool, start_offset_ms: f64, out: Out) -> Self {
-        Track { name, path, fresh, writer: None, pts: 0, down: Down3::new(), base_ms: None, sent_since: 0, pending: Vec::new(),
-            last_heard_end: None, sum_sq: 0.0, count: 0, start_offset_ms, stream: true, out }
+        Track { name, path: dir.join(file), fresh: part == 0, writer: None, pts: 0, down: Down3::new(), base_ms: None, sent_since: 0,
+            pending: Vec::new(), last_heard_end: None, sum_sq: 0.0, count: 0, start_offset_ms, out }
     }
 
     pub fn open_writer(&mut self) -> bool {
@@ -101,7 +90,6 @@ impl Track {
         let chunk: Vec<f32> = self.pending.drain(..k).collect();
         let ms = (self.start_offset_ms + base + self.sent_since as f64 / 16.0).round();
         self.sent_since += k as i64;
-        if !self.stream { return }
         (self.out)(pcm_frame(self.name, ms, &chunk));
     }
     pub fn flush_pending(&mut self) { let k = self.pending.len(); self.emit(k) }
@@ -134,8 +122,6 @@ impl Track {
         let db = 20.0 * ((sq / c as f64).sqrt() + 1e-9).log10();
         (((db + 60.0) / 60.0).clamp(0.0, 1.0) * 1000.0).round() / 1000.0
     }
-
-    pub fn cancel(&mut self) { self.writer = None; let _ = std::fs::remove_file(&self.path); }
 
     /// true when the file is complete (or there was nothing to write and it is gone)
     pub fn finish(&mut self) -> bool {

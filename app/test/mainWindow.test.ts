@@ -1,18 +1,33 @@
 import { EventEmitter } from 'node:events'
 import type { BrowserWindow } from 'electron'
 import { expect, it, vi } from 'vitest'
-import { closeAction, keepMainWindow } from '../src/main/mainWindow'
+import { closeAction, keepMainWindow, sendTo } from '../src/main/mainWindow'
 
-function fixture(background = false, more: { closeTo?(): 'hide' | 'minimize'; glass?: boolean; lift?: boolean } = {}) {
+function fixture(background = false, more: { closeTo?(): 'hide' | 'minimize'; glass?: boolean; lift?: boolean; maximize?: boolean } = {}) {
   let quitting = false
   const window = Object.assign(new EventEmitter(), {
     isDestroyed: vi.fn(() => false), isMinimized: vi.fn(() => false),
-    hide: vi.fn(), minimize: vi.fn(), show: vi.fn(), focus: vi.fn(), restore: vi.fn(), moveTop: vi.fn(), setBackgroundColor: vi.fn(), setAlwaysOnTop: vi.fn(),
+    isFullScreen: vi.fn(() => false), webContents: Object.assign(new EventEmitter(), { send: vi.fn() }),
+    hide: vi.fn(), minimize: vi.fn(), maximize: vi.fn(), show: vi.fn(), focus: vi.fn(), restore: vi.fn(), moveTop: vi.fn(), setBackgroundColor: vi.fn(), setAlwaysOnTop: vi.fn(),
   })
   const activate = vi.fn()
   const show = keepMainWindow(window as unknown as BrowserWindow, { background, canClose: () => quitting, activate, ...more })
   return { window, show, activate, quit: () => { quitting = true } }
 }
+
+it('keeps title bar alignment in sync through native fullscreen changes and renderer reloads', () => {
+  const { window } = fixture()
+  window.webContents.emit('did-finish-load')
+  window.isFullScreen.mockReturnValue(true)
+  window.emit('enter-full-screen')
+  window.webContents.emit('did-finish-load')
+  window.isFullScreen.mockReturnValue(false)
+  window.emit('leave-full-screen')
+  expect(window.webContents.send.mock.calls).toEqual([
+    ['window:fullscreen', false], ['window:fullscreen', true],
+    ['window:fullscreen', true], ['window:fullscreen', false],
+  ])
+})
 
 it('waits for first paint, then reuses the same window immediately on every show', () => {
   const { window, show, activate } = fixture()
@@ -31,6 +46,17 @@ it('waits for first paint, then reuses the same window immediately on every show
   expect(window.restore).toHaveBeenCalledOnce()
   expect(window.show).toHaveBeenCalledTimes(2)
   expect(window.focus).toHaveBeenCalledTimes(2)
+})
+
+it('a window left maximized is maximized as it is first shown, not before its first paint (maximize() shows a hidden window)', () => {
+  const { window, show } = fixture(false, { maximize: true })
+  show()
+  expect(window.maximize).not.toHaveBeenCalled()
+  window.emit('ready-to-show')
+  expect(window.maximize).toHaveBeenCalledOnce()
+  expect(window.maximize.mock.invocationCallOrder[0]).toBeLessThan(window.show.mock.invocationCallOrder[0])
+  show()
+  expect(window.maximize).toHaveBeenCalledOnce()
 })
 
 it('allows a close only after the existing quit/save gate has finished', () => {
@@ -88,4 +114,34 @@ it('a plain show, Windows and Linux never float the window', () => {
   const other = fixture()
   other.window.emit('ready-to-show'); other.show(true)
   expect(other.window.setAlwaysOnTop).not.toHaveBeenCalled()
+})
+
+it('notes started from the menu bar or the recording shortcut go to the new note and leave a hidden, minimised or background window alone, with nothing activated', () => {
+  const { window, show, activate } = fixture()
+  window.emit('ready-to-show')
+  window.isMinimized.mockReturnValue(true)
+  const create = vi.fn()
+  sendTo({ window: () => window as unknown as BrowserWindow, create, present: () => show(true) }, '/note/m1', false, false)
+  expect(window.webContents.send).toHaveBeenLastCalledWith('nav:go', '/note/m1', false)
+  for (const raised of [window.show, window.focus, window.restore, window.moveTop, window.setAlwaysOnTop, activate, create]) expect(raised).not.toHaveBeenCalled()
+})
+
+it('notes started with no window made yet make none; the window opened later asks for the route', () => {
+  const create = vi.fn(), present = vi.fn()
+  expect(() => sendTo({ window: () => undefined, create, present }, '/note/m1', false, false)).not.toThrow()
+  expect(create).not.toHaveBeenCalled()
+  expect(present).not.toHaveBeenCalled()
+})
+
+it('notes started inside the window, from a card or the pill still bring it forward on the new note, making the window when there is none', () => {
+  const { window, show, activate } = fixture()
+  window.emit('ready-to-show')
+  let made: typeof window | undefined
+  const create = vi.fn(() => { made = window })
+  sendTo({ window: () => made as unknown as BrowserWindow | undefined, create, present: () => show(true) }, '/note/m2', true, true)
+  expect(create).toHaveBeenCalledOnce()
+  expect(window.webContents.send).toHaveBeenLastCalledWith('nav:go', '/note/m2', true)
+  expect(window.show).toHaveBeenCalledOnce()
+  expect(window.moveTop).toHaveBeenCalledOnce()
+  expect(activate).toHaveBeenCalledOnce()
 })

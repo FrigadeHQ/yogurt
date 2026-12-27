@@ -21,8 +21,16 @@ public final class Store {
         // no stored data to carry over before 1.0: version 0 is a new file
         let version = try db.query("PRAGMA user_version").first?.first?.int ?? 0
         // a file from a newer build (the app went back a version): reading it as this one could lose data
-        guard version <= 2 else { throw DatabaseError(code: SQLITE_CANTOPEN, message: "store version \(version) is newer than this app") }
-        if version == 1 { try addOneMic(); return }
+        guard version <= 6 else { throw DatabaseError(code: SQLITE_CANTOPEN, message: "store version \(version) is newer than this app") }
+        if version == 1 { try addOneMic() }
+        if (1...3).contains(version) { try upgradeSearch() }
+        if version == 4 {
+            try db.transaction {
+                try refreshSnippetLines()
+                try db.run("PRAGMA user_version = 5")
+            }
+        }
+        if (1...5).contains(version) { try addFolderSync(); return }
         guard version == 0 else { return }
         try db.transaction {
             for sql in [
@@ -47,6 +55,8 @@ public final class Store {
                 "PRAGMA user_version = 1",
             ] { try db.run(sql) }
             try addOneMic()
+            try upgradeSearch()
+            try addFolderSync()
         }
     }
 
@@ -56,6 +66,39 @@ public final class Store {
         try db.transaction {
             try db.run("CREATE TABLE one_mic (meeting_id TEXT PRIMARY KEY)")
             try db.run("PRAGMA user_version = 2")
+        }
+    }
+
+    /// Version 6: a folder's icon, colour and place in the computer's list, and what a queued change to a folder
+    /// carries (its name, its look, and when it was made). Edits queued by an earlier version stay as they are.
+    private func addFolderSync() throws {
+        try db.transaction {
+            for sql in [
+                "ALTER TABLE folders ADD COLUMN icon TEXT",
+                "ALTER TABLE folders ADD COLUMN color TEXT",
+                "ALTER TABLE folders ADD COLUMN position INTEGER",
+                "ALTER TABLE pending_ops ADD COLUMN name TEXT",
+                "ALTER TABLE pending_ops ADD COLUMN icon TEXT",
+                "ALTER TABLE pending_ops ADD COLUMN color TEXT",
+                "ALTER TABLE pending_ops ADD COLUMN at INTEGER",
+                "PRAGMA user_version = 6",
+            ] { try db.run(sql) }
+        }
+    }
+
+    private func upgradeSearch() throws {
+        try db.transaction {
+            try db.run("DROP TABLE search")
+            try db.run("CREATE VIRTUAL TABLE search USING fts5 (meeting_id UNINDEXED, title, attendees, mine, summary, transcript, tokenize = 'unicode61 remove_diacritics 2')")
+            // A stable integer document ID lets FTS replace one meeting without scanning every transcript.
+            try db.run("CREATE TABLE search_documents (rowid INTEGER PRIMARY KEY, meeting_id TEXT NOT NULL UNIQUE, title_key TEXT NOT NULL)")
+            try db.run("CREATE TABLE search_attendees (meeting_id TEXT NOT NULL, person_key TEXT NOT NULL, name TEXT, domain TEXT, PRIMARY KEY (meeting_id, person_key))")
+            try db.run("CREATE INDEX search_people ON search_attendees (person_key, meeting_id)")
+            try db.run("CREATE INDEX search_companies ON search_attendees (domain, meeting_id)")
+            try db.run("CREATE INDEX search_contact_email ON people (lower(trim(email)))")
+            try db.run("CREATE INDEX active_meeting_dates ON meetings (started_at DESC, id) WHERE trashed_at IS NULL")
+            try reindex(Set(try db.query("SELECT id FROM meetings").compactMap { $0[0].string }))
+            try db.run("PRAGMA user_version = 5")
         }
     }
 
@@ -82,7 +125,7 @@ public final class Store {
     /// from 0. Edits not yet sent and meetings recorded here stay.
     public func resetForNewEpoch() throws {
         try db.transaction {
-            for table in ["meetings", "notes", "segments", "one_mic", "folders", "folder_members", "people", "search"] {
+            for table in ["meetings", "notes", "segments", "one_mic", "folders", "folder_members", "people", "search", "search_documents", "search_attendees"] {
                 try db.run("DELETE FROM \(table)")
             }
             try db.run("DELETE FROM meta WHERE key IN ('cursor', 'epoch')")
@@ -93,9 +136,11 @@ public final class Store {
 
     /// Unpaired: everything from the desktop goes, and so do edits meant for it. Meetings recorded here stay (they may
     /// exist nowhere else), as drafts again, with the edits made to them: those go to whichever computer gets them.
+    /// So do folders made here that no computer has yet.
     public func forgetDesktop() throws {
         try db.transaction {
-            try db.run("DELETE FROM pending_ops WHERE meeting_id NOT IN (\(Self.notUploaded))")
+            try db.run("DELETE FROM meta WHERE key LIKE 'deletedAudio:%' AND substr(key, length('deletedAudio:') + 1) NOT IN (\(Self.notUploaded))")
+            try db.run("DELETE FROM pending_ops WHERE \(Self.meantForTheComputer)")
             try db.run("DELETE FROM op_aliases WHERE live_id NOT IN (SELECT id FROM pending_ops)")
             try resetForNewEpoch()
         }
@@ -103,11 +148,19 @@ public final class Store {
 
     /// Edits waiting for the computer that unpairing would lose (those to recordings made here stay with them).
     public func unsentEdits() -> Int {
-        Int((try? db.query("SELECT COUNT(*) FROM pending_ops WHERE meeting_id NOT IN (\(Self.notUploaded))"))?.first?.first?.int ?? 0)
+        Int((try? db.query("SELECT COUNT(*) FROM pending_ops WHERE \(Self.meantForTheComputer)"))?.first?.first?.int ?? 0)
     }
 
     /// ids of the recordings made here that the computer doesn't have yet
     private static let notUploaded = "SELECT id FROM local_recordings WHERE json_extract(data, '$.uploadedAt') IS NULL"
+
+    /// Which queued edits belong to the paired computer and go when it does: those to its meetings, and changes to its
+    /// folders (a change to a folder has no meeting). What stays is for whichever computer comes next: edits to a
+    /// recording made here that no computer has, and a folder made here and not sent yet, with what was done to it.
+    private static let meantForTheComputer = """
+        CASE WHEN meeting_id = '' THEN folder_id IS NULL OR folder_id NOT IN (SELECT folder_id FROM pending_ops WHERE kind = 'createFolder' AND folder_id IS NOT NULL)
+        ELSE meeting_id NOT IN (\(notUploaded)) END
+        """
 
     private func apply(_ change: Change, touched: inout Set<String>) throws {
         let id = change.id
@@ -115,6 +168,11 @@ public final class Store {
             // skip just this one, so one odd record can't stall sync at the same cursor forever
             log("skipped an undecodable \(change.entity) change, id \(id)")
             return
+        }
+        if change.entity == "people" {
+            let key = id.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            let meetings = try db.query("SELECT meeting_id FROM search_attendees WHERE person_key = ?", [.text(key)])
+            touched.formUnion(meetings.compactMap { $0[0].string })
         }
         switch change.record {
         case .meeting(let r):
@@ -148,7 +206,8 @@ public final class Store {
             try setOneMic(id, r.oneMic ?? false)
             touched.insert(id)
         case .folder(let r):
-            try db.run("INSERT OR REPLACE INTO folders (id, name, created_at) VALUES (?, ?, ?)", [.text(id), .text(r.name), .int(ms(r.createdAt))])
+            try db.run("INSERT OR REPLACE INTO folders (id, name, created_at, icon, color, position) VALUES (?, ?, ?, ?, ?, ?)",
+                       [.text(id), .text(r.name), .int(ms(r.createdAt)), .of(r.icon), .of(r.color), .of(r.position.map { ms($0) })])
         case .folderMembers(let r):
             try db.run("DELETE FROM folder_members WHERE folder_id = ?", [.text(id)])
             for (i, m) in r.meetingIds.enumerated() {
@@ -187,7 +246,11 @@ public final class Store {
 
     // MARK: - Reading
 
-    /// Newest first. Trashed meetings only when `trashed` is true.
+    public var hasTrashedMeetings: Bool {
+        (try? db.query("SELECT 1 FROM meetings WHERE trashed_at IS NOT NULL LIMIT 1").first) != nil
+    }
+
+    /// Newest first. The Trash and the active library are separate lists.
     public func meetings(folder: String? = nil, trashed: Bool = false) -> [Meeting] {
         let join = folder == nil ? "" : "JOIN folder_members f ON f.meeting_id = m.id AND f.folder_id = ?"
         let rows = (try? db.query("""
@@ -219,23 +282,33 @@ public final class Store {
         !((try? db.query("SELECT 1 FROM segments WHERE meeting_id = ? LIMIT 1", [.text(meetingId)])) ?? []).isEmpty
     }
 
+    /// The computer's folders as it last sent them, in its own order. An icon or colour this version doesn't know (or
+    /// none, from an older computer) is the plain one.
     public func folders() -> [Folder] {
-        ((try? db.query("SELECT id, name, created_at FROM folders ORDER BY name COLLATE NOCASE, id")) ?? [])
-            .map { Folder(id: $0[0].string ?? "", name: $0[1].string ?? "", createdAt: date($0[2].int ?? 0)) }
+        ((try? db.query("SELECT f.id, f.name, f.created_at, f.icon, f.color FROM folders f ORDER BY \(Self.folderOrder)")) ?? [])
+            .map {
+                Folder(id: $0[0].string ?? "", name: $0[1].string ?? "", createdAt: date($0[2].int ?? 0),
+                       appearance: FolderAppearance(icon: FolderIcon(rawValue: $0[3].string ?? "") ?? .folder,
+                                                    color: FolderColor(rawValue: $0[4].string ?? "") ?? .default))
+            }
     }
 
-    /// The folders one meeting is in, by folder name.
+    /// The computer's order: by the place it gave each folder, lowest first. Folders from an older computer, which
+    /// sends no place, go by name as they always have.
+    private static let folderOrder = "f.position IS NULL, f.position, f.name COLLATE NOCASE, f.id"
+
+    /// The folders one meeting is in, in the computer's order.
     public func folderIds(of meetingId: String) -> [String] {
         ((try? db.query("""
-            SELECT f.id FROM folder_members m JOIN folders f ON f.id = m.folder_id WHERE m.meeting_id = ? ORDER BY f.name COLLATE NOCASE, f.id
+            SELECT f.id FROM folder_members m JOIN folders f ON f.id = m.folder_id WHERE m.meeting_id = ? ORDER BY \(Self.folderOrder)
             """, [.text(meetingId)])) ?? []).compactMap { $0[0].string }
     }
 
-    /// Every meeting's folders in one read, for the list (by folder name).
+    /// Every meeting's folders in one read, for the list (in the computer's order).
     public func memberships() -> [String: [String]] {
         var out: [String: [String]] = [:]
         let rows = (try? db.query("""
-            SELECT m.meeting_id, f.id FROM folder_members m JOIN folders f ON f.id = m.folder_id ORDER BY f.name COLLATE NOCASE, f.id
+            SELECT m.meeting_id, f.id FROM folder_members m JOIN folders f ON f.id = m.folder_id ORDER BY \(Self.folderOrder)
             """)) ?? []
         for r in rows { if let meeting = r[0].string, let folder = r[1].string { out[meeting, default: []].append(folder) } }
         return out
@@ -246,10 +319,10 @@ public final class Store {
             .map { Person(email: $0[0].string ?? "", displayName: $0[1].string) }
     }
 
-    private static let meetingColumns = "m.id, m.title, m.started_at, m.ended_at, m.attendees, m.app, m.trashed_at, m.language, "
+    static let meetingColumns = "m.id, m.title, m.started_at, m.ended_at, m.attendees, m.app, m.trashed_at, m.language, "
         + "EXISTS (SELECT 1 FROM one_mic o WHERE o.meeting_id = m.id)"
 
-    private func meeting(row r: [SQLValue]) -> Meeting {
+    func meeting(row r: [SQLValue]) -> Meeting {
         Meeting(id: r[0].string ?? "", title: r[1].string ?? "", startedAt: date(r[2].int ?? 0), endedAt: r[3].int.map(date),
                 attendees: (try? JSONDecoder().decode([Attendee].self, from: Data((r[4].string ?? "[]").utf8))) ?? [],
                 app: r[5].string, trashedAt: r[6].int.map(date), language: r[7].string, oneMic: r[8].int == 1)
@@ -289,9 +362,12 @@ public final class Store {
                     return
                 }
             }
-            try db.run("INSERT INTO pending_ops (id, created_at, kind, meeting_id, folder_id, text, title, base_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                       [.text(pending.id), .real(pending.createdAt.timeIntervalSince1970), .text(op.kind.rawValue), .text(op.meetingId),
-                        .of(op.folderId), .of(op.text), .of(op.title), .of(op.baseHash)])
+            try db.run("""
+                INSERT INTO pending_ops (id, created_at, kind, meeting_id, folder_id, text, title, base_hash, name, icon, color, at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, [.text(pending.id), .real(pending.createdAt.timeIntervalSince1970), .text(op.kind.rawValue), .text(op.meetingId),
+                      .of(op.folderId), .of(op.text), .of(op.title), .of(op.baseHash),
+                      .of(op.name), .of(op.icon?.rawValue), .of(op.color?.rawValue), .of(op.at)])
             // rename, trash and restore show at once too, so the phone works the same offline
             if [.rename, .trash, .restore].contains(op.kind) {
                 try applyPendingMeetingEdits(op.meetingId)
@@ -325,12 +401,16 @@ public final class Store {
 
     /// Oldest first, the order to send them in.
     public func pendingOps() -> [PendingOp] {
-        ((try? db.query("SELECT id, created_at, kind, meeting_id, folder_id, text, title, base_hash FROM pending_ops ORDER BY seq")) ?? [])
+        ((try? db.query("SELECT id, created_at, kind, meeting_id, folder_id, text, title, base_hash, name, icon, color, at FROM pending_ops ORDER BY seq")) ?? [])
             .compactMap { r in
                 guard let kind = Op.Kind(rawValue: r[2].string ?? "") else { return nil }
                 let createdAt: Double = if case .real(let d) = r[1] { d } else { Double(r[1].int ?? 0) }
-                return PendingOp(Op(kind: kind, meetingId: r[3].string ?? "", folderId: r[4].string, text: r[5].string, title: r[6].string, baseHash: r[7].string),
-                                 id: r[0].string ?? "", createdAt: Date(timeIntervalSince1970: createdAt))
+                var op = Op(kind: kind, meetingId: r[3].string ?? "", folderId: r[4].string, text: r[5].string, title: r[6].string, baseHash: r[7].string)
+                op.name = r[8].string
+                op.icon = r[9].string.flatMap(FolderIcon.init(rawValue:))
+                op.color = r[10].string.flatMap(FolderColor.init(rawValue:))
+                op.at = r[11].int
+                return PendingOp(op, id: r[0].string ?? "", createdAt: Date(timeIntervalSince1970: createdAt))
             }
     }
 
@@ -353,6 +433,48 @@ public final class Store {
 
     // MARK: - Recorded on the phone
 
+    /// Commit a finished recording and its initial Trash operation together. A leftover journal may replay after Restore.
+    public func finishRecording(_ rec: LocalRecording, trashedAt: Date?, hasAudio: Bool) throws {
+        try db.transaction {
+            guard try localRecording(rec.id) == nil else { return }
+            try saveLocalRecording(rec)
+            if !hasAudio { try markAudioDeleted(rec.id) }
+            if let trashedAt {
+                try enqueue(PendingOp(Op(kind: .trash, meetingId: rec.id), createdAt: trashedAt))
+            }
+        }
+    }
+
+    /// The receipt marker and recording commit together, including across a later meeting deletion.
+    public func importWatchRecording(_ rec: LocalRecording, fingerprint: String) throws {
+        var rec = rec
+        rec.source = .watch
+        try db.transaction {
+            let key = "watchReceipt:" + rec.id
+            if let saved = meta(key) {
+                guard saved == fingerprint else { throw DatabaseError(code: SQLITE_CONSTRAINT, message: "watch recording identity conflict") }
+                return
+            }
+            guard try localRecording(rec.id) == nil, meeting(rec.id) == nil else {
+                throw DatabaseError(code: SQLITE_CONSTRAINT, message: "recording identity already exists")
+            }
+            try saveLocalRecording(rec)
+            try setMeta(key, fingerprint)
+        }
+    }
+
+    /// A Watch recording arrives as audio only; the phone writes its transcript from the file, once. False when it has
+    /// one already, or the computer has the recording.
+    public func saveWatchTranscript(_ id: String, lines: [LocalRecording.Line], language: String) throws -> Bool {
+        try db.transaction {
+            guard var rec = try localRecording(id), rec.needsPhoneTranscript else { return false }
+            rec.transcript = lines
+            rec.language = language
+            try saveLocalRecording(rec)
+            return true
+        }
+    }
+
     /// Keeps (or updates) a recording and shows it as a draft meeting until the desktop sends its own.
     public func saveLocalRecording(_ rec: LocalRecording) throws {
         try db.transaction {
@@ -362,13 +484,36 @@ public final class Store {
         }
     }
 
+    /// A local choice: opening this note again must not fetch the deleted audio from the computer.
+    public func audioDeleted(_ id: String) -> Bool { meta("deletedAudio:" + id) != nil }
+
+    public func markAudioDeleted(_ id: String) throws { try setMeta("deletedAudio:" + id, "1") }
+
+    public func awaitsFirstUpload(_ id: String) -> Bool {
+        (try? db.query("SELECT 1 FROM meetings WHERE id = ? AND source = 'phone' AND id IN (\(Self.notUploaded))", [.text(id)]).first) != nil
+    }
+
+    public func staysOnPhone(_ id: String) -> Bool { audioDeleted(id) && awaitsFirstUpload(id) }
+
+    public func localRecording(_ id: String) throws -> LocalRecording? {
+        guard let data = try db.query("SELECT data FROM local_recordings WHERE id = ?", [.text(id)]).first?.first?.string else { return nil }
+        return try decodeRecording(data)
+    }
+
     public func localRecordings() -> [LocalRecording] { (try? loadRecordings()) ?? [] }
+
+    private func decodeRecording(_ data: String) throws -> LocalRecording {
+        var rec = try JSONDecoder().decode(LocalRecording.self, from: Data(data.utf8))
+        // Older watch imports already have a durable receipt, even without the source field.
+        if meta("watchReceipt:" + rec.id) != nil { rec.source = .watch }
+        return rec
+    }
 
     /// Throws when SQLite does, so a write built on this list never commits from an empty one. A row that no longer
     /// decodes is logged and kept, for a later build to read.
     private func loadRecordings() throws -> [LocalRecording] {
         try db.query("SELECT id, data FROM local_recordings ORDER BY started_at, id").compactMap { r in
-            do { return try JSONDecoder().decode(LocalRecording.self, from: Data((r[1].string ?? "").utf8)) } catch {
+            do { return try decodeRecording(r[1].string ?? "") } catch {
                 log("a local recording does not decode, id \(r[0].string ?? "")")
                 return nil
             }
@@ -435,6 +580,6 @@ public final class Store {
 }
 
 private func ms(_ v: Double) -> Int64 { clampedInt64(v) }
-private func ms(_ d: Date) -> Int64 { clampedInt64(d.timeIntervalSince1970 * 1000) }
+func ms(_ d: Date) -> Int64 { clampedInt64(d.timeIntervalSince1970 * 1000) }
 private func date(_ ms: Int64) -> Date { Date(timeIntervalSince1970: Double(ms) / 1000) }
-private func json<T: Encodable>(_ v: T) -> String { String(decoding: (try? JSONEncoder().encode(v)) ?? Data("null".utf8), as: UTF8.self) }
+func json<T: Encodable>(_ v: T) -> String { String(decoding: (try? JSONEncoder().encode(v)) ?? Data("null".utf8), as: UTF8.self) }

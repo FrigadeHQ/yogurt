@@ -1,4 +1,4 @@
-import { openFromCorner } from './cornerNavigation'
+import { openTrash, pressSettingsShortcut } from './cornerNavigation'
 import { motion } from '../src/renderer/src/motion'
 import { _electron as electron, expect, test } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
@@ -16,7 +16,7 @@ test('delete is centered over the whole workspace, traps focus safely and restor
     await page.reload()
     // Delete forever lives in the Trash: every meeting goes there first
     await page.evaluate(async () => { for (const c of await window.yogurt.meetings.cards({ limit: 10 })) await window.yogurt.meetings.trash(c.id) })
-    await openFromCorner(page, 'nav-trash')
+    await openTrash(page)
     const opener = page.getByTestId('trash-delete')
     const modal = page.getByTestId('delete-confirm')
     const cancel = page.getByTestId('delete-cancel')
@@ -46,9 +46,12 @@ test('delete is centered over the whole workspace, traps focus safely and restor
       await expect(cancel).toBeFocused()
       await page.keyboard.press('Meta+k')
       await expect(page.getByTestId('search')).toHaveCount(0)
-      await page.keyboard.press('Meta+,')
-      await expect(page.getByTestId('trash-page')).toBeVisible()
+      await pressSettingsShortcut(app, page)
+      // A round trip to main and a moment to draw: the request to open Settings has reached the window by now.
+      await page.evaluate(async () => { await window.yogurt.nav.current(); await new Promise(done => setTimeout(done, 100)) })
+      await expect(page.getByTestId('settings-dialog')).toHaveCount(0)
       await expect(modal).toBeVisible()
+      await expect(cancel).toBeFocused()
       await page.keyboard.press('Escape')
       await expect(modal).toHaveCount(0)
       await expect(opener).toBeFocused()
@@ -79,7 +82,7 @@ test('delete is centered over the whole workspace, traps focus safely and restor
     await page.keyboard.press('Escape')
     await page.mouse.click(10, 100)
     await expect(modal).toBeVisible()
-    await expect(modal).toContainText("Yogurt couldn't finish deleting this note.")
+    await expect(modal).toContainText("Couldn't delete this note.")
     await expect(yes).toBeEnabled()
     await cancel.click()
     await expect(opener).toBeFocused()

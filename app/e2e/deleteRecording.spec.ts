@@ -1,4 +1,4 @@
-import { openFromCorner } from './cornerNavigation'
+import { closeSettings, openFromCorner } from './cornerNavigation'
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test'
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -52,7 +52,12 @@ test('deleting audio asks first, preserves the note and search, and survives Tra
       const row = el.getBoundingClientRect(), viewport = el.closest('.settings-scroll')!.getBoundingClientRect()
       return row.top >= viewport.top && row.bottom <= viewport.bottom
     })).toBe(true)
-    expect(await page.getByTestId('recording-setting').locator('.settings-description').evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(18)
+    // one line of text: the explanation sits behind the row's info button
+    await expect(page.getByTestId('recording-setting').getByRole('button', { name: 'Learn more' })).toHaveAccessibleDescription("When off, new meetings' audio is deleted once the summary is saved.")
+    expect(await page.getByTestId('recording-setting').locator('.settings-label').evaluate(el => {
+      const range = document.createRange(); range.selectNodeContents(el)
+      return new Set(Array.from(range.getClientRects()).map(r => r.top)).size
+    })).toBe(1)
     const after = await page.evaluate(async id => ({ meeting: await window.yogurt.meetings.get(id), notes: await window.yogurt.notes.get(id), lines: await window.yogurt.transcript.get(id) }), id)
     expect(after).toEqual(before)
     await page.evaluate(async id => { await window.yogurt.meetings.trash(id); await window.yogurt.meetings.restore(id) }, id)
@@ -69,15 +74,36 @@ test('deleting audio asks first, preserves the note and search, and survives Tra
   } finally { await app.close() }
 })
 
+test('the Settings link for recordings leaves focus on the switch, whenever the window next draws', async () => {
+  const { app, page } = await launch()
+  try {
+    // Hold the window's next frames, so the switch takes focus before the dialog has finished its own first focus.
+    await page.evaluate(() => {
+      const frame = window.requestAnimationFrame, held: FrameRequestCallback[] = []
+      window.requestAnimationFrame = callback => held.push(callback)
+      ;(window as unknown as { releaseFrames(): Promise<void> }).releaseFrames = () => new Promise(done => {
+        window.requestAnimationFrame = frame
+        for (const callback of held) frame(callback)
+        frame(() => done())
+      })
+      window.yogurt.nav.go('/settings/recordings')
+    })
+    const toggle = page.getByTestId('keep-recordings-toggle')
+    await expect(toggle).toBeFocused()
+    await page.evaluate(() => (window as unknown as { releaseFrames(): Promise<void> }).releaseFrames())
+    await expect(toggle).toBeFocused()
+  } finally { await app.close() }
+})
+
 test('turning retention off deletes only after saved transcript and summary and updates the open player', async () => {
   const { app, page, userData } = await launch({ YOGURT_FAKE_NOTES_MODEL_MS: '16000' })
   try {
-    await openFromCorner(page, 'settings-open')
+    await openFromCorner(page, 'settings-open', 'storage')
     const toggle = page.getByTestId('keep-recordings-toggle')
     await expect(toggle).toHaveAttribute('aria-checked', 'true')
     await toggle.click(); await expect(toggle).toHaveAttribute('aria-checked', 'false')
     expect(JSON.parse(readFileSync(join(userData, 'settings.json'), 'utf8')).keepRecordings).toBe(false)
-    await page.getByTestId('nav-home').click()
+    await closeSettings(page)
     await page.locator('#workspace-actions').getByRole('button', { name: 'Record', exact: true }).click()
     const id = (await page.evaluate(() => window.yogurt.nav.current())).slice('/note/'.length)
     await expect.poll(async () => (await page.evaluate(id => window.yogurt.transcript.get(id), id)).length, { timeout: 30_000 }).toBeGreaterThan(0)
@@ -99,12 +125,12 @@ test('@everywhere a backup with deleted audio restores text without recreating r
   try {
     id = await fake<string>(a.app, 'bigMeeting', 4)
     expect(await a.page.evaluate(id => window.yogurt.audio.delete(id), id)).toBe('deleted')
-    await openFromCorner(a.page, 'settings-open'); await a.page.getByTestId('backup-export').click()
+    await openFromCorner(a.page, 'settings-open', 'storage', 'backup'); await a.page.getByTestId('backup-export').click()
     await expect(a.page.getByTestId('backup-said')).toContainText('Exported 1 meeting')
   } finally { await a.app.close() }
   const b = await launch({ YOGURT_BACKUP_PATH: file })
   try {
-    await openFromCorner(b.page, 'settings-open'); await b.page.getByTestId('backup-import').click()
+    await openFromCorner(b.page, 'settings-open', 'storage', 'backup'); await b.page.getByTestId('backup-import').click()
     await expect(b.page.getByTestId('backup-said')).toHaveText('Added 1 meeting.')
     expect(await b.page.evaluate(id => window.yogurt.audio.tracks(id), id)).toEqual([])
     expect((await b.page.evaluate(id => window.yogurt.transcript.get(id), id)).length).toBe(4)
@@ -137,7 +163,7 @@ test('turning retention off leaves older recordings even when their summaries ar
   const { app, page, userData } = await launch({ YOGURT_FAKE_LLM_MS: '1' })
   try {
     const id = await fake<string>(app, 'bigMeeting', 4)
-    await openFromCorner(page, 'settings-open')
+    await openFromCorner(page, 'settings-open', 'storage')
     // inside the setting itself: the loading view shows the same words for a moment
     await expect(page.getByTestId('recording-setting').getByText("When off, new meetings' audio is deleted once the summary is saved.")).toBeVisible()
     await page.getByTestId('keep-recordings-toggle').click()

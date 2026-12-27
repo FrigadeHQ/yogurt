@@ -57,6 +57,8 @@ export function createCalendarLinks(d: {
   }
 
   return {
+    /** Recheck an accepted reminder against its source without losing the agenda's offline copy. */
+    invalidate() { for (const hit of cache.values()) hit.at = -Infinity },
     /** the connected calendars, never their addresses */
     list: () => stored().map(({ id, name, host }) => ({ id, name, host })),
     status: (): 'granted' | 'notDetermined' => (stored().length ? 'granted' : 'notDetermined'),
@@ -89,11 +91,11 @@ export function createCalendarLinks(d: {
     /** one per link, as calendar.ts's calendars() gives the Mac's */
     async calendars() { return stored().map((l) => ({ id: l.id, name: l.name, source: l.host })) },
     /** every link's events between two times; a link that can't be read gives none, never an error */
-    async events(fromMs: number, toMs: number, unavailable?: string[], hidden: string[] = []): Promise<RawEvent[]> {
+    async events(fromMs: number, toMs: number, unavailable?: string[], hidden: string[] = [], includeAllDay = false): Promise<RawEvent[]> {
       const all = await Promise.all(stored().filter(l => !hidden.includes(l.id)).map(async (l) => {
         try {
           const f = await feed(l, unavailable)
-          return f ? f.events(fromMs, toMs) : []
+          return f ? f.events(fromMs, toMs, includeAllDay) : []
         } catch { unavailable?.push(l.name); return [] }
       }))
       return all.flat()

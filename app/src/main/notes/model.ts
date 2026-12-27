@@ -1,5 +1,6 @@
 import { CONTEXT, MIN_CONTEXT, type EngineMessage } from '../../shared/engine-protocol'
 import { GraphicsFullError, GraphicsGaveUpError, type Engine } from '../engine'
+import { ModelLoad } from './modelLoad'
 import type { Llm } from './enhance'
 import { readInSteps } from './readAhead'
 
@@ -34,24 +35,27 @@ export function createNotesModel(o: { engine: Engine; modelPath: () => string | 
   beforeLoad?: () => Promise<void>
 }) {
   let loaded: { path: string; contextSize: number } | undefined
-  let loading: Promise<{ path: string; contextSize: number }> | undefined
+  const loading = new ModelLoad<{ path: string; contextSize: number }>()
   /** the text the model's sequence starts with (the first message of what it last read): what a read ahead builds on */
   let held = ''
-  o.engine.onExit(() => { loaded = undefined; loading = undefined; held = '' })
+  o.engine.onExit(() => { loaded = undefined; held = '' })
 
-  const ensure = async (): Promise<{ path: string; contextSize: number }> => {
+  const ensure = async (signal?: AbortSignal): Promise<{ path: string; contextSize: number }> => {
+    signal?.throwIfAborted()
     const path = o.modelPath()
     if (!path) throw new Error('No notes model yet')
     if (loaded?.path === path) return loaded
-    held = ''
-    loaded = undefined
-    const t0 = performance.now()
-    loading ??= (async () => { await o.beforeLoad?.().catch((e) => console.error('letting go before the notes model loads failed', e)) })().then(() => o.engine.load(path, o.contextSize ?? CONTEXT, MIN_CONTEXT)).then((r) => {
+    return loading.run(path, signal, async stop => {
+      held = ''
+      loaded = undefined
+      const t0 = performance.now()
+      await o.beforeLoad?.().catch((e) => console.error('letting go before the notes model loads failed', e))
+      stop.throwIfAborted()
+      const r = await o.engine.load(path, o.contextSize ?? CONTEXT, MIN_CONTEXT, stop)
       console.info('TIMING', `load ${((performance.now() - t0) / 1000).toFixed(1)} s`)
       o.onLoaded?.(path)
       return (loaded = { path, contextSize: r.contextSize })
-    }).finally(() => { loading = undefined })
-    return loading
+    })
   }
   /**
    * Windows and Linux: the graphics card gave up (stuck or crashed while starting); the engine now runs without it, once
@@ -59,19 +63,20 @@ export function createNotesModel(o: { engine: Engine; modelPath: () => string | 
    */
   const again = <T>(run: () => Promise<T>, ok = () => true, full = 0): Promise<T> => run().catch((e) => {
     if (!(e instanceof GraphicsGaveUpError) || !ok()) throw e
-    loaded = undefined; loading = undefined; held = ''
+    loaded = undefined; held = ''
     if (e instanceof GraphicsFullError && full < FULL_TRIES) return again(run, ok, full + 1)
     return run()
   })
-  const load = () => again(ensure)
+  const load = (signal?: AbortSignal) => again(() => ensure(signal), () => !signal?.aborted)
 
   return {
     /** the model, loaded; a stopped job's signal stops what it is writing */
     async llm(signal?: AbortSignal): Promise<Llm> {
-      const m = await load()
+      const m = await load(signal)
       return {
         contextSize: m.contextSize,
-        count: (texts) => o.engine.count(texts),
+        ...(o.engine.agent ? { agent: (request, onToken, stop) => { held = ''; return o.engine.agent!(request, onToken, stop ?? signal) } } : {}),
+        count: (texts) => o.engine.count(texts, signal),
         chat: (prompt, onToken, opts) => {
           const messages: EngineMessage[] = [...before(opts?.before), { role: 'user', content: prompt }]
           // only for a prompt long enough to be worth reading ahead: a meeting's notes or a question about one
@@ -82,7 +87,7 @@ export function createNotesModel(o: { engine: Engine; modelPath: () => string | 
           const ask = () => o.engine.chat({ messages, ...(opts?.maxTokens ? { maxTokens: opts.maxTokens } : {}), ...(opts?.temperature !== undefined ? { temperature: opts.temperature } : {}) }, (t) => { wrote = true; onToken(t) }, signal)
           // no word came on the graphics card: loaded again without it, and asked again (nothing was shown yet)
           let first = true
-          return again(async () => { if (!first) await ensure(); first = false; return ask() }, () => !wrote && !signal?.aborted)
+          return again(async () => { if (!first) await ensure(signal); first = false; return ask() }, () => !wrote && !signal?.aborted)
             .then((r) => { if (!signal?.aborted) held = messages[0].content; return r })
         },
         readAhead: async (text, stop) => {
@@ -92,7 +97,7 @@ export function createNotesModel(o: { engine: Engine; modelPath: () => string | 
       }
     },
     async unload() {
-      await loading?.catch(() => {})
+      await loading.pending?.catch(() => {})
       await o.engine.unload()
       loaded = undefined
       held = ''

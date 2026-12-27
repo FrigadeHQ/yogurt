@@ -14,6 +14,7 @@
 
 mod join;
 mod json;
+mod micback;
 mod ogg_opus;
 mod pulse;
 mod resample;
@@ -94,6 +95,8 @@ struct Recorder {
     finishing: bool,
     /// the mic the person chose (its source name); None is Auto, the default input, followed as it changes
     mic_uid: Option<String>,
+    /// the chosen mic that was unplugged during this recording, gone back to when it is plugged in again
+    mic_left: Option<String>,
     snap: Arc<Mutex<Snapshot>>,
     tx: Sender<Msg>,
     out: Sender<Vec<u8>>,
@@ -180,9 +183,15 @@ impl Recorder {
     fn settled(&mut self) {
         if self.finishing { return }
         if let Some(uid) = self.mic_uid.clone() {
-            if !self.mic_here(&uid) { eprintln!("the chosen microphone went away: using the default"); self.mic_uid = None; self.warn("mic-gone") }
+            if !self.mic_here(&uid) { eprintln!("the chosen microphone went away: using the default"); self.mic_left = self.mic_uid.take(); self.warn("mic-gone") }
         }
         let snap = self.snapshot();
+        // plugged in again: back to it (the stream is opened again below, as for any other change of mic)
+        if let Some(uid) = micback::mic_back(self.mic_uid.as_deref(), self.mic_left.as_deref(), |u| snap.ready && snap.mic(u).is_some()) {
+            eprintln!("the chosen microphone is back: using it again");
+            self.mic_uid = Some(uid);
+            self.mic_left = None;
+        }
         let monitor = snap.monitor();
         if settle::reopen(self.sys.as_ref().and(self.sys_on.as_ref()), Some(&monitor), &snap) {
             eprintln!("devices settled: computer sound from {monitor} (was {}): opening it again", on_text(self.sys.as_ref().and(self.sys_on.as_ref())));
@@ -219,6 +228,8 @@ impl Recorder {
     fn choose_mic(&mut self, arg: &str) {
         let uid = if arg == "auto" { None } else { Some(arg.to_string()) };
         if let Some(u) = &uid { if !self.mic_here(u) { eprintln!("no microphone {u} here"); self.report_mic(); return } }
+        // the person's own choice stands, Auto too
+        self.mic_left = None;
         if uid == self.mic_uid && self.mic.is_some() { self.report_mic(); return }
         self.mic_uid = uid;
         self.me.resync();
@@ -398,7 +409,7 @@ fn record(args: &[String], dir: &Path) {
         them: Track::new("them", dir, part, start_ms, Box::new(move |d| { let _ = o2.send(d); })),
         mic: None, sys: None, mic_gen: 0, sys_gen: 0, paused: false, finishing: false,
         mic_muted: args.iter().any(|a| a == "--mic-muted"), mic_from: None, start_ms,
-        mic_uid: arg_value(args, "--mic"), snap, tx: tx.clone(), out, clock,
+        mic_uid: arg_value(args, "--mic"), mic_left: None, snap, tx: tx.clone(), out, clock,
         mic_on: None, sys_on: None, settle: Settle::default(),
     };
     rec.start(arg_value(args, "--speech").is_some());

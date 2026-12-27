@@ -170,6 +170,7 @@ export class Capture extends EventEmitter {
   setMicMuted(muted: boolean, request: number) { return !this.stopping && this.send((muted ? 'mute ' : 'unmute ') + request) }
   pause() { return !this.stopping && this.send('pause') }
   resume() { return !this.stopping && this.send('resume') }
+  startSpeech(locale: string) { return !this.stopping && /^[A-Za-z0-9-]+$/.test(locale) && this.send(`speech ${locale}`) }
   /** records from this mic from now on (null: Auto), without stopping */
   setMic(uid: string | null) { return !this.stopping && this.send(uid ? `mic ${uid}` : 'mic auto') }
 
@@ -268,7 +269,7 @@ export const onCaptureStart = (fn: (c: Capture, meetingId: string) => void) => {
  * The meeting being recorded: its folder, how many restarts it has had (each restart is a part), and its "files are
  * final" promise, made when it starts so a hook that runs before ours on Stop still waits for the recorder
  */
-type MicSource = 'note' | 'widget' | 'restore'
+type MicSource = 'note' | 'widget' | 'shortcut' | 'restore'
 let session: { id: string; dir: string; parts: number; paused: boolean; startedAt: number; micState: MicState; requestMic(muted: boolean, source: MicSource): boolean; pendingMic?: { id: number; muted: boolean; started: number; timer: NodeJS.Timeout }; restart?: () => void; join: (dir: string) => Promise<void>; settled: Promise<void>; settle: () => void } | null = null
 function endMicRequest(s: NonNullable<typeof session>, outcome: 'confirmed' | 'failed', detail: string) {
   const pending = s.pendingMic
@@ -277,12 +278,13 @@ function endMicRequest(s: NonNullable<typeof session>, outcome: 'confirmed' | 'f
   delete s.pendingMic
   console.info(`MIC ${pending.muted ? 'mute' : 'unmute'} ${outcome} meeting=${s.id} request=${pending.id} durationMs=${Math.round(performance.now() - pending.started)} ${detail}`)
 }
-export function setMicMuted(id: string, muted: boolean, source: 'note' | 'widget' = 'note'): boolean {
+export function setMicMuted(id: string, muted: boolean, source: Exclude<MicSource, 'restore'> = 'note'): boolean {
   if (session?.id === id && !session.paused) return session.requestMic(muted, source)
   console.info(`MIC ${muted ? 'mute' : 'unmute'} ignored meeting=${id} source=${source} reason=${session?.id === id ? 'paused' : 'inactive'} durationMs=0`)
   return false
 }
 export const recordingPaused = (id: string): boolean => session?.id === id && session.paused
+export const recordingMicState = (id: string): MicState | undefined => session?.id === id ? session.micState : undefined
 /** Pause the current helper without ending its files, transcript session or meeting. */
 export function setRecordingPaused(id: string, paused: boolean): boolean {
   if (!session || session.id !== id || !active) return false
@@ -364,12 +366,14 @@ export async function recordingSettled(id: string, capMs = 30_000): Promise<void
 /** Records while a meeting is recording: starts with it, stops with it, restarts the helper if it dies (crashPolicy) */
 export function hookCapture(p: {
   dirOf: (id: string) => string
-  onStart: (fn: (m: Pick<RecordingStart, 'id' | 'resume'>) => void) => unknown
+  onStart: (fn: (m: Pick<RecordingStart, 'id' | 'resume' | 'transcriptionDeferred'>) => void) => unknown
   onStop: (fn: (m: { id: string }) => void) => unknown
   /** ends the meeting when recording can't go on */
   stopMeeting: (id: string) => void
   /** the locale Apple's live speech listens in for this meeting, null for whisper only */
   speech?: (meetingId: string) => string | null
+  /** Delay only Apple's speech model; the helper records audio immediately. */
+  beforeSpeech?: () => Promise<void> | undefined
   /** the mic the person chose (null: Auto), read at each start so a restart keeps a switch made meanwhile */
   mic?: () => string | null
   /** for tests */
@@ -415,7 +419,9 @@ export function hookCapture(p: {
     }
     const s: NonNullable<typeof session> = session = { id: m.id, dir, parts: m.resume?.part ?? 0, paused: false, micState: 'on', requestMic, startedAt: Date.now() - (m.resume?.startMs ?? 0), join: p.join ?? joinParts, settled, settle }
     finished.set(m.id, settled)
-    const speech = p.speech?.(m.id) ?? null
+    const speech = m.transcriptionDeferred ? null : p.speech?.(m.id) ?? null
+    const speechReady = speech ? p.beforeSpeech?.() : undefined
+    const speechOpt = speech && !speechReady ? { speech } : {}
     const micOpt = () => { const mic = p.mic?.() ?? null; return mic ? { mic } : {} }
     const policy = createCrashPolicy({
       // the new helper writes the next part, with meeting time carried on from where the last audio ended
@@ -424,7 +430,7 @@ export function hookCapture(p: {
         const restart = () => {
           const startMs = Math.max(prev.endMs, Date.now() - s.startedAt)
           const restoreOff = s.micState !== 'on'
-          attach(begin(dir, { ...(restoreOff ? { micMuted: true } : {}), part: s.parts + 1, startMs, ...(speech ? { speech } : {}), ...micOpt() }), restoreOff); s.parts++
+          attach(begin(dir, { ...(restoreOff ? { micMuted: true } : {}), part: s.parts + 1, startMs, ...speechOpt, ...micOpt() }), restoreOff); s.parts++
         }
         if (s.paused) s.restart = restart
         else restart()
@@ -465,9 +471,12 @@ export function hookCapture(p: {
         policy.ended(e)
       })
       for (const fn of [...captureListeners]) { try { fn(c, m.id) } catch (err) { console.error('capture listener failed', err) } }
+      if (speech && speechReady) void speechReady.then(() => {
+        if (active === c && session === s && !c.startSpeech(speech)) c.emit('speech-off')
+      }).catch(e => { console.error('starting live speech after model unload failed', e); c.emit('speech-off') })
       if (restoreOff) requestMic(true, 'restore')
     }
-    const base = m.resume ? { part: m.resume.part, startMs: m.resume.startMs, ...(speech ? { speech } : {}) } : speech ? { speech } : undefined
+    const base = m.resume ? { part: m.resume.part, startMs: m.resume.startMs, ...speechOpt } : speechOpt.speech ? speechOpt : undefined
     const mic = micOpt()
     attach(begin(dir, base || mic.mic ? { ...base, ...mic } : undefined))
   })

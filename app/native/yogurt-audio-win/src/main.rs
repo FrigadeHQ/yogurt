@@ -18,13 +18,16 @@
 mod gap;
 mod mix;
 mod join;
+mod micback;
 mod ogg;
 mod oggopus;
+mod open;
 mod opus;
 mod out;
 #[cfg(windows)]
 mod record;
 mod resample;
+mod stamp;
 mod track;
 mod wav;
 #[cfg(windows)]

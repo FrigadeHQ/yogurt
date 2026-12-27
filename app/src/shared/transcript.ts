@@ -1,6 +1,8 @@
 import { AUDIO_SPEAKER } from './audioUpload'
+import { micVoice } from './micVoice'
 import { t } from './i18n'
 import type { LiveWord } from './liveWords'
+export { joinSaid, unspaced } from './said'
 /** A transcript line as the view needs it */
 type Said = { track: 'me' | 'them'; startMs: number; endMs: number; speaker: string | null; speakerColor?: number }
 
@@ -123,4 +125,5 @@ export function recentRuns<L extends object, R extends { lines: L[] }>(runs: R[]
   return { runs: out, earlier }
 }
 
-export const transcriptSpeaker = (line: { track: string; speaker?: string | null }): string => line.speaker === AUDIO_SPEAKER ? t('Audio') : line.track === 'me' ? t('You') : line.speaker || t('Them')
+/** who a line reads as: a voice told apart in a room has its name, the rest of the mic is You */
+export const transcriptSpeaker = (line: { track: string; speaker?: string | null }): string => line.speaker === AUDIO_SPEAKER ? t('Audio') : line.track === 'me' ? micVoice(line) ?? t('You') : line.speaker || t('Them')

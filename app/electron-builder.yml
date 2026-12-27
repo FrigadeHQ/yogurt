@@ -12,6 +12,11 @@ publish:
   releaseType: release
 extraMetadata:
   name: yogurt
+# yogurt://meeting/<id> opens a meeting (src/main/meetingLink.ts): the Mac's Info.plist and the AppImage's desktop file
+# say so from here; the Windows app registers itself when it starts (the installer has no setting for it)
+protocols:
+  - name: Yogurt
+    schemes: [yogurt]
 directories:
   # dist/ only: with another output folder electron-builder packs the whole project
   output: dist
@@ -21,7 +26,7 @@ files:
   - package.json
 extraResources:
   # the helpers (scripts/native.mjs): on a Mac native.sh's calendar, call detection and names in calls, recording,
-  # speech to text; on Windows and Linux the Rust recorder, system helper and AI apps relay, and whisper-server
+  # speech to text; on Windows and Linux the Rust recorder, system helper and AI apps relay, and whisper-server and parakeet-server
   - from: resources/bin
     to: bin
   # Silero VAD for whisper-server (native.sh or whisper-build.mjs fetch it, checked against its sha256)
@@ -29,10 +34,18 @@ extraResources:
     to: vad
   # the Mac's menu bar icon (tray.ts reads it from Resources; @2x is picked up next to it)
   - { from: resources, to: ., filter: ["tray.png", "tray@2x.png", "tray-titled.png", "tray-titled@2x.png"] }
-  # licenses of things bundled or downloaded: fonts, whisper.cpp, Silero VAD, libopus, the native recorders' crates,
+  # licenses of things bundled or downloaded: fonts, whisper.cpp, Silero VAD, Parakeet and TitaNet (CC BY 4.0, with their credits), sherpa-onnx and ONNX Runtime, libopus, the native recorders' crates,
   # whisper-server's headers, animate-ui, the CUDA runtime and the echo canceller (webrtcaec3.js)
   - from: resources/licenses
     to: licenses
+  # Runtime window and Dock choices on every platform.
+  - { from: resources/app-icons, to: app-icons }
+  # the speed check's clip (src/main/asr/speedCheck.ts): Windows and Linux time their speech models on it, and every
+  # system tries Parakeet on it before using it
+  - { from: resources/speed, to: speed }
+  # dictation's start and done sounds (scripts/dictation-sounds.py makes them): the Mac and Windows helpers play them
+  # from here, and the app reads the start one to take its echo out of the recording (src/main/dictation/startCue.ts)
+  - { from: resources/sounds, to: sounds }
   # the Mac's About window shows Resources/Credits.html under the version, with its link
   - from: resources/about/Credits.html
     to: Credits.html
@@ -45,12 +58,21 @@ electronFuses:
   enableNodeCliInspectArguments: false
   onlyLoadAppFromAsar: true
   enableEmbeddedAsarIntegrityValidation: true
-# Linux: `yogurt` becomes a launcher that starts Electron on X11 on a Wayland desktop (build/linux-launcher.sh)
-afterPack: scripts/linux-launcher.cjs
+# Mac gets its own executable UUID before signing; Linux gets its X11 launcher.
+afterPack: scripts/after-pack.cjs
 asarUnpack:
   # the notes model's engine loads native binaries; they can't run from inside the asar archive
   - "**/node_modules/node-llama-cpp/**"
   - "**/node_modules/@node-llama-cpp/**"
+  # telling voices apart after a meeting (src/main/voices): sherpa-onnx's addon and its onnxruntime libraries load
+  # from disk too. On a Mac they are signed with the app (every binary in the bundle is); on Windows as .node and .dll (signExts)
+  - "**/node_modules/sherpa-onnx-node/**"
+  - "**/node_modules/sherpa-onnx-*/**"
+  # Cohere Transcribe (src/main/asr/cohereWorker.ts): transcribe.cpp's libraries, and koffi, which loads them
+  - "**/node_modules/transcribe-cpp/**"
+  - "**/node_modules/@transcribe-cpp/**"
+  - "**/node_modules/koffi/**"
+  - "**/node_modules/@koromix/**"
 mac:
   # a platform's files list replaces the one above, so it repeats it
   files:
@@ -59,6 +81,8 @@ mac:
     # this Mac build only needs the Apple Silicon engine binaries
     - "!**/node_modules/@node-llama-cpp/{linux,win,mac-x64}*/**"
     - "!**/node_modules/node-llama-cpp/bins/{linux,win,mac-x64}*/**"
+    # and only the Apple Silicon build of sherpa-onnx (telling speakers apart)
+    - "!**/node_modules/sherpa-onnx-{linux,win,darwin-x64}*/**"
   artifactName: Yogurt-mac-${arch}.${ext}
   target:
     - target: dmg
@@ -66,7 +90,7 @@ mac:
     # what an installed Yogurt downloads to update itself (src/main/updates.ts)
     - target: zip
       arch: [arm64]
-  icon: build/icon.icns
+  icon: build/AppIcon.icon
   category: public.app-category.productivity
   # Core Audio process taps (the call's sound) and their permission prompt arrived in 14.4
   minimumSystemVersion: "14.4"
@@ -85,12 +109,15 @@ mac:
     NSAppleEventsUsageDescription: Yogurt checks the browser tab's name to tell when you're in a call, and pauses your music while it records.
     # macOS 15 and later ask before an app can be found on the local network (Bonjour), which the iPhone app needs
     NSLocalNetworkUsageDescription: Yogurt lets your iPhone find this computer on your Wi-Fi so your notes can sync. Nothing goes through the internet.
+    NSBonjourServices:
+      - _yogurt._tcp
     # Electron's own defaults ("This app needs access to..."): Yogurt never asks for these, so plain words instead
     NSCameraUsageDescription: Yogurt doesn't use the camera.
     NSBluetoothAlwaysUsageDescription: Yogurt doesn't use Bluetooth.
     NSBluetoothPeripheralUsageDescription: Yogurt doesn't use Bluetooth.
   # signs with the Developer ID certificate in the keychain (or CSC_LINK on CI); notarized by scripts/release-mac.sh or CI
-# Windows and Linux: unsigned, built by .github/workflows/preview.yml (by hand, or for a release from release.yml).
+# Windows and Linux: built by .github/workflows/preview.yml (by hand, or for a release from release.yml); a release's
+# Windows build is signed with Azure Artifact Signing when the repository's Azure settings are present.
 win:
   # a platform's files list replaces the one above, so it repeats it
   files:
@@ -99,17 +126,18 @@ win:
     # this Windows build only needs the x64 Windows engine binaries
     - "!**/node_modules/@node-llama-cpp/{linux,mac,win-arm64}*/**"
     - "!**/node_modules/node-llama-cpp/bins/{linux,mac,win-arm64}*/**"
+    - "!**/node_modules/sherpa-onnx-{linux,darwin,win-arm64,win-ia32}*/**"
   # added to the extra resources above (unlike files, these merge): the word list for lowercase respelling (scripts/native.mjs; a Mac has its own)
   extraResources:
     - { from: resources/dict, to: dict }
-    # the speed check's clip (src/main/asr/speedCheck.ts): a Mac never times its speech model
-    - { from: resources/speed, to: speed }
     # the tray's colour icons (tray.ts; @2x next to them), a Mac uses its template tray.png
     - { from: resources, to: ., filter: ["tray-color*.png", "tray-recording*.png"] }
   artifactName: Yogurt-windows-${arch}.${ext}
   # a release signs the DLLs and native modules too, not just the programs: with Windows Code Integrity on, an unsigned
   # whisper.dll or ggml.dll is blocked from loading and speech setup fails (#99)
   signExts: [".dll", ".node"]
+  # the installer's own small libraries (NSIS plugins) are signed by scripts/sign-installer-helpers.cjs (afterPack), and
+  # scripts/installer-signed-check.mjs looks inside the built installer: every program file in it is signed
   target:
     - target: nsis
       arch: [x64]
@@ -132,15 +160,16 @@ linux:
     # this Linux build only needs the x64 Linux engine binaries
     - "!**/node_modules/@node-llama-cpp/{mac,win,linux-arm,linux-riscv}*/**"
     - "!**/node_modules/node-llama-cpp/bins/{mac,win,linux-arm,linux-riscv}*/**"
+    - "!**/node_modules/sherpa-onnx-{darwin,win,linux-arm64}*/**"
   # the default comes from the package name, which isn't a good file name
   executableName: yogurt
   # added to the extra resources above (unlike files, these merge): the word list for lowercase respelling (scripts/native.mjs; a Mac has its own)
   extraResources:
     - { from: resources/dict, to: dict }
-    # the speed check's clip (src/main/asr/speedCheck.ts): a Mac never times its speech model
-    - { from: resources/speed, to: speed }
     # the tray's colour icons (tray.ts; @2x next to them), a Mac uses its template tray.png
     - { from: resources, to: ., filter: ["tray-color*.png", "tray-recording*.png"] }
+    # the window's own icon (index.ts linuxWindowIcon): the dock shows it when no installed .desktop file names one
+    - { from: build/icons/256x256.png, to: icon.png }
   artifactName: Yogurt-linux-${arch}.${ext}
   target:
     - target: AppImage

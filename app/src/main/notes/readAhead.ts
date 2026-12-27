@@ -1,4 +1,5 @@
 import type { RecordingStart } from '../meeting'
+import { micVoice } from '../../shared/micVoice'
 import type { Meeting, Segment, Store } from '../store'
 import type { NotesModel } from './model'
 import type { Queue } from './queue'
@@ -54,7 +55,7 @@ export function stableTurns(segments: Segment[], nowMs: number, o: { final?: boo
   if (o.final) return { lines, untilMs: taken.at(-1)!.endMs, segments: taken }
   // the segments of the last turn are left for next time
   let k = taken.length
-  const who = (s: Segment) => (s.track === 'me' ? 'me' : s.speaker ?? '')
+  const who = (s: Segment) => (s.track === 'me' ? micVoice(s) ?? 'me' : s.speaker ?? '')
   while (k > 0 && who(taken[k - 1]) === who(taken[taken.length - 1])) k--
   return { lines: lines.slice(0, -1), untilMs: k ? taken[k - 1].endMs : 0, segments: taken.slice(0, k) }
 }
@@ -124,8 +125,8 @@ export function hookReadAhead(p: {
   store: Pick<Store, 'segments' | 'meeting'>
   queue: Queue
   model: Pick<NotesModel, 'llm'>
-  /** reading ahead is allowed on this Mac (readAheadAllowed) */
-  live: boolean
+  /** reading ahead is allowed on this Mac (readAheadAllowed), and this computer's model writes the notes (not another AI) */
+  live: () => boolean
   /** audio waiting for transcription, in ms */
   backlogMs: () => number
   /** the language heard most so far */
@@ -147,6 +148,7 @@ export function hookReadAhead(p: {
   const kept = new Map<string, PartSummary[]>()
 
   const job = (id: string, s: Session, final: boolean) => async (signal: AbortSignal) => {
+    if (!p.live()) return
     const { lines: stable, untilMs } = stableTurns(p.store.segments(id), now() - s.startedAt, { final })
     if (!stable.length) return
     const llm = await p.model.llm(signal)
@@ -187,20 +189,24 @@ export function hookReadAhead(p: {
   const tick = (id: string, s: Session) => {
     const { untilMs } = stableTurns(p.store.segments(id), now() - s.startedAt)
     // one still waiting or reading reads what has settled by the time it runs
-    if (s.queued || !shouldReadAhead({ live: p.live, backlogMs: p.backlogMs(), untilMs, readMs: s.readMs, everyMs: p.readEveryMs })) return
+    if (s.queued || !shouldReadAhead({ live: p.live(), backlogMs: p.backlogMs(), untilMs, readMs: s.readMs, everyMs: p.readEveryMs })) return
     s.queued = true
     p.queue.enqueue(job(id, s, false), 'readahead', id).catch((e) => console.error('reading ahead failed', id, e)).finally(() => { s.queued = false })
   }
 
   p.onStart((m) => {
-    if (!p.live) return
+    if (!p.live()) return
     // a new recording (of this id too) starts afresh
     sessions.get(m.id)?.stopTimer?.()
     kept.delete(m.id)
+    if (m.transcriptionDeferred || m.summaryManual) { sessions.delete(m.id); return }
     const s: Session = { startedAt: m.resume ? m.resume.startedAt - m.resume.startMs : m.startedAt, readMs: 0, parts: [], counts: new Map() }
     sessions.set(m.id, s)
     kept.set(m.id, s.parts)
     s.stopTimer = every(() => tick(m.id, s), CHECK_MS)
+    // the notes model loads now, in the background: a meeting too short for a read ahead would otherwise have its notes
+    // wait for a cold load (about 50 s for the big model). Last in the queue, and dropped when anything needs the model.
+    p.queue.enqueue(async (signal) => { await p.model.llm(signal) }, 'readahead', m.id).catch(() => { /* loaded again later */ })
   })
 
   // once the transcript is all in, the rest is read; then the session goes
@@ -209,7 +215,8 @@ export function hookReadAhead(p: {
     if (!s) return
     s.stopTimer?.(); s.stopTimer = undefined
     void p.transcribed(m.id)
-      .then(() => p.queue.enqueue(job(m.id, s, true), 'readahead', m.id))
+      // stopped by the person meanwhile: nothing more of the meeting is read until they continue it
+      .then(() => (p.store.meeting(m.id)?.transcriptionState === 'stopped' ? undefined : p.queue.enqueue(job(m.id, s, true), 'readahead', m.id)))
       .catch((e) => console.error('reading ahead failed', m.id, e))
       .finally(() => { if (sessions.get(m.id) === s) sessions.delete(m.id) })
   })

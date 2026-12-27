@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Notification } from 'electron'
+import { app, BrowserWindow, ipcMain, net, Notification } from 'electron'
 import type { AppUpdater } from 'electron-updater'
 import { t } from '../shared/i18n'
 import type { UpdateStatus } from '../shared/types'
@@ -22,6 +22,14 @@ export function updateCheckDue(o: { now: number; last: number | undefined; jitte
   const today = Math.floor(o.now / DAY_MS) * DAY_MS
   return last < today && o.now >= today + Math.min(Math.max(o.jitterMs, 0), HOUR_MS - 1)
 }
+
+/** The feed file electron-updater reads on each platform: latest-mac.yml, latest.yml (Windows) or latest-linux.yml. */
+export function feedFile(platform: string): string {
+  return platform === 'darwin' ? 'latest-mac.yml' : platform === 'win32' ? 'latest.yml' : 'latest-linux.yml'
+}
+
+/** The newest release's feed, as GitHub serves it: the same file, and the same download count, as the updater's own check. */
+export const feedUrl = (platform: string): string => `https://github.com/FrigadeHQ/yogurt/releases/latest/download/${feedFile(platform)}`
 
 /**
  * Installed copies update themselves from GitHub Releases (latest-mac.yml, latest.yml for the Windows installer,
@@ -51,7 +59,7 @@ export function finishQuit(): void {
  * available: false in a build that never updates (see updatesOn); Settings then shows only the version.
  * DOES NOT WORK WHILE RECORDING.
  */
-export async function hookUpdates(d: { file: string; available: boolean; recording(): boolean; /** started by an AI app and not opened yet: no notification (#147) */ quiet?(): boolean; /** fake mode: a version already downloaded */ fake?: { version: string; restarted(): void }; /** tests */ now?(): number; jitterMs?: number }): Promise<void> {
+export async function hookUpdates(d: { file: string; available: boolean; recording(): boolean; /** started by an AI app and not opened yet: no notification (#147) */ quiet?(): boolean; /** fake mode: a version already downloaded */ fake?: { version: string; restarted(): void }; /** tests */ now?(): number; jitterMs?: number; ping?(url: string): Promise<{ ok: boolean }> }): Promise<void> {
   const now = d.now ?? Date.now
   const jitterMs = d.jitterMs ?? Math.floor(Math.random() * HOUR_MS)
   let runningVersion = app.getVersion()
@@ -98,12 +106,24 @@ export async function hookUpdates(d: { file: string; available: boolean; recordi
   })
   // right away: at start (when due), Check for updates, and turning updates back on
   const check = () => { if (!d.fake && updater && autoUpdateOn(loadSettings(d.file)) && state !== 'ready') updater.checkForUpdates().catch(() => {}) }
-  const checkIfDue = () => {
-    const s = loadSettings(d.file)
-    if (state !== 'checking' && updateCheckDue({ now: now(), last: s.lastUpdateCheck, jitterMs, on: autoUpdateOn(s) })) check()
-  }
   // any feed that arrived counts as the day's check, a click on Check for updates too; a failed one is tried again next tick
   const checked = () => updateSettings(d.file, { lastUpdateCheck: now() })
+  // A copy with a version downloaded and waiting for a restart doesn't ask the updater again, so it would drop out of the
+  // daily count until it quits. It fetches the same feed file instead, once a day, and nothing changes in the app:
+  // no download, no notification, Settings still says Restart Yogurt. Nothing else is sent.
+  const ping = d.ping ?? ((url: string) => net.fetch(url, { cache: 'no-store' }))
+  let pinging = false
+  const pingFeed = () => {
+    if (pinging) return
+    pinging = true
+    ping(feedUrl(process.platform)).then((r) => { if (r.ok) checked() }).catch(() => {}).finally(() => { pinging = false })
+  }
+  const checkIfDue = () => {
+    const s = loadSettings(d.file)
+    if (state === 'checking' || !updateCheckDue({ now: now(), last: s.lastUpdateCheck, jitterMs, on: autoUpdateOn(s) })) return
+    if (state === 'ready') pingFeed()
+    else check()
+  }
   if (d.fake) { set('ready', d.fake.version); return }
   if (!d.available) return
 

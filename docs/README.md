@@ -10,7 +10,7 @@ Download Yogurt from [GitHub Releases](https://github.com/FrigadeHQ/yogurt/relea
 - **Windows:** Windows 10 version 2004 or later, x64. Run the `.exe` installer. It's signed by Frigade Inc.
 - **Linux:** x64, Ubuntu 22.04 or a compatible newer system, with PulseAudio or PipeWire. Make the `.AppImage` executable in its file properties, then open it. If it doesn't open, install FUSE 2 first: `sudo apt install libfuse2` on Ubuntu 22.04, `sudo apt install libfuse2t64` on 24.04 and newer. GNOME needs the AppIndicator extension to show the tray icon.
 
-On first run, Yogurt downloads the models it needs. Windows and Linux also check transcription speed; a computer that can't transcribe live still records, and its meetings are transcribed right after they end. Recording works as soon as setup finishes. The notes model keeps downloading in the background, and notes and questions work offline once it's in. Calendar access and speaker names from calls are available on Mac only.
+On first run, Yogurt downloads the models it needs. Windows and Linux also check transcription speed; a computer that can't transcribe live still records, and its meetings are transcribed right after they end. Where only a small speech model keeps up live, meetings in other languages are transcribed right after they end with a better one. Recording works as soon as setup finishes. The notes model keeps downloading in the background, and notes and questions work offline once it's in. On a Mac, Yogurt reads your calendar with the system's calendar permission; on Windows and Linux, you connect a private calendar link instead. Speaker names come from the call window of Zoom, Teams or Meet on all three.
 
 ## Mac permissions
 
@@ -44,7 +44,7 @@ Audio, transcripts, notes, and questions are processed locally. Yogurt does not 
 
 Yogurt connects to the internet to download models from Hugging Face, to get Apple's optional on-device speech assets (on a Mac), and to check GitHub for updates. After setup it keeps downloading in the background: first a smaller notes model, then the best one your computer can run, which can be large (about 14 GB on a Mac with 64 GB of memory, about 63 GB with 96 GB or more). Updates download in the background and install when you quit. Links open in your browser. Copying and exporting does not upload your content.
 
-If you [connect an AI app](#connect-an-ai-app), it may send what it reads to its own online model.
+If you [connect an AI app](#connect-an-ai-app), it may send what it reads to its own online model. If you pick [another AI for notes](#another-ai-for-notes), meeting text goes to it: Settings says where.
 
 ## Your data
 
@@ -62,11 +62,41 @@ Finish any recording, then open **Settings → Backup** to export your meetings 
 
 Import a backup from the same section. It adds meetings that are missing and leaves existing meetings unchanged. Backups work across Mac, Windows and Linux.
 
+## Meeting copies in a folder
+
+"Save a copy of each meeting to a folder" and the [Obsidian plugin](../integrations/obsidian/README.md) write the same YAML front matter:
+
+| Property | What it holds |
+| --- | --- |
+| `yogurt-id` | The meeting's id, used to find its copy again. |
+| `date` | When the meeting started, in local time as `YYYY-MM-DDTHH:mm`. |
+| `end` | When the meeting ended, in the same format; absent until known. |
+| `event-title` | The linked calendar event's title, when available. |
+| `attendees` | A list of attendee names. |
+| `attendee-emails` | A separate list of known attendee email addresses. |
+| `folders` | A list of Yogurt folder names. |
+
+These times describe the meeting, not the calendar schedule. Lists are `[]` when empty. Names and emails omit missing values independently; their positions need not match. Text that YAML could misread is quoted. On rewrite, Yogurt updates its properties, replaces the older `start` key with `date`, and preserves other properties you added.
+
 ## Connect an AI app
 
-In **Settings → AI apps**, turn on access, copy the helper command, and add it as a local MCP server in your AI app. MCP lets that app read your meetings, notes and transcripts; it cannot change them. Yogurt does not edit the other app's configuration.
+In **Settings → AI apps**, turn on access, copy the helper command, and add it as a local MCP server in your AI app. MCP lets that app read your meetings, notes and transcripts. It can make changes (filing, renaming, notes, recording and a few settings) only if you also turn on **Let AI apps make changes**, which is off by default; it can never delete meetings for good or change privacy settings. Yogurt does not edit the other app's configuration.
 
 Access is off by default. A connected AI app may send what it reads to its own online model. Turn access off in Yogurt to stop further reads.
+
+## Another AI for notes
+
+Yogurt writes summaries, titles and Ask's answers with its own model on your computer. In **Settings → Models**, **AI model** can hand that to Claude Code or Codex (when installed), Ollama or LM Studio (while running), or any OpenAI-compatible server. Yogurt asks it a short question first; only if it answers is it used. Yogurt then asks whether to delete its own notes model to free the space, or keep it as a backup: a kept model writes a note or answer whenever the chosen AI can't be reached, and says so. If Claude Code or Codex isn't signed in, Settings opens it in a terminal so you can sign in. Transcription, search and voices stay on your computer. Pick **Local model on this Mac** (or **on this PC**) to go back: at once if you kept it, else it downloads again and notes wait for it as on a first run. Claude Code, Codex and servers elsewhere get your meeting text; Ollama, LM Studio and a server on your computer keep it there.
+
+## Link to a meeting
+
+`yogurt://meeting/<id>` opens that meeting in Yogurt, and starts Yogurt if it's closed. You can keep one in a task, a note or a wiki page. The id is the one a connected AI app sees for the meeting, and the `yogurt-id` property of a copy Yogurt saves to a folder or a note the Obsidian plugin imports. AI apps get the whole link with each meeting, so they can give you one to click.
+
+A link only opens a meeting: it can't record, change or delete anything. If the meeting is gone, the link opens your meeting list.
+
+## Dictation
+
+Mac and Windows. Turn on **Settings → Dictation**, then press the shortcut (⌘⇧Space on a Mac, Ctrl+Shift+Space on Windows) in any app and hold it while you talk, or tap it to start and again to stop. Yogurt types what you said where you were typing, with the same speech model your meetings use, and keeps a list of what you dictated in Settings. Press Escape twice to cancel. Names and words you added in Language settings are spelled your way. On a Mac, Yogurt needs Accessibility to paste for you; until it has it, you can copy your words from Recent dictations. Nothing you say leaves your computer. Not available on Linux.
 
 ## Uninstall
 

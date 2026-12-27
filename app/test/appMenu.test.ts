@@ -4,9 +4,11 @@ import type { BrowserWindow, MenuItemConstructorOptions } from 'electron'
 const state = vi.hoisted(() => ({
   templates: [] as MenuItemConstructorOptions[][],
   handlers: new Map<string, (...args: any[]) => void>(),
+  fromId: vi.fn(),
 }))
 vi.mock('electron', () => ({
   app: { name: 'Yogurt' },
+  BrowserWindow: { fromId: state.fromId },
   Menu: {
     buildFromTemplate: (template: MenuItemConstructorOptions[]) => { state.templates.push(template); return template },
     setApplicationMenu: vi.fn(),
@@ -16,7 +18,7 @@ vi.mock('electron', () => ({
 const quitByUser = vi.hoisted(() => vi.fn())
 vi.mock('../src/main/quitByUser', () => ({ quitByUser }))
 vi.mock('../src/shared/i18n', () => ({ t: (text: string) => text, onLanguage: vi.fn() }))
-import { appMenuTemplate, installAppMenu } from '../src/main/appMenu'
+import { appMenuTemplate, hideYogurt, installAppMenu } from '../src/main/appMenu'
 
 const sidebarItem = (template = state.templates.at(-1)!) => template
   .flatMap(item => Array.isArray(item.submenu) ? item.submenu : [])
@@ -24,9 +26,89 @@ const sidebarItem = (template = state.templates.at(-1)!) => template
 
 beforeEach(() => { state.templates.length = 0; state.handlers.clear() })
 
+it('puts Settings after About with separators and one Command+, action', () => {
+  const settings = vi.fn()
+  const template = appMenuTemplate('Yogurt', undefined, undefined, 'darwin', undefined, undefined, settings)
+  const items = template[0].submenu as MenuItemConstructorOptions[]
+  expect(items.map(item => item.id ?? item.role ?? item.type)).toEqual([
+    'about', 'separator', 'settings', 'separator', 'services', 'separator', 'hide', 'hideOthers', 'unhide', 'separator', 'quit',
+  ])
+  expect(items[2]).toMatchObject({ label: 'Settings…', accelerator: 'Command+,', click: settings })
+  const shortcuts = template.flatMap(item => Array.isArray(item.submenu) ? item.submenu : []).filter(item => item.accelerator === 'Command+,')
+  expect(shortcuts).toHaveLength(1)
+  ;(shortcuts[0].click as () => void)()
+  expect(settings).toHaveBeenCalledOnce()
+})
+
+it.each(['visible', 'hidden', 'closed'])('keeps the shared Settings action available with the main window %s', visibility => {
+  const webContents = { send: vi.fn() }
+  const main = visibility === 'closed' ? undefined : { webContents, isDestroyed: () => false, isVisible: () => visibility === 'visible' } as unknown as BrowserWindow
+  const settings = vi.fn(), reopen = vi.fn(), hide = vi.fn()
+  const refresh = installAppMenu(() => main, reopen, 'darwin', hide, settings)
+  const item = () => (state.templates.at(-1)![0].submenu as MenuItemConstructorOptions[]).find(item => item.id === 'settings')!
+  expect(item()).toMatchObject({ accelerator: 'Command+,', click: settings })
+  expect(item().enabled).not.toBe(false)
+  if (main) state.handlers.get('page-undo:active')!({ sender: webContents }, true)
+  refresh()
+  ;(item().click as () => void)()
+  expect(settings).toHaveBeenCalledOnce()
+  expect(reopen).not.toHaveBeenCalled()
+  expect(hide).not.toHaveBeenCalled()
+  expect(webContents.send).not.toHaveBeenCalled()
+})
+
+it.each(['darwin', 'win32', 'linux'])('routes page Undo and Redo on %s only while the main meeting page requests it', os => {
+  const webContents = { send: vi.fn(), undo: vi.fn(), redo: vi.fn() }
+  const main = { id: 1, webContents, isDestroyed: () => false, isFocused: () => true } as unknown as BrowserWindow
+  installAppMenu(() => main, undefined, os)
+  const items = () => state.templates.at(-1)!.flatMap(item => Array.isArray(item.submenu) ? item.submenu : [])
+  const report = state.handlers.get('page-undo:active')!
+  const before = state.templates.length
+  report({ sender: {} }, true); report({ sender: webContents }, 'true')
+  expect(state.templates).toHaveLength(before)
+  expect(items().find(item => item.role === 'undo')).toBeDefined()
+  report({ sender: webContents }, true)
+  for (const direction of ['undo', 'redo'] as const) {
+    const item = items().find(item => item.id === `page-${direction}`)!
+    expect(item.role).toBeUndefined()
+    expect(item.accelerator).toBe(direction === 'undo' ? 'CommandOrControl+Z' : os === 'darwin' ? 'Shift+Command+Z' : 'Ctrl+Y')
+    ;(item.click as (...args: unknown[]) => void)(item, main)
+    expect(webContents.send).toHaveBeenLastCalledWith('page-undo:command', direction)
+    const other = { id: 2, isDestroyed: () => false, webContents: { undo: vi.fn(), redo: vi.fn() } }
+    state.fromId.mockReturnValue(other)
+    ;(item.click as (...args: unknown[]) => void)(item, other)
+    expect(other.webContents[direction]).toHaveBeenCalledOnce()
+  }
+  const native = state.handlers.get('page-undo:native')!
+  native({ sender: {} }, 'undo'); native({ sender: webContents }, 'delete')
+  expect(webContents.undo).not.toHaveBeenCalled()
+  native({ sender: webContents }, 'undo')
+  expect(webContents.undo).toHaveBeenCalledOnce()
+  report({ sender: webContents }, false)
+  expect(items().find(item => item.role === 'undo')).toBeDefined()
+  expect(items().find(item => item.role === 'redo')).toBeDefined()
+  expect(items().find(item => item.id === 'page-undo')).toBeUndefined()
+})
+
+it('keeps Command+H wired to Hide while page Undo turns on and off', () => {
+  const hide = vi.fn(), webContents = { send: vi.fn() }
+  const main = { webContents, isDestroyed: () => false } as unknown as BrowserWindow
+  installAppMenu(() => main, undefined, 'darwin', hide)
+  for (const active of [true, false, true]) {
+    state.handlers.get('page-undo:active')!({ sender: webContents }, active)
+    const items = state.templates.at(-1)!.flatMap(item => Array.isArray(item.submenu) ? item.submenu : [])
+    const item = items.find(item => item.id === 'hide')!
+    expect(item).toMatchObject({ accelerator: 'Command+H', click: hide })
+    ;(item.click as () => void)()
+    expect(items.some(item => item.id === 'page-undo')).toBe(active)
+  }
+  expect(hide).toHaveBeenCalledTimes(3)
+  expect(webContents.send).not.toHaveBeenCalled()
+})
+
 it('documents the native sidebar shortcut and names the action for the current state', () => {
   const toggle = vi.fn()
-  for (const [open, label, enabled] of [[true, 'Hide Sidebar', true], [false, 'Show Sidebar', true], [null, 'Show Sidebar', false]] as const) {
+  for (const [open, label, enabled] of [[true, 'Hide sidebar', true], [false, 'Show sidebar', true], [null, 'Show sidebar', false]] as const) {
     expect(sidebarItem(appMenuTemplate('Yogurt', { open, toggle }))).toMatchObject({
       label, enabled, accelerator: 'Control+Command+S',
     })
@@ -41,7 +123,7 @@ it('accepts sidebar state only from the main window and sends the menu action ba
   const report = state.handlers.get('sidebar:state')!
   expect(report).toBeTypeOf('function')
   report({ sender: webContents }, true)
-  expect(sidebarItem()).toMatchObject({ label: 'Hide Sidebar', enabled: true })
+  expect(sidebarItem()).toMatchObject({ label: 'Hide sidebar', enabled: true })
   const before = state.templates.length
   report({ sender: {} }, false)
   report({ sender: webContents }, 'false')
@@ -49,7 +131,7 @@ it('accepts sidebar state only from the main window and sends the menu action ba
   ;(sidebarItem().click as () => void)()
   expect(webContents.send).toHaveBeenCalledExactlyOnceWith('sidebar:toggle')
   report({ sender: webContents }, false)
-  expect(sidebarItem()).toMatchObject({ label: 'Show Sidebar', enabled: true })
+  expect(sidebarItem()).toMatchObject({ label: 'Show sidebar', enabled: true })
   report({ sender: webContents }, null)
   expect(sidebarItem()).toMatchObject({ enabled: false })
   ;(sidebarItem().click as () => void)()
@@ -96,11 +178,36 @@ describe('Windows and Linux', () => {
       expect(all(template).find(item => item.id === 'quit')).toMatchObject({ accelerator: 'Ctrl+Q' })
       // no window can be focused while it's hidden there, so no hidden reopen shortcuts
       expect(all(template).filter(item => item.id?.startsWith('reopen-'))).toEqual([])
+      expect(all(template).filter(item => item.id === 'settings' || item.accelerator === 'Ctrl+,')).toEqual([])
       expect(JSON.stringify(template)).not.toContain('Command')
     }
   })
   it('hides the menu bar itself, keeping its shortcuts', () => {
     installAppMenu(() => undefined, undefined, 'win32')
     expect(state.templates.at(-1)!.map(item => item.label)).toEqual(['File', 'Edit', 'View', 'Window'])
+  })
+})
+
+describe('Hide Yogurt (Command+H) while the recording pill would float over other apps (#315)', () => {
+  const hideItem = (template: MenuItemConstructorOptions[]) => template.flatMap(item => Array.isArray(item.submenu) ? item.submenu : []).find(item => item.id === 'hide')!
+  const window = (visible: boolean) => ({ isDestroyed: () => false, isVisible: () => visible, hide: vi.fn() })
+  it('hides only the windows, so the pill can show; hiding the whole app brought the window straight back', () => {
+    const appHide = vi.fn(), main = window(true), card = window(true), pill = window(false), gone = window(false)
+    hideYogurt({ pill: () => true, windows: () => [main, card, pill, gone], isPill: w => w === pill, appHide })
+    expect(main.hide).toHaveBeenCalled(); expect(card.hide).toHaveBeenCalled()
+    expect(pill.hide).not.toHaveBeenCalled(); expect(gone.hide).not.toHaveBeenCalled()
+    expect(appHide).not.toHaveBeenCalled()
+  })
+  it('hides the whole app as usual when no pill would show', () => {
+    const appHide = vi.fn(), main = window(true)
+    hideYogurt({ pill: () => false, windows: () => [main], isPill: () => false, appHide })
+    expect(appHide).toHaveBeenCalled(); expect(main.hide).not.toHaveBeenCalled()
+  })
+  it('is the Hide item, on Command+H, when given', () => {
+    const hide = vi.fn()
+    const item = hideItem(appMenuTemplate('Yogurt', undefined, undefined, 'darwin', hide))
+    expect(item).toMatchObject({ label: 'Hide {app}', accelerator: 'Command+H' })
+    expect(item.role).toBeUndefined()
+    ;(item.click as () => void)(); expect(hide).toHaveBeenCalled()
   })
 })

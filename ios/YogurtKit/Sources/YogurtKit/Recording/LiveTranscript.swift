@@ -5,8 +5,8 @@ import Foundation
 public struct LiveTranscript: Sendable, Equatable {
     /// a line is closed at a sentence end past this many characters, so a long run doesn't become one wall of text
     public static let maxLine = 280
-    /// a pause this long starts a new line
-    static let newLineAfterMs = 2500
+    /// Keep the Mac bubble boundary when the recognizer turns a partial phrase into a saved line.
+    static let newLineAfterMs = 1500
 
     public private(set) var lines: [LocalRecording.Line] = []
     /// what is being heard now; it may still change
@@ -14,6 +14,7 @@ public struct LiveTranscript: Sendable, Equatable {
     private var volatileStart = 0
     private var volatileEnd = 0
     private var recognizerOffsetMs = 0
+    private var finalizedBubbles: [RoomBubble] = []
 
     public init() {}
 
@@ -22,6 +23,7 @@ public struct LiveTranscript: Sendable, Equatable {
         lines = settled
         volatile = ""
         recognizerOffsetMs = offsetMs
+        finalizedBubbles = RoomBubble.group(lines)
     }
 
     public mutating func update(_ text: String, startMs relativeStart: Int, endMs relativeEnd: Int, isFinal: Bool) {
@@ -44,13 +46,26 @@ public struct LiveTranscript: Sendable, Equatable {
         } else {
             lines.append(.init(startMs: start, endMs: end, text: t))
         }
+        finalizedBubbles = RoomBubble.group(lines)
     }
 
     /// Everything heard, the still-changing words too: what is saved if the recording stops now.
     public var settled: [LocalRecording.Line] {
-        guard !volatile.isEmpty else { return lines }
+        guard let pendingLine else { return lines }
+        return lines + [pendingLine]
+    }
+
+    public var pendingLine: LocalRecording.Line? {
+        guard !volatile.isEmpty else { return nil }
         let start = max(volatileStart, lines.last?.endMs ?? 0)
-        return lines + [.init(startMs: start, endMs: max(volatileEnd, start), text: volatile)]
+        return .init(startMs: start, endMs: max(volatileEnd, start), text: volatile)
+    }
+
+    /// Read finals and the partial from one snapshot so finalization never leaves a frame without its words.
+    public func bubbles(live: Bool = true) -> [RoomBubble] {
+        var result = finalizedBubbles
+        if let pendingLine { RoomBubble.append(pendingLine, live: live, to: &result) }
+        return result
     }
 
     private func joins(_ last: LocalRecording.Line, _ next: String, _ start: Int) -> Bool {
@@ -58,5 +73,28 @@ public struct LiveTranscript: Sendable, Equatable {
         // a finished sentence ends its line
         let ended = last.text.last.map { ".!?。！？".contains($0) } ?? false
         return !ended && last.text.count + 1 + next.count <= Self.maxLine + 60
+    }
+}
+
+/// One request of the older recognizer (SFSpeechRecognizer). After a pause it settles what was said (a result with
+/// metadata, not isFinal) and its next results start over with only the new words, so each settled stretch must be
+/// kept as a final, or the next words replace it and it's lost. Some results still lead with what was settled: that
+/// part is taken off, so nothing is added twice.
+public struct RecognizerUtterances: Sendable {
+    private var kept: [String] = []
+
+    public init() {}
+
+    /// The text to show, and whether it's settled; nil when it adds nothing new.
+    public mutating func take(_ text: String, settled: Bool) -> (text: String, isFinal: Bool)? {
+        var t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        for prefix in [kept.joined(separator: " "), kept.last ?? ""] where !prefix.isEmpty && t.hasPrefix(prefix) {
+            t = String(t.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+            break
+        }
+        guard settled else { return (t, false) }
+        guard !t.isEmpty else { return nil }
+        kept.append(t)
+        return (t, true)
     }
 }

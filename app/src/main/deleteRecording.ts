@@ -19,8 +19,9 @@ export async function deleteRecording(id: string, p: {
     const m = p.store.meeting(id)
     if (!m) return 'missing'
     if (m.state === 'recording' || p.busy(id)) return 'recording'
-    if (p.keep && (p.keep(m.endedAt) || !p.store.notes(id).enhanced?.trim())) return 'kept'
-    if (m.transcriptionPending || !p.store.segments(id).some(s => s.text.trim())) return 'not-transcribed'
+    // a meeting with summaries by hand gets none unless asked for, so it does not wait for one
+    if (p.keep && (p.keep(m.endedAt) || (!m.summaryManual && !p.store.notes(id).enhanced?.trim()))) return 'kept'
+    if (m.transcriptionPending || m.transcriptionSpoken || !p.store.segments(id).some(s => s.text.trim())) return 'not-transcribed'
   }
   try {
     const before = blocked()
@@ -44,7 +45,8 @@ export async function deleteRecording(id: string, p: {
     // Native joins retain exact audio inputs here, sometimes as hard links.
     rmSync(join(dir, 'original'), { recursive: true, force: true })
     // Unlink synchronously so a resumed recording cannot start between the guard and deletion.
-    for (const f of files) if (/^(me|them)(\.joined|-clean)?\.(m4a|ogg|wav|f32)(\.joined|\.tmp|\.part)?$/.test(f)) unlinkSync(join(dir, f))
+    // and what was worked out from the audio for telling its voices apart (voices/precompute.ts)
+    for (const f of files) if (/^(me|them)(\.joined|-clean)?\.(m4a|ogg|wav|f32)(\.joined|\.tmp|\.part)?$/.test(f) || f === 'voices.cache') unlinkSync(join(dir, f))
     try { p.removed(id) } catch (e) { console.warn('recording deleted; window refresh failed', id, e) }
     return 'deleted'
   } catch (e) {

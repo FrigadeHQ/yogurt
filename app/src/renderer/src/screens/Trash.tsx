@@ -4,32 +4,43 @@ import { LoadingContent } from '../components/LoadingContent'
 import { LibraryEmpty, MeetingListLoading } from './Home'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Tooltip } from '@base-ui/react/tooltip'
 import { RotateCcw, Trash2 } from '../components/Icons'
+import { ActionTooltipPopup } from '../components/ActionTooltipPopup'
 import type { MeetingCard } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { osWords } from '../keys'
-import { TRASH_DAYS } from '../../../shared/trash'
+import { TRASH_DAYS, nextTrashChange, trashDaysLeft } from '../../../shared/trash'
 import { useScrollMemory } from '../useScrollMemory'
-import { dayLabel } from '../dates'
+import { dayLabel, useBoundaryTime } from '../dates'
 import { DeleteNote } from '../components/DeleteNote'
 import { Modal, ModalClose } from '../components/Modal'
 import { PastCard } from './Home'
 import { useMyName } from '../components/People'
+import { retryToast, toasts, useLiveLinks } from '../components/TrashToast'
+
+// The last list read stays for this app session, as on Meetings.
+let lastCards: MeetingCard[] | undefined
 
 /**
- * The Trash: deleted meetings, the last deleted first. Each can be restored (back in its folders) or deleted for good;
+ * The Trash: most recently deleted first. Each can be restored (back in its folders) or deleted for good;
  * Empty Trash deletes them all. Main deletes one by itself once it has been here TRASH_DAYS days.
  */
 export function Trash({ open }: { open: (id: string) => void }) {
   const me = useMyName()
   const [failed, setFailed] = useState(false)
-  const [cards, setCards] = useState<MeetingCard[]>()
+  const [cards, setCards] = useState(lastCards)
+  useEffect(() => { lastCards = cards }, [cards])
+  const now = useBoundaryTime(cards?.reduce<number | undefined>((soonest, c) => {
+    const next = c.trashedAt == null ? undefined : nextTrashChange(c.trashedAt)
+    return next == null ? soonest : Math.min(soonest ?? next, next)
+  }, undefined))
   const scroll = useScrollMemory<HTMLDivElement>('trash', !!cards)
   const animateRows = useMeetingRowMotion(scroll, 'trash')
   const [deleting, setDeleting] = useState<MeetingCard>()
   const [emptying, setEmptying] = useState(false)
   const [actions, setActions] = useState<HTMLElement | null>(null)
-  useLayoutEffect(() => { setActions(document.getElementById('workspace-actions')) }, [])
+  useLayoutEffect(() => { setActions(document.getElementById('workspace-note-actions')) }, [])
   const sequence = useRef(0)
   const reload = useCallback(() => {
     const mine = ++sequence.current
@@ -43,21 +54,33 @@ export function Trash({ open }: { open: (id: string) => void }) {
     const off = window.yogurt.meetings.onChange(reload)
     return () => { off(); sequence.current++ }
   }, [reload])
+  const restore = async (id: string) => {
+    const toastId = `trash-restore-${id}`
+    try {
+      await changeMeetingRows('restore', [id], () => window.yogurt.meetings.restore(id))
+      toasts.close(toastId)
+    } catch { retryToast(toastId, t("Couldn't restore this meeting."), 'trash-restore-retry', () => restore(id), 'trash-restore-error') }
+  }
   return <div data-testid="trash-page" className="native-folder">
-    {actions && !!cards?.length && createPortal(<button data-testid="trash-empty" className="workspace-button no-drag" onClick={() => setEmptying(true)}>{t('Empty Trash')}</button>, actions)}
+    {actions && !!cards?.length && createPortal(<button data-testid="trash-empty" className="workspace-button no-drag" title={t('Empty Trash')} onClick={() => setEmptying(true)}><span className="truncate">{t('Empty Trash')}</span></button>, actions)}
     <div className="native-library" ref={scroll}>
       <h1>{t('Trash')}</h1>
       <p className="trash-note">{t('Meetings in the Trash are deleted for good after {count} days, with their recordings.', { count: TRASH_DAYS })}</p>
       {failed && !!cards?.length && <InlineError testId="meetings-read-error" retry={reload} />}
-      <LoadingContent pending={!cards && !failed} testId="meetings-loading" skeleton={<MeetingListLoading grouped={false} />} className="library-load">{!cards?.length ? <LibraryEmpty testId="trash-none" icon={<Trash2 size={28} aria-hidden="true" />} title={t('The Trash is empty')} description={t('Deleted meetings stay here for a while, so you can bring them back.')} retry={failed ? reload : undefined} /> : <ul aria-label={t('Deleted meetings')}>
+      <LoadingContent pending={!cards && !failed} testId="meetings-loading" skeleton={<MeetingListLoading grouped={false} showFolders={false} />} className="library-load">{!cards?.length ? <LibraryEmpty testId="trash-none" icon={<Trash2 size={28} aria-hidden="true" />} title={t('The Trash is empty')} description={t('Deleted meetings stay here for a while, so you can bring them back.')} retry={failed ? reload : undefined} /> : <ul aria-label={t('Deleted meetings')}>
         {cards?.map((c) => <li key={c.id} data-row-id={c.id} data-testid="trash-row" className="native-meeting-row trash-row row-swap" tabIndex={0} title={dayLabel(c.startedAt)}>
-          <PastCard c={c} onOpen={open} me={me} fixed />
-          <div className="trash-actions row-swap-actions"><button data-testid="trash-restore" title={t('Restore')} className="ghost-btn workspace-icon" onClick={() => void changeMeetingRows('restore', [c.id], () => window.yogurt.meetings.restore(c.id))} aria-label={t('Restore')}>
-            <RotateCcw size={14} aria-hidden="true" />
-          </button>
-          <button data-testid="trash-delete" className="ghost-btn workspace-icon meeting-delete" onClick={() => setDeleting(c)} aria-label={t('Delete now')} title={t('Delete now')}>
-            <Trash2 size={14} aria-hidden="true" />
-          </button></div>
+          <PastCard c={c} onOpen={open} me={me} fixed showFolders={false} when={c.trashedAt == null ? undefined : deletionLabel(c.trashedAt, now)} />
+          <div className="trash-actions row-swap-actions" title=""><Tooltip.Root>
+            <Tooltip.Trigger data-testid="trash-restore" className="ghost-btn workspace-icon" onClick={() => void restore(c.id)} aria-label={t('Restore')}>
+              <RotateCcw size={14} aria-hidden="true" />
+            </Tooltip.Trigger>
+            <ActionTooltipPopup label={t('Restore')} />
+          </Tooltip.Root><Tooltip.Root>
+            <Tooltip.Trigger data-testid="trash-delete" className="ghost-btn workspace-icon meeting-delete" onClick={() => setDeleting(c)} aria-label={t('Delete now')}>
+              <Trash2 size={14} aria-hidden="true" />
+            </Tooltip.Trigger>
+            <ActionTooltipPopup label={t('Delete now')} />
+          </Tooltip.Root></div>
         </li>)}
       </ul>}</LoadingContent>
     </div>
@@ -66,10 +89,16 @@ export function Trash({ open }: { open: (id: string) => void }) {
   </div>
 }
 
+function deletionLabel(trashedAt: number, now: number): string {
+  const count = trashDaysLeft(trashedAt, now)
+  return count === 0 ? t('Deletes today') : count === 1 ? t('Deletes tomorrow') : t('Deletes in {count} days', { count })
+}
+
 /** Empty Trash asks first, Cancel focused; a meeting that couldn't go stays in the Trash and says so */
 function EmptyTrash({ ids, onDone }: { ids: string[]; onDone: () => void }) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  const links = useLiveLinks(ids)
   const yes = async () => {
     setBusy(true); setFailed(false)
     const r = await changeMeetingRows('delete', ids, () => window.yogurt.meetings.emptyTrash(), result => result.deleted ? ids : []).catch(() => ({ deleted: 0, failed: 1 }))
@@ -78,8 +107,9 @@ function EmptyTrash({ ids, onDone }: { ids: string[]; onDone: () => void }) {
     else onDone()
   }
   return <Modal testId="trash-empty-confirm" role="alertdialog" title={t('Empty the Trash?')}
-    description={osWords({ mac: t('{count} meetings, with their notes, transcripts and recordings, are removed from this Mac for good.', { count: ids.length }), other: t('{count} meetings, with their notes, transcripts and recordings, are removed from this computer for good.', { count: ids.length }) })} onCancel={onDone} busy={busy}>
-    {failed && <p className="modal-error" role="alert">{t("Yogurt couldn't delete everything in the Trash.")}</p>}
+    description={[osWords({ mac: t('{count} meetings, with their notes, transcripts and recordings, are removed from this Mac for good.', { count: ids.length }), other: t('{count} meetings, with their notes, transcripts and recordings, are removed from this computer for good.', { count: ids.length }) }),
+      links ? t('{links} are shared. Anyone with those links will lose access.', { count: links, links }) : ''].join(' ').trim()} onCancel={onDone} busy={busy}>
+    {failed && <p className="modal-error" role="alert">{t("Couldn't empty the Trash.")}</p>}
     <div className="modal-actions">
       <button data-testid="trash-empty-yes" onClick={() => void yes()} disabled={busy} className="modal-button danger">{t('Empty Trash')}</button>
       <ModalClose data-testid="trash-empty-cancel" data-dialog-cancel disabled={busy} className="workspace-button">{t('Cancel')}</ModalClose>

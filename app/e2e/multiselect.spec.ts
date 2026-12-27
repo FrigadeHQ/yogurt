@@ -1,3 +1,4 @@
+import { expectFolderCount } from './folderCount'
 import { _electron as electron, expect, test, type Page } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -17,8 +18,7 @@ async function launch() {
 
 async function selectFirst(page: Page) {
   const row = page.locator('.native-meeting-row').first()
-  await row.hover()
-  await row.getByTestId('past-note-more').click()
+  await row.click({ button: 'right' })
   const menu = page.getByTestId('meeting-row-menu')
   await expect(menu.getByRole('menuitem').first()).toHaveText('Select')
   await expect(menu.getByRole('separator')).toHaveCount(1)
@@ -33,13 +33,13 @@ for (const theme of ['light', 'dark'] as const) test(`select from the menu, clic
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
     const rows = page.getByTestId('past-note'), bar = page.getByTestId('meeting-selection-bar')
     await selectFirst(page)
-    await expect(bar.getByRole('status')).toContainText('1 selected')
-    await expect(bar).toContainText('Click meetings to add more')
+    await expect(bar).toHaveAccessibleName('1 selected')
+    await expect(bar.getByRole('status')).toHaveText('1 selected')
     await rows.nth(1).click()
     await expect(page.getByTestId('home')).toBeVisible()
     await expect(rows.nth(1).locator('.native-meeting-link')).toHaveAttribute('aria-pressed', 'true')
     await expect(bar.getByRole('status')).toHaveText('2 selected')
-    await expect(bar).not.toContainText('Click meetings to add more')
+    await expect(bar).toHaveAccessibleName('2 selected')
     await bar.getByRole('button', { name: 'Delete', exact: true }).click()
     await expect(rows).toHaveCount(2)
     await expect(bar).toHaveCount(0)
@@ -95,7 +95,7 @@ test('folder checks show mixed membership, toggle the selection, and dragging re
     await page.keyboard.press('Escape')
     const folder = page.getByTestId('sidebar-folder').filter({ hasText: 'Hiring' })
     await page.getByTestId('past-note').first().dragTo(folder.getByTestId('sidebar-folder-open'))
-    await expect(folder.getByTestId('sidebar-folder-count')).toHaveText('2')
+    await expectFolderCount(page, 'Hiring', 2)
     await folder.getByTestId('sidebar-folder-open').click()
     await expect(page.getByTestId('folder-page')).toBeVisible()
     await expect(bar).toHaveCount(0)
@@ -130,7 +130,9 @@ for (const theme of ['light', 'dark'] as const) test(`one selected meeting has t
       return { id, launch, hiring }
     })
     const row = page.getByTestId('past-note').first()
-    await expect(row.getByTestId('past-note-folder')).toHaveText('Hiring')
+    // every folder pill on the row, as a list: right after a change the row can briefly show both, and one pill's text
+    // then fails at once (two elements) instead of waiting for the list to settle
+    await expect(row.getByTestId('past-note-folder')).toHaveText(['Hiring'])
     await selectFirst(page)
     const bar = page.getByTestId('meeting-selection-bar')
     await bar.getByRole('button', { name: 'Add to folder', exact: true }).click()
@@ -138,6 +140,15 @@ for (const theme of ['light', 'dark'] as const) test(`one selected meeting has t
     const first = picker.getByRole('menuitemcheckbox', { name: 'Launch', exact: true })
     const second = picker.getByRole('menuitemcheckbox', { name: 'Hiring', exact: true })
     const memberships = () => page.evaluate(async id => (await window.yogurt.folders.of(id)).map(folder => folder.id).sort(), id)
+    // what the home list itself reads for this meeting, and whether the window's timers run: a stale row then says which side is behind
+    const listed = () => page.evaluate(async () => ((await window.yogurt.meetings.cards({ limit: 1 }))[0].folders ?? []).map(folder => folder.name))
+    const windowState = () => page.evaluate(() => `window ${document.visibilityState}, focused ${document.hasFocus()}`)
+    // how many change events the window gets: a run of them that never pauses once kept the list from reloading
+    await page.evaluate(() => {
+      const seen = ((window as unknown as { changesSeen: number[] }).changesSeen = [] as number[])
+      window.yogurt.folders.onChange(() => seen.push(Date.now())); window.yogurt.meetings.onChange(() => seen.push(Date.now()))
+    })
+    const changes = () => page.evaluate(() => { const seen = (window as unknown as { changesSeen: number[] }).changesSeen, now = Date.now(); return `${seen.filter(at => now - at < 5000).length} change events in the last 5 s, ${seen.length} since the picker opened` })
     await expect(first).toHaveAttribute('aria-checked', 'false')
     await expect(second).toHaveAttribute('aria-checked', 'true')
     await first.click()
@@ -146,7 +157,9 @@ for (const theme of ['light', 'dark'] as const) test(`one selected meeting has t
     await expect(second).toHaveAttribute('aria-disabled', 'false')
     await second.click()
     await expect.poll(memberships).toEqual([launch])
-    await expect(row.getByTestId('past-note-folder')).toHaveText('Launch')
+    await expect.poll(listed).toEqual(['Launch'])
+    await expect(row.getByTestId('past-note-folder'), await windowState()).toHaveText(['Launch']).catch(async (e: Error) => { e.message += `\n${await changes()}, read error shown: ${await page.getByTestId('meetings-read-error').count()}`; throw e })
+    console.log(`multiselect ${theme}: ${await changes()}`)
     await expect(first).toHaveAttribute('aria-checked', 'true')
     await expect(second).toHaveAttribute('aria-checked', 'false')
     await expect(second).toHaveAttribute('aria-disabled', 'false')
@@ -155,7 +168,7 @@ for (const theme of ['light', 'dark'] as const) test(`one selected meeting has t
     await expect(first).toHaveAttribute('aria-disabled', 'false')
     await first.click()
     await expect.poll(memberships).toEqual([hiring])
-    await expect(row.getByTestId('past-note-folder')).toHaveText('Hiring')
+    await expect(row.getByTestId('past-note-folder')).toHaveText(['Hiring'])
     await expect(first).toHaveAttribute('aria-checked', 'false')
     await expect(second).toHaveAttribute('aria-checked', 'true')
     await page.keyboard.press('Escape')

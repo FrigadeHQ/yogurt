@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useEditorState, type Editor } from '@tiptap/react'
 import { BubbleMenu, type BubbleMenuProps } from '@tiptap/react/menus'
@@ -80,15 +81,15 @@ export function EditorToolbar({ editor }: { editor: Editor }) {
           if (!event.currentTarget.contains(event.relatedTarget) && event.relatedTarget !== editor.view.dom)
             editor.commands.setMeta('editorFormatting', 'hide')
         }}>
-        {actions.map(({ label, icon: Icon, active, shortcut, run }, index) => <button key={label} type="button" tabIndex={index === 0 ? 0 : -1}
-          aria-label={label} title={label} aria-pressed={active} aria-keyshortcuts={shortcut}
+        {actions.map(({ label, icon: Icon, active, shortcut, run }, index) => <ActionTooltip key={label}><button type="button" tabIndex={index === 0 ? 0 : -1}
+          aria-label={label} aria-pressed={active} aria-keyshortcuts={shortcut}
           onClick={event => {
             editor.view.dispatch(closeHistory(editor.state.tr))
             run()
             if (event.detail > 0) editor.view.focus()
           }}>
           <Icon size={16} aria-hidden="true" />
-        </button>)}
+        </button></ActionTooltip>)}
       </div>
   </BubbleMenu>
 }

@@ -47,6 +47,18 @@ const freePort = (): Promise<number> => new Promise((resolve, reject) => {
 const windowsName = (pid: number): string | null =>
   execFileSync('tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH'], { encoding: 'utf8', windowsHide: true }).match(/^"([^"]+)"/m)?.[1] ?? null
 
+/** Parakeet's server (native/parakeet-server), next to whisper-server: the same whisper.cpp, its parakeet.h */
+export function parakeetServerPath(): string {
+  const file = helperFile('parakeet', process.platform)
+  const candidates = [
+    process.resourcesPath && join(process.resourcesPath, 'bin', file),
+    join(__dirname, '../../resources/bin', file),
+    join(__dirname, '../../../resources/bin', file),
+    join(__dirname, '../../../../resources/bin', file),
+  ].filter((x): x is string => !!x)
+  return candidates.find((c) => existsSync(c)) ?? candidates.at(-1)!
+}
+
 /** How a left-over process is looked up and killed; tests stand in for it */
 export type ProcessLookup = { name(pid: number): string | null; kill(pid: number): void }
 const realLookup: ProcessLookup = {
@@ -54,9 +66,11 @@ const realLookup: ProcessLookup = {
   kill: (pid) => { try { process.kill(pid, 'SIGKILL') } catch { /* already gone */ } },
 }
 
+/** the speech programs Yogurt starts: a left-over one of either is cleaned up */
+const SERVERS = ['whisper-server', 'parakeet-server']
 /**
- * A whisper-server left over from a Yogurt that was killed would hold memory and a port forever.
- * The pid file names it; it is killed only if that pid is still a program called whisper-server (pids get reused).
+ * A whisper-server (or parakeet-server) left over from a Yogurt that was killed would hold memory and a port forever.
+ * The pid file names it; it is killed only if that pid is still a program called that (pids get reused).
  */
 export function killStale(pidFile: string, deps: ProcessLookup = realLookup) {
   let pid = NaN
@@ -64,12 +78,16 @@ export function killStale(pidFile: string, deps: ProcessLookup = realLookup) {
   rmSync(pidFile, { force: true })
   if (!Number.isInteger(pid) || pid <= 1) return
   const name = deps.name(pid)
-  if (name && basename(name).replace(/\.exe$/i, '') === 'whisper-server') deps.kill(pid)
+  if (name && SERVERS.includes(basename(name).replace(/\.exe$/i, ''))) deps.kill(pid)
 }
 
 type Opts = {
   binary: string
   model: string
+  /** parakeet-server and cohere-server take the model, the address and the threads, and have no VAD or beam */
+  engine?: 'whisper' | 'parakeet' | 'cohere'
+  /** starts the program another way than as a program of its own: cohere-server runs in one of Electron's utility processes */
+  fork?: (args: string[]) => ChildProcess
   /** the VAD model: whisper skips what isn't speech */
   vadModel?: string
   /** how long loading the model may take before giving up (it takes seconds) */
@@ -112,6 +130,9 @@ export const LIVE_CPU_RTF = 1
 const CPU_SAMPLES = 2
 
 export function createWhisperServer(o: Opts) {
+  /** the program's name in the log and in errors */
+  const name = `${o.engine ?? 'whisper'}-server`
+  const whisper = !o.engine || o.engine === 'whisper'
   let child: ChildProcess | null = null
   let starting: Promise<string> | null = null
   let address: string | null = null
@@ -138,7 +159,7 @@ export function createWhisperServer(o: Opts) {
     cpuOnly = true
     offReason = `${why} (${new Date(now()).toISOString()})`
     cpuRtfs = []; slowOnCpu = 0
-    console.error(`whisper-server ${why}; starting it again without the graphics card`)
+    console.error(`${name} ${why}; starting it again without the graphics card`)
     o.onGpuOff?.()
   }
   /** hangs on the graphics card (gpuFallback): the second one turns them off (#76) */
@@ -153,12 +174,13 @@ export function createWhisperServer(o: Opts) {
     const port = await freePort()
     // beam 5, as in the model eval
     // 4 threads, never more than the computer has: with more, ggml's spinning threads made whisper 5 to 200 times slower
-    const args = ['-m', o.model, '--host', '127.0.0.1', '--port', String(port), '-t', String(o.threads ?? Math.min(4, availableParallelism())), '-bs', '5']
-    if (o.vadModel) args.push('--vad', '-vm', o.vadModel)
+    const args = ['-m', o.model, '--host', '127.0.0.1', '--port', String(port), '-t', String(o.threads ?? Math.min(4, availableParallelism()))]
+    if (whisper) args.push('-bs', '5')
+    if (o.vadModel && whisper) args.push('--vad', '-vm', o.vadModel)
     if (cpuOnly) args.push('-ng')
     // which model goes in the log too: a report of poor transcripts needs to know if a smaller model was picked (#107)
-    console.info('ASR', `whisper-server starts with ${basename(o.model)} on ${cpuOnly ? 'the processor' : 'the graphics card if it can'}`)
-    const p = spawn(o.binary, args, { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true })
+    console.info('ASR', `${name} starts with ${basename(o.model)} on ${cpuOnly ? 'the processor' : 'the graphics card if it can'}`)
+    const p = o.fork ? o.fork(args) : spawn(o.binary, args, { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true })
     launches++
     child = p
     died = false
@@ -167,13 +189,14 @@ export function createWhisperServer(o: Opts) {
     // which graphics card whisper took goes in the log (on a computer with two, it says if it took the right one)
     let told = false
     p.stderr?.on('data', (d: Buffer) => {
+      if (told) return
       err = (err + d.toString()).slice(-2000)
-      const dev = !told && err.match(/whisper_backend_init_gpu: using (\S+) backend/)?.[1]
-      if (dev) { told = true; console.info('ASR', `whisper-server runs on ${dev}`) }
+      const dev = err.match(/(?:whisper|parakeet|cohere)_backend_init_gpu: using ((?:Metal|Vulkan|CUDA|ROCm|HIP|SYCL|OpenCL|CPU)\d*) backend/i)?.[1]
+      if (dev) { told = true; console.info('ASR', `${name} runs on ${dev}`) }
     })
     const gone = new Promise<never>((_, reject) => {
-      p.once('error', (e) => reject(new Error(`whisper-server could not start: ${e.message}`)))
-      p.once('exit', (code, sig) => reject(new Error(`whisper-server exited (${code ?? sig}) ${err.split('\n').filter(Boolean).slice(-2).join(' | ')}`.trim())))
+      p.once('error', () => reject(new Error(`${name} could not start`)))
+      p.once('exit', (code, sig) => reject(new Error(`${name} exited (${code ?? sig})`)))
     })
     gone.catch(() => {})
     p.once('exit', () => {
@@ -188,7 +211,7 @@ export function createWhisperServer(o: Opts) {
         try { if ((await fetch(url + '/', { signal: AbortSignal.timeout(2000) })).ok) return url } catch { /* not up yet */ }
         await new Promise((r) => setTimeout(r, 150))
       }
-      throw new Error('whisper-server did not start in time')
+      throw new Error(`${name} did not start in time`)
     })()
     let up: string
     try { up = await Promise.race([healthy, gone]) } catch (e) {
@@ -199,7 +222,7 @@ export function createWhisperServer(o: Opts) {
     }
     if (o.gpuFallback && !cpuOnly && o.checkGpu) {
       let hears = true
-      try { hears = await o.checkGpu(up) } catch (e) { console.warn('whisper-server: checking the graphics card failed', e) }
+      try { hears = await o.checkGpu(up) } catch { console.warn('ASR gpu-check-failed') }
       if (!hears) {
         gpuOff('heard no words on the graphics card')
         if (child === p) { child = null; died = false }
@@ -214,6 +237,8 @@ export function createWhisperServer(o: Opts) {
     get running() { return !!child && !!address },
     /** how many times the program has been started */
     get launches() { return launches },
+    /** running and answering: a request now gets no start-up wait */
+    get ready() { return !!(address && child) },
     /** it runs without the graphics card from now on (gpuFallback) */
     get cpuOnly() { return cpuOnly },
     /**
@@ -227,7 +252,7 @@ export function createWhisperServer(o: Opts) {
       let wait = 0
       if (died) {
         if (used && now() - lastRelaunch >= HEALTHY_RESET_MS) used = 0
-        if (used >= backoff.length) return Promise.reject(new Error('whisper-server stopped and will not be started again this meeting'))
+        if (used >= backoff.length) return Promise.reject(new Error(`${name} stopped and will not be started again this meeting`))
         wait = backoff[used]
         used++
         lastRelaunch = now()
@@ -244,7 +269,7 @@ export function createWhisperServer(o: Opts) {
      */
     gpuAgain(why: string): boolean {
       if (!o.gpuFallback || !cpuOnly || starting) return false
-      console.info('ASR', `whisper-server tries the graphics card again for ${why}; it was set aside because it ${offReason || 'failed earlier'}`)
+      console.info('ASR', `${name} tries the graphics card again for ${why}; it was set aside because it ${offReason || 'failed earlier'}`)
       cpuOnly = false; gpuHangs = 0; cpuRtfs = []; slowOnCpu = 0
       const p = child
       if (p) { ended.add(p); child = null; address = null; p.kill('SIGKILL') }
@@ -327,8 +352,8 @@ export const recoverer = (srv: WhisperServer, on: { slow?: () => void; gaveUp?: 
     }
     await srv.wedged(used)
     return true
-  } catch (e) {
-    console.error('whisper-server could not be brought back', e)
+  } catch {
+    console.error('ASR server-recovery-failed')
     on.gaveUp?.()
     return false
   }

@@ -6,7 +6,6 @@ import Foundation
 enum S {
     // Onboarding (the desktop's first run, in the same voice: one idea per screen, each can wait)
     static let getStarted = String(localized: "Get started")
-    static let welcomeTitle = String(localized: "Take note.")
     static let welcomeText = String(localized: "Private AI meeting notes that stay on your iPhone. No bot joins your meetings.")
     static let micTitle = String(localized: "Microphone")
     static let micText = String(localized: "Allow microphone access so Yogurt can record your meetings.")
@@ -30,24 +29,15 @@ enum S {
     static let startUsing = String(localized: "Start using Yogurt")
     static func stepOf(_ n: Int, _ total: Int) -> String { String(localized: "Step \(n) of \(total)") }
 
-    // Art (made-up examples in the onboarding pictures)
-    static let artMeeting = String(localized: "Design review")
-    static let artWhen = String(localized: "Today · 10:00")
-    static let artPoint1 = String(localized: "Ship the beta on Thursday")
-    static let artPoint2 = String(localized: "Maya writes the post")
-    static let artOnPhone = String(localized: "On this iPhone")
-    static let artYou = String(localized: "You and the room")
+    // A sample transcript in onboarding
     static let artLine1 = String(localized: "I'll send a draft by Friday.")
     static let artLine2 = String(localized: "Great, I'll review it that afternoon.")
-    static let artWritten = String(localized: "Written on this iPhone")
-    static let artMeeting2 = String(localized: "Weekly planning")
-    static let artWhen2 = String(localized: "Yesterday · 9:30")
 
     // Connecting to a computer
     static let pairTitle = String(localized: "Connect to your computer")
     static let pairIntro = String(localized: "See the meetings from Yogurt on your computer here too, and send what you record on your iPhone back.")
     static let pairStep1 = String(localized: "Open Yogurt on your computer.")
-    static let pairStep2 = String(localized: "Go to Settings, then Phone, and click Pair a phone.")
+    static let pairStep2 = String(localized: "Go to Settings, then Permissions & connections, and click Pair a phone.")
     static let pairStep3 = String(localized: "Keep this iPhone on the same Wi-Fi.")
     static let pairLooking = String(localized: "Looking for your computer on this Wi-Fi…")
     static let pairFound = String(localized: "Pick your computer")
@@ -59,7 +49,7 @@ enum S {
     /// a computer on the Wi-Fi before pairing: its advert carries no name
     static let unnamedComputer = String(localized: "Yogurt on this Wi-Fi")
     static func computerName(_ name: String) -> String { name.isEmpty ? unnamedComputer : name }
-    static let codeHelp = String(localized: "It's the 6-digit code in Yogurt's Settings, under Phone.")
+    static let codeHelp = String(localized: "It's the 6-digit code in Yogurt's Settings, under Permissions & connections › iPhone.")
     static let codeField = String(localized: "Pairing code")
     static let pairing = String(localized: "Pairing…")
     static let pairFailed = String(localized: "That didn't work. Check the code on your computer and try again.")
@@ -77,8 +67,8 @@ enum S {
     static let allMeetings = String(localized: "All meetings")
     static let record = String(localized: "Record")
     static let emptyTitle = String(localized: "Your meetings will show up here")
-    static let emptyBody = String(localized: "They come over from your computer when both are on the same Wi-Fi.")
-    static let emptyBodyAlone = String(localized: "Tap Record when a meeting starts. Yogurt writes the notes on this iPhone.")
+    static let emptyHome = String(localized: "Tap Record when a meeting starts.")
+    static let voiceNote = String(localized: "Voice note")
     static let emptyFolder = String(localized: "No meetings in this folder yet")
     static let search = String(localized: "Search")
     static let settings = String(localized: "Settings")
@@ -97,8 +87,6 @@ enum S {
     static let draftSummary = String(localized: "Draft from this iPhone. Your computer will write the final summary.")
     static let writtenHere = String(localized: "Written on this iPhone")
     static let myNotesPlaceholder = String(localized: "Type your notes here.")
-    static let savedHere = String(localized: "Saved on this iPhone")
-    static let saving = String(localized: "Saving…")
     static let notSaved = String(localized: "Couldn't save your notes. Try again.")
     static let noTranscript = String(localized: "There's no transcript for this meeting.")
     static let me = String(localized: "Me")
@@ -106,6 +94,11 @@ enum S {
     static let more = String(localized: "More")
     static let audioNearby = String(localized: "Audio plays when your computer is nearby.")
     static let audioDownloading = String(localized: "Downloading audio…")
+    static let deleteAudio = String(localized: "Delete audio")
+    static let deleteAudioQuestion = String(localized: "Delete audio?")
+    static let deleteAudioBody = String(localized: "Only the audio on this iPhone is deleted. Your transcript, summary, notes and any audio already on your computer stay.")
+    static let unsyncedAudioBody = String(localized: "This note hasn’t synced yet. It will stay on this iPhone.")
+    static let deleteAudioFailed = String(localized: "Yogurt couldn't delete the audio.")
     static let audioNone = String(localized: "There's no audio for this meeting.")
     static let audioCantPlay = String(localized: "This recording is in a format the iPhone can't play.")
     static let audioNotLoaded = String(localized: "Couldn't get the audio. Try again.")
@@ -131,6 +124,7 @@ enum S {
     static let cancel = String(localized: "Cancel")
     static let addToFolder = String(localized: "Add to folder")
     static let noFolders = String(localized: "No folders yet. Make them on your computer.")
+    static let trash = String(localized: "Trash")
     static let moveToTrash = String(localized: "Move to Trash")
     static let inTrash = String(localized: "This meeting is in the Trash.")
     static let restore = String(localized: "Restore")
@@ -139,7 +133,7 @@ enum S {
 
     // Search
     static let searchPrompt = String(localized: "Search your meetings")
-    static let searchHint = String(localized: "Search titles, notes and transcripts.")
+    static let searchHint = String(localized: "Search people, titles, notes and transcripts.")
     static func noResults(_ q: String) -> String { String(localized: "Nothing matches “\(q)”.") }
     // whole sentences, so each language can say "in the title" its own way
     static let foundInTitle = String(localized: "In the title")

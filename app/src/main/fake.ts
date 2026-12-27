@@ -4,6 +4,7 @@ import { basename, dirname, join } from 'node:path'
 import type { Hardware } from '@yogurt/picker'
 import { DiskSpaceError, type DownloadDeps } from './downloader'
 import type { Helper } from './calendar'
+import { PERMISSION_KINDS, SETTINGS_URL } from './permissions'
 import type { Reading } from './detectSignals'
 import type { Store } from './store'
 
@@ -64,6 +65,15 @@ export const fakeAccess: Record<'mic' | 'systemAudio' | 'notifications' | 'acces
 }
 /** YOGURT_FAKE_PLAYER=1: Music is running, and the Mac hasn't asked about controlling it yet */
 let playerAsked = process.env.YOGURT_FAKE_PLAYER !== '1'
+/**
+ * YOGURT_FAKE_SETTINGS_MS: the person turns a permission on in System Settings this long after Yogurt opens it there
+ * (fake mode opens nothing). Unset: it stays as it is until a test changes it.
+ */
+export function fakeSettingsOpened(url: string) {
+  const ms = process.env.YOGURT_FAKE_SETTINGS_MS, kind = PERMISSION_KINDS.find((k) => SETTINGS_URL[k] === url)
+  if (ms === undefined || !kind) return
+  setTimeout(() => { if (kind === 'calendar') calendar = 'granted'; else fakeAccess[kind] = 'granted' }, Number(ms))
+}
 /** YOGURT_FAKE_ANSWER=deny: the person says no to the Mac's prompts */
 const answer: FakeAccess = process.env.YOGURT_FAKE_ANSWER === 'deny' ? 'denied' : 'granted'
 const ask = (k: keyof typeof fakeAccess) => { if (fakeAccess[k] === 'unknown') fakeAccess[k] = answer }
@@ -132,7 +142,7 @@ export const fakeHelper: Helper = async (args) => {
 }
 
 /** Fake mode: every prompt whisper and the notes model were given, for tests to read (prompts()) */
-export const fakePrompts = { whisper: [] as string[], notes: [] as string[], /** what was read in ahead of a prompt */ preloads: [] as string[], /** the language whisper was told for each chunk ('auto': detect) */ languages: [] as string[] }
+export const fakePrompts = { whisper: [] as string[], notes: [] as string[], /** what was read in ahead of a prompt */ preloads: [] as string[], /** the language whisper was told for each chunk ('auto': detect) */ languages: [] as string[], /** who read each chunk: parakeet, or whisper */ engines: [] as string[] }
 
 /** Fake mode: a clock tests can move forward, so "30 seconds without the mic" does not take 30 seconds. YOGURT_FAKE_CALL_GONE_MS shortens the wait before a recording stops by itself when its call ends */
 let skew = 0
@@ -156,12 +166,13 @@ export const fakeNow = () => Date.now() + skew
  *   permissions()                 what permissions.status() says now
  *   accessibility(on)             the person changes Accessibility access in System Settings
  *   permission([kind, access])    the person changes any of them in System Settings (mic, systemAudio, notifications, accessibility, calendar)
- *   notice() / noticeClick()      the system notification shown with the card (null: none); a click on it
+ *   notice() / noticeClick()      the call-ended system notification (null: none); a click on it
  *   micDevices(list | null)       the Mac's mics are now these ({uid, name, default}; null: the usual three)
  *   chatMeetings()                two finished meetings with transcripts and notes, indexed for chat across meetings (their ids)
+ *   messyMeeting()                a finished meeting said the way people talk: um, uh, stutters, an mm-hmm mid-sentence (its id)
  *   prompts()                     what whisper and the notes model were given so far
  */
-export function installFakeHooks(h: { silence(ms: number | null): Promise<void>; signals(r: Reading): Promise<void>; advance(ms: number): Promise<void>; widget(): unknown; main(): unknown; go(route: string): void; crashCapture(): void; warn(code: string): void; bigMeeting(n: number): string; manyMeetings(o: number | { n: number; clean?: boolean }): void; calendarChanged(): void; tray(): string[]; trayClick(id: string): void; trayAccelerators(): Record<string, string | undefined>; permissions(): Promise<unknown>; notice(): unknown; noticeClick(): void; chatMeetings(): Promise<string[]> }) {
+export function installFakeHooks(h: { silence(ms: number | null): Promise<void>; signals(r: Reading): Promise<void>; advance(ms: number): Promise<void>; widget(): unknown; main(): unknown; go(route: string): void; crashCapture(): void; warn(code: string): void; bigMeeting(n: number): string; manyMeetings(o: number | { n: number; clean?: boolean }): void; calendarChanged(): void; tray(): string[]; trayClick(id: string): void; trayAccelerators(): Record<string, string | undefined>; permissions(): Promise<unknown>; notice(): unknown; noticeClick(): void; chatMeetings(): Promise<string[]>; messyMeeting(): string }) {
   // kept: hooks other modules added before these
   ;(globalThis as Record<string, unknown>).__fake__ = {
     ...((globalThis as Record<string, unknown>).__fake__ as object | undefined),
@@ -188,6 +199,7 @@ export function installFakeHooks(h: { silence(ms: number | null): Promise<void>;
     notice: h.notice,
     noticeClick: h.noticeClick,
     chatMeetings: h.chatMeetings,
+    messyMeeting: h.messyMeeting,
     calendarEvents: (events: unknown[] | null) => { setFakeCalendar({ events }); h.calendarChanged() },
     calendarStatus: (status: string) => setFakeCalendar({ status }),
     micDevices: (list: FakeMic[] | null) => setFakeMics(list),
@@ -223,6 +235,36 @@ export function manyMeetings(store: Store, n: number, clean = false) {
     store.db.exec('COMMIT')
   } catch (e) { store.db.exec('ROLLBACK'); throw e }
   if (first) store.addSegments([{ meetingId: first, track: 'them', startMs: 0, endMs: 2000, text: '我们下周讨论预算的问题', speaker: null }])
+}
+
+/**
+ * A preview's library (preview.ts): forty finished meetings, each with its short line in the list, and one that ended
+ * a minute ago with its summary still to write. Yogurt writes that one as it opens (Summarizing), and Resume
+ * recording is offered on it for ten minutes after its end.
+ */
+export function previewMeetings(store: Store) {
+  manyMeetings(store, 40, true)
+  for (const m of store.meetings({ limit: 40 })) store.setGist(m.id, /^- (.+)$/m.exec(NOTES[m.title] ?? '')?.[1] ?? null)
+  const id = messyMeeting(store), endedAt = Date.now() - 60_000
+  store.updateMeeting(id, { startedAt: endedAt - 10 * 60_000, endedAt, state: 'stopped' })
+  store.setNotes(id, { enhanced: null })
+}
+
+/** Fake mode: a finished meeting said the way people talk, for the clean read */
+export function messyMeeting(store: Store): string {
+  const startedAt = Date.now() - 3_600_000
+  const m = store.createMeeting({ title: 'Launch check-in', startedAt, endedAt: startedAt + 10 * 60_000, eventId: null, app: null, attendees: [{ name: 'Ann Lee', email: null }], state: 'done' })
+  const lines: Array<[number, 'me' | 'them', string]> = [
+    [0, 'me', 'Um, so, how is the the launch looking?'],
+    [3_000, 'them', 'Uh, pretty good. I I think the site is ready,'],
+    [6_200, 'me', 'Mm-hmm.'],
+    [6_600, 'them', 'and we we can ship it on Tuesday.'],
+    [10_000, 'me', "Great. I don't think we need, uh, another review."],
+    [13_000, 'them', 'No, no, no. One more review, you know, just to be safe.'],
+  ]
+  store.addSegments(lines.map(([at, track, text]) => ({ meetingId: m.id, track, startMs: at, endMs: at + 2500, text, speaker: track === 'them' ? 'Ann Lee' : null })))
+  store.setNotes(m.id, { enhanced: '## Launch\n- The site goes live on Tuesday.' })
+  return m.id
 }
 
 /** Fake mode: two finished meetings to ask about across meetings: a pricing call yesterday and a launch plan three days ago */

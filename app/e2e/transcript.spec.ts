@@ -150,6 +150,75 @@ test('Transcript is a primary page: Escape keeps it open and Notes switches away
   } finally { await app.close() }
 })
 
+test('selecting a heavier note tab keeps all three labels and buttons in place', async () => {
+  const { app, page } = await launch()
+  try {
+    await page.setViewportSize({ width: 1100, height: 760 })
+    const id = await fake<string>(app, 'bigMeeting', 20)
+    await page.evaluate(id => window.yogurt.notes.setEnhanced(id, 'Review the draft.', 1), id)
+    await fake(app, 'go', `/note/${id}`)
+    const list = page.getByRole('tablist', { name: 'Meeting view' })
+    const tabs = list.getByRole('tab')
+    await expect(tabs).toHaveText(['Summary', 'My notes', 'Transcript'])
+    await expect(page.getByTestId('note-summary-tab')).toHaveAttribute('aria-selected', 'true')
+    await page.evaluate(async () => { await document.fonts.ready })
+    const boxes = () => tabs.evaluateAll(buttons => buttons.flatMap(button =>
+      [button, button.querySelector('.note-tab-label')!].map(el => {
+        const { x, width } = el.getBoundingClientRect()
+        return { x, width }
+      })))
+    const initial = await boxes()
+    for (const name of ['My notes', 'Transcript', 'Summary']) {
+      const tab = list.getByRole('tab', { name, exact: true })
+      await tab.click()
+      await expect(tab).toHaveAttribute('aria-selected', 'true')
+      await expect(tab).toHaveCSS('font-weight', '600')
+      expect(await boxes()).toEqual(initial)
+    }
+  } finally { await app.close() }
+})
+
+test('the note and player stay centred between the sidebar and Agenda as panels and tabs change', async () => {
+  const { app, page } = await launch()
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const id = await fake<string>(app, 'bigMeeting', 80)
+    await page.evaluate(id => window.yogurt.notes.setEnhanced(id, '## Launch\n- Review the draft.', 1), id)
+    await fake(app, 'go', `/note/${id}`)
+    await page.getByTestId('note-transcript-toggle').click()
+
+    const check = async (body: 'transcript-turn' | 'note-enhanced-editor' | 'note-mine' = 'transcript-turn') => {
+      const parts = [page.getByTestId('note-title'), page.locator('.note-primary-tabs'), page.getByTestId(body).first()]
+      if (body === 'transcript-turn') parts.push(page.getByTestId('player'))
+      for (const part of parts) {
+        await expect(part).toBeVisible()
+        await expect.poll(() => part.evaluate(el => {
+          const pane = el.closest('.workspace-page')!.getBoundingClientRect()
+          const box = el.getBoundingClientRect()
+          return Math.abs((box.left + box.right - pane.left - pane.right) / 2)
+        })).toBeLessThan(1)
+        expect((await part.boundingBox())!.width).toBeLessThanOrEqual(740)
+      }
+    }
+    await check()
+    await page.getByTestId('sidebar-collapse').press('Enter')
+    await expect(page.getByTestId('note-title')).toHaveCSS('width', '740px')
+    await check()
+    await page.getByRole('button', { name: 'Show Agenda' }).press('Enter')
+    await expect(page.getByRole('button', { name: 'Hide Agenda' })).toBeVisible()
+    await check()
+    await page.getByTestId('sidebar-expand').press('Enter')
+    await check()
+    await page.setViewportSize({ width: 1100, height: 760 })
+    await page.getByTestId('note-summary-tab').click()
+    await check('note-enhanced-editor')
+    await page.getByRole('button', { name: 'Hide Agenda' }).press('Enter')
+    await page.getByTestId('note-notes-tab').click()
+    await check('note-mine')
+  } finally { await app.close() }
+})
+
 test('transcription trouble shows in the widget in plain words', async () => {
   const { app, page } = await launch({ YOGURT_BACKGROUND: '1' })
   try {
@@ -202,6 +271,37 @@ test('each line shows when it was said, from the start of the meeting; no player
     await expect(lines.filter({ hasText: 'Can we go over the launch plan' }).getByTestId('transcript-time')).toHaveText('0:00', { timeout: 30_000 })
     await expect(lines.filter({ hasText: 'The site goes live on Tuesday' }).getByTestId('transcript-time')).toHaveText('0:05', { timeout: 30_000 })
     await expect(page.getByTestId('player')).toHaveCount(0)
+
+    // copied, the words come as shown: each line's time is for screen readers, never pasted mid-sentence
+    await page.evaluate(() => {
+      const ls = [...document.querySelectorAll('[data-testid="transcript-line"]')]
+      const from = ls.find((l) => l.textContent?.includes('Can we go over the launch plan'))!
+      const to = ls.find((l) => l.textContent?.includes('The site goes live on Tuesday'))!
+      const r = document.createRange()
+      r.setStartBefore(from); r.setEndAfter(to)
+      getSelection()!.removeAllRanges(); getSelection()!.addRange(r)
+      document.execCommand('copy')
+    })
+    const copied = await app.evaluate(async ({ clipboard }) => {
+      const item = (await clipboard.read())[0]
+      const get = async (type: string) => (item?.types.includes(type) ? (await item.getType(type) as Blob).text() : '')
+      return { text: await get('text/plain'), html: await get('text/html') }
+    })
+    // one line per turn, with when and who, and no blank lines between them
+    expect(copied.text).toMatch(/^\[0:00\] [^\n:]+: [^\n]*Can we go over the launch plan/)
+    expect(copied.text).toMatch(/^\[0:05\] Ann Lee: [^\n]*The site goes live on Tuesday/m)
+    expect(copied.text).not.toContain('\n\n')
+    expect(copied.html).toMatch(/<p>\[0:05\] <strong>Ann Lee<\/strong>: [^<]*The site goes live on Tuesday/)
+
+    // words picked inside one line are just those words
+    await page.evaluate(() => {
+      const text = [...document.querySelectorAll('[data-testid="transcript-text"]')].find((l) => l.textContent?.includes('The site goes live on Tuesday'))!.firstChild!
+      const r = document.createRange()
+      r.setStart(text, text.textContent!.indexOf('goes live')); r.setEnd(text, text.textContent!.indexOf('goes live') + 'goes live'.length)
+      getSelection()!.removeAllRanges(); getSelection()!.addRange(r)
+      document.execCommand('copy')
+    })
+    expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toBe('goes live')
   } finally { await app.close() }
 })
 
@@ -210,10 +310,10 @@ test('the transcript follows new lines, unless the person scrolled up to read', 
   try {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await startMeeting(app, page)
-    const list = page.getByTestId('transcript')
+    const list = page.getByTestId('note-page-scroll')
     await expect(list).toBeVisible()
-    // a short list, so a few lines overflow it
-    await list.evaluate((el) => { el.style.flex = 'none'; el.style.height = '60px' })
+    // Keep 60px below the tab fade, so a few lines overflow the content viewport.
+    await list.evaluate((el) => { el.style.flex = 'none'; el.style.height = `${parseFloat(getComputedStyle(el).scrollPaddingTop) + 60}px` })
     const lines = page.getByTestId('transcript-line')
     await expect(lines.filter({ hasText: 'The site goes live on Tuesday' })).toBeVisible({ timeout: 30_000 })
     const atBottom = () => list.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight < 4)
@@ -226,7 +326,7 @@ test('the transcript follows new lines, unless the person scrolled up to read', 
     // Reduced motion reaches the newest line immediately, with no smooth-scroll travel.
     expect(await page.getByTestId('transcript-latest').evaluate((button) => {
       ;(button as HTMLButtonElement).click()
-      const list = document.querySelector('[data-testid="transcript"]')!
+      const list = document.querySelector('[data-testid="note-page-scroll"]')!
       return list.scrollHeight - list.scrollTop - list.clientHeight < 4
     })).toBe(true)
     await expect.poll(atBottom).toBe(true)
@@ -292,31 +392,6 @@ async function stopped(app: ElectronApplication, page: Page) {
   await expect(page.getByTestId('player')).toBeVisible({ timeout: 15_000 })
   return (await page.evaluate(() => window.yogurt.nav.current())).slice('/note/'.length)
 }
-
-test('the transcript scrolls behind its pill and the final line can clear the controls', async () => {
-  const { app, page } = await launch()
-  try {
-    await stopped(app, page)
-    const list = page.getByTestId('transcript'), player = page.getByTestId('player')
-    const bottom = (await list.boundingBox())!
-    const controls = (await player.boundingBox())!
-    expect(controls.width).toBeLessThanOrEqual(412)
-    await expect(player).toHaveCSS('border-radius', '22px')
-    expect(bottom.y + bottom.height).toBeGreaterThan(controls.y + controls.height)
-    const footer = (await page.locator('.note-footer').boundingBox())!
-    expect(footer.y - controls.y - controls.height).toBeLessThanOrEqual(12)
-    await list.evaluate(el => { el.scrollTop = el.scrollHeight })
-    const last = (await page.getByTestId('transcript-turn').last().boundingBox())!
-    expect(last.y + last.height).toBeLessThan(controls.y)
-    await page.getByTestId('player-toggle').click()
-    await expect(page.getByTestId('player-toggle')).toHaveAttribute('aria-label', 'Pause')
-    await page.getByTestId('player-speed').click()
-    await expect(page.getByTestId('player-speed')).toHaveText('1.5×')
-    await page.emulateMedia({ contrast: 'more' })
-    await expect(player).toHaveCSS('backdrop-filter', 'none')
-    await expect(player).toHaveCSS('background-color', /^rgb\(/)
-  } finally { await app.close() }
-})
 /** replaces a track's stand-in file: seconds of silence, or bytes that are not audio, or nothing */
 const setTrack = (app: ElectronApplication, id: string, track: string, what: number | 'garbage' | 'gone') =>
   app.evaluate((_e, [id, track, what]) => {
@@ -429,14 +504,15 @@ async function playingLong(app: ElectronApplication, page: Page) {
   await fake(app, 'go', `/note/${id}`)
   await page.getByTestId('note-transcript-toggle').click()
   await expect(page.getByTestId('player')).toBeVisible()
-  const list = page.getByTestId('transcript')
+  const list = page.getByTestId('note-page-scroll')
   const playingLine = page.locator('[data-testid="transcript-line"][data-playing]')
   const playingNo = async () => Number((await playingLine.textContent())?.match(/Line (\d+) /)?.[1])
   /** where the line being played sits in the list, as a share of its height (0 top, 1 bottom) */
   const where = () => page.evaluate(() => {
-    const l = document.querySelector('[data-testid="transcript"]')!.getBoundingClientRect()
+    const l = document.querySelector('[data-testid="note-page-scroll"]')!.getBoundingClientRect()
     const r = document.querySelector('[data-testid="transcript-line"][data-playing]')?.getBoundingClientRect()
-    return r ? (r.top - l.top) / l.height : null
+    const top = Math.max(l.top, document.querySelector('.note-primary-tabs')!.getBoundingClientRect().bottom)
+    return r ? (r.top - top) / (l.bottom - top) : null
   })
   const comfy = async () => { const at = await where(); return at !== null && at > 0 && at < 0.75 }
   const scrollTop = () => list.evaluate((el) => el.scrollTop)
@@ -582,79 +658,6 @@ test('paused, the mark stays and nothing scrolls; clicking a line follows again;
     expect(await scrollTop()).toBe(searched)
     await expect(page.getByTestId('transcript-follow')).toHaveCount(0)
   } finally { await app.close() }
-})
-
-for (const colorScheme of ['light', 'dark'] as const) test(`the player pill hides only for reading scrolls in ${colorScheme}`, async ({}, testInfo) => {
-  const { app, page } = await launch()
-  try {
-    await page.context().tracing.start({ screenshots: true, snapshots: true })
-    await page.emulateMedia({ colorScheme, reducedMotion: 'no-preference' })
-    const id = await fake<string>(app, 'bigMeeting', 400)
-    await fake(app, 'go', `/note/${id}`)
-    await page.getByTestId('note-transcript-toggle').click()
-    const list = page.getByTestId('transcript'), player = page.getByTestId('player')
-    const dock = page.locator('.transcript-player-dock')
-    await expect(player).toBeVisible()
-    await expect(list).toHaveAttribute('data-loaded', 'true')
-    await expect(page.getByTestId('transcript-line')).toHaveCount(400)
-    await expect.poll(() => list.evaluate(el => el.clientHeight > 0 && el.scrollHeight - el.clientHeight > 600)).toBe(true)
-    // Hover waits for the live list to receive input after the tab's view transition.
-    await list.hover()
-    // Moving the list without user input never hides the controls.
-    await list.evaluate(el => { el.scrollTop = 240 })
-    await expect.poll(() => list.evaluate(el => el.scrollTop)).toBe(240)
-    await expect(dock).toHaveAttribute('data-hidden', 'false')
-    await page.mouse.wheel(0, 120)
-    await expect(dock).toHaveAttribute('data-hidden', 'true')
-    await expect.poll(() => list.evaluate(el => el.scrollTop)).toBeGreaterThanOrEqual(264)
-    await expect(player).toHaveCSS('opacity', '0')
-    await page.mouse.wheel(0, -40)
-    await expect(dock).toHaveAttribute('data-hidden', 'false')
-    await expect(player).toHaveCSS('opacity', '1')
-    // Opacity finishes before the return spring settles.
-    await expect.poll(() => player.evaluate(el => el.getAnimations().length)).toBe(0)
-    await page.mouse.wheel(0, 120)
-    await expect(dock).toHaveAttribute('data-hidden', 'true')
-    await expect(dock).toHaveAttribute('data-hidden', 'false', { timeout: 2000 })
-    await expect(player).toHaveCSS('opacity', '1')
-    await expect.poll(() => player.evaluate(el => el.getAnimations().length)).toBe(0)
-
-    await page.getByTestId('player-toggle').focus()
-    await page.mouse.wheel(0, 120)
-    await expect(dock).toHaveAttribute('data-hidden', 'false')
-    await page.getByTestId('recording-menu').click()
-    await expect(page.getByTestId('recording-delete')).toBeVisible()
-    await list.hover()
-    await page.mouse.wheel(0, 120)
-    await expect(dock).toHaveAttribute('data-hidden', 'false')
-    await page.keyboard.press('Escape')
-    await page.getByTestId('player-toggle').click()
-    await expect(page.getByTestId('player-toggle')).toHaveAttribute('aria-label', 'Pause')
-    await list.evaluate(el => { el.tabIndex = -1; el.focus({ preventScroll: true }) })
-    await list.hover()
-    await page.mouse.wheel(0, 120)
-    await expect(dock).toHaveAttribute('data-hidden', 'false')
-
-    await page.getByTestId('player-toggle').click()
-    await expect(page.getByTestId('player-toggle')).toHaveAttribute('aria-label', 'Play')
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
-    await list.evaluate(el => { el.focus({ preventScroll: true }); el.scrollTop = 240 })
-    await expect.poll(() => list.evaluate(el => el.scrollTop)).toBe(240)
-    await list.hover()
-    await page.mouse.wheel(0, 120)
-    await expect(dock).toHaveAttribute('data-hidden', 'true')
-    await expect(player).toHaveCSS('transform', 'none')
-    await expect(player).toHaveCSS('transition-property', 'opacity')
-    await list.evaluate(el => { el.scrollTop = el.scrollHeight })
-    await expect(dock).toHaveAttribute('data-hidden', 'false')
-    await expect(player).toHaveCSS('opacity', '1')
-    await expect.poll(() => player.evaluate(el => el.getAnimations().length)).toBe(0)
-    const last = (await page.getByTestId('transcript-turn').last().boundingBox())!
-    const pill = (await player.boundingBox())!
-    expect(last.y + last.height).toBeLessThan(pill.y)
-  } finally {
-    await page.context().tracing.stop({ path: testInfo.outputPath('trace.zip') }).finally(() => app.close())
-  }
 })
 
 test('find navigates a long transcript without filtering or redrawing its rows', async () => {

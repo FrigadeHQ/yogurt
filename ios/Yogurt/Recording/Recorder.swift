@@ -39,12 +39,16 @@ final class Recorder: @unchecked Sendable {
     private var reportedFailure = false
     /// atomics, not a lock: the audio thread that sets them must never wait
     private let running = Atomic<Bool>(false)
-    /// the level's bits (a Double)
-    private let heard = Atomic<UInt64>(0)
+    /// Raw dBFS and capture time; reading a stalled tap must not keep the speech gate open.
+    private let heard = Atomic<UInt64>((-Double.infinity).bitPattern)
+    private let heardAt = Atomic<UInt64>(0)
     private var observers: [NSObjectProtocol] = []
 
-    /// The meter's level now, 0…1; the screen reads it each frame.
-    var level: Double { running.load(ordering: .relaxed) ? Double(bitPattern: heard.load(ordering: .relaxed)) : 0 }
+    var level: SpeechWave.Sample {
+        guard running.load(ordering: .relaxed) else { return .init() }
+        let at = Double(bitPattern: heardAt.load(ordering: .acquiring))
+        return .init(db: Double(bitPattern: heard.load(ordering: .relaxed)), at: at)
+    }
 
     /// The audio written so far, in ms.
     var durationMs: Int {
@@ -87,15 +91,19 @@ final class Recorder: @unchecked Sendable {
         if let mic = session.availableInputs?.first(where: { $0.portType == .builtInMic }) { try? session.setPreferredInput(mic) }
     }
 
-    func pause() {
+    /// Writing stops. A pause by you keeps the microphone on: iOS won't let an app in the background turn it back on,
+    /// so Resume on the Lock Screen would fail and the file would be lost while the app sleeps.
+    func pause(keepingMicrophone: Bool = false) {
         engineQueue.sync {
             setRunning(false)
-            engine.pause()
+            if !keepingMicrophone { engine.pause() }
         }
     }
 
     func resume() throws {
         try engineQueue.sync {
+            // the microphone stayed on: writing picks up again
+            if engine.isRunning { setRunning(true); return }
             let session = AVAudioSession.sharedInstance()
             try session.setActive(true)
             Self.preferBuiltInMic(session)
@@ -151,8 +159,9 @@ final class Recorder: @unchecked Sendable {
 
     private func meter(_ buffer: AVAudioPCMBuffer) {
         guard let data = buffer.floatChannelData else { return }
-        let level = micLevel(dbfs: dbfs(rms: UnsafeBufferPointer(start: data[0], count: Int(buffer.frameLength))))
+        let level = dbfs(rms: UnsafeBufferPointer(start: data[0], count: Int(buffer.frameLength)))
         heard.store(level.bitPattern, ordering: .relaxed)
+        heardAt.store(Date().timeIntervalSinceReferenceDate.bitPattern, ordering: .releasing)
     }
 
     // MARK: - File
@@ -220,7 +229,8 @@ final class Recorder: @unchecked Sendable {
                 guard let self, let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
                       let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
                 let report = self.events.interrupted
-                if type == .began { self.setRunning(false) }
+                // a call takes the microphone even during a pause, so Resume has to start it again
+                if type == .began { self.setRunning(false); self.engineQueue.async { self.engine.pause() } }
                 Task { @MainActor in report(type == .began) }
             },
             // a headset plugged in or taken out: the input's format can change, so the tap starts again

@@ -6,13 +6,46 @@ import { LOCALES, type Entry } from '../src/shared/i18n'
 import { i18nKeys } from '../scripts/i18n-keys.mjs'
 
 const keys: string[] = i18nKeys()
+// Keep the previous search, recording-indicator and microphone tooltip translations alongside their replacements.
+const retainedLabels = ['Meetings with {name}', 'Mute', 'Mute my mic in Yogurt', 'Show Yogurt in the menu bar to hide the pill.', 'Show floating recording pill', 'Unmute', 'Unmute my mic in Yogurt']
 const dir = join(__dirname, '../src/shared/locales')
 const load = (id: string): Record<string, Entry> => JSON.parse(readFileSync(join(dir, `${id}.json`), 'utf8'))
 const blanks = (s: string) => [...new Set(s.match(/\{\w+\}/g) ?? [])].sort()
 const forms = (e: Entry) => (typeof e === 'string' ? [e] : Object.values(e))
 
+it.each(['Link a calendar event', 'Created {date}'])('translates note preparation metadata in every locale (%s)', key => {
+  expect(keys).toContain(key)
+  for (const { id } of LOCALES) {
+    const value = load(id)[key]
+    expect(value).toBeTypeOf('string')
+    expect(value).not.toBe('')
+    expect(blanks(value as string)).toEqual(blanks(key))
+    if (id !== 'en') expect(value).not.toBe(key)
+  }
+})
+
+it('translates the My notes prompt in every locale', () => {
+  const key = 'Add notes to guide the summary'
+  expect(keys).toContain(key)
+  for (const { id } of LOCALES) {
+    expect(load(id)[key]).toBeTypeOf('string')
+    expect(load(id)[key]).not.toBe('')
+    if (id !== 'en') expect(load(id)[key]).not.toBe(key)
+    expect(load(id)).not.toHaveProperty('You can add notes here to guide the summary.')
+  }
+})
+
+it('translates the compact meeting-list statuses in all 32 locales', () => {
+  for (const { id } of LOCALES) for (const key of ['Not transcribed', 'Waiting', 'Stopped', "Couldn't transcribe", "Couldn't summarize"]) {
+    expect(keys).toContain(key)
+    expect(load(id)[key]).toBeTypeOf('string')
+    expect(load(id)[key]).not.toBe('')
+    if (id !== 'en') expect(load(id)[key]).not.toBe(key)
+  }
+})
+
 it('translates summary cancellation and its restart state in every locale', () => {
-  for (const { id } of LOCALES) for (const key of ['Stop summarizing', 'Preparing…', 'Writing the summary', 'Summary stopped.', 'Generate summary']) {
+  for (const { id } of LOCALES) for (const key of ['Stop summarizing', 'Preparing…', 'Summarizing…', 'You can generate a summary when you are ready.', 'Generate summary']) {
     expect(keys).toContain(key)
     if (id === 'en' && (key === 'Generate summary' || key === 'Preparing…')) continue
     expect(load(id)[key]).toBeTypeOf('string')
@@ -24,7 +57,7 @@ it('translates summary cancellation and its restart state in every locale', () =
 it('translates the app location choice and removes the old Mac toggle labels', () => {
   for (const { id } of LOCALES) {
     const table = load(id)
-    for (const key of ['Show Yogurt in', 'Menu bar and Dock', 'Menu bar only', 'Dock only']) {
+    for (const key of ['Show Yogurt in', 'Menu bar and Dock', 'Menu bar only', 'Dock only', 'Neither', 'To bring Yogurt back, open it from Spotlight or Applications, or use the Open Yogurt shortcut in Keyboard shortcuts. To quit, press ⌘Q in its window.']) {
       expect(keys).toContain(key)
       expect(table[key]).toBeTypeOf('string')
       expect(table[key]).not.toBe('')
@@ -37,12 +70,36 @@ it('translates the app location choice and removes the old Mac toggle labels', (
   }
 })
 
-it('translates the summary waiting label in every locale', () => {
-  const key = 'Reading the transcript…'
+it('translates the background indicator and retires the Off hints in every locale', () => {
+  const retired = ['Show Yogurt in the menu bar to turn this off.', 'When off, the Dock icon shows you’re recording.', 'When off, the taskbar icon shows you’re recording.', 'Appears while you record with Yogurt in the background.']
+  for (const key of retired) expect(keys).not.toContain(key)
+  for (const { id } of LOCALES) {
+    const table = load(id)
+    for (const key of retired) expect(table).not.toHaveProperty(key)
+    for (const key of ['Appears only when you’re recording and Yogurt is in the background.', 'The Notch option uses your MacBook’s built-in screen.', 'Notch needs your MacBook’s built-in screen open.', 'This meeting has no audio to transcribe again in another language.', 'Yogurt is recording']) {
+      expect(keys).toContain(key)
+      if (id === 'en' && key === 'Yogurt is recording') continue // The existing English label uses the key fallback.
+      expect(table[key]).toBeTypeOf('string')
+      expect(table[key]).not.toBe('')
+      if (id !== 'en') expect(table[key]).not.toBe(key)
+    }
+  }
+})
+
+it.each(['Summarizing…', 'Transcribing', 'Summarizing'])('translates the processing status in every locale (%s)', key => {
   expect(keys).toContain(key)
   for (const { id } of LOCALES) {
     expect(load(id)[key]).toBeTypeOf('string')
     expect(load(id)[key]).not.toBe('')
+    if (id !== 'en') expect(load(id)[key]).not.toBe(key)
+  }
+})
+
+it('translates the sidebar splitter label in every locale', () => {
+  const key = 'Resize sidebar'
+  expect(keys).toContain(key)
+  for (const { id } of LOCALES) {
+    expect(load(id)[key]).toBeTypeOf('string')
     if (id !== 'en') expect(load(id)[key]).not.toBe(key)
   }
 })
@@ -89,9 +146,10 @@ it('translates agenda marker labels in every locale', () => {
 })
 
 it('translates the contextual recording action and menu timing in every locale', () => {
+  expect(keys).not.toContain('Record {title}')
   for (const { id } of LOCALES) {
     const table = load(id)
-    for (const key of ['New recording', 'Record {title}', 'Take notes · {title}', 'Resume notes · {title}', 'Take notes · {count} now', 'Now', 'in {count} min']) {
+    for (const key of ['New recording', 'Record', 'Take notes · {title}', 'Resume notes · {title}', 'Now', 'in {count} min', 'All day · {titles}']) {
       expect(keys).toContain(key)
       expect(table[key]).toBeDefined()
       expect(forms(table[key]).every(value => value.trim().length > 0)).toBe(true)
@@ -179,8 +237,8 @@ describe('English', () => {
     const counted = keys.filter((k) => k.includes('{count}'))
     expect(counted.filter((k) => typeof en[k] !== 'object' || !en[k].one || !en[k].other)).toEqual([])
   })
-  it('keeps no forms for text the app no longer shows', () => {
-    expect(Object.keys(en).filter((k) => !keys.includes(k))).toEqual([])
+  it('keeps exactly the retained labels beyond the current UI strings', () => {
+    expect(Object.keys(en).filter((k) => !keys.includes(k)).sort()).toEqual(retainedLabels)
   })
 })
 
@@ -193,8 +251,8 @@ describe.each(LOCALES.filter((l) => l.id !== 'en'))('$english', ({ id }) => {
   it('translates everything the app shows', () => {
     expect(keys.filter((k) => !(k in table))).toEqual([])
   })
-  it('keeps nothing the app no longer shows', () => {
-    expect(Object.keys(table).filter((k) => !keys.includes(k))).toEqual([])
+  it('keeps exactly the retained labels beyond the current UI strings', () => {
+    expect(Object.keys(table).filter((k) => !keys.includes(k)).sort()).toEqual(retainedLabels)
   })
   it('keeps every blank, and leaves none empty', () => {
     const wrong = Object.entries(table).filter(([k, v]) => {
@@ -316,5 +374,73 @@ it('translates both citation destinations in every locale', () => {
     expect(load(id)[key]).toBeTypeOf('string')
     expect(load(id)[key]).not.toBe('')
     if (id !== 'en') expect(load(id)[key]).not.toBe(key)
+  }
+})
+
+it('translates each active Ask wording in every locale', () => {
+  for (const { id } of LOCALES) for (const key of ['Thinking…', 'Loading the model…', 'Writing the answer…', 'Stirring…', 'Swirling…', 'Culturing…', 'Churning…', 'Whisking…', 'Folding in…', 'Blending…', 'Straining…', 'Thickening…', 'Setting…', 'Chilling…', 'Spooning…', 'Layering…', 'Topping…', 'Smoothing…', 'Fermenting…', 'Summaries were shortened to fit.', 'There were no meetings from {from} to {to}.', 'These meetings do not have summaries yet.', 'There are too many meetings in this period. Try a shorter period.']) {
+    expect(keys).toContain(key)
+    expect(load(id)[key]).toBeTypeOf('string')
+    expect(load(id)[key]).not.toBe('')
+    if (id !== 'en') expect(load(id)[key]).not.toBe(key)
+  }
+})
+
+it('removes the retired Ask waiting words from every locale', () => {
+  for (const { id } of LOCALES) for (const key of ['Considering…', 'Working through it…']) expect(load(id)[key]).toBeUndefined()
+})
+
+it('translates both spoken-language confirmation states in every locale', () => {
+  for (const key of ['Transcribe again in {language}?', 'Transcribe again with Auto?',
+    'Yogurt can listen to this recording again using the new language setting.',
+    'Yogurt will transcribe this recording again after you stop. New words use the new language now.']) {
+    expect(keys).toContain(key)
+    for (const { id } of LOCALES) {
+      expect(load(id)[key]).toBeTypeOf('string')
+      expect(load(id)[key]).not.toBe('')
+      if (id !== 'en') expect(load(id)[key]).not.toBe(key)
+    }
+  }
+})
+
+
+it('keeps numeric Trash toast counts attached to their nouns in every locale', () => {
+  for (const { id } of LOCALES) {
+    for (const key of ['{count} meetings moved to Trash', '{count} meetings moved to Trash.', '{live} links are still live.']) {
+      for (const text of forms(load(id)[key])) {
+        if (/\{(?:count|live)\}/.test(text)) expect(text, `${id}: ${text}`).toMatch(/\{(?:count|live)\}(?:\u00a0|\u2060|টি\u00a0)/)
+      }
+    }
+  }
+})
+
+it('translates native calendar detail actions and guest replies in all locales', () => {
+  for (const { id } of LOCALES) for (const key of ['Accepted', 'Declined', 'Tentative', 'No reply', 'Delegated', 'Join without recording', 'Open in Calendar']) {
+    expect(keys).toContain(key)
+    expect(load(id)[key]).toBeTypeOf('string')
+    expect(load(id)[key]).not.toBe('')
+    if (id !== 'en') expect(load(id)[key]).not.toBe(key)
+  }
+})
+
+it('translates the calendar lead countdown and provider action in all locales', () => {
+  for (const { id } of LOCALES) for (const key of ['Upcoming in {time}', 'Join {provider} meeting']) {
+    expect(keys).toContain(key)
+    expect(load(id)[key]).toBeTypeOf('string')
+    expect(blanks(load(id)[key] as string)).toEqual(blanks(key))
+    if (id !== 'en') expect(load(id)[key]).not.toBe(key)
+  }
+})
+
+it('translates the reason a meeting waits for a dictation in every locale', () => {
+  const key = 'Waiting for dictation to finish'
+  expect(keys).toContain(key)
+  for (const { id } of LOCALES) {
+    const value = load(id)[key]
+    expect(value).toBeTypeOf('string')
+    expect(value).not.toBe('')
+    if (id !== 'en') expect(value).not.toBe(key)
+    // not the wording of another wait
+    for (const other of ['Waiting', 'Waiting for recording to stop', 'Waiting for the speech model', 'Waiting for the summary…']) expect(value).not.toBe(load(id)[other])
   }
 })

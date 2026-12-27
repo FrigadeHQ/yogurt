@@ -1,8 +1,14 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'react';
-import { createMotion, setReal, shapeAt, stepMotion, SET_SECONDS } from '../../../shared/downloadBlob';
+import { createMotion, setReal, shapeAt, stepMotion, DROPS, SET_SECONDS } from '../../../shared/downloadBlob';
+import icon from '../../../../build/AppIcon.icon/icon.json';
 import { MARK, MARK_FIT } from '../../../shared/logo';
 import { useReducedMotion } from '../motion';
-/** Dock icon art: only the purple mass is filtered; the white mark stays crisp. */
+// Onboarding always uses the app icon's standard appearance.
+const srgb = (fill: string) => `color(srgb ${fill.slice(5).split(',').slice(0, 3).join(' ')})`;
+const [faceStart, faceEnd] = icon['fill-specializations'][0].value['linear-gradient'].map(srgb);
+const markFill = srgb(icon.groups[0].layers[0]['fill-specializations'][0].value.solid);
+
+/** Only the mass is filtered. The mark stays crisp as the icon takes shape. */
 export function DownloadBlob({ fraction, paused = false, onShown }: {
     fraction: number;
     paused?: boolean;
@@ -51,7 +57,7 @@ export function DownloadBlob({ fraction, paused = false, onShown }: {
                 if (s.firm === 1)
                     group.removeAttribute('filter');
                 else
-                    group.setAttribute('filter', `url(#${id}-goo-light)`);
+                    group.setAttribute('filter', `url(#${id}-goo)`);
                 lastFirm = s.firm;
             }
             const percent = Math.floor((reduced ? m.real : m.shown) * 100 + 1e-8);
@@ -101,11 +107,57 @@ export function DownloadBlob({ fraction, paused = false, onShown }: {
         return () => { cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', visibility); wake.current = () => { }; };
     }, [id, reduced, paused]);
     useEffect(() => { setReal(motion.current, fraction); wake.current(); }, [fraction]);
-    return (<svg ref={svgRef} className="ob-download-blob" data-testid="download-blob" viewBox="0 0 240 240" width="240" height="240" aria-hidden="true"><defs>
- <filter id={`${id}-goo-light`} x="0" y="0" width="240" height="240" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
- <feTurbulence type="fractalNoise" baseFrequency=".018 .022" numOctaves="1" seed="9" result="warp"/>
- <feDisplacementMap className="displacement" in="SourceGraphic" in2="warp" scale="10" xChannelSelector="R" yChannelSelector="G"/>
- <feGaussianBlur className="blur" stdDeviation="2.85"/><feColorMatrix className="threshold" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 16.47 -7.735"/>
- </filter><linearGradient id={`${id}-drops-light`} gradientUnits="userSpaceOnUse" x1="-46" y1="-46" x2="-23" y2="46"><stop stopColor="color-mix(in srgb, var(--accent) 80%, white)"/><stop offset=".45" stopColor="var(--accent)"/><stop offset="1" stopColor="color-mix(in srgb, var(--accent) 82%, black)"/></linearGradient></defs>
- <g className="goo-group" filter={`url(#${id}-goo-light)`}><g className="mass" transform="translate(120 120)"><g fill={`url(#${id}-drops-light)`}><circle className="drop" r="0"/><circle className="drop" r="0"/><circle className="drop" r="0"/><circle className="drop" r="0"/><circle className="drop" r="0"/><circle className="drop" r="0"/><circle className="lobe" r="0"/><circle className="lobe" r="0"/></g><g className="icon-art" transform="scale(0.3898305084745763) translate(-128 -128)"><defs><linearGradient id={`${id}-light-face`} x1="0" y1="0" x2=".25" y2="1"><stop stopColor="color-mix(in srgb, var(--accent) 80%, white)"/><stop offset=".45" stopColor="var(--accent)"/><stop offset="1" stopColor="color-mix(in srgb, var(--accent) 82%, black)"/></linearGradient><linearGradient id={`${id}-light-rim`} x2=".2" y2="1"><stop stopColor="color-mix(in srgb, var(--accent) 28%, white)"/><stop offset=".48" stopColor="color-mix(in srgb, var(--accent) 55%, white)"/><stop offset="1" stopColor="color-mix(in srgb, var(--accent) 92%, black)"/></linearGradient><filter id={`${id}-light-grain`}><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComposite in2="SourceGraphic" operator="in"/><feBlend in="SourceGraphic" mode="soft-light"/></filter><filter id={`${id}-light-mark-shadow`} x="-30%" y="-20%" width="160%" height="160%"><feDropShadow dx="0" dy="2.5" stdDeviation="2" floodColor="black" floodOpacity=".32"/></filter><clipPath id={`${id}-light-face-clip`}><rect x="10" y="10" width="236" height="236" rx="53"/></clipPath></defs><rect x="10" y="10" width="236" height="236" rx="53" fill={`url(#${id}-light-face)`}/><rect x="10" y="10" width="236" height="236" rx="53" fill="var(--accent)" filter={`url(#${id}-light-grain)`} opacity=".18" clipPath={`url(#${id}-light-face-clip)`}/><g className="icon-rim" opacity="0"><rect x="10.8" y="10.8" width="234.4" height="234.4" rx="52.2" fill="none" stroke="color-mix(in srgb, var(--accent) 92%, black)" strokeWidth="1.6"/><rect x="14" y="14" width="228" height="228" rx="49" fill="none" stroke={`url(#${id}-light-rim)`} strokeWidth="2"/></g></g></g></g><g className="mark-motion" transform="translate(120 120)"><g className="crisp-mark" transform="scale(0.3898305084745763) translate(-128 -128)"><g transform="translate(52.10208070530504 52.10208070530504) scale(1.5179583858938992)" fill="#fff" filter={`url(#${id}-light-mark-shadow)`}><path d={MARK} transform={MARK_FIT} fillRule="evenodd"/></g></g></g><defs><clipPath id={`${id}-finish-clip-light`}><rect x="74" y="74" width="92" height="92" rx="20.661016949152543"/></clipPath><linearGradient id={`${id}-finish-light-light`} x1="0" y1="0" x2="1" y2="0"><stop stopColor="#fff" stopOpacity="0"/><stop offset=".5" stopColor="#fff" stopOpacity=".18"/><stop offset="1" stopColor="#fff" stopOpacity="0"/></linearGradient></defs><g className="finish-shimmer" clipPath={`url(#${id}-finish-clip-light)`}><g className="finish-band"><rect x="100" y="40" width="40" height="160" transform="rotate(-25 120 120)" fill={`url(#${id}-finish-light-light)`}/></g></g></svg>);
+    return (
+        <svg ref={svgRef} className="ob-download-blob" data-testid="download-blob" viewBox="0 0 240 240" width="240" height="240" aria-hidden="true">
+            <defs>
+                <filter id={`${id}-goo`} x="0" y="0" width="240" height="240" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+                    <feTurbulence type="fractalNoise" baseFrequency=".018 .022" numOctaves="1" seed="9" result="warp" />
+                    <feDisplacementMap className="displacement" in="SourceGraphic" in2="warp" scale="10" xChannelSelector="R" yChannelSelector="G" />
+                    <feGaussianBlur className="blur" stdDeviation="2.85" />
+                    <feColorMatrix className="threshold" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 16.47 -7.735" />
+                </filter>
+                <linearGradient id={`${id}-face`} x1="0" y1="0" x2=".25" y2="1">
+                    <stop stopColor={faceStart} /><stop offset="1" stopColor={faceEnd} />
+                </linearGradient>
+                <linearGradient id={`${id}-drops`} href={`#${id}-face`} gradientUnits="userSpaceOnUse" x1="-46" y1="-46" x2="-23" y2="46" />
+                <linearGradient id={`${id}-rim`} x2=".2" y2="1">
+                    <stop stopColor="white" stopOpacity=".42" /><stop offset="1" stopColor="white" stopOpacity="0" />
+                </linearGradient>
+                <filter id={`${id}-shadow`} x="-30%" y="-20%" width="160%" height="160%">
+                    <feDropShadow dx="0" dy="2.5" stdDeviation="2" floodColor="black" floodOpacity=".15" />
+                </filter>
+                <clipPath id={`${id}-finish-clip`}><rect x="74" y="74" width="92" height="92" rx="20.661016949152543" /></clipPath>
+                <linearGradient id={`${id}-shine`} x1="0" y1="0" x2="1" y2="0">
+                    <stop stopColor="white" stopOpacity="0" /><stop offset=".5" stopColor="white" stopOpacity=".18" /><stop offset="1" stopColor="white" stopOpacity="0" />
+                </linearGradient>
+            </defs>
+            <g className="goo-group" filter={`url(#${id}-goo)`}>
+                <g className="mass" transform="translate(120 120)">
+                    <g fill={`url(#${id}-drops)`}>
+                        {DROPS.map((_, i) => <circle key={i} className="drop" r="0" />)}
+                        <circle className="lobe" r="0" /><circle className="lobe" r="0" />
+                    </g>
+                    <g className="icon-art" transform="scale(0.3898305084745763) translate(-128 -128)">
+                        <rect x="10" y="10" width="236" height="236" rx="53" fill={`url(#${id}-face)`} />
+                        <g className="icon-rim" opacity="0">
+                            <rect x="11" y="11" width="234" height="234" rx="52" fill="none" stroke={`url(#${id}-rim)`} strokeWidth="2" />
+                        </g>
+                    </g>
+                </g>
+            </g>
+            <g className="mark-motion" transform="translate(120 120)">
+                <g className="crisp-mark" transform="scale(0.3898305084745763) translate(-128 -128)">
+                    <g transform="translate(52.10208070530504 52.10208070530504) scale(1.5179583858938992)"
+                        fill={markFill} filter={`url(#${id}-shadow)`}>
+                        <path d={MARK} transform={MARK_FIT} fillRule="evenodd" />
+                    </g>
+                </g>
+            </g>
+            <g className="finish-shimmer" clipPath={`url(#${id}-finish-clip)`}>
+                <g className="finish-band">
+                    <rect x="100" y="40" width="40" height="160" transform="rotate(-25 120 120)" fill={`url(#${id}-shine)`} />
+                </g>
+            </g>
+        </svg>
+    );
 }

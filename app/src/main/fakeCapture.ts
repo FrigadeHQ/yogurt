@@ -1,3 +1,4 @@
+import { pcmLevel } from '../shared/speechWave'
 import { EventEmitter } from 'node:events'
 import { existsSync, readFileSync, writeFileSync, readdirSync, renameSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
@@ -35,7 +36,6 @@ export function readWav(file: string): Float32Array {
   return new Float32Array(0)
 }
 
-const rms = (xs: Float32Array) => Math.sqrt(xs.reduce((a, x) => a + x * x, 0) / (xs.length || 1))
 /** float samples → 16-bit PCM mono wav */
 export function wavOf(chunks: Float32Array[], rate = RATE): Buffer {
   const n = chunks.reduce((a, c) => a + c.length, 0)
@@ -47,8 +47,6 @@ export function wavOf(chunks: Float32Array[], rate = RATE): Buffer {
   for (const c of chunks) for (const x of c) { b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, x)) * 32767), off); off += 2 }
   return b
 }
-
-const level = (xs: Float32Array) => Math.max(0, Math.min(1, (20 * Math.log10(rms(xs) + 1e-9) + 60) / 60))
 
 /**
  * fake Apple speech (YOGURT_FAKE_SPEECH=1), sent the way SpeechTranscriber sends it: a volatile reading as one run that
@@ -72,18 +70,22 @@ export function fakeCaptureProc(meetingDir: string, startMs = 0, o: { speech?: b
   if (o.part) writeFileSync(join(meetingDir, `part.${o.part}.json`), JSON.stringify({ startMs }))
   let muted = !!o.micMuted, micFrom = 0
   let sent = 0, paused = false, ended = false
+  let speech = !!o.speech
   // like the helper: the chosen mic if it is here, else Auto; each start or switch says which mic records
   const here = (uid: string) => fakeMicList().some((m) => m.uid === uid)
   let mic: string | null = o.mic && here(o.mic) ? o.mic : null
   let micName: string | null = null
+  /** the chosen mic that was unplugged during this recording */
+  let left: string | null = null
   const reportMic = () => {
     const list = fakeMicList()
     micName = (mic ? list.find((m) => m.uid === mic) : list.find((m) => m.default))?.name ?? null
     stdout.write(encodeFrame({ t: 'mic', uid: mic, name: micName }))
   }
-  /** the chosen mic unplugged: Auto; on Auto, a new default is followed */
+  /** the chosen mic unplugged: Auto, and back to it when it is plugged in again; on Auto, a new default is followed */
   const checkMics = () => {
-    if (mic && !here(mic)) { mic = null; stdout.write(encodeFrame({ t: 'warn', code: 'mic-gone' })); reportMic() }
+    if (mic && !here(mic)) { left = mic; mic = null; stdout.write(encodeFrame({ t: 'warn', code: 'mic-gone' })); reportMic() }
+    else if (!mic && left && here(left)) { mic = left; left = null; reportMic() }
     else if (!mic && fakeMicList().find((m) => m.default)?.name !== micName) reportMic()
   }
   setImmediate(() => { if (!ended) reportMic() })
@@ -92,7 +94,7 @@ export function fakeCaptureProc(meetingDir: string, startMs = 0, o: { speech?: b
   const settled: Record<Track, number> = { me: startMs, them: startMs }
   const SPEECH_STEP_MS = 700
   const speechAt = (ms: number) => {
-    if (!o.speech) return
+    if (!speech) return
     for (const e of SPEECH) {
       if (e.track === 'me' && (muted || e.at < micFrom)) continue
       const since = ms - e.at
@@ -120,11 +122,20 @@ export function fakeCaptureProc(meetingDir: string, startMs = 0, o: { speech?: b
 
   const finish = (code: number | null, signal: NodeJS.Signals | null) => {
     if (ended) return
-    playUntil(elapsedSamples())
     ended = true; clearInterval(timer)
-    for (const track of ['me', 'them'] as const) writeFileSync(join(meetingDir, o.part ? `${track}.${o.part}.wav` : `${track}.wav`), wavOf(played[track]))
-    stdout.end()
-    setImmediate(() => ev.emit('exit', code, signal))
+    const stopAt = elapsedSamples()
+    // Stop can arrive mid-frame. Let both tracks finish that tick before flushing to the stop time.
+    setImmediate(() => {
+      try {
+        playUntil(stopAt)
+        for (const track of ['me', 'them'] as const) writeFileSync(join(meetingDir, o.part ? `${track}.${o.part}.wav` : `${track}.wav`), wavOf(played[track]))
+      } catch (error) {
+        console.error('fake capture could not finish', error)
+        code = 1
+      }
+      stdout.end()
+      ev.emit('exit', code, signal)
+    })
   }
   const playUntil = (target: number) => {
     // everything due by now, in 100 ms chunks, so slow timers don't slow the audio
@@ -139,7 +150,7 @@ export function fakeCaptureProc(meetingDir: string, startMs = 0, o: { speech?: b
         const src = audio[track], from = sent - count
         const samples = new Float32Array(count)
         if ((track === 'them' || !muted) && from < src.length) samples.set(src.subarray(from, Math.min(sent, src.length)))
-        lv[track] = level(samples)
+        lv[track] = pcmLevel(samples)
         played[track].push(samples)
         if (track === 'me' && muted) continue
         stdout.write(encodeFrame({ t: 'pcm', track, ms, samples }))
@@ -151,7 +162,7 @@ export function fakeCaptureProc(meetingDir: string, startMs = 0, o: { speech?: b
   const elapsedSamples = () => Math.max(sent, Math.floor((Date.now() - started) * RATE / 1000))
   const timer = setInterval(() => {
     checkMics()
-    playUntil(sent + Math.floor((elapsedSamples() - sent) / CHUNK) * CHUNK)
+    if (!ended) playUntil(sent + Math.floor((elapsedSamples() - sent) / CHUNK) * CHUNK)
   }, 50)
 
   const applyMute = (cmd: string) => {
@@ -166,8 +177,10 @@ export function fakeCaptureProc(meetingDir: string, startMs = 0, o: { speech?: b
 
   stdin.on('data', (d: Buffer) => {
     for (const cmd of d.toString().split('\n')) {
+      if (ended) return
       if (cmd === 'pause') paused = true
       else if (cmd === 'resume') paused = false
+      else if (/^speech [A-Za-z0-9-]+$/.test(cmd)) { speech = true; stdout.write(encodeFrame({ t: 'speech-ready', tracks: muted ? ['them'] : ['me', 'them'] })) }
       else if (/^(un)?mute [0-9]+$/.test(cmd)) {
         if (process.env.YOGURT_FAKE_MIC_ACK === 'missing') continue
         if (process.env.YOGURT_FAKE_MIC_ACK === 'slow') setTimeout(() => applyMute(cmd), 1800)
@@ -175,7 +188,7 @@ export function fakeCaptureProc(meetingDir: string, startMs = 0, o: { speech?: b
       }
       else if (cmd.startsWith('mic ')) {
         const uid = cmd.slice(4).trim()
-        if (uid === 'auto' || here(uid)) mic = uid === 'auto' ? null : uid
+        if (uid === 'auto' || here(uid)) { mic = uid === 'auto' ? null : uid; left = null }
         reportMic()
       }
       else if (cmd === 'stop') {

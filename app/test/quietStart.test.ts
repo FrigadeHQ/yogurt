@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { createQuietStart, QUIT_AFTER_MS } from '../src/main/quietStart'
 
 beforeEach(() => { vi.useFakeTimers() })
@@ -62,6 +63,12 @@ describe('a Yogurt an AI app started (#147)', () => {
     busy = false
     vi.advanceTimersByTime(QUIT_AFTER_MS)
     expect(quit).toHaveBeenCalledOnce()
+  })
+  // #241: a Yogurt an AI app started quit itself while transcribing an uploaded recording, and its transcript was lost
+  it('counts transcribing a saved recording as work in progress', () => {
+    // the last assignment, the one made once everything exists (any line ending: Windows checks out CRLF)
+    const busy = [...readFileSync(new URL('../src/main/index.ts', import.meta.url), 'utf8').matchAll(/busyNow = \(\) => ([^\r\n]+)/g)].at(-1)?.[1] ?? ''
+    expect(busy).toContain('transcribing()')
   })
   it('stays once the person opened it, and never quits a Yogurt they started', () => {
     const opened = make('ai-app')

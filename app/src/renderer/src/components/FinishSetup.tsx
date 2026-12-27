@@ -1,11 +1,12 @@
+import { ActionTooltip } from './ActionTooltip'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Ellipsis, SlidersHorizontal, X } from './Icons'
+import { Rocket, Ellipsis, X } from './Icons'
 import { Menu } from '@base-ui/react/menu'
 import type { MissingPermission } from '../../../shared/types'
 import { finishSetupReason, permissionCopy } from '../permissionCopy'
 import { TurnOn } from './TurnOn'
-import { t } from '../../../shared/i18n'
+import { t, language } from '../../../shared/i18n'
 import { missing } from '../../../shared/onboarding'
 import { supportedKinds } from '../../../shared/platform'
 import { toasts } from './TrashToast'
@@ -17,12 +18,13 @@ import { toasts } from './TrashToast'
 /** the permissions this computer has (no calendar or names from calls on Windows and Linux) */
 const kinds = () => supportedKinds(window.yogurt.capabilities)
 
-export function FinishSetup() {
+export function FinishSetup({ onOpenChange }: { onOpenChange?: (open: boolean) => void } = {}) {
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDialogElement>(null)
   const menu = useRef<HTMLDivElement>(null)
   const [items, setItems] = useState<MissingPermission[]>([])
+  useLayoutEffect(() => { onOpenChange?.(open && items.length > 0); return () => onOpenChange?.(false) }, [open, items.length, onOpenChange])
   // Replies from before Hide or Undo must not bring back the old checklist state.
   const readRevision = useRef(0)
   const hiding = useRef(false)
@@ -52,18 +54,18 @@ export function FinishSetup() {
       await window.yogurt.onboarding.dismissNudge()
       setOpen(false); setItems([])
       let restoring = false
-      const id = toasts.add({ title: t('Setup checklist hidden'), timeout: 8000,
+      const id = toasts.add({ type: 'success', title: t('Setup checklist hidden'), timeout: 8000,
         data: { testId: 'setup-hidden', actionTestId: 'setup-undo' },
         actionProps: { children: t('Undo'), onClick: async () => {
           if (restoring) return
           restoring = true
           ++readRevision.current
           try { await window.yogurt.onboarding.restoreNudge(); ++readRevision.current; reload(); toasts.close(id) }
-          catch { toasts.update(id, { title: t("Yogurt couldn't make that change. Try again."), timeout: 0 }) }
+          catch { toasts.update(id, { type: 'error', title: t("Yogurt couldn't make that change."), timeout: 0 }) }
           finally { restoring = false }
         } },
       })
-    } catch { toasts.add({ title: t("Yogurt couldn't make that change. Try again.") }) }
+    } catch { toasts.add({ type: 'error', title: t("Yogurt couldn't make that change. Try again.") }) }
     finally { hiding.current = false }
   }
   useEffect(() => {
@@ -103,23 +105,24 @@ export function FinishSetup() {
     return () => { el.close(); window.removeEventListener('resize', position); document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', key) }
   }, [open, !!items.length, close])
   if (!items.length) return null
-  const essential = items.some(item => item.essential)
-  const title = essential ? t('Finish setup') : t('Optional setup')
+  const title = t('Finish setup')
   return (
     <>
-    <button ref={trigger} data-testid="finish-setup-open" data-sidebar="menu-button" aria-label={title} className="setup-checklist-trigger workspace-nav" aria-haspopup="dialog" aria-expanded={open}
-      onClick={() => { reload(); setOpen((v) => !v) }}>
-      {essential ? <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="var(--accent)" /></svg>
-        : <SlidersHorizontal size={16} aria-hidden="true" />}
-      <span>{title}</span>
-    </button>
+    <div className="announcement-slot">
+      <button ref={trigger} data-testid="finish-setup-open" data-sidebar="menu-button" aria-label={title} className="setup-checklist-trigger workspace-nav announcement-card" aria-haspopup="dialog" aria-expanded={open}
+        onClick={() => { reload(); setOpen((v) => !v) }}>
+        <Rocket size={16} aria-hidden="true" />
+        <span>{title}</span>
+        <small className="search-group-count"><bdi dir="ltr">{items.length.toLocaleString(language())}</bdi></small>
+      </button>
+    </div>
     {open && createPortal(<dialog ref={panel} data-testid="finish-setup" aria-label={title} className="finish-setup"
       onCancel={(e) => { e.preventDefault(); close() }} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close() } }}>
       <div className="finish-setup-header">
         <h2>{title}</h2>
         <div className="finish-setup-controls">
           <Menu.Root modal={false}>
-            <Menu.Trigger data-testid="finish-setup-more" aria-label={t('More')} title={t('More')} className="ghost-btn workspace-icon no-drag"><Ellipsis size={14} aria-hidden="true" /></Menu.Trigger>
+            <ActionTooltip><Menu.Trigger data-testid="finish-setup-more" aria-label={t('More')} className="ghost-btn workspace-icon no-drag"><Ellipsis size={14} aria-hidden="true" /></Menu.Trigger></ActionTooltip>
             <Menu.Portal>
               <Menu.Positioner side="bottom" align="end" sideOffset={6} className="ask-menu-positioner">
                 <Menu.Popup ref={menu} className="menu-entry ask-actions-menu" aria-label={t('More')} onKeyDown={e => { if (e.key === 'Escape') e.stopPropagation() }}>
@@ -128,17 +131,16 @@ export function FinishSetup() {
               </Menu.Positioner>
             </Menu.Portal>
           </Menu.Root>
-          <button data-testid="finish-setup-close" aria-label={t('Close')} title={t('Close')} className="ghost-btn workspace-icon no-drag" onClick={close}>
+          <ActionTooltip><button data-testid="finish-setup-close" aria-label={t('Close')} className="ghost-btn workspace-icon no-drag" onClick={close}>
             <X size={14} aria-hidden="true" />
-          </button>
+          </button></ActionTooltip>
         </div>
       </div>
       <ul>
-        {items.map((m, index) => {
+        {items.map((m) => {
           const c = permissionCopy(m.kind)
           return (
             <li key={m.kind} data-testid="finish-setup-item" data-kind={m.kind} data-essential={m.essential} className="finish-setup-item">
-              {!m.essential && items[index - 1]?.essential && <h3 className="col-span-2 text-xs text-muted">{t('Optional setup')}</h3>}
               <div className="finish-setup-copy"><p title={c.name}>{m.kind === 'accessibility' ? t('Accessibility') : c.name}</p>
                 <p id={`finish-setup-detail-${m.kind}`} data-testid="finish-setup-detail" className="finish-setup-detail">{finishSetupReason(m.kind)}</p>
               </div>

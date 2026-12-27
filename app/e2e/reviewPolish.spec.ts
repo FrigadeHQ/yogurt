@@ -1,4 +1,4 @@
-import { openFromCorner } from './cornerNavigation'
+import { closeSettings, openFromCorner } from './cornerNavigation'
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test'
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -27,7 +27,7 @@ test('calendar selection persists, filters matching copies, and keeps separate t
     await fake(app, 'calendarEvents', [row, { ...row, id: 'personal-copy', calendarId: 'personal', calendar: 'Personal' }, { ...row, id: 'next-slot', start: new Date(+at + 7200000).toISOString(), end: new Date(+at + 10800000).toISOString() }])
     await page.reload()
     await expect(page.getByTestId('event')).toHaveCount(2)
-    await openFromCorner(page, 'settings-open')
+    await openFromCorner(page, 'settings-open', 'connections', 'calendars')
     const calendars = page.getByTestId('calendar-settings-toggle')
     await expect(calendars).toHaveAttribute('aria-expanded', 'false')
     await expect(page.getByTestId('calendar-choice').first()).not.toBeVisible()
@@ -38,11 +38,13 @@ test('calendar selection persists, filters matching copies, and keeps separate t
     await calendars.click()
     await calendars.press('Enter')
     await expect(page.getByTestId('calendar-choice').filter({ hasText: 'Work' }).getByRole('checkbox')).not.toBeChecked()
-    await page.getByTestId('nav-home').click()
+    await closeSettings(page)
+    await expect(page.getByTestId('home')).toBeVisible()
     await expect(page.getByTestId('event')).toHaveCount(1)
-    await page.keyboard.press('Meta+[')
+    await openFromCorner(page, 'settings-open', 'connections', 'calendars')
     await expect(calendars).toHaveAttribute('aria-expanded', 'true')
-    await page.getByTestId('nav-home').click()
+    await closeSettings(page)
+    await expect(page.getByTestId('home')).toBeVisible()
     await page.getByTestId('event-details').click()
     await expect(page.getByTestId('event-details-content')).toContainText('Personal')
     await page.reload()
@@ -103,11 +105,13 @@ test('Ask shows progress through the first-token gap, then an attached copy acti
     await expect(page.locator('.chat-progress')).toBeVisible()
     await expect(page.locator('.ask-conversation')).toHaveAttribute('aria-busy', 'true')
     await send('Keep the first release focused.', 'answering')
-    await expect(page.locator('.chat-progress')).toHaveCount(0)
+    // while the words come in, the progress line says it is writing; it goes once the answer is done
+    await expect(page.getByTestId('chat-step')).toHaveText('Writing the answer…')
     await expect(page.getByTestId('chat-answer')).toBeVisible()
     await send('Keep the first release focused.', 'done')
-    await expect(page.getByTestId('chat-copy-answer')).toHaveText('Copy')
+    await expect(page.locator('.chat-progress')).toHaveCount(0)
+    await expect(page.getByTestId('chat-copy-answer')).toHaveAttribute('aria-label', 'Copy')
     await page.getByTestId('chat-copy-answer').click()
-    await expect(page.getByTestId('chat-copy-answer')).toHaveText('Copied')
+    await expect(page.getByTestId('chat-copy-answer')).toHaveAttribute('aria-label', 'Copied')
   } finally { await app.close() }
 })

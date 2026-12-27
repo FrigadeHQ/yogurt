@@ -24,13 +24,15 @@ test('keyboard regeneration focuses the optional note, respects Search, and rest
   const { app, page, editor, trigger, exact } = await launchEdited()
   try {
     await expect(page.getByRole('tablist')).toHaveCount(1)
-    await expect(page.getByRole('tablist').getByRole('tab')).toHaveText(['Transcript', 'My notes', 'Summary'])
+    await expect(page.getByRole('tablist').getByRole('tab')).toHaveText(['Summary', 'My notes', 'Transcript'])
     await expect(page.getByTestId('note-view-menu')).toHaveCount(0)
     await expect(page.getByRole('textbox', { name: 'Summary', exact: true })).toBeVisible()
     await trigger.focus()
     await page.keyboard.press('Enter')
     await expect(page.getByTestId('note-rename')).toBeFocused()
+    await expect(page.getByTestId('note-menu').getByRole('menuitem', { name: 'Resume recording', exact: true })).toHaveCount(0)
     await page.keyboard.press('ArrowDown')
+    await expect(page.getByTestId('note-add-to-folder')).toBeFocused()
     await page.keyboard.press('ArrowDown')
     await expect(page.getByTestId('note-transcribe-again')).toBeFocused()
     await page.keyboard.press('ArrowDown')
@@ -39,8 +41,9 @@ test('keyboard regeneration focuses the optional note, respects Search, and rest
     await page.keyboard.press('Enter')
     const dialog = page.getByRole('dialog', { name: 'Regenerate summary' })
     await expect(dialog).toBeVisible()
-    await expect(dialog).toHaveAttribute('aria-describedby', 'note-rewrite-description')
     await expect(page.getByTestId('note-regenerate-input')).toBeFocused()
+    // the warning describes the field it applies to: it goes away once a note is typed
+    await expect(page.getByTestId('note-regenerate-input')).toHaveAttribute('aria-describedby', 'note-rewrite-description')
     await page.keyboard.press('Meta+k')
     await expect(page.getByTestId('search-input')).toBeFocused()
     await page.keyboard.press('Escape')
@@ -52,10 +55,7 @@ test('keyboard regeneration focuses the optional note, respects Search, and rest
     await expect(trigger).toBeFocused()
     await expect(editor).toHaveText(exact)
     await page.keyboard.press('Enter')
-    await page.keyboard.press('ArrowDown')
-    await page.keyboard.press('ArrowDown')
-    await page.keyboard.press('ArrowDown')
-    await page.keyboard.press('Enter')
+    await page.getByTestId('note-write-again').press('Enter')
     await expect(page.getByTestId('note-regenerate-input')).toBeFocused()
     // Escape discards the one-time note without changing the saved summary.
     await page.getByTestId('note-regenerate-input').fill('shorter')
@@ -127,6 +127,8 @@ test('explicit rewrite confirmation closes before a delayed save; a failed save 
 test('leaving Notes cancels an unconfirmed rewrite without focusing its now-hidden trigger', async () => {
   const { app, page, editor, trigger, exact } = await launchEdited()
   try {
+    // The window's usual size, whatever the screen: on a smaller one the tabs, now in the centred column, sit under the popup
+    await page.setViewportSize({ width: 1100, height: 760 })
     await trigger.click()
     await page.getByTestId('note-write-again').click()
     await expect(page.getByTestId('note-confirm')).toBeVisible()

@@ -50,16 +50,19 @@ describe('the Trash', () => {
     expect(s.notes(a.id).mine).toBe('kiwi')
   })
 
-  it('lists what is in the Trash, last moved there first, with a preview', () => {
+  it('lists the Trash most recently deleted first, regardless of meeting date, with a preview', () => {
     const s = fresh()
     const a = s.createMeeting({ ...base, title: 'A', startedAt: 1000 })
     const b = s.createMeeting({ ...base, title: 'B', startedAt: 2000 })
-    s.createMeeting({ ...base, title: 'C', startedAt: 3000 })
+    const c = s.createMeeting({ ...base, title: 'C', startedAt: 3000 })
+    s.createMeeting({ ...base, title: 'Kept', startedAt: 4000 })
     s.setNotes(a.id, { mine: 'first words' })
     s.trashMeeting(a.id, 9000)
     s.trashMeeting(b.id, 8000)
-    expect(s.trashed().map((m) => [m.title, m.trashedAt])).toEqual([['A', 9000], ['B', 8000]])
-    expect(s.trashed()[0].preview).toBe('first words')
+    s.trashMeeting(c.id, 8000)
+    const tied = [b, c].sort((a, b) => a.id < b.id ? -1 : 1)
+    expect(s.trashed().map((m) => [m.title, m.trashedAt])).toEqual([['A', 9000], ...tied.map(m => [m.title, 8000])])
+    expect(s.trashed().find(m => m.id === a.id)?.preview).toBe('first words')
   })
 
   it('restore puts it back where it was, in its folders and in search', () => {
@@ -104,16 +107,16 @@ describe('the Trash', () => {
     const b = s.createMeeting({ ...base, title: 'Here', startedAt: 2000 })
     lib.setChunks(a.id, 'x', [], [{ startMs: 0, endMs: 1, text: 'gone words', speakers: [] }])
     s.trashMeeting(a.id, 5000)
-    expect(lib.stale().map((x) => x.meetingId)).toEqual([b.id])
+    expect([a.id, b.id].filter((id) => lib.stale(id))).toEqual([b.id])
     expect(lib.finished().map((m) => m.id)).toEqual([b.id])
-    expect(lib.unembedded('m', 10)).toEqual([])
+    expect(lib.unembedded(a.id, 'm')).toEqual([])
     s.restoreMeeting(a.id)
     expect(lib.finished().map((m) => m.id)).toEqual([b.id, a.id])
   })
 
   it('a database from before the Trash gets its column, and nothing in it is trashed', () => {
     const s = fresh()
-    s.db.exec('ALTER TABLE meetings DROP COLUMN trashed_at')
+    s.db.exec('DROP INDEX meetings_trashed; ALTER TABLE meetings DROP COLUMN trashed_at')
     s.db.prepare("INSERT INTO meetings (id, title, started_at, state) VALUES ('old1', 'Old', 1, 'done')").run()
     const file = s.db.prepare('PRAGMA database_list').get() as { file: string }
     s.close(); stores.splice(stores.indexOf(s), 1)

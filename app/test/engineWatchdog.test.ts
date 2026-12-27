@@ -1,5 +1,7 @@
 import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createNotesModel } from '../src/main/notes/model'
+import { createQueue } from '../src/main/notes/queue'
 
 /** a stand-in utility process: records what it was sent and how it was started; answers only when told */
 class Proc extends EventEmitter {
@@ -89,6 +91,60 @@ describe('the notes engine off a Mac: a graphics card that hangs', () => {
 })
 
 describe('the notes engine on a Mac', () => {
+  it('shares a pending load and waits for it before loading a different model', async () => {
+    const e = new UtilityEngine('engine.js')
+    const first = e.load('small.gguf', 16384, 8192)
+    const same = e.load('small.gguf', 16384, 8192)
+    const next = e.load('large.gguf', 32768, 8192)
+    const proc = procs[0]
+    expect(proc.sent.map(m => m.modelPath)).toEqual(['small.gguf'])
+    proc.answer('load', { contextSize: 16384 })
+    expect(await Promise.all([first, same])).toEqual([{ contextSize: 16384 }, { contextSize: 16384 }])
+    expect(proc.sent.map(m => m.modelPath)).toEqual(['small.gguf', 'large.gguf'])
+    proc.emit('message', { id: proc.sent[1].id, type: 'result', data: { contextSize: 32768 } })
+    await expect(next).resolves.toEqual({ contextSize: 32768 })
+  })
+
+  it('lets a caller leave a shared load or cancel a switch without interrupting other callers', async () => {
+    const e = new UtilityEngine('engine.js')
+    const caller = new AbortController(), change = new AbortController()
+    const first = e.load('small.gguf', 16384, 8192, caller.signal)
+    const same = e.load('small.gguf', 16384, 8192)
+    const next = e.load('large.gguf', 32768, 8192, change.signal)
+    caller.abort()
+    await expect(first).rejects.toThrow()
+    change.abort()
+    await expect(next).rejects.toThrow()
+    expect(procs[0].killed).toBe(false)
+    procs[0].answer('load', { contextSize: 16384 })
+    await expect(same).resolves.toEqual({ contextSize: 16384 })
+    expect(procs[0].sent).toHaveLength(1)
+  })
+
+  it('a dictation pauses a job while it loads; the load carries on and the job uses it once afterwards', async () => {
+    const engine = new UtilityEngine('engine.js')
+    const model = createNotesModel({ engine, modelPath: () => 'notes.gguf' })
+    let dictating = false
+    const queue = createQueue({ smallMac: false, recording: () => false, dictating: () => dictating })
+    const completed = vi.fn()
+    const job = queue.enqueue(async signal => { await model.llm(signal); completed() }, 'enhance', 'meeting')
+    await vi.waitFor(() => expect(procs[0]?.sent[0]?.type).toBe('load'))
+    dictating = true
+    queue.dictationChanged()
+    expect(procs[0].killed).toBe(false)
+    procs[0].answer('load', { contextSize: 32768 })
+    await vi.runAllTimersAsync()
+    expect(completed).not.toHaveBeenCalled()
+    dictating = false
+    queue.dictationChanged()
+    await job
+    expect(procs).toHaveLength(1)
+    expect(procs[0].sent.filter(m => m.type === 'load')).toHaveLength(1)
+    expect(completed).toHaveBeenCalledOnce()
+    expect(model.loaded()).toBe('notes.gguf')
+    expect(queue.busy()).toBe(false)
+  })
+
   it('has no time limits: a slow load still finishes, nothing is restarted', async () => {
     const e = new UtilityEngine('engine.js')
     const load = e.load('m.gguf', 32768, 8192)
@@ -191,5 +247,44 @@ describe('Linux: big allocations kept away from Electron\'s allocator (#32)', ()
     const e = new UtilityEngine('engine.js', { gpuFallback: true, ...limits })
     void e.load('m.gguf', 32768, 8192).catch(() => {})
     expect(procs[0].env).toBeUndefined()
+  })
+})
+
+describe('the engine\'s own lines reach main.log (#190)', () => {
+  it('a warning or info line from the worker is logged in main, tagged NOTES', () => {
+    const e = new UtilityEngine('engine.js', { gpuFallback: true, ...limits })
+    void e.count(['a']).catch(() => {})
+    procs[0].emit('message', { type: 'log', level: 'warn', text: 'the embedding model did not fit on the graphics' })
+    procs[0].emit('message', { type: 'log', level: 'info', text: 'notes engine: plans for 14.7 GiB of graphics memory' })
+    expect(console.warn).toHaveBeenCalledWith('NOTES', 'the embedding model did not fit on the graphics')
+    expect(console.info).toHaveBeenCalledWith('NOTES', 'notes engine: plans for 14.7 GiB of graphics memory')
+  })
+})
+
+it('passes native agent history, function results, tokens and cancellation through the worker', async () => {
+  const e = new UtilityEngine('engine.js'), ac = new AbortController(), tokens: string[] = []
+  const request = { history: [{ type: 'user' as const, text: 'Fixture question' }, { type: 'model' as const, response: [] }], maxTokens: 1024 }
+  const pending = e.agent(request, text => tokens.push(text), ac.signal)
+  expect(procs[0].sent[0]).toMatchObject({ type: 'agent', request })
+  procs[0].token('agent', 'A fact. [1]')
+  ac.abort()
+  expect(procs[0].sent[1]).toMatchObject({ type: 'abort', targetId: procs[0].sent[0].id })
+  const response = { text: 'A fact. [1]', history: request.history, calls: [], read: 12, written: 6 }
+  procs[0].answer('abort'); procs[0].answer('agent', response)
+  expect(await pending).toEqual(response)
+  expect(tokens).toEqual(['A fact. [1]'])
+  e.dispose()
+})
+
+describe('the notes engine when Yogurt quits (#241)', () => {
+  it('quitting while the model loads on the graphics card stops it plainly, and nothing starts again', async () => {
+    const e = new UtilityEngine('engine.js', { gpuFallback: true, ...limits })
+    const caught = e.load('m.gguf', 32768, 8192).catch((x) => x)
+    e.dispose()
+    const err = await caught
+    // not a graphics failure: that would load the model again without the card, keeping the old Yogurt alive
+    expect(err).not.toBeInstanceOf(GraphicsGaveUpError)
+    await expect(e.load('m.gguf', 32768, 8192)).rejects.toThrow()
+    expect(procs).toHaveLength(1)
   })
 })

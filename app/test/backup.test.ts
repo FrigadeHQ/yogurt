@@ -48,6 +48,16 @@ function fill(s: Store, title: string, word: string) {
 }
 
 describe('backup merge', () => {
+  it.each([false, true])('preserves a restored creation date when recording starts, legacy=%s', legacy => {
+    const from = fresh(), into = fresh()
+    const note = from.createMeeting({ ...base, title: 'Written note', state: 'prepared', startedAt: 1000, createdAt: 500 })
+    if (legacy) from.db.exec('ALTER TABLE meetings DROP COLUMN created_at')
+    mergeBackup(into.db, from.db)
+    const createdAt = legacy ? 1000 : 500
+    expect(into.meeting(note.id)?.createdAt).toBe(createdAt)
+    into.updateMeeting(note.id, { state: 'recording', startedAt: 2000 })
+    expect(into.meeting(note.id)).toMatchObject({ startedAt: 2000, createdAt })
+  })
   it('preserves even an empty attendee list restored from before edit history was recorded', () => {
     const from = fresh(), into = fresh()
     const note = from.createMeeting({ ...base, title: 'Old note', startedAt: 1000, attendees: [] })
@@ -160,13 +170,21 @@ describe('backup merge', () => {
 
   it('knows every table that holds a meeting\'s rows, and every table is one of them', () => {
     const s = fresh()
-    expect(meetingTables(s.db).map((t) => t.table).sort()).toEqual(['chat_turns', 'folder_meetings', 'library_chunks', 'library_sources', 'notes', 'segments', 'transcription_drafts'])
+    expect(meetingTables(s.db).map((t) => t.table).sort()).toEqual(['chat_turns', 'folder_meetings', 'library_chunks', 'library_sources', 'notes', 'recording_speakers', 'segments', 'transcription_drafts'])
     // a new table that is not tied to a meeting would be left out of backups: decide what a backup does with it, then list it here
     const all = (s.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%_fts%'").all() as Array<{ name: string }>).map((r) => r.name)
-    expect(all.filter((t) => t !== 'meetings' && !meetingTables(s.db).some((m) => m.table === t)).sort()).toEqual(['companion_changes', 'companion_devices', 'companion_meta', 'conversation_turns', 'conversations', 'folders', 'own_emails', 'people'])
+    expect(all.filter((t) => t !== 'meetings' && !meetingTables(s.db).some((m) => m.table === t)).sort()).toEqual(['companion_changes', 'companion_devices', 'companion_meta', 'conversation_turns', 'conversations', 'folders', 'meeting_shares', 'own_emails', 'people', 'series_templates'])
     // The companion's tables are this Mac's own (its paired phone, what that phone has fetched): never carried.
-    // Own addresses merge by email, like the people records. The remaining tables are carried on their own: a conversation and every turn of it, and folders (test/folders.test.ts)
+    // Own addresses merge by email, like the people records, and picked summary templates by calendar series. The remaining tables are carried on their own: a conversation and every turn of it, and folders (test/folders.test.ts)
     expect(carriedTables(s.db)).toEqual([{ table: 'conversations', column: 'id' }, { table: 'conversation_turns', column: 'conversation_id' }, { table: 'folders', column: 'id' }])
+  })
+
+  it('brings the summary templates picked for a series, and keeps one picked here', () => {
+    const from = fresh(), into = fresh()
+    from.keepSeriesTemplate('CAL:A', 'retro'); from.keepSeriesTemplate('CAL:B', 'sales')
+    into.keepSeriesTemplate('CAL:B', 'standup')
+    mergeBackup(into.db, from.db)
+    expect(['CAL:A', 'CAL:B'].map((x) => into.seriesTemplate(x))).toEqual(['retro', 'standup'])
   })
 
   it('brings the chats across meetings that are not here, with their turns and sources, and never changes one that is', () => {
@@ -225,6 +243,7 @@ describe('backup file', { timeout: 60_000 }, () => {
     const db = new DatabaseSync(join(look, 'yogurt.db'))
     const names = (db.prepare("SELECT name FROM sqlite_master WHERE name LIKE 'companion_%'").all() as Array<{ name: string }>).map((r) => r.name)
     expect(names).toEqual([])
+    expect(db.prepare("SELECT name FROM sqlite_master WHERE name = 'meeting_shares'").all()).toEqual([])
     expect(db.prepare('SELECT id FROM meetings').all().map((r) => r.id)).toEqual([m.id])
     db.close()
   })
@@ -248,6 +267,14 @@ describe('backup file', { timeout: 60_000 }, () => {
     expect(await importBackup({ db: restored.db, meetingsDir: tmp(), zip: out })).toEqual({ ok: true, added: 0, skipped: 1 })
   })
 
+  it.each(['pill', 'notch', 'off'] as const)('round-trips the %s indicator and gives older readers the matching visibility', async recordingIndicator => {
+    const out = join(tmp(), 'backup.zip')
+    await exportBackup({ db: fresh().db, meetingsDir: tmp(), out, appVersion: '1', recordingIndicator })
+    expect(await importBackup({ db: fresh().db, meetingsDir: tmp(), zip: out })).toMatchObject({
+      ok: true, recordingIndicator, showRecordingPill: recordingIndicator !== 'off',
+    })
+  })
+
   it.each([false, true])('keeps an existing backup and the original export error even if cleanup fails: %s', async (cleanupFails) => {
     const s = fresh(), dest = tmp(), out = join(dest, 'Yogurt backup.zip')
     fill(s, 'New meeting', 'new')
@@ -269,6 +296,12 @@ describe('backup file', { timeout: 60_000 }, () => {
     await exportBackup({ db: fresh().db, meetingsDir: tmp(), out, appVersion: '1', showRecordingPill })
     const result = await importBackup({ db: fresh().db, meetingsDir: tmp(), zip: out })
     expect(result).toEqual({ ok: true, added: 0, skipped: 0, showRecordingPill })
+  })
+
+  it('takes the summary templates along, as they are saved', async () => {
+    const out = join(tmp(), 'backup.zip'), summaryTemplates = [{ id: 'sales', deleted: true as const }, { id: 'board', name: 'Board', text: 'Votes.' }]
+    await exportBackup({ db: fresh().db, meetingsDir: tmp(), out, appVersion: '1', summaryTemplates })
+    expect(await importBackup({ db: fresh().db, meetingsDir: tmp(), zip: out })).toEqual({ ok: true, added: 0, skipped: 0, summaryTemplates })
   })
 
   it('successfully replaces the same backup path with a complete, importable archive', async () => {
@@ -406,7 +439,7 @@ it('backs up and restores meetings without audio, retaining text, folders and pe
   const absent = fill(from, 'No audio folder', 'launch'), empty = fill(from, 'Deleted audio', 'design')
   mkdirSync(join(meetingsDir, empty.id), { recursive: true })
   const folder = from.createFolder('Work'); from.addToFolder(folder.id, absent.id)
-  from.updateMeeting(absent.id, { transcriptionPending: true })
+  from.updateMeeting(absent.id, { transcriptionPending: true, transcriptionDeferred: true, transcriptionState: 'manual', summaryManual: true })
   const zip = join(root, 'backup.zip'), restored = join(tmp(), 'meetings')
   await exportBackup({ db: from.db, meetingsDir, out: zip, appVersion: 'test' })
   expect(await importBackup({ db: into.db, meetingsDir: restored, zip })).toEqual({ ok: true, added: 2, skipped: 0 })
@@ -420,7 +453,7 @@ it('backs up and restores meetings without audio, retaining text, folders and pe
     expect(into.notes(m.id)).toEqual(from.notes(m.id))
   }
   expect(into.folders()[0].count).toBe(1)
-  expect(into.meeting(absent.id)?.transcriptionPending).toBe(true)
+  expect(into.meeting(absent.id)).toMatchObject({ transcriptionPending: true, transcriptionDeferred: true, transcriptionState: 'manual', summaryManual: true })
   expect(into.search('launch plan', 10).map(h => h.meetingId)).toContain(absent.id)
 })
 

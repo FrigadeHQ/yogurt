@@ -6,7 +6,10 @@ onlyBuiltDependencies:
   - esbuild
   - node-llama-cpp
 patchedDependencies:
+  bonjour-service@1.4.4: patches/bonjour-service@1.4.4.patch
   node-llama-cpp@3.22.1: patches/node-llama-cpp@3.22.1.patch
 overrides:
   simple-git: ^4.0.1
   'minimatch@>=7.0.0 <11.0.1': ^11.0.1
+  # command injection on Windows in 7.0.x (GHSA alerts on cross-spawn), fixed in 7.1.x
+  'cross-spawn@>=7.0.0 <7.1.2': ^7.1.2

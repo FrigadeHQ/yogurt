@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { Person } from './store'
-import { attendeeMembership, personEmail, resolvedPersonName } from '../shared/people'
+import { attendeeMembership, companyDomain, isRoom, personEmail, resolvedPersonName } from '../shared/people'
+import { searchPersonKey, uniqueSearchPeople } from '../shared/searchPeople'
 type PersonRow = { display_name: string | null; seen_names: string; first_seen: number; last_seen: number }
 export function rememberPeople(db: DatabaseSync, people: Person[], at = Date.now()) {
   const get = db.prepare('SELECT * FROM people WHERE email = ?')
@@ -13,14 +14,54 @@ export function rememberPeople(db: DatabaseSync, people: Person[], at = Date.now
     put.run(email, JSON.stringify(names), at, at)
   }
 }
-export function resolvePeople(db: DatabaseSync, people: Person[]): Person[] {
-  const get = db.prepare('SELECT * FROM people WHERE email = ?')
+/** Resolve a whole library against a single snapshot, keeping the name supplied by each meeting. */
+export function peopleDirectory(db: DatabaseSync) {
+  const rows = db.prepare('SELECT email, display_name, seen_names FROM people').all() as (PersonRow & { email: string })[]
+  const directory = new Map(rows.map(r => [r.email, r]))
+  return (people: Person[]) => resolvePeople(db, people, directory)
+}
+
+export function resolvePeople(db: DatabaseSync, people: Person[], directory?: Map<string, PersonRow>): Person[] {
+  // prepared at the first address: most calls are one of many (a meeting each) and many meetings have none
+  let get: ReturnType<DatabaseSync['prepare']> | undefined
   return people.map(p => {
     if (!p.email?.trim()) return p
-    const email = personEmail(p.email), row = get.get(email) as PersonRow | undefined
+    const email = personEmail(p.email), row = directory ? directory.get(email) : (get ??= db.prepare('SELECT * FROM people WHERE email = ?')).get(email) as PersonRow | undefined
     return { email, name: resolvedPersonName(email, row?.display_name ?? null, row ? [...JSON.parse(row.seen_names), p.name] : [p.name]) }
   })
 }
+
+/** The same search identity drives the meeting count and the meetings opened for that person. */
+export function searchPeopleIndex(db: DatabaseSync) {
+  const rows = db.prepare('SELECT attendees FROM meetings WHERE trashed_at IS NULL ORDER BY started_at DESC, id DESC').all()
+  const meetings = rows.map(row => (JSON.parse(String(row.attendees)) as Person[]).filter(p => !isRoom(p)))
+  const people = peopleDirectory(db)(uniqueSearchPeople(meetings.flat()))
+  const byKey = new Map(people.map(p => [searchPersonKey(p), p]))
+  const aliases = new Map<string, Person | null>()
+  for (const person of people) {
+    if (!person.email?.trim()) continue
+    const name = searchPersonKey({ name: person.name, email: null })
+    if (byKey.has(name)) aliases.set(name, aliases.has(name) ? null : person)
+  }
+  const resolve = (person: Person) => {
+    const key = searchPersonKey(person)
+    return aliases.get(key) ?? byKey.get(key) ?? person
+  }
+  const counts = new Map<Person, number>()
+  const companies = new Map<string, number>()
+  for (const attendees of meetings) {
+    const present = new Set(attendees.map(resolve))
+    for (const domain of new Set([...present].map(companyDomain).filter(Boolean))) companies.set(domain, (companies.get(domain) ?? 0) + 1)
+    for (const person of present) {
+      if (person.name.trim() || person.email?.trim()) counts.set(person, (counts.get(person) ?? 0) + 1)
+    }
+  }
+  // The scan is newest first, so stable sorting breaks count ties by the latest meeting.
+  return { resolve, meetingCounts: new Map([...counts].sort(([, a], [, b]) => b - a)),
+    companies: [...companies].sort(([a, ac], [b, bc]) => bc - ac || a.localeCompare(b)).map(([domain, count]) => ({ domain, count })),
+  }
+}
+
 export function backfillPeople(db: DatabaseSync) {
   db.exec('SAVEPOINT people_backfill')
   try {

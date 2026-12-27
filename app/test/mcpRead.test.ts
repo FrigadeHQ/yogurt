@@ -1,4 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { initMeetings } from '../src/main/meeting'
+import { hookConversations, type Conversations } from '../src/main/library/conversations'
+import { Library } from '../src/main/library/store'
+import { createQueue } from '../src/main/notes/queue'
+import type { AgentModel } from '../src/main/library/agent'
 import { setup, call, json, EVENT } from './mcpRig'
 
 describe('reading more through MCP', () => {
@@ -6,12 +11,29 @@ describe('reading more through MCP', () => {
     const { mcp, store, older, calls } = setup()
     const f = store.createFolder('Finance')
     const got = await json(mcp, 'ask', { question: 'What happened to travel?', folder: 'finance', meeting_ids: [older.id] })
-    expect(got).toEqual({ answer: 'Travel stays flat [1].', sources: [{ n: 1, meeting_id: older.id, title: 'Budget review', start: '2026-11-01T17:00:00.000Z', at: '01:05', excerpt: 'Travel spend is down a little.' }] })
+    expect(got).toEqual({ answer: 'Travel stays flat [1].', sources: [{ n: 1, meeting_id: older.id, link: `yogurt://meeting/${older.id}`, title: 'Budget review', start: '2026-11-01T17:00:00.000Z', at: '01:05', excerpt: 'Travel spend is down a little.' }] })
     expect(calls).toContainEqual(['ask', 'What happened to travel?', [{ kind: 'folder', id: f.id }, { kind: 'meeting', id: older.id }]])
   })
+  it.each([false, true])('keeps ask read-only for a single meeting with change permission %s', async changes => {
+    let api: Conversations
+    const { mcp, store, older } = setup({ changes, app: { ask: (question, chips) => api.askOnce(question, chips) } })
+    initMeetings(store)
+    const agent = vi.fn<AgentModel['turn']>(async req => ({ history: req.history, text: 'Open the note first.', calls: [], read: 1, written: 1 }))
+    agent.mockImplementationOnce(async req => ({ history: req.history, text: '', calls: [{ name: 'rename_meeting', args: { title: 'New title' } }], read: 1, written: 1 }))
+    const queue = createQueue({ recording: () => false, smallMac: false })
+    api = hookConversations({ store, library: new Library(store.db), queue, indexer: { ensure: vi.fn(), vectors: vi.fn() }, embedder: { ready: () => false, query: vi.fn() },
+      model: { llm: async () => ({ agent, count: async texts => texts.map(s => s.length), contextSize: 32768, chat: vi.fn() }) },
+      send: vi.fn(), sendList: vi.fn(), waitsForMeeting: () => false, waitsForModel: () => false, agentEnabled: () => true, betaEnabled: () => true })
+    await json(mcp, 'ask', { question: 'Rename this to New title', meeting_ids: [older.id] })
+    expect(agent).toHaveBeenCalledTimes(2)
+    for (const [req] of agent.mock.calls) expect(req.tools).not.toHaveProperty('rename_meeting')
+    expect(store.meeting(older.id)?.title).toBe(older.title)
+  })
   it('ask says plainly when the notes model is not there yet, or a recording needs the room', async () => {
-    for (const unavailable of ['model', 'recording'] as const) {
-      const { mcp } = setup({ app: { ask: async () => ({ unavailable }) } })
+    // one Yogurt for both: a slow Windows runner took over 30 s to set up two
+    let unavailable: 'model' | 'recording' = 'model'
+    const { mcp } = setup({ app: { ask: async () => ({ unavailable }) } })
+    for (unavailable of ['model', 'recording'] as const) {
       const r = await call(mcp, 'ask', { question: 'Anything?' })
       expect(r).toMatchObject({ isError: true, text: expect.stringContaining(unavailable === 'model' ? 'still downloading' : 'recording') })
     }
@@ -54,7 +76,7 @@ describe('reading more through MCP', () => {
   it('gives the settings that shape notes', async () => {
     const { mcp } = setup()
     expect(await json(mcp, 'get_settings')).toEqual({ my_name: 'Sam Rivera', interface_language: 'en', spoken_language: 'en (English only)', summary_language: "each meeting's own language",
-      custom_words: ['Acme'], stop_recording_when_call_ends: true, keep_audio_recordings: false })
+      custom_words: ['Acme'], stop_recording_when_call_ends: true, keep_audio_recordings: false, live_transcript: true, transcription_timing: 'live', summary_timing: 'after-call' })
   })
   it("exports a meeting as the same Markdown Export Markdown saves, with either side's notes", async () => {
     const { mcp, older } = setup()
@@ -73,5 +95,45 @@ describe('reading more through MCP', () => {
     expect((await json(mcp, 'get_meeting', { id: older.id })).suggested_folder).toEqual({ id: f.id, name: 'Finance' })
     store.addToFolder(f.id, older.id)
     expect((await json(mcp, 'get_meeting', { id: older.id })).suggested_folder).toBeNull()
+  })
+})
+
+describe('live_transcript: what is being said in the meeting recording now', () => {
+  const live = (timing: 'live' | 'after-call' = 'live') => {
+    let cur: NonNullable<ReturnType<ReturnType<typeof setup>['store']['meeting']>> | null = null
+    const settings = () => ({ myName: 'Sam Rivera', locale: 'en', spoken: 'en' as const, summaryLanguage: '', jargon: [], stopWhenCallEnds: true, keepRecordings: false, liveTranscript: timing === 'live', transcriptionTiming: timing, summaryTiming: 'after-call' as const })
+    const rig = setup({ app: { recording: () => cur, settings } })
+    const m = rig.store.createMeeting({ title: 'Pricing sync', startedAt: Date.parse('2026-11-21T15:00:00Z'), endedAt: null, eventId: null, app: 'Zoom', attendees: [], state: 'recording' })
+    rig.store.addSegments([
+      { meetingId: m.id, track: 'me', startMs: 1_000, endMs: 3_000, text: 'Shall we start with pricing?', speaker: 'me' },
+      { meetingId: m.id, track: 'them', startMs: 4_000, endMs: 9_000, text: 'Yes, the new tiers.', speaker: 'Dana Smith' },
+    ])
+    cur = rig.store.meeting(m.id) ?? null
+    return { ...rig, m }
+  }
+  it('finds the meeting being recorded with no id, and gives its lines so far', async () => {
+    const { mcp, m } = live()
+    const got = await json(mcp, 'live_transcript')
+    expect(got).toMatchObject({ meeting_id: m.id, title: 'Pricing sync', start: '2026-11-21T15:00:00.000Z', transcribing_live: true, next_since_ms: 9_000 })
+    expect(got.lines).toEqual([
+      { start_ms: 1_000, end_ms: 3_000, speaker: 'Sam Rivera', is_me: true, text: 'Shall we start with pricing?' },
+      { start_ms: 4_000, end_ms: 9_000, speaker: 'Dana Smith', is_me: false, text: 'Yes, the new tiers.' },
+    ])
+  })
+  it('since_ms gives only the lines said after it, so an agent can follow along', async () => {
+    const { mcp } = live()
+    expect((await json(mcp, 'live_transcript', { since_ms: 3_000 })).lines.map((l: { text: string }) => l.text)).toEqual(['Yes, the new tiers.'])
+    const none = await json(mcp, 'live_transcript', { since_ms: 9_000 })
+    expect(none).toMatchObject({ lines: [], next_since_ms: 9_000 })
+    expect(await call(mcp, 'live_transcript', { since_ms: 'soon' })).toMatchObject({ isError: true })
+  })
+  it('says so when nothing is recording, and when the transcript only comes after the meeting', async () => {
+    const { mcp } = setup()
+    expect(await call(mcp, 'live_transcript')).toMatchObject({ isError: false, text: expect.stringContaining('Nothing is recording') })
+    expect(await json(live('after-call').mcp, 'live_transcript')).toMatchObject({ transcribing_live: false, note: expect.stringContaining('after') })
+  })
+  it('only reads: it is offered with changes off', async () => {
+    const { mcp } = live()
+    expect(await call(mcp, 'live_transcript')).toMatchObject({ isError: false })
   })
 })

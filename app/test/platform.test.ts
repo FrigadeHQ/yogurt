@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { capabilities, commandKey, helperFile, micListHelper, platformOf, shortcutLabel, supportedKinds, settingsPage } from '../src/shared/platform'
+import { capabilities, commandKey, shortcutKey, helperFile, micListHelper, platformOf, shortcutLabel, supportedKinds, settingsPage } from '../src/shared/platform'
 import { PERMISSION_KINDS } from '../src/main/permissions'
 
 describe('what each computer can do', () => {
@@ -86,5 +86,56 @@ describe('settingsPage agrees with the links main opens', () => {
   it('Windows rows offer Manage exactly where main has a link', async () => {
     const { WINDOWS_SETTINGS } = await import('../src/main/permissions')
     for (const k of PERMISSION_KINDS) expect(settingsPage('win32', k)).toBe(!!WINDOWS_SETTINGS[k])
+  })
+})
+
+// #330: shortcuts were matched by where a key sits (e.code), which is QWERTY's place for it: on Dvorak ⌘K did nothing.
+describe('which shortcut a key press means, whatever the keyboard layout', () => {
+  const dvorak = new Set(["'", ',', '.', 'p', 'y', 'f', 'g', 'c', 'r', 'l', '/', '=', 'a', 'o', 'e', 'u', 'i', 'd', 'h', 't', 'n', 's', '-', ';', 'q', 'j', 'k', 'x', 'b', 'm', 'w', 'v', 'z', '[', ']'])
+  const german = new Set(['q', 'w', 'e', 'r', 't', 'z', 'u', 'i', 'o', 'p', 'ü', '+', 'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ö', 'ä', '#', 'y', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', '-'])
+  it('QWERTY is as before', () => {
+    expect(shortcutKey({ key: 'k', code: 'KeyK' })).toBe('KeyK')
+    expect(shortcutKey({ key: '/', code: 'Slash' })).toBe('Slash')
+    expect(shortcutKey({ key: '1', code: 'Digit1' })).toBe('Digit1')
+    expect(shortcutKey({ key: ',', code: 'Comma' })).toBe('Comma')
+    expect(shortcutKey({ key: 'S', code: 'KeyS' })).toBe('KeyS')
+  })
+  it('Dvorak: the letter on the key counts, not where QWERTY has it', () => {
+    // Dvorak's K is where QWERTY has V; QWERTY's K position types T
+    expect(shortcutKey({ key: 'k', code: 'KeyV' }, dvorak)).toBe('KeyK')
+    expect(shortcutKey({ key: 't', code: 'KeyK' }, dvorak)).toBe('KeyT')
+    // Dvorak's / is on QWERTY's [ key, its , on W, and QWERTY's ] key types =
+    expect(shortcutKey({ key: '/', code: 'BracketLeft' }, dvorak)).toBe('Slash')
+    expect(shortcutKey({ key: ',', code: 'KeyW' }, dvorak)).toBe('Comma')
+    expect(shortcutKey({ key: '=', code: 'BracketRight' }, dvorak)).toBe('')
+    expect(shortcutKey({ key: ']', code: 'Equal' }, dvorak)).toBe('BracketRight')
+    expect(shortcutKey({ key: "'", code: 'KeyQ' }, dvorak)).toBe('')
+  })
+  it('a layout with no Latin letters (Russian, Greek) keeps the key positions', () => {
+    expect(shortcutKey({ key: 'л', code: 'KeyK' })).toBe('KeyK')
+    expect(shortcutKey({ key: 'х', code: 'BracketLeft' })).toBe('BracketLeft')
+  })
+  it('a layout with no key of its own for / or ] (German) keeps their positions', () => {
+    expect(shortcutKey({ key: '-', code: 'Slash' }, german)).toBe('Slash')
+    expect(shortcutKey({ key: '+', code: 'BracketRight' }, german)).toBe('BracketRight')
+    expect(shortcutKey({ key: 'ü', code: 'BracketLeft' }, german)).toBe('BracketLeft')
+    expect(shortcutKey({ key: 'z', code: 'KeyY' }, german)).toBe('KeyZ')
+  })
+  it('AZERTY: the number keys type symbols without Shift, and still count as numbers', () => {
+    const azerty = new Set(['&', 'é', '"', "'", '(', 'a', 'z', 'e', 'r', 't', 'y', 'q', 's', 'd', 'f', 'm', 'w', 'x', 'c', ',', ';', ':', '='])
+    expect(shortcutKey({ key: '&', code: 'Digit1' }, azerty)).toBe('Digit1')
+    expect(shortcutKey({ key: 'é', code: 'Digit2' }, azerty)).toBe('Digit2')
+    expect(shortcutKey({ key: '"', code: 'Digit3' }, azerty)).toBe('Digit3')
+    // and its letters go by what they type: A is where QWERTY has Q
+    expect(shortcutKey({ key: 'a', code: 'KeyQ' }, azerty)).toBe('KeyA')
+    expect(shortcutKey({ key: ',', code: 'KeyM' }, azerty)).toBe('Comma')
+  })
+  it('before the layout is known, a symbol key keeps its position unless it types a letter', () => {
+    expect(shortcutKey({ key: '-', code: 'Slash' })).toBe('Slash')
+    expect(shortcutKey({ key: 'z', code: 'Slash' })).toBe('KeyZ')
+  })
+  it('keys with a name (Enter, a dead key, Alt held on a Mac) go by position', () => {
+    expect(shortcutKey({ key: 'Dead', code: 'KeyN' })).toBe('KeyN')
+    expect(shortcutKey({ key: '˚', code: 'KeyK' })).toBe('KeyK')
   })
 })

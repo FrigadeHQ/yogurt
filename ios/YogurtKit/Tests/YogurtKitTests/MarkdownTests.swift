@@ -43,4 +43,40 @@ import Testing
         #expect(markdownBlocks("#hashtag and -dash") == [.paragraph("#hashtag and -dash")])
         #expect(markdownBlocks("\t- tabbed") == [.bullet(level: 1, text: "tabbed")])
     }
+
+    @Test func checkedTasksKeepTheirCompletionInMarkdown() {
+        for body in ["- [x] Sent", "- [ ] Plan\n- [X] Sent"] {
+            #expect(NextSteps.find(in: markdownBlocks("## Next steps\n" + body)) == nil)
+        }
+    }
+
+    @Test func structuredListsStayInMarkdown() {
+        for body in ["- Prepare\n  - Check details", "- Prepare\n  - [ ] Check details",
+                     "1. Prepare\n2. Send", "- Prepare\n### Details\n- Check"] {
+            #expect(NextSteps.find(in: markdownBlocks("## Next steps\n" + body)) == nil)
+        }
+    }
+
+    @Test func finalListOfNamesDoesNotImplyActions() {
+        let blocks = markdownBlocks("## Attendees\n- **Host:** Design\n- **Guest**: Support")
+        #expect(NextSteps.find(in: blocks) == nil)
+    }
+
+    @Test func bothBoldOwnerSpellingsSeparateTheAction() throws {
+        for step in ["**Host:** Send notes", "**Host**: Send notes"] {
+            let parts = try #require(NextSteps.ownerAndAction(step))
+            #expect(parts.owner == "Host")
+            #expect(parts.action == "Send notes")
+        }
+    }
+
+    @Test func onlyTheNamedListIsLiftedOut() throws {
+        let before = markdownBlocks("# Plan\nKeep **this**.\n---\n1. First\n  - Detail")
+        let after = markdownBlocks("## History\n- [x] Done\n- [ ] More")
+        let list = markdownBlocks("## Next steps\n- **Host:** Send notes\n- [ ] Book room")
+        let result = try #require(NextSteps.find(in: before + list + after))
+        #expect(result.title == "Next steps")
+        #expect(result.steps == ["**Host:** Send notes", "Book room"])
+        #expect(result.rest == before + after)
+    }
 }

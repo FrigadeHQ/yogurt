@@ -1,7 +1,7 @@
 import SwiftUI
 import YogurtKit
 
-/// A compact player at the foot of the Note: play or pause, the time, a scrubber and the speed (1×, 1.5×, 2×).
+/// A compact player at the foot of the Note, beside Ask: play or pause, a scrubber, the time and the speed (1×, 1.5×, 2×).
 struct PlayerBar: View {
     let player: NotePlayer
     let retry: () -> Void
@@ -16,7 +16,6 @@ struct PlayerBar: View {
             case .ready: controls
             }
         }
-        .padding(.horizontal, 16).padding(.bottom, 8)
         .animation(.easeOut(duration: 0.2), value: player.state)
     }
 
@@ -50,49 +49,52 @@ struct PlayerBar: View {
     }
 
     private var controls: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 6) {
             Button { player.toggle() } label: {
                 Image(systemName: player.playing ? "pause.fill" : "play.fill")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Theme.onAccent)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Theme.bg)
+                    .frame(width: 38, height: 38)
+                    .background(Theme.ink, in: Circle())
                     .frame(width: 44, height: 44)
-                    .background(Theme.accent, in: Circle())
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             .disabled(player.blocked)
             .opacity(player.blocked ? 0.4 : 1)
             .accessibilityLabel(player.playing ? S.pause : S.play)
             .accessibilityIdentifier("player-toggle")
 
-            VStack(spacing: 0) {
-                Slider(
-                    value: Binding(get: { PlayerLogic.fraction(ms: player.positionMs, duration: player.durationMs) },
-                                   set: { player.seek(to: PlayerLogic.ms(atFraction: $0, duration: player.durationMs)) }),
-                    in: 0...1, onEditingChanged: { player.scrubbing = $0 }
-                )
-                .tint(Theme.accent)
-                .accessibilityLabel(S.position)
-                .accessibilityValue(PlayerLogic.clock(ms: player.positionMs))
-                HStack {
-                    Text(PlayerLogic.clock(ms: player.positionMs))
-                    Spacer()
-                    Text(PlayerLogic.clock(ms: player.durationMs))
-                }
+            Slider(
+                value: Binding(get: { PlayerLogic.fraction(ms: player.positionMs, duration: player.durationMs) },
+                               set: { player.seek(to: PlayerLogic.ms(atFraction: $0, duration: player.durationMs)) }),
+                in: 0...1, onEditingChanged: { player.scrubbing = $0 }
+            )
+            .tint(Theme.accent)
+            .accessibilityLabel(S.position)
+            .accessibilityValue(PlayerLogic.clock(ms: player.positionMs))
+
+            // what is left to hear, counting down as it plays
+            Text(PlayerLogic.clock(ms: max(0, player.durationMs - player.positionMs)))
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(Theme.muted)
-            }
+                .accessibilityHidden(true)
 
             Button { player.cycleRate() } label: {
                 Text(PlayerLogic.rateLabel(player.rate))
                     .font(.caption.weight(.semibold).monospacedDigit())
                     .foregroundStyle(Theme.ink)
-                    .frame(minWidth: 44, minHeight: 44)
+                    .frame(minWidth: 40, minHeight: 44)
                     .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             .accessibilityLabel(S.playbackSpeed)
             .accessibilityValue(PlayerLogic.rateLabel(player.rate))
         }
-        .padding(.horizontal, 12).padding(.vertical, 8)
-        .card()
+        .padding(.leading, 4).padding(.trailing, 6)
+        .frame(minHeight: 52)
+        .background(Theme.float, in: Capsule())
+        .softShadow()
         .accessibilityIdentifier("player-bar")
     }
 }

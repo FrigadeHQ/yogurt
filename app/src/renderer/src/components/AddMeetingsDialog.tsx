@@ -7,10 +7,12 @@ import { Search } from './Icons'
 import { InlineError } from './InlineError'
 import { Modal, ModalClose } from './Modal'
 
-export function AddMeetingsDialog({ folder, onDone }: { folder: Folder; onDone(added: boolean): void }) {
+export function AddMeetingsDialog({ folder, initialChosen, onDone }: { folder: Folder; initialChosen: Set<string>; onDone(added: boolean, chosen: Set<string>): void }) {
   const [rows, setRows] = useState<FolderMeetingChoice[]>()
   const [query, setQuery] = useState('')
-  const [chosen, setChosen] = useState(new Set<string>())
+  const [chosen, setChosen] = useState(initialChosen)
+  // Freeze the selection used for ordering so checking a row never moves it.
+  const [sortSelection, setSortSelection] = useState(initialChosen)
   const [focused, setFocused] = useState('')
   const [loadFailed, setLoadFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -36,10 +38,13 @@ export function AddMeetingsDialog({ folder, onDone }: { folder: Folder; onDone(a
     return () => { seq++; clearTimeout(timer); offFolders(); offMeetings() }
   }, [folder.id, attempt])
 
-  const selected = (rows ?? []).filter(row => !row.inFolder && chosen.has(row.id)).map(row => row.id)
+  const available = (rows ?? []).filter(row => !row.inFolder)
+    .sort((a, b) => Number(sortSelection.has(b.id)) - Number(sortSelection.has(a.id)))
+  const selected = available.filter(row => chosen.has(row.id)).map(row => row.id)
   const needle = query.trim().toLocaleLowerCase(locale)
-  const visible = (rows ?? []).filter(row => (row.title || t('Untitled meeting')).toLocaleLowerCase(locale).includes(needle))
-  const tabStop = visible.find(row => row.id === focused && !row.inFolder) ?? visible.find(row => !row.inFolder)
+  const recentLimit = Math.max(12, available.filter(row => sortSelection.has(row.id)).length)
+  const visible = needle ? available.filter(row => (row.title || t('Untitled meeting')).toLocaleLowerCase(locale).includes(needle)) : available.slice(0, recentLimit)
+  const tabStop = visible.find(row => row.id === focused) ?? visible[0]
   const arrows = (event: KeyboardEvent) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
     const choices = Array.from(list.current?.querySelectorAll<HTMLInputElement>('input:enabled') ?? [])
@@ -60,17 +65,20 @@ export function AddMeetingsDialog({ folder, onDone }: { folder: Folder; onDone(a
     }
   }
   return <Modal testId="folder-add-meetings" title={t('Add meetings to {folder}', { folder: folder.name })}
-    closing={added} busy={busy} onCancel={() => onDone(added)}>
+    closing={added} busy={busy} onCancel={() => onDone(added, chosen)}>
     <label className="shortcuts-search"><Search size={16} aria-hidden="true" />
       <input data-dialog-focus aria-label={t('Search')} placeholder={t('Search')} value={query} disabled={busy}
-        onChange={e => setQuery(e.target.value)} onKeyDown={arrows} />
+        onChange={e => {
+          setQuery(e.target.value); setSortSelection(chosen)
+          if (list.current) list.current.scrollTop = 0
+        }} onKeyDown={arrows} />
     </label>
     <ScrollFade><div ref={list} role="group" aria-label={t('Meetings')} className="folder-meeting-choices" onKeyDown={arrows}>
       {loadFailed ? <InlineError testId="folder-meetings-error" retry={() => setAttempt(n => n + 1)} />
         : !rows ? <p role="status">{t('Loading…')}</p>
-        : !visible.length ? <p role="status">{needle ? t('Nothing found for “{query}”.', { query: query.trim() }) : t('No meetings here yet')}</p>
+        : !visible.length ? <p role="status">{needle ? t('Nothing found for “{query}”.', { query: query.trim() }) : t('No meetings to add')}</p>
         : visible.map(row => <label key={row.id} className="folder-meeting-choice">
-          <Checkbox checked={row.inFolder || chosen.has(row.id)} disabled={row.inFolder || busy}
+          <Checkbox checked={chosen.has(row.id)} disabled={busy}
             tabIndex={row.id === tabStop?.id ? 0 : -1} onFocus={() => setFocused(row.id)}
             onChange={e => { const checked = e.target.checked; setChosen(previous => {
               const next = new Set(previous)
@@ -78,14 +86,14 @@ export function AddMeetingsDialog({ folder, onDone }: { folder: Folder; onDone(a
               else next.delete(row.id)
               return next
             }) }} />
-          <span className="min-w-0"><span className="block [overflow-wrap:anywhere]">{row.title || t('Untitled meeting')}</span>
-            <small>{date.format(row.startedAt)}{row.inFolder && <> · {t('In this folder')}</>}</small></span>
+          <span className="min-w-0"><span className="block truncate" title={row.title || t('Untitled meeting')}>{row.title || t('Untitled meeting')}</span>
+            <small>{date.format(row.startedAt)}</small></span>
         </label>)}
     </div></ScrollFade>
-    {saveFailed && <p className="modal-error" role="alert">{t("Yogurt couldn't make that change. Try again.")}</p>}
+    {saveFailed && <p className="modal-error" role="alert">{t("Couldn't add these meetings.")}</p>}
     <div className="modal-actions">
       <button className="modal-button primary" disabled={busy || loadFailed || !selected.length} onClick={() => void save()}>
-        {selected.length ? t('Add {count} meetings to folder', { count: selected.length }) : t('Add meetings')}
+        {selected.length ? t('Add {count} meetings', { count: selected.length }) : t('Add meetings')}
       </button>
       <ModalClose data-dialog-cancel disabled={busy} className="workspace-button">{t('Cancel')}</ModalClose>
     </div>

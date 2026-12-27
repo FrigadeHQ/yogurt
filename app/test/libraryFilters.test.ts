@@ -6,15 +6,17 @@ import { questionKind } from '../src/main/library/kind'
 const now = new Date(2026, 10, 4, 15, 30).getTime()
 const day = (y: number, m: number, d: number) => new Date(y, m, d).getTime()
 const names = ['Tarun Shah', 'Ann Lee', 'Ann Smith', 'Will Ford', 'Bo Park']
-const f = (q: string) => parseFilters(q, { now, names })
+const f = (q: string, locale = 'en-GB') => parseFilters(q, { now, names, locale })
 
 describe('dates in a question', () => {
   it('today, yesterday, this week, last week, this month, last month', () => {
     expect(f('what did we say today?')).toMatchObject({ from: day(2026, 10, 4), to: day(2026, 10, 5) })
     expect(f('Yesterday')).toMatchObject({ from: day(2026, 10, 3), to: day(2026, 10, 4) })
-    // weeks start on Monday
+    // weeks start on Monday in Britain, on Sunday in the United States
     expect(f('my to-dos this week')).toMatchObject({ from: day(2026, 10, 2), to: day(2026, 10, 9) })
     expect(f('what happened last week')).toMatchObject({ from: day(2026, 9, 26), to: day(2026, 10, 2) })
+    expect(f('my to-dos this week', 'en-US')).toMatchObject({ from: day(2026, 10, 1), to: day(2026, 10, 8) })
+    expect(f('what happened last week', 'en-US')).toMatchObject({ from: day(2026, 9, 25), to: day(2026, 10, 1) })
     expect(f('decisions this month')).toMatchObject({ from: day(2026, 10, 1), to: day(2026, 11, 1) })
     expect(f('decisions last month')).toMatchObject({ from: day(2026, 9, 1), to: day(2026, 10, 1) })
   })
@@ -67,6 +69,15 @@ describe('the kind of question', () => {
     expect(k('Summarize my meetings from yesterday')).toBe('across')
     expect(k('what are my next steps?')).toBe('across')
     expect(k('recap of this week')).toBe('across')
+    // what a meeting was about comes from its notes, not loose lines of transcript
+    expect(k('what was standup about today?')).toBe('across')
+    expect(k("what was today's standup about")).toBe('across')
+  })
+  it('what one meeting was about is "overview", what was said about something stays "find"', () => {
+    expect(k('what was the design review about?')).toBe('overview')
+    expect(k('What was standup about?')).toBe('overview')
+    expect(k('what was the price they talked about?')).toBe('find')
+    expect(k('what was Tarun worried about?')).toBe('find')
   })
   it('how a meeting went, or what to make of it, is "overview"', () => {
     expect(k('how did the call with Tarun go?')).toBe('overview')

@@ -1,8 +1,10 @@
+import { pressSettingsShortcut } from './cornerNavigation'
 import { _electron as electron, expect, test } from '@playwright/test'
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { closeBackdrop } from './backdrop'
 
 test('native glass stays in the window chrome, with solid reading surfaces and a reduced-transparency fallback', async ({}, info) => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
@@ -13,6 +15,7 @@ test('native glass stays in the window chrome, with solid reading surfaces and a
     await expect(page.getByTestId('home')).toBeVisible()
     expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBackgroundColor())).toBe('#000000')
     const cdp = await page.context().newCDPSession(page)
+    let lightAlpha = 0
     for (const colorScheme of ['light', 'dark'] as const) {
       // CI may have Reduce Transparency on; exercise both modes explicitly.
       await cdp.send('Emulation.setEmulatedMedia', { features: [
@@ -21,13 +24,19 @@ test('native glass stays in the window chrome, with solid reading surfaces and a
         { name: 'prefers-contrast', value: 'no-preference' },
       ] })
       const chrome = await page.locator('.workspace').evaluate(el => ({ background: getComputedStyle(el).backgroundColor, opacity: getComputedStyle(el).opacity }))
-      expect(chrome.background).toContain('0.85')
+      // Both modes let the native material through, with a denser tint in dark mode.
+      const alpha = Number(chrome.background.match(/[,/]\s*(0?\.\d+)\)$/)?.[1])
+      expect(alpha).toBeGreaterThan(lightAlpha)
+      expect(alpha).toBeLessThan(1)
+      if (colorScheme === 'light') lightAlpha = alpha
       expect(chrome.opacity).toBe('1')
       for (const selector of ['html', 'body', '#root', '[data-testid=app-shell]']) {
         expect(await page.locator(selector).evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)')
       }
       await page.screenshot({ path: info.outputPath(`glass-${colorScheme}.png`) })
-      expect(await page.locator('.workspace-content').evaluate(el => getComputedStyle(el).backgroundImage)).toContain('52px')
+      expect(await page.locator('.workspace-content').evaluate(el => getComputedStyle(el).backgroundImage)).toBe('none')
+      expect(await page.locator('.workspace-drag-region').evaluate(el => getComputedStyle(el).borderBottomWidth)).toBe('0px')
+      expect(await page.locator('.workspace-sidebar').evaluate(el => el.getBoundingClientRect().top)).toBe(0)
       await page.getByTestId('nav-chat').click()
       // The live composer, not its fading loading copy, which can leave the page mid-read.
       await expect(page.getByTestId('chat-page-box')).toHaveCSS('background-color', /^rgb\(/)
@@ -75,14 +84,14 @@ test('native glass stays in the window chrome, with solid reading surfaces and a
             // which backdrop was behind the window. CDP media emulation does not change macOS accessibility settings.
             const { x, y, width, height } = ids.bounds
             execFileSync('/usr/sbin/screencapture', ['-x', '-R', `${x - 16},${y - 16},${width + 32},${height + 32}`, info.outputPath(`glass-native-${colorScheme}-${name}-screen.png`)])
-            await app.evaluate(({ BrowserWindow }, id) => BrowserWindow.fromId(id)?.destroy(), backdrop)
+            await closeBackdrop(app, backdrop)
             backdrop = undefined
           }
         } catch (error) {
           // The CI host may not grant screen capture; retain that limitation beside renderer evidence.
           evidence.error = String(error)
         } finally {
-          if (backdrop !== undefined) await app.evaluate(({ BrowserWindow }, id) => BrowserWindow.fromId(id)?.destroy(), backdrop)
+          if (backdrop !== undefined) await closeBackdrop(app, backdrop)
           await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(w => w.webContents.getURL().includes('index.html'))?.setAlwaysOnTop(false))
           writeFileSync(info.outputPath(`glass-native-${colorScheme}.txt`), JSON.stringify(evidence, null, 2))
         }
@@ -96,7 +105,7 @@ test('native glass stays in the window chrome, with solid reading surfaces and a
     await cdp.detach()
     await page.getByTestId('sidebar-collapse').click()
     await expect(page.getByTestId('sidebar-expand')).toBeVisible()
-    await page.keyboard.press('Meta+,')
+    await pressSettingsShortcut(app, page)
     await expect(page.getByTestId('settings')).toBeVisible()
   } finally { await app.close() }
 })

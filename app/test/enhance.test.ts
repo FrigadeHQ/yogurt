@@ -1,6 +1,16 @@
 import { describe, expect, it, vi } from 'vitest'
-import { cleanTitle, enhance, enhancePrompt, guessLanguage, languageName, peopleRule, summaryPrompt, titlePrompt, transcriptHead, type Llm, markMine, splitForContext, tidyNotes, transcriptText } from '../src/main/notes/enhance'
+import { existsSync } from 'node:fs'
+import { cleanTitle, enhance as enhanceWithPass, FOLLOW_UP_HEAD, withoutNextSteps, enhancePrompt, guessLanguage, languageName, noYouIn, peopleRule, peopleRuleFor, summaryPrompt, titlePrompt, transcriptHead, type Llm, markMine, splitForContext, tidyNotes, transcriptText } from '../src/main/notes/enhance'
 import type { Segment } from '../src/main/store'
+import type { SummaryReading } from '../src/shared/types'
+import { REWRITE_NOTE_MAX } from '../src/shared/rewriteNote'
+
+// The next-steps pass (its own tests below) answers NONE here, so the tests about the notes see one call as before
+const enhance: typeof enhanceWithPass = (input, llm, ...rest) =>
+  enhanceWithPass(input, { ...llm, chat: (prompt, token, o) => (prompt.startsWith(FOLLOW_UP_HEAD) ? Promise.resolve('NONE') : llm.chat(prompt, token, o)) }, ...rest)
+
+// respelling a name that opens a sentence needs a word list (the Mac's, or the one the app ships): CI's Windows and Linux test machines have none
+const noDictionary = !existsSync('/usr/share/dict/words')
 
 const seg = (track: 'me' | 'them', startMs: number, text: string, speaker: string | null = track === 'me' ? 'me' : null): Segment =>
   ({ id: startMs, meetingId: 'm', track, startMs, endMs: startMs + 1000, text, speaker })
@@ -27,6 +37,15 @@ it.each(['count', 'summary', 'next steps'] as const)('stops after %s without sta
 
 describe('enhancePrompt', () => {
   const base = { title: 'Launch sync', attendees: [{ name: 'Maya Chen', email: null }], mine: '- ship Tuesday\n- pricing?', transcript: 'You: Hi.\nMaya Chen: Hello.', language: 'Spanish' }
+  // Granola comparisons and a blind eval of 10 real meetings (12-08): invented "Decided:" lines, figures and acronyms made
+  // people were the summary's worst errors. These rules halved invented facts without naming anyone more often
+  it('asks for decisions only where someone decided, exact numbers, acronyms as said, and only future next steps', () => {
+    const p = enhancePrompt(base)
+    expect(p).toContain('Write "Decided:" only when the transcript has someone clearly deciding or agreeing to it')
+    expect(p).toContain('Copy numbers, amounts, dates and durations exactly as said')
+    expect(p).toContain('never turn one into a person')
+    expect(p).toContain('what was already done during the meeting')
+  })
   it('keeps the default prompt byte-for-byte for an absent or blank rewrite note', () => {
     expect(enhancePrompt({ ...base, note: '' })).toBe(enhancePrompt(base))
     expect(enhancePrompt({ ...base, note: '  ' })).toBe(enhancePrompt(base))
@@ -38,7 +57,7 @@ describe('enhancePrompt', () => {
     expect(prompt).toContain('take precedence over the defaults above')
     expect(prompt).toContain('never invent facts')
     expect(prompt.endsWith('"shorter, in Spanish"')).toBe(true)
-    expect(enhancePrompt({ ...base, note: 'x'.repeat(300) })).toContain('"' + 'x'.repeat(240) + '"')
+    expect(enhancePrompt({ ...base, note: 'x'.repeat(REWRITE_NOTE_MAX + 1) })).toContain('"' + 'x'.repeat(REWRITE_NOTE_MAX) + '"')
     expect(tidyNotes('## Plan\nA short paragraph.\nA second paragraph.', true)).toBe('## Plan\nA short paragraph.\nA second paragraph.')
   })
   it('carries the person\'s own notes, the transcript and the language', () => {
@@ -92,9 +111,9 @@ describe('enhancePrompt: notes that read like a good note-taker wrote them', () 
     for (const x of ['## Next steps', '**', 'by when', 'about 4 minutes', 'Never make anything up', 'small talk', 'most important first', 'side projects']) expect(how).toContain(x)
     // no sections that restate the topics: what it was for and what came of it belong in the topics
     for (const x of ['## Purpose', '## Outcome']) expect(how).not.toContain(x)
-    const shape = how.slice(how.lastIndexOf('## <topic>'))
-    expect(shape.indexOf('## <topic>')).toBe(0)
-    expect(shape.indexOf('## <topic>')).toBeLessThan(shape.indexOf('## Next steps'))
+    const shape = how.slice(how.lastIndexOf('## <section>'))
+    expect(shape.indexOf('## <section>')).toBe(0)
+    expect(shape.indexOf('## <section>')).toBeLessThan(shape.indexOf('## Next steps'))
     expect(how).toMatch(/Next steps[^\n]*only if/)
   })
   it('a meeting in one room, heard on one mic, is said to be several people under "You"', () => {
@@ -107,6 +126,59 @@ describe('enhancePrompt: notes that read like a good note-taker wrote them', () 
       expect(p).not.toMatch(/brief|keep it short/i)
       expect(p).toMatch(/fewer sections/)
     }
+  })
+  it('says what to call "Them" only when the transcript has lines from "Them" (#36: all lines named, yet "The other person" in the next steps)', () => {
+    const named = enhancePrompt({ ...base, transcript: 'You: Hi Dana.\nDana Smith: Hello. I will send the sketch.' })
+    expect(named).not.toContain('the other person')
+    expect(named).not.toContain('"Them" is not a name')
+    expect(named).toContain('use their names when known')
+    expect(named).toContain('Never make up a name')
+    const unnamed = enhancePrompt(base)
+    expect(unnamed).toContain('"Them" is not a name')
+    expect(unnamed).toContain(peopleRuleFor(true))
+    // notes written from the parts of a long meeting may still say "Them", and so may a count with no transcript yet
+    expect(enhancePrompt({ ...base, transcript: '## Part 1\n- Dana will send the sketch.', parts: true })).toContain('"Them" is not a name')
+    expect(enhancePrompt({ ...base, transcript: '' })).toContain('"Them" is not a name')
+  })
+  it('says what "Speaker 1", "Speaker 2" are only when the transcript has voices told apart by sound', () => {
+    const rule = 'are voices told apart by sound, not names'
+    expect(enhancePrompt(base)).not.toContain(rule)
+    expect(enhancePrompt({ ...base, transcript: 'You: Hi Dana.\nDana Smith: Hello.' })).not.toContain('Speaker 1')
+    const voices = enhancePrompt({ ...base, transcript: 'Speaker 1: We ship Tuesday.\nSpeaker 2: Fine by me.' })
+    expect(voices).toContain(rule)
+    expect(voices).toContain('never guess which invited person it is')
+    // every line has a voice's label, none says Them: that sentence stays out (#36)
+    expect(voices).not.toContain('"Them" is not a name')
+    expect(voices).toContain(peopleRuleFor(false, true))
+    // both kinds of line, and notes written from parts or a count with no transcript yet
+    expect(enhancePrompt({ ...base, transcript: 'Them: Hello.\nSpeaker 1: Hi.' })).toContain(peopleRuleFor(true, true))
+    expect(enhancePrompt({ ...base, transcript: '## Part 1\n- Speaker 2 will send the sketch.', parts: true })).toContain(rule)
+    expect(enhancePrompt({ ...base, transcript: '' })).toContain(rule)
+    // answers across meetings always get both
+    expect(peopleRule).toBe(peopleRuleFor(true, true))
+  })
+  it('a room whose voices were told apart: nobody is "You", and the notes are not invited to write it (a next step once came out as "You:" with no such line)', () => {
+    const room = enhancePrompt({ ...base, transcript: 'Speaker 1: We ship Tuesday.\nSpeaker 2: I will post the notes after this.' })
+    expect(room).toContain('Nobody in this transcript is "You"')
+    expect(room).toContain('Never write "You" for who said or will do something; use the voice\'s label.')
+    expect(room).not.toContain('"**You:**"')
+    expect(room).not.toContain('"You" is the person these notes are for.')
+    // a call, where the mic is the person: as before
+    const call = enhancePrompt({ ...base, transcript: 'You: Shall we start?\nSpeaker 1: Yes.\nSpeaker 2: Ready.' })
+    expect(call).not.toContain('Nobody in this transcript is "You"')
+    expect(call).toContain('"**You:**" for the person these notes are for')
+    expect(call).toContain('"You" is the person these notes are for.')
+    // and every other meeting
+    for (const p of [enhancePrompt(base), enhancePrompt({ ...base, transcript: 'You: Hi Dana.\nDana Smith: Hello.' }), enhancePrompt({ ...base, oneMic: true })]) {
+      expect(p).not.toContain('Nobody in this transcript is "You"')
+      expect(p).toContain('"**You:**" for the person these notes are for')
+    }
+    // a long meeting written from notes on its parts has no lines left to tell by: it is told
+    expect(enhancePrompt({ ...base, transcript: 'Part 1:\n- Speaker 2 will post the notes.', parts: true })).not.toContain('Nobody in this transcript is "You"')
+    expect(enhancePrompt({ ...base, transcript: 'Part 1:\n- Speaker 2 will post the notes.', parts: true, noYou: true })).toContain('Nobody in this transcript is "You"')
+    expect(noYouIn('Speaker 1: Hi.\nSpeaker 2: Hello.')).toBe(true)
+    expect(noYouIn('You: Hi.\nSpeaker 1: Hello.')).toBe(false)
+    expect(noYouIn('You: Hi.\nThem: Hello.')).toBe(false)
   })
   it('with one other person invited, "Them" is that person', () => {
     expect(enhancePrompt({ ...base, attendees: [{ name: 'Dana Lund', email: null }] })).toContain('"Them" is Dana Lund')
@@ -240,6 +312,161 @@ describe('languageName', () => {
   })
 })
 
+describe('revising a summary', () => {
+  const current = '## Plan\n- Ship Tuesday.\n## Plan\n- Review Friday.'
+  const input = { meeting: { title: 'Review', attendees: [] }, mine: '', segments: [], language: 'en', current, note: 'In Spanish' }
+  const model = (chat: Llm['chat']): Llm => ({ contextSize: 8192, count: async xs => xs.map(words), chat })
+
+  function replies(...answers: string[]) {
+    return vi.fn<Llm['chat']>(async (_, token) => {
+      const answer = answers.shift()
+      if (answer === undefined) throw new Error('Unexpected call')
+      token(answer)
+      return answer
+    })
+  }
+
+  it('replaces one topic and its children, preserving every other byte and sharing the prompt through the request', async () => {
+    const before = '\r\n## Plan  \r\n\r\n- First  \n  - Detail.\n\n'
+    const after = '  \r\n \r\n- <mine>Last.</mine>\r\n  - Keep this.\n'
+    const current = before + '- Timing\r\n  - Review Friday.' + after
+    const note = 'Correct the review date'
+    const chat = replies('I would change block 3 (3 only), ignore 99.', 'Here is the revised section:\n```markdown\n- Timing\n  - Review Tuesday.\n```\nLet me know if you want changes.')
+    const token = vi.fn()
+    const revised = await enhanceWithPass({ ...input, current, note, mine: 'Date confirmed', segments: [seg('me', 0, 'Review Tuesday.')] }, model(chat), token)
+    expect(revised).toBe(before + '- Timing\r\n  - Review Tuesday.' + after)
+    expect(token).not.toHaveBeenCalled()
+    expect(chat).toHaveBeenCalledTimes(2)
+    const [select, change] = chat.mock.calls.map(([prompt]) => prompt)
+    const prefix = select.slice(0, select.lastIndexOf(JSON.stringify(note)) + JSON.stringify(note).length)
+    for (const text of ['You: Review Tuesday.', 'Meeting: Review', 'Date confirmed', '## Plan', '- First', '  - Review Friday.', 'Keep this.', note]) expect(prefix).toContain(text)
+    expect(change.startsWith(prefix)).toBe(true)
+    expect(select.slice(prefix.length)).toContain('ALL')
+    expect(change.slice(prefix.length)).toMatch(/block 3\b/i)
+  })
+
+  it('keeps a rewrite whose later lines begin like a refusal, and adds no blank lines to notes that had none', async () => {
+    const current = '## Renewal\n- Price agreed.\n- Contract ready.'
+    const whole = '## Renewal\n\n- Price agreed, in brief.\n\n- Unable to sign before Friday.'
+    const chat = replies('ALL', whole)
+    expect(await enhanceWithPass({ ...input, current, note: 'Shorter' }, model(chat), vi.fn())).toBe('## Renewal\n- Price agreed, in brief.\n- Unable to sign before Friday.')
+    expect(chat).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps one revised topic free of blank lines', async () => {
+    const current = '## Plan\n- Timing\n  - Review Friday.\n- Budget\n  - Unchanged.'
+    const chat = replies('2', '- Timing\n\n  - Review Tuesday.')
+    expect(await enhanceWithPass({ ...input, current, note: 'Correct the review date' }, model(chat), vi.fn())).toBe('## Plan\n- Timing\n  - Review Tuesday.\n- Budget\n  - Unchanged.')
+  })
+
+  it.each([
+    ['1', '## Release date', '## Plan', '## Release date'],
+    ['1', 'Release date', '## Plan', '## Release date'],
+    ['2', 'Ship on Tuesday.', '- Ship Tuesday.', '- Ship on Tuesday.'],
+    ['4', 'Block 4:\n- **You:** Check Friday.', '- **You:** Review Friday.', '- **You:** Check Friday.'],
+  ])('can revise just block %s with the answer %s', async (id, answer, from, to) => {
+    const current = '## Plan\n- Ship Tuesday.\n## Next steps\n- **You:** Review Friday.'
+    const chat = replies(id, answer)
+    expect(await enhanceWithPass({ ...input, current, note: 'Reword ' + from }, model(chat), vi.fn())).toBe(current.replace(from, to))
+    expect(chat).toHaveBeenCalledTimes(2)
+  })
+
+  it('edits a paragraph and a bullet independently and titles the assembled summary', async () => {
+    const current = 'Overview.\r\n\r\nCheck the date\r\nthis week.\n## Plan\n- Ship Tuesday.'
+    const chat = replies('2, 4', 'Confirm this week.', '- Ship on Tuesday.', 'Release schedule')
+    let title!: (llm: Llm) => Promise<string>
+    const revised = await enhanceWithPass({ ...input, current, note: 'Clarify the dates', titleLater: ask => { title = ask } }, model(chat), vi.fn())
+    expect(revised).toBe('Overview.\r\n\r\nConfirm this week.\n## Plan\n- Ship on Tuesday.')
+    expect(chat).toHaveBeenCalledTimes(3)
+    expect(await title(model(chat))).toBe('Release schedule')
+    expect(chat.mock.calls[3][2]?.before?.[1]).toBe(revised)
+    expect(chat.mock.calls[3][0]).toContain('Clarify the dates')
+  })
+
+  it.each(['ALL', 'all except block 2', 'most of them', '1, 2, 3', 'unclear', '0, 42'])('rewrites the current summary in full for %s', async selection => {
+    const note = 'Make all the notes rhyme'
+    const whole = '## Plan\n- Ship on Tuesday, on our way.\n- Review on Friday, end of day.'
+    const chat = replies(selection, whole)
+    expect(await enhanceWithPass({ ...input, note }, model(chat), vi.fn())).toBe(whole)
+    expect(chat).toHaveBeenCalledTimes(2)
+    const [select, change] = chat.mock.calls.map(([prompt]) => prompt)
+    expect(change.startsWith(select.slice(0, select.lastIndexOf(JSON.stringify(note)) + JSON.stringify(note).length))).toBe(true)
+    for (const text of ['Ship Tuesday.', 'Review Friday.', note, 'entire current summary']) expect(change).toContain(text)
+  })
+
+  it('keeps paragraphs when removing an echoed wrapper from an unstructured rewrite', async () => {
+    const chat = replies('ALL', '<summary>\nShip Tuesday.\n\nReview Friday.\n</summary>')
+    expect(await enhanceWithPass({ ...input, current: 'Ship on Tuesday and review on Friday.', note: 'Split it up' }, model(chat), vi.fn()))
+      .toBe('Ship Tuesday.\n\nReview Friday.')
+  })
+
+  it('uses a single full rewrite for more than a handful of blocks, even when they are a minority', async () => {
+    const current = '- Check the release.\n'.repeat(12)
+    const chat = replies('1 2 3 4 5', '- Check the release plan by Tuesday.')
+    expect(await enhanceWithPass({ ...input, current, note: 'Shorter' }, model(chat), vi.fn())).toBe('- Check the release plan by Tuesday.')
+    expect(chat).toHaveBeenCalledTimes(2)
+  })
+
+  it('retries a block once and discards earlier changes if the retry also fails', async () => {
+    const chat = replies('2 4', '- Temporary.', '- Review.\n## Extra', '- Review.\n- Extra.', '## Plan\n- Ship Tuesday and review Friday.')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      expect(await enhanceWithPass(input, model(chat), vi.fn())).toBe('## Plan\n- Ship Tuesday and review Friday.')
+      expect(chat).toHaveBeenCalledTimes(5)
+      expect(chat.mock.calls[4][0]).not.toContain('Temporary.')
+      expect(warn).toHaveBeenCalledTimes(2)
+      const log = warn.mock.calls.flat().join(' ')
+      expect(log).toMatch(/block.*chars=\d+.*fence=false.*list=true.*heading=false.*blocks=1/)
+      expect(log).toContain('retry')
+      expect(log).not.toMatch(/Extra|Review|Spanish|Temporary|Tuesday/)
+    } finally { warn.mockRestore() }
+  })
+
+  it('uses a successful retry after a heading answer includes a bullet', async () => {
+    const chat = replies('1', '## Timing\n- Changed too much.', '## Timing')
+    expect(await enhanceWithPass(input, model(chat), vi.fn())).toBe(current.replace('## Plan', '## Timing'))
+    expect(chat).toHaveBeenCalledTimes(3)
+  })
+
+  it.each(['', '## Heading only', 'Ship Tuesday and review Friday.', '- No changes needed.', '## Summary\n- I cannot revise this summary.', '- OK', '- detail'.repeat(150)])('rejects an unsafe whole answer (%#)', async answer => {
+    const chat = replies('ALL', answer)
+    await expect(enhanceWithPass({ ...input, current: (current + '\n').repeat(3) }, model(chat), vi.fn())).rejects.toThrow('Could not apply')
+  })
+
+  it('rejects commentary even when the original is prose', async () => {
+    const chat = replies('ALL', "I've revised the summary as requested.")
+    await expect(enhanceWithPass({ ...input, current: 'Review on Friday.' }, model(chat), vi.fn())).rejects.toThrow('Could not apply')
+  })
+
+  it.each([{ current, note: '  ' }, { current: '', note: 'Shorter' }, { current: '  ', note: 'Shorter' }])('uses the original writing prompt and stream for a fresh write (%#)', async fields => {
+    const fresh = '## Plan\n- **You:** Check the date.'
+    const chat = vi.fn<Llm['chat']>().mockImplementationOnce(async (_, token) => { token(fresh); return fresh }).mockResolvedValue('NONE')
+    const token = vi.fn()
+    expect(await enhanceWithPass({ ...input, ...fields }, model(chat), token)).toBe(fresh)
+    expect(chat.mock.calls[0][0]).toBe(enhancePrompt({ ...input.meeting, transcript: '', mine: '', language: 'English', note: fields.note }))
+    expect(token).toHaveBeenCalledWith(fresh)
+  })
+
+  it('budgets for the saved summary and instruction while shortening only the transcript', async () => {
+    const segments = [seg('me', 0, 'detail '.repeat(5600))]
+    const note = 'x '.repeat(REWRITE_NOTE_MAX / 2).trim()
+    const chat = replies('- Meeting detail.', '4', '- Check Friday.')
+    const saved = '## First\n- ' + 'text '.repeat(800) + '\n## Plan\n- Review Friday.'
+    const revised = await enhanceWithPass({ ...input, current: saved, note, segments }, model(chat), vi.fn())
+    expect(chat.mock.calls[0][2]?.summary).toBe(true)
+    expect(chat.mock.calls[0][0]).not.toContain(note)
+    expect(chat.mock.calls[1][0]).toContain(note)
+    expect(chat.mock.calls[1][0]).toContain('Meeting detail.')
+    expect(revised).toBe(saved.replace('Review Friday.', 'Check Friday.'))
+  })
+
+  it('fails before writing if the saved text itself cannot fit', async () => {
+    const chat = vi.fn<Llm['chat']>()
+    await expect(enhanceWithPass({ ...input, current: 'detail '.repeat(8200) }, model(chat), vi.fn())).rejects.toThrow('too long')
+    expect(chat).not.toHaveBeenCalled()
+  })
+})
+
 describe('enhance', () => {
   const meeting = { title: 'Sync', attendees: [] }
   // 400 turns of 22 words: about 9,000 words, more than an 8k context holds
@@ -254,7 +481,7 @@ describe('enhance', () => {
     expect(chat).toHaveBeenCalledOnce()
     expect(token).not.toHaveBeenCalled()
   })
-  it("writes the transcript with the meeting's spellings, and tells the model how to spell them", async () => {
+  it.skipIf(noDictionary)("writes the transcript with the meeting's spellings, and tells the model how to spell them", async () => {
     const prompts: string[] = []
     const spell = { title: '', names: ['Tarun Shah'], companies: ['Zentrik'] }
     await enhance({ meeting, mine: '', segments: [seg('them', 0, 'Taran likes the Zentric checklist', 'Tarun Shah')], language: 'en', words: spell }, {
@@ -272,6 +499,36 @@ describe('enhance', () => {
     expect(prompts[0]).toMatch(/one microphone/)
     expect(prompts[1]).not.toMatch(/one microphone/)
   })
+  // Written alongside everything else, the next steps missed most of what people said they would do after the meeting
+  describe('the next-steps pass', () => {
+    const llmWith = (notes: string, steps: string, seen: Array<{ prompt: string; before?: string[] }> = []) => ({
+      contextSize: 100_000, count: async (xs: string[]) => xs.map(words),
+      chat: async (prompt: string, _t: (s: string) => void, o?: { before?: string[] }) => { seen.push({ prompt, before: o?.before }); return prompt.startsWith(FOLLOW_UP_HEAD) ? steps : notes },
+    })
+    it('replaces the next steps written with the notes, following on from them', async () => {
+      const seen: Array<{ prompt: string; before?: string[] }> = []
+      const md = await enhanceWithPass({ meeting, mine: '', segments: segs.slice(0, 4), language: 'en' }, llmWith('## Pricing\n- Keep the free tier\n## Next steps\n- **Maya:** send the deck', '## Next steps\n- **Maya:** send the deck to Sam, by Friday\n- **You:** book the follow-up call', seen), () => {})
+      expect(md).toBe('## Pricing\n- Keep the free tier\n\n## Next steps\n- **Maya:** send the deck to Sam, by Friday\n- **You:** book the follow-up call')
+      expect(seen[1].prompt.startsWith(FOLLOW_UP_HEAD)).toBe(true)
+      expect(seen[1].before).toEqual([seen[0].prompt, '## Pricing\n- Keep the free tier\n## Next steps\n- **Maya:** send the deck'])
+    })
+    it('keeps the notes as written when it finds nothing to do, or answers something else', async () => {
+      const notes = '## Pricing\n- Keep the free tier\n## Next steps\n- **Maya:** send the deck'
+      for (const answer of ['NONE', 'There are no clear next steps.']) {
+        expect(await enhanceWithPass({ meeting, mine: '', segments: segs.slice(0, 4), language: 'en' }, llmWith(notes, answer), () => {})).toBe(notes)
+      }
+    })
+    it('is not run for a rewrite with their own instruction', async () => {
+      const seen: Array<{ prompt: string }> = []
+      await enhanceWithPass({ meeting, mine: '', segments: segs.slice(0, 4), language: 'en', note: 'shorter please' }, llmWith('## A\n- **Maya:** b\n## B\n- c\n## C\n- d', '## Next steps\n- **X:** y', seen), () => {})
+      expect(seen.some((c) => c.prompt.startsWith(FOLLOW_UP_HEAD))).toBe(false)
+    })
+    it('takes off only a last section of "**Name:**" bullets', () => {
+      expect(withoutNextSteps('## A\n- a\n## Próximos pasos\n- **Ana:** b')).toBe('## A\n- a')
+      expect(withoutNextSteps('## A\n- a\n## B\n- b')).toBe('## A\n- a\n## B\n- b')
+    })
+  })
+
   it('writes the notes in one go when the transcript fits', async () => {
     const prompts: string[] = []
     const out: string[] = []
@@ -311,29 +568,37 @@ describe('enhance', () => {
   })
   it('summarises each piece of a long meeting, then writes from the summaries, covering start and end', async () => {
     const prompts: string[] = []
-    const parts: Array<[number, number]> = []
+    const progress: (SummaryReading | undefined)[] = []
     const md = await enhance({ meeting, mine: '- my point', segments: segs, language: 'en' }, {
       contextSize: 8192, count: async (xs) => xs.map(words),
       chat: async (prompt, onToken, o) => {
         prompts.push(prompt)
-        if (o?.summary) { const topics = prompt.match(/topic\d+/g) ?? []; return `- ${topics.join(' ')}` }
+        if (o?.summary) { const topics = prompt.match(/topic\d+/g) ?? []; return `### **Launch plan**\n- ${topics.join(' ')}\n### Staffing` }
+        expect(progress.at(-1)).toBeUndefined()
         onToken('## Done\n- **You:** x'); return '## Done\n- **You:** x'
       },
-    }, () => {}, (part, of) => parts.push([part, of]))
-    expect(parts).toEqual([[1, 2], [2, 2]])
+    }, () => {}, reading => progress.push(reading))
+    const cut = prompts[0].match(/topic\d+/g)!.length * 1000
+    const first = { startMs: 0, endMs: cut }, second = { startMs: cut, endMs: 400_000 }
+    expect(progress).toEqual([
+      { current: 1, parts: [first, second] },
+      { current: 2, parts: [{ ...first, name: 'Launch plan' }, second] },
+      undefined,
+    ])
     expect(prompts.length).toBeGreaterThan(2)
     const last = prompts.at(-1)!
     expect(last).toContain('topic0')
     expect(last).toContain('topic399')
+    expect(last).toContain('### **Launch plan**')
     expect(last).toContain('- my point')
     // their notes steer the summary; nothing of theirs is pasted in after it
     expect(md).toBe('## Done\n- **You:** x')
   })
   it.each([undefined, 'Write a shorter summary in Spanish'])('a long meeting reuses part summaries and applies the rewrite note only to the final summary (%s)', async note => {
     const lines = transcriptText(segs).split('\n')
-    const earlier = [{ lines: lines.slice(0, 150), summary: '- early topic0' }]
+    const earlier = [{ lines: lines.slice(0, 150), summary: '### Pricing\n- early topic0' }]
     const summarised: string[] = []
-    const parts: Array<[number, number]> = []
+    const progress: (SummaryReading | undefined)[] = []
     let last = ''
     await enhance({ meeting, mine: '', segments: segs, language: 'en', note }, {
       contextSize: 8192, count: async (xs) => xs.map(words),
@@ -341,14 +606,69 @@ describe('enhance', () => {
         if (o?.summary) { summarised.push(prompt); return `- ${(prompt.match(/topic\d+/g) ?? []).join(' ')}` }
         last = prompt; onToken('## Done\n- **You:** x'); return '## Done\n- **You:** x'
       },
-    }, () => {}, (part, of) => parts.push([part, of]), earlier)
+    }, () => {}, reading => progress.push(reading), earlier)
     // nothing from the reused part is summarised again
     expect(summarised.join('\n')).not.toMatch(/\btopic(0|149)\b/)
     expect(summarised.join('\n')).toContain('topic150')
-    expect(parts[0][0]).toBe(2)
+    expect(progress[0]).toEqual({ current: 2, parts: [
+      { startMs: 0, endMs: 150_000, name: 'Pricing' }, { startMs: 150_000, endMs: 400_000 },
+    ] })
     expect(last).toContain('- early topic0')
     expect(last).toContain('topic399')
     if (note) { expect(last).toContain(note); expect(summarised.join('\n')).not.toContain(note) }
+  })
+  it('tracks repeated sentences within a single speaker turn across gaps in the recording', async () => {
+    const sentence = 'detail '.repeat(2100) + 'end.'
+    const segments = [seg('me', 1000, sentence), seg('me', 90_000, '  ' + sentence), seg('me', 330_000, sentence)]
+    const progress: (SummaryReading | undefined)[] = []
+    const answers = ['**Release dates**\n- Tuesday', 'Here are the notes:\n- Keep the plan.', '### Budget']
+    await enhance({ meeting, mine: '', segments, language: 'en' }, {
+      contextSize: 8192, count: async xs => xs.map(s => Math.ceil(s.length / 3)),
+      chat: async (prompt, _, o) => {
+        if (!o?.summary) return '## Plan\n- **You:** launch'
+        expect(prompt).toContain(`<transcript>\nYou: ${sentence}\n</transcript>`)
+        return answers.shift()!
+      },
+    }, () => {}, reading => progress.push(reading))
+    expect(progress[2]).toEqual({ current: 3, parts: [
+      { startMs: 1000, endMs: 2000, name: 'Release dates' },
+      { startMs: 90_000, endMs: 91_000 }, { startMs: 330_000, endMs: 331_000 },
+    ] })
+  })
+  it('keeps only short topics from matching earlier notes, preserving merged turns and overlaps', async () => {
+    const segments = [
+      { ...seg('me', 2000, 'Hi.'), endMs: 9000 }, seg('me', 5000, 'Again.'),
+      ...segs.slice(10, 18),
+    ]
+    const lines = transcriptText(segments).split('\n')
+    const earlier = [
+      '## 予算：', '- A bullet', '### ' + 'Long '.repeat(12), '### [Link](url)', '### ---',
+      'Staffing:', 'Support hours\n- Monday', 'We discussed a few dates.',
+    ].map((summary, i) => ({ lines: [lines[i]], summary }))
+    earlier.push({ lines: ['Old name: different words'], summary: '### Stale' })
+    const progress: (SummaryReading | undefined)[] = []
+    await enhance({ meeting, mine: '', segments, language: 'en' }, {
+      contextSize: 8192, count: async xs => xs.map(words), chat: async () => '## Plan\n- **You:** launch',
+    }, () => {}, reading => progress.push(reading), earlier)
+    expect(progress[0]?.current).toBe(9)
+    expect(progress[0]?.parts.map(p => p.name)).toEqual(['予算', undefined, undefined, undefined, undefined, 'Staffing', 'Support hours', undefined, undefined])
+    expect(progress[0]?.parts[0]).toEqual({ startMs: 2000, endMs: 9000, name: '予算' })
+    expect(progress[0]?.parts.at(-1)).toEqual({ startMs: 17_000, endMs: 18_000 })
+  })
+  it('does not restart transcript progress when the model needs to condense the part notes again', async () => {
+    const progress: (SummaryReading | undefined)[] = []
+    let condensed = false
+    await enhance({ meeting, mine: '', segments: segs, language: 'en' }, {
+      contextSize: 8192, count: async xs => xs.map(words),
+      chat: async (prompt, _, o) => {
+        if (!o?.summary) return '## Plan\n- **You:** launch'
+        if (/topic\d/.test(prompt)) return '### Schedule\n- ' + 'detail '.repeat(4000)
+        condensed = true
+        return '### Schedule\n- Tuesday'
+      },
+    }, () => {}, reading => progress.push(reading))
+    expect(condensed).toBe(true)
+    expect(progress.map(p => p?.current)).toEqual([1, 2, undefined])
   })
   it('a part whose lines changed since (new speaker letters) is summarised again', async () => {
     const earlier = [{ lines: ['Speaker Z: not what was said'], summary: '- stale' }]

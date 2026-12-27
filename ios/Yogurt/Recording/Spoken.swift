@@ -12,7 +12,10 @@ enum Spoken {
     /// Every language this iPhone can transcribe on the device: SpeechAnalyzer's (its models download when first
     /// used), and the older recogniser's on-device ones.
     static func supported() async -> [Locale] {
-        var list = SpeechTranscriber.isAvailable ? await SpeechTranscriber.supportedLocales : []
+        var list: [Locale] = []
+        if #available(iOS 26, *), SpeechTranscriber.isAvailable {
+            list = await SpeechTranscriber.supportedLocales
+        }
         let older = await Task.detached(priority: .utility) {
             SFSpeechRecognizer.supportedLocales().filter { SFSpeechRecognizer(locale: $0)?.supportsOnDeviceRecognition == true }
         }.value

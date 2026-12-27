@@ -8,10 +8,10 @@ import ICAL from 'ical.js'
 
 export type LinkRef = { id: string; name: string }
 export type RawEvent = {
-  id: string; externalId: string; title: string; start: string; end: string
-  attendees: Array<{ name: string | null; email: string | null }>
-  url: string | null; location: string | null; notes: string | null
-  calendarId: string; calendar: string; calendarSource: string; me: string | null; declined?: boolean
+  id: string; externalId: string; title: string; start: string; end: string; item?: string; aliases?: string[]
+  attendees: Array<{ name: string | null; email: string | null; reply?: string }>
+  url: string | null; conference?: string | null; location: string | null; notes: string | null
+  calendarId: string; calendar: string; calendarSource: string; me: string | null; declined?: boolean; solo?: boolean; allDay?: boolean
 }
 
 /** at most this many occurrences of one event are walked, so a feed with a years-long daily event stays quick */
@@ -39,18 +39,21 @@ export function icsName(text: string): { name: string | null; me: string | null 
 const email = (v: unknown) => (typeof v === 'string' ? v.replace(/^mailto:/i, '').trim().toLowerCase() || null : null)
 
 function people(c: ICAL.Component, me: string | null): RawEvent['attendees'] {
-  const seen = new Set<string>()
-  const out: RawEvent['attendees'] = []
+  const out = new Map<string, RawEvent['attendees'][number]>()
   for (const p of [...c.getAllProperties('organizer'), ...c.getAllProperties('attendee')]) {
     const address = email(p.getFirstValue())
     const cn = p.getParameter('cn')
     const name = typeof cn === 'string' && cn.trim() ? cn.trim() : null
     const key = address ?? name
-    if (!key || seen.has(key) || (me && address === me)) continue
-    seen.add(key)
-    out.push({ name: name ?? address, email: address })
+    if (!key || (me && address === me)) continue
+    const person = out.get(key) ?? { name: name ?? address, email: address }
+    if (p.name === 'attendee') {
+      const status = String(p.getParameter('partstat') ?? 'NEEDS-ACTION').toLowerCase()
+      person.reply = status === 'needs-action' ? 'pending' : status
+    }
+    out.set(key, person)
   }
-  return out
+  return [...out.values()]
 }
 
 const DAY_MS = 86_400_000
@@ -117,23 +120,27 @@ export function icsFeed(text: string, link: LinkRef) {
 
   function expand(fromMs: number, toMs: number): RawEvent[] {
     const out: RawEvent[] = []
-    const add = (item: ICAL.Event, start: ICAL.Time, end: ICAL.Time) => {
-      if (start.isDate) return
+    /** slot: an occurrence's place in its series (its RECURRENCE-ID), which stays put when it is moved */
+    const add = (item: ICAL.Event, start: ICAL.Time, end: ICAL.Time, slot: ICAL.Time | null) => {
       if ((prop(item.component, 'status') ?? '').toUpperCase() === 'CANCELLED') return
       const s = start.toJSDate().getTime(), e = end.toJSDate().getTime()
       if (!(s < toMs && e > fromMs)) return
       const uid = item.uid
       const declined = me && item.component.getAllProperties('attendee').some(p =>
         email(p.getFirstValue()) === me && String(p.getParameter('partstat')).toUpperCase() === 'DECLINED')
+      // A named feed may not identify its owner; an organizer alone still isn't a meeting with others.
+      const solo = !!prop(item.component, 'organizer') && people(item.component, null).length === 1
+      // as the Mac helper: a moved occurrence keeps its id (and its old one), and a one-off event says which it is
+      const at = new Date(s).toISOString(), was = slot && slot.toJSDate().toISOString()
       out.push({
-        id: `${uid}|${new Date(s).toISOString()}`, externalId: uid, title: item.summary ?? '',
-        start: new Date(s).toISOString(), end: new Date(e).toISOString(), attendees: people(item.component, me),
-        url: prop(item.component, 'url') ?? prop(item.component, 'x-google-conference'), location: item.location || null, notes: item.description || null,
-        calendarId: link.id, calendar: link.name, calendarSource: 'Calendar link', me, ...(declined ? { declined: true } : {}),
+        id: `${uid}|${was || at}`, ...(!was ? { item: uid } : was !== at ? { aliases: [`${uid}|${at}`] } : {}), externalId: uid, title: item.summary ?? '',
+        start: new Date(s).toISOString(), end: new Date(e).toISOString(), ...(start.isDate ? { allDay: true } : {}), attendees: people(item.component, me),
+        url: prop(item.component, 'url'), conference: prop(item.component, 'x-google-conference') ?? prop(item.component, 'conference'), location: item.location || null, notes: item.description || null,
+        calendarId: link.id, calendar: link.name, calendarSource: 'Calendar link', me, ...(declined ? { declined: true } : {}), ...(solo ? { solo: true } : {}),
       })
     }
     for (const ev of items) {
-      if (!ev.isRecurring()) { add(ev, ev.startDate, ev.endDate); continue }
+      if (!ev.isRecurring()) { add(ev, ev.startDate, ev.endDate, ev.recurrenceId); continue }
       // working out an occurrence (its moved copy, its end) is the slow part: only for ones that can reach the window
       const lasts = ev.duration.toSeconds() * 1000
       const moved = new Set(Object.keys(ev.exceptions))
@@ -144,12 +151,12 @@ export function icsFeed(text: string, link: LinkRef) {
         if (at >= toMs) break
         if (at + lasts <= fromMs || moved.has(next.toString())) continue
         const d = ev.getOccurrenceDetails(next)
-        add(d.item, d.startDate, d.endDate)
+        add(d.item, d.startDate, d.endDate, d.recurrenceId)
       }
       // moved copies are read by their own time: the original date can be long after the window
       for (const x of Object.values(ev.exceptions)) {
         const d = ev.getOccurrenceDetails(x.recurrenceId)
-        add(d.item, d.startDate, d.endDate)
+        add(d.item, d.startDate, d.endDate, d.recurrenceId)
       }
     }
     return out
@@ -159,13 +166,13 @@ export function icsFeed(text: string, link: LinkRef) {
   return {
     /** the feed's own name (Google names a person's calendar after them) */
     name,
-    /** Events that overlap [fromMs, toMs), all-day and cancelled ones left out */
-    events(fromMs: number, toMs: number): RawEvent[] {
+    /** Events overlapping the window; only the tray opts into all-day entries. */
+    events(fromMs: number, toMs: number, includeAllDay = false): RawEvent[] {
       if (!kept || fromMs < kept.fromMs || toMs > kept.toMs) {
         const from = fromMs - SPAN_MS, to = toMs + SPAN_MS
         kept = { fromMs: from, toMs: to, events: expand(from, to) }
       }
-      return kept.events.filter((e) => Date.parse(e.start) < toMs && Date.parse(e.end) > fromMs).sort((a, b) => a.start.localeCompare(b.start))
+      return kept.events.filter((e) => (includeAllDay || !e.allDay) && Date.parse(e.start) < toMs && Date.parse(e.end) > fromMs).sort((a, b) => a.start.localeCompare(b.start))
     },
   }
 }

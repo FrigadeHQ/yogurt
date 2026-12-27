@@ -1,7 +1,13 @@
 import type { CalEvent, Helper } from './calendar'
-import { callAppId, tabTitleApp, type MicApp } from './detect'
+import { callAppId, callAppIds, tabTitleApp, type MicApp } from './detect'
 
 const MIN = 60_000
+/**
+ * A helper whose own bundle ID matches no call app counts as the app it sits inside (`app`, from its path): Dia's and
+ * Arc's mic helper share one ID, company.thebrowser.browser.helper (#131).
+ */
+const ownerOf = (bundleId: string, app: unknown): string =>
+  !callAppId(bundleId) && typeof app === 'string' && callAppId(app) ? app : bundleId
 const TITLE_TTL = 10_000
 
 /** What the Mac says right now: which apps use the mic, and the calendar around now. */
@@ -21,21 +27,19 @@ export function createSignals(d: { helper: Helper; micApps?: () => Promise<unkno
     invalidateCalendar() { revision++; cache = undefined },
     /** tests and fake mode: pretend the Mac said this (undefined: ask the Mac again) */
     override(r: Reading | undefined) { override = r },
-    async read(now: number): Promise<Reading> {
+    /** micOnly: the mic and its owners, no tab names or calendar (hide when sharing with call detection off) */
+    async read(now: number, o?: { micOnly?: boolean; /** apps to ask about too, whatever is on the mic (watch.ts) */ owners?: string[] }): Promise<Reading> {
       if (override) return override
       let micApps: MicApp[] = []
       try {
         const raw = d.micApps ? await d.micApps() : await d.helper(['mic-apps'])
         if (Array.isArray(raw)) micApps = raw.flatMap((r: Record<string, unknown>) => typeof r?.bundleId === 'string' ? [{
-          bundleId: r.bundleId, name: typeof r.name === 'string' ? r.name : r.bundleId,
+          bundleId: ownerOf(r.bundleId, r.app), name: typeof r.name === 'string' ? r.name : r.bundleId,
           // which process: two Zoom meetings are two processes, and names come only from the one on the mic (#98)
           ...(typeof r.pid === 'number' ? { pid: r.pid } : {}),
         }] : [])
       } catch { /* no helper: no signal */ }
-      const owners = [...new Set(micApps.flatMap(m => {
-        const id = callAppId(m.bundleId)
-        return id && id !== m.bundleId ? [id] : []
-      }))]
+      const owners = [...new Set([...micApps.flatMap(m => callAppId(m.bundleId) === m.bundleId ? [] : callAppIds(m.bundleId)), ...(o?.owners ?? [])])]
       let runningApps: string[] = []
       if (owners.length) {
         const result = await d.helper(['running-apps', ...owners])
@@ -43,6 +47,7 @@ export function createSignals(d: { helper: Helper; micApps?: () => Promise<unkno
         if (!Array.isArray(result)) throw new Error('Could not read running call apps')
         runningApps = result.filter((id): id is string => typeof id === 'string' && owners.includes(id))
       }
+      if (o?.micOnly) return { micApps, events: [], runningApps }
       // the front tab's name, only for a browser that is on the mic, and not more than every 10 s
       for (const m of micApps) {
         const app = tabTitleApp(m.bundleId)
