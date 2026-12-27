@@ -4,8 +4,8 @@ import { initMeetings, onMeetingStart, onMeetingStopSaved, createFolderNote, ren
 import { createEmptyStarts, emptyStart, EMPTY_START_MS, type EmptyStartFacts } from '../src/main/emptyStart'
 
 const blank: EmptyStartFacts = {
-  meeting: { state: 'stopped', startedAt: 1000, endedAt: 9000, eventId: null, titleSource: 'generic' as EmptyStartFacts['meeting']['titleSource'] },
-  notes: { mine: '', enhanced: null, edited: false }, segments: 0, chats: 0, inUse: false,
+  meeting: { state: 'stopped', startedAt: 1000, endedAt: 9000, eventId: null, titleSource: 'generic', attendees: [] },
+  notes: { mine: '', enhanced: null, edited: false }, segments: 0, chats: 0, inUse: false, folders: [],
 }
 const withMeeting = (patch: Partial<EmptyStartFacts['meeting']>): EmptyStartFacts => ({ ...blank, meeting: { ...blank.meeting, ...patch } })
 
@@ -18,6 +18,9 @@ describe('emptyStart', () => {
     expect(emptyStart(withMeeting({ endedAt: 1000 + EMPTY_START_MS + 1 }))).toBe(false)
     expect(emptyStart(withMeeting({ eventId: 'e1' }))).toBe(false)
     expect(emptyStart(withMeeting({ titleSource: 'user' }))).toBe(false)
+    expect(emptyStart(withMeeting({ titleSource: 'auto' }))).toBe(false)
+    expect(emptyStart(withMeeting({ attendees: [{ name: 'Ann', email: null }] }))).toBe(false)
+    expect(emptyStart(withMeeting({ summaryTemplate: 'general' as EmptyStartFacts['meeting']['summaryTemplate'] }))).toBe(false)
     expect(emptyStart(withMeeting({ keepAttendees: true }))).toBe(false)
     expect(emptyStart(withMeeting({ state: 'recording' }))).toBe(false)
     expect(emptyStart(withMeeting({ trashedAt: 5 }))).toBe(false)
@@ -39,14 +42,16 @@ describe('empty starts', () => {
   let settled: Array<() => void>
   let done: Promise<boolean>[]
   let now: ReturnType<typeof vi.spyOn>
+  let live: boolean
   beforeEach(() => {
     store = openStore(':memory:'); initMeetings(store)
-    removed = []; settled = []; done = []
+    removed = []; settled = []; done = []; live = true
     now = vi.spyOn(Date, 'now').mockReturnValue(1000)
     const starts = createEmptyStarts({
       settle: () => new Promise<void>((resolve) => { settled.push(resolve) }),
-      facts: (id) => { const meeting = store.meeting(id); return meeting && { meeting, notes: store.notes(id), segments: store.segments(id, { hidden: true }).length, chats: store.chatTurns(id).length, inUse: false } },
+      facts: (id) => { const meeting = store.meeting(id); return meeting && { meeting, notes: store.notes(id), segments: store.segments(id, { hidden: true }).length, chats: store.chatTurns(id).length, inUse: false, folders: store.foldersOf(id).map(f => f.id) } },
       remove: async (id) => { removed.push(id); store.deleteMeeting(id); return 'deleted' },
+      live: () => live, folders: (id) => store.foldersOf(id).map(f => f.id),
     })
     const offStart = onMeetingStart(starts.started), offStop = onMeetingStopSaved((m) => { done.push(starts.stopped(m)) })
     return () => { offStart(); offStop(); now.mockRestore() }
@@ -80,6 +85,25 @@ describe('empty starts', () => {
     stopAfter(b.id, 5000)
     expect(await finish()).toEqual([false, false])
     expect(removed).toEqual([])
+  })
+  it('keeps one whose live transcript never ran', async () => {
+    live = false
+    const m = startMeeting({ title: '', event: null, app: null })
+    stopAfter(m.id, 3000)
+    expect(await finish()).toEqual([false])
+    expect(settled).toEqual([])
+    expect(removed).toEqual([])
+  })
+  it('lets one started in a folder go, and keeps one put in a folder after', async () => {
+    const folder = store.createFolder('Clients')
+    const a = startMeeting({ title: '', event: null, app: null, folderId: folder.id })
+    stopAfter(a.id, 3000)
+    now.mockReturnValue(1000)
+    const b = startMeeting({ title: '', event: null, app: null })
+    store.addToFolder(folder.id, b.id)
+    stopAfter(b.id, 3000)
+    expect(await finish()).toEqual([true, false])
+    expect(removed).toEqual([a.id])
   })
   it('keeps one past twenty seconds, and one on a calendar event', async () => {
     const long = startMeeting({ title: '', event: null, app: null })

@@ -1766,9 +1766,11 @@ app.whenReady().then(() => {
       const meeting = store.meeting(id)
       if (!meeting) return undefined
       const discussed = library.conversations().some(c => [...c.chips, ...c.draftChips, ...(c.firstChips ?? [])].some(chip => chip.kind === 'meeting' && chip.id === id))
-      return { meeting, notes: store.notes(id), segments: store.segments(id, { hidden: true }).length, chats: store.chatTurns(id).length, inUse: discussed || links.live(id) || notes.unsaved(id) }
+      return { meeting, notes: store.notes(id), segments: store.segments(id, { hidden: true }).length, chats: store.chatTurns(id).length, inUse: discussed || links.live(id) || notes.unsaved(id), folders: store.foldersOf(id).map(f => f.id) }
     },
     remove: removeForGood,
+    live: transcriptOpen,
+    folders: (id) => store.foldersOf(id).map(f => f.id),
   })
   onMeetingStart(emptyStarts.started)
   onMeetingStopSaved((m) => { void emptyStarts.stopped(m).catch((e) => console.error('discarding an empty start failed', m.id, e)) })
