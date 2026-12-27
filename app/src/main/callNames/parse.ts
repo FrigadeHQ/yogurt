@@ -208,7 +208,7 @@ function readZoom(windows: AxWindow[], myNames: string[] = []): CallReading {
 // class, which the browser's tree carries (AXDOMClassList). That class is a build name Google changes between
 // releases: as of October 2026 it is "v5h6Xc" (it sits on exactly
 // one tile and moves to whoever talks). When it is gone, nobody is marked, and only a call of two can be named.
-// A tile is the element seven levels above a name's text, holding just that one name (as measured on Meet's tree).
+// A tile is the box holding just that one name: seven levels above it in Chrome (as measured on Meet's tree), fewer in Safari.
 
 export const MEET_TALKING_CLASSES = ['v5h6Xc']
 const TILE_UP = 7
@@ -281,18 +281,31 @@ function readMeet(windows: AxWindow[], o: { talkingClasses?: string[] }): CallRe
     const skip = new Set((w.title ?? '').split(/\s+[-–—]\s+/).map(low))
     let marked = false
     walk(w.tree, (n) => { if (n.c?.includes(MEET_NAME_MARK)) marked = true })
+    const found: { up: AxNode[]; text: string; name: string; page: number }[] = []
     walk(w.tree, (n, up) => {
-      if (!STATIC_TEXT.has(n.r) || up.length < TILE_UP || otherPage(up) || up.some(isLive) || up.some((a) => !MEET_PAGE.has(a.r) && MEET_CHAT.test(a.d ?? a.t ?? ''))) return
-      const tile = up.slice(-TILE_UP)
-      if (tile.some((a) => CONTROL.has(a.r)) || (marked && !tile.some((a) => a.c?.includes(MEET_NAME_MARK)))) return
+      const page = up.map((a) => PAGE.has(a.r)).lastIndexOf(true)
+      // with no page in the tree, a name is as deep as a tile's in Chrome or it is none
+      if (!STATIC_TEXT.has(n.r) || (page < 0 && up.length < TILE_UP) || otherPage(up) || up.some(isLive) || up.some((a) => !MEET_PAGE.has(a.r) && MEET_CHAT.test(a.d ?? a.t ?? ''))) return
       const text = n.v ?? n.t
-      if (!text) return
-      const name = meetName(text)
-      if (!name || skip.has(low(name))) return
-      if (/\(you\)\s*$/i.test(text)) mine.add(low(name))
-      const root = up[up.length - TILE_UP]
-      groups.set(root, [...(groups.get(root) ?? []), name])
+      const name = text ? meetName(text) : null
+      if (text && name && !skip.has(low(name))) found.push({ up, text, name, page })
     })
+    // the names in each box of the page, a control's own words aside
+    const inside = new Map<AxNode, Set<string>>()
+    for (const f of found) {
+      if (f.up.slice(f.page + 1).some((a) => CONTROL.has(a.r))) continue
+      for (const a of f.up) inside.set(a, (inside.get(a) ?? new Set()).add(low(f.name)))
+    }
+    for (const { up, text, name, page } of found) {
+      // A tile is the highest box under the page, at most seven up (Chrome's tile), holding no other name. Safari leaves
+      // out most of Chrome's boxes, so its names sit just four under the page and seven up was the whole page (#392)
+      const at = up.findIndex((a, i) => i > page && i >= up.length - TILE_UP && (inside.get(a)?.size ?? 0) <= 1)
+      if (at < 0) continue
+      const tile = up.slice(at)
+      if (tile.some((a) => CONTROL.has(a.r)) || (marked && !tile.some((a) => a.c?.includes(MEET_NAME_MARK)))) continue
+      if (/\(you\)\s*$/i.test(text)) mine.add(low(name))
+      groups.set(up[at], [...(groups.get(up[at]) ?? []), name])
+    }
   }
   const speaking: string[] = [], participants: string[] = []
   let me: string | null = null

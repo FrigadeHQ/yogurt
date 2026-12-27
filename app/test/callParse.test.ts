@@ -297,6 +297,18 @@ describe('Google Meet', () => {
     expect(r).toEqual({ speaking: ['Theo Lane', 'Dana Smith'], participants: ['Theo Lane', 'Dana Smith'], me: 'Theo Lane' })
   })
 
+  // #392: Safari leaves out the boxes Chrome shows, so a Meet name sits four levels under the page, not seven under its
+  // tile. Seven up from a name was the whole page: every name shared one "tile", and a call of three read at most one person
+  it('Meet in Safari: each tile is read on its own, though its name sits only a few levels under the page (#392)', () => {
+    const tile = (name: string, classes: string[] = []) => node('AXGroup', { c: ['oZRSLe', ...classes] },
+      node('AXGroup', {}, node('AXPopUpButton', { d: `${name} – more options` }), node('AXButton', { d: 'Pin' }), node('AXStaticText', { v: name })))
+    const safari = (...tiles: AxNode[]) => win(node('AXWindow', { t: 'Meet – abc-defg-hij' },
+      node('AXGroup', { i: 'BrowserView' }, node('AXGroup', {}, node('AXScrollArea', {}, node('AXWebArea', { t: 'Meet – abc-defg-hij' },
+        node('AXGroup', { c: ['P9KVBf'] }, node('AXGroup', {}, ...tiles))))))), 'Meet – abc-defg-hij')
+    expect(readCall('meet', [safari(tile('Dana Smith', ['v5h6Xc']), tile('Ann Lee'), tile('Theo Lane (You)'))]))
+      .toEqual({ speaking: ['Dana Smith'], participants: ['Dana Smith', 'Ann Lee', 'Theo Lane'], me: 'Theo Lane' })
+  })
+
   it('only windows showing a Meet call are read', () => {
     expect(readCall('meet', [meetWindow([meetTile('Dana Smith', ['v5h6Xc'])], 'Inbox - Gmail')]).participants).toEqual([])
   })
