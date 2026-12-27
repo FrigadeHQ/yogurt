@@ -12,13 +12,14 @@ let reading: Reading
 let active: Meeting | null
 let log: string[]
 let silent = 0
+let callSilent = 0
 let w: Watcher
 let auto = true
 const autoWatcher = () => new Watcher({
   read: async () => reading, now: () => clock, active: () => active,
   bindApp: (_id, app) => (active = { ...active!, app }),
   offer: (p) => log.push('offer:' + p.key), askStop: () => log.push('stop'), hide: () => log.push('hide'),
-  silentMs: () => silent,
+  silentMs: () => silent, callSilentMs: () => callSilent,
   autoStop: (m) => log.push('auto:' + m.id), autoStopOn: () => auto,
 })
 
@@ -26,7 +27,7 @@ const ev = (o: Partial<CalEvent> = {}): CalEvent => ({ id: 'e1', title: 'Review'
 const meeting = (o: Partial<Meeting> = {}): Meeting => ({ id: 'm1', title: 'Review', startedAt: clock, endedAt: null, eventId: null, app: 'Zoom', attendees: [], state: 'recording', language: null, titleSource: 'generic', ...o })
 
 beforeEach(() => {
-  clock = 1_000_000_000_000; reading = { micApps: [], events: [] }; active = null; log = []; silent = 0
+  clock = 1_000_000_000_000; reading = { micApps: [], events: [] }; active = null; log = []; silent = 0; callSilent = 0
   w = new Watcher({
     read: async () => reading, now: () => clock, active: () => active,
     bindApp: (_id, app) => (active = { ...active!, app }),
@@ -385,6 +386,70 @@ describe('binding a call after any recording start', () => {
 })
 
 
+// #380: FaceTime and WhatsApp have no call window Yogurt reads, so only the mic can end their calls
+describe('FaceTime and WhatsApp calls end by the mic', () => {
+  const ft = { bundleId: 'com.apple.avconferenced', name: 'avconferenced' }
+  const wa = { bundleId: 'net.whatsapp.WhatsApp', name: 'WhatsApp' }
+  beforeEach(() => { auto = true; w = autoWatcher() })
+  // 12-15 log: the card was offered, the note started by hand two seconds later, FaceTime off the mic at that first look
+  // (CALL bind via=recent-mic). Started by hand, it could only ever end by a call window, and FaceTime has none.
+  it('a note started by hand while a FaceTime call is on stops by itself when the call ends', async () => {
+    reading = { micApps: [ft], events: [], runningApps: ['com.apple.FaceTime'] }; await w.tick()
+    active = meeting({ app: null })
+    reading = { micApps: [], events: [], runningApps: ['com.apple.FaceTime'] }; clock += 2_000; await w.tick()
+    expect(active.app).toBe('FaceTime')
+    reading = { micApps: [ft], events: [], runningApps: ['com.apple.FaceTime'] }; clock += 1_500; await w.tick()
+    // hung up, FaceTime left open
+    reading = { micApps: [], events: [], runningApps: ['com.apple.FaceTime'] }; silent = 60_000
+    clock += 5_000; await w.tick()
+    expect(log).toEqual(['offer:app:com.apple.FaceTime', 'auto:m1'])
+  })
+  it('a note started by hand before a FaceTime call is still only asked about', async () => {
+    active = meeting({ app: null }); silent = 60_000; callSilent = 60_000
+    reading = { micApps: [], events: [] }; await w.tick()
+    reading = { micApps: [ft], events: [], runningApps: ['com.apple.FaceTime'] }; clock += 10_000; await w.tick()
+    reading = { micApps: [], events: [], runningApps: ['com.apple.FaceTime'] }; clock += 31_000; await w.tick()
+    expect(log).toEqual(['stop'])
+  })
+  // the person's own mic keeps hearing the room after a call, so a quiet minute on both sides may never come (#257)
+  it.each([['FaceTime', ft], ['WhatsApp', wa]] as const)('%s: off the mic 20 s with the call side quiet as long stops it, whatever the own mic hears', async (app, mic) => {
+    active = meeting({ app })
+    reading = { micApps: [mic], events: [], runningApps: ['com.apple.FaceTime'] }; await w.tick()
+    reading = { micApps: [], events: [], runningApps: ['com.apple.FaceTime'] }
+    silent = 0; callSilent = 19_999; clock += 19_999; await w.tick()
+    expect(log).toEqual([])
+    callSilent = 20_000; clock += 1; await w.tick()
+    expect(log).toEqual(['auto:m1'])
+  })
+  it('the other side still talking keeps it going', async () => {
+    active = meeting({ app: 'WhatsApp' })
+    reading = { micApps: [wa], events: [] }; await w.tick()
+    reading = { micApps: [], events: [] }
+    for (let i = 0; i < 10; i++) { clock += MIN; await w.tick() }
+    expect(log).toEqual([])
+  })
+  // 12-15 log: FaceTime let go of the mic for 3 to 4.5 s about every 15 s all through a call
+  it('FaceTime letting go of the mic for a few seconds every 15 s mid-call is no end, even in a pause', async () => {
+    active = meeting({ app: 'FaceTime' }); callSilent = MIN
+    for (let i = 0; i < 20; i++) {
+      reading = { micApps: [ft], events: [], runningApps: ['com.apple.FaceTime'] }; clock += 1_500; await w.tick()
+      reading = { micApps: [], events: [], runningApps: ['com.apple.FaceTime'] }
+      for (let j = 0; j < 3; j++) { clock += 1_500; await w.tick() }
+      reading = { micApps: [ft], events: [], runningApps: ['com.apple.FaceTime'] }
+      for (let j = 0; j < 7; j++) { clock += 1_500; await w.tick() }
+    }
+    expect(log).toEqual([])
+  })
+  it('switched off: asks after 30 s off the mic with the call side quiet, whatever the own mic hears', async () => {
+    auto = false; active = meeting({ app: 'WhatsApp' })
+    reading = { micApps: [wa], events: [] }; await w.tick()
+    reading = { micApps: [], events: [] }; callSilent = 29_999; clock += 29_999; await w.tick()
+    expect(log).toEqual([])
+    callSilent = 30_000; clock += 1; await w.tick()
+    expect(log).toEqual(['stop'])
+  })
+})
+
 // macOS 26: the Phone app runs a FaceTime call answered from its banner and quits a few seconds after hang-up (#380)
 describe('FaceTime ends when the app running the call quits', () => {
   const ft = { bundleId: 'com.apple.avconferenced', name: 'avconferenced' }
@@ -557,7 +622,7 @@ describe('the call window going away ends the call', () => {
     await callStartedByHand()
     clock += 8_000; win = { goneMs: 8_000 }; silent = 8_000; await w.tick()
     expect(log).toEqual(['auto:m1'])
-    expect(info).toHaveBeenCalledWith('CALL gone meeting=m1 app=Zoom idle_ms=0 silent_ms=8000 via=window window_ms=8000 mic=us.zoom.xos')
+    expect(info).toHaveBeenCalledWith('CALL gone meeting=m1 app=Zoom idle_ms=0 silent_ms=8000 call_silent_ms=0 via=window window_ms=8000 mic=us.zoom.xos')
     info.mockRestore()
   })
   // 12-03: the window reader stalled for 18 minutes mid-call, then read Zoom's window as gone; the recording ended
@@ -590,7 +655,7 @@ describe('the call window going away ends the call', () => {
     await callStartedByHand()
     clock += 8_000; win = { goneMs: 8_000 }; await w.tick()
     expect(log).toEqual(['stop'])
-    expect(info).toHaveBeenCalledWith('CALL stop-card meeting=m1 app=Zoom reason=window-gone window_ms=8000 idle_ms=0 silent_ms=0')
+    expect(info).toHaveBeenCalledWith('CALL stop-card meeting=m1 app=Zoom reason=window-gone window_ms=8000 idle_ms=0 silent_ms=0 call_silent_ms=0')
     info.mockRestore()
   })
   it.each([0, 60_000])('stops by the window after Zoom releases the mic, with %i ms of silence', async silentMs => {
@@ -600,7 +665,7 @@ describe('the call window going away ends the call', () => {
     clock += 8_000; win = { goneMs: 8_000 }; await w.tick()
     await w.tick()
     expect(log).toEqual(['auto:m1'])
-    expect(info).toHaveBeenCalledWith(`CALL gone meeting=m1 app=Zoom idle_ms=8000 silent_ms=${silentMs} via=window window_ms=8000 mic=none`)
+    expect(info).toHaveBeenCalledWith(`CALL gone meeting=m1 app=Zoom idle_ms=8000 silent_ms=${silentMs} call_silent_ms=0 via=window window_ms=8000 mic=none`)
     info.mockRestore()
   })
   it('never while the window is only hidden, minimised or on another desktop (the reader says it is not gone)', async () => {
@@ -626,7 +691,7 @@ describe('the call window going away ends the call', () => {
       expect(log).toEqual([])
       clock += 1_500; win = { goneMs: 2_500 }; await w.tick()
       expect(log).toEqual(['auto:m1'])
-      expect(info).toHaveBeenCalledWith('CALL gone meeting=m1 app=Zoom idle_ms=3000 silent_ms=0 via=hung-up window_ms=2500 mic=none')
+      expect(info).toHaveBeenCalledWith('CALL gone meeting=m1 app=Zoom idle_ms=3000 silent_ms=0 call_silent_ms=0 via=hung-up window_ms=2500 mic=none')
       info.mockRestore()
     })
     it('not while Zoom still holds the mic: a window that looks gone for a few seconds is a blip', async () => {
@@ -770,7 +835,7 @@ describe('the call window going away ends the call', () => {
       expect(log).toEqual([])
       await away(1_500)
       expect(log).toEqual(['auto:m1'])
-      expect(info).toHaveBeenCalledWith('CALL gone meeting=m1 app=Chrome idle_ms=9000 silent_ms=0 via=window window_ms=9000 mic=none')
+      expect(info).toHaveBeenCalledWith('CALL gone meeting=m1 app=Chrome idle_ms=9000 silent_ms=0 call_silent_ms=0 via=window window_ms=9000 mic=none')
       info.mockRestore()
     })
     it.each([true, false])('another tab in front while the browser keeps the mic is the call going on: no stop and no question, however long or quiet (stopping on: %s)', async on => {

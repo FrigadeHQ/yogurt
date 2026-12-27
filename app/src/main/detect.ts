@@ -154,11 +154,20 @@ export function decide(s: Signals, now: number, recent: Dismissals): Prompt | nu
   return null
 }
 
-/** Ask only when the bound call app has left the mic for 30 s and both tracks have been quiet for a minute.
- * A calendar event ending is not evidence that the conversation ended.
+/**
+ * The call app off the mic this long with the call's side quiet as long is a call that ended, whatever the person's own
+ * mic still hears (the room, a TV): with both sides needed, a quiet minute may never come (#257, #380). FaceTime lets go
+ * of the mic for up to 4.5 s about every 15 s mid-call, so far less than this.
  */
-export function ended(micIdleMs: number, silentMs = 0): boolean {
-  return micIdleMs >= 30_000 && silentMs >= CALL_SILENCE_MS
+export const CALL_OVER_MS = 20_000
+const quietEnough = (micIdleMs: number, silentMs: number, callSilentMs: number) =>
+  silentMs >= CALL_SILENCE_MS || (micIdleMs >= CALL_OVER_MS && callSilentMs >= CALL_OVER_MS)
+
+/** Ask only when the bound call app has left the mic for 30 s and both tracks have been quiet for a minute, or the call's
+ * side for CALL_OVER_MS. A calendar event ending is not evidence that the conversation ended.
+ */
+export function ended(micIdleMs: number, silentMs = 0, callSilentMs = 0): boolean {
+  return micIdleMs >= 30_000 && quietEnough(micIdleMs, silentMs, callSilentMs)
 }
 
 /**
@@ -171,12 +180,20 @@ export const watchEveryMs = (recording: boolean): number => (recording ? 1_500 :
 
 /**
  * Should the recording stop by itself? Only one tied to a call app (app) that was on the mic during this recording (seen),
- * once that app has let go of the mic for the grace and both tracks have been quiet for a minute. A recording that never observes a call, or a resumed note whose call is over, never.
- * The calendar never stops one: meetings run over.
+ * once that app has let go of the mic for the grace and both tracks have been quiet for a minute (or it has been off the
+ * mic with the call's side quiet for CALL_OVER_MS). A recording that never observes a call, or a resumed note whose call
+ * is over, never. The calendar never stops one: meetings run over.
  */
-export function callGone(o: { app: string | null; seen: boolean; micIdleMs: number; silentMs: number; graceMs?: number }): boolean {
-  return !!o.app && o.seen && o.micIdleMs >= (o.graceMs ?? CALL_GONE_MS) && o.silentMs >= CALL_SILENCE_MS
+export function callGone(o: { app: string | null; seen: boolean; micIdleMs: number; silentMs: number; callSilentMs?: number; graceMs?: number }): boolean {
+  return !!o.app && o.seen && o.micIdleMs >= (o.graceMs ?? CALL_GONE_MS) && quietEnough(o.micIdleMs, o.silentMs, o.callSilentMs ?? 0)
 }
+
+/**
+ * Call apps with no join screen: their call on the mic is the call itself. A recording started by hand while one is on
+ * the mic ends with that call like one started from the card (#380). Zoom, Teams and browsers open the mic on a join
+ * screen first, and letting go of it while joining stopped a recording started there.
+ */
+export const NO_JOIN_SCREEN: ReadonlySet<string> = new Set(['FaceTime', 'WhatsApp'])
 
 /**
  * The call app's meeting window (Zoom's meeting window, Teams' Leave button) gone this long ends the call, even while
