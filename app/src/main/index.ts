@@ -73,7 +73,7 @@ import { calendars, eventIds, linkMissLine, matchesEvent, setCalendarEnabled, se
 import { createCalendarLinks } from './calendarLink'
 import { getCalendar } from './calendarLink/get'
 import { createSignals } from './detectSignals'
-import { createMicWatch, spawnHelperWatch } from './micWatch'
+import { createMicWatch, spawnHelperWatch, watchMicDevices } from './micWatch'
 import { Watcher } from './watch'
 import { createPrompts } from './prompts'
 import { activeMeeting, bindMeetingApp, changeAttendee, getMeeting, initMeetings, onMeetingBound, onMeetingChange, onMeetingStart, onMeetingStop, onMeetingStopSaved, createFolderNote, publishMeetingChange, refreshEventSnapshots, linkEvent, unlinkEvent, prepareMeeting, startPreparedMeeting, resumeMeeting, pauseMeetingClock, renameMeeting, retryStopSave, setAttendees, startMeeting, stopMeeting, stopSavePending, withStopState } from './meeting'
@@ -1479,7 +1479,10 @@ app.whenReady().then(() => {
     return (['me', 'them'] as const).filter((t) => !!trackFile(meetingDir(id), t, audioKinds))
   })
   // the mic picker under the note's bar: the mics, the chosen one, and switching while recording
-  const mics = hookMics({ helper: micListHelper(process.platform) === 'system' || isFake() ? runHelper : audioHelper.run, settingsFile, send: (channel, payload) => win?.webContents.send(channel, payload) })
+  // Mac: one long-lived watcher lists them, as a new helper each time restarted the mic being recorded (#446)
+  const macMics = micListHelper(process.platform) === 'system' && !isFake() ? watchMicDevices(spawnHelperWatch(helperPath, 'mic-devices-watch'), () => runHelper(['mic-devices'])) : undefined
+  app.on('will-quit', () => macMics?.stop())
+  const mics = hookMics({ list: macMics?.read ?? (() => (isFake() ? runHelper : audioHelper.run)(['mic-devices'])), settingsFile, send: (channel, payload) => win?.webContents.send(channel, payload) })
   hookShare({ store, window: () => win, includeRecordingCredit: () => includesRecordingCredit(loadSettings(settingsFile)) })
   const links = hookSharing({ store, window: () => win, busy: id => ['waiting', 'writing'].includes(notes.view(id).status) })
   const foldersChanged = () => { win?.webContents.send('folders:changed'); folderSuggestions.refresh() }

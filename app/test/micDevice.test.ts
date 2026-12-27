@@ -61,12 +61,12 @@ describe('what the picker shows', () => {
 it('shares saved microphone choices, validation and live capture between native and renderer menus', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-mics-')), settingsFile = join(dir, 'settings.json')
   const capture = Object.assign(new EventEmitter(), { setMic: vi.fn() }), send = vi.fn()
-  const helper = vi.fn(async () => ({ devices: [{ uid: 'usb', name: 'USB microphone', default: true }] }))
+  const list = vi.fn(async () => ({ devices: [{ uid: 'usb', name: 'USB microphone', default: true }] }))
   vi.mocked(ipcMain.handle).mockClear()
   try {
     writeFileSync(settingsFile, JSON.stringify({ language: 'en' }))
     state.active = null
-    const mics = hookMics({ helper, settingsFile, send }), changed = vi.fn(), off = mics.onChange(changed)
+    const mics = hookMics({ list, settingsFile, send }), changed = vi.fn(), off = mics.onChange(changed)
     const handlers = new Map(vi.mocked(ipcMain.handle).mock.calls)
     const read = () => handlers.get('audio:mics')!({} as never)
     const set = (id: unknown) => handlers.get('audio:set-mic')!({} as never, id)

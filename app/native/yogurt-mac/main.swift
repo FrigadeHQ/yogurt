@@ -25,6 +25,7 @@
 //   yogurt-mac media-pause           → {"paused":[bundle ids]}: pauses Music and Spotify, only those running and playing
 //   yogurt-mac media-resume ID...    → {"resumed":[bundle ids]}: plays those again, unless they are already playing
 //   yogurt-mac mic-devices           → {"devices":[{"uid","name","default":bool}]}: every microphone, and which one the Mac uses now
+//   yogurt-mac mic-devices-watch     → the same devices list as one JSON array line, again whenever mics or the Mac's input change, until stdin closes
 //   yogurt-mac ax-auth               → asks for Accessibility once (the system's own prompt), then {"trusted":bool}
 //   yogurt-mac settings-watch        → visible System Settings window bounds as they change, or {}, until stdin closes
 //   yogurt-mac fn-watch [KEY]        → standalone Fn (or right-shift, right-option, right-command, right-control) down/up/cancel until stdin closes; requires Accessibility
@@ -750,6 +751,41 @@ func watchMic() {
   dispatchMain()
 }
 
+/// The mic picker's list from one Core Audio client: each new client makes coreaudiod re-check every running mic, and
+/// a one-off mic-devices every 15 s restarted the built-in mic mid-recording (#446)
+func watchMicDevices() {
+  let parent = getppid()
+  DispatchQueue.global().async {
+    while !FileHandle.standardInput.availableData.isEmpty {}
+    exit(0)
+  }
+  var last: Data?
+  let emit = {
+    guard let d = try? JSONSerialization.data(withJSONObject: inputDevices(), options: [.sortedKeys]), d != last else { return }
+    last = d
+    FileHandle.standardOutput.write(d); FileHandle.standardOutput.write("\n".data(using: .utf8)!)
+  }
+  // a mic plugged in changes several properties at once: one line for the lot
+  var pending: DispatchWorkItem?
+  let changed: AudioObjectPropertyListenerBlock = { _, _ in
+    pending?.cancel()
+    let next = DispatchWorkItem(block: emit)
+    pending = next
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: next)
+  }
+  for sel in [kAudioHardwarePropertyDevices, kAudioHardwarePropertyDefaultInputDevice] {
+    var a = address(sel)
+    AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &a, .main, changed)
+  }
+  emit()
+  // end if Yogurt is gone without closing stdin
+  let alive = DispatchSource.makeTimerSource(queue: .main)
+  alive.schedule(deadline: .now() + 5, repeating: 5)
+  alive.setEventHandler { if getppid() != parent { exit(0) } }
+  alive.resume()
+  dispatchMain()
+}
+
 // Only modifier changes enter this tap. The aggregate key-down count disqualifies a chord without reading its keys.
 // The key is Fn, or a right-side modifier alone (Right Shift, as other dictation apps use): its key code says which
 // key changed, and its device bit (right, not left) says whether it is down.
@@ -1031,6 +1067,8 @@ case "call-watch":
   watchCalls(every: max(100, every), ids: rest, pids: pids)
 case "mic-devices":
   out(["devices": inputDevices()])
+case "mic-devices-watch":
+  watchMicDevices()
 default:
-  fail("usage: yogurt-mac display-notch | computer-name | calendar-status | calendar-auth | calendar-watch | calendars | events FROM TO | mic-apps | mic-watch | running-apps ID... | browser-title ID | permissions | media-auth | mic-auth | audio-auth | media-pause | media-resume ID... | mic-devices | ax-auth | dictation-deliver paste|copy|copy-only [restore] | dictation-sound start|done | fn-watch | escape-watch | held KEYS | call-watch MS [--pid N]... ID...")
+  fail("usage: yogurt-mac display-notch | computer-name | calendar-status | calendar-auth | calendar-watch | calendars | events FROM TO | mic-apps | mic-watch | running-apps ID... | browser-title ID | permissions | media-auth | mic-auth | audio-auth | media-pause | media-resume ID... | mic-devices | mic-devices-watch | ax-auth | dictation-deliver paste|copy|copy-only [restore] | dictation-sound start|done | fn-watch | escape-watch | held KEYS | call-watch MS [--pid N]... ID...")
 }

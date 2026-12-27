@@ -102,8 +102,18 @@ export function createMicWatch(d: { start: () => HelperWatchProc; poll: () => Pr
   }
 }
 
+/**
+ * Mac: the mic picker's list from one long-lived yogurt-mac mic-devices-watch, started with Yogurt, before any recording. Each one-off
+ * mic-devices was a new Core Audio client, and coreaudiod re-checks every running mic for each new client: while
+ * recording, the picker's refresh restarted the built-in mic every 15 s and cut the call's sound (#446).
+ */
+export function watchMicDevices(start: () => HelperWatchProc, poll: () => Promise<unknown>) {
+  const w = createMicWatch({ start, poll: async () => (await poll() as { devices?: unknown } | null)?.devices ?? [], recording: () => false })
+  return { read: async () => ({ devices: await w.read() }), stop: w.stop }
+}
+
 /** A long-lived helper with line output; closing stdin ends it, including when Yogurt crashes. */
-export const spawnHelperWatch = (binary: () => string, command: 'mic-watch' | 'calendar-watch' | 'settings-watch') => (): HelperWatchProc => {
+export const spawnHelperWatch = (binary: () => string, command: 'mic-watch' | 'mic-devices-watch' | 'calendar-watch' | 'settings-watch') => (): HelperWatchProc => {
   const child = spawn(binary(), [command], { stdio: ['pipe', 'pipe', 'ignore'] })
   const exits: (() => void)[] = []
   let ended = false
