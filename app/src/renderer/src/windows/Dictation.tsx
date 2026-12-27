@@ -50,6 +50,17 @@ export function Dictation() {
   return <DictationPill view={view.state === 'hidden' ? { state: 'starting' } : view} />
 }
 
+/** Whole seconds until then, counted down while it is set */
+function useSecondsLeft(at: number | undefined) {
+  const [, tick] = useState(0)
+  useEffect(() => {
+    if (at === undefined) return
+    const timer = setInterval(() => tick(n => n + 1), 250)
+    return () => clearInterval(timer)
+  }, [at])
+  return at === undefined ? undefined : Math.max(0, Math.ceil((at - Date.now()) / 1000))
+}
+
 export function DictationPill({ view, illustration = false }: { view: DictationView; illustration?: boolean }) {
   const stage = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -67,6 +78,8 @@ export function DictationPill({ view, illustration = false }: { view: DictationV
   if (view.state === 'listening') kept.current = view.words === undefined ? undefined : { words: view.words, held: view.held ?? 0, paused: view.paused }
   else if (view.state !== 'finishing' && view.state !== 'pasting') kept.current = undefined
   const live = kept.current
+  // The last 30 s of the hour a take can last: counted down in a tag above the pill, apart from the person's own words
+  const left = useSecondsLeft(view.state === 'listening' ? view.endsAt : undefined)
   const capsule = useRef<HTMLDivElement>(null), track = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
     const pill = capsule.current, line = track.current
@@ -91,6 +104,8 @@ export function DictationPill({ view, illustration = false }: { view: DictationV
     const tell = () => { const r = pill.getBoundingClientRect(); window.yogurt.dictation.capsule({ x: r.left, y: r.top, width: r.width, height: r.height }) }
     const seen = new ResizeObserver(tell)
     seen.observe(pill); tell()
+    // the window grows upward for the countdown's tag: the capsule is as big as before, lower in the page
+    window.addEventListener('resize', tell)
     const down = (e: PointerEvent) => {
       if (e.button !== 0 || (e.target as Element).closest('button')) return
       // a drag, not the start of a text selection
@@ -100,7 +115,7 @@ export function DictationPill({ view, illustration = false }: { view: DictationV
       window.addEventListener('pointerup', up); window.addEventListener('blur', up)
     }
     pill.addEventListener('pointerdown', down)
-    return () => { seen.disconnect(); pill.removeEventListener('pointerdown', down) }
+    return () => { seen.disconnect(); window.removeEventListener('resize', tell); pill.removeEventListener('pointerdown', down) }
   }, [illustration, view.state === 'hidden'])
   if (view.state === 'hidden') return null
   const note = view.state === 'error' ? {
@@ -111,6 +126,12 @@ export function DictationPill({ view, illustration = false }: { view: DictationV
     read: t("Couldn't hear that. Try again."),
   }[view.problem] : undefined
   return <div className="dictation-stage" ref={stage} style={view.state === 'error' ? { maxWidth: view.maxWidth } : undefined}>
+    {left !== undefined && <div className="widget-pill dictation-ending" data-testid="dictation-ending" role="status" aria-label={t('Finishing…')}>
+      {/* a ring that empties over the countdown's 30 s, in the meter's colour */}
+      <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><circle cx="8" cy="8" r="6" strokeDasharray={`${(37.7 * Math.min(1, left / 30)).toFixed(1)} 37.7`} transform="rotate(-90 8 8)" /></svg>
+      {/* the time is the part that changes: it alone takes the colour, wherever a language puts it in the sentence */}
+      <span>{t('Finishing in {time}', { time: '\n' }).split('\n').flatMap((part, i) => i ? [<b key={i}>{`${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}</b>, part] : [part])}</span>
+    </div>}
     <div className="widget-pill dictation-capsule" ref={capsule} data-testid="dictation-pill" data-state={view.state} data-live={live ? '' : undefined} data-paused={live?.words && live.paused ? '' : undefined} data-illustration={illustration || undefined} role="status"
       aria-label={note || view.state === 'starting' ? undefined : view.state === 'loading' ? t('Loading…') : view.state === 'listening' ? t('Listening…') : t('Finishing…')}>
       {note

@@ -1012,6 +1012,7 @@
   "Check your microphone and try again.": "Verifique o microfone e tente novamente.",
   "Finish speech model setup in Yogurt.": "Conclua a configuração do modelo de voz no Yogurt.",
   "Finishing…": "Finalizando…",
+  "Finishing in {time}": "Termina em {time}",
   "Works wherever you can type, with the shortcut below. Speech is processed on this computer.": "Use o atalho abaixo para ditar onde você puder digitar. A voz é processada neste computador.",
   "Works wherever you can type. Speech is processed on this computer.": "Funciona onde você puder digitar. A voz é processada neste computador.",
   "No shortcut set.": "Nenhum atalho definido.",

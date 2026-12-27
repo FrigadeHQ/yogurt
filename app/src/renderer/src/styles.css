@@ -201,6 +201,15 @@ html.dictation .dictation-capsule, html.dictation .dictation-capsule * { cursor:
 .dictation-capsule[data-paused][data-state=listening] { transition-delay:var(--dur-micro); }
 .dictation-capsule[data-paused] .live-dots { opacity:0;width:0;margin:0;transition-delay:0s,var(--dur-micro),var(--dur-micro); }
 .dictation-live .live-dots i { background:#C3C3CA; }
+/* The last 30 s of the hour a take can last: a tag above the capsule, in the pill's own material and smaller than the person's words, so it never reads as theirs. Its digits keep their width as they change. */
+.dictation-stage:has(.dictation-ending) { display:flex;flex-direction:column;align-items:center;gap:6px; }
+.dictation-ending { display:flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:9999px;color:#D4D4D8;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none;animation:motion-fade var(--dur-base) var(--ease-out) backwards; }
+.dictation-ending svg { flex:none; }
+.dictation-ending span { white-space:pre; }
+.dictation-ending b { font-weight:600;color:var(--pill-accent); }
+.dictation-ending circle { fill:none;stroke:var(--pill-accent);stroke-width:2;stroke-linecap:round;transition:stroke-dasharray 1s linear; }
+.dictation-ending circle:first-child { stroke-opacity:.25; }
+@media (prefers-reduced-motion:reduce) { .dictation-ending { animation:none; } }
 @media (prefers-reduced-motion:reduce) { .dictation-capsule[data-live],.dictation-live,.dictation-live .live-dots,.dictation-track,.dictation-line::before { transition:none!important; } .dictation-burst,.dictation-live .live-dots { animation:none; } }
 .settings-row.dictation-permission { flex-flow:column nowrap;align-items:stretch;gap:10px; }
 .dictation-permission .settings-row-copy { flex:none; }

@@ -998,6 +998,7 @@
   "Check your microphone and try again.": "Ελέγξτε το μικρόφωνο και δοκιμάστε ξανά.",
   "Finish speech model setup in Yogurt.": "Ολοκληρώστε τη ρύθμιση του μοντέλου ομιλίας στο Yogurt.",
   "Finishing…": "Ολοκλήρωση…",
+  "Finishing in {time}": "Ολοκλήρωση σε {time}",
   "Works wherever you can type, with the shortcut below. Speech is processed on this computer.": "Με την παρακάτω συντόμευση μπορείτε να υπαγορεύετε οπουδήποτε γράφετε. Η επεξεργασία της ομιλίας γίνεται σε αυτόν τον υπολογιστή.",
   "Works wherever you can type. Speech is processed on this computer.": "Λειτουργεί οπουδήποτε γράφετε. Η επεξεργασία της ομιλίας γίνεται σε αυτόν τον υπολογιστή.",
   "No shortcut set.": "Δεν έχει οριστεί συντόμευση.",

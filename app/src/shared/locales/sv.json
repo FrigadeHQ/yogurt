@@ -995,6 +995,7 @@
   "Check your microphone and try again.": "Kontrollera mikrofonen och försök igen.",
   "Finish speech model setup in Yogurt.": "Slutför inställningen av talmodellen i Yogurt.",
   "Finishing…": "Slutför…",
+  "Finishing in {time}": "Avslutas om {time}",
   "Works wherever you can type, with the shortcut below. Speech is processed on this computer.": "Använd kortkommandot nedan för att diktera överallt där du kan skriva. Talet behandlas på den här datorn.",
   "Works wherever you can type. Speech is processed on this computer.": "Fungerar överallt där du kan skriva. Talet behandlas på den här datorn.",
   "No shortcut set.": "Inget kortkommando är inställt.",

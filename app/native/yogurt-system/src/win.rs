@@ -296,7 +296,7 @@ pub fn escape_watch() {
     }
 }
 
-/// Push to talk: returns once any of the shortcut's modifier keys ("ctrl,alt,shift,win") is let go, at most 10 minutes.
+/// Push to talk: returns once any of the shortcut's modifier keys ("ctrl,alt,shift,win") is let go, at most an hour and a bit (a take ends itself at an hour).
 pub fn held(keys: &str) {
     use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VIRTUAL_KEY, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT};
     let down = |vk: VIRTUAL_KEY| unsafe { GetAsyncKeyState(vk.0 as i32) } as u16 & 0x8000 != 0;
@@ -308,7 +308,7 @@ pub fn held(keys: &str) {
         _ => None,
     }).collect();
     let start = std::time::Instant::now();
-    while !wanted.is_empty() && wanted.iter().all(|either| either.iter().any(|&vk| down(vk))) && start.elapsed().as_secs() < 600 {
+    while !wanted.is_empty() && wanted.iter().all(|either| either.iter().any(|&vk| down(vk))) && start.elapsed().as_secs() < 3660 {
         std::thread::sleep(std::time::Duration::from_millis(15));
     }
 }

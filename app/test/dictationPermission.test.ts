@@ -702,7 +702,7 @@ it('mutes other apps from the start sound until capture stops, however it stops'
   expect(mutes()).toEqual([true])
   await tap(); escapeTwice()
   expect(mutes()).toEqual([true, true])
-  await tap(); call('audio', contents, new Float32Array(10 * 60 * 16_000 + 1)) // the longest a take runs
+  await tap(); call('audio', contents, new Float32Array(60 * 60 * 16_000)) // the longest a take runs
   expect(mutes()).toEqual([true, true, true])
   await tap(); call('mic-error', contents, false)
   expect(mutes()).toEqual([true, true, true, true])

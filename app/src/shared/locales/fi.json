@@ -1001,6 +1001,7 @@
   "Check your microphone and try again.": "Tarkista mikrofoni ja yritä uudelleen.",
   "Finish speech model setup in Yogurt.": "Viimeistele puhemallin käyttöönotto Yogurtissa.",
   "Finishing…": "Viimeistellään…",
+  "Finishing in {time}": "Valmistuu {time} kuluttua",
   "Works wherever you can type, with the shortcut below. Speech is processed on this computer.": "Alla olevalla pikanäppäimellä voit sanella kaikkialla, missä voit kirjoittaa. Puhe käsitellään tällä tietokoneella.",
   "Works wherever you can type. Speech is processed on this computer.": "Toimii kaikkialla, missä voit kirjoittaa. Puhe käsitellään tällä tietokoneella.",
   "No shortcut set.": "Pikanäppäintä ei ole asetettu.",

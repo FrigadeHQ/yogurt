@@ -938,6 +938,7 @@
   "Check your microphone and try again.": "請檢查麥克風後再試一次。",
   "Finish speech model setup in Yogurt.": "請在 Yogurt 中完成語音模型設定。",
   "Finishing…": "即將完成…",
+  "Finishing in {time}": "{time} 後完成",
   "Works wherever you can type, with the shortcut below. Speech is processed on this computer.": "在任何可以打字的地方，都能用下方的快速鍵進行語音輸入。語音會在這台電腦上處理。",
   "Works wherever you can type. Speech is processed on this computer.": "任何可以打字的地方都能用。語音會在這台電腦上處理。",
   "No shortcut set.": "尚未設定快速鍵。",

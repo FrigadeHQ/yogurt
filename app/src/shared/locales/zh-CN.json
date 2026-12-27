@@ -938,6 +938,7 @@
   "Check your microphone and try again.": "请检查麦克风后重试。",
   "Finish speech model setup in Yogurt.": "请在 Yogurt 中完成语音模型设置。",
   "Finishing…": "正在完成…",
+  "Finishing in {time}": "{time} 后完成",
   "Works wherever you can type, with the shortcut below. Speech is processed on this computer.": "只要能打字，就能用下方的快捷键进行语音输入。语音会在这台电脑上处理。",
   "Works wherever you can type. Speech is processed on this computer.": "只要能打字的地方都能用。语音会在这台电脑上处理。",
   "No shortcut set.": "尚未设置快捷键。",
