@@ -115,6 +115,44 @@ describe('Zoom', () => {
     expect(readCall('zoom', [win(tree)])).toMatchObject({ speaking: ['Ana Ruiz'], participants: ['Ana Ruiz'], me: null })
   })
 
+  // Zoom 7.2.5 on Windows (#459): each tile is a panel of class VideoRenderWndClass inside the VideoContainerWndClass
+  // panel, its words its name; the window has dozens of other panels, which must stay nobody
+  describe('Windows tiles: panels in the video container', () => {
+    const tile = (t: string) => node('panel', { i: '156513728', t, c: ['VideoRenderWndClass'] }, node('push button', { t: 'Ana Ruiz' }))
+    const meeting = (...k: AxNode[]) => win(node('window', { t: 'Zoom Meeting' },
+      node('frame', { t: 'Zoom Meeting', c: ['ConfMultiTabContentWndClass'] },
+        node('panel', { t: 'Ana Ruiz', c: ['ConfToolbarWndClass'] }),
+        node('panel', { i: '160402656', t: 'Gallery', c: ['VideoContainerWndClass'] }, ...k))), 'Zoom Meeting')
+
+    it('reads each tile as a person', () => {
+      expect(readCall('zoom', [meeting(tile('Ana Ruiz, Computer audio unmuted,Video off'), tile('Dana Smith, Computer audio muted,Video on'))]))
+        .toMatchObject({ participants: ['Ana Ruiz', 'Dana Smith'], unmuted: ['Ana Ruiz'] })
+    })
+
+    it('reads no panel outside the video container, nor one of another class', () => {
+      const tree = win(node('frame', { t: 'Zoom Meeting' },
+        node('panel', { t: 'Ana Ruiz, Computer audio unmuted', c: ['VideoRenderWndClass'] }),
+        node('panel', { c: ['VideoContainerWndClass'] }, node('panel', { t: 'Dana Smith, Computer audio unmuted', c: ['ZoomShareWndClass'] }))))
+      expect(readCall('zoom', [tree]).participants).toEqual([])
+    })
+
+    it('reads the name from a long "Name | Title | Org, credentials" display name', () => {
+      const r = readCall('zoom', [meeting(tile('Dana Smith-Okafor | Director | Example Health, MD, MPH, Computer audio unmuted,Video off'))])
+      expect(r.participants).toEqual(['Dana Smith-Okafor'])
+    })
+  })
+
+  it('a long Zoom display name keeps the name part; UI words stay out', () => {
+    expect(zoomTile('Dana Smith-Okafor | Senior Director of Things | Example Health, Computer audio muted')?.name).toBe('Dana Smith-Okafor')
+    // no bar: the first comma-separated part, when it is a name
+    expect(zoomTile('Dana Smith-Okafor, Senior Director of Clinical Operations Research, Example Health Group, Computer audio muted')?.name)
+      .toBe('Dana Smith-Okafor')
+    // a short display name stays whole, as the participants panel writes it
+    expect(zoomTile('Ana Ruiz | Acme, Computer audio muted')?.name).toBe('Ana Ruiz | Acme')
+    // a long run of words with no name part before it is still nobody
+    expect(zoomTile('This meeting is being recorded. By staying you consent to being recorded, Computer audio muted')).toBeNull()
+  })
+
   it('reads the Linux Zoom Workplace tile: a push button named "video item <name>"', () => {
     expect(zoomLinuxTile('video item Ana Ruiz Active Speaker')).toEqual({ name: 'Ana Ruiz', talking: true })
     expect(zoomLinuxTile('video item Ana Ruiz')).toEqual({ name: 'Ana Ruiz', talking: false })

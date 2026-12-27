@@ -81,7 +81,11 @@ const tagsOf = (raw: string): string[] => {
 const cleanZoom = (raw: string): string | null => {
   let name = raw.normalize('NFKC').trim()
   while (ZOOM_TAGS.test(name)) name = name.replace(ZOOM_TAGS, '')
-  return /^participants \(/i.test(name) ? null : speakerName(name)
+  if (/^participants \(/i.test(name)) return null
+  // A display name can carry a title and credentials, "Name | Title | Org, MD, MPH" (#459: 66 characters), too long
+  // to be a name whole. Then the name is the part before the first bar, or before the first comma where there is none,
+  // and still only if speakerName takes it.
+  return speakerName(name) ?? speakerName(name.split(/\s+\|\s+/)[0]) ?? speakerName(name.split(',')[0])
 }
 
 /** "Ana Ruiz, Computer audio unmuted, Video off, Active speaker" → Ana Ruiz, talking; null when it isn't a tile */
@@ -122,6 +126,10 @@ const ZOOM_NOT_IN_CALL = /WAITINGLIST|_Group$/
 const zoomCaption = (n: AxNode) => n.r === 'caption' || /caption|transcript/i.test(n.i ?? '')
   || /^(?:(?:closed|live|full) )?(?:captions?|transcript(?:ion)?)$/i.test(n.d ?? n.t ?? '')
 
+/** Zoom on Windows (7.2.5, #459): a tile is a panel of class VideoRenderWndClass in the VideoContainerWndClass panel */
+const winTile = (n: AxNode, up: AxNode[]) => n.r === 'panel' && !!n.c?.includes('VideoRenderWndClass')
+  && up.some((a) => a.r === 'panel' && a.c?.includes('VideoContainerWndClass'))
+
 function readZoom(windows: AxWindow[], myNames: string[] = []): CallReading {
   const speaking: string[] = [], participants: string[] = []
   const tiles: Array<{ name: string; talking: boolean; muted: boolean | null }> = []
@@ -133,7 +141,7 @@ function readZoom(windows: AxWindow[], myNames: string[] = []): CallReading {
     walk(w.tree, (n, up) => {
       // the words are the description on a Mac and Linux, the name under UI Automation (Windows)
       const tileWords = n.d ?? n.t
-      if (TAB_GROUP.has(n.r) && tileWords) {
+      if ((TAB_GROUP.has(n.r) || winTile(n, up)) && tileWords) {
         const tile = zoomTile(tileWords)
         if (tile) { participants.push(tile.name); tiles.push(tile); if (n.r === 'AXTabGroup') macTiles.push(tile); if (tile.talking) speaking.push(tile.name) }
       }
