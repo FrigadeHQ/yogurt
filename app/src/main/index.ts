@@ -78,6 +78,7 @@ import { Watcher } from './watch'
 import { createPrompts } from './prompts'
 import { activeMeeting, bindMeetingApp, changeAttendee, getMeeting, initMeetings, onMeetingBound, onMeetingChange, onMeetingStart, onMeetingStop, onMeetingStopSaved, createFolderNote, publishMeetingChange, refreshEventSnapshots, linkEvent, unlinkEvent, prepareMeeting, startPreparedMeeting, resumeMeeting, pauseMeetingClock, renameMeeting, retryStopSave, setAttendees, startMeeting, stopMeeting, stopSavePending, withStopState } from './meeting'
 import { deleteMeeting } from './deleteMeeting'
+import { createEmptyStarts } from './emptyStart'
 import { emptyTrash, moveToTrash, purgeTrash } from './trash'
 import { createFinishingPass } from './finishingPass'
 import { isId, text, rewriteNote, templatePick, notesAiInput } from './ipcArgs'
@@ -1758,6 +1759,19 @@ app.whenReady().then(() => {
     },
   })
   ipcMain.handle('meetings:delete', (_e, id: unknown) => removeForGood(id))
+  // A recording started and stopped right away, with nothing heard or written and no calendar event, leaves no note
+  const emptyStarts = createEmptyStarts({
+    settle: async (id) => { await Promise.all([recordingFinished(id), transcriptFinished(id)]) },
+    facts: (id) => {
+      const meeting = store.meeting(id)
+      if (!meeting) return undefined
+      const discussed = library.conversations().some(c => [...c.chips, ...c.draftChips, ...(c.firstChips ?? [])].some(chip => chip.kind === 'meeting' && chip.id === id))
+      return { meeting, notes: store.notes(id), segments: store.segments(id, { hidden: true }).length, chats: store.chatTurns(id).length, inUse: discussed || links.live(id) || notes.unsaved(id) }
+    },
+    remove: removeForGood,
+  })
+  onMeetingStart(emptyStarts.started)
+  onMeetingStopSaved((m) => { void emptyStarts.stopped(m).catch((e) => console.error('discarding an empty start failed', m.id, e)) })
   // Every route to the Trash ends here: the window (note, list, selection, Delete key), AI apps and the iPhone.
   // A live link stops the way Stop sharing stops it, so nothing in the Trash stays shared; a restore doesn't share it again.
   const meetingTrashed = (id: string) => {
