@@ -21,6 +21,12 @@ public enum SpokenLanguage {
         return locale
     }
 
+    /// Whether the list has this exact locale. Apple's supportedLocale(equivalentTo:) also answers for languages it
+    /// can't transcribe (pl_PL for SpeechTranscriber), so its answer is checked against the list.
+    public static func listed(_ locale: Locale, in list: [Locale]) -> Bool {
+        list.contains { $0.identifier(.bcp47) == locale.identifier(.bcp47) }
+    }
+
     /// Settings' list: each locale once, named and sorted in the interface's language.
     public static func options(_ supported: [Locale], in interface: Locale) -> [Option] {
         var seen = Set<String>()

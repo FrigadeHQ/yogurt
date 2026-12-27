@@ -381,6 +381,42 @@ private func no(_ b: Bool, _ loc: SourceLocation = #_sourceLocation) { #expect(!
         #expect(DraftNotice.for(hasSummary: false, writing: false, modelAvailable: false, modelPreparing: true, paired: false) == .modelPreparing)
         #expect(DraftNotice.for(hasSummary: false, writing: false, modelAvailable: false, modelPreparing: true, paired: true) == .computerWillWrite)
     }
+
+    @Test func noTranscriptIsTheReasonBeforeAppleIntelligence() {
+        // nothing to write notes from: waiting for Apple Intelligence would never help
+        #expect(DraftNotice.for(hasSummary: false, writing: false, hasTranscript: false, modelAvailable: false, modelPreparing: true, paired: false) == .noTranscript)
+        #expect(DraftNotice.for(hasSummary: false, writing: false, hasTranscript: false, modelAvailable: true, paired: false) == .noTranscript)
+        // paired, the computer transcribes the audio and writes them
+        #expect(DraftNotice.for(hasSummary: false, writing: false, hasTranscript: false, modelAvailable: false, paired: true) == .computerWillWrite)
+    }
+
+    @Test func anUnsupportedLanguageIsTheReasonBeforeAModelStillGettingReady() {
+        #expect(DraftNotice.for(hasSummary: false, writing: false, modelAvailable: false, modelPreparing: true, languageSupported: false, paired: false) == .languageNotSupported)
+        #expect(DraftNotice.for(hasSummary: false, writing: false, modelAvailable: false, languageSupported: false, paired: false) == .languageNotSupported)
+    }
+}
+
+@Suite struct TranscriptNoticeTests {
+    @Test func aMeetingWithATranscriptNeedsNoNotice() {
+        #expect(TranscriptNotice.for(hasTranscript: true, phoneRecording: true, paired: false, staysOnPhone: false, transcribesHere: false) == nil)
+    }
+
+    @Test func theComputerTranscribesAPhoneRecordingItGets() {
+        #expect(TranscriptNotice.for(hasTranscript: false, phoneRecording: true, paired: true, staysOnPhone: false, transcribesHere: false) == .computerWillWrite)
+        #expect(TranscriptNotice.for(hasTranscript: false, phoneRecording: true, paired: true, staysOnPhone: true, transcribesHere: false) == .languageNotSupported(pairToTranscribe: false))
+    }
+
+    @Test func onItsOwnItSaysThisIPhoneCantTranscribeTheLanguage() {
+        #expect(TranscriptNotice.for(hasTranscript: false, phoneRecording: true, paired: false, staysOnPhone: false, transcribesHere: false) == .languageNotSupported(pairToTranscribe: true))
+        // the language works here: nothing was heard
+        #expect(TranscriptNotice.for(hasTranscript: false, phoneRecording: true, paired: false, staysOnPhone: false, transcribesHere: true) == .nothingHeard)
+        // not known yet
+        #expect(TranscriptNotice.for(hasTranscript: false, phoneRecording: true, paired: false, staysOnPhone: false, transcribesHere: nil) == .nothingHeard)
+    }
+
+    @Test func aComputersMeetingWithoutATranscriptSaysSo() {
+        #expect(TranscriptNotice.for(hasTranscript: false, phoneRecording: false, paired: true, staysOnPhone: false, transcribesHere: false) == .nothingHeard)
+    }
 }
 
 @Suite struct RecordingInProgressTests {

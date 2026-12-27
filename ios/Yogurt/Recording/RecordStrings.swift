@@ -36,6 +36,14 @@ extension S {
         String(localized: "Getting \(language) ready for transcripts on this iPhone. This happens once; the recording has already started.")
     }
     static let transcriptUnavailable = String(localized: "This iPhone can't write a live transcript in your language. Your recording is still saved.")
+    static let transcriptUnavailablePaired = String(localized: "This iPhone can't write a live transcript in your language. Your computer will write one once it gets the recording.")
+    static let transcriptFromComputer = String(localized: "Your computer will write the transcript once it gets the recording.")
+    static func transcriptNeedsLanguage(_ language: String) -> String {
+        String(localized: "This iPhone can't transcribe \(language).")
+    }
+    static func transcriptNeedsLanguagePair(_ language: String) -> String {
+        String(localized: "This iPhone can't transcribe \(language). Connect Yogurt on your computer and it will write the transcript.")
+    }
     static let transcriptNeedsSpeech = String(localized: "Turn on Speech recognition in Settings to see the transcript. Your recording is still saved.")
 
     // Home and the note, until the computer has it
@@ -45,6 +53,7 @@ extension S {
     static let notesFromComputer = String(localized: "Notes will be written when your computer has it.")
     static let notesNeedAppleIntelligence = String(localized: "Notes need Apple Intelligence on this iPhone. Your transcript is saved.")
     static let notesNotWritten = String(localized: "Couldn't write notes on this iPhone. Your transcript is saved.")
+    static let notesNeedTranscript = String(localized: "Notes are written from the transcript, and this meeting doesn't have one.")
     static let notesWhenModelReady = String(localized: "Apple Intelligence is getting ready on this iPhone. Your notes are written once it is.")
     static func notesNeedLanguage(_ language: String) -> String {
         String(localized: "Apple Intelligence can't write notes in \(language) yet. Your transcript is saved.")

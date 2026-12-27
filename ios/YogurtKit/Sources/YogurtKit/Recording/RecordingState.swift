@@ -108,15 +108,39 @@ public enum DraftNotice: Sendable, Equatable {
     case modelPreparing
     /// on its own, and Apple's model doesn't write the language it was recorded in
     case languageNotSupported
+    /// on its own, with no transcript to write them from
+    case noTranscript
 
-    public static func `for`(hasSummary: Bool, writing: Bool, modelAvailable: Bool, modelPreparing: Bool = false, languageSupported: Bool = true,
-                             paired: Bool) -> DraftNotice? {
+    /// The lasting reason comes first: no transcript, or a language Apple's model doesn't write, isn't fixed by
+    /// waiting for the model.
+    public static func `for`(hasSummary: Bool, writing: Bool, hasTranscript: Bool = true, modelAvailable: Bool, modelPreparing: Bool = false,
+                             languageSupported: Bool = true, paired: Bool) -> DraftNotice? {
         if hasSummary { return nil }
         if writing { return .writing }
         if paired { return .computerWillWrite }
+        if !hasTranscript { return .noTranscript }
+        if !languageSupported { return .languageNotSupported }
         if modelPreparing { return .modelPreparing }
-        if !modelAvailable { return .needsAppleIntelligence }
-        return languageSupported ? .notWritten : .languageNotSupported
+        return modelAvailable ? .notWritten : .needsAppleIntelligence
+    }
+}
+
+/// What the Transcript pane says when a meeting has no transcript.
+public enum TranscriptNotice: Sendable, Equatable {
+    /// the computer transcribes the recording once it has it
+    case computerWillWrite
+    /// this iPhone can't transcribe the language it was recorded in; pairing would get one from the computer
+    case languageNotSupported(pairToTranscribe: Bool)
+    /// it could have been transcribed, but nothing was heard
+    case nothingHeard
+
+    /// transcribesHere: whether this iPhone transcribes the recording's language, nil while not known
+    public static func `for`(hasTranscript: Bool, phoneRecording: Bool, paired: Bool, staysOnPhone: Bool, transcribesHere: Bool?) -> TranscriptNotice? {
+        if hasTranscript { return nil }
+        guard phoneRecording else { return .nothingHeard }
+        if paired && !staysOnPhone { return .computerWillWrite }
+        if transcribesHere == false { return .languageNotSupported(pairToTranscribe: !paired) }
+        return .nothingHeard
     }
 }
 

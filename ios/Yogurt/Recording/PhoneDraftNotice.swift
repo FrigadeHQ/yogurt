@@ -9,10 +9,12 @@ struct PhoneDraftNotice: View {
     private var drafts: PhoneDrafts { .shared }
 
     var body: some View {
-        let locale = model.store.localRecordings().first(where: { $0.id == meetingId })?.spokenLocale ?? Spoken.current
+        let rec = model.store.localRecordings().first(where: { $0.id == meetingId })
+        let locale = rec?.spokenLocale ?? Spoken.current
         let reads = AppleIntelligence.reads(locale)
         let available = AppleIntelligence.modelAvailable && reads
-        let notice = DraftNotice.for(hasSummary: false, writing: drafts.isWriting(meetingId), modelAvailable: AppleIntelligence.modelAvailable,
+        let notice = DraftNotice.for(hasSummary: false, writing: drafts.isWriting(meetingId), hasTranscript: rec.map { !$0.transcript.isEmpty } ?? true,
+                                     modelAvailable: AppleIntelligence.modelAvailable,
                                      modelPreparing: AppleIntelligence.preparing, languageSupported: reads, paired: model.engine.status != .notPaired && !model.store.staysOnPhone(meetingId))
         VStack(alignment: .leading, spacing: 12) {
             switch notice {
@@ -28,6 +30,8 @@ struct PhoneDraftNotice: View {
             case .languageNotSupported:
                 Label(S.notesNeedLanguage(SpokenLanguage.name(of: locale, in: .current)), systemImage: "iphone")
                     .font(.subheadline).foregroundStyle(Theme.muted)
+            case .noTranscript:
+                Label(S.notesNeedTranscript, systemImage: "text.quote").font(.subheadline).foregroundStyle(Theme.muted)
             case .modelPreparing:
                 Label(S.notesWhenModelReady, systemImage: "iphone").font(.subheadline).foregroundStyle(Theme.muted)
             case .notWritten, nil:
