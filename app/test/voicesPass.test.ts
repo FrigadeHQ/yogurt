@@ -29,10 +29,10 @@ const wait = (ms = 5) => new Promise((r) => setTimeout(r, ms))
 /** two voices taking turns: the lines of the other side, each a voice of its own in turn */
 const twoVoices: TellApart = async (request) => ({ turns: request.spans.map((s, i) => ({ ...s, voice: i % 2 })), voices: 2 })
 
-function setup(o: { source?: string; tellApart?: TellApart; on?: () => boolean; model?: () => string | undefined; recording?: () => boolean; smallMac?: boolean; summaryWaitMs?: number; speakers?: Array<string | null>; room?: Array<string | null>; passed?: Map<string, number>; audio?: (track: string) => string | null; stopped?: (id: string) => boolean } = {}) {
+function setup(o: { source?: string; app?: string; tellApart?: TellApart; on?: () => boolean; model?: () => string | undefined; recording?: () => boolean; smallMac?: boolean; summaryWaitMs?: number; speakers?: Array<string | null>; room?: Array<string | null>; passed?: Map<string, number>; audio?: (track: string) => string | null; stopped?: (id: string) => boolean } = {}) {
   const store = openStore(join(tmp(), 'yogurt.db'))
   stores.push(store)
-  const m = store.createMeeting({ title: 'Sync', startedAt: 1, endedAt: 2, eventId: null, app: null, attendees: [], state: 'stopped', ...(o.source ? { source: o.source } : {}) })
+  const m = store.createMeeting({ title: 'Sync', startedAt: 1, endedAt: 2, eventId: null, app: o.app ?? null, attendees: [], state: 'stopped', ...(o.source ? { source: o.source } : {}) })
   const speakers = o.speakers ?? [null, null, null, null]
   store.addSegments([
     ...(o.room ? o.room.map((speaker, i) => ({ meetingId: m.id, track: 'me' as const, startMs: 100_000 + i * 2000, endMs: 101_800 + i * 2000, text: `Room line ${i + 1}.`, speaker })) : [{ meetingId: m.id, track: 'me' as const, startMs: 0, endMs: 900, text: 'Shall we start?', speaker: null }]),
@@ -456,6 +456,28 @@ describe('on a call the voices never number anyone: the call app names people, o
     await s.voices.run(s.m.id)
     expect(s.them().slice(0, 12)).toEqual(Array(12).fill('Ana Ruiz'))
     expect(s.them().slice(13)).toEqual(Array(13).fill(null))
+  })
+  // #484: a Teams call read again from its recording came back with next to nothing on the other side's track (the
+  // person did most of the talking, and the mic heard the other side through the speakers). By its words alone it looked
+  // like a room on one microphone, so its mic lines were numbered Speaker 1 and Speaker 2, beside the call's names.
+  const mostlyMic = (o: { app?: string } = {}) => {
+    const s = setup({ ...o, room: Array(12).fill('me') })
+    s.store.addSegments([{ meetingId: s.m.id, track: 'them', startMs: 200_000, endMs: 201_000, text: 'Yes.', speaker: 'Priya Nair' }])
+    return s
+  }
+  it('a call app on the mic makes it a call, however little the other side said: the mic is never numbered (#484)', async () => {
+    const s = mostlyMic({ app: 'Microsoft Teams' })
+    await s.voices.run(s.m.id)
+    expect(s.asked).toEqual([])
+    expect(s.mic()).toEqual(Array(12).fill('me'))
+    expect(s.them()).toEqual(['Priya Nair'])
+  })
+  it('so do people read in the call app, on a recording started by hand (#484)', async () => {
+    const s = mostlyMic()
+    s.store.saveRecordingSpeakers(s.m.id, [{ ms: 0, speaking: ['Priya Nair'], participants: ['Priya Nair', 'Me Myself'], me: 'Me Myself' }])
+    await s.voices.run(s.m.id)
+    expect(s.asked).toEqual([])
+    expect(s.mic()).toEqual(Array(12).fill('me'))
   })
   it('a room on one microphone is still told apart with numbers', async () => {
     const s = setup({ room: [null, null, null, null] })

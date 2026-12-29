@@ -4,6 +4,7 @@ import type { Queue } from '../notes/queue'
 import { inRoom, micBlank } from '../../shared/micVoice'
 import { LABEL, nameVoices, unnamed } from './assign'
 import { namesByUnmuted, unmutedPoints } from './unmuted'
+import { othersIn } from '../callNames/attribute'
 import type { VoicesRequest } from './worker'
 
 /**
@@ -94,8 +95,12 @@ export function hookVoices(p: {
   /** passes the person stopped (stop): what follows a pass does not follow these */
   const halted = new Set<string>()
   /** the side to tell apart: the mic's in a room, the other side's on a call; and which of its lines have no name yet. The meeting's lines are read here, once */
-  const sideOf = (id: string, m?: { source?: string }) => {
-    const all = p.store.segments(id), room = inRoom(all), track: 'me' | 'them' = room ? 'me' : 'them'
+  const sideOf = (id: string, m?: { source?: string; app?: string | null }) => {
+    const meeting = m ?? p.store.meeting(id)
+    // a call app on the mic, or people read in one, make it a call however little its other side said: a call read again
+    // from its recording, the mic hearing the other side through the speakers, looked like a room and was numbered (#484)
+    const call = !!meeting?.app || othersIn(p.store.recordingSpeakers(id), { myNames: p.myNames?.() ?? [] }).length > 0
+    const all = p.store.segments(id), room = !call && inRoom(all), track: 'me' | 'them' = room ? 'me' : 'them'
     // told apart by an older pass: only the lines it left with no name are filled in. Nothing that has a name changes
     const fill = (p.passed?.version(id) ?? VOICES_VERSION) < VOICES_VERSION
     const lines = all.filter(s => s.track === track)
@@ -104,7 +109,7 @@ export function hookVoices(p: {
     const named = !room && lines.some(s => !unnamed(s.speaker) && !LABEL.test(s.speaker!))
     // an uploaded recording is one file with no call behind it (a voice memo of a room), kept on the other side's track:
     // it is numbered like a room (#328)
-    const numbers = room || (m ?? p.store.meeting(id))?.source === 'audio-file'
+    const numbers = room || meeting?.source === 'audio-file'
     return { room, track, open: room ? micBlank : unnamed, fill, named, lines, numbers }
   }
   /** the name the call app gave a line; none for a line with no name, or a number from an older pass */
