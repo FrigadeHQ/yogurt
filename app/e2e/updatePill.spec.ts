@@ -226,17 +226,22 @@ test('preview explains the dictation block at minimum width and restores restart
     await page.evaluate(() => window.yogurt.nav.go('/settings/general/updates'))
     const settings = page.getByTestId('updates-restart')
     const restart = page.getByTestId('update-restart')
-    const shortcut = process.platform === 'darwin' ? 'Meta+Shift+d' : 'Control+Shift+d'
+    // Playwright's key presses skip before-input-event, where preview listens, so send the shortcut as native input.
+    const shortcut = () => app.evaluate(({ BrowserWindow }) => {
+      const contents = BrowserWindow.getAllWindows()[0].webContents
+      const modifiers: ('meta' | 'control' | 'shift')[] = [process.platform === 'darwin' ? 'meta' : 'control', 'shift']
+      for (const type of ['keyDown', 'keyUp'] as const) contents.sendInputEvent({ type, keyCode: 'D', modifiers })
+    })
     await expect(settings).toBeEnabled()
     await settings.click()
     await expect(page.getByTestId('update-restart')).toHaveText('Restarting…')
-    await page.keyboard.press(shortcut)
+    await shortcut()
     await expect(settings).toBeDisabled()
     await expect(page.getByTestId('updates').getByText('Restart after dictation')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('settings-dialog')).toBeHidden()
     await checkBlockedRestart(page, 'You can restart after dictation')
-    await page.keyboard.press(shortcut)
+    await shortcut()
     await expect(restart).toBeEnabled()
     await expect(restart).toBeFocused()
     await expect(restart).toHaveAccessibleDescription('')
