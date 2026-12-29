@@ -93,6 +93,23 @@ describe.skipIf(process.platform === 'win32')('a command-line AI', () => {
     expect(await cliLlm({ kind: 'claude', file, signal: ac.signal }).chat('hi', () => ac.abort())).toBe('Half ')
   })
 
+  it('a stop still ends quietly when its folder can’t be removed yet (#489: Windows keeps a running command’s folder)', async () => {
+    const ac = new AbortController()
+    // a folder inside that can't be removed stands in for Windows' EPERM
+    const { file, ran } = fake('claude', `fs.mkdirSync('locked/in', { recursive: true }); fs.chmodSync('locked', 0o555); ${delta('Half ')} setTimeout(() => {}, 60_000)`)
+    const uncaught: unknown[] = [], onUncaught = (e: unknown) => uncaught.push(e)
+    process.on('uncaughtException', onUncaught)
+    try {
+      expect(await cliLlm({ kind: 'claude', file, signal: ac.signal }).chat('hi', () => ac.abort())).toBe('Half ')
+      await new Promise((r) => setTimeout(r, 200))
+      expect(uncaught).toEqual([])
+    } finally {
+      process.off('uncaughtException', onUncaught)
+      const cwd = ran().cwd
+      chmodSync(join(cwd, 'locked'), 0o755); rmSync(cwd, { recursive: true, force: true })
+    }
+  })
+
   it('one that was uninstalled says so', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'yogurt-cli-')); dirs.push(dir)
     expect(await plain(cliLlm({ kind: 'codex', file: join(dir, 'codex') }).chat('hi', () => {}))).toBe('Codex isn’t on this computer anymore.')

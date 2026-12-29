@@ -169,6 +169,23 @@ describe('meeting lifecycle', () => {
     } finally { off(); clock.mockRestore() }
   })
 
+  it('a note being recorded says its recorded time so far, without its pauses (#489)', () => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
+    try {
+      const m = startMeeting({ title: 'Standup', event: null, app: null })
+      clock.mockReturnValue(1_000_000 + 32 * 60_000); pauseMeetingClock(m.id, true)
+      // paused for 16 minutes: still 32 recorded
+      clock.mockReturnValue(1_000_000 + 48 * 60_000)
+      expect(getMeeting(m.id)?.durationMs).toBe(32 * 60_000)
+      expect(withStopState(store.meeting(m.id)!).durationMs).toBe(32 * 60_000)
+      pauseMeetingClock(m.id, false)
+      clock.mockReturnValue(1_000_000 + 50 * 60_000)
+      expect(getMeeting(m.id)?.durationMs).toBe(34 * 60_000)
+      stopMeeting(m.id)
+      expect(getMeeting(m.id)?.durationMs).toBe(34 * 60_000)
+    } finally { clock.mockRestore() }
+  })
+
   it('a failed Resume state save never starts capture or changes the finished note, and can retry', () => {
     const m = startMeeting({ title: 'Retained note', event: null, app: null })
     stopMeeting(m.id)
@@ -276,7 +293,7 @@ describe('meeting lifecycle', () => {
     renameMeeting(m.id, 'My edited title')
     setAttendees(m.id, [{ name: 'Bo', email: 'bo@example.com' }])
     store.setNotes(m.id, { mine: 'Keep these notes.' })
-    const { eventStartedAt, eventEndedAt, eventTitle, eventCalendarName, eventCalendarSource, ...before } = getMeeting(m.id)!
+    const { eventStartedAt, eventEndedAt, eventTitle, eventCalendarName, eventCalendarSource, durationMs: _recorded, ...before } = getMeeting(m.id)!
     expect(unlinkEvent(m.id)).toEqual({ ...before, eventId: null })
     expect(activeMeeting()).toEqual({ ...before, eventId: null })
     expect(store.notes(m.id).mine).toBe('Keep these notes.')

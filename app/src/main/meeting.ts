@@ -62,14 +62,18 @@ function latestStopped(pending: Meeting): Meeting {
   try { current = store?.meeting(pending.id) ?? pending } catch { /* the in-memory stop is still known */ }
   return { ...current, state: 'stopped', endedAt: pending.endedAt, ...(pending.durationMs == null ? {} : { durationMs: pending.durationMs }) }
 }
+/** Recorded time so far, without pauses (or the gap before a Resume) */
+const recordedMs = (now: number) => clock ? Math.max(0, clock.before + (clock.pausedAt ?? now) - clock.startedAt - clock.pausedMs) : 0
+/** #489: the recording's own time, so a note never counts its pauses as meeting time */
+const withRecorded = <T extends Meeting | undefined>(m: T): T => m && active?.id === m.id ? { ...m, durationMs: recordedMs(Date.now()) } : m
 export const getMeeting = (id: string): MeetingView | undefined => {
   const pending = pendingStops.get(id)
-  return pending ? { ...latestStopped(pending), stopSavePending: true } : store?.meeting(id)
+  return pending ? { ...latestStopped(pending), stopSavePending: true } : withRecorded(store?.meeting(id))
 }
 /** A failed metadata save must not make Home claim a stopped capture is still recording. */
 export const withStopState = <T extends Meeting>(m: T): T => {
   const pending = pendingStops.get(m.id)
-  return pending ? { ...m, state: 'stopped', endedAt: pending.endedAt, ...(pending.durationMs == null ? {} : { durationMs: pending.durationMs }) } : m
+  return pending ? { ...m, state: 'stopped', endedAt: pending.endedAt, ...(pending.durationMs == null ? {} : { durationMs: pending.durationMs }) } : withRecorded(m)
 }
 
 export function startMeeting(p: { title: string; event: CalEvent | null; app: string | null; folderId?: string }): Meeting {
@@ -177,7 +181,7 @@ export function stopMeeting(id: string, by?: StopBy): MeetingView | undefined {
   const cur = active?.id === id ? active : store.meeting(id)
   if (!cur || cur.state !== 'recording') return cur
   const endedAt = Date.now()
-  const durationMs = active?.id === id && clock?.measured ? Math.max(0, clock.before + (clock.pausedAt ?? endedAt) - clock.startedAt - clock.pausedMs) : undefined
+  const durationMs = active?.id === id && clock?.measured ? recordedMs(endedAt) : undefined
   const m: Meeting = { ...cur, state: 'stopped', endedAt, ...(durationMs == null ? {} : { durationMs }) }
   // #127: a recording that ended a second in left no trace of what ended it
   console.info(`CALL stop meeting=${id} app=${cur.app ?? 'none'} by=${by ?? 'unknown'} after_ms=${Math.max(0, endedAt - cur.startedAt)}`)

@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
@@ -42,6 +42,12 @@ function command(file: string, args: string[]): [string, string[], { windowsVerb
   return [process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', `"${[file, ...args].map((a) => `"${a}"`).join(' ')}"`], { windowsVerbatimArguments: true }]
 }
 
+/** Windows: the command runs under cmd.exe, and ending that leaves the command itself running; taskkill ends the whole tree */
+function stopAll(child: ChildProcess) {
+  if (process.platform !== 'win32' || !child.pid) { child.kill(); return }
+  spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }).on('error', () => child.kill())
+}
+
 const SIGNED_OUT = /not (logged|signed) in|\/login|\blogin\b|unauthori[sz]ed|\b401\b|invalid api key|authenticat/i
 
 export function cliLlm(o: { kind: 'claude' | 'codex'; file: string; signal?: AbortSignal; timeoutMs?: number }): Pick<Llm, 'chat'> {
@@ -60,8 +66,11 @@ export function cliLlm(o: { kind: 'claude' | 'codex'; file: string; signal?: Abo
         done = true
         clearTimeout(timer)
         o.signal?.removeEventListener('abort', stop)
-        if (child.exitCode === null) child.kill()
-        rmSync(dir, { recursive: true, force: true })
+        const running = child.exitCode === null && child.signalCode === null
+        if (running) stopAll(child)
+        // Windows won't remove a folder a command still runs in (#489: EPERM): removed once it has gone, and never a reason to fail
+        const tidy = () => { try { rmSync(dir, { recursive: true, force: true }) } catch (err) { console.warn('NOTES could not remove', dir, err) } }
+        if (running) child.once('close', tidy); else tidy()
         if (e) reject(e); else resolve(text)
       }
       // stopped by the job: what was written stands, as with this computer's model
