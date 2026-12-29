@@ -56,7 +56,9 @@ export function createSavedTranscriptions(d: {
           for(const segment of segments)fromMs[segment.track]=Math.max(fromMs[segment.track]??0,segment.endMs)
           // An explicit re-read keeps its chosen language, including Auto, across waits and restarts.
           const language=current.transcriptionSpoken ? whisperLanguage(current.transcriptionSpoken) ?? null : phoneLanguage(current)
-          const complete=await d.transcribe(id,tracks,{signal:job.abort.signal,fromMs,...(language!==undefined?{language}:{}),...(meeting.transcriptionAgain?{save:segs=>{d.store.addTranscriptionDraft(id,segs);d.draft?.(id)}}:{})})
+          // the meeting's own first transcription is meeting audio; Transcribe again and uploaded files are saved recordings
+          const ownAudio=!meeting.transcriptionAgain&&meeting.source!=='audio-file'
+          const complete=await d.transcribe(id,tracks,{signal:job.abort.signal,fromMs,...(ownAudio?{ownAudio}:{}),...(language!==undefined?{language}:{}),...(meeting.transcriptionAgain?{save:segs=>{d.store.addTranscriptionDraft(id,segs);d.draft?.(id)}}:{})})
           if(!d.store.meeting(id)||d.store.meeting(id)?.trashedAt!=null)continue
           if(job.abort.signal.aborted){if(job.stopped)stopped(id);else set(id,d.recording()?'waiting-recording':'queued');continue}
           if(!complete)throw new Error('Saved transcription incomplete')

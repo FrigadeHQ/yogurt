@@ -1,5 +1,5 @@
 import { t } from '../../shared/i18n'
-import { NOTES_AI_KINDS, notesAiName, notesAiTool, serverAddress, type NotesAi, type NotesAiResult, type NotesAiState } from '../../shared/notesAi'
+import { knownNotesAi, NOTES_AI_KINDS, notesAiName, notesAiTool, serverAddress, type NotesAi, type NotesAiResult, type NotesAiState } from '../../shared/notesAi'
 import { loadSettings, updateSettings } from '../settings'
 import type { Llm } from '../notes/enhance'
 import type { SetupController } from '../setup'
@@ -34,7 +34,7 @@ export function createNotesAiSettings(d: {
   changed: () => void
   testMs?: number
 }) {
-  const saved = (): SavedNotesAi | undefined => loadSettings(d.file).notesAi
+  const saved = (): SavedNotesAi | undefined => knownNotesAi(loadSettings(d.file).notesAi)
   const failed = (error: string, signIn?: 'claude' | 'codex'): NotesAiResult => ({ ok: false, error, ...(signIn ? { signIn } : {}) })
 
   /** the saved key, only for the address it was saved with */

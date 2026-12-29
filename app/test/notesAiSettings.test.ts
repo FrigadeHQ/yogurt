@@ -53,6 +53,14 @@ describe('choosing another AI for notes', () => {
     expect(await settings.state()).toEqual({ current: { kind: 'local' }, offered: ['local', 'claude', 'ollama', 'server'], models: { ollama: ['qwen3:8b', 'gemma3'] }, local: { kept: true, bytes: 9_700_000_000 , downloads: [] } })
   })
 
+  it('a choice saved by another version reads as this computer, and is left for that version', async () => {
+    const { file, settings } = setup()
+    updateSettings(file, { notesAi: { kind: 'apple' } as unknown as NotesAi })
+    expect((await settings.state()).current).toEqual({ kind: 'local' })
+    expect(await settings.use({ kind: 'local' })).toEqual({ ok: true, localBytes: 0 })
+    expect(loadSettings(file).notesAi).toEqual({ kind: 'apple' })
+  })
+
   it('says how big the local model is to download again once it was deleted', async () => {
     const { settings } = setup({ kept: false })
     // what switching back downloads, named, so Settings can say so before it starts
