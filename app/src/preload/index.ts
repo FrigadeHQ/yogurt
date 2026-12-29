@@ -137,7 +137,7 @@ const api: YogurtApi = {
     onDraft:cb=>{const listener=(_e:unknown,id:string)=>cb(id);ipcRenderer.on('transcript:draft',listener);return()=>ipcRenderer.removeListener('transcript:draft',listener)},
     onReplaced: cb => {const listener=(_e:unknown,id:string)=>cb(id);ipcRenderer.on('transcript:replaced',listener);return()=>ipcRenderer.removeListener('transcript:replaced',listener)},
     canReread: id => ipcRenderer.invoke('transcript:can-reread',id),
-    run: (id,again,spoken) => ipcRenderer.invoke('transcript:run',id,again,spoken),
+    run: (id,again,spoken,localAsr) => ipcRenderer.invoke('transcript:run',id,again,spoken,localAsr),
     stop: id => ipcRenderer.invoke('transcript:stop',id),
     get: (id, o) => ipcRenderer.invoke('transcript:get', id, o),
     restore: (id, ids) => ipcRenderer.invoke('transcript:restore', id, ids),

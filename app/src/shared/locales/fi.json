@@ -1297,6 +1297,8 @@
   "Key (optional)": "Avain (valinnainen)",
   "Model": "Malli",
   "No models in {name} yet.": "Sovelluksessa {name} ei ole vielä malleja.",
+  "Transcribe via local server…": "Litteroi paikallispalvelimella…",
+  "Only send this recording to a local server you trust. If it fails, Yogurt uses its built-in models.": "Lähetä tämä tallenne vain luotettavalle paikalliselle palvelimelle. Jos se ei toimi, Yogurt käyttää sisäisiä mallejaan.",
   "OpenAI-compatible server": "OpenAI-yhteensopiva palvelin",
   "Pick a model.": "Valitse malli.",
   "Yogurt couldn’t reach {name}. Check that it’s running.": "Yogurt ei saanut yhteyttä kohteeseen {name}. Tarkista, että se on käynnissä.",

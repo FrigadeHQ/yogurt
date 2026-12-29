@@ -1,3 +1,5 @@
+import { isLocalAsr, type LocalAsr } from '../../../shared/localAsr'
+import { Modal, ModalClose } from './Modal'
 import { ActionTooltip } from './ActionTooltip'
 import { Tooltip } from '@base-ui/react/tooltip'
 import { usePopoverPresence } from '../motion'
@@ -23,7 +25,7 @@ export function summaryAction({ hasSummary, hasContent, recording, busy, downloa
 /** The note's actions share one menu and one anchor for folders and generation. */
 export function NoteMenu({ recordingActions, transcription, recording, savePending, onRename, onDelete, folders, trashed, generation, hasSummary, edited, rewriteOpen, setRewriteOpen, onWriteAgain }: {
   recordingActions?: RecordingMenuActions
-  transcription?: {reason?:string;run:()=>void}
+  transcription?: {reason?:string;run:()=>void;local?:(server:LocalAsr)=>void}
   recording: boolean; savePending?: boolean; onRename: () => void; onDelete: () => void; folders?: (close: () => void) => ReactNode
   /** in the Trash already: Delete is for good */
   trashed?: boolean
@@ -32,6 +34,7 @@ export function NoteMenu({ recordingActions, transcription, recording, savePendi
 }) {
   const [open, setOpen] = useState<false | 'pointer' | 'keyboard'>(false)
   const presence = usePopoverPresence(rewriteOpen && generation ? 'rewrite' : open)
+  const [localOpen, setLocalOpen] = useState(false)
   const [inFolders, setInFolders] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -62,6 +65,8 @@ export function NoteMenu({ recordingActions, transcription, recording, savePendi
   const row = 'workspace-menu-row'
   return (
     <div ref={root} className="relative">
+      {localOpen && transcription?.local && <LocalRead onCancel={() => { setLocalOpen(false); close() }}
+        onSubmit={server => { setLocalOpen(false); close(); transcription.local?.(server) }} />}
       <ActionTooltip><button ref={button} data-testid="note-menu-button" aria-haspopup={rewriteOpen ? "dialog" : "menu"} aria-expanded={!!open || rewriteOpen} aria-label={t('More')}
         onClick={(e) => { if (rewriteOpen) close(); else setOpen((o) => o ? false : e.detail > 0 ? 'pointer' : 'keyboard') }} className="ghost-btn workspace-icon"><Ellipsis size={17} aria-hidden="true" /></button></ActionTooltip>
       {presence.value === 'rewrite' ? (
@@ -100,6 +105,10 @@ export function NoteMenu({ recordingActions, transcription, recording, savePendi
               <Tooltip.Popup role="tooltip" className="rounded-md border border-line bg-float px-2 py-1 text-xs whitespace-nowrap text-ink shadow-[var(--shadow)]">{generation.reason}</Tooltip.Popup>
             </Tooltip.Positioner></Tooltip.Portal>
           </Tooltip.Root>}
+          {transcription?.local && <button role="menuitem" data-testid="note-local-asr" aria-haspopup="dialog" className={row}
+            onClick={() => run(() => setLocalOpen(true))}>
+            <AudioLines size={15} className="text-muted" aria-hidden="true" /><span className="truncate">{t('Transcribe via local server…')}</span>
+          </button>}
           <button role="menuitem" data-testid="note-delete" disabled={recording || savePending} title={recording ? t('Stop the recording first') : savePending ? t('Finish saving first') : undefined} aria-description={recording ? t('Stop the recording first') : savePending ? t('Finish saving first') : undefined} onClick={() => run(() => { button.current?.focus(); onDelete() })} className={`${row} text-danger`}>
             <Trash2 size={15} aria-hidden="true" />
             <span>{trashed ? t('Delete forever') : t('Move to Trash')}</span>
@@ -110,4 +119,30 @@ export function NoteMenu({ recordingActions, transcription, recording, savePendi
       )}
     </div>
   )
+}
+
+function LocalRead({ onCancel, onSubmit }: { onCancel: () => void; onSubmit: (server: LocalAsr) => void }) {
+  const [port, setPort] = useState('8000')
+  const [model, setModel] = useState('sensevoice')
+  const server = { port: Number(port), model: model.trim() }
+  const valid = /^\d{4,5}$/.test(port) && isLocalAsr(server)
+  return <Modal title={t('Transcribe again')} description={t('Only send this recording to a local server you trust. If it fails, Yogurt uses its built-in models.')} onCancel={onCancel}>
+    <form className="grid gap-3" onSubmit={e => { e.preventDefault(); if (valid) onSubmit(server) }}>
+      <label className="grid gap-1 px-5 text-sm">{t('OpenAI-compatible server')}
+        <span className="flex items-center gap-1" dir="ltr">http://127.0.0.1:
+          <input data-dialog-focus data-testid="local-asr-port" aria-label={t('Address')} className="summary-regenerate-input min-w-0"
+            inputMode="numeric" maxLength={5} value={port} onChange={e => setPort(e.target.value)} />
+        </span>
+        <span className="text-xs text-muted" dir="ltr">/v1/audio/transcriptions</span>
+      </label>
+      <label className="grid gap-1 px-5 text-sm">{t('Model')}
+        <input data-testid="local-asr-model" className="summary-regenerate-input" dir="ltr" maxLength={128}
+          value={model} onChange={e => setModel(e.target.value)} />
+      </label>
+      <div className="modal-actions">
+        <button type="submit" className="modal-button primary" data-testid="local-asr-confirm" disabled={!valid}>{t('Transcribe again')}</button>
+        <ModalClose type="button" className="workspace-button" data-dialog-cancel>{t('Cancel')}</ModalClose>
+      </div>
+    </form>
+  </Modal>
 }

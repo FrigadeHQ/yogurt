@@ -1246,6 +1246,8 @@
   "Key (optional)": "Anahtar (isteğe bağlı)",
   "Model": "Model",
   "No models in {name} yet.": "{name} içinde henüz model yok.",
+  "Transcribe via local server…": "Yerel sunucuyla yazıya dök…",
+  "Only send this recording to a local server you trust. If it fails, Yogurt uses its built-in models.": "Bu kaydı yalnızca güvendiğiniz bir yerel sunucuya gönderin. İşlem başarısız olursa Yogurt yerleşik modellerini kullanır.",
   "OpenAI-compatible server": "OpenAI uyumlu sunucu",
   "Pick a model.": "Bir model seçin.",
   "Yogurt couldn’t reach {name}. Check that it’s running.": "Yogurt {name} uygulamasına ulaşamadı. Çalıştığından emin olun.",

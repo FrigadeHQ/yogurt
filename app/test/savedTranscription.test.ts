@@ -228,3 +228,22 @@ it('cancels a queued language replacement without leaving a request to run again
  await jobs.start(id,true,'ja');jobs.stop(id);model=true;await jobs.pump()
  expect(store.meeting(id)?.transcriptionSpoken).toBeUndefined();expect(transcribe).not.toHaveBeenCalled();expect(store.segments(id)).toHaveLength(1)
 })
+
+it('uses the local server for one explicit replacement only, never after stop or for a regular job', async () => {
+  const id = note().id, server = { port: 8000, model: 'sensevoice' }
+  store.addSegments([line(id)])
+  model = false
+  expect(await jobs.start(id, false, undefined, server)).toBe(false)
+  expect(await jobs.start(id, true, undefined, server)).toBe(true)
+  jobs.stop(id)
+  model = true
+  await jobs.start(id, true)
+  await vi.waitFor(() => expect(transcribe).toHaveBeenCalledOnce())
+  expect(transcribe.mock.calls[0][2].localAsr).toBeUndefined()
+  await jobs.start(id, true, undefined, server)
+  await vi.waitFor(() => expect(transcribe).toHaveBeenCalledTimes(2))
+  expect(transcribe.mock.calls[1][2].localAsr).toEqual(server)
+  await jobs.start(id, true)
+  await vi.waitFor(() => expect(transcribe).toHaveBeenCalledTimes(3))
+  expect(transcribe.mock.calls[2][2].localAsr).toBeUndefined()
+})

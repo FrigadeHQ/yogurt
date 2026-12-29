@@ -1216,6 +1216,8 @@
   "Key (optional)": "密钥（可选）",
   "Model": "模型",
   "No models in {name} yet.": "{name} 中还没有模型。",
+  "Transcribe via local server…": "使用本机服务转写…",
+  "Only send this recording to a local server you trust. If it fails, Yogurt uses its built-in models.": "请仅将此录音发送到你信任的本机服务。如果服务出错，Yogurt 将改用内置模型。",
   "OpenAI-compatible server": "OpenAI 兼容服务器",
   "Pick a model.": "请选择一个模型。",
   "Yogurt couldn’t reach {name}. Check that it’s running.": "Yogurt 无法连接到 {name}。请确认它正在运行。",

@@ -1353,6 +1353,8 @@
   "Key (optional)": "Klíč (volitelné)",
   "Model": "Model",
   "No models in {name} yet.": "V {name} zatím nejsou žádné modely.",
+  "Transcribe via local server…": "Přepsat přes místní server…",
+  "Only send this recording to a local server you trust. If it fails, Yogurt uses its built-in models.": "Nahrávku posílejte pouze na důvěryhodný místní server. Pokud selže, Yogurt použije vestavěné modely.",
   "OpenAI-compatible server": "Server kompatibilní s OpenAI",
   "Pick a model.": "Vyberte model.",
   "Yogurt couldn’t reach {name}. Check that it’s running.": "Yogurt se nemohl spojit s {name}. Zkontrolujte, že běží.",

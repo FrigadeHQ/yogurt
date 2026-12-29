@@ -1,3 +1,4 @@
+import type { LocalAsr } from '../shared/localAsr'
 import type { Store } from './store'
 import { isPhoneDraft, phoneDraftReplaced, phoneLanguage } from './companion/phoneImport'
 import type { Track } from './capture'
@@ -18,6 +19,8 @@ export function createSavedTranscriptions(d: {
   transcribed?: (id: string) => void
 }) {
   let running: { id:string; abort:AbortController; stopped:boolean; settled:Promise<void> } | undefined
+  // Only a one-off request can send audio. A restart or retry uses the built-in reader.
+  const localReads = new Map<string, LocalAsr>()
   const resuming = new Set<string>()
   let draining=false, quitting=false
   const set=(id:string,state:TranscriptionState)=>{if(d.store.meeting(id)){d.store.updateMeeting(id,{transcriptionState:state});d.changed(id)}}
@@ -45,6 +48,8 @@ export function createSavedTranscriptions(d: {
         if(resuming.has(id)||d.live?.(id)){heldByLive=true;continue}
         if(d.recording()){set(id,'waiting-recording');continue}
         if(!d.ready()){set(id,'waiting-model');continue}
+        const localAsr = meeting.transcriptionAgain && localReads.get(id)
+        localReads.delete(id)
         let settle!: () => void
         const settled = new Promise<void>(resolve => { settle = resolve })
         const job={id,abort:new AbortController(),stopped:false,settled};running=job;set(id,'transcribing')
@@ -56,7 +61,7 @@ export function createSavedTranscriptions(d: {
           for(const segment of segments)fromMs[segment.track]=Math.max(fromMs[segment.track]??0,segment.endMs)
           // An explicit re-read keeps its chosen language, including Auto, across waits and restarts.
           const language=current.transcriptionSpoken ? whisperLanguage(current.transcriptionSpoken) ?? null : phoneLanguage(current)
-          const complete=await d.transcribe(id,tracks,{signal:job.abort.signal,fromMs,...(language!==undefined?{language}:{}),...(meeting.transcriptionAgain?{save:segs=>{d.store.addTranscriptionDraft(id,segs);d.draft?.(id)}}:{})})
+          const complete=await d.transcribe(id,tracks,{signal:job.abort.signal,fromMs,...(localAsr?{localAsr}:{}),...(language!==undefined?{language}:{}),...(meeting.transcriptionAgain?{save:segs=>{d.store.addTranscriptionDraft(id,segs);d.draft?.(id)}}:{})})
           if(!d.store.meeting(id)||d.store.meeting(id)?.trashedAt!=null)continue
           if(job.abort.signal.aborted){if(job.stopped)stopped(id);else set(id,d.recording()?'waiting-recording':'queued');continue}
           if(!complete)throw new Error('Saved transcription incomplete')
@@ -78,24 +83,29 @@ export function createSavedTranscriptions(d: {
     } finally {draining=false;if(!quitting&&!heldByLive&&!d.recording()&&d.ready()&&d.store.untranscribedMeetings().some(m=>m.transcriptionState==='queued'))queueMicrotask(()=>void pump())}
   }
   return {
-    async start(id:string,again=false,spoken?:Spoken) {
+    async start(id:string,again=false,spoken?:Spoken,localAsr?:LocalAsr) {
       const meeting=d.store.meeting(id)
       if(!meeting||meeting.trashedAt!=null||resuming.has(id)||running?.id===id||meeting.state==='prepared')return false
+      if (localAsr && (!again || spoken !== undefined || meeting.state === 'recording' || d.live?.(id))) return false
+      localReads.delete(id)
       if(spoken!==undefined) {
         if(!again)return false
         d.store.updateMeeting(id,{transcriptionSpoken:spoken})
         if(meeting.state==='recording'||d.live?.(id)){d.changed(id);void pump();return true}
       } else if(meeting.state==='recording')return false
       if(again)d.store.beginTranscriptionReplacement(id)
+      if (localAsr) localReads.set(id, localAsr)
       d.store.updateMeeting(id,{transcriptionPending:true,transcriptionState:'queued'});d.changed(id);void pump();return true
     },
     stop(id:string) {
+      localReads.delete(id)
       const meeting=d.store.meeting(id)
       if(!meeting||resuming.has(id)||!meeting.transcriptionPending||meeting.state==='recording')return
       if(running?.id===id){running.stopped=true;running.abort.abort();return}
       stopped(id)
     },
     suspendForResume(id:string) {
+      localReads.delete(id)
       resuming.add(id)
       const job = running?.id === id ? running : undefined
       job?.abort.abort()

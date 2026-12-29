@@ -1216,6 +1216,8 @@
   "Key (optional)": "キー（任意）",
   "Model": "モデル",
   "No models in {name} yet.": "{name} にはまだモデルがありません。",
+  "Transcribe via local server…": "ローカルサーバーで文字起こし…",
+  "Only send this recording to a local server you trust. If it fails, Yogurt uses its built-in models.": "この録音は信頼できるローカルサーバーにのみ送信してください。処理に失敗した場合、Yogurt は内蔵モデルを使用します。",
   "OpenAI-compatible server": "OpenAI互換サーバー",
   "Pick a model.": "モデルを選んでください。",
   "Yogurt couldn’t reach {name}. Check that it’s running.": "Yogurt は {name} に接続できませんでした。起動しているか確認してください。",

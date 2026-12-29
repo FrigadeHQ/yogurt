@@ -3,6 +3,8 @@ import { AUDIO_SPEAKER } from '../../shared/audioUpload'
 import { onCaptureStart, recordingFinished, recordingPaused, type TranscribeWarn, type Track } from '../capture'
 import { onMeetingStart, onMeetingStop } from '../meeting'
 import { isFake } from '../paths'
+import { withLocalServer } from './localServer'
+import type { LocalAsr } from '../../shared/localAsr'
 import { feedRecording } from './backfill'
 import type { Meeting, Segment, Store } from '../store'
 import { createPipeline, type Pipeline } from './pipeline'
@@ -146,7 +148,7 @@ export function liveSilentMs(id: string, now = Date.now()): number {
 }
 
 /** language: a fixed code instead of the spoken setting; null explicitly selects Auto. */
-export type RecordedOptions = { nameOf?: (startMs: number, endMs: number) => string | null; signal?: AbortSignal; progress?: (ms: number) => void; fromMs?: Partial<Record<Track,number>>; save?: (segments: Omit<Segment,'id'>[]) => void; language?: string | null }
+export type RecordedOptions = { localAsr?: LocalAsr; nameOf?: (startMs: number, endMs: number) => string | null; signal?: AbortSignal; progress?: (ms: number) => void; fromMs?: Partial<Record<Track,number>>; save?: (segments: Omit<Segment,'id'>[]) => void; language?: string | null }
 type Recorded = (id: string, tracks: Partial<Record<Track, AsyncIterable<Float32Array>>>, stopped?: () => boolean, options?: RecordedOptions) => Promise<boolean>
 let recorded: Recorded = async () => false
 /**
@@ -504,6 +506,9 @@ export function hookTranscription(p: {
         console.warn('no speech model yet: this meeting is recorded but not transcribed')
         setTimeout(() => warnOnce('no-speech-model'), NO_MODEL_NOTE_DELAY_MS)
       }
+    }
+    if (transcribe && later && options?.save && options.localAsr) {
+      transcribe = withLocalServer(options.localAsr, transcribe, signal)
     }
     if (transcribe && !later) {
       const read = transcribe

@@ -1216,6 +1216,8 @@
   "Key (optional)": "Khóa (không bắt buộc)",
   "Model": "Mô hình",
   "No models in {name} yet.": "Chưa có mô hình nào trong {name}.",
+  "Transcribe via local server…": "Chép lời qua máy chủ cục bộ…",
+  "Only send this recording to a local server you trust. If it fails, Yogurt uses its built-in models.": "Chỉ gửi bản ghi này đến máy chủ cục bộ mà bạn tin cậy. Nếu gặp lỗi, Yogurt sẽ dùng các mô hình tích hợp.",
   "OpenAI-compatible server": "Máy chủ tương thích OpenAI",
   "Pick a model.": "Hãy chọn một mô hình.",
   "Yogurt couldn’t reach {name}. Check that it’s running.": "Yogurt không kết nối được với {name}. Hãy kiểm tra xem nó có đang chạy không.",
