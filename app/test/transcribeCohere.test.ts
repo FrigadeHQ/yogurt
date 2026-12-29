@@ -61,6 +61,99 @@ describe("Cohere's reader", () => {
   })
 })
 
+describe('Chinese and Japanese keep their punctuation and get a line per sentence', () => {
+  /** Cohere's answer in a language written without spaces: the full text, and its words as they come (no punctuation,
+   *  some characters missing), each word with its times */
+  const unspacedSays = (text: string, words: Array<[string, number, number]>) => ({ text, words: words.map(([t, start, end]) => ({ text: t, start, end })) })
+
+  it('Chinese: the text with its punctuation, timed by its words, broken at the full stop', async () => {
+    // its words drop 。 and ！, and 润 (利润率 comes as 利, 率)
+    const co = await stub(() => unspacedSays('利润率很低。今天讨论销售！', [
+      ['利', 0, 0.2], ['率', 0.2, 0.4], ['很', 0.4, 0.5], ['低', 0.5, 0.7],
+      ['今天', 1.0, 1.2], ['讨论', 1.2, 1.5], ['销售', 1.5, 1.9],
+    ]))
+    const r = await createCohereReader(co)(chunk('them', 60_000), 'zh')
+    expect(r?.map((l) => l.text)).toEqual(['利润率很低。', '今天讨论销售！'])
+    expect(r?.map((l) => [l.startMs, l.endMs])).toEqual([[60_000, 60_700], [61_000, 61_900]])
+    expect(r?.map((l) => l.words?.map((w) => w.text).join(''))).toEqual(['利润率很低。', '今天讨论销售！'])
+  })
+
+  it('a sentence whose first characters were lost still starts its own line', async () => {
+    const co = await stub(() => unspacedSays('很低。今天讨论。', [['很', 0, 0.2], ['低', 0.2, 0.4], ['讨论', 1.0, 1.3]]))
+    const r = await createCohereReader(co)(chunk('them', 0), 'zh')
+    expect(r?.map((l) => l.text)).toEqual(['很低。', '今天讨论。'])
+  })
+
+  it('keeps the spaces around Latin words in Chinese text', async () => {
+    const co = await stub(() => unspacedSays('热销的Model 3很好。', [
+      ['热', 0, 0.1], ['销', 0.1, 0.2], ['的', 0.2, 0.3], ['M', 0.3, 0.4], ['od', 0.4, 0.5], ['el', 0.5, 0.6],
+      ['3', 0.7, 0.8], ['很', 0.8, 0.9], ['好', 0.9, 1.0],
+    ]))
+    const r = await createCohereReader(co)(chunk('them', 0), 'zh')
+    expect(r?.map((l) => l.text)).toEqual(['热销的Model 3很好。'])
+    // the word with the space in front carries it, so live words join with the space too
+    expect(r?.[0].words?.map((w) => w.text)).toEqual(['热', '销', '的', 'M', 'od', 'el', ' 3', '很', '好。'])
+  })
+
+  it('Japanese is broken at 。！？ too', async () => {
+    const co = await stub(() => unspacedSays('こんにちは。元気ですか？はい！', [
+      ['こんにちは', 0, 0.6], ['元気', 0.8, 1.1], ['です', 1.1, 1.3], ['か', 1.3, 1.4], ['はい', 1.6, 1.9],
+    ]))
+    const r = await createCohereReader(co)(chunk('them', 0), 'ja')
+    expect(r?.map((l) => l.text)).toEqual(['こんにちは。', '元気ですか？', 'はい！'])
+    expect(r?.map((l) => [l.startMs, l.endMs])).toEqual([[0, 600], [800, 1400], [1600, 1900]])
+  })
+
+  it('a short chunk keeps only its own text, moved back onto the chunk\'s time', async () => {
+    // 2.5 s of lead-in: the words said there go, and the text that belongs to them with them
+    const co = await stub(() => unspacedSays('上一句。下一句。', [
+      ['上一', 0.2, 0.5], ['句', 0.5, 0.7], ['下一', 2.7, 3.0], ['句', 3.0, 3.2],
+    ]))
+    const before = new Float32Array(16000 * 10).fill(0.1)
+    const r = await createCohereReader(co)(chunk('them', 30_000, 1.5), 'zh', before)
+    expect(r?.map((l) => l.text)).toEqual(['下一句。'])
+    expect(r?.map((l) => [l.startMs, l.endMs])).toEqual([[30_200, 30_700]])
+  })
+
+  it('a short chunk whose lead-in was read back gives nothing (the text is not written twice)', async () => {
+    const co = await stub(() => unspacedSays('上一句。', [['上一', 0.2, 0.5], ['句', 0.5, 0.7]]))
+    const before = new Float32Array(16000 * 10).fill(0.1)
+    expect(await createCohereReader(co)(chunk('them', 30_000, 1.5), 'zh', before)).toEqual([])
+  })
+
+  it('without word times the sentences still break, their times spread over the chunk', async () => {
+    const co = await stub(() => ({ text: '第一句。第二句。', words: [] }))
+    const r = await createCohereReader(co)(chunk('them', 0), 'zh')
+    expect(r?.map((l) => l.text)).toEqual(['第一句。', '第二句。'])
+    expect(r?.map((l) => [l.startMs, l.endMs])).toEqual([[0, 5000], [5000, 10_000]])
+  })
+
+  it('writes the half-width marks a model gives in Chinese as full-width ones', async () => {
+    // Cohere writes , ? ! : ; ( ) half-width beside Chinese (sample: "还可以,但是呢?")
+    const co = await stub(() => unspacedSays('还可以,但是呢?真的吗!注意:时间;开始(测试)。', [
+      ['还', 0, 0.1], ['可以', 0.1, 0.3], ['但是', 0.4, 0.6], ['呢', 0.6, 0.7],
+      ['真的', 0.9, 1.1], ['吗', 1.1, 1.2],
+      ['注意', 1.3, 1.5], ['时间', 1.5, 1.7], ['开始', 1.8, 2.0], ['测试', 2.0, 2.2],
+    ]))
+    const r = await createCohereReader(co)(chunk('them', 0), 'zh')
+    expect(r?.map((l) => l.text)).toEqual(['还可以，但是呢？', '真的吗！', '注意：时间；开始（测试）。'])
+    expect(r?.map((l) => [l.startMs, l.endMs])).toEqual([[0, 700], [900, 1200], [1300, 2200]])
+    expect(r?.map((l) => l.words?.map((w) => w.text).join(''))).toEqual(['还可以，但是呢？', '真的吗！', '注意：时间；开始（测试）。'])
+  })
+
+  it('leaves numbers, percentages and Latin text alone', async () => {
+    const co = await stub(() => ({ text: '相比2023年15.5%的利润率,Model 3, OK.', words: [] }))
+    const r = await createCohereReader(co)(chunk('them', 0), 'zh')
+    expect(r?.map((l) => l.text)).toEqual(['相比2023年15.5%的利润率，Model 3, OK.'])
+  })
+
+  it('a Japanese comma becomes 、 rather than ，', async () => {
+    const co = await stub(() => ({ text: 'はい,そうです。いいえ,ちがいます。', words: [] }))
+    const r = await createCohereReader(co)(chunk('them', 0), 'ja')
+    expect(r?.map((l) => l.text)).toEqual(['はい、そうです。', 'いいえ、ちがいます。'])
+  })
+})
+
 describe('Cohere never gets digital silence', () => {
   // on all-zero audio Cohere makes up looping text in the language it was told; on -70 dBFS hiss it writes nothing
   it('exact zeros become a faint hiss, and sound is left as it is', () => {

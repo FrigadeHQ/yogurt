@@ -71,6 +71,11 @@ describe("Parakeet's tokens as lines", () => {
   it('an abbreviation\'s full stop inside a word ends no line', () => {
     expect(parakeetSegments([tok('▁v', 0, 0.1), tok('1.', 0.1, 0.2), tok('5', 0.2, 0.3), tok('▁is', 0.4, 0.5), tok('▁out', 0.5, 0.6), tok('.', 0.6, 0.6)]).map((s) => s.text)).toEqual([' v1.5 is out.'])
   })
+  it('a Chinese or Japanese full stop ends a line too', () => {
+    const segs = parakeetSegments([tok('▁你好', 0.1, 0.3), tok('。', 0.3, 0.3), tok('▁再见', 0.6, 0.9), tok('！', 0.9, 0.9), tok('▁好', 1.2, 1.4), tok('吗', 1.4, 1.6), tok('？', 1.6, 1.6)])
+    expect(segs.map((s) => s.text)).toEqual([' 你好。', ' 再见！', ' 好吗？'])
+    expect(segs.map((s) => [s.start, s.end])).toEqual([[0.1, 0.3], [0.6, 0.9], [1.2, 1.6]])
+  })
 })
 
 describe('the sign that Parakeet is reading a language it does not know', () => {
