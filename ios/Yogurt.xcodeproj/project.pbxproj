@@ -39,6 +39,7 @@
 		6E5EE6D29BE95100EE32805E /* NoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9FC6009D3487880BE91EB0B /* NoteView.swift */; };
 		75D8AA476240B78747306763 /* RecordingNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AE8EA71C75DB459B67BB081 /* RecordingNavigation.swift */; };
 		80212B6A5BBCC3DF874DF495 /* AskSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F3D42554C4CEFC6B6511EB3 /* AskSession.swift */; };
+		8291D71A8028AF22240DDBBC /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 4DC0827E492F72C94D47A4EE /* Localizable.xcstrings */; };
 		82E318D23ADE28316B8F8A06 /* RecordingActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0D91E2DCEE97720CC2C5F8 /* RecordingActivity.swift */; };
 		8374A1D49A0DB47CCE3082F6 /* RecordingActivityState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 386E6672993B8DA50230BDCB /* RecordingActivityState.swift */; };
 		8958D6449C5AE2C50069E077 /* Recorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 744CB97AE906E8C979503A43 /* Recorder.swift */; };
@@ -63,6 +64,7 @@
 		B408211750C2C5073379FF76 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 665E6C46EA0815F0E4A5821C /* Theme.swift */; };
 		B49D7C9287F5DA3ECA57D2FE /* Format.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE6A96A86BC6960E5294A46B /* Format.swift */; };
 		B804D8E6894E203182B83F21 /* LiveTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63DA8F6E1A2A908AF1A2A086 /* LiveTranscriber.swift */; };
+		BA59707C62062752D6B55125 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 8850DB5972B813368B2C9E44 /* InfoPlist.xcstrings */; };
 		BE6F5280826C1048195233F5 /* PairingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 430BE731056AF91B84E7B4E8 /* PairingView.swift */; };
 		C8AD3D6736E6EA5A0869D2AB /* YogurtOrb.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7D0D0E34BF2A54C51FEDBE6 /* YogurtOrb.swift */; };
 		CC06814F2465B8D1FB8CAC86 /* WatchTransfer in Frameworks */ = {isa = PBXBuildFile; productRef = CED3830146FDABE31DCAE82D /* WatchTransfer */; };
@@ -156,6 +158,7 @@
 		3BBC2A90EA8B16AB6EDB926E /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		430BE731056AF91B84E7B4E8 /* PairingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingView.swift; sourceTree = "<group>"; };
 		49998D2E7C53253E6FE07336 /* WatchReceiver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchReceiver.swift; sourceTree = "<group>"; };
+		4DC0827E492F72C94D47A4EE /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		528750F46462C5E3E2057562 /* SearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
 		52F38E04BCC449A1C985FB59 /* AskStrings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskStrings.swift; sourceTree = "<group>"; };
 		5856145D3A7036FFF580DED7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -176,6 +179,7 @@
 		7BA35211C46B373A5CCC62A3 /* MeetingRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingRow.swift; sourceTree = "<group>"; };
 		8267D7C896FBD13433688E40 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		86C0C642435FF89AB6B7B508 /* RecordingWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingWidgets.swift; sourceTree = "<group>"; };
+		8850DB5972B813368B2C9E44 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		894F20CE91F74D4E02C62D1D /* RecordingActivityLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingActivityLifecycle.swift; sourceTree = "<group>"; };
 		8A7C2B8779B19B1D9E01D9CA /* PlayerBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerBar.swift; sourceTree = "<group>"; };
 		8C4357225D6559475CFCC172 /* RecordingCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingCommands.swift; sourceTree = "<group>"; };
@@ -292,8 +296,10 @@
 			children = (
 				B73A86D65824FD750900A05C /* Assets.xcassets */,
 				5856145D3A7036FFF580DED7 /* Info.plist */,
+				8850DB5972B813368B2C9E44 /* InfoPlist.xcstrings */,
 				D456AD882369536CD53DCECD /* Level.swift */,
 				36C8EE02215C45758AAA1A19 /* LevelMeter.swift */,
+				4DC0827E492F72C94D47A4EE /* Localizable.xcstrings */,
 				D10B0EB46E694D019ECAB79C /* WatchAppearance.swift */,
 				BF729B0E919843C833E79EB9 /* WatchGooControls.swift */,
 				241D527F4F705BB09AF74AAC /* WatchGooGeometry.swift */,
@@ -592,6 +598,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				3BF865D9D79F6AF445B73CA2 /* Assets.xcassets in Resources */,
+				BA59707C62062752D6B55125 /* InfoPlist.xcstrings in Resources */,
+				8291D71A8028AF22240DDBBC /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

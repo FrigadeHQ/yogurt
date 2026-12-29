@@ -11,7 +11,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
     init(outbox: WatchOutbox) {
         self.outbox = outbox
         super.init()
-        guard WCSession.isSupported() else { notice = "This watch can't connect to iPhone."; return }
+        guard WCSession.isSupported() else { notice = String(localized: "This watch can't connect to iPhone."); return }
         WCSession.default.delegate = self
         WCSession.default.activate()
     }
@@ -36,14 +36,14 @@ final class WatchLink: NSObject, WCSessionDelegate {
                     self?.refresh()
                 }
             }
-        } catch { notice = "Couldn't send the recording. Your audio is still on this watch." }
+        } catch { notice = String(localized: "Couldn't send the recording. Your audio is still on this watch.") }
     }
     private func receipt(_ data: Data) {
         do {
             let receipt = try JSONDecoder().decode(WatchReceipt.self, from: data)
             try outbox.acknowledge(receipt)
             notice = nil; refresh()
-        } catch { notice = "The iPhone receipt didn't match. Your audio is still on this watch." }
+        } catch { notice = String(localized: "The iPhone receipt didn't match. Your audio is still on this watch.") }
     }
     nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: (any Error)?) {
         Task { @MainActor [weak self] in self?.refresh() }
@@ -58,7 +58,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
             guard let self else { return }
             if failed, let data, let entry = try? JSONDecoder().decode(WatchRecording.self, from: data) {
                 do { try self.outbox.retry(entry.id) }
-                catch { self.notice = "Your recording is waiting on this watch." }
+                catch { self.notice = String(localized: "Your recording is waiting on this watch.") }
             }
             // Success only means transport completion; wait for the iPhone's verified receipt.
             self.refresh()

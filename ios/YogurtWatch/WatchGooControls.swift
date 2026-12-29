@@ -58,7 +58,7 @@ struct WatchGooControls: View, Animatable {
         .frame(height: single)
     }
 
-    private func control(_ symbol: String, label: String, diameter: CGFloat, command: WatchAction) -> some View {
+    private func control(_ symbol: String, label: LocalizedStringKey, diameter: CGFloat, command: WatchAction) -> some View {
         Button { action(command) } label: {
             Group {
                 if saving && command == .stop {
@@ -75,7 +75,7 @@ struct WatchGooControls: View, Animatable {
         .buttonStyle(WatchRoundButtonStyle())
         .disabled(saving)
         .accessibilityLabel(saving && command == .stop ? "Saving recording" : label)
-        .accessibilityHint(command == .stop ? "Saves the recording on this watch." : "")
+        .accessibilityHint(command == .stop ? String(localized: "Saves the recording on this watch.") : "")
     }
 
     private func draw(_ progress: Double, alpha: Double, center: CGPoint, context: GraphicsContext) {

@@ -1,0 +1,203 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt records audio on your watch and sends it to your iPhone."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يسجّل Yogurt الصوت على ساعتك ويرسله إلى الـiPhone."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt আপনার ঘড়িতে অডিও রেকর্ড করে এবং তা আপনার iPhone-এ পাঠায়।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt nahrává zvuk na vašich hodinkách a posílá ho do iPhonu."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt optager lyd på dit ur og sender den til din iPhone."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt nimmt auf deiner Apple Watch Audio auf und sendet es an dein iPhone."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το Yogurt ηχογραφεί ήχο στο ρολόι σας και τον στέλνει στο iPhone σας."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt graba audio en tu reloj y lo envía a tu iPhone."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt äänittää kellollasi ja lähettää äänen iPhoneesi."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nagre-record ang Yogurt ng audio sa relo mo at ipinapadala ito sa iPhone mo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt enregistre l’audio sur votre montre et l’envoie à votre iPhone."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt מקליט אודיו בשעון ושולח אותו ל-iPhone."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt आपकी घड़ी पर ऑडियो रिकॉर्ड करता है और उसे आपके iPhone पर भेजता है।"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Yogurt hangot rögzít az órádon, és elküldi az iPhone-odra."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt merekam audio di jam tangan Anda dan mengirimkannya ke iPhone Anda."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt registra l’audio sul tuo orologio e lo invia al tuo iPhone."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YogurtはApple Watchで音声を録音し、iPhoneに送信します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt는 Apple Watch에서 오디오를 녹음해 iPhone으로 보내요."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt merakam audio pada jam tangan anda dan menghantarnya ke iPhone anda."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt tar opp lyd på klokken din og sender den til iPhonen din."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt neemt audio op met je horloge en stuurt die naar je iPhone."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt nagrywa dźwięk na zegarku i wysyła go do iPhone’a."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Yogurt grava áudio no seu relógio e envia para o seu iPhone."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt înregistrează sunet pe ceas și îl trimite la iPhone."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt записывает звук на ваших часах и отправляет его на iPhone."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt spelar in ljud på klockan och skickar det till din iPhone."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt อัดเสียงบนนาฬิกาของคุณและส่งไปที่ iPhone ของคุณ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt saatinizde ses kaydeder ve iPhone’unuza gönderir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt записує звук на вашому годиннику й надсилає його на iPhone."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt ghi âm trên đồng hồ của bạn và gửi đến iPhone của bạn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt 在你的手表上录音，并发送到你的 iPhone。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yogurt 在你的手錶上錄音，並傳送到你的 iPhone。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
