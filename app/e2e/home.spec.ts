@@ -667,6 +667,38 @@ for (const theme of ['light', 'dark'] as const) {
   })
 }
 
+test('a list read that lands before the scroll event keeps the place Go to date moved to', async () => {
+  const { app, page } = await launch()
+  try {
+    await fake(app, 'manyMeetings', { n: 60, clean: true })
+    await page.reload()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(page.getByTestId('past-note').first()).toBeVisible()
+    const library = page.locator('.native-home .native-library')
+    await library.evaluate(el => { el.scrollTop = el.scrollHeight })
+    await expect.poll(() => library.evaluate(el => el.scrollTop)).toBeGreaterThan(1000)
+    // Hold back the list's scroll events, so the next read of the list comes first, as it can on a busy machine.
+    await page.evaluate(() => document.addEventListener('scroll', e => { if ((window as unknown as { held?: boolean }).held) e.stopImmediatePropagation() }, true))
+    await page.evaluate(() => { (window as unknown as { held?: boolean }).held = true })
+    await page.keyboard.press('Meta+k')
+    await page.getByTestId('search-input').fill('December 12, 2099')
+    await expect(page.getByTestId('command-agenda-date')).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('search')).toHaveCount(0)
+    expect(await library.evaluate(el => el.scrollTop)).toBe(0)
+    // short lines are still being written, and each one makes the list read itself again; a read asked for after the
+    // list's own is answered after it
+    await page.evaluate(async () => {
+      await new Promise<void>(resolve => { const off = window.yogurt.meetings.onChange(() => { off(); resolve() }) })
+      await window.yogurt.meetings.cards({ limit: 1 })
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+    })
+    await page.evaluate(() => { (window as unknown as { held?: boolean }).held = false })
+    expect(await library.evaluate(el => el.scrollTop)).toBe(0)
+    await expect(library.getByRole('heading', { name: 'Meetings', exact: true })).toBeFocused()
+  } finally { await app.close() }
+})
+
 test('500 past meetings open quickly and scroll by day to the oldest meeting and back', async () => {
   // Short lines are written for the meetings meanwhile, and each one makes the list read itself again. At the stand-in's
   // usual speed that is twice a second, and on a busy machine no read finishes before the next; a real model takes seconds.
@@ -801,6 +833,29 @@ test('Enter right after typing opens the note that matches, not a result from be
     await expect(page.getByTestId('search-result').first()).toBeVisible()
     await page.keyboard.type('roadmap')
     await page.keyboard.press('Enter')
+    await expect(page.getByTestId('note-title')).toHaveText('Roadmap planning')
+  } finally { await app.close() }
+})
+
+test('Enter still opens the match when the library changes while its search is running', async () => {
+  const { app, page } = await launch({ YOGURT_FAKE_SEARCH_SLOW: '1' })
+  try {
+    await fake(app, 'manyMeetings', 12)
+    await page.reload()
+    await page.evaluate(() => { const w = window as unknown as { changedAt: number }; w.changedAt = performance.now(); window.yogurt.meetings.onChange(() => { w.changedAt = performance.now() }) })
+    await page.getByTestId('search-open').click()
+    await expect(page.getByTestId('search-result').first()).toBeVisible()
+    await page.keyboard.type('roadmap')
+    await expect(page.getByTestId('search-result').first()).toContainText('Roadmap planning')
+    // short lines are written for each meeting after a reload, and each one changes the library: wait for the last
+    await expect.poll(() => page.evaluate(() => performance.now() - (window as unknown as { changedAt: number }).changedAt), { timeout: 15_000 }).toBeGreaterThan(1500)
+    // short queries answer after a second (fake); a change meanwhile reloads people and searches again
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace')
+    await page.keyboard.press('Enter')
+    await page.evaluate(async () => {
+      const [newest] = await window.yogurt.meetings.cards({ limit: 1 })
+      await window.yogurt.meetings.rename(newest.id, 'Renamed meanwhile')
+    })
     await expect(page.getByTestId('note-title')).toHaveText('Roadmap planning')
   } finally { await app.close() }
 })

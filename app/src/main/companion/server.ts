@@ -82,14 +82,16 @@ export function startServer(h: ServerHooks, port: number, host: string): Promise
     let waiter: { resolve: (f: Uint8Array) => void; reject: (e: Error) => void } | undefined
     let onFrame: ((f: Uint8Array) => void) | undefined
     let ended = false
-    const fail = (why: string) => {
+    let received = 0
+    const fail = (why: string, ...detail: string[]) => {
       if (ended) return
       ended = true
-      h.log('COMPANION', 'closed', why)
+      h.log('COMPANION', 'closed', why, ...detail)
       socket.destroy()
     }
     const handshake = setTimeout(() => fail('handshake timeout'), h.limits.handshakeMs)
-    const silent = setTimeout(() => fail('silent'), h.limits.firstFrameMs)
+    // how much came, and over which family, tells a phone cut off mid-frame from one that never spoke
+    const silent = setTimeout(() => fail('silent', `bytes=${received}`, `from=${socket.remoteFamily ?? '?'}`), h.limits.firstFrameMs)
     socket.on('close', () => {
       ended = true
       clearTimeout(handshake)
@@ -100,6 +102,7 @@ export function startServer(h: ServerHooks, port: number, host: string): Promise
     socket.on('error', () => {})
     socket.on('end', () => { if (!ended) { ended = true; socket.destroy() } })
     socket.on('data', (data: Buffer) => {
+      received += data.length
       let frames: Uint8Array[]
       try { frames = reader.push(data) } catch { return fail('bad framing') }
       for (const f of frames) {

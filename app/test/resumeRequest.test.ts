@@ -825,8 +825,8 @@ it('a meeting stopped while it was finished off shows no status, Continue transc
   expect(find(tree, TranscriptionControl)).toBeUndefined()
   ;(find(tree, 'note-transcript-toggle')!.props.onClick as (event: { detail: number }) => void)({ detail: 0 })
   await render()
-  const transcript = find(tree, 'Transcript')!.props as { notice: TranscriptNotice; processing: boolean }
-  expect(transcript.processing).toBe(false)
+  const transcript = find(tree, 'Transcript')!.props as { notice: TranscriptNotice; processingLabel?: string }
+  expect(transcript.processingLabel).toBeUndefined()
   expect(transcript.notice).toMatchObject({ kind: 'transcribe', state: 'stopped', disabled: false })
   const notice = renderToStaticMarkup(TranscriptionNotice({ notice: transcript.notice, centered: false, hasLines: true }))
   expect(notice).toContain('Transcription stopped.')
@@ -959,11 +959,14 @@ it('explains a dictation hold after Stop and leaves a separate transcription alo
   const reason = 'Waiting for dictation to finish'
   notes = { ...notes, status: 'waiting', step: 'transcribing', mine: 'My notes.' }
   await render(); await render()
+  ;(find(tree, 'note-transcript-toggle')!.props.onClick as (event: { detail: number }) => void)({ detail: 0 })
+  await render()
   const transcribing = () => {
     expect(find(tree, TranscriptionControl)!.props).toMatchObject({ state: 'transcribing' })
     expect(find(tree, TranscriptionControl)!.props.waiting).toBeUndefined()
     expect(find(tree, 'note-transcript-toggle')!.props['data-working']).toBe(true)
     expect(find(tree, 'note-transcript-phase')!.props.children).toBe('Transcribing…')
+    expect(find(tree, 'Transcript')!.props.processingLabel).toBe('Transcribing…')
     expect(find(tree, NoteMenu)!.props.generation).toMatchObject({ reason: 'Transcribing…' })
     expect((find(tree, NoteMenu)!.props.transcription as { reason?: string }).reason).toBe('Transcribing…')
   }
@@ -972,6 +975,7 @@ it('explains a dictation hold after Stop and leaves a separate transcription alo
   expect(find(tree, TranscriptionControl)!.props).toMatchObject({ state: 'transcribing', waiting: reason })
   expect(find(tree, 'note-transcript-toggle')!.props['data-working']).toBeUndefined()
   expect(find(tree, 'note-transcript-phase')!.props.children).toBe(reason)
+  expect(find(tree, 'Transcript')!.props.processingLabel).toBe(reason)
   expect(find(tree, NoteMenu)!.props.generation).toMatchObject({ reason })
   expect((find(tree, NoteMenu)!.props.transcription as { reason?: string }).reason).toBe(reason)
   // Stop is what it was

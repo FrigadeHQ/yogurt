@@ -2,13 +2,14 @@ import {readFileSync} from 'node:fs'
 import {afterEach,expect,it,vi} from 'vitest'
 import {useLayoutEffect,useState,type ReactElement,type ReactNode} from 'react'
 import {Transcript} from '../src/renderer/src/components/Transcript'
+import {useLoadingState} from '../src/renderer/src/useLoadingState'
 import {TranscriptionControl, TranscriptionNotice, transcriptionNotice, type TranscriptNotice} from '../src/renderer/src/components/Transcription'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {stepUploadClock,uploadClock} from '../src/shared/audioUpload'
 
 vi.mock('react',async original=>({...await original<typeof import('react')>(),useState:vi.fn(),useRef:(current:unknown)=>({current}),useMemo:(fn:()=>unknown)=>fn(),useCallback:(fn:unknown)=>fn,useEffect:vi.fn(),useLayoutEffect:vi.fn()}))
 vi.mock('../src/renderer/src/i18n',()=>({useLanguage(){}}))
-vi.mock('../src/renderer/src/useLoadingState',()=>({useLoadingState:()=> 'ready'}))
+vi.mock('../src/renderer/src/useLoadingState',()=>({useLoadingState:vi.fn(()=> 'ready')}))
 afterEach(()=>{vi.clearAllMocks();vi.unstubAllGlobals()})
 function elements(node:ReactNode):ReactElement<any>[] {
  if(Array.isArray(node))return node.flatMap(elements)
@@ -16,27 +17,39 @@ function elements(node:ReactNode):ReactElement<any>[] {
  const el=node as ReactElement<any>
  return [el,...elements(el.props.children)]
 }
-function transcriptElements(processing: boolean, hasLines: boolean, replacing = false, notice?: TranscriptNotice) {
+function transcriptElements(processingLabel: string | undefined, hasLines: boolean, replacing = false, notice?: TranscriptNotice) {
  const lines=hasLines?[{id:1,meetingId:'sample',track:'them',startMs:0,endMs:1000,text:'The draft is ready.'}]:[]
  // draft, lines, failed, loaded, live parts, …
  const states:unknown[]=[[],lines,false,true,{},false,false,['them']]
  vi.mocked(useState).mockImplementation((initial?:unknown):[unknown,()=>void]=>[states.length?states.shift():typeof initial==='function'?initial():initial,vi.fn()])
- return elements(Transcript({id:'sample',recording:false,processing,replacing,notice}))
+ return elements(Transcript({id:'sample',recording:false,processingLabel,replacing,notice}))
 }
-const transcript = (processing: boolean, hasLines: boolean, replacing = false) =>
-  transcriptElements(processing, hasLines, replacing).map(e => e.props.className)
-it('shows the transcription placeholder only until the first text, and hides playback while working',()=>{
- expect(transcript(true,false)).toContain('transcription-placeholder')
- for(const replacing of [false,true]) {
-  const working=transcript(true,true,replacing)
-  expect(working).not.toContain('transcription-placeholder')
-  expect(working).not.toContain('transcript-player-dock')
- }
- expect(transcript(false,true)).toContain('transcript-player-dock')
+it.each(['Transcribing…', 'Waiting for dictation to finish'])('shows only the tab label “%s” until the first text', label => {
+  const list = transcriptElements(label, false).filter(e => e.type === 'li')
+  expect(list).toHaveLength(1)
+  expect(list[0].props['aria-hidden']).toBe('true')
+  expect(renderToStaticMarkup(list[0])).toContain(`<span class="summary-step">${label}</span>`)
+  expect(transcriptElements(label, true).some(e => e.props.className === 'summary-step')).toBe(false)
+})
+
+it.each(['waiting', 'skeleton', 'revealing'] as const)('keeps the status out of the %s phase of a saved transcript read', phase => {
+  vi.mocked(useLoadingState).mockReturnValueOnce(phase)
+  const list = transcriptElements('Transcribing…', false).filter(e => e.type === 'li')
+  expect(list.map(e => e.props.className)).toEqual(['loading-placeholder'])
+})
+
+it('keeps the status out of replacements and hides playback while working', () => {
+  for (const hasLines of [false, true]) {
+    const working = transcriptElements('Transcribing…', hasLines, true).map(e => e.props.className)
+    expect(working).not.toContain('summary-step')
+    expect(working).not.toContain('transcript-player-dock')
+  }
+  expect(transcriptElements('Transcribing…', true).map(e => e.props.className)).not.toContain('transcript-player-dock')
+  expect(transcriptElements(undefined, true).map(e => e.props.className)).toContain('transcript-player-dock')
 })
 
 it('reserves the player offset and its changing height for following and searching the transcript', () => {
- const dock = transcriptElements(false,true).find(e=>e.props.className==='transcript-player-dock')!
+ const dock = transcriptElements(undefined,true).find(e=>e.props.className==='transcript-player-dock')!
  let height = 42, bottom = 64, resized = () => {}
  const element = {getBoundingClientRect:()=>({height})}
  dock.props.ref.current = element
@@ -55,8 +68,8 @@ it('reserves the player offset and its changing height for following and searchi
  cleanup?.(); expect(disconnect).toHaveBeenCalledOnce()
 })
 
-const rows = (notice: TranscriptNotice | undefined, hasLines = false, processing = false) =>
-  transcriptElements(processing, hasLines, false, notice).filter(e => e.type === 'li')
+const rows = (notice: TranscriptNotice | undefined, hasLines = false, processingLabel?: string) =>
+  transcriptElements(processingLabel, hasLines, false, notice).filter(e => e.type === 'li')
 
 it('puts a failed file and its working retry in one empty row', () => {
   const run = vi.fn()
@@ -109,11 +122,11 @@ it('shows the inactive empty state when a completed job has audio and no notice'
 
 it.each([['waiting-model', 'Waiting for the speech model'], ['waiting-recording', 'Waiting for recording to stop']] as const)(
   'centres %s alone while waiting for the first line', (state, message) => {
-    const list = rows(transcriptionNotice(state, () => {}, false), false, true)
+    const list = rows(transcriptionNotice(state, () => {}, false), false, 'Transcribing…')
     expect(list).toHaveLength(1)
     const html = renderToStaticMarkup(list[0])
     expect(html).toContain(message)
-    expect(html).not.toMatch(/<button|Nothing heard yet|transcription-placeholder/)
+    expect(html).not.toMatch(/<button|Nothing heard yet|summary-step/)
   },
 )
 

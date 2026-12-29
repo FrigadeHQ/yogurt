@@ -88,8 +88,12 @@ const sha = (f) => createHash('sha256').update(readFileSync(f)).digest('hex')
 if (!existsSync(words) || sha(words) !== WORDS_SHA256) {
   mkdirSync(dirname(words), { recursive: true })
   let res
-  for (let i = 0; i < 3 && !res?.ok; i++) res = await fetch(WORDS_URL).catch(() => undefined)
-  if (!res?.ok) { console.error('the word list could not be fetched'); process.exit(1) }
+  // GitHub's own runners get refused by raw.githubusercontent.com now and then: wait longer between tries
+  for (let i = 0; i < 6 && !res?.ok; i++) {
+    if (i) await new Promise((r) => setTimeout(r, 2000 * 2 ** i))
+    res = await fetch(WORDS_URL).catch((e) => ({ ok: false, status: String(e) }))
+  }
+  if (!res?.ok) { console.error(`the word list could not be fetched (${res?.status})`); process.exit(1) }
   writeFileSync(words + '.part', Buffer.from(await res.arrayBuffer()))
   if (sha(words + '.part') !== WORDS_SHA256) { rmSync(words + '.part'); console.error("the word list's checksum is wrong"); process.exit(1) }
   renameSync(words + '.part', words)

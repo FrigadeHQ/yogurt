@@ -22,6 +22,15 @@ import Testing
         #expect(SpokenLanguage.locale(picked: "pt-BR", phone: phone, supported: []).identifier(.bcp47) == "pt-BR")
     }
 
+    @Test func aLanguageIsListedOnlyWhenItsExactLocaleIs() {
+        // SpeechTranscriber.supportedLocale(equivalentTo:) answers pl_PL for Polish, which it can't transcribe:
+        // only its supportedLocales list says so
+        let speech = [Locale(identifier: "en-US"), Locale(identifier: "de-DE")]
+        #expect(SpokenLanguage.listed(Locale(identifier: "de_DE"), in: speech))
+        #expect(!SpokenLanguage.listed(Locale(identifier: "pl_PL"), in: speech))
+        #expect(SpokenLanguage.listed(Locale(identifier: "pl_PL"), in: [Locale(identifier: "pl-PL")]))
+    }
+
     @Test func theListHasEachLanguageOnceSortedByItsNameInTheInterfaceLanguage() {
         let english = SpokenLanguage.options(supported, in: Locale(identifier: "en"))
         #expect(english.map(\.id) == ["en-US", "fr-FR", "de-DE"])
@@ -47,8 +56,8 @@ import Testing
         #expect(DraftNotice.for(hasSummary: false, writing: false, modelAvailable: true, languageSupported: false, paired: false) == .languageNotSupported)
         // the computer writes notes in any language
         #expect(DraftNotice.for(hasSummary: false, writing: false, modelAvailable: true, languageSupported: false, paired: true) == .computerWillWrite)
-        // without the model at all, that's the plainer thing to say
-        #expect(DraftNotice.for(hasSummary: false, writing: false, modelAvailable: false, languageSupported: false, paired: false) == .needsAppleIntelligence)
+        // without the model too: turning it on wouldn't write this language either
+        #expect(DraftNotice.for(hasSummary: false, writing: false, modelAvailable: false, languageSupported: false, paired: false) == .languageNotSupported)
         #expect(DraftNotice.for(hasSummary: false, writing: false, modelAvailable: true, languageSupported: true, paired: false) == .notWritten)
     }
 

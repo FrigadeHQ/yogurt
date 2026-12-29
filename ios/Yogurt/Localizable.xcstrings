@@ -68024,6 +68024,986 @@
           }
         }
       }
+    },
+    "This iPhone can't write a live transcript in your language. Your computer will write one once it gets the recording." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone can't write a live transcript in your language. Your computer will write one once it gets the recording."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يستطيع هذا الـiPhone كتابة نص مباشر بهذه اللغة. سيكتبه الكمبيوتر عندما يصل إليه التسجيل."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই iPhone এই ভাষায় লাইভ ট্রান্সক্রিপ্ট লিখতে পারে না। রেকর্ডিং পেলে আপনার কম্পিউটার সেটি লিখবে।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tento iPhone neumí v tomto jazyce psát živý přepis. Napíše ho váš počítač, až dostane nahrávku."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne iPhone kan ikke skrive en live-transskription på dette sprog. Din computer skriver den, når den får optagelsen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses iPhone kann in deiner Sprache kein Live-Transkript schreiben. Dein Computer schreibt es, sobald er die Aufnahme hat."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτό το iPhone δεν μπορεί να γράψει ζωντανή απομαγνητοφώνηση σε αυτή τη γλώσσα. Θα τη γράψει ο υπολογιστής σας όταν πάρει την ηχογράφηση."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone no puede escribir una transcripción en directo en tu idioma. Tu ordenador la escribirá cuando tenga la grabación."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä iPhone ei osaa kirjoittaa reaaliaikaista litterointia tällä kielellä. Tietokoneesi kirjoittaa sen, kun se saa tallenteen."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hindi makasulat ng live na transcript ang iPhone na ito sa wikang ito. Isusulat ito ng computer mo kapag natanggap na nito ang recording."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet iPhone ne peut pas écrire de transcription en direct dans votre langue. Votre ordinateur l’écrira quand il aura l’enregistrement."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ה-iPhone הזה לא יכול לכתוב תמלול חי בשפה הזו. המחשב שלך יכתוב אותו כשההקלטה תגיע אליו."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह iPhone इस भाषा में लाइव ट्रांसक्रिप्ट नहीं लिख सकता। रिकॉर्डिंग मिलने पर आपका कंप्यूटर इसे लिखेगा।"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez az iPhone nem tud élő átiratot írni ezen a nyelven. A számítógéped megírja, amikor megkapja a felvételt."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone ini tidak bisa menulis transkrip langsung dalam bahasa ini. Komputer Anda akan menulisnya setelah menerima rekamannya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo iPhone non può scrivere una trascrizione dal vivo nella tua lingua. La scriverà il tuo computer quando avrà la registrazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このiPhoneでは、この言語のライブ文字起こしができません。録音が届いたらコンピュータが文字起こしします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 iPhone은 이 언어로 실시간 녹취록을 쓸 수 없어요. 컴퓨터가 녹음을 받으면 녹취록을 써요."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone ini tidak boleh menulis transkrip langsung dalam bahasa ini. Komputer anda akan menulisnya apabila menerima rakaman."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne iPhonen kan ikke skrive direkte transkripsjon på dette språket. Datamaskinen din skriver den når den får opptaket."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze iPhone kan geen live transcript in deze taal schrijven. Je computer schrijft het zodra hij de opname heeft."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten iPhone nie potrafi pisać transkrypcji na żywo w tym języku. Napisze ją komputer, gdy dostanie nagranie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone não consegue fazer uma transcrição ao vivo no seu idioma. Seu computador vai escrevê-la quando receber a gravação."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acest iPhone nu poate scrie o transcriere live în această limbă. O va scrie computerul când primește înregistrarea."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот iPhone не умеет делать живую расшифровку на этом языке. Её напишет компьютер, когда получит запись."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här iPhonen kan inte skriva en direkttranskription på det här språket. Din dator skriver den när den får inspelningen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone เครื่องนี้ถอดความสดในภาษานี้ไม่ได้ คอมพิวเตอร์ของคุณจะเขียนให้เมื่อได้รับไฟล์เสียงแล้ว"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu iPhone bu dilde canlı transkript yazamıyor. Kayıt bilgisayarınıza ulaşınca transkripti o yazacak."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей iPhone не вміє робити живу розшифровку цією мовою. Її напише комп’ютер, коли отримає запис."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone này không thể chép lời trực tiếp bằng ngôn ngữ này. Máy tính của bạn sẽ chép lời khi nhận được bản ghi."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台 iPhone 无法用这种语言实时写文字记录。你的电脑收到录音后会写好。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這支 iPhone 無法用這種語言即時寫逐字稿。你的電腦收到錄音後會寫好。"
+          }
+        }
+      }
+    },
+    "Your computer will write the transcript once it gets the recording." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your computer will write the transcript once it gets the recording."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سيكتب الكمبيوتر النص عندما يصل إليه التسجيل."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "রেকর্ডিং পেলে আপনার কম্পিউটার ট্রান্সক্রিপ্ট লিখবে।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přepis napíše váš počítač, až dostane nahrávku."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din computer skriver transskriptionen, når den får optagelsen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Computer schreibt das Transkript, sobald er die Aufnahme hat."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ο υπολογιστής σας θα γράψει την απομαγνητοφώνηση όταν πάρει την ηχογράφηση."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu ordenador escribirá la transcripción cuando tenga la grabación."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tietokoneesi kirjoittaa litteroinnin, kun se saa tallenteen."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isusulat ng computer mo ang transcript kapag natanggap na nito ang recording."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre ordinateur écrira la transcription quand il aura l’enregistrement."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המחשב שלך יכתוב את התמלול כשההקלטה תגיע אליו."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रिकॉर्डिंग मिलने पर आपका कंप्यूटर ट्रांसक्रिप्ट लिखेगा।"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A számítógéped megírja az átiratot, amikor megkapja a felvételt."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komputer Anda akan menulis transkrip setelah menerima rekamannya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo computer scriverà la trascrizione quando avrà la registrazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音が届いたらコンピュータが文字起こしします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "컴퓨터가 녹음을 받으면 녹취록을 써요."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komputer anda akan menulis transkrip apabila menerima rakaman."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datamaskinen din skriver transkripsjonen når den får opptaket."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je computer schrijft het transcript zodra hij de opname heeft."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komputer napisze transkrypcję, gdy dostanie nagranie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu computador vai escrever a transcrição quando receber a gravação."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computerul va scrie transcrierea când primește înregistrarea."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Расшифровку напишет компьютер, когда получит запись."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din dator skriver transkriptionen när den får inspelningen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คอมพิวเตอร์ของคุณจะเขียนคำถอดความเมื่อได้รับไฟล์เสียงแล้ว"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kayıt bilgisayarınıza ulaşınca transkripti o yazacak."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розшифровку напише комп’ютер, коли отримає запис."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máy tính của bạn sẽ chép lời khi nhận được bản ghi."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的电脑收到录音后会写文字记录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的電腦收到錄音後會寫逐字稿。"
+          }
+        }
+      }
+    },
+    "This iPhone can't transcribe %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone can't transcribe %@."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يستطيع هذا الـiPhone تفريغ الكلام بـ%@."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই iPhone %@ ভাষায় ট্রান্সক্রাইব করতে পারে না।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tento iPhone neumí přepisovat v jazyce %@."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne iPhone kan ikke transskribere %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses iPhone kann %@ nicht transkribieren."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτό το iPhone δεν μπορεί να απομαγνητοφωνήσει στα %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone no puede transcribir en %@."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä iPhone ei osaa litteroida kieltä %@."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hindi makapag-transcribe ang iPhone na ito sa %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet iPhone ne peut pas transcrire en %@."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ה-iPhone הזה לא יכול לתמלל ב%@."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह iPhone %@ में ट्रांसक्राइब नहीं कर सकता।"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez az iPhone nem tud átiratot készíteni ezen a nyelven: %@."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone ini tidak bisa mentranskripsi bahasa %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo iPhone non sa trascrivere in %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このiPhoneは%@の文字起こしができません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 iPhone은 %@ 녹취를 할 수 없어요."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone ini tidak boleh mentranskripsi bahasa %@."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne iPhonen kan ikke transkribere %@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze iPhone kan geen %@ transcriberen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten iPhone nie potrafi transkrybować w języku: %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone não consegue transcrever em %@."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acest iPhone nu poate transcrie în %@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот iPhone не умеет расшифровывать речь на языке «%@»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här iPhonen kan inte transkribera %@."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone เครื่องนี้ถอดความภาษา%@ไม่ได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu iPhone şu dilde transkript yazamıyor: %@."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей iPhone не вміє розшифровувати мовлення мовою «%@»."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone này không thể chép lời bằng %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台 iPhone 无法转写%@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這支 iPhone 無法轉寫%@。"
+          }
+        }
+      }
+    },
+    "This iPhone can't transcribe %@. Connect Yogurt on your computer and it will write the transcript." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone can't transcribe %@. Connect Yogurt on your computer and it will write the transcript."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يستطيع هذا الـiPhone تفريغ الكلام بـ%@. اربط Yogurt على الكمبيوتر وسيكتب هو النص."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই iPhone %@ ভাষায় ট্রান্সক্রাইব করতে পারে না। আপনার কম্পিউটারের Yogurt-এর সঙ্গে যুক্ত করুন, সেটি ট্রান্সক্রিপ্ট লিখবে।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tento iPhone neumí přepisovat v jazyce %@. Připojte Yogurt v počítači a přepis napíše on."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne iPhone kan ikke transskribere %@. Forbind Yogurt på din computer, så skriver den transskriptionen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses iPhone kann %@ nicht transkribieren. Verbinde Yogurt auf deinem Computer, dann schreibt er das Transkript."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτό το iPhone δεν μπορεί να απομαγνητοφωνήσει στα %@. Συνδέστε το Yogurt στον υπολογιστή σας και θα γράψει εκείνος την απομαγνητοφώνηση."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone no puede transcribir en %@. Conecta Yogurt en tu ordenador y escribirá la transcripción."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä iPhone ei osaa litteroida kieltä %@. Yhdistä tietokoneesi Yogurt, niin se kirjoittaa litteroinnin."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hindi makapag-transcribe ang iPhone na ito sa %@. Ikonekta ang Yogurt sa computer mo at ito ang magsusulat ng transcript."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet iPhone ne peut pas transcrire en %@. Connectez Yogurt sur votre ordinateur et il écrira la transcription."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ה-iPhone הזה לא יכול לתמלל ב%@. חברו את Yogurt במחשב והוא יכתוב את התמלול."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह iPhone %@ में ट्रांसक्राइब नहीं कर सकता। अपने कंप्यूटर पर Yogurt से जोड़ें, वह ट्रांसक्रिप्ट लिखेगा।"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez az iPhone nem tud átiratot készíteni ezen a nyelven: %@. Csatlakoztasd a számítógépeden futó Yogurtot, és az megírja az átiratot."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone ini tidak bisa mentranskripsi bahasa %@. Hubungkan Yogurt di komputer Anda, dan komputer akan menulis transkripnya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo iPhone non sa trascrivere in %@. Collega Yogurt sul tuo computer e scriverà lui la trascrizione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このiPhoneは%@の文字起こしができません。コンピュータのYogurtに接続すると、そちらで文字起こしされます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 iPhone은 %@ 녹취를 할 수 없어요. 컴퓨터의 Yogurt에 연결하면 컴퓨터가 녹취록을 써요."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone ini tidak boleh mentranskripsi bahasa %@. Sambungkan Yogurt pada komputer anda dan ia akan menulis transkripnya."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne iPhonen kan ikke transkribere %@. Koble til Yogurt på datamaskinen din, så skriver den transkripsjonen."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze iPhone kan geen %@ transcriberen. Verbind Yogurt op je computer, dan schrijft die het transcript."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten iPhone nie potrafi transkrybować w języku: %@. Połącz go z Yogurtem na komputerze, a komputer napisze transkrypcję."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone não consegue transcrever em %@. Conecte o Yogurt no seu computador e ele vai escrever a transcrição."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acest iPhone nu poate transcrie în %@. Conectați Yogurt de pe computer și el va scrie transcrierea."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот iPhone не умеет расшифровывать речь на языке «%@». Подключите Yogurt на компьютере, и расшифровку напишет он."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här iPhonen kan inte transkribera %@. Anslut Yogurt på din dator, så skriver den transkriptionen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone เครื่องนี้ถอดความภาษา%@ไม่ได้ เชื่อมต่อกับ Yogurt บนคอมพิวเตอร์ แล้วคอมพิวเตอร์จะเขียนคำถอดความให้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu iPhone şu dilde transkript yazamıyor: %@. Bilgisayarınızdaki Yogurt'a bağlanın, transkripti o yazsın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей iPhone не вміє розшифровувати мовлення мовою «%@». Під’єднайте Yogurt на комп’ютері, і розшифровку напише він."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone này không thể chép lời bằng %@. Hãy kết nối với Yogurt trên máy tính, máy tính sẽ chép lời giúp bạn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台 iPhone 无法转写%@。连接电脑上的 Yogurt，它会写文字记录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這支 iPhone 無法轉寫%@。連接電腦上的 Yogurt，它會寫逐字稿。"
+          }
+        }
+      }
+    },
+    "Notes are written from the transcript, and this meeting doesn't have one." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes are written from the transcript, and this meeting doesn't have one."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تُكتب الملاحظات من النص، وهذا الاجتماع ليس له نص."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নোট লেখা হয় ট্রান্সক্রিপ্ট থেকে, আর এই মিটিংয়ের কোনো ট্রান্সক্রিপ্ট নেই।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poznámky se píšou z přepisu a tato schůzka žádný nemá."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noter skrives ud fra transskriptionen, og dette møde har ingen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notizen werden aus dem Transkript geschrieben, und dieses Meeting hat keins."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Οι σημειώσεις γράφονται από την απομαγνητοφώνηση, και αυτή η σύσκεψη δεν έχει."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las notas se escriben a partir de la transcripción, y esta reunión no tiene."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muistiinpanot kirjoitetaan litteroinnista, eikä tällä kokouksella ole sitä."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isinusulat ang notes mula sa transcript, at walang transcript ang meeting na ito."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les notes sont rédigées à partir de la transcription, et cette réunion n’en a pas."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הסיכום נכתב מתוך התמלול, ולפגישה הזו אין תמלול."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नोट्स ट्रांसक्रिप्ट से लिखे जाते हैं, और इस मीटिंग का कोई ट्रांसक्रिप्ट नहीं है।"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A jegyzetek az átiratból készülnek, és ennek a megbeszélésnek nincs átirata."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catatan ditulis dari transkrip, dan rapat ini tidak punya transkrip."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le note vengono scritte dalla trascrizione, e questa riunione non ne ha una."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ノートは文字起こしから作成されますが、このミーティングには文字起こしがありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "노트는 녹취록으로 쓰는데, 이 회의에는 녹취록이 없어요."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nota ditulis daripada transkrip, dan mesyuarat ini tiada transkrip."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notater skrives ut fra transkripsjonen, og dette møtet har ingen."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notities worden uit het transcript geschreven, en deze meeting heeft er geen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notatki powstają z transkrypcji, a to spotkanie jej nie ma."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As notas são escritas a partir da transcrição, e esta reunião não tem uma."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notițele se scriu din transcriere, iar această întâlnire nu are una."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заметки пишутся по расшифровке, а у этой встречи её нет."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteckningar skrivs utifrån transkriptionen, och det här mötet har ingen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โน้ตเขียนจากคำถอดความ และการประชุมนี้ไม่มีคำถอดความ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notlar transkriptten yazılır ve bu toplantının transkripti yok."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нотатки пишуться з розшифровки, а ця зустріч її не має."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghi chú được viết từ bản chép lời, mà cuộc họp này không có bản chép lời."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "笔记是根据文字记录写的，而这场会议没有文字记录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "筆記是根據逐字稿寫的，而這場會議沒有逐字稿。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

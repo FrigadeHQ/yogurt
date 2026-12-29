@@ -14,7 +14,7 @@
 
 ## Introduction
 
-Yogurt records your microphone and call audio, then transcribes and summarizes on your Mac, Windows or Linux computer, unless you turn on a cloud transcription service with your own key. It also supports dictation into any input as well as naming speakers from Zoom, Teams and Google Meet.
+Yogurt records your microphone and call audio, then transcribes and summarizes on your Mac, Windows or Linux computer, unless you turn on a cloud transcription service with your own key. It also names speakers from Zoom, Teams and Google Meet.
 
 ## Why
 
@@ -37,7 +37,7 @@ brew install yogurt
 ## What it does
 
 - **Live transcripts.** Yogurt records calls and turns speech into text as you talk.
-- **Speak wherever you type.** Press a shortcut, talk, then press again. Yogurt will type your words in any app.
+- **Speak wherever you type.** On Mac and Windows, press a shortcut, talk, then press it again. Yogurt types your words in any app. Dictation is unavailable on Linux.
 - **Meeting summaries.** Yogurt writes up the conversation and any notes you add.
 - **Private by default.** Your audio, transcripts and AI processing stay on your computer.
 - **Cloud transcription, if you want it.** In **Settings → Models**, you can use AssemblyAI, Deepgram, ElevenLabs, OpenAI or Soniox with your own API key. Meeting audio then goes to that company, and your computer transcribes when the service can’t.
@@ -58,7 +58,7 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 ## How it works
 
 1. **Record.** Start recording your microphone and call audio; you can add your own notes.
-2. **Transcribe.** Yogurt uses whisper.cpp and, on supported Macs, Apple SpeechAnalyzer, or a cloud service if you turn one on.
+2. **Transcribe.** Yogurt uses transcribe.cpp, whisper.cpp and, on supported Macs, Apple SpeechAnalyzer, or a cloud service if you turn one on.
 3. **Summarize and ask.** A local open-weight model runs through llama.cpp.
 
 Meeting data stays local unless you share a note or turn on cloud transcription, which sends meeting audio to the company you pick; Yogurt goes online for model downloads and update checks.
@@ -165,7 +165,7 @@ Meeting data stays local unless you share a note or turn on cloud transcription,
 
 <br>
 
-> Yogurt uses NVIDIA's Parakeet for English and 24 other European languages, and Whisper for every other language, so accuracy is close to cloud transcription. Computers too slow for Parakeet get a smaller Whisper model, which makes more mistakes, especially outside English. You can add names and words to a custom vocabulary so they're spelled right.
+> How close Yogurt comes to cloud transcription depends on the language and model. Cohere Transcribe 2 Nano is the first choice for English, Spanish, Dutch, German, French, Italian, Portuguese, Polish, Greek, Japanese, Korean, Chinese, Arabic and Vietnamese. Parakeet is the first choice for 16 other European languages and can fill in for Cohere in the languages they share. Whisper handles the remaining languages, takes over when neither model can be used and listens while the language is still unknown. On slower computers, Yogurt may use a smaller Whisper model that makes more mistakes, especially outside English. You can add names and words to a custom vocabulary so they're spelled right.
 
 </details>
 
@@ -197,7 +197,7 @@ Meeting data stays local unless you share a note or turn on cloud transcription,
 
 <br>
 
-> By default, transcription uses Parakeet TDT 0.6B v3 (NVIDIA, CC BY 4.0) for the 25 languages it covers and Whisper for the rest, both through whisper.cpp; Whisper is large-v3-turbo or a smaller model depending on your computer. On supported Macs, Apple SpeechAnalyzer supplies live words while Parakeet or Whisper produces the saved transcript. After a meeting, the other side's speakers are told apart by voice with TitaNet Large (NVIDIA, CC BY 4.0) through sherpa-onnx and ONNX Runtime. Summaries and answers use a local open-weight model from the Gemma 4, gpt-oss or Qwen3 families, chosen for your hardware and run through llama.cpp. The app uses Electron and needs no account.
+> Unless you turn on cloud transcription, speech is transcribed on your computer. Yogurt downloads Cohere Transcribe 2 Nano (Apache-2.0) in the background when first needed and runs it through transcribe.cpp. Parakeet TDT 0.6B v3 (NVIDIA, CC BY 4.0) and Whisper both run through whisper.cpp. Depending on your computer, Yogurt uses Whisper large-v3-turbo or a smaller model. On supported Macs, Apple SpeechAnalyzer supplies live words while Cohere, Parakeet or Whisper produces the saved transcript. After a meeting, the other side's speakers are told apart by voice with TitaNet Large (NVIDIA, CC BY 4.0) through sherpa-onnx and ONNX Runtime. Summaries and answers use a local open-weight model from the Gemma 4, gpt-oss or Qwen3 families, chosen for your hardware and run through llama.cpp. The app uses Electron and needs no account.
 
 </details>
 

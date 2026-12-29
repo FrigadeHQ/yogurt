@@ -177,7 +177,9 @@ final class RecordingController {
                 guard let self, recognitionPass == pass else { return }
                 transcriptNotice = message
             })
-        transcription = Task { [relay, language] in await LiveTranscription.start(locale: language, events: events, relay: relay) }
+        // paired, the computer transcribes what this iPhone can't
+        let paired = model.map { $0.engine.status.isPaired && !$0.store.staysOnPhone(id) } ?? false
+        transcription = Task { [relay, language] in await LiveTranscription.start(locale: language, paired: paired, events: events, relay: relay) }
     }
 
     func pause() {

@@ -212,3 +212,15 @@ it('does not republish for reordered interfaces, and cannot resurrect after stop
   expect(sockets).toHaveLength(2)
   expect(sockets[1].close).toHaveBeenCalledOnce()
 })
+
+it('names a .local host the phone can resolve, whatever the computer calls itself', async () => {
+  // Windows names have no .local, and a Mac's can be a DHCP or work-network name: the iPhone then finds the advert
+  // but can't turn its host into an address over Bonjour, so pairing says it couldn't reach the computer
+  vi.spyOn(systemOs, 'hostname').mockReturnValue('SURFACE-PC')
+  adv.publish(advert)
+  await vi.advanceTimersByTimeAsync(2000)
+  const answers = socket.packets.flatMap(p => p.answers ?? []).filter(r => r.ttl > 0)
+  const target = (answers.find(r => r.type === 'SRV')?.data as { target: string }).target
+  expect(target).toBe('Yogurt-test.local')
+  expect(answers.filter(r => r.type === 'A').map(r => (r as unknown as { name: string }).name)).toEqual([target])
+})

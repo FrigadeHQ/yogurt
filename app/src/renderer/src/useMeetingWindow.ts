@@ -73,9 +73,12 @@ export function useMeetingWindow({ root, rows, cards, failed, fetchAround }: Sou
       const top = origin.current + resumeReading(layout, anchor)
       if (Math.abs(top - root.scrollTop) > .5) root.scrollTop = top
     }
-    const follow = (event?: Event) => {
+    const remember = () => {
       const y = root.scrollTop - origin.current
       saved = restore.current = y > 0 ? readingPosition(slots, y) : undefined
+    }
+    const follow = (event?: Event) => {
+      remember()
       reveal(root.scrollTop, event?.type === 'scroll')
     }
     follow()
@@ -85,6 +88,8 @@ export function useMeetingWindow({ root, rows, cards, failed, fetchAround }: Sou
     root.addEventListener('scroll', follow, { passive: true })
     root.addEventListener('meetingjump', follow)
     return () => {
+      // A jump sets scrollTop before its scroll event; a new read of the list can come in between. Keep where it went.
+      if (root.isConnected) remember()
       resize.disconnect()
       root.removeEventListener('scroll', follow)
       root.removeEventListener('meetingjump', follow)

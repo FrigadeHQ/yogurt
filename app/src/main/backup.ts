@@ -1,4 +1,5 @@
 import { isRecordingIndicator, type RecordingIndicator } from '../shared/types'
+import type { SavedTemplate } from '../shared/summaryTemplates'
 import { readDraftLines } from './store'
 import { segmentSpeaker } from './speakerName'
 import { migrateMeetingChats } from './library/store'
@@ -18,8 +19,8 @@ import { pack, unpack } from './zip'
  * Importing adds the meetings that are not here yet and never changes or removes one that is.
  */
 export const BACKUP_FORMAT = backupFormat.format
-export type Manifest = { format: number; app: string; createdAt: number; meetings: number; showRecordingPill?: boolean; recordingIndicator?: RecordingIndicator }
-export type ImportResult = { ok: true; added: number; skipped: number; showRecordingPill?: boolean; recordingIndicator?: RecordingIndicator } | { ok: false; error: 'newer' | 'invalid' | 'failed' }
+export type Manifest = { format: number; app: string; createdAt: number; meetings: number; showRecordingPill?: boolean; recordingIndicator?: RecordingIndicator; summaryTemplates?: SavedTemplate[] }
+export type ImportResult = { ok: true; added: number; skipped: number; showRecordingPill?: boolean; recordingIndicator?: RecordingIndicator; /** as they were saved, maybe by an older version (shared/summaryTemplates.ts templatesOf) */ summaryTemplates?: unknown[] } | { ok: false; error: 'newer' | 'invalid' | 'failed' }
 
 type Row = Record<string, string | number | bigint | null | Uint8Array>
 const q = (name: string) => `"${name.replace(/"/g, '""')}"`
@@ -135,6 +136,11 @@ export function mergeBackup(into: DatabaseSync, from: DatabaseSync): { added: st
         if (email) save.run(email)
       }
     }
+    // the summary template picked for a repeating meeting: one picked here stands
+    if (tables(from).has('series_templates')) {
+      const save = into.prepare('INSERT OR IGNORE INTO series_templates (series, template) VALUES (?, ?)')
+      for (const row of from.prepare('SELECT series, template FROM series_templates').all() as Row[]) save.run(row.series, row.template)
+    }
     mergePeople(into, from)
     backfillPeople(into)
     into.exec('COMMIT')
@@ -148,7 +154,7 @@ const scratch = (name: string) => name.endsWith('.f32') || name.endsWith('.part'
 const cleanup = (dir: string) => rm(dir, { recursive: true, force: true }).catch((e) => console.warn('backup cleanup failed', dir, e))
 
 /** Everything to one zip: a snapshot of the database (safe while Yogurt runs), each meeting's recordings, and a manifest */
-export async function exportBackup(o: { db: DatabaseSync; meetingsDir: string; out: string; appVersion: string; now?: number; showRecordingPill?: boolean; recordingIndicator?: RecordingIndicator }): Promise<{ meetings: number }> {
+export async function exportBackup(o: { db: DatabaseSync; meetingsDir: string; out: string; appVersion: string; now?: number; showRecordingPill?: boolean; recordingIndicator?: RecordingIndicator; summaryTemplates?: SavedTemplate[] }): Promise<{ meetings: number }> {
   const work = await mkdtemp(join(tmpdir(), 'yogurt-export-'))
   let staging: string | undefined
   try {
@@ -178,7 +184,7 @@ export async function exportBackup(o: { db: DatabaseSync; meetingsDir: string; o
         if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e
       }
     }
-    const manifest: Manifest = { format: BACKUP_FORMAT, app: o.appVersion, createdAt: o.now ?? Date.now(), meetings: ids.length, recordingIndicator: o.recordingIndicator, showRecordingPill: o.recordingIndicator ? o.recordingIndicator !== 'off' : o.showRecordingPill }
+    const manifest: Manifest = { format: BACKUP_FORMAT, app: o.appVersion, createdAt: o.now ?? Date.now(), meetings: ids.length, recordingIndicator: o.recordingIndicator, showRecordingPill: o.recordingIndicator ? o.recordingIndicator !== 'off' : o.showRecordingPill, summaryTemplates: o.summaryTemplates }
     await writeFile(join(work, 'manifest.json'), JSON.stringify(manifest, null, 2))
     // Keep the previous backup until its replacement is complete. Stage beside the
     // destination so the final rename stays atomic, including on an external disk.
@@ -228,8 +234,8 @@ export async function importBackup(o: { db: DatabaseSync; meetingsDir: string; z
       await cp(src, dest, { recursive: true, filter: plainOnly })
     }
     const r = mergeBackup(o.db, from)
-    const { showRecordingPill: pill, recordingIndicator } = raw as Manifest
-    return { ok: true, added: r.added.length, skipped: r.skipped, ...(isRecordingIndicator(recordingIndicator) && { recordingIndicator }), ...(typeof pill === 'boolean' && { showRecordingPill: pill }) }
+    const { showRecordingPill: pill, recordingIndicator, summaryTemplates } = raw as Manifest
+    return { ok: true, added: r.added.length, skipped: r.skipped, ...(isRecordingIndicator(recordingIndicator) && { recordingIndicator }), ...(typeof pill === 'boolean' && { showRecordingPill: pill }), ...(Array.isArray(summaryTemplates) && { summaryTemplates }) }
   } catch (e) {
     console.error('import failed', e)
     for (const d of copied) await cleanup(d)

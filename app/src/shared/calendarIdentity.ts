@@ -12,3 +12,8 @@ const movedFrom = (event: CalendarIdentity, id: string) => !!event.items?.some((
 // identifier is still found; another occurrence of the series has another date
 const sameOccurrence = (event: CalendarIdentity, id: string) => !!event.externalId && !!event.occurrence && id.endsWith(`:${event.externalId}:${event.occurrence}`)
 export const matchesEvent = (event: CalendarIdentity, id: string | null): boolean => !!id && (eventIds(event).includes(id) || movedFrom(event, id) || sameOccurrence(event, id))
+/** What every occurrence of a repeating event has in common: its id without the occurrence's own date */
+export const seriesOf = (id: string | null | undefined): string | undefined => {
+  const at = id?.search(new RegExp(START.source.slice(1))) ?? -1
+  return at > 0 ? id!.slice(0, at) : undefined
+}

@@ -26,7 +26,8 @@ async function stub(replies: Reply[]) {
       const fields: Record<string, string> = {}
       for (const m of text.matchAll(/name="([^"]+)"(?!; filename)\r\n\r\n([^\r]*)\r\n/g)) fields[m[1]] = m[2]
       const start = body.indexOf('RIFF')
-      seen.push({ fields, wav: body.subarray(start, start + 44), path: req.url ?? '' })
+      // only transcriptions count: a stray GET (another test's server helper checking a reused port) is not one
+      if (req.method === 'POST') seen.push({ fields, wav: body.subarray(start, start + 44), path: req.url ?? '' })
       res.setHeader('content-type', 'application/json')
       res.end(JSON.stringify(verbose(replies[Math.min(seen.length - 1, replies.length - 1)])))
     })

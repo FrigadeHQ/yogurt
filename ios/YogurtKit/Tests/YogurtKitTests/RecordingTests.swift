@@ -140,6 +140,51 @@ private func no(_ b: Bool, _ loc: SourceLocation = #_sourceLocation) { #expect(!
         #expect(t.lines.count == 1)
     }
 
+    /// The older recognizer, as it behaves on device: after a pause it settles what was said (metadata, not isFinal) and
+    /// its next words start over; only the request's last words come as isFinal. Then a new request takes over.
+    @Test func olderRecognizerKeepsEverySentenceAcrossPausesAndRequests() {
+        var t = LiveTranscript()
+        var request = RecognizerUtterances()
+        func hear(_ text: String, _ start: Int, _ end: Int, settled: Bool = false) {
+            guard let r = request.take(text, settled: settled) else { return }
+            t.update(r.text, startMs: start, endMs: end, isFinal: r.isFinal)
+        }
+        hear("The garden", 0, 0)
+        hear("The garden club meets", 0, 0)
+        hear("The garden club meets on Tuesday.", 0, 2400, settled: true)
+        // after the pause the recognizer starts over with only the new words
+        hear("Bring", 0, 0)
+        #expect(t.lines.map(\.text) == ["The garden club meets on Tuesday."])
+        #expect(t.volatile == "Bring")
+        hear("Bring the seed trays", 0, 0)
+        hear("Bring the seed trays.", 5000, 6600, settled: true)
+        hear("And", 0, 0)
+        hear("And the watering cans", 0, 0)
+        #expect(t.lines.map(\.text) == ["The garden club meets on Tuesday.", "Bring the seed trays."])
+        #expect(t.volatile == "And the watering cans")
+        // Stop: what's still being heard is saved too
+        #expect(t.settled.map(\.text) == ["The garden club meets on Tuesday.", "Bring the seed trays.", "And the watering cans"])
+        // the request's own final has only its last words
+        hear("And the watering cans.", 9000, 10_500, settled: true)
+        // a recognizer that repeats what it settled, at the end or in the next words, adds it once
+        hear("And the watering cans.", 9000, 10_500, settled: true)
+        // the next request (each covers under a minute) starts its own
+        request = RecognizerUtterances()
+        hear("Thanks", 55_000, 55_000)
+        hear("Thanks everyone.", 55_000, 56_000, settled: true)
+        #expect(t.lines.map(\.text) == ["The garden club meets on Tuesday.", "Bring the seed trays.",
+                                        "And the watering cans.", "Thanks everyone."])
+        #expect(t.volatile == "")
+    }
+
+    @Test func olderRecognizerThatKeepsEarlierWordsInItsResultsAddsThemOnce() {
+        var request = RecognizerUtterances()
+        #expect(request.take("Lunch is at noon.", settled: true)! == ("Lunch is at noon.", true))
+        #expect(request.take("Lunch is at noon. Then", settled: false)! == ("Then", false))
+        #expect(request.take("Lunch is at noon. Then a walk.", settled: true)! == ("Then a walk.", true))
+        #expect(request.take("Lunch is at noon. Then a walk.", settled: true) == nil)
+    }
+
     @Test func aVeryLongRunIsSplitIntoReadableLines() {
         var t = LiveTranscript()
         for i in 0..<40 { t.update("and then we talked about item \(i)", startMs: i * 1000, endMs: i * 1000 + 900, isFinal: true) }
@@ -335,6 +380,42 @@ private func no(_ b: Bool, _ loc: SourceLocation = #_sourceLocation) { #expect(!
         // the model is downloading: it writes them once it's ready
         #expect(DraftNotice.for(hasSummary: false, writing: false, modelAvailable: false, modelPreparing: true, paired: false) == .modelPreparing)
         #expect(DraftNotice.for(hasSummary: false, writing: false, modelAvailable: false, modelPreparing: true, paired: true) == .computerWillWrite)
+    }
+
+    @Test func noTranscriptIsTheReasonBeforeAppleIntelligence() {
+        // nothing to write notes from: waiting for Apple Intelligence would never help
+        #expect(DraftNotice.for(hasSummary: false, writing: false, hasTranscript: false, modelAvailable: false, modelPreparing: true, paired: false) == .noTranscript)
+        #expect(DraftNotice.for(hasSummary: false, writing: false, hasTranscript: false, modelAvailable: true, paired: false) == .noTranscript)
+        // paired, the computer transcribes the audio and writes them
+        #expect(DraftNotice.for(hasSummary: false, writing: false, hasTranscript: false, modelAvailable: false, paired: true) == .computerWillWrite)
+    }
+
+    @Test func anUnsupportedLanguageIsTheReasonBeforeAModelStillGettingReady() {
+        #expect(DraftNotice.for(hasSummary: false, writing: false, modelAvailable: false, modelPreparing: true, languageSupported: false, paired: false) == .languageNotSupported)
+        #expect(DraftNotice.for(hasSummary: false, writing: false, modelAvailable: false, languageSupported: false, paired: false) == .languageNotSupported)
+    }
+}
+
+@Suite struct TranscriptNoticeTests {
+    @Test func aMeetingWithATranscriptNeedsNoNotice() {
+        #expect(TranscriptNotice.for(hasTranscript: true, phoneRecording: true, paired: false, staysOnPhone: false, transcribesHere: false) == nil)
+    }
+
+    @Test func theComputerTranscribesAPhoneRecordingItGets() {
+        #expect(TranscriptNotice.for(hasTranscript: false, phoneRecording: true, paired: true, staysOnPhone: false, transcribesHere: false) == .computerWillWrite)
+        #expect(TranscriptNotice.for(hasTranscript: false, phoneRecording: true, paired: true, staysOnPhone: true, transcribesHere: false) == .languageNotSupported(pairToTranscribe: false))
+    }
+
+    @Test func onItsOwnItSaysThisIPhoneCantTranscribeTheLanguage() {
+        #expect(TranscriptNotice.for(hasTranscript: false, phoneRecording: true, paired: false, staysOnPhone: false, transcribesHere: false) == .languageNotSupported(pairToTranscribe: true))
+        // the language works here: nothing was heard
+        #expect(TranscriptNotice.for(hasTranscript: false, phoneRecording: true, paired: false, staysOnPhone: false, transcribesHere: true) == .nothingHeard)
+        // not known yet
+        #expect(TranscriptNotice.for(hasTranscript: false, phoneRecording: true, paired: false, staysOnPhone: false, transcribesHere: nil) == .nothingHeard)
+    }
+
+    @Test func aComputersMeetingWithoutATranscriptSaysSo() {
+        #expect(TranscriptNotice.for(hasTranscript: false, phoneRecording: false, paired: true, staysOnPhone: false, transcribesHere: false) == .nothingHeard)
     }
 }
 

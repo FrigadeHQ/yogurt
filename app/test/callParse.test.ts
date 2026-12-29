@@ -115,6 +115,44 @@ describe('Zoom', () => {
     expect(readCall('zoom', [win(tree)])).toMatchObject({ speaking: ['Ana Ruiz'], participants: ['Ana Ruiz'], me: null })
   })
 
+  // Zoom 7.2.5 on Windows (#459): each tile is a panel of class VideoRenderWndClass inside the VideoContainerWndClass
+  // panel, its words its name; the window has dozens of other panels, which must stay nobody
+  describe('Windows tiles: panels in the video container', () => {
+    const tile = (t: string) => node('panel', { i: '156513728', t, c: ['VideoRenderWndClass'] }, node('push button', { t: 'Ana Ruiz' }))
+    const meeting = (...k: AxNode[]) => win(node('window', { t: 'Zoom Meeting' },
+      node('frame', { t: 'Zoom Meeting', c: ['ConfMultiTabContentWndClass'] },
+        node('panel', { t: 'Ana Ruiz', c: ['ConfToolbarWndClass'] }),
+        node('panel', { i: '160402656', t: 'Gallery', c: ['VideoContainerWndClass'] }, ...k))), 'Zoom Meeting')
+
+    it('reads each tile as a person', () => {
+      expect(readCall('zoom', [meeting(tile('Ana Ruiz, Computer audio unmuted,Video off'), tile('Dana Smith, Computer audio muted,Video on'))]))
+        .toMatchObject({ participants: ['Ana Ruiz', 'Dana Smith'], unmuted: ['Ana Ruiz'] })
+    })
+
+    it('reads no panel outside the video container, nor one of another class', () => {
+      const tree = win(node('frame', { t: 'Zoom Meeting' },
+        node('panel', { t: 'Ana Ruiz, Computer audio unmuted', c: ['VideoRenderWndClass'] }),
+        node('panel', { c: ['VideoContainerWndClass'] }, node('panel', { t: 'Dana Smith, Computer audio unmuted', c: ['ZoomShareWndClass'] }))))
+      expect(readCall('zoom', [tree]).participants).toEqual([])
+    })
+
+    it('reads the name from a long "Name | Title | Org, credentials" display name', () => {
+      const r = readCall('zoom', [meeting(tile('Dana Smith-Okafor | Director | Example Health, MD, MPH, Computer audio unmuted,Video off'))])
+      expect(r.participants).toEqual(['Dana Smith-Okafor'])
+    })
+  })
+
+  it('a long Zoom display name keeps the name part; UI words stay out', () => {
+    expect(zoomTile('Dana Smith-Okafor | Senior Director of Things | Example Health, Computer audio muted')?.name).toBe('Dana Smith-Okafor')
+    // no bar: the first comma-separated part, when it is a name
+    expect(zoomTile('Dana Smith-Okafor, Senior Director of Clinical Operations Research, Example Health Group, Computer audio muted')?.name)
+      .toBe('Dana Smith-Okafor')
+    // a short display name stays whole, as the participants panel writes it
+    expect(zoomTile('Ana Ruiz | Acme, Computer audio muted')?.name).toBe('Ana Ruiz | Acme')
+    // a long run of words with no name part before it is still nobody
+    expect(zoomTile('This meeting is being recorded. By staying you consent to being recorded, Computer audio muted')).toBeNull()
+  })
+
   it('reads the Linux Zoom Workplace tile: a push button named "video item <name>"', () => {
     expect(zoomLinuxTile('video item Ana Ruiz Active Speaker')).toEqual({ name: 'Ana Ruiz', talking: true })
     expect(zoomLinuxTile('video item Ana Ruiz')).toEqual({ name: 'Ana Ruiz', talking: false })
@@ -259,8 +297,45 @@ describe('Google Meet', () => {
     expect(r).toEqual({ speaking: ['Theo Lane', 'Dana Smith'], participants: ['Theo Lane', 'Dana Smith'], me: 'Theo Lane' })
   })
 
+  // #392: Safari leaves out the boxes Chrome shows, so a Meet name sits four levels under the page, not seven under its
+  // tile. Seven up from a name was the whole page: every name shared one "tile", and a call of three read at most one person
+  it('Meet in Safari: each tile is read on its own, though its name sits only a few levels under the page (#392)', () => {
+    const tile = (name: string, classes: string[] = []) => node('AXGroup', { c: ['oZRSLe', ...classes] },
+      node('AXGroup', {}, node('AXPopUpButton', { d: `${name} – more options` }), node('AXButton', { d: 'Pin' }), node('AXStaticText', { v: name })))
+    const safari = (...tiles: AxNode[]) => win(node('AXWindow', { t: 'Meet – abc-defg-hij' },
+      node('AXGroup', { i: 'BrowserView' }, node('AXGroup', {}, node('AXScrollArea', {}, node('AXWebArea', { t: 'Meet – abc-defg-hij' },
+        node('AXGroup', { c: ['P9KVBf'] }, node('AXGroup', {}, ...tiles))))))), 'Meet – abc-defg-hij')
+    expect(readCall('meet', [safari(tile('Dana Smith', ['v5h6Xc']), tile('Ann Lee'), tile('Theo Lane (You)'))]))
+      .toEqual({ speaking: ['Dana Smith'], participants: ['Dana Smith', 'Ann Lee', 'Theo Lane'], me: 'Theo Lane' })
+  })
+
   it('only windows showing a Meet call are read', () => {
     expect(readCall('meet', [meetWindow([meetTile('Dana Smith', ['v5h6Xc'])], 'Inbox - Gmail')]).participants).toEqual([])
+  })
+
+  // A Windows user's Meet call of three added "Mail", "Labels", "More", "World Clock", "Timer", "London" and more as
+  // people: the pages of other tabs they opened during the call. The window's title said Meet when it was listed, but the
+  // tree read was another tab's page. Only the page that is the Meet call is read, by its own title.
+  const winTile = (name: string) => {
+    let n = node('label', { t: name })
+    for (let i = 0; i < 7; i++) n = node('panel', {}, n)
+    return n
+  }
+  const page = (title: string | undefined, texts: string[]) => node('document web', { i: 'RootWebArea', ...(title ? { t: title } : {}) }, ...texts.map(winTile))
+  const chrome = (...pages: AxNode[]) => win(node('frame', { t: 'Meet - abc-defg-hij - Google Chrome' }, node('panel', {}, ...pages)), 'Meet - abc-defg-hij - Google Chrome')
+  const otherTabs = ['Mail', 'Labels', 'More', 'Conversations', 'World Clock', 'Timer', 'London', 'Customise']
+
+  it("never reads another tab's page as people, though the window's title says Meet", () => {
+    expect(readCall('meet', [chrome(page('Meet - abc-defg-hij', ['Dana Smith', 'Ann Lee']), page('Inbox - Gmail', otherTabs.slice(0, 4)), page('World clock', otherTabs.slice(4)))]).participants)
+      .toEqual(['Dana Smith', 'Ann Lee'])
+    // the tab switched while the window was read: the only page is another one
+    expect(readCall('meet', [chrome(page('Inbox - Gmail', otherTabs))]).participants).toEqual([])
+    // a page with no title of its own is read as before
+    expect(readCall('meet', [chrome(page(undefined, ['Dana Smith']))]).participants).toEqual(['Dana Smith'])
+  })
+
+  it("Meet's own badges are never people: Transcribing, Recording", () => {
+    expect(readCall('meet', [chrome(page('Meet - abc-defg-hij', ['Dana Smith', 'Transcribing', 'Recording']))]).participants).toEqual(['Dana Smith'])
   })
 })
 

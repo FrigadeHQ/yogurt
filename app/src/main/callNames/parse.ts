@@ -81,7 +81,11 @@ const tagsOf = (raw: string): string[] => {
 const cleanZoom = (raw: string): string | null => {
   let name = raw.normalize('NFKC').trim()
   while (ZOOM_TAGS.test(name)) name = name.replace(ZOOM_TAGS, '')
-  return /^participants \(/i.test(name) ? null : speakerName(name)
+  if (/^participants \(/i.test(name)) return null
+  // A display name can carry a title and credentials, "Name | Title | Org, MD, MPH" (#459: 66 characters), too long
+  // to be a name whole. Then the name is the part before the first bar, or before the first comma where there is none,
+  // and still only if speakerName takes it.
+  return speakerName(name) ?? speakerName(name.split(/\s+\|\s+/)[0]) ?? speakerName(name.split(',')[0])
 }
 
 /** "Ana Ruiz, Computer audio unmuted, Video off, Active speaker" → Ana Ruiz, talking; null when it isn't a tile */
@@ -122,6 +126,10 @@ const ZOOM_NOT_IN_CALL = /WAITINGLIST|_Group$/
 const zoomCaption = (n: AxNode) => n.r === 'caption' || /caption|transcript/i.test(n.i ?? '')
   || /^(?:(?:closed|live|full) )?(?:captions?|transcript(?:ion)?)$/i.test(n.d ?? n.t ?? '')
 
+/** Zoom on Windows (7.2.5, #459): a tile is a panel of class VideoRenderWndClass in the VideoContainerWndClass panel */
+const winTile = (n: AxNode, up: AxNode[]) => n.r === 'panel' && !!n.c?.includes('VideoRenderWndClass')
+  && up.some((a) => a.r === 'panel' && a.c?.includes('VideoContainerWndClass'))
+
 function readZoom(windows: AxWindow[], myNames: string[] = []): CallReading {
   const speaking: string[] = [], participants: string[] = []
   const tiles: Array<{ name: string; talking: boolean; muted: boolean | null }> = []
@@ -133,7 +141,7 @@ function readZoom(windows: AxWindow[], myNames: string[] = []): CallReading {
     walk(w.tree, (n, up) => {
       // the words are the description on a Mac and Linux, the name under UI Automation (Windows)
       const tileWords = n.d ?? n.t
-      if (TAB_GROUP.has(n.r) && tileWords) {
+      if ((TAB_GROUP.has(n.r) || winTile(n, up)) && tileWords) {
         const tile = zoomTile(tileWords)
         if (tile) { participants.push(tile.name); tiles.push(tile); if (n.r === 'AXTabGroup') macTiles.push(tile); if (tile.talking) speaking.push(tile.name) }
       }
@@ -200,7 +208,7 @@ function readZoom(windows: AxWindow[], myNames: string[] = []): CallReading {
 // class, which the browser's tree carries (AXDOMClassList). That class is a build name Google changes between
 // releases: as of October 2026 it is "v5h6Xc" (it sits on exactly
 // one tile and moves to whoever talks). When it is gone, nobody is marked, and only a call of two can be named.
-// A tile is the element seven levels above a name's text, holding just that one name (as measured on Meet's tree).
+// A tile is the box holding just that one name: seven levels above it in Chrome (as measured on Meet's tree), fewer in Safari.
 
 export const MEET_TALKING_CLASSES = ['v5h6Xc']
 const TILE_UP = 7
@@ -217,7 +225,9 @@ const MEET_NAME_MARK = 'notranslate'
 const MEET_WORDS = new Set(['meet', 'reframe', 'captions', 'chat', 'people', 'activities', 'host controls', 'present', 'raise hand', 'reactions', 'recaptcha', 'upgrade',
   'in the meeting', 'contributors', 'waiting to join', 'raised hands', 'hands raised', 'viewers', 'meeting host', 'host', 'co-host', 'admit', 'deny',
   // the words on a tile's own controls (#355: "Mute" was given lines of the transcript)
-  'mute', 'unmute', 'muted', 'unpin', 'remove'])
+  'mute', 'unmute', 'muted', 'unpin', 'remove',
+  // the badges Meet shows while it transcribes or records
+  'transcribing', 'recording'])
 /** a control: its text is its label, never a name (Close, Mute, in whatever language) */
 const CONTROL = new Set(['AXButton', 'AXLink', 'AXMenuItem', 'AXCheckBox', 'AXRadioButton', 'AXPopUpButton', 'AXMenuButton', 'AXTab',
   'push button', 'toggle button', 'link', 'menu item', 'check box', 'radio button', 'combo box', 'button'])
@@ -225,6 +235,15 @@ const CONTROL = new Set(['AXButton', 'AXLink', 'AXMenuItem', 'AXCheckBox', 'AXRa
 const MEET_CHAT = /\b(chat|messages?)\b/i
 /** the window and the page carry the meeting's name ("Weekly chat"): only what's inside them is checked for the chat panel */
 const MEET_PAGE = new Set(['AXWindow', 'AXWebArea', 'frame', 'document web', 'window'])
+/** a web page in the window. The window's title is the front tab's when it was listed, but the tree read can hold another
+ * tab's page (the tab switched meanwhile, or a browser that keeps every tab's page): only a page titled Meet, or with no
+ * title of its own, is read (a Windows call of three added "Mail", "Labels", "World Clock" from other tabs) */
+const PAGE = new Set(['AXWebArea', 'document web'])
+const otherPage = (up: AxNode[]) => {
+  const page = [...up].reverse().find((a) => PAGE.has(a.r))
+  const title = page?.t ?? page?.d
+  return !!title && !/\bMeet\b/.test(title)
+}
 /** lowercase words that sit inside real names: Ana María de la Cruz, Ludwig van Beethoven */
 const PARTICLES = new Set(['de', 'del', 'della', 'der', 'den', 'di', 'da', 'das', 'do', 'dos', 'du', 'la', 'le', 'van', 'von', 'ter', 'ten', 'y', 'e', 'bin', 'binti', 'al', 'el', 'ibn', 'zu'])
 
@@ -262,18 +281,31 @@ function readMeet(windows: AxWindow[], o: { talkingClasses?: string[] }): CallRe
     const skip = new Set((w.title ?? '').split(/\s+[-–—]\s+/).map(low))
     let marked = false
     walk(w.tree, (n) => { if (n.c?.includes(MEET_NAME_MARK)) marked = true })
+    const found: { up: AxNode[]; text: string; name: string; page: number }[] = []
     walk(w.tree, (n, up) => {
-      if (!STATIC_TEXT.has(n.r) || up.length < TILE_UP || up.some(isLive) || up.some((a) => !MEET_PAGE.has(a.r) && MEET_CHAT.test(a.d ?? a.t ?? ''))) return
-      const tile = up.slice(-TILE_UP)
-      if (tile.some((a) => CONTROL.has(a.r)) || (marked && !tile.some((a) => a.c?.includes(MEET_NAME_MARK)))) return
+      const page = up.map((a) => PAGE.has(a.r)).lastIndexOf(true)
+      // with no page in the tree, a name is as deep as a tile's in Chrome or it is none
+      if (!STATIC_TEXT.has(n.r) || (page < 0 && up.length < TILE_UP) || otherPage(up) || up.some(isLive) || up.some((a) => !MEET_PAGE.has(a.r) && MEET_CHAT.test(a.d ?? a.t ?? ''))) return
       const text = n.v ?? n.t
-      if (!text) return
-      const name = meetName(text)
-      if (!name || skip.has(low(name))) return
-      if (/\(you\)\s*$/i.test(text)) mine.add(low(name))
-      const root = up[up.length - TILE_UP]
-      groups.set(root, [...(groups.get(root) ?? []), name])
+      const name = text ? meetName(text) : null
+      if (text && name && !skip.has(low(name))) found.push({ up, text, name, page })
     })
+    // the names in each box of the page, a control's own words aside
+    const inside = new Map<AxNode, Set<string>>()
+    for (const f of found) {
+      if (f.up.slice(f.page + 1).some((a) => CONTROL.has(a.r))) continue
+      for (const a of f.up) inside.set(a, (inside.get(a) ?? new Set()).add(low(f.name)))
+    }
+    for (const { up, text, name, page } of found) {
+      // A tile is the highest box under the page, at most seven up (Chrome's tile), holding no other name. Safari leaves
+      // out most of Chrome's boxes, so its names sit just four under the page and seven up was the whole page (#392)
+      const at = up.findIndex((a, i) => i > page && i >= up.length - TILE_UP && (inside.get(a)?.size ?? 0) <= 1)
+      if (at < 0) continue
+      const tile = up.slice(at)
+      if (tile.some((a) => CONTROL.has(a.r)) || (marked && !tile.some((a) => a.c?.includes(MEET_NAME_MARK)))) continue
+      if (/\(you\)\s*$/i.test(text)) mine.add(low(name))
+      groups.set(up[at], [...(groups.get(up[at]) ?? []), name])
+    }
   }
   const speaking: string[] = [], participants: string[] = []
   let me: string | null = null

@@ -64,7 +64,11 @@ export function bonjourAdvertiser(log: (...parts: unknown[]) => void): Advertise
           const b = new Bonjour(undefined, (err: NodeJS.ErrnoException) => { if (bonjour === b) failure(err, 'mdns error') })
           bonjour = b
         }
-        const s = service = bonjour.publish({ name: a.name, type: 'yogurt', protocol: 'tcp', port: a.port, txt: a.txt })
+        // Bonjour would point the phone at os.hostname(), which on Windows (and on some Macs) isn't a .local name, so
+        // the phone finds the advert but can't resolve its host. Our own .local name, answered by this advert, can
+        // always be resolved, and doesn't tell the Wi-Fi the computer's name.
+        const host = `${a.name.replace(/[^A-Za-z0-9-]+/g, '-')}.local`
+        const s = service = bonjour.publish({ name: a.name, type: 'yogurt', protocol: 'tcp', port: a.port, txt: a.txt, host })
         // The dependency patch forwards send errors and emits up only after a successful announcement.
         s.on('error', (err: NodeJS.ErrnoException) => { if (service === s) failure(err, 'advert error') })
         s.on('up', () => {

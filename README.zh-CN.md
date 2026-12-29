@@ -39,6 +39,7 @@ brew install yogurt
 ## 主要功能
 
 - **实时转写。** Yogurt 录下通话，边听边将发言转成文字。
+- **在任何应用中使用语音输入。** 在 Mac 和 Windows 上，按下快捷键，说话，再按一次，Yogurt 就会把你说的话输入当前应用。此功能在 Linux 上不可用。
 - **会议摘要。** Yogurt 将讨论内容和你随手记下的笔记一起整理成摘要。
 - **默认保护隐私。** 音频和转写稿保存在你的电脑上，AI 处理也在本机完成。
 - **免费开源。** 无需账号即可使用 Yogurt。
@@ -58,7 +59,7 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 ## 工作原理
 
 1. **录音。** 开始录制麦克风和通话中的声音，期间可以随手记笔记。
-2. **转写。** Yogurt 使用 whisper.cpp，在支持的 Mac 上还会使用 Apple SpeechAnalyzer。
+2. **转写。** Yogurt 使用 transcribe.cpp 和 whisper.cpp，在支持的 Mac 上还会使用 Apple SpeechAnalyzer。
 3. **总结与提问。** Yogurt 通过 llama.cpp 在本地运行开放权重模型。
 
 除非你分享笔记，否则会议数据都保存在本地，Yogurt 会联网下载模型和检查更新。
@@ -165,7 +166,7 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 
 <br>
 
-> Yogurt 使用 NVIDIA 的 Parakeet 转写英语和其他 24 种欧洲语言，其余语言使用 Whisper，准确度接近云端转写。如果电脑运行 Parakeet 太慢，Yogurt 会使用较小的 Whisper 模型，转写错误会多一些，尤其是在转写英语以外的语言时。你可以将姓名和词语加入自定义词表，让转写稿采用正确的写法。
+> 与云端转写相比，准确度取决于语言和模型。对于英语、西班牙语、荷兰语、德语、法语、意大利语、葡萄牙语、波兰语、希腊语、日语、韩语、中文、阿拉伯语和越南语，Yogurt 优先使用 Cohere Transcribe 2 Nano。对于另外 16 种欧洲语言，首选 Parakeet。如果 Cohere 无法使用，Parakeet 也可以转写两者都支持的语言。其余语言由 Whisper 转写。两种模型都无法使用或尚未确定语言时，也会使用 Whisper。速度较慢的电脑可能会使用较小的 Whisper 模型，转写错误会多一些，尤其是在转写英语以外的语言时。你可以将姓名和词语加入自定义词表，让转写稿采用正确的写法。
 
 </details>
 
@@ -197,7 +198,7 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 
 <br>
 
-> Yogurt 使用 Parakeet TDT 0.6B v3（NVIDIA，CC BY 4.0）转写它支持的 25 种语言，其余语言使用 Whisper，两者都通过 whisper.cpp 运行。Whisper 使用 large-v3-turbo 还是更小的模型，取决于电脑配置。在支持的 Mac 上，Apple SpeechAnalyzer 提供实时转写，最终保存的转写稿由 Parakeet 或 Whisper 生成。会议结束后，Yogurt 通过 sherpa-onnx 和 ONNX Runtime 运行 TitaNet Large（NVIDIA，CC BY 4.0），根据声音区分通话另一端的不同发言人。生成摘要和回答问题时，Yogurt 会根据硬件配置，从 Gemma 4、gpt-oss 或 Qwen3 系列中选择一个开放权重模型，通过 llama.cpp 在本地运行。应用基于 Electron，无需账号。
+> 首次需要 Cohere Transcribe 2 Nano（Apache-2.0）时，Yogurt 会在后台下载模型，并通过 transcribe.cpp 运行。Parakeet TDT 0.6B v3（NVIDIA，CC BY 4.0）和 Whisper 都通过 whisper.cpp 运行。Whisper 使用 large-v3-turbo 还是更小的模型，取决于电脑配置。在支持的 Mac 上，Apple SpeechAnalyzer 提供实时转写，最终保存的转写稿由 Cohere、Parakeet 或 Whisper 生成。会议结束后，Yogurt 通过 sherpa-onnx 和 ONNX Runtime 运行 TitaNet Large（NVIDIA，CC BY 4.0），根据声音区分通话另一端的不同发言人。生成摘要和回答问题时，Yogurt 会根据硬件配置，从 Gemma 4、gpt-oss 或 Qwen3 系列中选择一个开放权重模型，通过 llama.cpp 在本地运行。应用基于 Electron，无需账号。
 
 </details>
 

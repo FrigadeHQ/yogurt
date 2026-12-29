@@ -688,6 +688,8 @@ struct TranscriptPane: View {
     @State private var bubbles: [RoomBubble] = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scrolled = false
+    /// whether this iPhone transcribes the language a recording made here was spoken in; nil until known
+    @State private var transcribesHere: Bool?
 
     var body: some View {
         let revision = model.revision
@@ -701,6 +703,9 @@ struct TranscriptPane: View {
                 bubbles = RoomBubble.group(read.map { .init(startMs: $0.startMs, endMs: $0.endMs, text: $0.text) })
             }
             segments = read
+            if read.isEmpty, transcribesHere == nil, let rec = model.store.localRecordings().first(where: { $0.id == meetingId }) {
+                transcribesHere = await Spoken.transcribes(rec.spokenLocale)
+            }
             if let atMs, !scrolled, let target = target(atMs) {
                 // after the lines are laid out
                 try? await Task.sleep(for: .milliseconds(80))
@@ -711,9 +716,22 @@ struct TranscriptPane: View {
         }
     }
 
+    /// Why there's no transcript: for a recording made here, the computer will write it, or this iPhone can't.
+    private var emptyNotice: String {
+        let rec = model.store.localRecordings().first(where: { $0.id == meetingId })
+        let notice = TranscriptNotice.for(hasTranscript: false, phoneRecording: rec != nil, paired: model.engine.status.isPaired,
+                                          staysOnPhone: model.store.staysOnPhone(meetingId), transcribesHere: transcribesHere)
+        let language = SpokenLanguage.name(of: rec?.spokenLocale ?? Spoken.current, in: .current)
+        switch notice {
+        case .computerWillWrite: return S.transcriptFromComputer
+        case .languageNotSupported(let pair): return pair ? S.transcriptNeedsLanguagePair(language) : S.transcriptNeedsLanguage(language)
+        case .nothingHeard, nil: return S.noTranscript
+        }
+    }
+
     @ViewBuilder private func lines(_ segments: [Segment]) -> some View {
         if oneMic ? bubbles.isEmpty : segments.isEmpty {
-            Text(S.noTranscript).font(.subheadline).foregroundStyle(Theme.muted)
+            Text(emptyNotice).font(.subheadline).foregroundStyle(Theme.muted)
         } else if oneMic {
             let position: Int? = if let player, player.touched, player.isReady { player.positionMs } else { atMs }
             let marked = position.flatMap { target($0) }

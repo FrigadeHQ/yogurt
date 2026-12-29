@@ -7,6 +7,7 @@ import { OpenShortcutSetting } from '../components/OpenShortcutSetting'
 import { Shortcuts } from '../components/Shortcuts'
 import { MeetingReminderSetting } from '../components/MeetingReminderSetting'
 import { ModelsSettings } from '../components/ModelsSettings'
+import { Templates } from '../components/Templates'
 import { settingsRoute, type SettingsDetail, type SettingsSection } from '../../../shared/routes'
 import { TRASH_DAYS } from '../../../shared/trash'
 import { detailFor, sectionFor, sections } from '../settingsSections'
@@ -246,6 +247,7 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
             </div>
             <NotesModel reveal={focus === 'notes-model'} />
           </div>
+          <Templates />
         </>)}
         {detailPage('dictation', 'dictation-options', t('Dictation options'), () => <DictationSettings page="options" />)}
         {detailPage('connections', 'calendars', t('Calendars'), () => window.yogurt.capabilities.calendar && <CalendarSettings heading={false} connect={focus === 'calendar'} access={perms?.calendar} onAccessChanged={reload} />)}
@@ -428,7 +430,7 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
             </div>
           </LoadingContent></div>
           <div className="settings-group">
-            <SettingsDetailLink section="recording" detail="summary-options" label={t('Summary options')} description={t('Choose the notes model and copied-summary credit.')} value={null} />
+            <SettingsDetailLink section="recording" detail="summary-options" label={t('Summary options')} description={t('Choose templates, the notes model and copied-summary credit.')} value={null} />
           </div>
         </>)}
         {page('notifications', () => <>

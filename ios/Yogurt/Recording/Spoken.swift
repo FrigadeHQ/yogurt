@@ -9,18 +9,26 @@ enum Spoken {
     /// The language to listen in now: the pick, else the iPhone's.
     static var current: Locale { SpokenLanguage.locale(picked: picked, phone: .current) }
 
-    /// Every language this iPhone can transcribe on the device: SpeechAnalyzer's (its models download when first
-    /// used), and the older recogniser's on-device ones.
+    /// Every language this iPhone can transcribe on the device: SpeechAnalyzer's two modules (their models download
+    /// when first used), and the older recogniser's on-device ones.
     static func supported() async -> [Locale] {
         var list: [Locale] = []
-        if #available(iOS 26, *), SpeechTranscriber.isAvailable {
-            list = await SpeechTranscriber.supportedLocales
+        if #available(iOS 26, *) {
+            if SpeechTranscriber.isAvailable { list = await SpeechTranscriber.supportedLocales }
+            list += await DictationTranscriber.supportedLocales
         }
-        let older = await Task.detached(priority: .utility) {
-            SFSpeechRecognizer.supportedLocales().filter { SFSpeechRecognizer(locale: $0)?.supportsOnDeviceRecognition == true }
-        }.value
-        list += older
+        list += await Task.detached(priority: .utility) { olderOnDevice() }.value
         return list
+    }
+
+    /// Whether this iPhone can transcribe the language at all.
+    static func transcribes(_ locale: Locale) async -> Bool {
+        if #available(iOS 26, *), await OnDeviceSpeech.best(for: locale, live: true) != nil { return true }
+        return await Task.detached(priority: .utility) { SFSpeechRecognizer(locale: locale)?.supportsOnDeviceRecognition == true }.value
+    }
+
+    private static func olderOnDevice() -> [Locale] {
+        SFSpeechRecognizer.supportedLocales().filter { SFSpeechRecognizer(locale: $0)?.supportsOnDeviceRecognition == true }
     }
 }
 

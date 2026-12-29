@@ -111,9 +111,9 @@ describe('enhancePrompt: notes that read like a good note-taker wrote them', () 
     for (const x of ['## Next steps', '**', 'by when', 'about 4 minutes', 'Never make anything up', 'small talk', 'most important first', 'side projects']) expect(how).toContain(x)
     // no sections that restate the topics: what it was for and what came of it belong in the topics
     for (const x of ['## Purpose', '## Outcome']) expect(how).not.toContain(x)
-    const shape = how.slice(how.lastIndexOf('## <topic>'))
-    expect(shape.indexOf('## <topic>')).toBe(0)
-    expect(shape.indexOf('## <topic>')).toBeLessThan(shape.indexOf('## Next steps'))
+    const shape = how.slice(how.lastIndexOf('## <section>'))
+    expect(shape.indexOf('## <section>')).toBe(0)
+    expect(shape.indexOf('## <section>')).toBeLessThan(shape.indexOf('## Next steps'))
     expect(how).toMatch(/Next steps[^\n]*only if/)
   })
   it('a meeting in one room, heard on one mic, is said to be several people under "You"', () => {

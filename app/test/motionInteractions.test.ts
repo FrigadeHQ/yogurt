@@ -3307,6 +3307,18 @@ it.each(['recording', 'dictation'] as const)('opens the old %s dictionary addres
   expect(isAppRoute('/settings/recording/dictionary/extra')).toBe(false)
 })
 
+it('keeps the summary templates with the other summary options, not on a page of their own', async () => {
+  const { Settings } = await import('../src/renderer/src/screens/Settings')
+  const { Templates } = await import('../src/renderer/src/components/Templates')
+  const { isAppRoute } = await import('../src/shared/routes')
+  vi.stubGlobal('window', { yogurt: { capabilities: {} } })
+  const page = find(renderer(() => Settings({ focus: 'recording/summary-options' }))(), 'settings-page-recording-summary-options')
+  expect(page.props.hidden).toBe(false)
+  // a direct child of the page: setup.css hides the other options while a template is open
+  expect(page.props.children.at(-1).props.children.some((x: { type?: unknown }) => x.type === Templates)).toBe(true)
+  expect(isAppRoute('/settings/templates')).toBe(false)
+})
+
 it('keeps a failed dictionary edit for retry and supports add, edit, duplicate and delete', async () => {
   const { Dictionary } = await import('../src/renderer/src/components/Dictionary')
   let entries = [{ word: 'Quillpad', heardAs: ['cool pad'] }]

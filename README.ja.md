@@ -39,6 +39,7 @@ brew install yogurt
 ## 主な機能
 
 - **リアルタイム文字起こし。** Yogurt が通話を録音し、話したそばから文字にします。
+- **どのアプリでも音声入力。** Mac と Windows では、ショートカットキーを押して話し、もう一度押すと、そのアプリに発言内容が入力されます。Linux では音声入力に対応していません。
 - **会議の要約。** 会話の内容と自分で書き加えたメモをまとめて、議事録を作成します。
 - **標準でプライバシーを保護。** 音声と文字起こしはパソコン内に保存され、AI の処理もすべて手元で行われます。
 - **無料でオープンソース。** アカウントを作らずに Yogurt を使えます。
@@ -58,7 +59,7 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 ## 仕組み
 
 1. **録音。** マイクと通話の音声を録音します。自分でメモも書き込めます。
-2. **文字起こし。** Yogurt は whisper.cpp を使い、対応する Mac では Apple SpeechAnalyzer も使います。
+2. **文字起こし。** Yogurt は transcribe.cpp と whisper.cpp を使い、対応する Mac では Apple SpeechAnalyzer も使います。
 3. **要約と質問。** llama.cpp を通じて、重みが公開されているモデルをパソコン上で実行します。
 
 議事録を共有しない限り、会議データはパソコン内に保存され、Yogurt はモデルのダウンロードとアップデートの確認のためにインターネットに接続します。
@@ -165,7 +166,7 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 
 <br>
 
-> 英語とそのほかのヨーロッパの 24 言語には NVIDIA の Parakeet を、それ以外の言語には Whisper を使い、クラウドサービスに近い精度で文字起こしできます。Parakeet を動かすには処理が遅いパソコンでは、より小さな Whisper モデルを使うため、特に英語以外では誤りが増えます。名前や単語をカスタム辞書に登録すると、正しい表記で文字起こしできます。
+> クラウドサービスと比べた文字起こしの精度は、言語とモデルによって変わります。英語、スペイン語、オランダ語、ドイツ語、フランス語、イタリア語、ポルトガル語、ポーランド語、ギリシャ語、日本語、韓国語、中国語、アラビア語、ベトナム語では、Cohere Transcribe 2 Nano を優先します。ほかのヨーロッパの 16 言語では Parakeet を優先します。両方のモデルが対応する言語では、Cohere が使えないときに Parakeet が代わりを務めます。それ以外の言語や、どちらのモデルも使えないとき、まだ言語が分からないときには Whisper を使います。処理が遅いパソコンでは小さな Whisper モデルを使うことがあり、特に英語以外では誤りが増えます。名前や単語をカスタム辞書に登録すると、正しい表記で文字起こしできます。
 
 </details>
 
@@ -197,7 +198,7 @@ https://github.com/user-attachments/assets/da16b894-beb1-491a-89e1-fd10666dc9b8
 
 <br>
 
-> 文字起こしには、Parakeet TDT 0.6B v3（NVIDIA、CC BY 4.0）が対応する 25 言語では同モデルを、それ以外では Whisper を使い、どちらも whisper.cpp で実行します。Whisper はパソコンの性能に応じて large-v3-turbo またはより小さなモデルを使います。対応する Mac では Apple SpeechAnalyzer がリアルタイムの文字起こしを表示し、保存用の文字起こしは Parakeet または Whisper が作成します。会議後には、sherpa-onnx と ONNX Runtime を通じて TitaNet Large（NVIDIA、CC BY 4.0）を使い、通話相手側の話者を声で区別します。要約と回答には、Gemma 4、gpt-oss、Qwen3 の各シリーズから、重みが公開されているモデルをハードウェアに合わせて選び、llama.cpp でローカル実行します。アプリは Electron を使用し、アカウントは不要です。
+> Cohere Transcribe 2 Nano（Apache-2.0）は初めて必要になったときにバックグラウンドでダウンロードし、transcribe.cpp で実行します。Parakeet TDT 0.6B v3（NVIDIA、CC BY 4.0）と Whisper は whisper.cpp で実行します。Whisper はパソコンの性能に応じて large-v3-turbo またはより小さなモデルを使います。対応する Mac では Apple SpeechAnalyzer がリアルタイムの文字起こしを表示し、保存用の文字起こしは Cohere、Parakeet、Whisper のいずれかが作成します。会議後には、sherpa-onnx と ONNX Runtime を通じて TitaNet Large（NVIDIA、CC BY 4.0）を使い、通話相手側の話者を声で区別します。要約と回答には、Gemma 4、gpt-oss、Qwen3 の各シリーズから、重みが公開されているモデルをハードウェアに合わせて選び、llama.cpp でローカル実行します。アプリは Electron を使用し、アカウントは不要です。
 
 </details>
 

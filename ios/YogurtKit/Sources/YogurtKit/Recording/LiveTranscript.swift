@@ -75,3 +75,26 @@ public struct LiveTranscript: Sendable, Equatable {
         return !ended && last.text.count + 1 + next.count <= Self.maxLine + 60
     }
 }
+
+/// One request of the older recognizer (SFSpeechRecognizer). After a pause it settles what was said (a result with
+/// metadata, not isFinal) and its next results start over with only the new words, so each settled stretch must be
+/// kept as a final, or the next words replace it and it's lost. Some results still lead with what was settled: that
+/// part is taken off, so nothing is added twice.
+public struct RecognizerUtterances: Sendable {
+    private var kept: [String] = []
+
+    public init() {}
+
+    /// The text to show, and whether it's settled; nil when it adds nothing new.
+    public mutating func take(_ text: String, settled: Bool) -> (text: String, isFinal: Bool)? {
+        var t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        for prefix in [kept.joined(separator: " "), kept.last ?? ""] where !prefix.isEmpty && t.hasPrefix(prefix) {
+            t = String(t.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+            break
+        }
+        guard settled else { return (t, false) }
+        guard !t.isEmpty else { return nil }
+        kept.append(t)
+        return (t, true)
+    }
+}

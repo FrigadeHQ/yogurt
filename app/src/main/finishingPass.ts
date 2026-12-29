@@ -1,4 +1,5 @@
 import { stoppedAfterRecording } from '../shared/transcription'
+import type { TemplateId } from '../shared/summaryTemplates'
 import type { Store } from './store'
 
 export { stoppedAfterRecording }
@@ -29,11 +30,11 @@ export function createFinishingPass(d: {
    * the rest of the transcript is in: the note says Transcribing while the voices are told apart (Stop stops that
    * too), then the summary is written if it was asked for (notes finishOff)
    */
-  finish: (id: string, voices: Promise<void>, summary?: { note?: string }) => unknown
+  finish: (id: string, voices: Promise<void>, summary?: { note?: string; template?: TemplateId }) => unknown
   changed: (id: string) => void
 }) {
   /** stopped meetings continued by hand, until the rest of their transcript is in: with the summary asked for, or (null) without */
-  const asked = new Map<string, { note?: string } | null>()
+  const asked = new Map<string, { note?: string; template?: TemplateId } | null>()
   /** stops still settling (the recorder finishing its files): continuing a meeting in that moment waits for its stop */
   const stops = new Map<string, Promise<void>>()
   const mark = (id: string, transcriptOnly: boolean) => {
@@ -67,9 +68,9 @@ export function createFinishingPass(d: {
      * Generate summary on a meeting stopped this way: the rest of it first (transcript, names, voices), then the
      * summary. false: not one of these, so the summary is written from what there is, as before.
      */
-    summarize(id: string, note?: string): boolean {
+    summarize(id: string, note?: string, template?: TemplateId): boolean {
       if (!stoppedAfterRecording(d.store.meeting(id))) return false
-      asked.set(id, { note })
+      asked.set(id, { note, template })
       // at once, so the note says so at once; pressed in the moment after Stop, once that has settled
       const stopping = stops.get(id)
       let reading: Promise<boolean>

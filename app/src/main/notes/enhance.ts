@@ -2,10 +2,13 @@ import { AUDIO_SPEAKER } from '../../shared/audioUpload'
 import { inRoom, micVoice } from '../../shared/micVoice'
 import { REWRITE_NOTE_MAX } from '../../shared/rewriteNote'
 import type { SummaryReading } from '../../shared/types'
+import { templateIn, type Template } from '../../shared/summaryTemplates'
 import type { Person, Segment } from '../store'
 import { LOCALES } from '../../shared/i18n'
 import { respell, spellingLine, type MeetingWords } from '../vocab'
 import { revise, revisionInstruction, summaryBlocks, wholeInstruction } from './revise'
+import { chooseTemplate, templateChoicePrompt } from './chooseTemplate'
+import { isTheirs, stepsHeading, templateRules, withoutEmpty, writtenSteps } from './templates'
 import { tidyNotes } from './tidy'
 export { tidyNotes } from './tidy'
 
@@ -84,6 +87,8 @@ type PromptInput = {
   oneMic?: boolean
   /** a room whose voices were told apart: every line is a "Speaker", none says "You" (worked out from the transcript when left out) */
   noYou?: boolean
+  /** the template to write them in; left out, the general one */
+  template?: Template
 }
 
 /**
@@ -109,6 +114,12 @@ function onlyOther(attendees: Person[], me = ''): string | undefined {
   return others.length === 1 ? others[0] : undefined
 }
 
+/** How the notes prompt starts, to the transcript's end. Choosing the template asks after the same words (chooseTemplate.ts), so they are read once. */
+const transcriptPart = (transcript: string, parts?: boolean): string => (parts ? [
+  'You will write the notes for a meeting that just ended. It was long, so here are notes on each part of it, in order, written from its transcript ("You" is the person these notes are for):',
+  '<transcript>', transcript, '</transcript>',
+] : [transcriptHead + transcript, '</transcript>']).join('\n')
+
 /**
  * What stays the same comes first (the transcript, which only grows), then what can change after the meeting
  * (names, title, the person's notes), then how to write.
@@ -122,10 +133,7 @@ export function enhancePrompt(i: PromptInput): string {
   // told "**You:**" is for the person the notes are for, a model put it on a next step of a meeting where no line says "You"
   const noYou = i.noYou ?? noYouIn(i.parts ? '' : i.transcript)
   const context = [
-    ...(i.parts ? [
-      'You will write the notes for a meeting that just ended. It was long, so here are notes on each part of it, in order, written from its transcript ("You" is the person these notes are for):',
-      '<transcript>', i.transcript, '</transcript>',
-    ] : [transcriptHead + i.transcript, '</transcript>']),
+    transcriptPart(i.transcript, i.parts),
     '',
     i.revision ? 'Revise the current meeting summary according to the request at the end.'
       : 'Write the notes for this meeting, which just ended, for "You" to read later: the work that was talked about, what was decided, and who will do what.',
@@ -145,7 +153,7 @@ export function enhancePrompt(i: PromptInput): string {
     ...i.revision,
     ...rewriteInstruction(i.note),
   ].join('\n')
-  return [
+  const start = [
     ...context,
     'How to write them, so they read at a glance:',
     i.summaryLanguage
@@ -154,33 +162,8 @@ export function enhancePrompt(i: PromptInput): string {
     // notes on the parts of a long meeting may say "Them" too, and a count with no transcript yet allows for the longer rule
     peopleRuleFor(!!i.parts || !i.transcript || /^Them: /m.test(i.transcript), !!i.parts || !i.transcript || /^Speaker \d+: /m.test(i.transcript)),
     ...(i.spelling ? [i.spelling] : []),
-    '- Markdown only. Start right away with the first "## " topic: no title, no introduction, nothing after the last bullet.',
-    '- Notes are about the work: customers, deals and prices, numbers, plans, problems, launches, what each person is working on, what was decided. Leave out what was off topic: small talk, greetings, weekends and trips, hobbies, side projects, jokes, gear, errands and other personal chat, and talk about the call itself. Something personal goes in only if the meeting was about it.',
-    '- One "## " section per topic, most important first, each named after what it is about in a few specific words (like "Pricing for Acme renewal" or "Desktop app launch", never "Discussion", "Updates" or "Topic 1"). Bring together what was said about one topic at different times. When people took turns giving their own updates, a section per person, like "## Maya\'s updates", works well.',
-    '- Under each topic, "- " bullets with real substance: what was said, found, proposed or decided, and why. Keep the concrete details: names of customers and companies, numbers, prices, dates, tools, and who said it when that matters. A bullet is one full point of up to about 20 words, starting with the point (never "The team discussed"). More detail goes in "  - " bullets under it.',
-    '- A decision or an open question goes in its topic, said plainly ("Decided: no paid placements for now"). Write "Decided:" only when the transcript has someone clearly deciding or agreeing to it, and never a "Decided:" line saying nothing was decided.',
-    '- Copy numbers, amounts, dates and durations exactly as said. A figure given as a guess ("about", "roughly", "I think") stays a guess.',
-    '- Abbreviations and acronyms stay as said (like "QBR"); never turn one into a person.',
-    '- Cover the whole meeting, the end as well. A short meeting gets fewer sections, not thinner ones.',
-    '- **Bold** rarely: a deadline, a big number or a key term, a few times in all.',
-    ...(mine ? [
-      '- Their notes steer these: what they flagged gets a "## " topic or a bullet of its own, and facts they typed that the transcript lacks go in, in the topic they belong to.',
-      '- Write it all in your own words and in the shape below, blended into the topics: never copy their lines, labels (like "GOAL", "WHO" or "CLOSE"), headings or numbering, and never give their notes a section of their own.',
-      '- Their notes can be a plan or a script made before the meeting: a question or step in it goes in only if the transcript shows it was asked or done, with what came of it.',
-    ] : []),
-    '- Use only what was said or typed. Never make anything up.',
-    `- Last, "## Next steps" (in ${i.summaryLanguage ? 'the same language as the rest of the notes' : lang}) only if someone said they would do something after the meeting: one bullet each, as "- **Name:** what they will do, by when" (when only if it was said),${noYou ? '' : ' "**You:**" for the person these notes are for,'} plain words for someone without a name, like "**The designer:**". Leave out jokes, personal errands and what was already done during the meeting. Otherwise leave the section out.`,
-    '',
-    'The shape, with made-up placeholders:',
-    '## <topic>',
-    '- <point>',
-    '  - <detail>',
-    '## <topic>',
-    '- <point>',
-    '## Next steps',
-    '- **<Name>:** <task>, by <when>',
-    ...rewriteInstruction(i.note),
-  ].join('\n')
+  ]
+  return [...start, ...templateRules(i.template, { mine: !!mine, noYou, language: i.summaryLanguage ? 'the same language as the rest of the notes' : lang }), ...rewriteInstruction(i.note)].join('\n')
 }
 
 /** Their requested presentation overrides the defaults, never the meeting's facts. */
@@ -316,15 +299,17 @@ const isLabel = (l: string) => {
 /**
  * Their notes steer the summary and are never pasted into it, but a small model still copies some: a bullet that kept
  * their own marker ("- 2. …", "- - …") keeps one, and a bullet that is only one of their labels ("- CLOSE") goes.
+ * groups: a label with points under it stays, as the template may ask for it (a standup's "Done").
  */
-export function withoutCopies(md: string, mine: string): string {
+export function withoutCopies(md: string, mine: string, groups = false): string {
   const fold = (s: string) => bare(s).replace(/<\/?mine>|\*\*|__/g, '').replace(/[:\s]+$/, '').trim().toLowerCase()
   const labels = new Set(mine.split('\n').filter((l) => l.trim() && isLabel(l)).map(fold))
-  return md.split('\n').flatMap((line) => {
+  return md.split('\n').flatMap((line, i, lines) => {
     const lead = LIST.exec(line)
     if (!lead) return [line]
     const body = line.slice(lead[0].length).replace(/^(<mine>)?(?:\\?[-*+]|\d+\\?[.)])\s+/, '$1')
-    return labels.has(fold(body)) ? [] : [lead[0] + body]
+    const heads = groups && /^\s/.test(lines[i + 1] ?? '') && !/^\s/.test(line)
+    return labels.has(fold(body)) && !heads ? [] : [lead[0] + body]
   }).join('\n')
 }
 
@@ -340,8 +325,8 @@ export const noYouIn = (transcript: string): boolean => /^Speaker \d+: /m.test(t
  */
 /** how the next-steps pass's prompt starts (tests tell it apart by this) */
 export const FOLLOW_UP_HEAD = 'Now go through the transcript above again'
-const followUpPrompt = (language: string, noYou = false) =>
-  `${FOLLOW_UP_HEAD}, from start to end, looking only for what will be done after this meeting. Write only the "## Next steps" section (heading in ${language || 'the same language'}): one bullet for each thing someone said would be done after the meeting: a promise ("I'll send...", "we will..."), a request someone agreed to, or a follow-up, call or check-in that was set. The name is whoever will do it: the person who said they would, or the person who was asked and agreed. Include a step only when the transcript makes clear who that is; if you are not sure who will do it, leave the step out. Write each as "- **Name:** what they will do, for whom, by when", the day or date only if it was said,${noYou ? ' the voice\'s "Speaker" label for a voice with no name (nobody here is "You")' : ' "You" for the person these notes are for'}, and plain words for who they are for someone without a name ("Them" is not a name). Leave out what was already done during the meeting, ideas nobody agreed to do, and general advice. If nothing is to be done after the meeting, answer only NONE. Nothing else.`
+const followUpPrompt = (language: string, noYou = false, heading = 'Next steps') =>
+  `${FOLLOW_UP_HEAD}, from start to end, looking only for what will be done after this meeting. Write only the "## ${heading}" section (heading in ${language || 'the same language'}): one bullet for each thing someone said would be done after the meeting: a promise ("I'll send...", "we will..."), a request someone agreed to, or a follow-up, call or check-in that was set. The name is whoever will do it: the person who said they would, or the person who was asked and agreed. Include a step only when the transcript makes clear who that is; if you are not sure who will do it, leave the step out. Write each as "- **Name:** what they will do, for whom, by when", the day or date only if it was said,${noYou ? ' the voice\'s "Speaker" label for a voice with no name (nobody here is "You")' : ' "You" for the person these notes are for'}, and plain words for who they are for someone without a name ("Them" is not a name). Leave out what was already done during the meeting, ideas nobody agreed to do, and general advice. If nothing is to be done after the meeting, answer only NONE. Nothing else.`
 
 /** the notes without their last section when it is a list of next steps (any language: told by its "**Name:**" bullets) */
 export function withoutNextSteps(md: string): string {
@@ -350,8 +335,8 @@ export function withoutNextSteps(md: string): string {
   return start !== -1 && OWNER.test(md.slice(start)) ? md.slice(0, start).trimEnd() : md
 }
 
-const nextStepsPrompt = (language: string, noYou = false) =>
-  `Now write only the "## Next steps" section (heading in ${language || 'the same language'}): one bullet per thing someone will do after the meeting, as "- **Name:** what they will do, by when" (the when only if it was said),${noYou ? ' the voice\'s "Speaker" label for a voice with no name (nobody here is "You")' : ' "You" for the person these notes are for'}, and plain words for who they are for someone without a name ("Them" is not a name). If nobody is to do anything, answer only NONE. Nothing else.`
+const nextStepsPrompt = (language: string, noYou = false, heading = 'Next steps') =>
+  `Now write only the "## ${heading}" section (heading in ${language || 'the same language'}): one bullet per thing someone will do after the meeting, as "- **Name:** what they will do, by when" (the when only if it was said),${noYou ? ' the voice\'s "Speaker" label for a voice with no name (nobody here is "You")' : ' "You" for the person these notes are for'}, and plain words for who they are for someone without a name ("Them" is not a name). If nobody is to do anything, answer only NONE. Nothing else.`
 
 export type EnhanceInput = {
   signal?: AbortSignal
@@ -362,6 +347,10 @@ export type EnhanceInput = {
   summaryLanguage?: string
   /** the person who recorded it */
   me?: string
+  /** the shape of the summary; left out, the one chosen (choose), or the general one */
+  template?: Template
+  /** with no template given: the model chooses one of these first, going by the transcript. chosen hears which, before the summary is written */
+  choose?: { templates: readonly Template[]; chosen(template: Template): void }
   /** the meeting's names and companies: the transcript is respelled with them, and the model told how they are spelled */
   words?: MeetingWords
   /**
@@ -465,6 +454,10 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   // Leave room for the chat wrapper as well as the answer when revising.
   const promptBudget = llm.contextSize - NOTES_TOKENS - (blocks ? 64 : 0)
   const base = { note: input.note, revision, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling: input.words && spellingLine(input.words), oneMic: oneMic(input.segments) }
+  let template = input.template
+  // a revision keeps the shape of the summary it changes
+  const choose = template || blocks ? undefined : input.choose
+  const choice = choose && { templates: choose.templates, title: input.meeting.title, attendees: input.meeting.attendees, ...(input.segments.some((s) => s.text.trim()) ? {} : { mine: input.mine.trim() }) }
   const segments = input.words ? input.segments.map((x) => ({ ...x, text: respell(x.text, input.words!) })) : input.segments
   const times: TimedText[] = []
   let transcript = transcriptText(segments, onReading ? times : undefined)
@@ -475,8 +468,11 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   for (let round = 0; round < 3; round++) {
     const lines = transcript.split('\n')
     const done = round === 0 ? reusable(lines, earlier) : []
-    const empty = enhancePrompt({ ...base, noYou, transcript: '', parts })
-    const [overhead, ...lineTokens] = await llm.count([blocks ? empty + '\n\n' + wholeInstruction : empty, ...lines])
+    // still to be chosen: there must be room for the choice, and for whichever template it is
+    const asks = (choose?.templates ?? [template]).map((x) => enhancePrompt({ ...base, template: x, noYou, transcript: '', parts })).map((x) => (blocks ? x + '\n\n' + wholeInstruction : x))
+    if (choice) asks.push(`${transcriptPart('', parts)}\n\n${templateChoicePrompt(choice)}`)
+    const counts = await llm.count([...asks, ...lines])
+    const overhead = Math.max(...counts.slice(0, asks.length)), lineTokens = counts.slice(asks.length)
     input.signal?.throwIfAborted()
     const total = lineTokens.reduce((a, b) => a + b + 1, 0)
     if (blocks && overhead > promptBudget) throw new Error('The summary is too long to revise')
@@ -519,7 +515,11 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
       .then((raw) => cleanTitle(raw, input.me), (e) => { console.error('a title from the notes failed', e); return '' }))
   }
 
-  const prompt = enhancePrompt({ ...base, noYou, transcript, parts })
+  if (choose && choice) {
+    template = await chooseTemplate(llm, transcriptPart(transcript, parts), choice, input.signal)
+    choose.chosen(template)
+  }
+  const prompt = enhancePrompt({ ...base, template, noYou, transcript, parts })
   if (blocks) {
     // The first reply selects the blocks to change. Only the finished revision is public.
     let readingInput = !parts
@@ -537,12 +537,28 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
     return revised
   }
 
-  let md = tidyNotes(await llm.chat(prompt, (text) => { if (!input.signal?.aborted) onToken(text) }, { maxTokens: NOTES_TOKENS }), !!input.note?.trim())
+  // a template they wrote may ask for paragraphs, as a rewrite note may
+  const theirs = isTheirs(template)
+  let md = tidyNotes(await llm.chat(prompt, (text) => { if (!input.signal?.aborted) onToken(text) }, { maxTokens: NOTES_TOKENS }), theirs || !!input.note?.trim())
   input.signal?.throwIfAborted()
+  if (template && (theirs || template.id !== 'general')) {
+    md = withoutEmpty(md, template)
+    // the model chose wrong: a general one has a place for everything
+    if (!md && choose && template.id !== 'general') {
+      const general = templateIn(choose.templates, 'general')
+      choose.chosen(general)
+      return enhance({ ...input, template: general, choose: undefined }, llm, onToken, onReading, earlier)
+    }
+    // nothing of the meeting fits the template: the summary they have is never replaced by a blank one
+    if (!md) throw new Error('Nothing in the meeting fits this template')
+  }
   const written = md
+  // in a template of theirs, bullets with a bold name can be something else: only a list that is clearly one is replaced
+  const heading = theirs && OWNER.test(md) ? writtenSteps(md) : stepsHeading(template)
+  const unlessLeftOut = theirs ? ['If the instructions for these notes leave this section out, answer only NONE.'] : []
   // the model sometimes stops before the next steps (it samples): ask for just that part, after what it wrote. Notes
   // with three sections or more and still none had none to give
-  if (md && !OWNER.test(md) && (md.match(/^## /gm) ?? []).length < 3) {
+  if (md && heading && !OWNER.test(md) && (md.match(/^## /gm) ?? []).length < 3) {
     // shown as it is written only once it starts like the section, so a chatty answer never flashes up
     let held = '', showing = false
     const show = (t: string) => {
@@ -551,17 +567,18 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
       held += t
       if (held.trimStart().startsWith('#')) { showing = true; onToken(`\n${held.trimStart()}`) }
     }
-    const more = tidyNotes(await llm.chat([nextStepsPrompt(summaryLanguage ? 'the same language as the notes; write the bullets in that language too' : language, noYou), ...rewriteInstruction(input.note), ...(input.note?.trim() ? ['If that instruction excludes next steps, answer only NONE.'] : [])].join('\n'), show, { maxTokens: 400, before: [prompt, md] }))
+    const more = tidyNotes(await llm.chat([nextStepsPrompt(summaryLanguage ? 'the same language as the notes; write the bullets in that language too' : language, noYou, heading), ...unlessLeftOut, ...rewriteInstruction(input.note), ...(input.note?.trim() ? ['If that instruction excludes next steps, answer only NONE.'] : [])].join('\n'), show, { maxTokens: 400, before: [prompt, md] }))
     input.signal?.throwIfAborted()
     // only a real next-steps list is kept; anything else it said is dropped
     if (OWNER.test(more)) md = `${md}\n${more}`
-  } else if (md && !input.note?.trim()) {
+  } else if (md && heading && !input.note?.trim()) {
     // the next steps again, from a pass that looks for nothing else; theirs replace the ones written with the notes
-    const steps = tidyNotes(await llm.chat(followUpPrompt(summaryLanguage ? 'the same language as the notes; write the bullets in that language too' : language, noYou), () => {}, { maxTokens: 600, before: [prompt, md] }))
+    const steps = tidyNotes(await llm.chat([followUpPrompt(summaryLanguage ? 'the same language as the notes; write the bullets in that language too' : language, noYou, heading), ...unlessLeftOut].join('\n'), () => {}, { maxTokens: 600, before: [prompt, md] }))
     input.signal?.throwIfAborted()
     if (OWNER.test(steps)) md = `${withoutNextSteps(md)}\n\n${steps.trim()}`
   }
   titleLater(prompt, written)
   input.signal?.throwIfAborted()
-  return markMine(withoutCopies(md, input.mine), input.mine)
+  // a standup's own labels ("Done") are often ones they typed too: taken out as copies, what is under them would have no name
+  return markMine(withoutCopies(md, input.mine, !!template && (theirs || template.id !== 'general')), input.mine)
 }

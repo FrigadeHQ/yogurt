@@ -101,18 +101,26 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
     setActive(index)
   }
   const cached = !q.trim() && scope?.id === folder?.id ? recent : undefined
+  // the query Enter was pressed on before its results came: the read that settles it opens the top match, even when a
+  // change to the library started the search again meanwhile
+  const pendingEnter = useRef<string | undefined>(undefined)
+  const run = (sequence: number) => {
+    // Enter or Retry can supersede this read before the debounce fires.
+    if (sequence !== seq.current) return
+    void window.yogurt.search.query(q, scope?.id, selectedPeople).then(list => {
+      if (sequence !== seq.current) return
+      setQueryFailed(false); setResults({ ...request, list }); setActive(null)
+      if (pendingEnter.current !== q) return
+      pendingEnter.current = undefined
+      const next = rank(request, list)
+      activate(next.rows[next.active])
+    }, () => { if (sequence === seq.current) { pendingEnter.current = undefined; setQueryFailed(true) } })
+  }
 
   useEffect(() => {
     const scheduled = ++seq.current
     setQueryFailed(false)
-    const run = (sequence: number) => {
-      // Enter or Retry can supersede this read before the debounce fires.
-      if (sequence !== seq.current) return
-      void window.yogurt.search.query(q, scope?.id, selectedPeople).then(list => {
-        if (sequence !== seq.current) return
-        setQueryFailed(false); setResults({ ...request, list }); setActive(null)
-      }, () => { if (sequence === seq.current) setQueryFailed(true) })
-    }
+    if (pendingEnter.current !== q) pendingEnter.current = undefined
     retry.current = () => run(++seq.current)
     if (cached) { setResults({ ...request, list: cached }); setActive(null); return }
     if (!q.trim()) { run(scheduled); return }
@@ -263,13 +271,8 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
     if (settled) { activate(selected); return }
     // Enter before the debounce finishes must act on the new query.
     if (isSearchQuestion(q)) { void ask(q.trim()); return }
-    const mine = ++seq.current
-    void window.yogurt.search.query(q, scope?.id, selectedPeople).then(list => {
-      if (mine !== seq.current) return
-      setQueryFailed(false); setResults({ ...request, list }); setActive(null)
-      const next = rank(request, list)
-      activate(next.rows[next.active])
-    }).catch(() => { if (mine === seq.current) setQueryFailed(true) })
+    pendingEnter.current = q
+    run(++seq.current)
   }
 
   const enterAsks = queryFailed ? !!q.trim() : !!typed && !selected

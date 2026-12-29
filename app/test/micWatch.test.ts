@@ -2,7 +2,7 @@ import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { BACKOFF_MS, MAX_FAILURES, SLOW_POLL_MS, createMicWatch, spawnHelperWatch, type HelperWatchProc } from '../src/main/micWatch'
+import { BACKOFF_MS, MAX_FAILURES, SLOW_POLL_MS, createMicWatch, spawnHelperWatch, watchMicDevices, type HelperWatchProc } from '../src/main/micWatch'
 import { createSignals } from '../src/main/detectSignals'
 
 const zoom = { bundleId: 'us.zoom.xos', name: 'zoom.us', pid: 2 }
@@ -189,4 +189,36 @@ it('releases a pending read when disabled without starting a fallback mic poll',
   expect(await pending).toEqual([])
   expect(await x.w.read()).toEqual([])
   expect(x.polls).toEqual([])
+})
+
+describe('watchMicDevices', () => {
+  beforeEach(() => { vi.useFakeTimers({ now: 0 }) })
+  afterEach(() => { vi.useRealTimers() })
+  const mic = { uid: 'BuiltInMicrophoneDevice', name: 'MacBook Pro Microphone', default: true }
+  const usb = { uid: 'usb:yeti', name: 'Yeti Stereo Microphone', default: false }
+
+  // each one-off mic-devices is a new Core Audio client, and coreaudiod restarted the mic being recorded for it (#446)
+  it('lists the mics from one long-lived watcher, never a one-off helper per read', async () => {
+    const p = procs(), poll = vi.fn(async () => ({ devices: [mic] }))
+    const list = watchMicDevices(p.start, poll)
+    expect(p.all).toHaveLength(1)
+    const first = list.read()
+    p.last().line(JSON.stringify([mic]))
+    expect(await first).toEqual({ devices: [mic] })
+    for (let i = 0; i < 40; i++) { expect(await list.read()).toEqual({ devices: [mic] }); vi.advanceTimersByTime(15_000) }
+    p.last().line(JSON.stringify([mic, usb]))
+    expect(await list.read()).toEqual({ devices: [mic, usb] })
+    expect(p.all).toHaveLength(1)
+    expect(poll).not.toHaveBeenCalled()
+    list.stop()
+    expect(p.last().stopped).toBe(true)
+  })
+  it('falls back to a one-off list when the watcher never speaks', async () => {
+    const p = procs(), poll = vi.fn(async () => ({ devices: [usb] }))
+    const list = watchMicDevices(p.start, poll)
+    const read = list.read()
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(await read).toEqual({ devices: [usb] })
+    list.stop()
+  })
 })
