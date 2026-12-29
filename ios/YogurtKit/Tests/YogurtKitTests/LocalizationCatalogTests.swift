@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-/// The app's String Catalogs (ios/Yogurt/*.xcstrings), read as the JSON they are: every text in every language
+/// The iPhone and Watch apps' String Catalogs (ios/Yogurt/*.xcstrings, ios/YogurtWatch/*.xcstrings), read as the JSON they are: every text in every language
 /// desktop Yogurt ships, with the same blanks as the English.
 @Suite struct LocalizationCatalogTests {
     static let languages = ["en", "ar", "bn", "cs", "da", "de", "el", "es", "fi", "fil", "fr", "he", "hi", "hu", "id", "it", "ja",
@@ -12,7 +12,7 @@ import Testing
 
     /// key → language → its values (one, or one per plural form)
     static func catalog(_ name: String) throws -> [String: [String: [String]]] {
-        let data = try Data(contentsOf: ios.appendingPathComponent("Yogurt/\(name).xcstrings"))
+        let data = try Data(contentsOf: ios.appendingPathComponent("\(name).xcstrings"))
         let json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         let strings = try #require(json["strings"] as? [String: [String: Any]])
         var out: [String: [String: [String]]] = [:]
@@ -40,7 +40,7 @@ import Testing
     }
 
     @Test func everyTextIsInEveryLanguage() throws {
-        for name in ["Localizable", "InfoPlist"] {
+        for name in ["Yogurt/Localizable", "Yogurt/InfoPlist", "YogurtWatch/Localizable", "YogurtWatch/InfoPlist"] {
             for (key, locs) in try Self.catalog(name) {
                 for lang in Self.languages {
                     let values = locs[lang] ?? []
@@ -52,28 +52,30 @@ import Testing
     }
 
     @Test func blanksMatchTheEnglish() throws {
-        for (key, locs) in try Self.catalog("Localizable") {
-            let english = Self.specifiers(key)
-            for (lang, values) in locs {
-                for v in values {
-                    // a plural form may leave out its one number ("one minute")
-                    let ok = Self.specifiers(v) == english || (values.count > 1 && english.count == 1 && Self.specifiers(v).isEmpty)
-                    #expect(ok, "\(lang) “\(v)” has other blanks than “\(key)”")
+        for name in ["Yogurt/Localizable", "YogurtWatch/Localizable"] {
+            for (key, locs) in try Self.catalog(name) {
+                let english = Self.specifiers(key)
+                for (lang, values) in locs {
+                    for v in values {
+                        // a plural form may leave out its one number ("one minute")
+                        let ok = Self.specifiers(v) == english || (values.count > 1 && english.count == 1 && Self.specifiers(v).isEmpty)
+                        #expect(ok, "\(lang) “\(v)” has other blanks than “\(key)”")
+                    }
                 }
             }
         }
     }
 
     @Test func everyTextTheAppShowsIsInTheCatalog() throws {
-        let keys = Set(try Self.catalog("Localizable").keys)
         var missing: [String] = []
-        for folder in ["Yogurt", "YogurtKit/Sources"] {
+        for (folder, catalog) in [("Yogurt", "Yogurt"), ("YogurtKit/Sources", "Yogurt"), ("YogurtWatch", "YogurtWatch")] {
+            let keys = Set(try Self.catalog("\(catalog)/Localizable").keys)
             let files = FileManager.default.enumerator(at: Self.ios.appendingPathComponent(folder), includingPropertiesForKeys: nil)!
             for case let file as URL in files where file.pathExtension == "swift" {
                 for key in Self.localizedKeys(try String(contentsOf: file, encoding: .utf8)) where !keys.contains(key) { missing.append(key) }
             }
         }
-        #expect(missing.isEmpty, "not in Localizable.xcstrings: \(missing)")
+        #expect(missing.isEmpty, "not in its Localizable.xcstrings: \(missing)")
     }
 
     @Test func theAppListsTheSameLanguages() throws {

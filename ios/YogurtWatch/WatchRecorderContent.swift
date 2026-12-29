@@ -92,8 +92,8 @@ struct WatchRecorderContent: View {
                     .minimumScaleFactor(0.65)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(recorder.screen == .saving ? "Saving, elapsed time" : recorder.screen == .paused ? "Paused, elapsed time" : "Recording, elapsed time")
-            .accessibilityValue("\(recorder.elapsed(at: context.date)) seconds")
+            .accessibilityLabel(recorder.screen == .saving ? String(localized: "Saving, elapsed time") : recorder.screen == .paused ? String(localized: "Paused, elapsed time") : String(localized: "Recording, elapsed time"))
+            .accessibilityValue(Duration.seconds(recorder.elapsed(at: context.date)).formatted(.units(width: .wide)))
         }
     }
 
