@@ -43,7 +43,7 @@ function emphasisClose(text: string, d: string, from: number): number {
   return -1
 }
 
-/** The link at the start of `text`. Brackets in its address come in pairs or escaped, as docToMd writes them. */
+/** The link at the start of `text`. Brackets in its address are escaped (as docToMd writes them) or, in older notes, come in pairs. */
 function linkAt(text: string): { label: string; href: string; length: number } | undefined {
   const start = /^\[((?:\\.|[^\]\\])+)\]\(/.exec(text)
   if (!start) return
@@ -182,7 +182,7 @@ export function mdToDoc(md: string, o: Opts = {}): PMNode {
       const next = lines[lineIndex + 1]
       if (!o.breaks || !lines[lineIndex].endsWith('  ') || !next) return text
       // a new block, or a blank line that isn't itself a break, ends the paragraph
-      if (ITEM.test(next) || HEADING.test(next.trim()) || !next.trim() && !next.endsWith('  ')) return text
+      if (ITEM.test(next) || HEADING.test(next.trim()) || !next.trim() && !next.endsWith('  ') || o.tables && next.includes('|') && TABLE_RULE.test(lines[lineIndex + 2] ?? '')) return text
       text = `${text.replace(/ +$/, '')}\n${next.replace(new RegExp(`^\\s{0,${indent}}`), '')}`
       lineIndex++
     }
@@ -249,13 +249,8 @@ function withoutEmptyEnd(nodes: PMNode[]) {
 
 // ---------- back to Markdown ----------
 
-/** a link's address: brackets that don't pair up are escaped, or the first closing one would end the link */
-function hrefMd(href: string): string {
-  const safe = href.replace(/\\(?=[\\()]|$)/g, '\\\\')
-  let depth = 0
-  for (const c of href) if (c === '(') depth++; else if (c === ')' && --depth < 0) break
-  return depth === 0 ? safe : safe.replace(/[()]/g, '\\$&')
-}
+/** a link's address with its brackets escaped, so a closing one doesn't end the link */
+const hrefMd = (href: string) => href.replace(/[\\()]/g, '\\$&')
 const OPEN: Record<string, (m: Mark) => string> = { link: () => '[', mine: () => '<mine>', bold: () => '**', italic: () => '*' }
 const CLOSE: Record<string, (m: Mark) => string> = { link: (m) => `](${m.type === 'link' ? hrefMd(m.attrs.href) : ''})`, mine: () => '</mine>', bold: () => '**', italic: () => '*' }
 /** outermost first, so <mine>**bold**</mine> and **bold** inside a link come out nested */

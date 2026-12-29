@@ -93,6 +93,7 @@ describe('markdown', () => {
     const item: PMNode = { type: 'bulletList', content: [{ type: 'listItem', content: [p('one   ')] }] }
     expect(mdToDoc(docToMd({ type: 'doc', content: [item, p('two')] }), { breaks: true }).content).toHaveLength(2)
     for (const next of ['', '- item', '## Heading']) expect(mdToDoc(`one  \n${next}`, { breaks: true }).content).toHaveLength(2)
+    expect(mdToDoc('one  \n| a | b |\n| --- | --- |', { breaks: true, tables: true }).content!.map(b => b.type)).toEqual(['paragraph', 'table'])
     // only where breaks are asked for
     expect(mdToDoc('one  \ntwo').content).toHaveLength(2)
   })
