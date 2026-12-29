@@ -23,6 +23,7 @@
     "libsodium-wrappers-sumo": "0.8.4",
     "ml-matrix": "6.15.1",
     "node-llama-cpp": "3.22.1",
+    "opencc-js": "1.4.2",
     "sherpa-onnx-node": "2.0.1",
     "transcribe-cpp": "0.6.0"
   },

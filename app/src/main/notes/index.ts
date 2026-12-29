@@ -2,7 +2,7 @@ import { attendeeMembership as stamp, sameAttendeeMembership } from '../../share
 import type { Meeting, Store } from '../store'
 import type { NotesModel } from './model'
 import type { NoteSaveResult, NoteSide, NoteStatus, NoteView } from '../../shared/types'
-import { cleanTitle, enhance, languageName, titlePrompt, type Llm, type PartSummary } from './enhance'
+import { cleanTitle, enhance, notesLanguageName, titlePrompt, type Llm, type PartSummary } from './enhance'
 import { meetingWords } from '../vocab'
 import { BUILT_IN_TEMPLATES, templateIn, type Template, type TemplateId } from '../../shared/summaryTemplates'
 import { seriesOf } from '../../shared/calendarIdentity'
@@ -295,7 +295,7 @@ export function hookNotes(p: {
       const n = currentNotes(id)
       // shortcut: title-only refreshes read the first 6000 characters; expand if long notes need later context.
       const context = (n.enhanced ?? n.mine).slice(0, 6000)
-      const t = cleanTitle(await (ask ? ask(llm) : llm.chat(`${titlePrompt(p.summaryLanguage?.() ? '' : languageName(m.language ?? p.language(id)), me, m.attendees)}\n\nNotes:\n${context}`,
+      const t = cleanTitle(await (ask ? ask(llm) : llm.chat(`${titlePrompt(p.summaryLanguage?.() ? '' : notesLanguageName(m.language ?? p.language(id)), me, m.attendees)}\n\nNotes:\n${context}`,
         () => {}, { maxTokens: 40, temperature: 0.3 })), me)
       // renamed or people changed while it was asked for: discard the obsolete answer.
       if (!t || signal.aborted || !current()) return
