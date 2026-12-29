@@ -707,6 +707,8 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   const pauseRecording = (id: unknown, paused: unknown) => {
     if (!isId(id) || typeof paused !== 'boolean' || activeMeeting()?.id !== id) return false
     const changed = setRecordingPaused(id, paused)
+    // #489: a pause left no line, so a log couldn't say whether a later mute came while paused
+    console.info('REC', `${paused ? 'pause' : 'resume'} meeting=${id} ok=${changed}`)
     if (changed) { pauseMeetingClock(id, paused); win?.webContents.send('meetings:changed') }
     return changed
   }
