@@ -17,7 +17,9 @@ import { clipStart, hearsClip } from './speedCheck'
 import { MissingDictationModel } from '../../shared/dictation'
 import { createParakeetReader, createTranscriber, type Line, type Target, type Transcribe } from './transcribe'
 import { parakeetCovers } from './parakeet'
-import { cohereFirst, engineFor } from './routes'
+import { codeOf, cohereFirst, engineFor } from './routes'
+import { inChineseScript } from './hanScript'
+import { language as uiLanguage } from '../../shared/i18n'
 import { forkCohere } from './cohere'
 import { meetingWords, respell, whisperPrompt } from '../vocab'
 import { applyDictionary, type DictionaryEntry } from '../../shared/dictionary'
@@ -555,7 +557,11 @@ export function hookTranscription(p: {
       }, holdMs: p.holdMs, extraWaitMs: p.extraWaitMs, onWarn: warnOnce,
         ...(theirs.length ? { theirs } : {}),
         nameOf: (a, b) => p.store.meeting?.(id)?.source === 'audio-file' ? AUDIO_SPEAKER : options?.nameOf?.(a, b) ?? p.nameOf?.(id, a, b) ?? previousSpeaker(priorSegments,'them',a,b),
-        respell: (t) => { const m = p.store.meeting?.(id); return applyDictionary(t, p.dictionary?.() ?? [], text => m ? respell(text, meetingWords(m)) : text) },
+        respell: (t) => {
+          const m = p.store.meeting?.(id)
+          const said = codeOf(language() ?? meetingLanguage(id)) === 'zh' ? inChineseScript(t, uiLanguage()) : t
+          return applyDictionary(said, p.dictionary?.() ?? [], text => m ? respell(text, meetingWords(m)) : text)
+        },
         cleanMic: cleanMic && ((ms, x) => cleanMic.push(ms, x)) }) : null,
     }
     if (s.speech) s.pipeline?.setQuickReads(false)

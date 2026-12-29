@@ -4,7 +4,7 @@ import type { Meeting, Segment, Store } from '../store'
 import type { NotesModel } from './model'
 import type { Queue } from './queue'
 import { READ_BACKLOG_MS } from './queue'
-import { cutTurn, languageName, partBudget, reusable, summaryHead, summaryPrompt, SUMMARY_TOKENS, tidyNotes, transcriptHead, transcriptText, wholeBudget, type PartSummary } from './enhance'
+import { cutTurn, notesLanguageName, partBudget, reusable, summaryHead, summaryPrompt, SUMMARY_TOKENS, tidyNotes, transcriptHead, transcriptText, wholeBudget, type PartSummary } from './enhance'
 
 /**
  * Reading a meeting into the notes model while it is recorded, so the notes start within seconds of stopping
@@ -119,7 +119,7 @@ export async function readInSteps(held: string, text: string, read: (text: strin
 type Session = { startedAt: number; readMs: number; parts: PartSummary[]; counts: Map<string, number>; stopTimer?: () => void; queued?: boolean }
 
 /** the language the summaries are written in: the meeting's own once saved, else the one heard most so far */
-const languageOf = (store: Pick<Store, 'meeting'>, guess: (id: string) => string | null, id: string) => languageName(store.meeting(id)?.language ?? guess(id))
+const languageOf = (store: Pick<Store, 'meeting'>, guess: (id: string) => string | null, id: string) => notesLanguageName(store.meeting(id)?.language ?? guess(id))
 
 export function hookReadAhead(p: {
   store: Pick<Store, 'segments' | 'meeting'>
