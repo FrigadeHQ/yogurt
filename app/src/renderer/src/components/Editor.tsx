@@ -73,7 +73,7 @@ export function Editor(p: {
       StreamingInk,
       Extension.create({ name: 'arrows', addProseMirrorPlugins: () => arrows }),
     ],
-    content: mdToDoc(p.markdown, { streaming: p.streaming, tables: true }),
+    content: mdToDoc(p.markdown, { streaming: p.streaming, tables: true, breaks: true }),
     editable: p.editable ?? true,
     shouldRerenderOnTransaction: false,
     editorProps: { attributes: {
@@ -93,7 +93,7 @@ export function Editor(p: {
       // a real table copied from a page or a doc comes as HTML, which the editor already reads; code editors send
       // HTML too, but with the Markdown as text in it
       if (/<table[\s>]/i.test(event.clipboardData?.getData('text/html') ?? '')) return false
-      const json = mdToDoc(text, { tables: true })
+      const json = mdToDoc(text, { tables: true, breaks: true })
       if (!json.content!.some(b => b.type === 'table')) return false
       const doc = view.state.schema.nodeFromJSON(json)
       view.dispatch(view.state.tr.replaceSelection(new Slice(doc.content, 0, 0)).scrollIntoView())
@@ -131,7 +131,7 @@ export function Editor(p: {
     if (docToMd(editor.getJSON() as Parameters<typeof docToMd>[0]) !== p.markdown || p.streaming) {
       const undo = pageUndo.current
       undo?.history.invalidate(undo.field)
-      update.command(({ tr }) => { closeHistory(tr); return true }).setMeta('addToHistory', false).setContent(mdToDoc(p.markdown, { streaming: p.streaming, tables: true }), { emitUpdate: false })
+      update.command(({ tr }) => { closeHistory(tr); return true }).setMeta('addToHistory', false).setContent(mdToDoc(p.markdown, { streaming: p.streaming, tables: true, breaks: true }), { emitUpdate: false })
     }
     update.run()
     depth.current = undoDepth(editor.state)
