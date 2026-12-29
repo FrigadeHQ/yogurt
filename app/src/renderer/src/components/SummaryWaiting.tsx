@@ -3,11 +3,11 @@ import { clock } from '../../../shared/transcript'
 import type { SummaryStep } from '../summaryPresentation'
 import { Check, Circle } from './Icons'
 
-/** Words only: the tab and the toolbar carry the spinner. The line has the same sweep of light as a step in Ask, also while the summary waits its turn. */
+/** The tab and toolbar carry the spinner. Only the current status or time range shimmers. The key lets each new status fade in. */
 export function SummaryWaiting({ step }: { step: SummaryStep }) {
   if (step.phase !== 'parts') return (
     <p data-testid="note-enhanced-waiting" className="text-[15px] text-muted" aria-hidden="true">
-      <span className="chat-step">{step.label}</span>
+      <span key={step.label} className="summary-step">{step.label}</span>
     </p>
   )
 
@@ -21,7 +21,7 @@ export function SummaryWaiting({ step }: { step: SummaryStep }) {
           <span className="summary-reading-marker">
             {done ? <Check size={14} strokeWidth={2.5} /> : active ? <Circle size={8} fill="currentColor" /> : <Circle size={10} />}
           </span>
-          <bdi dir="ltr" className={`tabular-nums whitespace-nowrap${active ? ' chat-step' : ''}`}>{clock(startMs)} – {clock(endMs)}</bdi>
+          <bdi dir="ltr" className={`tabular-nums whitespace-nowrap${active ? ' summary-step' : ''}`}>{clock(startMs)} – {clock(endMs)}</bdi>
           {done && name && <bdi className="truncate text-ink" title={name}>{name}</bdi>}
           {done && <span className="sr-only"> · {t('Read')}</span>}
         </li>
