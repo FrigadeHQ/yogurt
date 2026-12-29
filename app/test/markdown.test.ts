@@ -68,6 +68,58 @@ describe('markdown', () => {
       expect(docToMd(mdToDoc(md))).toBe(md)
     })
   }
+  it('keeps a line break, in a paragraph and in a list item', () => {
+    const lines = (...texts: string[]): PMNode => ({ type: 'paragraph', content: texts.flatMap((text, i) => [...(i ? [{ type: 'hardBreak' }] : []), ...(text ? [{ type: 'text', text }] : [])]) })
+    const item = (...content: PMNode[]): PMNode => ({ type: 'listItem', content })
+    const nested: PMNode = { type: 'orderedList', attrs: { start: 1 }, content: [item(lines('in', 'side'))] }
+    for (const content of [
+      [lines('one', 'two'), p('three')],
+      [lines('one', '', 'three')],
+      [lines('one', '- not a bullet', '# not a heading', '1. not a number')],
+      [{ type: 'bulletList', content: [item(lines('one', 'two'), nested), item(p('next'))] }],
+    ]) {
+      const doc: PMNode = { type: 'doc', content }
+      expect(mdToDoc(docToMd(doc), { breaks: true })).toEqual(doc)
+    }
+    const bold = [{ type: 'bold' as const }]
+    const marked: PMNode = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'a', marks: bold }, { type: 'hardBreak', marks: bold }, { type: 'text', text: 'b' }] }] }
+    expect(docToMd(marked)).toBe('**a**  \nb')
+    // nothing to see after the last line, and one-line blocks stay on one line
+    expect(docToMd({ type: 'doc', content: [lines('one', ''), p('two')] })).toBe('one\ntwo')
+    expect(docToMd({ type: 'doc', content: [{ ...lines('one', 'two'), type: 'heading', attrs: { level: 2 } }] })).toBe('## one two')
+  })
+  it('does not take the end of a paragraph for a line break', () => {
+    expect(mdToDoc(docToMd({ type: 'doc', content: [p('one   '), p('two')] }), { breaks: true }).content).toHaveLength(2)
+    const item: PMNode = { type: 'bulletList', content: [{ type: 'listItem', content: [p('one   ')] }] }
+    expect(mdToDoc(docToMd({ type: 'doc', content: [item, p('two')] }), { breaks: true }).content).toHaveLength(2)
+    for (const next of ['', '- item', '## Heading']) expect(mdToDoc(`one  \n${next}`, { breaks: true }).content).toHaveLength(2)
+    expect(mdToDoc('one  \n| a | b |\n| --- | --- |', { breaks: true, tables: true }).content!.map(b => b.type)).toEqual(['paragraph', 'table'])
+    // only where breaks are asked for
+    expect(mdToDoc('one  \ntwo').content).toHaveLength(2)
+  })
+  it('keeps bold and italic when the space beside the word has the mark too', () => {
+    const doc = (...content: PMNode[]): PMNode => ({ type: 'doc', content: [{ type: 'paragraph', content }] })
+    for (const [type, mark] of [['italic', '*'], ['bold', '**']] as const) {
+      const md = docToMd(doc({ type: 'text', text: 'ask' }, { type: 'text', text: ' Priya ', marks: [{ type }] }, { type: 'text', text: 'today' }))
+      expect(md).toBe(`ask ${mark}Priya${mark} today`)
+      expect(mdToDoc(md).content![0].content![1]).toEqual({ type: 'text', text: 'Priya', marks: [{ type }] })
+    }
+    expect(docToMd(doc({ type: 'text', text: 'b ', marks: [{ type: 'bold' }, { type: 'italic' }] }, { type: 'text', text: 'c', marks: [{ type: 'bold' }] }))).toBe('***b* c**')
+  })
+  it('keeps the whole address of a link with brackets in it', () => {
+    for (const href of ['https://en.wikipedia.org/wiki/Mercury_(planet)', 'https://x.io/a_(b_(c))', 'https://x.io/a)b', 'https://x.io/(a', 'https://x.io/a)(b', 'https://x.io/a\\(b)\\']) {
+      const doc: PMNode = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'see (' }, { type: 'text', text: 'this', marks: [{ type: 'link', attrs: { href } }] }, { type: 'text', text: ') now' }] }] }
+      expect(docRoundTrip(doc)).toEqual(doc)
+    }
+    // notes saved before keep their link
+    expect(mdToDoc('[a](https://x.io/b_(c))').content![0].content).toEqual([{ type: 'text', text: 'a', marks: [{ type: 'link', attrs: { href: 'https://x.io/b_(c)' } }] }])
+  })
+  it('keeps an empty item in the middle of a list', () => {
+    for (const md of ['- a\n- \n- b', '1. a\n2. \n3. b', '- a\n  - \n- b', '- a\n- ']) {
+      expect(mdToDoc(md).content).toHaveLength(1)
+      expect(roundTrip(md)).toBe(md)
+    }
+  })
   it('keeps blank lines between paragraphs', () => {
     const doc = { type: 'doc', content: [p('one'), { type: 'paragraph' }, { type: 'paragraph' }, p('two'), { type: 'paragraph' }] }
     expect(mdToDoc(docToMd(doc))).toEqual(doc)
@@ -79,7 +131,7 @@ describe('markdown', () => {
     expect(docRoundTrip(para('#'.repeat(level)))).toEqual(para('#'.repeat(level)))
   })
   it('holds an unfinished list marker until its text arrives, without changing saved literal text', () => {
-    for (const marker of ['-', '*', '+', '1.', '2)', '  - ']) {
+    for (const marker of ['-', '*', '+', '1.', '2)', '  -']) {
       const md = `Plan\n${marker}`
       expect(mdToDoc(md, { streaming: true })).toEqual(mdToDoc('Plan'))
       expect(JSON.stringify(mdToDoc(md))).toContain(marker.trim())

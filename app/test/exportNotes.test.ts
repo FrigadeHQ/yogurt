@@ -142,3 +142,7 @@ describe('shareTarget: what is copied is what is shown', () => {
     expect(shareTarget('enhanced', 'failed', true)).toEqual({ side: 'enhanced', writing: false, fellBack: false })
   })
 })
+
+it('copies a line break as a line break', () => {
+  expect(toClipboard('one  \ntwo\n- a  \n  b')).toEqual({ text: 'one\ntwo\n• a\n  b', html: '<p>one<br>two</p><ul><li>a<br>b</li></ul>' })
+})
