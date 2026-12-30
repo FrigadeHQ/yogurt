@@ -541,7 +541,8 @@ it.each([
   ['https://teams.live.com/meet/demo', 'Microsoft Teams'], ['https://example.webex.com/meet/demo', 'Webex'],
   ['https://whereby.com/demo', 'Whereby'], ['https://facetime.apple.com/join/demo', 'FaceTime'],
   ['https://discord.gg/demo', 'Discord'], ['https://around.co/demo', 'Around'], ['https://gotomeeting.com/demo', 'GoTo Meeting'],
-  ['https://zoom.us.example.test/demo', ''], ['invalid', ''],
+  ['https://meet.zoho.com/demo', 'Zoho'], ['https://meetinglab.zoho.eu/demo', 'Zoho'], ['https://meeting.zoho.com.au/demo', 'Zoho'], ['https://meet.zohocloud.ca/demo', 'Zoho'],
+  ['https://zoom.us.example.test/demo', ''], ['https://meet.zoho.com.example.test/demo', ''], ['invalid', ''],
 ])('names the join provider only for its own domain (%s)', (url, provider) => {
   const items = trayItems({ title: 'Notes', elapsedMs: 1000 }, [{ ...event, url }], now)
   expect(items.find(i => i.id === 'join-only')).toMatchObject({ id: 'join-only', label: provider ? `Join ${provider} meeting` : 'Join meeting', eventId: event.id })

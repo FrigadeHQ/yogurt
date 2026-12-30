@@ -129,6 +129,12 @@ describe('meetingLink', () => {
     expect(meetingLink('Notes at https://docs.example.com/x')).toBeNull()
     expect(meetingLink(undefined)).toBeNull()
   })
+  it.each([
+    'https://meet.zoho.com/abcd-efg-hij', 'https://meet.zoho.eu/abcd-efg-hij', 'https://meet.zoho.com.au/abcd-efg-hij', 'https://meet.zohocloud.ca/abcd-efg-hij',
+    'https://meeting.zoho.com/meeting/meeting-start?key=1234567890&x-meeting-org=987654321', 'https://meetinglab.zoho.com/meeting/meeting-start?key=1234567890',
+  ])('finds a Zoho Meeting link (%s)', url => expect(meetingLink(`Start Link :\n\n${url}\n\nNote`)).toBe(url))
+  it.each(['https://calendar.zoho.com/zc/viewevent/abc', 'https://www.zoho.com/meeting/', 'https://meet.zoho.com.example.test/abcd-efg-hij'])('leaves other Zoho links and lookalikes alone (%s)', url =>
+    expect(meetingLink(url)).toBeNull())
 })
 
 describe('upcoming', () => {

@@ -73,7 +73,9 @@ function joinLabel(url: string): string {
     const host = new URL(url).hostname.toLowerCase()
     const providers: Record<string, string> = { 'zoom.us': 'Zoom', 'zoomgov.com': 'Zoom', 'meet.google.com': 'Google Meet',
       'teams.microsoft.com': 'Microsoft Teams', 'teams.live.com': 'Microsoft Teams', 'webex.com': 'Webex',
-      'whereby.com': 'Whereby', 'facetime.apple.com': 'FaceTime', 'discord.gg': 'Discord', 'around.co': 'Around', 'gotomeeting.com': 'GoTo Meeting' }
+      'whereby.com': 'Whereby', 'facetime.apple.com': 'FaceTime', 'discord.gg': 'Discord', 'around.co': 'Around', 'gotomeeting.com': 'GoTo Meeting',
+      'zoho.com': 'Zoho', 'zoho.eu': 'Zoho', 'zoho.in': 'Zoho', 'zoho.com.au': 'Zoho', 'zoho.com.cn': 'Zoho', 'zoho.jp': 'Zoho',
+      'zoho.sa': 'Zoho', 'zoho.ae': 'Zoho', 'zoho.uk': 'Zoho', 'zohocloud.ca': 'Zoho' }
     const domain = Object.keys(providers).find(domain => host === domain || host.endsWith('.' + domain))
     if (domain) return t('Join {provider} meeting', { provider: providers[domain] })
   } catch { /* Unknown links retain the generic join action. */ }
