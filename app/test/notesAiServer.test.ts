@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
-import { serverLlm, serverModels } from '../src/main/notesAi/server'
+import { serverFetch, serverLlm, serverModels } from '../src/main/notesAi/server'
 import { NotesAiError } from '../src/main/notesAi/error'
 
 // A stand-in OpenAI-compatible server on 127.0.0.1: what Ollama, LM Studio and others answer
@@ -83,5 +83,17 @@ describe('an OpenAI-compatible server', () => {
     const { url, seen } = await serve((_q, res) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ data: [{ id: 'qwen3:8b' }, { id: 'nomic-embed-text' }, { id: 'gemma3' }] })) })
     expect(await serverModels(url, { key: 'k', name: 'Ollama' })).toEqual(['qwen3:8b', 'gemma3'])
     expect(seen[0]).toMatchObject({ path: '/v1/models', auth: 'Bearer k' })
+  })
+})
+
+describe('behind a company proxy (#503)', () => {
+  afterEach(() => serverFetch(fetch))
+  it('sends the model list and the notes through the fetch the app gives it, as model downloads do', async () => {
+    const { url } = await serve((q, res) => (q.url?.endsWith('/models') ? res.end(JSON.stringify({ data: [{ id: 'gpt-4o' }] })) : sse(res, [{ content: 'Hi.' }])))
+    const used: string[] = []
+    serverFetch((u, init) => { used.push(String(u)); return fetch(u, init) })
+    expect(await serverModels(url, { name: 'Azure' })).toEqual(['gpt-4o'])
+    expect(await serverLlm({ url, model: 'gpt-4o', name: 'Azure' }).chat('Notes?', () => {})).toBe('Hi.')
+    expect(used).toEqual([`${url}/models`, `${url}/chat/completions`])
   })
 })

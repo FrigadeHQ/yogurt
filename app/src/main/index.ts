@@ -101,6 +101,7 @@ import { hideYogurt, installAppMenu } from './appMenu'
 import { backendOrder, engineShim, SHIM, UtilityEngine } from './engine'
 import { createNotesModel } from './notes/model'
 import { createNotesRouter, providerLlm, type SavedNotesAi } from './notesAi/router'
+import { serverFetch } from './notesAi/server'
 import { createNotesAiSettings } from './notesAi/settings'
 import { detectNotesAi, findCli } from './notesAi/detect'
 import { openSignIn } from './notesAi/signIn'
@@ -299,12 +300,13 @@ function createWindow() {
   presentMain()
 }
 
-/** how every model file is fetched */
-const modelDownloads = () => downloadDeps(proxyAwareFetch({
-  // behind a system proxy (Clash, v2rayN, a company's) the downloads go through it, as the browser does (#199)
+/** behind a system proxy (Clash, v2rayN, a company's) requests go through it, as the browser does (#199) */
+const proxied = () => proxyAwareFetch({
   resolveProxy: (url) => session.defaultSession.resolveProxy(url),
   systemFetch: (url, init) => net.fetch(url, init),
-}))
+})
+/** how every model file is fetched */
+const modelDownloads = () => downloadDeps(proxied())
 /** First-run downloads: speech, speaker and notes models. Fake mode swaps in instant downloads and a fixed Mac. */
 /** Windows and Linux: what graphics the notes engine can use; null when it can't tell (or crashed checking: it then runs without them) */
 let probeGpu: () => Promise<GpuProbe | null> = async () => null
@@ -810,6 +812,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
 }
 
 app.whenReady().then(() => {
+  serverFetch(proxied())
   if (!primary) return
   // Apply the saved icon before startup work or any window can show the bundle icon.
   const iconSettings = loadSettings(join(userDataDir(), 'settings.json'))
