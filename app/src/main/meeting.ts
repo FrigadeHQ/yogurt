@@ -9,7 +9,7 @@ import { transcriptionTimingSetting, summaryTimingSetting, type Settings } from 
 /**
  * A meeting's life: optionally prepare a note, start recording, then stop (state stopped, end time).
  * Capture, transcription and the notes queue plug in through the hooks below, so none of them is known here.
- * Nothing starts by itself: only the person's click calls startMeeting.
+ * An opted-in detected call uses the same start hooks as a click.
  */
 let store: Store | undefined
 let active: Meeting | null = null
@@ -17,7 +17,8 @@ let active: Meeting | null = null
 const pendingStops = new Map<string, Meeting>()
 
 export type RecordingStart = Meeting & { resume?: { part: number; startMs: number; startedAt: number; capturedMs: number } }
-type Hook = (m: RecordingStart) => void
+export type RecordingStop = Meeting & { discarded?: boolean }
+type Hook = (m: RecordingStart & RecordingStop) => void
 let clock: { startedAt: number; before: number; pausedAt: number | null; pausedMs: number; measured: boolean } | null = null
 const starts: Hook[] = [], stops: Hook[] = [], savedStops: Hook[] = [], changes: Hook[] = [], binds: Hook[] = []
 const on = (list: Hook[]) => (fn: Hook) => { list.push(fn); return () => { const i = list.indexOf(fn); if (i >= 0) list.splice(i, 1) } }
@@ -33,7 +34,7 @@ export const onMeetingChange = on(changes)
 export const onMeetingBound = on(binds)
 
 // A hook that throws must never take the recording down with it
-function run(list: Hook[], m: RecordingStart) {
+function run(list: Hook[], m: RecordingStart & RecordingStop) {
   for (const fn of [...list]) { try { fn(m) } catch (e) { console.error('meeting hook failed', e) } }
 }
 
@@ -76,13 +77,30 @@ export const withStopState = <T extends Meeting>(m: T): T => {
   return pending ? { ...m, state: 'stopped', endedAt: pending.endedAt, ...(pending.durationMs == null ? {} : { durationMs: pending.durationMs }) } : withRecorded(m)
 }
 
-export function startMeeting(p: { title: string; event: CalEvent | null; app: string | null; folderId?: string }): Meeting {
+/** Cancel has its own completion path. Never queue the discarded audio for a summary or transcription. */
+export function discardAction(id: string, preparedAt: number | null) {
+  // A Resume can have the same note id, even the same startedAt, but never the same clock.
+  const session = clock
+  return () => {
+    if (!store || !active || active.id !== id || !session || session !== clock) return false
+    const stopped: RecordingStop = { ...active, state: 'stopped', endedAt: Date.now(), discarded: true }
+    try { store.discardRecording(active, preparedAt) }
+    catch (error) { console.error('Could not save pending recording discard', error) }
+    active = null; clock = null
+    run(stops, stopped)
+    run(changes, stopped)
+    return true
+  }
+}
+
+export function startMeeting(p: { title: string; event: CalEvent | null; app: string | null; folderId?: string },
+  canStartPrepared?: (note: Meeting) => boolean): Meeting {
   if (!store) throw new Error('Meetings are not ready yet')
   if (active) return active
   // first, so a note linked before the event moved is found by its new id
   if (p.event) refreshEventSnapshots([p.event])
   const existing = p.event && eventIds(p.event).map((id) => store!.meetingForEvent(id)).find(Boolean)
-  if (existing?.state === 'prepared') return startPreparedMeeting(existing.id, p.app)!
+  if (existing?.state === 'prepared' && (!canStartPrepared || canStartPrepared(existing))) return startPreparedMeeting(existing.id, p.app)!
   // Finished notes open their guarded Resume action before capture can append to them.
   if (existing) return withStopState(store.meeting(existing.id)!)
   const title = p.title || t('Meeting')
@@ -177,16 +195,17 @@ export function stopMeeting(id: string, by?: StopBy): MeetingView | undefined {
   if (!store) return undefined
   const pending = pendingStops.get(id)
   if (pending) return { ...pending, stopSavePending: true }
-  // Stopping live capture must never depend on a successful database read.
-  const cur = active?.id === id ? active : store.meeting(id)
-  if (!cur || cur.state !== 'recording') return cur
+  // A late Stop from the menu must not finalize a cancelled capture while
+  // its files are flushing. Only the live session can run the stop hooks.
+  if (active?.id !== id) return store.meeting(id)
+  const cur = active
   const endedAt = Date.now()
-  const durationMs = active?.id === id && clock?.measured ? recordedMs(endedAt) : undefined
+  const durationMs = clock?.measured ? recordedMs(endedAt) : undefined
   const m: Meeting = { ...cur, state: 'stopped', endedAt, ...(durationMs == null ? {} : { durationMs }) }
   // #127: a recording that ended a second in left no trace of what ended it
   console.info(`CALL stop meeting=${id} app=${cur.app ?? 'none'} by=${by ?? 'unknown'} after_ms=${Math.max(0, endedAt - cur.startedAt)}`)
   pendingStops.set(id, m)
-  if (active?.id === id) { active = null; clock = null }
+  active = null; clock = null
   run(stops, m)
   const saved = retryStopSave(id)
   return saved ? m : { ...m, stopSavePending: true }

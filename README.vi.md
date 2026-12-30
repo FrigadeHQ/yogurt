@@ -232,7 +232,7 @@ Dữ liệu cuộc họp được giữ trên máy trừ khi bạn chia sẻ ghi
 
 <br>
 
-> Yogurt kiểm tra những ứng dụng nào đang dùng micrô của bạn. Với cuộc gọi trong trình duyệt, Yogurt còn kiểm tra tiêu đề thẻ hoặc sự kiện trên lịch có thời gian gần thời điểm đó và có liên kết cuộc gọi. Khi phát hiện cuộc gọi, Yogurt gợi ý ghi âm và chỉ bắt đầu khi bạn đồng ý.
+> Yogurt kiểm tra những ứng dụng nào đang dùng micrô của bạn. Với cuộc gọi trong trình duyệt, Yogurt còn kiểm tra tiêu đề thẻ hoặc sự kiện trên lịch có thời gian gần thời điểm đó và có liên kết cuộc gọi. Theo mặc định, Yogurt hỏi bạn trước khi ghi âm. Nếu bạn bật “Tự động ghi âm cuộc gọi” trong phần cài đặt, Yogurt sẽ bắt đầu ghi âm khi phát hiện cuộc gọi và thông báo ghi âm sẽ thay thế lời nhắc cuộc họp.
 
 </details>
 

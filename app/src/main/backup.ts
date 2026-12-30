@@ -79,6 +79,11 @@ function plans(into: DatabaseSync, from: DatabaseSync, list: Array<{ table: stri
     const pks = mine.filter((c) => c.pk > 0)
     const ownNumber = pks.length === 1 && pks[0].type.toUpperCase() === 'INTEGER' ? pks[0].name : undefined
     const have = new Set(columns(from, table).map((c) => c.name))
+    // A local instruction to delete audio must never be imported into another library.
+    if (table === 'meetings') {
+      have.delete('discard_started_at')
+      have.delete('discard_prepared_at')
+    }
     const cols = mine.map((c) => c.name).filter((c) => have.has(c) && c !== ownNumber)
     return { table, cols, read: from.prepare(`SELECT ${cols.map(q).join(', ')} FROM ${q(table)} WHERE ${q(column)} = ?`),
       write: into.prepare(`INSERT INTO ${q(table)} (${cols.map(q).join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`) }
@@ -159,6 +164,10 @@ export async function exportBackup(o: { db: DatabaseSync; meetingsDir: string; o
   let staging: string | undefined
   try {
     const file = join(work, 'yogurt.db')
+    // Cancellation can still be flushing audio after the save panel closes.
+    if (o.db.prepare("SELECT 1 FROM meetings WHERE state = 'recording' AND discard_started_at = started_at").get()) {
+      throw new Error('Recording discard still in progress')
+    }
     o.db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`)
     const snap = new DatabaseSync(file)
     // meetings in the Trash are on their way out: not in the backup (their rows go with them by ON DELETE CASCADE)

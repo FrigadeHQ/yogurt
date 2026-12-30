@@ -232,7 +232,7 @@ Os dados das reuniões ficam no seu computador, a menos que você compartilhe um
 
 <br>
 
-> Ele verifica quais apps estão usando o microfone. Para chamadas no navegador, também verifica o título da aba ou se há um evento no calendário com horário próximo e link de chamada. Quando detecta a chamada, o Yogurt oferece a opção de gravar, e a gravação só começa se você aceitar.
+> Ele verifica quais apps estão usando o microfone. Para chamadas no navegador, também verifica o título da aba ou se há um evento no calendário com horário próximo e link de chamada. Por padrão, o Yogurt pergunta antes de gravar. Se você ativar “Gravar chamadas automaticamente” nos ajustes, a gravação começa quando uma chamada é detectada e a notificação de gravação substitui os lembretes de reunião.
 
 </details>
 

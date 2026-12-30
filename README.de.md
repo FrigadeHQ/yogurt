@@ -232,7 +232,7 @@ Deine Meetingdaten bleiben auf deinem Rechner, sofern du keine Notiz teilst, und
 
 <br>
 
-> Yogurt prüft, welche Apps dein Mikrofon verwenden. Bei Anrufen im Browser prüft Yogurt außerdem den Tab-Titel oder einen zeitlich passenden Kalendertermin mit Anruflink. Daraufhin bietet Yogurt dir die Aufnahme an und startet sie erst, wenn du dich dafür entscheidest.
+> Yogurt prüft, welche Apps dein Mikrofon verwenden. Bei Anrufen im Browser prüft Yogurt außerdem den Tab-Titel oder einen zeitlich passenden Kalendertermin mit Anruflink. Standardmäßig fragt Yogurt vor der Aufnahme. Wenn du in den Einstellungen „Anrufe automatisch aufnehmen“ aktivierst, startet die Aufnahme, sobald Yogurt einen Anruf erkennt. Die Aufnahmemitteilung ersetzt dann die Meeting-Erinnerungen.
 
 </details>
 

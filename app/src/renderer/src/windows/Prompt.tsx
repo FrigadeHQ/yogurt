@@ -21,7 +21,7 @@ export function Prompt() {
   if (!view) return <div className="h-full bg-bg" />
   // Measure on a new reminder or language, independently of the clock ticking inside the card.
   const measure = (card: HTMLDivElement | null) => {
-    if (!card || view.kind === 'stop') return
+    if (!card || view.kind === 'stop' || view.kind === 'started') return
     try {
       window.yogurt.prompt.size(view.key, view.kind === 'reminder' ? reminderWidth(card) : undefined)
     } catch (error) {
@@ -63,6 +63,9 @@ export function PromptCard({ view, onAction, ref }: { view: PromptView; onAction
   const action = useRef(onAction)
   action.current = onAction
   const start = view.kind === 'start', reminder = view.kind === 'reminder'
+  const started = view.kind === 'started'
+  const countdown = start || started
+  const [cancelHint, setCancelHint] = useState(false)
   const [fromReminder] = useState(reminder)
   const reminderKey = reminder ? view.key : undefined
   const pin = () => {
@@ -70,10 +73,10 @@ export function PromptCard({ view, onAction, ref }: { view: PromptView; onAction
     setPinned(true)
   }
   useEffect(() => {
-    if (!start || pinned) return
+    if (!countdown || pinned) return
     timer.current = setTimeout(() => action.current('close'), 12_000)
     return () => clearTimeout(timer.current)
-  }, [start, pinned])
+  }, [countdown, pinned])
   useEffect(() => {
     if (reminderKey === undefined) return
     setPinned(false)
@@ -83,24 +86,32 @@ export function PromptCard({ view, onAction, ref }: { view: PromptView; onAction
   }, [reminderKey])
 
   const name = view.title || (start && view.app ? t('{app} call', { app: view.app }) : t('Meeting'))
+  const heading = started ? t('Recording started for {meeting}', { meeting: name }) : reminder ? name : start ? t('Take notes?') : t('Stop recording?')
+  const hint = started && (cancelHint ? t('Stop and discard this recording.') : view.remind ? t("Let everyone know you're recording.") : '')
   // Beside a green or red icon the purple countdown and time read as a second, stray colour: they go neutral.
   const plain = colouredAppIcon(useAppIcon())
   return (
     <div ref={ref} data-testid="prompt" data-kind={view.kind} data-from-reminder={fromReminder} data-paused={pinned} data-plain={plain || undefined} className="call-prompt"
       onPointerEnter={pin} onFocusCapture={pin}>
-      {start && <span data-testid="prompt-countdown" className="call-prompt-countdown" aria-hidden="true" />}
+      {countdown && <span data-testid="prompt-countdown" className="call-prompt-countdown" aria-hidden="true" />}
       <div className="call-prompt-heading">
         <AppIcon className="call-prompt-icon" />
         <div className="min-w-0 flex-1">
-          <p data-testid="prompt-heading" className="call-prompt-label" title={reminder ? name : undefined}>{reminder ? name : start ? t('Take notes?') : t('Stop recording?')}</p>
-          {reminder ? <p data-testid="prompt-time" className="call-prompt-title" title={eventTimeRange(view.start, view.end)}>
+          <p data-testid="prompt-heading" className="call-prompt-label" title={reminder || started ? heading : undefined}>{heading}</p>
+          {started ? hint && <p className="call-prompt-title" title={hint}>{hint}</p> : reminder ? <p data-testid="prompt-time" className="call-prompt-title" title={eventTimeRange(view.start, view.end)}>
             <span className="call-prompt-relative" role="timer" aria-live="off">{reminderTime(view.start, now)}</span>
             {' · '}{eventTimeRange(view.start, view.end)}
           </p> : <p data-testid="prompt-title" className="call-prompt-title" title={view.title || name}>{name}</p>}
         </div>
       </div>
       <div className="call-prompt-actions">
-        {reminder ? <>
+        {started ? (
+          <button data-testid="prompt-cancel-recording" className="workspace-button" aria-description={t('Stop and discard this recording.')}
+            onPointerEnter={() => setCancelHint(true)} onPointerLeave={() => setCancelHint(false)}
+            onFocus={() => setCancelHint(true)} onBlur={() => setCancelHint(false)} onClick={() => onAction('cancel-recording')}>
+            {t('Cancel')}
+          </button>
+        ) : reminder ? <>
           <button data-testid="prompt-join-record" className="workspace-button" onClick={() => onAction('join-record')}>
             {t('Join and record')}
           </button>
@@ -122,7 +133,7 @@ export function PromptCard({ view, onAction, ref }: { view: PromptView; onAction
           </>
         )}
       </div>
-      {!reminder && <ActionTooltip><button data-testid={start ? 'prompt-close' : 'prompt-dismiss-stop'} aria-label={t(start ? 'Not now' : 'Close')} className="ghost-btn workspace-icon" onClick={() => onAction('close')}>
+      {!reminder && <ActionTooltip><button data-testid={started ? 'prompt-dismiss-recording' : start ? 'prompt-close' : 'prompt-dismiss-stop'} aria-label={started ? t('Close notification and keep recording') : t(start ? 'Not now' : 'Close')} className="ghost-btn workspace-icon" onClick={() => onAction('close')}>
         <X size={16} aria-hidden="true" />
       </button></ActionTooltip>}
     </div>

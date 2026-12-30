@@ -1,6 +1,6 @@
-import type { RecordingStart } from '../meeting'
+import type { RecordingStart, RecordingStop } from '../meeting'
 import { micVoice } from '../../shared/micVoice'
-import type { Meeting, Segment, Store } from '../store'
+import type { Segment, Store } from '../store'
 import type { NotesModel } from './model'
 import type { Queue } from './queue'
 import { READ_BACKLOG_MS } from './queue'
@@ -134,7 +134,7 @@ export function hookReadAhead(p: {
   /** the transcript is all saved, after the meeting stops */
   transcribed: (id: string) => Promise<void>
   onStart: (fn: (m: RecordingStart) => void) => unknown
-  onStop: (fn: (m: Meeting) => void) => unknown
+  onStop: (fn: (m: RecordingStop) => void) => unknown
   now?: () => number
   every?: (fn: () => void, ms: number) => () => void
   /** local checks on short clips read ahead more often (default READ_EVERY_MS) */
@@ -214,6 +214,7 @@ export function hookReadAhead(p: {
     const s = sessions.get(m.id)
     if (!s) return
     s.stopTimer?.(); s.stopTimer = undefined
+    if (m.discarded) { sessions.delete(m.id); kept.delete(m.id); return }
     void p.transcribed(m.id)
       // stopped by the person meanwhile: nothing more of the meeting is read until they continue it
       .then(() => (p.store.meeting(m.id)?.transcriptionState === 'stopped' ? undefined : p.queue.enqueue(job(m.id, s, true), 'readahead', m.id)))

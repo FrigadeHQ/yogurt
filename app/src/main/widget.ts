@@ -219,8 +219,12 @@ export function createWidget(d: { open(meetingId: string): void; stop(meetingId:
     model.start({ id: m.id, title: m.title, transcriptionDeferred: m.transcriptionDeferred, transcriptionManual: m.transcriptionState === 'manual', startedAt: m.resume ? m.resume.startedAt - m.resume.capturedMs : m.startedAt })
     open(); push()
   })
-  onMeetingStop((m: Meeting) => {
+  onMeetingStop((m) => {
     if (model.meetingId !== m.id || model.view(Date.now())?.kind !== 'recording') return
+    if (m.discarded) {
+      model.hide(); close(); push()
+      return
+    }
     // The following change event reports whether the stopped metadata was saved.
     model.stop(Date.now())
     notifyOnChange = true
