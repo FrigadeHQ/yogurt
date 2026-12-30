@@ -1,5 +1,5 @@
 import type { Meeting } from './store'
-import { callAppName, callGone, callRunners, decide, ended, HUNG_UP_MS, windowGone, WINDOW_GONE_MS, type Prompt, type Signals } from './detect'
+import { callAppName, callGone, callRunners, decide, ended, HUNG_UP_MS, NO_JOIN_SCREEN, windowGone, WINDOW_GONE_MS, type Prompt, type Signals } from './detect'
 import type { Reading } from './detectSignals'
 
 /** Everything the watcher needs from outside, so tests and fake mode can stand in */
@@ -19,6 +19,8 @@ export type WatchDeps = {
   hide(): void
   /** ms both tracks have been quiet; capture plugs in later (0 until then) */
   silentMs?(): number
+  /** ms the call's side (the other people) has been quiet, whatever the person's own mic hears (0 until known) */
+  callSilentMs?(): number
   /** stop the recording because its call ended (no question asked) */
   autoStop?(m: Meeting): void
   /** the "Stop recording when the call ends" setting; off or missing: ask instead */
@@ -167,13 +169,15 @@ export class Watcher {
     // started by hand (no call app yet: New note, the agenda): the mic alone never stops it, only asks (a pre-join
     // screen lets go of the mic); its call window going away does. Join and record
     // starts with no app too, but it is a call: like a card start it stops once its call app was on the mic and has gone
-    const byHand = starting ? !m.app && !this.joins.has(m.id) : this.rec!.byHand
+    const handStart = !m.app && !this.joins.has(m.id)
     const recent = starting && this.idleCall && now - this.idleCall.at <= 6000 ? this.idleCall.app : null
     const observed = decide({ ...s, recording: false }, now, new Set())?.app ?? null
     if (!m.app && (observed || recent)) {
       m = this.d.bindApp(m.id, (observed || recent)!) ?? m
       if (m.app) console.info(`CALL bind meeting=${m.id} app=${m.app} via=${observed ? 'mic' : 'recent-mic'}`)
     } else if (starting) console.info(`CALL watch meeting=${m.id} app=${m.app ?? 'none'}`)
+    // a FaceTime or WhatsApp call already on when it started by hand is its call: no join screen to let go of the mic (#380)
+    const byHand = starting ? handStart && !NO_JOIN_SCREEN.has(m.app ?? '') : this.rec!.byHand
     if (starting) {
       this.rec = { id: m.id, lastMic: now, snoozeUntil: 0, seen: !!m.app && this.idleMic.has(m.app), stopped: false, byHand }
       this.idleCall = null; this.idleMic.clear()
@@ -190,6 +194,7 @@ export class Watcher {
     const using = !m.app || onMic
     if (using) r.lastMic = now
     const silentMs = this.d.silentMs?.() ?? 0
+    const callSilentMs = this.d.callSilentMs?.() ?? 0
     // A call window with people seen, then gone: the call ended, whatever the mic says (Zoom can keep it). That is no
     // pre-join screen letting go of the mic, so it ends a recording started by hand too.
     const win = m.app ? this.d.callWindow?.(m.id) ?? null : null
@@ -217,9 +222,9 @@ export class Watcher {
     const runners = callRunners(m.app)
     const appQuit = runners.length > 0 && r.seen && !runners.some((id) => s.runningApps?.includes(id)) && now - r.lastMic >= HUNG_UP_MS
     const hungUp = leftZoom || appQuit || (byWindow && !(onMic && silentMs < WINDOW_GONE_MS))
-    const byMic = !r.byHand && callGone({ app: m.app, seen: r.seen, micIdleMs: now - r.lastMic, silentMs, graceMs: this.d.graceMs })
+    const byMic = !r.byHand && callGone({ app: m.app, seen: r.seen, micIdleMs: now - r.lastMic, silentMs, callSilentMs, graceMs: this.d.graceMs })
     if ((hungUp || byMic) && this.d.autoStop && this.d.autoStopOn?.()) {
-      console.info(`CALL gone meeting=${m.id} app=${m.app} idle_ms=${now - r.lastMic} silent_ms=${silentMs} via=${appQuit ? 'app-quit' : leftZoom && !byWindow ? 'hung-up' : hungUp ? 'window' : 'mic'} window_ms=${goneMs} mic=${mic}`)
+      console.info(`CALL gone meeting=${m.id} app=${m.app} idle_ms=${now - r.lastMic} silent_ms=${silentMs} call_silent_ms=${callSilentMs} via=${appQuit ? 'app-quit' : leftZoom && !byWindow ? 'hung-up' : hungUp ? 'window' : 'mic'} window_ms=${goneMs} mic=${mic}`)
       r.stopped = true
       if (this.shown === 'stop') { this.shown = null; this.d.hide() }
       this.d.autoStop(m)
@@ -228,9 +233,9 @@ export class Watcher {
       if (hungUp && !appQuit && (onMic || !byWindow) && m.app) { const app = m.app; this.d.lookForCall?.(m, () => this.back.add(app)) }
       return
     }
-    const over = byWindow || ended(now - r.lastMic, silentMs)
+    const over = byWindow || ended(now - r.lastMic, silentMs, callSilentMs)
     if (over && this.shown !== 'stop' && now >= r.snoozeUntil) {
-      console.info(`CALL stop-card meeting=${m.id} app=${m.app ?? 'none'} reason=${byWindow ? 'window-gone' : 'mic-idle-and-silent'} window_ms=${goneMs} idle_ms=${now - r.lastMic} silent_ms=${silentMs}`)
+      console.info(`CALL stop-card meeting=${m.id} app=${m.app ?? 'none'} reason=${byWindow ? 'window-gone' : 'mic-idle-and-silent'} window_ms=${goneMs} idle_ms=${now - r.lastMic} silent_ms=${silentMs} call_silent_ms=${callSilentMs}`)
       this.shown = 'stop'; this.d.askStop(m)
     }
     else if (!over && this.shown === 'stop') { this.shown = null; this.d.hide() }

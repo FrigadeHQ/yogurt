@@ -964,6 +964,34 @@ describe('live silence for call detection', () => {
     } finally { time.mockRestore(); await r.stop(m) }
     expect(liveSilentMs(m.id)).toBe(0)
   })
+  // #257, #380: after a call the person's own mic keeps hearing the room; the call's side alone says the call is quiet
+  it.each([false, true])('the call side is quiet on its own, whatever the mic hears (deferred %s)', async deferred => {
+    let now = 10_000, ms = 0
+    const time = vi.spyOn(Date, 'now').mockImplementation(() => now)
+    const r = rig('transcription-first', { transcriber: () => [] }), m = meeting()
+    if (deferred) store.updateMeeting(m.id, { transcriptionDeferred: true, transcriptionPending: true })
+    r.begin(store.meeting(m.id)!)
+    const output = r.procs[0].proc.stdout as PassThrough
+    const frame = (voice?: 'me' | 'them', tracks: readonly ('me' | 'them')[] = ['me', 'them']) => {
+      now += 100; ms += 100
+      for (const track of tracks) output.write(encodeFrame({ t: 'pcm', track, ms, samples: voice === track ? tone(0.1) : new Float32Array(1600) }))
+    }
+    try {
+      expect(liveSilentMs(m.id, now, 'them')).toBe(0)
+      for (let i = 0; i < 201; i++) frame('me')
+      expect(liveSilentMs(m.id)).toBe(0)
+      expect(liveSilentMs(m.id, now, 'them')).toBeGreaterThanOrEqual(20_000)
+      frame('them'); expect(liveSilentMs(m.id, now, 'them')).toBe(0)
+      for (let i = 0; i < 50; i++) frame('me')
+      if (!deferred) {
+        output.write(encodeFrame({ t: 'speech', track: 'them', final: false, text: 'Still there?', startMs: ms, endMs: ms + 100 }))
+        expect(liveSilentMs(m.id, now, 'them')).toBe(0)
+      }
+      for (let i = 0; i < 50; i++) frame()
+      // the call's side not coming in is unknown, not quiet
+      now += 3001; frame(undefined, ['me']); expect(liveSilentMs(m.id, now, 'them')).toBe(0)
+    } finally { time.mockRestore(); await r.stop(m) }
+  })
   it('cannot claim silence without a speech pipeline, before capture, or for an unknown meeting', async () => {
     const r = rig('transcription-first', { modelPath: () => undefined }), m = meeting()
     expect(liveSilentMs(m.id)).toBe(0)
