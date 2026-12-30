@@ -1216,6 +1216,8 @@
   "Key (optional)": "Kunci (opsional)",
   "Model": "Model",
   "No models in {name} yet.": "Belum ada model di {name}.",
+  "Transcribe via local server…": "Transkripsi lewat server lokal…",
+  "Only send this recording to a local server you trust. If it fails, Yogurt uses its built-in models.": "Kirim rekaman ini hanya ke server lokal tepercaya. Jika gagal, Yogurt menggunakan model bawaannya.",
   "OpenAI-compatible server": "Server yang kompatibel dengan OpenAI",
   "Pick a model.": "Pilih model.",
   "Yogurt couldn’t reach {name}. Check that it’s running.": "Yogurt tidak bisa menjangkau {name}. Pastikan aplikasinya berjalan.",

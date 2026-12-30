@@ -1354,6 +1354,8 @@
   "Key (optional)": "Klucz (opcjonalnie)",
   "Model": "Model",
   "No models in {name} yet.": "W {name} nie ma jeszcze modeli.",
+  "Transcribe via local server…": "Transkrybuj na serwerze lokalnym…",
+  "Only send this recording to a local server you trust. If it fails, Yogurt uses its built-in models.": "Wyślij to nagranie tylko do zaufanego serwera lokalnego. W razie błędu Yogurt użyje wbudowanych modeli.",
   "OpenAI-compatible server": "Serwer zgodny z OpenAI",
   "Pick a model.": "Wybierz model.",
   "Yogurt couldn’t reach {name}. Check that it’s running.": "Yogurt nie mógł połączyć się z {name}. Sprawdź, czy działa.",

@@ -12,6 +12,7 @@ import { createModelStorage, modelsInUse } from './models'
 import { importPhoneRecording } from './companion/phoneImport'
 import { loadWindowState, placeWindow, saveWindowState } from './windowState'
 import { trustSystemCertificates } from './systemCerts'
+import { isLocalAsr } from '../shared/localAsr'
 import { createSavedTranscriptions } from './savedTranscription'
 import { transcriptionBusy } from '../shared/transcription'
 import { hookAudioUploads } from './audioUploadIpc'
@@ -1316,10 +1317,14 @@ app.whenReady().then(() => {
     return !!m && m.trashedAt == null && store.segments(id).some(line => line.text.trim()) && hasRecordedAudio(meetingDir(id))
   }
   ipcMain.handle('transcript:can-reread', (e,id:unknown) => e.sender===win?.webContents && isId(id) && canReread(id))
-  ipcMain.handle('transcript:run', async (e,id:unknown,again:unknown,spoken:unknown) => {
+  ipcMain.handle('transcript:run', async (e,id:unknown,again:unknown,spoken:unknown,localAsr:unknown) => {
     if(e.sender!==win?.webContents||!isId(id)||typeof again!=='boolean')return false
     const meeting=store.meeting(id)
     if(!meeting||stopSavePending(id)||transcriptionBusy(meeting.transcriptionState))return false
+    if (localAsr !== undefined) {
+      if (!again || spoken !== undefined || !isLocalAsr(localAsr) || !canReread(id)) return false
+      return savedTranscriptions.start(id, true, undefined, localAsr)
+    }
     if(spoken!==undefined) {
       if(!again||!isSpoken(spoken)||!canReread(id))return false
       return savedTranscriptions.start(id,again,spoken)

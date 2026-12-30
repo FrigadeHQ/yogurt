@@ -1320,6 +1320,8 @@
   "Key (optional)": "Cheie (opțional)",
   "Model": "Model",
   "No models in {name} yet.": "Încă nu există modele în {name}.",
+  "Transcribe via local server…": "Transcrie prin server local…",
+  "Only send this recording to a local server you trust. If it fails, Yogurt uses its built-in models.": "Trimite această înregistrare doar unui server local de încredere. În caz de eroare, Yogurt folosește modelele integrate.",
   "OpenAI-compatible server": "Server compatibil cu OpenAI",
   "Pick a model.": "Alegeți un model.",
   "Yogurt couldn’t reach {name}. Check that it’s running.": "Yogurt nu a putut accesa {name}. Verificați dacă rulează.",

@@ -45,6 +45,7 @@ import { StartRecording } from '../components/StartRecording'
 import { SpokenMenu } from '../components/SpokenMenu'
 import { TemplateMenu } from '../components/TemplateMenu'
 import type { TemplateId } from '../../../shared/summaryTemplates'
+import type { LocalAsr } from '../../../shared/localAsr'
 import type { Spoken } from '../../../shared/spoken'
 import { RecordingHint } from '../components/RecordingHint'
 import { FolderChip, FolderPicker, type FolderSuggestion } from '../components/FolderPicker'
@@ -429,12 +430,12 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
     void (template ? window.yogurt.notes.writeAgain(id, note, template) : window.yogurt.notes.writeAgain(id, note))
   }
   const hasSummary = !!notes.enhanced?.trim()
-  const runTranscript=async(again=false,spoken?:Spoken)=>{
+  const runTranscript=async(again=false,spoken?:Spoken,localAsr?:LocalAsr)=>{
     if(!await saveAll())return false
     try {
-      const started=await window.yogurt.transcript.run(id,again,spoken)
+      const started=await window.yogurt.transcript.run(id,again,spoken,localAsr)
       if(started)setPrimary('transcript')
-      else if(spoken!==undefined)toasts.add({ type: 'error',title:t("Yogurt couldn't transcribe this file.")})
+      else if(spoken!==undefined || localAsr)toasts.add({ type: 'error',title:t("Yogurt couldn't transcribe this file.")})
       return started
     } catch {toasts.add({ type: 'error',title:t("Yogurt couldn't transcribe this file.")});return false}
   }
@@ -471,7 +472,9 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
           onStop={() => void (transcribing ? window.yogurt.transcript.stop(id) : window.yogurt.notes.stop(id)).catch(() => toasts.add({ type: 'error', title: t("Yogurt couldn't make that change. Try again.") }))} />}
         <ShareMenu id={id} shown={shown} status={notes.status} summaryLabel={summaryLabel} hasEnhanced={hasSummary} hasNotes={!!notes.mine.trim()} hasTranscript={hasTranscript} trashed={trashed} beforeUse={saveAll} />
           <NoteMenu key={id} recordingActions={recording && !stoppedHere && !session?.recording ? { paused: !!m.paused, busy: pausing, pause: () => { void togglePause() }, stop: stopRecording } : undefined}
-            transcription={{reason:transcriptReason,run:()=>void runTranscript(true)}} generation={generation} hasSummary={hasSummary} edited={notes.edited || editedHere} rewriteOpen={rewriteOpen} setRewriteOpen={setRewriteOpen}
+            transcription={{reason:transcriptReason,run:()=>void runTranscript(true),
+              local: hasTranscript && !trashed && !transcriptReason ? server => void runTranscript(true, undefined, server) : undefined}}
+            generation={generation} hasSummary={hasSummary} edited={notes.edited || editedHere} rewriteOpen={rewriteOpen} setRewriteOpen={setRewriteOpen}
             onWriteAgain={(note) => { if (!generation || generation.reason) return; pickPrimary('notes'); pick('enhanced'); void writeAgain(note) }} recording={recording} savePending={m.stopSavePending} trashed={trashed} onRename={() => setRenaming(true)} onDelete={() => { void saveAll().then((saved) => { if (!saved) return; if (trashed) setDeleting(true); else void moveToTrash(id, `/note/${id}`) }) }}
             folders={(close) => <FolderPicker testId="note-menu-folders" meetingId={id} onNew={() => { close(); setNamingFolder(true) }} />} />
       </div>, pageActions)}

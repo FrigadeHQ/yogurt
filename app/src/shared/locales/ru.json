@@ -1342,6 +1342,8 @@
   "Key (optional)": "Ключ (необязательно)",
   "Model": "Модель",
   "No models in {name} yet.": "В {name} пока нет моделей.",
+  "Transcribe via local server…": "Распознать на локальном сервере…",
+  "Only send this recording to a local server you trust. If it fails, Yogurt uses its built-in models.": "Отправляйте эту запись только на локальный сервер, которому доверяете. В случае сбоя Yogurt использует встроенные модели.",
   "OpenAI-compatible server": "Сервер, совместимый с OpenAI",
   "Pick a model.": "Выберите модель.",
   "Yogurt couldn’t reach {name}. Check that it’s running.": "Yogurt не удалось подключиться к {name}. Проверьте, что он запущен.",

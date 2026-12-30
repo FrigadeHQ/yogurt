@@ -1294,6 +1294,8 @@
   "Key (optional)": "Nøkkel (valgfritt)",
   "Model": "Modell",
   "No models in {name} yet.": "Ingen modeller i {name} ennå.",
+  "Transcribe via local server…": "Transkriber med lokal server…",
+  "Only send this recording to a local server you trust. If it fails, Yogurt uses its built-in models.": "Send bare dette opptaket til en lokal server du stoler på. Hvis den svikter, bruker Yogurt de innebygde modellene sine.",
   "OpenAI-compatible server": "OpenAI-kompatibel server",
   "Pick a model.": "Velg en modell.",
   "Yogurt couldn’t reach {name}. Check that it’s running.": "Yogurt nådde ikke {name}. Sjekk at det kjører.",

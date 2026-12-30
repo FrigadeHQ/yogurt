@@ -1216,6 +1216,8 @@
   "Key (optional)": "키(선택)",
   "Model": "모델",
   "No models in {name} yet.": "{name}에 아직 모델이 없어요.",
+  "Transcribe via local server…": "로컬 서버로 전사…",
+  "Only send this recording to a local server you trust. If it fails, Yogurt uses its built-in models.": "이 녹음은 신뢰하는 로컬 서버로만 보내세요. 실패하면 Yogurt에서 내장 모델을 사용합니다.",
   "OpenAI-compatible server": "OpenAI 호환 서버",
   "Pick a model.": "모델을 선택하세요.",
   "Yogurt couldn’t reach {name}. Check that it’s running.": "Yogurt가 {name}에 연결하지 못했어요. 실행 중인지 확인하세요.",

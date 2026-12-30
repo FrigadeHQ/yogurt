@@ -1252,6 +1252,8 @@
   "Key (optional)": "কী (ঐচ্ছিক)",
   "Model": "মডেল",
   "No models in {name} yet.": "{name}-এ এখনো কোনো মডেল নেই।",
+  "Transcribe via local server…": "স্থানীয় সার্ভারে প্রতিলিপি করুন…",
+  "Only send this recording to a local server you trust. If it fails, Yogurt uses its built-in models.": "এই রেকর্ডিংটি কেবল বিশ্বস্ত স্থানীয় সার্ভারে পাঠান। সেটি কাজ না করলে Yogurt তার নিজস্ব মডেল ব্যবহার করবে।",
   "OpenAI-compatible server": "OpenAI-সামঞ্জস্যপূর্ণ সার্ভার",
   "Pick a model.": "একটি মডেল বেছে নিন।",
   "Yogurt couldn’t reach {name}. Check that it’s running.": "Yogurt {name}-এ পৌঁছাতে পারেনি। এটি চলছে কি না দেখুন।",

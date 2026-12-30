@@ -1306,6 +1306,8 @@
   "Key (optional)": "מפתח (אופציונלי)",
   "Model": "מודל",
   "No models in {name} yet.": "עדיין אין מודלים ב-{name}.",
+  "Transcribe via local server…": "תמלול דרך שרת מקומי…",
+  "Only send this recording to a local server you trust. If it fails, Yogurt uses its built-in models.": "יש לשלוח את ההקלטה רק לשרת מקומי מהימן. במקרה של תקלה, Yogurt ישתמש במודלים המובנים שלו.",
   "OpenAI-compatible server": "שרת תואם OpenAI",
   "Pick a model.": "יש לבחור מודל.",
   "Yogurt couldn’t reach {name}. Check that it’s running.": "Yogurt לא הצליח להגיע אל {name}. כדאי לבדוק שהוא פועל.",

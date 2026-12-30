@@ -1267,6 +1267,8 @@
   "Key (optional)": "कुंजी (वैकल्पिक)",
   "Model": "मॉडल",
   "No models in {name} yet.": "{name} में अभी कोई मॉडल नहीं है।",
+  "Transcribe via local server…": "स्थानीय सर्वर से लिप्यंतरण…",
+  "Only send this recording to a local server you trust. If it fails, Yogurt uses its built-in models.": "इस रिकॉर्डिंग को केवल भरोसेमंद स्थानीय सर्वर पर भेजें। अगर वह काम नहीं करता है, तो Yogurt अपने बिल्ट-इन मॉडल का उपयोग करेगा।",
   "OpenAI-compatible server": "OpenAI-संगत सर्वर",
   "Pick a model.": "कोई मॉडल चुनें।",
   "Yogurt couldn’t reach {name}. Check that it’s running.": "Yogurt {name} तक नहीं पहुंच सका। जांचें कि वह चल रहा है।",

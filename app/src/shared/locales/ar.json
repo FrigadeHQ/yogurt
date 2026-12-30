@@ -1375,6 +1375,8 @@
   "Key (optional)": "المفتاح (اختياري)",
   "Model": "النموذج",
   "No models in {name} yet.": "لا توجد نماذج في {name} بعد.",
+  "Transcribe via local server…": "نسخ عبر خادم محلي…",
+  "Only send this recording to a local server you trust. If it fails, Yogurt uses its built-in models.": "أرسِل هذا التسجيل إلى خادم محلي تثق به فقط. إذا تعذّر ذلك، يستخدم Yogurt نماذجه المدمجة.",
   "OpenAI-compatible server": "خادم متوافق مع OpenAI",
   "Pick a model.": "اختر نموذجًا.",
   "Yogurt couldn’t reach {name}. Check that it’s running.": "تعذّر على Yogurt الوصول إلى {name}. تحقق من أنه يعمل.",

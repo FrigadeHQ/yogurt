@@ -1297,6 +1297,8 @@
   "Key (optional)": "Κλειδί (προαιρετικό)",
   "Model": "Μοντέλο",
   "No models in {name} yet.": "Δεν υπάρχουν ακόμη μοντέλα στο {name}.",
+  "Transcribe via local server…": "Μεταγραφή μέσω τοπικού διακομιστή…",
+  "Only send this recording to a local server you trust. If it fails, Yogurt uses its built-in models.": "Στείλτε αυτή την εγγραφή μόνο σε τοπικό διακομιστή που εμπιστεύεστε. Σε περίπτωση αποτυχίας το Yogurt χρησιμοποιεί τα ενσωματωμένα μοντέλα του.",
   "OpenAI-compatible server": "Διακομιστής συμβατός με OpenAI",
   "Pick a model.": "Επιλέξτε μοντέλο.",
   "Yogurt couldn’t reach {name}. Check that it’s running.": "Το Yogurt δεν μπόρεσε να συνδεθεί με το {name}. Ελέγξτε ότι εκτελείται.",

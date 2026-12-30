@@ -1216,6 +1216,8 @@
   "Key (optional)": "金鑰（選用）",
   "Model": "模型",
   "No models in {name} yet.": "{name} 中還沒有模型。",
+  "Transcribe via local server…": "使用本機伺服器轉錄…",
+  "Only send this recording to a local server you trust. If it fails, Yogurt uses its built-in models.": "請僅將這段錄音傳送至您信任的本機伺服器。若發生錯誤，Yogurt 將改用內建模型。",
   "OpenAI-compatible server": "OpenAI 相容伺服器",
   "Pick a model.": "請選擇一個模型。",
   "Yogurt couldn’t reach {name}. Check that it’s running.": "Yogurt 無法連到 {name}。請確認它正在執行。",

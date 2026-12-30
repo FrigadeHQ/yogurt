@@ -1273,6 +1273,8 @@
   "Key (optional)": "Key (opsyonal)",
   "Model": "Modelo",
   "No models in {name} yet.": "Wala pang modelo sa {name}.",
+  "Transcribe via local server…": "I-transcribe sa lokal na server…",
+  "Only send this recording to a local server you trust. If it fails, Yogurt uses its built-in models.": "Ipadala lang ang recording na ito sa lokal na server na pinagkakatiwalaan mo. Kung pumalya ito, gagamitin ng Yogurt ang mga built-in na modelo nito.",
   "OpenAI-compatible server": "Server na compatible sa OpenAI",
   "Pick a model.": "Pumili ng modelo.",
   "Yogurt couldn’t reach {name}. Check that it’s running.": "Hindi maabot ng Yogurt ang {name}. Tingnan kung tumatakbo ito.",

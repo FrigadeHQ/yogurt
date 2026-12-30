@@ -1216,6 +1216,8 @@
   "Key (optional)": "คีย์ (ไม่บังคับ)",
   "Model": "โมเดล",
   "No models in {name} yet.": "ยังไม่มีโมเดลใน {name}",
+  "Transcribe via local server…": "ถอดเสียงผ่านเซิร์ฟเวอร์ในเครื่อง…",
+  "Only send this recording to a local server you trust. If it fails, Yogurt uses its built-in models.": "ส่งไฟล์บันทึกนี้ไปยังเซิร์ฟเวอร์ในเครื่องที่คุณเชื่อถือเท่านั้น หากไม่สำเร็จ Yogurt จะใช้โมเดลในตัว",
   "OpenAI-compatible server": "เซิร์ฟเวอร์ที่ใช้ร่วมกับ OpenAI ได้",
   "Pick a model.": "เลือกโมเดล",
   "Yogurt couldn’t reach {name}. Check that it’s running.": "Yogurt เชื่อมต่อ {name} ไม่ได้ ตรวจสอบว่าเปิดอยู่",
