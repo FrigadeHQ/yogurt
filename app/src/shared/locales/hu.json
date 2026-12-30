@@ -1205,6 +1205,8 @@
   "App visibility": "Alkalmazás láthatósága",
   "Recording visibility": "Felvétel láthatósága",
   "Your dictations appear here.": "Itt jelennek meg a diktálásaid.",
+  "Separate words with commas or line breaks (Shift+Enter).": "A szavakat vesszővel vagy sortöréssel (Shift+Enter) válaszd el.",
+  "The dictionary can hold up to {limit} entries.": "A szótár legfeljebb {limit} bejegyzést tartalmazhat.",
   "Separate spellings with commas.": "Az írásmódokat vesszővel válaszd el.",
   "CSV file": "CSV-fájl",
   "Not connected": "Nincs csatlakoztatva",

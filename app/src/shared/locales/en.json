@@ -727,6 +727,8 @@
   "App visibility": "App visibility",
   "Recording visibility": "Recording visibility",
   "Your dictations appear here.": "Your dictations appear here.",
+  "Separate words with commas or line breaks (Shift+Enter).": "Separate words with commas or line breaks (Shift+Enter).",
+  "The dictionary can hold up to {limit} entries.": "The dictionary can hold up to {limit} entries.",
   "Separate spellings with commas.": "Separate spellings with commas.",
   "CSV file": "CSV file",
   "Not connected": "Not connected",

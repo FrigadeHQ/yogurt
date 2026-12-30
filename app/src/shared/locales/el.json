@@ -1256,6 +1256,8 @@
   "App visibility": "Ορατότητα εφαρμογής",
   "Recording visibility": "Ορατότητα εγγραφής",
   "Your dictations appear here.": "Οι υπαγορεύσεις σας εμφανίζονται εδώ.",
+  "Separate words with commas or line breaks (Shift+Enter).": "Χωρίστε τις λέξεις με κόμματα ή αλλαγές γραμμής (Shift+Enter).",
+  "The dictionary can hold up to {limit} entries.": "Το λεξικό χωράει έως και {limit} καταχωρίσεις.",
   "Separate spellings with commas.": "Χωρίστε τις γραφές με κόμματα.",
   "CSV file": "Αρχείο CSV",
   "Not connected": "Χωρίς σύνδεση",

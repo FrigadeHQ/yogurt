@@ -1205,6 +1205,8 @@
   "App visibility": "Uygulama görünürlüğü",
   "Recording visibility": "Kayıt görünürlüğü",
   "Your dictations appear here.": "Dikteleriniz burada görünür.",
+  "Separate words with commas or line breaks (Shift+Enter).": "Kelimeleri virgülle veya satır sonuyla (Shift+Enter) ayırın.",
+  "The dictionary can hold up to {limit} entries.": "Sözlük en fazla {limit} kayıt içerebilir.",
   "Separate spellings with commas.": "Yazımları virgülle ayırın.",
   "CSV file": "CSV dosyası",
   "Not connected": "Bağlı değil",

@@ -3341,7 +3341,7 @@ it('keeps a failed dictionary edit for retry and supports add, edit, duplicate a
   expect(find(draw(), 'dictionary-error').props.children).toBe('That word or spelling is already in the dictionary.')
   find(draw(), 'dictionary-edit-word').props.onChange({ target: { value: 'Zimora New' } })
   submit(true); await Promise.resolve(); await Promise.resolve()
-  find(draw(), 'Remove Zimora New').props.onClick(); await Promise.resolve(); await Promise.resolve()
+  find(draw(), 'Remove Zimora New').props.onClick({ currentTarget: { closest: () => null } }); await Promise.resolve(); await Promise.resolve()
   expect(entries).toEqual([{ word: 'Quillpad', heardAs: ['cool pad'] }])
 })
 
@@ -3592,6 +3592,73 @@ it('adds a plain word without touching replacements and rejects cross-list dupli
   expect(entries).toEqual([{ word: 'Zimora', heardAs: ['simora', 'seem aura'] }, { word: 'Quillpad', heardAs: [] }])
   expect(find(find(draw(), 'dictionary-words'), 'Remove Quillpad')).toBeDefined()
   expect(find(find(draw(), 'dictionary-replacements'), 'Edit Zimora')).toBeDefined()
+})
+
+it('pastes past 100 dictionary entries up to 500 including replacements, keeping the 501st for correction', async () => {
+  const { Dictionary } = await import('../src/renderer/src/components/Dictionary')
+  const replacement = { word: 'Zimora', heardAs: ['simora'] }
+  const setDictionary = vi.fn(async entries => ({ entries }))
+  vi.stubGlobal('window', { yogurt: { settings: { get: async () => ({ dictionary: [replacement] }), onDictionary: () => () => {}, setDictionary } } })
+  const draw = renderer(Dictionary)
+  draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
+  const submit = async (value: string) => {
+    find(draw(), 'dictionary-word').props.onChange({ target: { value } })
+    find(draw(), 'dictionary-form-words').props.onSubmit({ preventDefault() {} })
+    await Promise.resolve(); await Promise.resolve()
+  }
+  const words = Array.from({ length: 499 }, (_, i) => 'word' + i)
+  await submit(words.slice(0, 100).join(', '))
+  expect(setDictionary.mock.calls[0][0]).toHaveLength(101)
+  await submit(words.slice(100).join('\n'))
+  expect(setDictionary.mock.calls[1][0]).toEqual([replacement, ...words.map(word => ({ word, heardAs: [] }))])
+  expect(find(draw(), 'dictionary-word').props.value).toBe('')
+  await submit('word498, New word')
+  expect(setDictionary).toHaveBeenCalledTimes(2)
+  expect(find(draw(), 'dictionary-error').props.children).toBe('The dictionary can hold up to 500 entries.')
+  expect(find(draw(), 'dictionary-word').props.value).toBe('word498, New word')
+  const previous = { focus: vi.fn() }
+  const row = { previousElementSibling: { querySelector: () => previous } }
+  find(draw(), 'dictionary-word').props.ref.current = { getBoundingClientRect: () => ({ bottom: -1000 }) }
+  find(draw(), 'Remove word498').props.onClick({ currentTarget: { closest: (selector: string) => selector === 'li' ? row : null } })
+  await Promise.resolve(); await Promise.resolve()
+  draw(); vi.mocked(useEffect).mock.calls[2][0]()
+  expect(previous.focus).toHaveBeenCalledOnce()
+})
+
+it('saves a multiline dictionary draft once on Enter and keeps rejected lists intact', async () => {
+  const { Dictionary } = await import('../src/renderer/src/components/Dictionary')
+  const { MAX_TERM, MAX_TERMS } = await import('../src/shared/jargon')
+  const setDictionary = vi.fn(async entries => ({ entries }))
+  vi.stubGlobal('window', { yogurt: { settings: { get: async () => ({ dictionary: [] }), onDictionary: () => () => {}, setDictionary } } })
+  const draw = renderer(Dictionary)
+  draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
+  const field = () => find(draw(), 'dictionary-word')
+  const fill = (value: string) => field().props.onChange({ target: { value } })
+  const requestSubmit = vi.fn(() => find(draw(), 'dictionary-form-words').props.onSubmit({ preventDefault() {} }))
+  expect(field().type).toBe('textarea')
+  expect(field().props.maxLength).toBeUndefined()
+  expect(find(draw(), 'dictionary-replacement').props.maxLength).toBe(MAX_TERM)
+  for (const [draft, message] of [
+    ['Acme, ' + 'x'.repeat(MAX_TERM + 1), `Use words or phrases of up to ${MAX_TERM} characters.`],
+    [Array.from({ length: MAX_TERMS + 1 }, (_, i) => 'word' + i).join('\n'), `The dictionary can hold up to ${MAX_TERMS} entries.`],
+  ]) {
+    fill(draft); requestSubmit()
+    expect(find(draw(), 'dictionary-error').props.children).toBe(message)
+    expect(field().props.value).toBe(draft)
+    expect(setDictionary).not.toHaveBeenCalled()
+  }
+  requestSubmit.mockClear()
+  const word = 'x'.repeat(MAX_TERM)
+  fill('Acme, acme\n' + word)
+  const enter = { key: 'Enter', currentTarget: { form: { requestSubmit } }, nativeEvent: { isComposing: false }, preventDefault: vi.fn() }
+  field().props.onKeyDown({ ...enter, shiftKey: true })
+  field().props.onKeyDown({ ...enter, nativeEvent: { isComposing: true } })
+  expect(enter.preventDefault).not.toHaveBeenCalled()
+  expect(requestSubmit).not.toHaveBeenCalled()
+  field().props.onKeyDown(enter); await Promise.resolve(); await Promise.resolve()
+  expect(setDictionary).toHaveBeenCalledOnce()
+  expect(setDictionary).toHaveBeenCalledWith([{ word: 'Acme', heardAs: [] }, { word, heardAs: [] }])
+  expect(field().props.value).toBe('')
 })
 
 it('keeps Your name in General when indexing Recording & notes', async () => {

@@ -1274,6 +1274,8 @@
   "App visibility": "Visibilità dell’app",
   "Recording visibility": "Visibilità della registrazione",
   "Your dictations appear here.": "Le tue dettature appaiono qui.",
+  "Separate words with commas or line breaks (Shift+Enter).": "Separa le parole con virgole o vai a capo (Maiusc+Invio).",
+  "The dictionary can hold up to {limit} entries.": "Il dizionario può contenere fino a {limit} voci.",
   "Separate spellings with commas.": "Separa le grafie con le virgole.",
   "CSV file": "File CSV",
   "Not connected": "Non connesso",

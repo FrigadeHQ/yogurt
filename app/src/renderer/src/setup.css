@@ -852,7 +852,8 @@ button.settings-row:focus-visible { --arrow-offset:2px;background-color:var(--ro
 .dictionary-inline-form { margin:0; }
 .dictionary-word-form { display:flex;align-items:center;gap:8px; }
 .dictionary-inline-form .settings-name-field { width:100%;min-width:0;height:28px; }
-.dictionary-word-form>.settings-name-field { flex:1; }
+.dictionary-word-form>.settings-name-field { flex:1;height:auto;min-height:28px;max-height:136px;padding-block:4px;line-height:18px;resize:none;field-sizing:content; }
+.dictionary-word-form+.settings-description { margin-top:8px; }
 .dictionary-replacements-grid { display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) 52px;column-gap:8px; }
 .dictionary-columns,.dictionary-replacements-list,.dictionary-replacements-list>li { display:grid;grid-template-columns:subgrid;grid-column:1/-1; }
 .dictionary-replacements-grid .settings-status { grid-column:1/-1; }

@@ -160,7 +160,10 @@ async function prepare(d: Pick<Deps, 'store'>, llm: Model, m: Meeting, question:
   let notes = d.store.notes(m.id)
   const lines = d.store.segments(m.id)
   const words = meetingWords(m, lines)
-  const spelling = spellingLine(words)
+  // Lines saved before the meeting had these people get their spellings too.
+  const segments = lines.map((x) => ({ ...x, text: respell(x.text, words) }))
+  const transcript = transcriptText(segments)
+  const spelling = spellingLine(words, transcript)
   let [tailTokens] = await llm.count([contextTail(m, notes, spelling)])
   if (tailTokens > total / 4) {
     const cut = (t: string) => { const keep = Math.floor(t.length * (total / 4 / tailTokens) * 0.9); return t.slice(0, keep).replace(/\n[^\n]*$/, '') + '\n…' }
@@ -173,10 +176,8 @@ async function prepare(d: Pick<Deps, 'store'>, llm: Model, m: Meeting, question:
   let overhead = await overheadOf()
   while (recent.length && overhead + tailTokens > total / 2) { recent = recent.slice(1); overhead = await overheadOf() }
   // the turns, heads and tail counted by the model's own tokenizer, so a transcript that fits is read whole
-  // lines saved before the meeting had these people get their spellings too
-  const segments = lines.map((x) => ({ ...x, text: respell(x.text, words) }))
   const tail = contextTail(m, notes, spelling)
-  const texts = [...new Set([transcriptHead, excerptHead, tail, ...transcriptText(segments).split('\n')])]
+  const texts = [...new Set([transcriptHead, excerptHead, tail, ...transcript.split('\n')])]
   const counted = await llm.count(texts)
   const known = new Map(texts.map((l, k) => [l, counted[k]]))
   const count: Count = (s) => known.get(s) ?? guessTokens(s)

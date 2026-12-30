@@ -1301,6 +1301,8 @@
   "App visibility": "Видимость приложения",
   "Recording visibility": "Видимость записи",
   "Your dictations appear here.": "Здесь появятся ваши диктовки.",
+  "Separate words with commas or line breaks (Shift+Enter).": "Разделяйте слова запятыми или переносами строк (Shift+Enter).",
+  "The dictionary can hold up to {limit} entries.": "В словаре может быть не более {limit} записей.",
   "Separate spellings with commas.": "Разделяйте варианты запятыми.",
   "CSV file": "Файл CSV",
   "Not connected": "Не подключено",

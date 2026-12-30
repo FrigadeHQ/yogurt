@@ -1175,6 +1175,8 @@
   "App visibility": "App 顯示",
   "Recording visibility": "錄音顯示",
   "Your dictations appear here.": "你的聽寫內容會顯示在這裡。",
+  "Separate words with commas or line breaks (Shift+Enter).": "請用逗號或換行（Shift+Enter）分隔詞語。",
+  "The dictionary can hold up to {limit} entries.": "字典最多可收錄 {limit} 個詞條。",
   "Separate spellings with commas.": "用逗號分隔不同拼寫。",
   "CSV file": "CSV 檔案",
   "Not connected": "未連接",

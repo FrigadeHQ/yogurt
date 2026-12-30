@@ -1175,6 +1175,8 @@
   "App visibility": "アプリの表示",
   "Recording visibility": "録音中の表示",
   "Your dictations appear here.": "音声入力の履歴がここに表示されます。",
+  "Separate words with commas or line breaks (Shift+Enter).": "単語はカンマまたは改行（Shift+Enter）で区切ります。",
+  "The dictionary can hold up to {limit} entries.": "辞書には最大{limit}件まで登録できます。",
   "Separate spellings with commas.": "表記をカンマで区切ってください。",
   "CSV file": "CSVファイル",
   "Not connected": "未接続",

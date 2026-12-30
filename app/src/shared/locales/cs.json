@@ -1312,6 +1312,8 @@
   "App visibility": "Viditelnost aplikace",
   "Recording visibility": "Viditelnost nahrávání",
   "Your dictations appear here.": "Zde se zobrazí vaše diktáty.",
+  "Separate words with commas or line breaks (Shift+Enter).": "Slova oddělte čárkami nebo zalomením řádku (Shift+Enter).",
+  "The dictionary can hold up to {limit} entries.": "Slovník může obsahovat nejvýše {limit} položek.",
   "Separate spellings with commas.": "Jednotlivé zápisy oddělte čárkami.",
   "CSV file": "Soubor CSV",
   "Not connected": "Nepřipojeno",

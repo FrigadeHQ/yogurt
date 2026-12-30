@@ -1256,6 +1256,8 @@
   "App visibility": "App-Sichtbarkeit",
   "Recording visibility": "Aufnahmesichtbarkeit",
   "Your dictations appear here.": "Deine Diktate erscheinen hier.",
+  "Separate words with commas or line breaks (Shift+Enter).": "Trenne Wörter durch Kommas oder Zeilenumbrüche (Umschalt+Enter).",
+  "The dictionary can hold up to {limit} entries.": "Das Wörterbuch kann bis zu {limit} Einträge enthalten.",
   "Separate spellings with commas.": "Schreibweisen mit Kommas trennen.",
   "CSV file": "CSV-Datei",
   "Not connected": "Nicht verbunden",

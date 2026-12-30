@@ -80,9 +80,38 @@ export function whisperPrompt(w: MeetingWords): string {
   return build()
 }
 
+// Keep the original lists intact. For larger dictionaries, reserve most of even an 8192-token
+// context for the meeting. Count UTF-8 bytes so non-Latin spellings also have a conservative bound.
+const SPELLING_WORDS = 100
+const SPELLING_BYTES = 1024
+
+function promptJargon(jargon: string[], transcript: string): string[] {
+  if (jargon.length <= SPELLING_WORDS) return jargon
+  const text = transcript.normalize('NFC').toLowerCase().replace(/\s+/g, ' ')
+  // Match standalone terms like AI outside "said". Keep literal phrases and scripts without spaces.
+  const tokens = new Set(text.match(/[\p{L}\p{M}\p{N}]+/gu))
+  const mentioned: string[] = [], other: string[] = []
+  for (const word of jargon) {
+    const key = word.normalize('NFC').toLowerCase()
+    const found = /^[\p{Script=Latin}\p{N}]+$/u.test(key) ? tokens.has(key) : text.includes(key)
+    if (found) mentioned.push(word)
+    else other.push(word)
+  }
+  const keep: string[] = []
+  let remaining = SPELLING_BYTES
+  for (const word of [...mentioned, ...other]) {
+    const cost = Buffer.byteLength(word) + 2
+    if (cost > remaining) continue
+    keep.push(word)
+    remaining -= cost
+    if (keep.length === SPELLING_WORDS) break
+  }
+  return keep
+}
+
 /** a rule for the notes and answers; empty when there is nothing to spell */
-export function spellingLine(w: MeetingWords): string {
-  const words = unique([...(w.jargon ?? []), ...w.companies, ...w.names])
+export function spellingLine(w: MeetingWords, transcript = ''): string {
+  const words = unique([...promptJargon(w.jargon ?? [], transcript), ...w.companies, ...w.names])
   return words.length ? `- Spelling: the transcript was typed by speech to text, which mishears names. These are spelled right: ${words.join(', ')}. Wherever the transcript has a word that sounds like one of them, write it as spelled here.` : ''
 }
 
@@ -155,11 +184,14 @@ const titleTerms = (title: string) => (title.match(/[\p{L}\p{N}]+/gu) ?? []).fil
 const looksLikeName = (n: string) => !/[\p{N}():/@]/u.test(n) && n.split(/\s+/).every((x) => /^\p{Lu}/u.test(x) || x.length <= 3)
 
 /** the last meeting's terms: a transcript is respelled line by line with the same words */
-let lastTerms: { of: string; terms: Term[] } | undefined
-function termsOf(w: MeetingWords): Term[] {
+let lastTerms: { of: string; terms: Term[]; byKey: Map<string, Term> } | undefined
+function termsOf(w: MeetingWords) {
   const of = JSON.stringify(w)
-  if (lastTerms?.of !== of) lastTerms = { of, terms: findTerms(w) }
-  return lastTerms.terms
+  if (lastTerms?.of !== of) {
+    const terms = findTerms(w)
+    lastTerms = { of, terms, byKey: new Map(terms.map(t => [t.key, t])) }
+  }
+  return lastTerms
 }
 
 function findTerms(w: MeetingWords): Term[] {
@@ -203,9 +235,8 @@ export function respell(text: string, w: MeetingWords): string {
 
 /** the changes respell makes, in order, each with where its spelling came from */
 export function respellEdits(text: string, w: MeetingWords): Array<{ at: number; end: number; to: string; from: Source }> {
-  const terms = termsOf(w)
+  const { terms, byKey } = termsOf(w)
   if (!terms.length) return []
-  const keys = new Set(terms.map((t) => t.key))
   const toks = [...text.matchAll(/[\p{L}\p{N}]+/gu)].map((m) => ({ at: m.index!, end: m.index! + m[0].length, s: m[0] }))
   const nearNumber = (i: number) => [toks[i - 1], toks[i + 1]].some((n, k) => n && /\p{N}/u.test(n.s) && /^[-.]?$/.test(k ? text.slice(toks[i].end, n.at) : text.slice(n.end, toks[i].at)))
   // a web address or an email: its parts are not words
@@ -223,11 +254,13 @@ export function respellEdits(text: string, w: MeetingWords): Array<{ at: number;
       const shown = text.slice(span[0].at, span.at(-1)!.end)
       // a word starting a sentence has its capital from the sentence, not from being a name
       const capital = span.every((t, k) => /^\p{Lu}/u.test(t.s) && !(k === 0 && sentenceStart(i) && isWord(t.s)))
-      // lowercase words are joined only into a term with exactly their letters
-      if (n > 1 && !capital && !keys.has(heard)) continue
       const caps = n === 1 && /^\p{Lu}{2,}$/u.test(shown)
       const everyday = span.every((t) => isWord(t.s))
-      const fits = terms.flatMap((t) => {
+      // Only exact matches can pass the guards below for acronyms and ordinary lowercase speech.
+      const exact = byKey.get(heard)
+      const exactOnly = caps || (!capital && (n > 1 || everyday || isWord(heard)))
+      if (exactOnly && !exact) continue
+      const fits = (exactOnly ? [exact!] : terms).flatMap((t) => {
         const d = nearness(heard, sound, t)
         if (d === null) return []
         // several words joined only when they are that term's letters, or all capitalised and near it; an acronym's

@@ -138,6 +138,12 @@ describe('recording, with changes allowed', () => {
 })
 
 describe('settings, with changes allowed', () => {
+  it('accepts 500 custom words and refuses 501', async () => {
+    const { mcp } = setup({ changes: true })
+    const words = Array.from({ length: 500 }, (_, i) => 'word' + i)
+    expect(await json(mcp, 'set_custom_words', { words })).toEqual({ custom_words: words })
+    expect(await call(mcp, 'set_custom_words', { words: [...words, 'another'] })).toMatchObject({ isError: true, text: expect.stringContaining('at most 500') })
+  })
   it('sets custom words, the spoken language and the summary language, and nothing else', async () => {
     const { mcp, calls } = setup({ changes: true })
     expect(await json(mcp, 'set_custom_words', { words: ['Acme', 'Kubernetes'] })).toEqual({ custom_words: ['Acme', 'Kubernetes'] })

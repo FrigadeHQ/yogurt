@@ -1175,6 +1175,8 @@
   "App visibility": "การแสดงแอป",
   "Recording visibility": "การแสดงการบันทึก",
   "Your dictations appear here.": "ข้อความที่คุณพูดจะปรากฏที่นี่",
+  "Separate words with commas or line breaks (Shift+Enter).": "คั่นคำด้วยเครื่องหมายจุลภาคหรือขึ้นบรรทัดใหม่ (Shift+Enter)",
+  "The dictionary can hold up to {limit} entries.": "พจนานุกรมเก็บได้สูงสุด {limit} รายการ",
   "Separate spellings with commas.": "คั่นรูปแบบการสะกดด้วยจุลภาค",
   "CSV file": "ไฟล์ CSV",
   "Not connected": "ไม่ได้เชื่อมต่อ",

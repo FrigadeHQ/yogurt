@@ -1175,6 +1175,8 @@
   "App visibility": "Visibilitas aplikasi",
   "Recording visibility": "Visibilitas rekaman",
   "Your dictations appear here.": "Dikte Anda muncul di sini.",
+  "Separate words with commas or line breaks (Shift+Enter).": "Pisahkan kata dengan koma atau baris baru (Shift+Enter).",
+  "The dictionary can hold up to {limit} entries.": "Kamus dapat memuat hingga {limit} entri.",
   "Separate spellings with commas.": "Pisahkan ejaan dengan koma.",
   "CSV file": "File CSV",
   "Not connected": "Tidak terhubung",

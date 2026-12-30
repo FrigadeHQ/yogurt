@@ -1334,6 +1334,8 @@
   "App visibility": "ظهور التطبيق",
   "Recording visibility": "ظهور التسجيل",
   "Your dictations appear here.": "تظهر إملاءاتك هنا.",
+  "Separate words with commas or line breaks (Shift+Enter).": "افصل الكلمات بفواصل أو ابدأ سطرًا جديدًا (Shift+Enter).",
+  "The dictionary can hold up to {limit} entries.": "يمكن أن يحتوي القاموس على {limit} مدخل كحد أقصى.",
   "Separate spellings with commas.": "افصل التهجئات بفواصل.",
   "CSV file": "ملف CSV",
   "Not connected": "غير متصل",

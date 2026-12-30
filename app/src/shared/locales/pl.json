@@ -1313,6 +1313,8 @@
   "App visibility": "Widoczność aplikacji",
   "Recording visibility": "Widoczność nagrywania",
   "Your dictations appear here.": "Tutaj pojawią się Twoje dyktowania.",
+  "Separate words with commas or line breaks (Shift+Enter).": "Oddziel słowa przecinkami lub znakami nowego wiersza (Shift+Enter).",
+  "The dictionary can hold up to {limit} entries.": "Słownik może zawierać maksymalnie {limit} wpisów.",
   "Separate spellings with commas.": "Oddziel pisownie przecinkami.",
   "CSV file": "Plik CSV",
   "Not connected": "Nie połączono",
