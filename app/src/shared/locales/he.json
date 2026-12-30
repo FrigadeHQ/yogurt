@@ -1275,6 +1275,8 @@
   "App visibility": "נראות האפליקציה",
   "Recording visibility": "נראות ההקלטה",
   "Your dictations appear here.": "ההכתבות שלך יופיעו כאן.",
+  "Separate words with commas or line breaks (Shift+Enter).": "יש להפריד בין מילים בפסיקים או במעברי שורה (Shift+Enter).",
+  "The dictionary can hold up to {limit} entries.": "המילון יכול להכיל עד {limit} ערכים.",
   "Separate spellings with commas.": "יש להפריד איותים בפסיקים.",
   "CSV file": "קובץ CSV",
   "Not connected": "לא מחובר",

@@ -1313,6 +1313,8 @@
   "App visibility": "Видимість застосунку",
   "Recording visibility": "Видимість запису",
   "Your dictations appear here.": "Тут з’являться ваші диктування.",
+  "Separate words with commas or line breaks (Shift+Enter).": "Розділяйте слова комами або переносами рядків (Shift+Enter).",
+  "The dictionary can hold up to {limit} entries.": "Словник може містити щонайбільше {limit} записів.",
   "Separate spellings with commas.": "Розділяйте варіанти комами.",
   "CSV file": "Файл CSV",
   "Not connected": "Не підключено",

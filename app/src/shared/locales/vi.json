@@ -1185,6 +1185,8 @@
   "App visibility": "Hiển thị ứng dụng",
   "Recording visibility": "Hiển thị ghi âm",
   "Your dictations appear here.": "Nội dung đọc chính tả xuất hiện ở đây.",
+  "Separate words with commas or line breaks (Shift+Enter).": "Phân tách các từ bằng dấu phẩy hoặc xuống dòng (Shift+Enter).",
+  "The dictionary can hold up to {limit} entries.": "Từ điển có thể chứa tối đa {limit} mục.",
   "Separate spellings with commas.": "Phân tách cách viết bằng dấu phẩy.",
   "CSV file": "Tệp CSV",
   "Not connected": "Chưa kết nối",

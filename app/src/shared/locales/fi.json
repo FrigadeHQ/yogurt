@@ -1266,6 +1266,8 @@
   "App visibility": "Sovelluksen näkyvyys",
   "Recording visibility": "Tallennuksen näkyvyys",
   "Your dictations appear here.": "Sanelusi näkyvät tässä.",
+  "Separate words with commas or line breaks (Shift+Enter).": "Erota sanat pilkuilla tai rivinvaihdoilla (Vaihto+Enter).",
+  "The dictionary can hold up to {limit} entries.": "Sanakirjaan mahtuu enintään {limit} merkintää.",
   "Separate spellings with commas.": "Erota kirjoitusasut pilkuilla.",
   "CSV file": "CSV-tiedosto",
   "Not connected": "Ei yhdistetty",

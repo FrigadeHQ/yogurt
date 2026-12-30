@@ -1260,6 +1260,8 @@
   "App visibility": "Appens synlighed",
   "Recording visibility": "Optagelsens synlighed",
   "Your dictations appear here.": "Dine diktater vises her.",
+  "Separate words with commas or line breaks (Shift+Enter).": "Adskil ord med kommaer eller linjeskift (Shift+Enter).",
+  "The dictionary can hold up to {limit} entries.": "Ordbogen kan indeholde op til {limit} opslag.",
   "Separate spellings with commas.": "Adskil stavemåder med kommaer.",
   "CSV file": "CSV-fil",
   "Not connected": "Ikke tilsluttet",

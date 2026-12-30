@@ -1263,6 +1263,8 @@
   "App visibility": "Zichtbaarheid van app",
   "Recording visibility": "Zichtbaarheid van opname",
   "Your dictations appear here.": "Je dictaten verschijnen hier.",
+  "Separate words with commas or line breaks (Shift+Enter).": "Scheid woorden met komma’s of regelafbrekingen (Shift+Enter).",
+  "The dictionary can hold up to {limit} entries.": "Het woordenboek kan maximaal {limit} vermeldingen bevatten.",
   "Separate spellings with commas.": "Scheid schrijfwijzen met komma’s.",
   "CSV file": "CSV-bestand",
   "Not connected": "Niet verbonden",

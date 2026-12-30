@@ -1236,6 +1236,8 @@
   "App visibility": "ऐप की दृश्यता",
   "Recording visibility": "रिकॉर्डिंग की दृश्यता",
   "Your dictations appear here.": "आपके डिक्टेशन यहाँ दिखेंगे।",
+  "Separate words with commas or line breaks (Shift+Enter).": "शब्दों को कॉमा या नई पंक्ति (Shift+Enter) से अलग करें।",
+  "The dictionary can hold up to {limit} entries.": "शब्दकोश में अधिकतम {limit} प्रविष्टियाँ हो सकती हैं।",
   "Separate spellings with commas.": "वर्तनियों को कॉमा से अलग करें।",
   "CSV file": "CSV फ़ाइल",
   "Not connected": "कनेक्ट नहीं है",

@@ -67,6 +67,26 @@ describe('whisperPrompt', () => {
 
 describe('the spelling line', () => {
   const words = { title: robin.title, names: ['Robin Smith'], companies: ['Zentrik'] }
+  it('keeps all 100 original spellings, even at the character limit', () => {
+    const jargon = Array.from({ length: 100 }, (_, i) => String(i).padStart(50, '界'))
+    expect(spellingLine({ ...words, jargon }, jargon[99])).toContain([...jargon, 'Zentrik', 'Robin Smith'].join(', '))
+  })
+  it('bounds larger lists by bytes and number of words, keeping meeting names and prioritizing mentions', () => {
+    const jargon = Array.from({ length: 499 }, (_, i) => String(i).padStart(50, '界')).concat('Acme Rocketry')
+    const line = spellingLine({ ...words, jargon }, 'Our ACME   rocketry project.')
+    expect(line).toContain('These are spelled right: Acme Rocketry, ' + jargon[0])
+    expect(line).toContain('Zentrik, Robin Smith')
+    expect(Buffer.byteLength(line)).toBeLessThanOrEqual(1024 + Buffer.byteLength(spellingLine(words)) + 2)
+    expect(jargon).toHaveLength(500)
+    const short = Array.from({ length: 500 }, (_, i) => 'SKU' + i)
+    expect(spellingLine({ ...words, jargon: short })).toContain('SKU99, Zentrik')
+    expect(spellingLine({ ...words, jargon: short }, 'Look up sku499.')).toContain('These are spelled right: SKU499, SKU0')
+  })
+  it('still corrects the last word even when it is outside the spelling prompt', () => {
+    const jargon = Array.from({ length: 499 }, (_, i) => 'SKU' + i).concat('Quillpad')
+    expect(spellingLine({ ...words, jargon })).not.toContain('Quillpad')
+    expect(respell('We use QuillPad.', { ...words, jargon })).toBe('We use Quillpad.')
+  })
   it('tells the notes how to spell what the transcript may have misheard, after the transcript', () => {
     const p = enhancePrompt({ title: robin.title, attendees: robin.attendees, mine: '', transcript: 'Them: we use zentric', language: 'English', spelling: spellingLine(words) })
     expect(p).toContain('Zentrik, Robin Smith')

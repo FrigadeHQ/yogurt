@@ -1263,6 +1263,8 @@
   "App visibility": "Appens synlighet",
   "Recording visibility": "Inspelningens synlighet",
   "Your dictations appear here.": "Dina diktat visas här.",
+  "Separate words with commas or line breaks (Shift+Enter).": "Avgränsa ord med kommatecken eller radbrytningar (Skift+Enter).",
+  "The dictionary can hold up to {limit} entries.": "Ordlistan rymmer upp till {limit} poster.",
   "Separate spellings with commas.": "Skilj stavningar med kommatecken.",
   "CSV file": "CSV-fil",
   "Not connected": "Inte ansluten",

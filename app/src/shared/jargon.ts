@@ -2,8 +2,8 @@
 
 /** long enough for a product name with a word or two after it */
 export const MAX_TERM = 50
-/** whisper reads only a few of them; the notes get all, so the list stays a size the notes can carry */
-export const MAX_TERMS = 100
+/** Words and replacements share this limit. Whisper and the notes select what fits their prompts. */
+export const MAX_TERMS = 500
 
 const clean = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, MAX_TERM).trim()
 
@@ -17,5 +17,12 @@ export function addTerm(list: string[], term: string): string[] {
 /** what was saved or sent, made safe: strings only, each once, at most MAX_TERMS */
 export function cleanJargon(v: unknown): string[] {
   if (!Array.isArray(v)) return []
-  return v.reduce<string[]>((list, x) => (typeof x === 'string' ? addTerm(list, x) : list), [])
+  const terms = new Map<string, string>()
+  for (const x of v) {
+    if (typeof x !== 'string') continue
+    const term = clean(x), key = term.toLowerCase()
+    if (term && !terms.has(key)) terms.set(key, term)
+    if (terms.size === MAX_TERMS) break
+  }
+  return [...terms.values()]
 }

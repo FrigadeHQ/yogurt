@@ -1185,6 +1185,8 @@
   "App visibility": "应用显示",
   "Recording visibility": "录音显示",
   "Your dictations appear here.": "你的听写内容会显示在这里。",
+  "Separate words with commas or line breaks (Shift+Enter).": "用逗号或换行符（Shift+Enter）分隔各个词。",
+  "The dictionary can hold up to {limit} entries.": "词典最多可容纳 {limit} 个条目。",
   "Separate spellings with commas.": "用逗号分隔不同拼写。",
   "CSV file": "CSV 文件",
   "Not connected": "未连接",

@@ -1289,6 +1289,8 @@
   "App visibility": "Vizibilitatea aplicației",
   "Recording visibility": "Vizibilitatea înregistrării",
   "Your dictations appear here.": "Dictările tale apar aici.",
+  "Separate words with commas or line breaks (Shift+Enter).": "Separă cuvintele prin virgule sau treci pe un rând nou (Shift+Enter).",
+  "The dictionary can hold up to {limit} entries.": "Dicționarul poate conține cel mult {limit} intrări.",
   "Separate spellings with commas.": "Separă variantele prin virgule.",
   "CSV file": "Fișier CSV",
   "Not connected": "Neconectat",

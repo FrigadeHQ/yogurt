@@ -1242,6 +1242,8 @@
   "App visibility": "Pagpapakita ng app",
   "Recording visibility": "Pagpapakita ng pag-record",
   "Your dictations appear here.": "Dito makikita ang mga dikta mo.",
+  "Separate words with commas or line breaks (Shift+Enter).": "Paghiwalayin ang mga salita gamit ang kuwit o bagong linya (Shift+Enter).",
+  "The dictionary can hold up to {limit} entries.": "Hanggang {limit} entry ang puwedeng ilagay sa diksyunaryo.",
   "Separate spellings with commas.": "Paghiwalayin ng kuwit ang mga baybay.",
   "CSV file": "CSV file",
   "Not connected": "Hindi konektado",

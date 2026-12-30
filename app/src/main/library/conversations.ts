@@ -240,7 +240,8 @@ export function hookConversations(p: Deps) {
         const words = got.items.map((i) => p.store.meeting(i.meetingId)).filter((m) => !!m).map((m) => meetingWords(m))
         // the person's jargon too, found meetings or none
         const { jargon } = meetingWords({ title: '', titleSource: 'generic', attendees: [] })
-        const spelling = spellingLine({ title: '', names: words.flatMap((w) => w.names), companies: words.flatMap((w) => w.companies), ...(jargon ? { jargon } : {}) })
+        const spelling = spellingLine({ title: '', names: words.flatMap((w) => w.names), companies: words.flatMap((w) => w.companies), jargon },
+          got.items.map(i => i.text).join('\n'))
         const fitted = await fit(llm, got.items, question, history, spelling)
         const items = byMeeting(fitted.items), recent = fitted.history
         turn.sources = items.map((i, k): LibrarySource => {

@@ -460,7 +460,6 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   const revision = blocks && revisionInstruction(blocks)
   // Leave room for the chat wrapper as well as the answer when revising.
   const promptBudget = llm.contextSize - NOTES_TOKENS - (blocks ? 64 : 0)
-  const base = { note: input.note, revision, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling: input.words && spellingLine(input.words), oneMic: oneMic(input.segments) }
   let template = input.template
   // a revision keeps the shape of the summary it changes
   const choose = template || blocks ? undefined : input.choose
@@ -468,6 +467,8 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   const segments = input.words ? input.segments.map((x) => ({ ...x, text: respell(x.text, input.words!) })) : input.segments
   const times: TimedText[] = []
   let transcript = transcriptText(segments, onReading ? times : undefined)
+  const spelling = input.words && spellingLine(input.words, transcript)
+  const base = { note: input.note, revision, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling, oneMic: oneMic(input.segments) }
   // worked out here, from the lines themselves: once a long meeting is notes on its parts there are none to tell by
   const noYou = noYouIn(transcript)
   let parts = false

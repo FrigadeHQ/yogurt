@@ -1185,6 +1185,8 @@
   "App visibility": "Keterlihatan aplikasi",
   "Recording visibility": "Keterlihatan rakaman",
   "Your dictations appear here.": "Imlak anda dipaparkan di sini.",
+  "Separate words with commas or line breaks (Shift+Enter).": "Pisahkan perkataan dengan koma atau baris baharu (Shift+Enter).",
+  "The dictionary can hold up to {limit} entries.": "Kamus boleh memuatkan sehingga {limit} entri.",
   "Separate spellings with commas.": "Pisahkan ejaan dengan koma.",
   "CSV file": "Fail CSV",
   "Not connected": "Tidak disambungkan",
