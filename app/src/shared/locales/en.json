@@ -196,6 +196,8 @@
   "Recording resumed after an interruption.": "Recording resumed after an interruption.",
   "Recording stopped when the call ended.": "Recording stopped when the call ended.",
   "Recording · {title}": "Recording · {title}",
+  "Use smaller model": "Use smaller model",
+  "Summaries and Ask keep working.": "Summaries and Ask keep working.",
   "Removing this model restores the smaller one.": "Removing this model restores the smaller one.",
   "Skip": "Skip",
   "Still reading…": "Still reading…",

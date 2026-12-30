@@ -69,6 +69,23 @@ it('removing the model in use stops it coming back; downloading it from Settings
   expect(llm().length).toBeGreaterThan(0)
 })
 
+it('removing only the larger model leaves the smaller one in use and offers the larger one again', async () => {
+  const { c, root } = setup(() => false)
+  await c.start(); await c.idle()
+  const { llm: smaller, recommendedLlm: larger } = c.installed()!
+  expect(smaller && larger).toBeTruthy()
+  expect(c.state.notesUpgradeInstalled).toBe(true)
+  // Settings → Models deleted its files, then main forgets it
+  for (const f of readdirSync(join(root, 'llm'))) if (join(root, 'llm', f).startsWith(larger!)) rmSync(join(root, 'llm', f), { force: true })
+  c.forgetMissingNotes()
+  expect(c.notesPath()).toBe(smaller)
+  expect(c.state.notesUpgradeInstalled).toBe(false)
+  expect(c.notesMissing().map(m => m.path)).toEqual([larger])
+  c.downloadUpgrade(); await c.idle()
+  expect(c.notesPath()).toBe(larger)
+  expect(c.state.notesUpgradeInstalled).toBe(true)
+})
+
 it('with the notes model removed nothing is summarized after a call, and the saved choice comes back with it', async () => {
   const { summaryTimingSetting } = await import('../src/main/settings')
   expect(summaryTimingSetting({ summaryTiming: 'after-call', notesModelRemoved: true })).toBe('manual')

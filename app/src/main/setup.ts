@@ -226,11 +226,12 @@ export class SetupController {
   /** the size of the first notes model, to download again */
   notesDownloadBytes(): number { return this.firstItem?.bytes ?? 0 }
 
-  /** a notes model kept as a backup was deleted from the Models list: nothing tries to load it */
+  /** a notes model was deleted from the Models list: nothing tries to load it, and a better one can be downloaded again */
   forgetMissingNotes() {
     if (!this.paths) return
     const here = (p?: string) => (p && existsSync(p) ? p : undefined)
     this.paths = { ...this.paths, llm: here(this.paths.llm), recommendedLlm: here(this.paths.recommendedLlm) }
+    if (this._state.notesUpgradeInstalled && !this.paths.recommendedLlm) this.set({ ...this._state, notesUpgradeInstalled: false })
   }
 
   /** This computer writes the notes again: its model downloads as on a first install (notes wait for it), then the better one. */

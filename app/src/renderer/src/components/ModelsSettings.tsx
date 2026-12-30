@@ -3,7 +3,7 @@ import { t } from '../../../shared/i18n'
 import type { LocalModel, MissingModel, ModelBlock, ModelInventory } from '../../../shared/models'
 import { osWords } from '../keys'
 import { modelSize, notesPercent } from '../notesSetup'
-import { NotesAiSettings } from './NotesAiSettings'
+import { NotesAiSettings, useNotesAi } from './NotesAiSettings'
 import { LoadingContent } from './LoadingContent'
 import { Modal, ModalClose } from './Modal'
 import { InlineError } from './InlineError'
@@ -32,9 +32,12 @@ export function ModelsSettings() {
     void refresh()
     return () => { stopped = true; clearTimeout(timer) }
   }, [])
+  const notes = useNotesAi()
+  // A paused upgrade already has a download button in the AI model group.
+  const missing = inventory?.missing.filter(model => model.bytes !== notes.upgrade?.notesUpgradeBytes)
   // A confirmation stays current if a download finishes or a model becomes needed while it is open.
   const confirming = selected && (inventory?.models.find(m => m.id === selected.id) ?? selected)
-  return <><NotesAiSettings /><section aria-labelledby="models-heading" data-testid="settings-models">
+  return <><NotesAiSettings {...notes} /><section aria-labelledby="models-heading" data-testid="settings-models">
     <div className="settings-models-heading">
       <h2 id="models-heading" className="settings-section-heading">{osWords({ mac: t('On this Mac'), other: t('On this PC') })}</h2>
       {inventory && <span className="settings-description settings-model-size">{t('{size} on disk', { size: modelSize(inventory.bytes) })}</span>}
@@ -62,7 +65,7 @@ export function ModelsSettings() {
         }) : <p className="settings-row settings-description">{t('No downloaded models on this computer.')}</p>}
       </div>}
     </LoadingContent>
-    {!!inventory?.missing.length && <NotHere models={inventory.missing} />}
+    {!!missing?.length && <NotHere models={missing} />}
     {confirming && <RemoveModel model={confirming} onCancel={() => setSelected(undefined)} onRemoved={() => {
       setInventory(current => current && { ...current, models: current.models.filter(m => m.id !== confirming.id), bytes: current.bytes - confirming.bytes })
       setSelected(undefined)
