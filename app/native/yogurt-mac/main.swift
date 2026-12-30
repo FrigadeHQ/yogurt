@@ -1053,12 +1053,12 @@ case "fn-watch":
 case "escape-watch":
   watchEscape()
 case "held":
-  // push to talk: ends once any of the shortcut's modifier keys (cmd, ctrl, alt, shift) is let go, at most 10 minutes
+  // push to talk: ends once any of the shortcut's modifier keys (cmd, ctrl, alt, shift) is let go, at most an hour and a bit (a take ends itself at an hour)
   guard args.count >= 2 else { fail("held KEYS") }
   let names: [String: CGEventFlags] = ["cmd": .maskCommand, "ctrl": .maskControl, "alt": .maskAlternate, "shift": .maskShift]
   let wanted = CGEventFlags(args[1].split(separator: ",").compactMap { names[String($0)] })
   let start = Date()
-  while !wanted.isEmpty && CGEventSource.flagsState(.combinedSessionState).contains(wanted) && Date().timeIntervalSince(start) < 600 { usleep(15_000) }
+  while !wanted.isEmpty && CGEventSource.flagsState(.combinedSessionState).contains(wanted) && Date().timeIntervalSince(start) < 3660 { usleep(15_000) }
   exit(0)
 case "call-watch":
   guard args.count >= 3, let every = Int(args[1]) else { fail("call-watch MS [--pid N]... BUNDLE_ID...") }

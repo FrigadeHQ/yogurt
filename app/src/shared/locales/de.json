@@ -1000,6 +1000,7 @@
   "Check your microphone and try again.": "Prüfe dein Mikrofon und versuche es erneut.",
   "Finish speech model setup in Yogurt.": "Schließe die Einrichtung des Sprachmodells in Yogurt ab.",
   "Finishing…": "Wird abgeschlossen…",
+  "Finishing in {time}": "Abschluss in {time}",
   "Works wherever you can type, with the shortcut below. Speech is processed on this computer.": "Mit dem Tastenkürzel unten kannst du überall diktieren, wo du tippen kannst. Deine Sprache wird auf diesem Computer verarbeitet.",
   "Works wherever you can type. Speech is processed on this computer.": "Funktioniert überall, wo du tippen kannst. Deine Sprache wird auf diesem Computer verarbeitet.",
   "No shortcut set.": "Kein Tastenkürzel festgelegt.",

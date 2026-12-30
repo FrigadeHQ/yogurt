@@ -940,6 +940,7 @@
   "Check your microphone and try again.": "マイクを確認してもう一度お試しください。",
   "Finish speech model setup in Yogurt.": "Yogurt で音声モデルの設定を完了してください。",
   "Finishing…": "仕上げ中…",
+  "Finishing in {time}": "{time}後に完了",
   "Works wherever you can type, with the shortcut below. Speech is processed on this computer.": "文字を入力できる場所なら、どこでも下のショートカットで音声入力できます。音声はこのコンピュータ上で処理されます。",
   "Works wherever you can type. Speech is processed on this computer.": "文字を入力できる場所なら、どこでも使えます。音声はこのコンピュータ上で処理されます。",
   "No shortcut set.": "ショートカットが設定されていません。",

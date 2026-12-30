@@ -940,6 +940,7 @@
   "Check your microphone and try again.": "마이크를 확인하고 다시 시도하세요.",
   "Finish speech model setup in Yogurt.": "Yogurt에서 음성 모델 설정을 완료하세요.",
   "Finishing…": "마무리 중…",
+  "Finishing in {time}": "{time} 후 마침",
   "Works wherever you can type, with the shortcut below. Speech is processed on this computer.": "텍스트를 입력할 수 있는 곳이면 어디서든 아래 단축키로 받아쓸 수 있습니다. 음성은 이 컴퓨터에서 처리됩니다.",
   "Works wherever you can type. Speech is processed on this computer.": "텍스트를 입력할 수 있는 곳이면 어디서든 사용할 수 있습니다. 음성은 이 컴퓨터에서 처리됩니다.",
   "No shortcut set.": "설정된 단축키가 없습니다.",

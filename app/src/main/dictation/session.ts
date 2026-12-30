@@ -12,8 +12,13 @@ export type { DictationView }
 
 /** two escapes this close throw a dictation away (one alone is just a key for the app underneath) */
 const ESCAPE_TWICE_MS = 800
-/** the longest a take runs: 10 minutes at 16 kHz */
-const MAX_SAMPLES = 10 * 60 * 16_000
+/**
+ * The longest a take runs: an hour at 16 kHz. A tap that's never finished ends there by itself, so the microphone
+ * doesn't stay open for good, and the audio, held in memory until it is read, stays a size that reads in under a minute.
+ */
+export const MAX_SAMPLES = 60 * 60 * 16_000
+/** the pill counts down the last 30 s before that */
+export const MAX_WARN = 30 * 16_000
 /** under this, the shortcut was pressed twice by mistake: nothing to read */
 const TOO_SHORT = 16000 * 0.3
 /** held at least this long, the shortcut is push to talk: letting go types it. Shorter is a tap: press again to finish */
@@ -77,6 +82,8 @@ export function createDictation(d: {
     spokeAt: number; readTo: number; paused: boolean
     /** how much had been heard at the last sound of speech, however short, and how long the speech going on now has lasted */
     voiceAt: number; voiced: number
+    /** in its last 30 s: when it ends by itself (epoch ms), for the pill's countdown */
+    endsAt?: number
     /** how many quick readings came back, and the slowest (ms): what the live words cost, for the log */
     quickReads: number; quickSlowest: number
   }
@@ -102,7 +109,7 @@ export function createDictation(d: {
     if (onset !== undefined) duckPurr(samples, onset)
     return d.read(samples, r.abort.signal)
   }
-  const listening = (r: Run): DictationView => ({ state: 'listening', ...(r.words === undefined ? {} : { words: r.words, held: r.held, ...(r.paused ? { paused: true } : {}) }) })
+  const listening = (r: Run): DictationView => ({ state: 'listening', ...(r.words === undefined ? {} : { words: r.words, held: r.held, ...(r.paused ? { paused: true } : {}) }), ...(r.endsAt === undefined ? {} : { endsAt: r.endsAt }) })
   /**
    * The newest audio read quickly for the pill: 15 s at most, from a quiet moment, so a long take costs no more than a
    * short one. The server reads one thing at a time, so a reading on its way when the person stops is given up.
@@ -267,8 +274,11 @@ export function createDictation(d: {
       run.firstSampleAt ??= startedAt
       run.chunks.push(samples)
       run.length += samples.length
-      // a tap that's never finished ends by itself, as a hold does: the mic doesn't stay open for good
-      if (run.length > MAX_SAMPLES) { void finish(run); return }
+      // a tap that's never finished ends by itself, as a hold does: the mic doesn't stay open for good. The pill counts
+      // down the last 30 s (while the speech model loads it says so, and gets the countdown with its first listening view).
+      const left = MAX_SAMPLES - run.length
+      if (left <= 0) { void finish(run); return }
+      if (left <= MAX_WARN && run.endsAt === undefined) { run.endsAt = Date.now() + left / 16; if (run.ready) d.send(listening(run)) }
       // Yogurt's own start sound reaches the mic: the meter shouldn't jump for it as if the person spoke. The read
       // removes it from the audio; the meter just stays flat for as long as it plays.
       const cue = run.cueAt

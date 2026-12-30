@@ -10,7 +10,9 @@ export type DictationView =
   /** starting: the capsule with its bars at rest while the start sound plays: not listening yet */
   | { state: 'hidden' | 'starting' | 'loading' | 'finishing' | 'pasting' }
   /** words: what has been heard so far, with "Show what you're saying" on (shown, never typed); held: how much of it was there before */
-  | { state: 'listening'; words?: string; held?: number; /** the person has stopped talking for now: no more words are on their way */ paused?: boolean }
+  | { state: 'listening'; words?: string; held?: number; /** the person has stopped talking for now: no more words are on their way */ paused?: boolean
+      /** in its last 30 s before the hour's limit: when it ends by itself (epoch ms), counted down in a tag above the pill */
+      endsAt?: number }
   | { state: 'error'; problem: DictationProblem; /** available width on the active display, in CSS pixels */ maxWidth?: number }
 
 export type DictationSettings = {

@@ -121,13 +121,38 @@ describe('a dictation', () => {
     expect(d.save).not.toHaveBeenCalled()
   })
 
-  // a tap that's never finished (walked away, mic left open) ends itself, like a hold does
-  it('a take ends by itself after ten minutes', async () => {
+  const quiet = (s = 1) => new Float32Array(16000 * s)
+  const countdowns = () => views.map(v => v.state === 'listening' ? v.endsAt : undefined)
+
+  // no fixed cutoff and no silence timeout: a long take goes on, however long the person pauses
+  it('a take goes on past ten minutes, through long silences too', async () => {
     const { d, s } = make()
     s.press(); s.release()
-    for (let i = 0; i < 600; i++) s.audio(second(1))
+    for (let i = 0; i < 600; i++) { s.audio(second(1)); s.audio(quiet(1)) }
+    s.audio(quiet(600))
     expect(d.stopListening).not.toHaveBeenCalled()
+    expect(countdowns().filter(v => v !== undefined)).toEqual([])
+    s.press()
+    await vi.runAllTimersAsync()
+    expect(d.read.mock.calls[0][0].length).toBe(1800 * 16000)
+    expect(d.type).toHaveBeenCalled()
+  })
+
+  // a tap that's never finished (walked away, mic left open) ends itself, like a hold does: the audio is held in memory until it is read
+  it('a take ends by itself at an hour, and the pill counts down the last 30 s', async () => {
+    const { d, s } = make()
+    s.press(); s.release()
+    for (let i = 0; i < 1784; i++) { s.audio(second(1)); s.audio(quiet(1)) }
     s.audio(second(1))
+    expect(countdowns().filter(v => v !== undefined)).toEqual([])
+    s.audio(quiet(1))
+    expect(countdowns().at(-1)).toBe(Date.now() + 30_000)
+    // told once, not with every piece of audio
+    for (let i = 0; i < 14; i++) { s.audio(second(1)); s.audio(quiet(1)) }
+    s.audio(second(1))
+    expect(countdowns().filter(v => v !== undefined)).toHaveLength(1)
+    expect(d.stopListening).not.toHaveBeenCalled()
+    s.audio(quiet(1))
     await vi.runAllTimersAsync()
     expect(d.stopListening).toHaveBeenCalled()
     expect(d.type).toHaveBeenCalled()

@@ -21,6 +21,8 @@ const W = 61, H = 50
 const RECOVERY_W = 520, RECOVERY_H = 132
 // "Show what you're saying": room for the capsule to grow to its widest (360) without moving the window under it
 const LIVE_W = 380
+// the last 30 seconds' countdown: a tag above the capsule (24 px and a 6 px gap)
+const ENDING_H = H + 30
 
 /**
  * Dictation (Settings → Dictation, off until turned on): a shortcut starts capture and a level meter, and the next press types the final words. Mac and Windows; never Linux.
@@ -60,6 +62,8 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
   let taken = false
   let latest: DictationView | undefined
   let listening = false
+  /** the pill's window has room above the capsule for the last 30 seconds' countdown */
+  let tall = false
   /**
    * the start sound is still playing, or other apps are still being muted: the pill says it's listening once that's
    * over, so nobody talks over the beep or into other apps' sound
@@ -192,10 +196,12 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
       clearInterval(watchPointer); watchPointer = setInterval(pointerCheck, 50)
       // the screen the person is working on (the mouse is there), a little above the bottom
       workArea = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
+      tall = false
       fit(conf().showWords ? LIVE_W : W, H)
     },
     hide() {
       latest = undefined
+      tall = false
       endDrag(); clearInterval(watchPointer); watchPointer = undefined
       overCapsule = false; takeMouse()
       if (win && !win.isDestroyed()) {
@@ -261,6 +267,9 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
         }
         hasAction = view.state === 'error' && (view.problem === 'microphone-blocked' || view.problem === 'model')
         takeMouse()
+        // The last 30 seconds' countdown sits above the capsule: the window grows upward for it, as wide as the live
+        // words' (the capsule stays where it is), until hide puts it back.
+        if (view.state === 'listening' && view.endsAt !== undefined && !tall) { tall = true; fit(LIVE_W, ENDING_H) }
       }
       latest = view
       if (view.state !== 'listening' && view.state !== 'loading') cueing = false

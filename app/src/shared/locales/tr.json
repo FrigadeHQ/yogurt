@@ -970,6 +970,7 @@
   "Check your microphone and try again.": "Mikrofonunu kontrol edip tekrar dene.",
   "Finish speech model setup in Yogurt.": "Yogurt’ta konuşma modeli kurulumunu tamamla.",
   "Finishing…": "Tamamlanıyor…",
+  "Finishing in {time}": "{time} içinde bitiyor",
   "Works wherever you can type, with the shortcut below. Speech is processed on this computer.": "Aşağıdaki kısayolla yazı yazabildiğiniz her yerde sesle yazabilirsiniz. Konuşmanız bu bilgisayarda işlenir.",
   "Works wherever you can type. Speech is processed on this computer.": "Yazı yazabildiğiniz her yerde çalışır. Konuşmanız bu bilgisayarda işlenir.",
   "No shortcut set.": "Kısayol ayarlanmamış.",
