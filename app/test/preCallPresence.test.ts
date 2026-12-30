@@ -102,7 +102,7 @@ it('says what each reading gave in counts, never in names', () => {
   r.read(windows)
   expect(r.notes.at(-1)).toBe('zoom seen=2 me=known others=yes')
   const p = createPreCallPresence(() => ({ stop() {} }), () => 10_000, () => [], state => r.notes.push(state))
-  p.update({ ...prompt, app: 'Slack' }, { micApps: [], events: [] })
+  p.update({ ...prompt, app: 'Discord' }, { micApps: [], events: [] })
   expect(r.notes.at(-1)).toBe('app-not-read')
   expect(r.notes.join(' ')).not.toMatch(/Rowan|Mira/)
 })

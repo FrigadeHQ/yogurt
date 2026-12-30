@@ -4,7 +4,7 @@ import { onlyOther, fillFromLast, markedOther, nameFor, norm, othersIn, type Cal
 import { readCall, summarize, type AxWindow, type CallKind } from './parse'
 
 /**
- * Names from the call: while a meeting records, the call app it is in (Zoom, Teams, Meet in a browser) is read through
+ * Names from the call: while a meeting records, the call app it is in (Zoom, Teams, Meet in a browser, Slack on a Mac) is read through
  * the accessibility tree about twice a second (macOS Accessibility, AT-SPI on Linux, UI Automation on Windows), and each line of the other side
  * is named after the person the app shows talking, or the only other person in the call. The mic is always You.
  * Without the permission, in another app, or when the app shows nothing clear, lines of the other side are Them.
@@ -34,6 +34,7 @@ const APPS: Record<string, { kind: CallKind; ids: string[] }> = {
   Edge: { kind: 'meet', ids: ['com.microsoft.edgemac', 'msedge', 'com.microsoft.Edge', 'msedge.exe'] },
   Safari: { kind: 'meet', ids: ['com.apple.Safari'] },
   Firefox: { kind: 'meet', ids: ['org.mozilla.firefox', 'firefox', 'firefox-bin', 'firefox.exe'] },
+  Slack: { kind: 'slack', ids: ['com.tinyspeck.slackmacgap'] },
 }
 /** The apps to read for a meeting: the one it was detected in; with none (started by hand) any of them, the frontmost with a call first */
 export const watchIds = (app: string | null): string[] => (app ? APPS[app]?.ids ?? [] : Object.values(APPS).flatMap((a) => a.ids))
