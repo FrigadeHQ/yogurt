@@ -833,7 +833,7 @@
     },
     {
       "name": "set_custom_words",
-      "description": "Sets the custom words Yogurt spells right in transcripts and notes (names, products, acronyms), replacing the list: at most 100, each at most 50 characters. Gives the list kept.",
+      "description": "Sets the custom words Yogurt spells right in transcripts and notes (names, products, acronyms), replacing the list: at most 500, each at most 50 characters. Gives the list kept.",
       "inputSchema": {
         "type": "object",
         "properties": {
