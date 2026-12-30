@@ -1442,5 +1442,7 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "Rozhovor s uživatelem nebo test použitelnosti: jak lidé pracují a co potřebují. Ne prodej ani nábor.",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "Tým plánuje projekt nebo sprint: cíle, rozsah, časový plán a rizika.",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "Tým se ohlíží za hotovou prací: co se povedlo, co ne a co změnit.",
-  "Use words or phrases of up to {limit} characters.": "Použijte slova nebo fráze do {limit} znaků."
+  "Use words or phrases of up to {limit} characters.": "Použijte slova nebo fráze do {limit} znaků.",
+  "Lightweight transcription": "Úsporný přepis",
+  "Transcribe with TinyASR, a much smaller model that needs less space and memory but may make more mistakes. Restart Yogurt to finish switching.": "Přepisujte pomocí TinyASR, mnohem menšího modelu, který potřebuje méně místa a paměti, ale může dělat více chyb. Přepnutí dokončíte restartováním Yogurtu."
 }

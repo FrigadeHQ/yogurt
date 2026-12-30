@@ -19,7 +19,12 @@ function library(): string | undefined {
  */
 export const forkCohere = (workerPath: string) => (args: string[]): ChildProcess => {
   const lib = library()
-  const p = utilityProcess.fork(workerPath, args, { serviceName: 'Yogurt Speech', stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, ...(lib ? { TRANSCRIBE_LIBRARY: lib } : {}) } })
+  return forkWorker(workerPath, lib ? { TRANSCRIBE_LIBRARY: lib } : {})(args)
+}
+
+/** a speech server that is a script of Yogurt's (cohere-server, tinyasr-server) in a utility process of its own */
+export const forkWorker = (workerPath: string, env: Record<string, string> = {}) => (args: string[]): ChildProcess => {
+  const p = utilityProcess.fork(workerPath, args, { serviceName: 'Yogurt Speech', stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, ...env } })
   const child = Object.assign(new EventEmitter(), {
     stderr: p.stderr, exitCode: null as number | null, signalCode: null as string | null,
     get pid() { return p.pid },

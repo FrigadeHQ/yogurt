@@ -1,7 +1,7 @@
 import { languageCode } from './appleSpeech'
 import { PARAKEET_LANGUAGES, parakeetCovers } from './parakeet'
 
-export type Engine = 'cohere' | 'parakeet' | 'whisper'
+export type Engine = 'tinyasr' | 'cohere' | 'parakeet' | 'whisper'
 
 const COHERE_PARAKEET: readonly Engine[] = ['cohere', 'parakeet', 'whisper']
 const COHERE: readonly Engine[] = ['cohere', 'whisper']
@@ -26,11 +26,19 @@ export const ROUTES: Readonly<Record<string, readonly Engine[]>> = {
 /** the languages Cohere reads first */
 export const COHERE_LANGUAGES = Object.keys(ROUTES).filter((l) => ROUTES[l][0] === 'cohere')
 
+/** whisper's names for languages neither appleSpeech.ts nor parakeet.ts names, which TinyASR reads */
+const MORE_NAMES: Readonly<Record<string, string>> = {
+  afrikaans: 'af', albanian: 'sq', amharic: 'am', armenian: 'hy', assamese: 'as', azerbaijani: 'az', bashkir: 'ba', belarusian: 'be',
+  bengali: 'bn', bosnian: 'bs', georgian: 'ka', gujarati: 'gu', icelandic: 'is', kannada: 'kn', kazakh: 'kk', khmer: 'km', lao: 'lo',
+  macedonian: 'mk', malayalam: 'ml', marathi: 'mr', mongolian: 'mn', myanmar: 'my', nynorsk: 'nn', persian: 'fa', punjabi: 'pa',
+  serbian: 'sr', sinhala: 'si', tajik: 'tg', tamil: 'ta', tatar: 'tt', telugu: 'te', turkmen: 'tk', urdu: 'ur', uzbek: 'uz',
+}
+
 /** a code ("es"), a locale ("pt-BR") or whisper's name for a language ("spanish") as its code; null when not known */
 export function codeOf(language: string | null | undefined): string | null {
   const l = language?.trim().toLowerCase()
   if (!l) return null
-  return languageCode(l) ?? Object.keys(PARAKEET_LANGUAGES).find((k) => PARAKEET_LANGUAGES[k] === l) ?? (/^[a-z]{2}[-_]/.test(l) ? l.slice(0, 2) : null)
+  return languageCode(l) ?? Object.keys(PARAKEET_LANGUAGES).find((k) => PARAKEET_LANGUAGES[k] === l) ?? MORE_NAMES[l] ?? (/^[a-z]{2}[-_]/.test(l) ? l.slice(0, 2) : null)
 }
 
 /** Does Cohere read this language first (once it is there)? */
@@ -44,11 +52,13 @@ export function engineFor(o: {
   /** Parakeet is downloaded, checked and allowed here */ parakeet: boolean
   /** Cohere is downloaded and has not failed on this track */ cohere?: boolean
   /** picked or heard; none: not known yet */ language?: string | null
+  /** TinyASR has this language (Settings → Beta → Lightweight transcription) and has not failed on this track: it goes before the table */ tinyasr?: boolean
   /** Parakeet wrote gibberish on this track */ fellBack?: boolean
   skip?: Engine
 }): { engine: Engine; why: string } {
   if (!o.language) return { engine: 'whisper', why: 'the language is not known yet' }
-  const there: Record<Engine, boolean> = { cohere: !!o.cohere, parakeet: o.parakeet && !o.fellBack, whisper: true }
+  if (o.tinyasr && o.skip !== 'tinyasr') return { engine: 'tinyasr', why: `lightweight transcription is on, and TinyASR knows ${o.language}` }
+  const there: Record<Engine, boolean> = { tinyasr: false, cohere: !!o.cohere, parakeet: o.parakeet && !o.fellBack, whisper: true }
   const engine = (ROUTES[codeOf(o.language) ?? ''] ?? ['whisper']).find((e) => there[e] && e !== o.skip) ?? 'whisper'
   if (engine === 'cohere') return { engine, why: `Cohere knows ${o.language}` }
   if (engine === 'parakeet') return { engine, why: `Parakeet knows ${o.language}` }

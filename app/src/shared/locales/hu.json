@@ -1335,5 +1335,7 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "Felhasználói interjú vagy használhatósági teszt: hogyan dolgoznak az emberek, és mire van szükségük. Nem értékesítés vagy felvétel.",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "Egy csapat projektet vagy sprintet tervez: célok, terjedelem, ütemterv és kockázatok.",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "Egy csapat visszatekint a befejezett munkára: mi ment jól, mi nem, és min változtassanak.",
-  "Use words or phrases of up to {limit} characters.": "Legfeljebb {limit} karakteres szavakat vagy kifejezéseket használjon."
+  "Use words or phrases of up to {limit} characters.": "Legfeljebb {limit} karakteres szavakat vagy kifejezéseket használjon.",
+  "Lightweight transcription": "Könnyű átírás",
+  "Transcribe with TinyASR, a much smaller model that needs less space and memory but may make more mistakes. Restart Yogurt to finish switching.": "Átírás a TinyASR modellel, amely jóval kisebb, kevesebb helyet és memóriát igényel, de többet hibázhat. A váltás befejezéséhez indítsd újra a Yogurtot."
 }

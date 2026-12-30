@@ -1383,5 +1383,7 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "En användarintervju eller ett användbarhetstest för att lära sig hur människor arbetar och vad de behöver. Inte försäljning eller rekrytering.",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "Ett team planerar ett projekt eller en sprint: mål, omfattning, tidsplan och risker.",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "Ett team ser tillbaka på avslutat arbete: vad som gick bra, vad som inte gjorde det och vad som ska ändras.",
-  "Use words or phrases of up to {limit} characters.": "Använd ord eller fraser på högst {limit} tecken."
+  "Use words or phrases of up to {limit} characters.": "Använd ord eller fraser på högst {limit} tecken.",
+  "Lightweight transcription": "Lätt transkribering",
+  "Transcribe with TinyASR, a much smaller model that needs less space and memory but may make more mistakes. Restart Yogurt to finish switching.": "Transkribera med TinyASR, en mycket mindre modell som kräver mindre utrymme och minne men kan göra fler fel. Starta om Yogurt för att slutföra bytet."
 }

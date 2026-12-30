@@ -1305,5 +1305,7 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "人の働き方や必要なことを知るためのユーザーインタビューやユーザビリティテスト。販売や採用は含まない。",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "チームがプロジェクトやスプリントを計画する。目標、範囲、日程、リスク。",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "チームが終わった仕事を振り返る。うまくいったこと、いかなかったこと、変えること。",
-  "Use words or phrases of up to {limit} characters.": "{limit}文字以内の単語やフレーズを入力してください。"
+  "Use words or phrases of up to {limit} characters.": "{limit}文字以内の単語やフレーズを入力してください。",
+  "Lightweight transcription": "軽量文字起こし",
+  "Transcribe with TinyASR, a much smaller model that needs less space and memory but may make more mistakes. Restart Yogurt to finish switching.": "はるかに小さいモデルのTinyASRで文字起こしします。必要な容量とメモリは少なくなりますが、間違いが増えることがあります。切り替えを完了するにはYogurtを再起動してください。"
 }

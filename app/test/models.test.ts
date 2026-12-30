@@ -199,7 +199,9 @@ it('uses the approved summary copy and keeps a single search model and the one v
   // Parakeet, Cohere, the search model, and the voice model of Tell speakers apart
   expect(files.filter(m => m.file.startsWith('voices'))).toEqual([expect.objectContaining({ id: catalog.voices!.id, purpose: 'Tells speakers apart after a meeting.' })])
   expect(files.find(m => m.id === catalog.cohere!.id)).toMatchObject({ name: 'Cohere Transcribe 2 Nano', purpose: 'Transcribes Spanish and 12 other languages.', file: join('asr', 'cohere-transcribe-2.0-nano-Q8_0.gguf') })
-  expect(files).toHaveLength(catalog.asr.length + catalog.models.flatMap(m => m.builds).length + 4)
+  // TinyASR: its program, its speech detector and its models
+  expect(files.filter(m => m.file.startsWith('tinyasr'))).toHaveLength(catalog.tinyasr!.models.length + 2)
+  expect(files).toHaveLength(catalog.asr.length + catalog.models.flatMap(m => m.builds).length + 4 + catalog.tinyasr!.models.length + 2)
 })
 
 it('lists the voice model of Tell speakers apart by its name, in use while that is switched on and removable once it is off', () => {

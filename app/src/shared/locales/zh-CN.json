@@ -1305,5 +1305,7 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "用户访谈或可用性测试，了解人们如何工作、需要什么。不包括销售或招聘。",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "团队规划项目或迭代：目标、范围、时间表和风险。",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "团队回顾已完成的工作：哪些顺利、哪些不顺利、要改变什么。",
-  "Use words or phrases of up to {limit} characters.": "请使用不超过 {limit} 个字符的词语或短语。"
+  "Use words or phrases of up to {limit} characters.": "请使用不超过 {limit} 个字符的词语或短语。",
+  "Lightweight transcription": "轻量转写",
+  "Transcribe with TinyASR, a much smaller model that needs less space and memory but may make more mistakes. Restart Yogurt to finish switching.": "使用小得多的模型 TinyASR 转写，占用的空间和内存更少，但可能出错更多。重启 Yogurt 即可完成切换。"
 }

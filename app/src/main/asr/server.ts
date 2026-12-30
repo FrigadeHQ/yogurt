@@ -84,9 +84,9 @@ export function killStale(pidFile: string, deps: ProcessLookup = realLookup) {
 type Opts = {
   binary: string
   model: string
-  /** parakeet-server and cohere-server take the model, the address and the threads, and have no VAD or beam */
-  engine?: 'whisper' | 'parakeet' | 'cohere'
-  /** starts the program another way than as a program of its own: cohere-server runs in one of Electron's utility processes */
+  /** parakeet-server, cohere-server and tinyasr-server take the model, the address and the threads, and have no VAD or beam */
+  engine?: 'whisper' | 'parakeet' | 'cohere' | 'tinyasr'
+  /** starts the program another way than as a program of its own: cohere-server and tinyasr-server run in Electron's utility processes */
   fork?: (args: string[]) => ChildProcess
   /** the VAD model: whisper skips what isn't speech */
   vadModel?: string

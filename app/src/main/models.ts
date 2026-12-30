@@ -5,6 +5,8 @@ import type { LocalModel, ModelInventory, RemoveModelResult } from '../shared/mo
 import { msg } from '../shared/i18n'
 import type { Installed } from './setup'
 import { fileNameFor } from './downloader'
+import { language } from '../shared/i18n'
+import { spokenLanguageName } from '../shared/spoken'
 
 type ModelFile = { id: string; name: string; purpose: string; file: string; sha256: string }
 export type ModelActivity = { inUse: string[]; downloads: ReadonlyMap<string, number>; busy: boolean; installed?: Installed; parakeetOff?: boolean
@@ -37,6 +39,13 @@ export function modelFiles(catalog: Catalog, installed?: Installed, parakeetOff 
       purpose: msg('Transcribes English and 24 other languages.'), file: join('asr', fileNameFor(catalog.parakeet.url)), sha256: catalog.parakeet.sha256 }] : []),
     ...(catalog.cohere ? [{ id: catalog.cohere.id, name: catalog.cohere.name,
       purpose: msg('Transcribes Spanish and 12 other languages.'), file: join('asr', fileNameFor(catalog.cohere.url)), sha256: catalog.cohere.sha256 }] : []),
+    // TinyASR (Settings → Beta → Lightweight transcription): there only once that was switched on
+    ...(catalog.tinyasr ? [
+      { id: 'tinyasr/engine', name: catalog.tinyasr.name, purpose: msg('Transcribes your meetings.'), file: join('tinyasr', fileNameFor(catalog.tinyasr.engine.url)), sha256: catalog.tinyasr.engine.sha256 },
+      { id: 'tinyasr/vad', name: `${catalog.tinyasr.name} (Silero VAD)`, purpose: msg('Transcribes your meetings.'), file: join('tinyasr', fileNameFor(catalog.tinyasr.vad.url)), sha256: catalog.tinyasr.vad.sha256 },
+      ...catalog.tinyasr.models.map(m => ({ id: `tinyasr/${m.languages.join('-')}`, name: `${catalog.tinyasr!.name} (${m.languages.map(l => spokenLanguageName(l, language())).join(', ')})`,
+        purpose: msg('Transcribes your meetings.'), file: join('tinyasr', fileNameFor(m.url)), sha256: m.sha256 })),
+    ] : []),
     ...catalog.asr.map(m => ({
       id: m.id, name: m.name, purpose: whisperPurpose(fileNameFor(m.url)), file: join('asr', fileNameFor(m.url)), sha256: m.sha256,
     })),
@@ -51,9 +60,10 @@ export function modelFiles(catalog: Catalog, installed?: Installed, parakeetOff 
 }
 
 /** Selected models stay protected while idle too: a recording or queued job can load them at any time. */
-export function modelsInUse(installed?: Installed, loadedNotes?: string): string[] {
+export function modelsInUse(installed?: Installed, loadedNotes?: string, lightweight = false): string[] {
   if (!installed) return loadedNotes ? [loadedNotes] : []
   return [installed.asr, installed.asrMulti, installed.parakeet, installed.lid, installed.cohere, ...(installed.smallerAsr ?? []),
+    ...(lightweight && installed.tinyasr ? [installed.tinyasr.engine, installed.tinyasr.vad, ...Object.values(installed.tinyasr.models)] : []),
     installed.llm, installed.recommendedLlm, installed.embed, loadedNotes].filter((p): p is string => !!p)
 }
 

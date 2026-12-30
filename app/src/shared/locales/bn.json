@@ -1341,5 +1341,7 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "মানুষ কীভাবে কাজ করে ও কী দরকার তা জানতে ব্যবহারকারীর সাক্ষাৎকার বা ব্যবহারযোগ্যতা পরীক্ষা। বিক্রি বা নিয়োগ নয়।",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "দল কোনো প্রকল্প বা স্প্রিন্টের পরিকল্পনা করে: লক্ষ্য, পরিধি, সময়সূচি ও ঝুঁকি।",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "দল শেষ হওয়া কাজ ফিরে দেখে: কী ভালো হয়েছে, কী হয়নি ও কী বদলাতে হবে।",
-  "Use words or phrases of up to {limit} characters.": "সর্বোচ্চ {limit} অক্ষরের শব্দ বা বাক্যাংশ ব্যবহার করুন।"
+  "Use words or phrases of up to {limit} characters.": "সর্বোচ্চ {limit} অক্ষরের শব্দ বা বাক্যাংশ ব্যবহার করুন।",
+  "Lightweight transcription": "হালকা ট্রান্সক্রিপশন",
+  "Transcribe with TinyASR, a much smaller model that needs less space and memory but may make more mistakes. Restart Yogurt to finish switching.": "TinyASR দিয়ে ট্রান্সক্রাইব করুন। এটি অনেক ছোট একটি মডেল, যার কম জায়গা ও মেমরি লাগে, তবে ভুল বেশি হতে পারে। পরিবর্তন সম্পূর্ণ করতে Yogurt রিস্টার্ট করুন।"
 }

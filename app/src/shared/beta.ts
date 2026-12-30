@@ -5,8 +5,12 @@ import { msg } from './i18n'
  * on, kept in settings.json under its key. A new one is a line here (and the code that asks betaOn for its key).
  */
 export type BetaFeature = { key: string; title: string; description: string }
-/** none right now: Settings → Beta is hidden until one is added here (shared/routes.ts) */
-export const BETA_FEATURES: readonly BetaFeature[] = []
+/** TinyASR reads meetings instead of the bigger speech models (main/asr/tinyasr.ts) */
+export const LIGHTWEIGHT = 'lightweightTranscription'
+/** with none, Settings → Beta is hidden (shared/routes.ts) */
+export const BETA_FEATURES: readonly BetaFeature[] = [
+  { key: LIGHTWEIGHT, title: msg('Lightweight transcription'), description: msg('Transcribe with TinyASR, a much smaller model that needs less space and memory but may make more mistakes. Restart Yogurt to finish switching.') },
+]
 
 export type BetaKey = string
 export type VoiceModelState = { phase: 'off' | 'ready' | 'failed' } | { phase: 'waiting'; bytes?: number } | { phase: 'downloading'; fraction: number }

@@ -1398,5 +1398,7 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "Una entrevista a usuarios o prueba de usabilidad para saber cómo trabajan y qué necesitan. No para vender ni contratar.",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "Un equipo planifica un proyecto o sprint: objetivos, alcance, plazos y riesgos.",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "Un equipo repasa un trabajo terminado: qué fue bien, qué no y qué cambiar.",
-  "Use words or phrases of up to {limit} characters.": "Usa palabras o frases de hasta {limit} caracteres."
+  "Use words or phrases of up to {limit} characters.": "Usa palabras o frases de hasta {limit} caracteres.",
+  "Lightweight transcription": "Transcripción ligera",
+  "Transcribe with TinyASR, a much smaller model that needs less space and memory but may make more mistakes. Restart Yogurt to finish switching.": "Transcribe con TinyASR, un modelo mucho más pequeño que ocupa menos espacio y memoria, pero puede cometer más errores. Reinicia Yogurt para completar el cambio."
 }
