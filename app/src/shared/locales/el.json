@@ -1396,5 +1396,7 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "Συνέντευξη χρήστη ή δοκιμή ευχρηστίας, για να μάθετε πώς δουλεύουν οι άνθρωποι και τι χρειάζονται. Όχι πώληση ή πρόσληψη.",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "Μια ομάδα σχεδιάζει ένα έργο ή σπριντ: στόχοι, εύρος, χρονοδιάγραμμα και κίνδυνοι.",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "Μια ομάδα κοιτάζει πίσω σε ολοκληρωμένη δουλειά: τι πήγε καλά, τι όχι και τι να αλλάξει.",
-  "Use words or phrases of up to {limit} characters.": "Χρησιμοποιήστε λέξεις ή φράσεις έως {limit} χαρακτήρες."
+  "Use words or phrases of up to {limit} characters.": "Χρησιμοποιήστε λέξεις ή φράσεις έως {limit} χαρακτήρες.",
+  "Lightweight transcription": "Ελαφριά απομαγνητοφώνηση",
+  "Transcribe with TinyASR, a much smaller model that needs less space and memory but may make more mistakes. Restart Yogurt to finish switching.": "Απομαγνητοφώνηση με το TinyASR, ένα πολύ μικρότερο μοντέλο που χρειάζεται λιγότερο χώρο και μνήμη, αλλά μπορεί να κάνει περισσότερα λάθη. Επανεκκινήστε το Yogurt για να ολοκληρωθεί η αλλαγή."
 }

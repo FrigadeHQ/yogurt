@@ -1474,5 +1474,7 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "مقابلة مستخدم أو اختبار سهولة استخدام لمعرفة كيف يعمل الناس وما يحتاجون إليه. ليس للبيع أو التوظيف.",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "فريق يخطط لمشروع أو مرحلة عمل: الأهداف والنطاق والجدول الزمني والمخاطر.",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "فريق يراجع عملًا منتهيًا: ما سار جيدًا وما لم يسر جيدًا وما يجب تغييره.",
-  "Use words or phrases of up to {limit} characters.": "استخدم كلمات أو عبارات لا تتجاوز {limit} حرفًا."
+  "Use words or phrases of up to {limit} characters.": "استخدم كلمات أو عبارات لا تتجاوز {limit} حرفًا.",
+  "Lightweight transcription": "تفريغ خفيف",
+  "Transcribe with TinyASR, a much smaller model that needs less space and memory but may make more mistakes. Restart Yogurt to finish switching.": "فرّغ الاجتماعات باستخدام TinyASR، وهو نموذج أصغر بكثير يحتاج إلى مساحة وذاكرة أقل لكنه قد يخطئ أكثر. أعد تشغيل Yogurt لإكمال التبديل."
 }

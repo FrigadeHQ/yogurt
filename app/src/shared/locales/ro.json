@@ -1419,5 +1419,7 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "Un interviu cu un utilizator sau un test de utilizabilitate, pentru a afla cum lucrează oamenii și de ce au nevoie. Nu vânzare sau angajare.",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "O echipă planifică un proiect sau un sprint: obiective, amploare, calendar și riscuri.",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "O echipă privește înapoi la munca încheiată: ce a mers bine, ce nu și ce trebuie schimbat.",
-  "Use words or phrases of up to {limit} characters.": "Folosește cuvinte sau expresii de cel mult {limit} caractere."
+  "Use words or phrases of up to {limit} characters.": "Folosește cuvinte sau expresii de cel mult {limit} caractere.",
+  "Lightweight transcription": "Transcriere ușoară",
+  "Transcribe with TinyASR, a much smaller model that needs less space and memory but may make more mistakes. Restart Yogurt to finish switching.": "Transcrie cu TinyASR, un model mult mai mic, care are nevoie de mai puțin spațiu și memorie, dar poate face mai multe greșeli. Repornește Yogurt pentru a finaliza schimbarea."
 }

@@ -767,5 +767,7 @@
   "Keyboard settings": "Keyboard settings",
   "Turn on Yogurt": "Turn on Yogurt",
   "If it’s missing, drag the icon into the list.": "If it’s missing, drag the icon into the list.",
-  "Choose templates, the notes model and copied-summary credit.": "Choose templates, the notes model and copied-summary credit."
+  "Choose templates, the notes model and copied-summary credit.": "Choose templates, the notes model and copied-summary credit.",
+  "Lightweight transcription": "Lightweight transcription",
+  "Transcribe with TinyASR, a much smaller model that needs less space and memory but may make more mistakes. Restart Yogurt to finish switching.": "Transcribe with TinyASR, a much smaller model that needs less space and memory but may make more mistakes. Restart Yogurt to finish switching."
 }

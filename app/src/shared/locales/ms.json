@@ -1315,5 +1315,7 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "Temu bual pengguna atau ujian kebolehgunaan untuk mengetahui cara orang bekerja dan keperluan mereka. Bukan jualan atau pengambilan pekerja.",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "Pasukan merancang projek atau pecutan kerja: matlamat, skop, jadual dan risiko.",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "Pasukan menoleh semula kerja yang siap: apa yang berjalan baik, apa yang tidak dan apa yang perlu diubah.",
-  "Use words or phrases of up to {limit} characters.": "Gunakan perkataan atau frasa sehingga {limit} aksara."
+  "Use words or phrases of up to {limit} characters.": "Gunakan perkataan atau frasa sehingga {limit} aksara.",
+  "Lightweight transcription": "Transkripsi ringan",
+  "Transcribe with TinyASR, a much smaller model that needs less space and memory but may make more mistakes. Restart Yogurt to finish switching.": "Transkripsikan dengan TinyASR, model yang jauh lebih kecil dan memerlukan kurang ruang serta memori tetapi mungkin membuat lebih banyak kesilapan. Mulakan semula Yogurt untuk melengkapkan pertukaran."
 }

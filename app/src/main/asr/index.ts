@@ -15,12 +15,12 @@ import { basename, dirname, join } from 'node:path'
 import { createWhisperServer, parakeetServerPath, recoverer, vadModelPath, whisperServerPath, type WhisperServer } from './server'
 import { clipStart, hearsClip } from './speedCheck'
 import { MissingDictationModel } from '../../shared/dictation'
-import { createParakeetReader, createTranscriber, type Line, type Target, type Transcribe } from './transcribe'
+import { createParakeetReader, createTinyasrReader, createTranscriber, type Line, type Target, type Transcribe } from './transcribe'
 import { parakeetCovers } from './parakeet'
 import { codeOf, cohereFirst, engineFor } from './routes'
 import { inChineseScript } from './hanScript'
 import { language as uiLanguage } from '../../shared/i18n'
-import { forkCohere } from './cohere'
+import { forkCohere, forkWorker } from './cohere'
 import { meetingWords, respell, whisperPrompt } from '../vocab'
 import { applyDictionary, type DictionaryEntry } from '../../shared/dictionary'
 import type { TranscriptPartial } from '../../shared/types'
@@ -122,7 +122,7 @@ type SessionStore = Pick<Store, 'updateMeeting'> & Partial<Pick<Store, 'segments
  * The speech servers while meetings need them: whisper (the model for this computer), and with Parakeet in use
  * parakeet-server and, where the main whisper is a bigger model, a small whisper that hears which language a track is in.
  */
-type Slot = 'whisper' | 'parakeet' | 'lid' | 'cohere'
+type Slot = 'whisper' | 'parakeet' | 'lid' | 'cohere' | 'tinyasr'
 /**
  * parakeet-server never answered in a meeting (it won't start here): the next meetings start on whisper instead of
  * finding that out again. Only until Yogurt is started again, when it gets another try.
@@ -130,8 +130,10 @@ type Slot = 'whisper' | 'parakeet' | 'lid' | 'cohere'
 let parakeetTrouble: string | null = null
 /** cohere-server never answered in a meeting: the same, for Cohere */
 let cohereTrouble: string | null = null
+/** tinyasr-server never answered in a meeting: the same, for TinyASR */
+let tinyasrTrouble: string | null = null
 /** for tests */
-export const forgetParakeetTrouble = (): void => { parakeetTrouble = null; cohereTrouble = null }
+export const forgetParakeetTrouble = (): void => { parakeetTrouble = null; cohereTrouble = null; tinyasrTrouble = null }
 const servers = new Map<Slot, { srv: WhisperServer; key: string }>()
 const sessions = new Map<string, Session>()
 let deferredInput: { id: string; live: NonNullable<Session['live']> } | undefined
@@ -167,7 +169,7 @@ export function meetingLanguage(id: string): string | null {
 
 /** How long whisper-server stays up after the last meeting's transcript is done: back-to-back meetings skip the load */
 /** what hookTranscription was given: dictation reads with the same models and servers */
-let dictationDeps: Pick<Parameters<typeof hookTranscription>[0], 'modelPath' | 'parakeet' | 'pidFile' | 'server'> | undefined
+let dictationDeps: Pick<Parameters<typeof hookTranscription>[0], 'modelPath' | 'parakeet' | 'tinyasr' | 'pidFile' | 'server'> | undefined
 
 /**
  * Dictation (main/dictation): reads a short clip with the engine a meeting would use. Parakeet where it covers the
@@ -193,6 +195,19 @@ export async function readDictation(samples: Float32Array, o: { signal?: AbortSi
   const borrow = (slot: Slot, make: () => WhisperServer) => (meeting && servers.get(slot)?.srv) || make()
   const recover = (srv: WhisperServer) => meeting || o.quick ? async () => false : (reason: 'gone' | 'timeout', used?: string) => recoverer(srv)(reason, used)
   try {
+    const tiny = tinyasrTrouble ? undefined : p.tinyasr?.(), tinyModel = told && tiny?.modelFor(told)
+    if (tiny && tinyModel) {
+      const srv = borrow('tinyasr', () => serverFor(tiny.folder, undefined, p.server, { slot: 'tinyasr' }))
+      if (o.quick && !srv.ready) return ''
+      try {
+        const lines = await createTinyasrReader({ url: () => srv.url(), recover: recover(srv) }, { signal: o.signal })({ track: 'me', startMs: 0, samples }, told, tinyModel, { partial: o.quick })
+        return lines.map((l) => l.text.trim()).filter(Boolean).join(' ')
+      } catch (e) {
+        o.signal?.throwIfAborted()
+        if (o.quick) return ''
+        console.warn(`ASR dictation: tinyasr-server failed (${e instanceof Error ? e.message : String(e)}): the next reader reads it`)
+      }
+    }
     if (pk && (!told || parakeetCovers(told))) {
       const srv = borrow('parakeet', () => serverFor(pk.model, pidBeside('parakeet-server.pid'), p.server, { slot: 'parakeet' }))
       if (o.quick && !srv.ready) return ''
@@ -223,7 +238,10 @@ export function warmDictation(): Promise<void> | undefined {
   const told = whisperLanguage(spokenNow())
   const pk = parakeetTrouble ? undefined : p.parakeet?.()
   const pidBeside = (name: string) => (p.pidFile ? join(dirname(p.pidFile), name) : undefined)
-  const srv = pk && (!told || parakeetCovers(told))
+  const tiny = tinyasrTrouble ? undefined : p.tinyasr?.()
+  const srv = tiny && told && tiny.modelFor(told)
+    ? serverFor(tiny.folder, undefined, p.server, { slot: 'tinyasr' })
+    : pk && (!told || parakeetCovers(told))
     ? serverFor(pk.model, pidBeside('parakeet-server.pid'), p.server, { slot: 'parakeet' })
     : serverFor(model, p.pidFile, p.server)
   if (srv.ready) return undefined
@@ -255,6 +273,8 @@ function serverFor(model: string, pidFile: string | undefined, make?: (model: st
     : slot === 'parakeet' ? createWhisperServer({ binary: parakeetServerPath(), engine: 'parakeet', model, pidFile, cpuOnly: process.platform !== 'darwin' })
     // Cohere: the same (Metal on a Mac, the processor elsewhere), in a utility process that goes with Yogurt
     : slot === 'cohere' ? createWhisperServer({ binary: 'cohere-server', engine: 'cohere', model, fork: forkCohere(join(__dirname, 'cohere.js')), cpuOnly: process.platform !== 'darwin' })
+    // TinyASR: the same, always on the processor
+    : slot === 'tinyasr' ? createWhisperServer({ binary: 'tinyasr-server', engine: 'tinyasr', model, fork: forkWorker(join(__dirname, 'tinyasr.js')), cpuOnly: true })
     : createWhisperServer({ binary: whisperServerPath(), model, pidFile, vadModel: vadModelPath(), gpuFallback: process.platform !== 'darwin' && !o.keepCpu, cpuOnly: o.cpuOnly || o.keepCpu, onGpuOff: () => gpuOffListener?.(), checkGpu: async (url) => { const clip = clipStart(); return !clip || hearsClip(url, clip) } })
   servers.set(slot, { srv, key })
   return srv
@@ -309,6 +329,13 @@ export function hookTranscription(p: {
   parakeetOff?: () => string | null
   /** Cohere Transcribe's model, once setup has it downloaded: it reads the languages it is best at (asr/routes.ts) */
   cohere?: () => string | undefined
+  /**
+   * TinyASR, while lightweight transcription is on (Settings → Beta): the folder with its program, and the file in it that
+   * reads a language (a code), once that is downloaded. It reads those before anyone else.
+   */
+  tinyasr?: () => { folder: string; modelFor: (code: string) => string | undefined } | undefined
+  /** a meeting is in this language and TinyASR's model for it is not downloaded yet: it is fetched, and reads the rest of the meeting */
+  wantTinyasr?: (code: string) => void
   /**
    * a meeting is in a language Cohere reads first, and Cohere is not downloaded yet: it is fetched, and the meeting
    * (none: a saved recording) is read again from its recording once it is in
@@ -399,12 +426,19 @@ export function hookTranscription(p: {
         // the small whisper, where the main one is a bigger model: on the processor on Windows and Linux (it is tiny, and the graphics card stays the main whisper's)
         const lidSrv = pk && pk.lid !== model ? serverFor(pk.lid, pidBeside('whisper-server-lid.pid'), p.server, { slot: 'lid', keepCpu: process.platform !== 'darwin' }) : undefined
         pkSrv?.resetBudget(); lidSrv?.resetBudget()
+        // TinyASR (Settings → Beta → Lightweight transcription) reads what it has a model for; whisper stands by and hears the language
+        const tiny = tinyasrTrouble ? undefined : p.tinyasr?.()
+        const tinySrv = tiny && serverFor(tiny.folder, undefined, p.server, { slot: 'tinyasr' })
+        tinySrv?.resetBudget()
+        const tinyReads = !!tiny && !!told && !!tiny.modelFor(told)
+        if (tiny) console.info('ASR', `lightweight transcription is on: TinyASR reads the languages it has a model for${tinyReads ? `, ${told} among them` : ''}`)
         // which engine and why, for reports: the kill switch, Parakeet not there yet, or who reads what
         console.info('ASR', `${later ? 'a saved recording' : 'meeting start'}: ${!pk ? `whisper (${basename(model)}) reads every language: ${p.parakeetOff?.() ?? (parakeetTrouble && `parakeet-server failed earlier (${parakeetTrouble}); it is tried again when Yogurt is next started`) ?? 'Parakeet is not in use on this computer (not downloaded and checked yet, or too slow here)'}`
           : told ? (parakeetCovers(told) ? `Parakeet (${basename(pk.model)}) reads both tracks, the language is given as ${told}; whisper (${basename(model)}) stands by` : `whisper (${basename(model)}) reads both tracks: Parakeet does not know ${told}`)
           : `Multi-language: whisper (${basename(pk.lid)}) hears each track's language first, then Parakeet (${basename(pk.model)}) reads the languages it covers and whisper (${basename(model)}) the rest`}`)
         // the models take a few seconds to load: start now, so the first chunk does not wait for them (not for a meeting read after it ends)
-        if (!pk) { if (later || !p.afterMeeting?.()) url(srv).catch((e) => console.error('whisper-server did not start', e)) }
+        if (tinyReads) url(tinySrv!).catch((e) => console.error('tinyasr-server did not start', e))
+        else if (!pk) { if (later || !p.afterMeeting?.()) url(srv).catch((e) => console.error('whisper-server did not start', e)) }
         else {
           if (!told || parakeetCovers(told)) url(pkSrv!).catch((e) => console.error('parakeet-server did not start', e))
           // the whisper that hears languages (Multi-language only); the bigger one starts when a track needs it
@@ -493,8 +527,19 @@ export function hookTranscription(p: {
             if (f.never && !cohereTrouble) { cohereTrouble = why; console.warn('ASR', `cohere-server never answered in this meeting (${why}): the next meetings start without it, and it is tried again when Yogurt is next started`) }
           },
         }
+        const tinyasr = tiny && {
+          ...beside(tinySrv!, 'tinyasr-server'), modelFor: tiny.modelFor,
+          // one that can't be brought back pauses nothing: whisper reads its chunks, then its track
+          recover: recoverer(tinySrv!),
+          onWanted: (code: string) => { try { p.wantTinyasr?.(code) } catch (e) { console.error('asking for a TinyASR model failed', e) } },
+          onEngine: (track: Track, engine: string, why: string) => console.info('ASR', `${track}: ${engine} reads this track: ${why}`),
+          onFailed: (f: { error: unknown; never: boolean }) => {
+            const why = f.error instanceof Error ? f.error.message : String(f.error)
+            if (f.never && !tinyasrTrouble) { tinyasrTrouble = why; console.warn('ASR', `tinyasr-server never answered in this meeting (${why}): the next meetings start without it, and it is tried again when Yogurt is next started`) }
+          },
+        }
         const wantCohere = () => { try { p.wantCohere?.(later ? undefined : id) } catch (e) { console.error('asking for Cohere failed', e) } }
-        transcribe = createTranscriber({ ...(parakeet ? { parakeet } : {}), ...(cohere ? { cohere } : {}), wantCohere, url: () => url(srv), recover: (reason, used) => recoverer(srv, { slow: tooSlow, gaveUp })(reason, used),
+        transcribe = createTranscriber({ ...(parakeet ? { parakeet } : {}), ...(cohere ? { cohere } : {}), ...(tinyasr ? { tinyasr } : {}), wantCohere, url: () => url(srv), recover: (reason, used) => recoverer(srv, { slow: tooSlow, gaveUp })(reason, used),
           // a saved recording has no hurry: on the processor a request may take 10 times its audio
           timeoutMs: (n) => (later && srv.cpuOnly ? Math.max(srv.timeoutMs(n), Math.round((n / 16) * 10)) : srv.timeoutMs(n)),
           onTimed: (n, ms, used) => { srv.timed(n, ms, used); tooSlow() },

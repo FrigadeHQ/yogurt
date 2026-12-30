@@ -48,6 +48,12 @@ export type SetupDeps = {
   notesRemoved?: () => boolean
   /** Cohere is wanted from the start: the spoken language picked, or the computer's own, is one it reads first (asr/routes.ts) */
   cohereWanted?: () => boolean
+  /**
+   * Lightweight transcription is on (Settings → Beta): TinyASR reads what it has a model for, so of the other speech
+   * models only the small whisper is used, which hears languages and reads the rest. language: the one to have a model
+   * for from the start (a code). Asked at each start.
+   */
+  lightweight?: () => { language: string } | undefined
 }
 
 export type ParakeetDeps = {
@@ -72,6 +78,7 @@ export type Installed = { asr: string; /** whisper runs on the processor: it kep
   /** Parakeet's model, once it is downloaded, checked and (Windows and Linux) fast enough: it reads the languages it covers, asr the rest */ parakeet?: string
   /** with parakeet: the small whisper that hears which language a track is in (asr itself until a bigger one is there) */ lid?: string
   /** Cohere Transcribe, once downloaded: it reads the languages it is best at (asr/routes.ts) */ cohere?: string
+  /** TinyASR's program, speech detector and models (by language code), once downloaded (asr/tinyasr.ts) */ tinyasr?: { engine: string; vad: string; models: Record<string, string> }
   llm?: string; recommendedLlm?: string; /** meaning search across meetings; word search works without it */ embed?: string }
 
 /**
@@ -139,6 +146,11 @@ export class SetupController {
   private cohereItem: Item | undefined
   private cohereAsked = false
   private cohereListeners = new Set<() => void>()
+  /** TinyASR's files, where the catalog has it; each fetched the first time it is wanted */
+  private tinyasrItems: { engine: Item; vad: Item; models: Array<{ languages: string[]; item: Item }> } | undefined
+  private tinyasrAsked = new Set<string>()
+  /** its downloads, one after another: they share the program and the speech detector */
+  private tinyasrQueue: Promise<void> = Promise.resolve()
 
   constructor(private deps: SetupDeps) {}
 
@@ -386,6 +398,29 @@ export class SetupController {
     }).catch((err) => { this.cohereAsked = false; console.warn('ASR', 'Cohere Transcribe did not download; it is tried again when it is next wanted', err) }))
   }
 
+  /** Lightweight transcription is on and this language (a code) is spoken: TinyASR's model for it is fetched in the background, once. */
+  wantTinyasr(language: string) {
+    const all = this.tinyasrItems, model = all?.models.find((m) => m.languages.includes(language))?.item
+    if (!all || !model || this.tinyasrAsked.has(model.fileName) || !this.paths || this.paths.tinyasr?.models[language]) return
+    this.tinyasrAsked.add(model.fileName)
+    // not after the other speech models: a small file that a meeting may be waiting for
+    this.tinyasrQueue = this.tinyasrQueue.then(async () => {
+      console.info('ASR', `downloading TinyASR's model for ${language} (${(model.bytes / 1e6).toFixed(0)} MB) in the background`)
+      for (const i of [all.engine, all.vad, model]) await this.fetch(i)
+      if (this.paths) this.paths = { ...this.paths, ...this.tinyasrHere() }
+      console.info('ASR', `TinyASR's model for ${language} is in: it reads that language from now on`)
+    }).catch((err) => { this.tinyasrAsked.delete(model.fileName); console.warn('ASR', `TinyASR's model for ${language} did not download; it is tried again when it is next wanted`, err) })
+    this.trackSpeech(Promise.all([this.speech, this.tinyasrQueue]).then(() => {}))
+  }
+
+  /** what is downloaded of TinyASR: nothing without its program and speech detector */
+  private tinyasrHere(): Pick<Installed, 'tinyasr'> {
+    const all = this.tinyasrItems
+    if (!all || !this.here(all.engine) || !this.here(all.vad)) return {}
+    const path = (i: Item) => join(i.dir, i.fileName)
+    return { tinyasr: { engine: path(all.engine), vad: path(all.vad), models: Object.fromEntries(all.models.filter((m) => this.here(m.item)).flatMap((m) => m.languages.map((l) => [l, path(m.item)]))) } }
+  }
+
   /** called when Cohere is in (meetings read without it can be read again) */
   onCohere(cb: () => void) { this.cohereListeners.add(cb); return () => this.cohereListeners.delete(cb) }
 
@@ -456,19 +491,25 @@ export class SetupController {
       const dirs = { asr: join(this.deps.modelsDir, 'asr'), llm: join(this.deps.modelsDir, 'llm'), embed: join(this.deps.modelsDir, 'embed') }
 
       // Speech first: ready (recording works) once it is in. The notes models come after.
-      let asr = pickAsr(hw, catalog)
+      const light = catalog.tinyasr && this.deps.lightweight?.()
+      const small = light && catalog.asr.find((a) => a.id === catalog.parakeet?.languageId)
+      if (small) console.info('ASR', `lightweight transcription is on: TinyASR reads the languages it covers, and ${small.id} is the only other speech model used`)
+      let asr = small ? { model: small } : pickAsr(hw, catalog)
       const asrItem = (m: CatalogAsr): Item => ({ url: m.url, sha256: m.sha256, bytes: m.bytes, dir: dirs.asr, fileName: fileNameFor(m.url) })
       const here = (i: Item) => isVerified(i.dir, i.fileName, this.sha(i))
       const pathOf = (i: Item) => join(i.dir, i.fileName)
       // Parakeet for the languages it covers, with the small whisper that hears which language a track is in
       const lidModel = catalog.parakeet && catalog.asr.find((a) => a.id === catalog.parakeet!.languageId)
-      const off = !this.deps.parakeet ? 'off' : !catalog.parakeet || !lidModel ? 'it is not in this catalog' : this.deps.parakeet.off()
+      const off = small ? 'lightweight transcription is on' : !this.deps.parakeet ? 'off' : !catalog.parakeet || !lidModel ? 'it is not in this catalog' : this.deps.parakeet.off()
       if (this.deps.parakeet && off) console.info('ASR', `Parakeet is not used, whisper reads every language: ${off}`)
       const pk = off || !catalog.parakeet || !lidModel ? undefined : { deps: this.deps.parakeet!, item: asrItem(catalog.parakeet), lid: asrItem(lidModel), lidId: lidModel.id }
       this.whisperLater = undefined
       this.whisperAsked = false
       this.cohereItem = catalog.cohere && { url: catalog.cohere.url, sha256: catalog.cohere.sha256, bytes: catalog.cohere.bytes, dir: dirs.asr, fileName: fileNameFor(catalog.cohere.url) }
       this.cohereAsked = false
+      const tinyItem = (f: { url: string; sha256: string; bytes: number }): Item => ({ url: f.url, sha256: f.sha256, bytes: f.bytes, dir: join(this.deps.modelsDir, 'tinyasr'), fileName: fileNameFor(f.url) })
+      this.tinyasrItems = catalog.tinyasr && { engine: tinyItem(catalog.tinyasr.engine), vad: tinyItem(catalog.tinyasr.vad), models: catalog.tinyasr.models.map((m) => ({ languages: m.languages, item: tinyItem(m) })) }
+      this.tinyasrAsked.clear()
       // whisper-server is built into the app (catalog.whisperServer.bundled), so only the speech model is downloaded for it.
       const starterItem = llmItem(dirs.llm, starter)
       this.firstItem = starterItem
@@ -480,7 +521,7 @@ export class SetupController {
       const embedItem: Item = { url: e.url, sha256: e.sha256, bytes: e.bytes, dir: dirs.embed, fileName: fileNameFor(e.url) }
 
       // Windows and Linux: the speed check's stored pick for this computer, or the models it will time, best first
-      const speed = hw.os === 'darwin' ? undefined : this.deps.speed
+      const speed = hw.os === 'darwin' || small ? undefined : this.deps.speed
       const key = speedKey(hw)
       const saved = speed && !this.recheck ? speed.load() : undefined
       this.recheck = false
@@ -591,7 +632,7 @@ export class SetupController {
       // an earlier start already fetched (and timed) Parakeet next to the whisper this computer had
       if (pk && existing && !parakeet.parakeet && here(pk.item) && here(pk.lid) && (!pk.deps.measure || (speed ? parakeetKeepsUp(pkRtf) : this.tested(pk.item)))) parakeet = { parakeet: pathOf(pk.item), lid: pathOf(pk.lid) }
       const cohere = this.cohereItem && here(this.cohereItem) ? { cohere: pathOf(this.cohereItem) } : {}
-      this.paths = { asr: asrPath, ...how, ...multi, ...(smallerAsr.length ? { smallerAsr } : {}), ...parakeet, ...cohere }
+      this.paths = { asr: asrPath, ...how, ...multi, ...(smallerAsr.length ? { smallerAsr } : {}), ...parakeet, ...cohere, ...this.tinyasrHere() }
       console.info('ASR', parakeet.parakeet ? `Parakeet reads the languages it covers, whisper (${basename(asrPath)}) the rest` : `whisper (${basename(asrPath)}) reads every language`)
       if (hasUpgrade) {
         this.paths.recommendedLlm = join(bigger!.dir, bigger!.fileName)
@@ -600,6 +641,7 @@ export class SetupController {
       this.set({ phase: 'ready', fraction: 1, notesUpgradeBytes: this.elsewhere() ? undefined : bigger?.bytes, notesUpgradeSkipped: skipped, notesUpgradeInstalled: hasUpgrade })
       this.startNotes(starterItem, embedItem)
       if (pk) this.startSpeech({ pk, existing, speed, key, pkRtf, whisperTimed, candidates, asrItem, hw, big: asrItem(asr.model) })
+      if (light) this.wantTinyasr(light.language)
       if (this.deps.cohereWanted?.()) this.wantCohere()
     } catch (err) {
       console.error('setup failed', err)

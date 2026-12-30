@@ -2,15 +2,20 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BETA_FEATURES } from '../src/shared/beta'
+import { BETA_FEATURES, betaOn, isBetaKey, LIGHTWEIGHT } from '../src/shared/beta'
 import { isAppRoute, settingsSections } from '../src/shared/routes'
 import { beginReminderOnboarding, loadSettings, tellsSpeakersApart } from '../src/main/settings'
 
 describe('Settings → Beta', () => {
-  it('is hidden while there is nothing to try, and comes back as soon as a feature is added', () => {
-    expect(BETA_FEATURES).toEqual([])
-    expect(settingsSections).not.toContain('beta')
-    expect(isAppRoute('/settings/beta')).toBe(false)
+  it('offers lightweight transcription, off unless turned on', () => {
+    expect(BETA_FEATURES.map((f) => f.key)).toEqual([LIGHTWEIGHT])
+    expect(isBetaKey(LIGHTWEIGHT)).toBe(true)
+    expect(betaOn({}, LIGHTWEIGHT)).toBe(false)
+    expect(betaOn({ [LIGHTWEIGHT]: true }, LIGHTWEIGHT)).toBe(true)
+  })
+  it('is there while there is something to try, and hidden again when nothing is left', () => {
+    expect(settingsSections).toContain('beta')
+    expect(isAppRoute('/settings/beta')).toBe(true)
     const routes = readFileSync(join(__dirname, '../src/shared/routes.ts'), 'utf8')
     expect(routes).toContain("id !== 'beta' || BETA_FEATURES.length > 0")
   })

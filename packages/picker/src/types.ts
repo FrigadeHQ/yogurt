@@ -93,6 +93,20 @@ export interface CatalogVoices {
   bytes: number
 }
 
+/**
+ * TinyASR: small speech models of one or a few languages each, for Settings → Beta → Lightweight transcription. engine:
+ * the WebAssembly program that runs them; vad: the speech detector it needs. A language is in one model only.
+ */
+export interface CatalogTinyasr {
+  id: string
+  name: string
+  license: string
+  attribution: string
+  engine: Omit<CatalogFile, 'path'>
+  vad: Omit<CatalogFile, 'path'>
+  models: Array<Omit<CatalogFile, 'path'> & { languages: string[] }>
+}
+
 /** One file of a downloaded model folder; path is relative to it */
 export interface CatalogFile {
   path: string
@@ -126,6 +140,8 @@ export interface Catalog {
   parakeetServer?: CatalogBinary
   /** Cohere Transcribe 2 Nano (run by transcribe.cpp): reads the languages it is best at, told which (app/src/main/asr/routes.ts) */
   cohere?: CatalogVoices
+  /** left out: there is no lightweight transcription */
+  tinyasr?: CatalogTinyasr
   embedding: CatalogEmbedding
   /** left out: nobody is told apart by voice */
   voices?: CatalogVoices

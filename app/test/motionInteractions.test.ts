@@ -834,7 +834,7 @@ it.each(['', 'settings'])('keeps Settings sections out of workspace search for %
   expect(find(tree, 'command-settings')).toBeDefined()
 })
 
-it.each([false, true].flatMap(inSettings => ['Beta', 'Shared links'].map(label => ({ inSettings, label }))))('never offers $label as a Settings section in the palette (inside Settings: $inSettings)', async ({ inSettings, label }) => {
+it.each([false, true].flatMap(inSettings => ['Beta', 'Shared links'].map(label => ({ inSettings, label }))))('offers Beta and never Shared links as a Settings section in the palette ($label, inside Settings: $inSettings)', async ({ inSettings, label }) => {
   vi.useFakeTimers()
   vi.stubGlobal('document', { activeElement: null })
   vi.stubGlobal('window', { yogurt: { capabilities: {}, search: { query: async () => [] } } })
@@ -843,7 +843,9 @@ it.each([false, true].flatMap(inSettings => ['Beta', 'Shared links'].map(label =
   draw()
   vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 7)![0]()
   await vi.runAllTimersAsync()
-  expect(() => find(draw(), label === 'Beta' ? 'command-settings-beta' : 'command-settings-shared-links')).toThrow()
+  // Beta is there while it has something to try (shared/beta.ts)
+  if (label === 'Beta') expect(find(draw(), 'command-settings-beta')).toBeDefined()
+  else expect(() => find(draw(), 'command-settings-shared-links')).toThrow()
 })
 
 it.each([

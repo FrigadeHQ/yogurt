@@ -1441,5 +1441,7 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "Интервью с пользователем или юзабилити-тест, чтобы узнать, как люди работают и что им нужно. Не продажа и не наём.",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "Команда планирует проект или спринт: цели, объём, сроки и риски.",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "Команда оглядывается на завершённую работу: что получилось, что нет и что изменить.",
-  "Use words or phrases of up to {limit} characters.": "Используйте слова или фразы длиной до {limit} символов."
+  "Use words or phrases of up to {limit} characters.": "Используйте слова или фразы длиной до {limit} символов.",
+  "Lightweight transcription": "Лёгкая расшифровка",
+  "Transcribe with TinyASR, a much smaller model that needs less space and memory but may make more mistakes. Restart Yogurt to finish switching.": "Расшифровка с помощью TinyASR — намного меньшей модели, которой нужно меньше места и памяти, но которая может чаще ошибаться. Перезапустите Yogurt, чтобы завершить переключение."
 }

@@ -8,6 +8,7 @@ import { isPromptEcho, isSilenceGuess, isSubtitleCredit, withoutPromptLabel } fr
 import { isPhantom, lineLevel } from './phantom'
 import { garbageSignal, garbageWatch, GARBAGE_MIN_CLEAR_MS, judgeable, parakeetCovers, parakeetPasses, parakeetSegments, shortAndUnsure, type HeardSegment, type ParakeetToken } from './parakeet'
 import { codeOf, cohereFirst, engineFor, type Engine } from './routes'
+import { tinyasrCode, tinyasrSegments, type TinyasrWord } from './tinyasr'
 
 /** What a chunk turns into: lines on meeting time. The meeting and the speaker are added where they are saved. */
 export type Line = Omit<Segment, 'id' | 'meetingId' | 'speaker'> & {
@@ -121,6 +122,20 @@ type Opts = Target & {
    */
   cohere?: Target & {
     /** cohere-server failed twice in a row on a track: the next reader in the table has the track for the rest of the meeting. never: it did not answer once in this meeting */
+    onFailed?: (f: { track: Track; error: unknown; never: boolean }) => void
+  }
+  /**
+   * TinyASR's server (Settings → Beta → Lightweight transcription): it reads every language it has a model for, always
+   * told that language, before anyone else. None: lightweight transcription is off.
+   */
+  tinyasr?: Target & {
+    /** the file of the model that reads this language (a code), once it is downloaded: asked on each chunk, so a model that lands during a meeting reads the rest of it */
+    modelFor: (code: string) => string | undefined
+    /** a track is in this language (a code) and its model is not there: it may be fetched (told once per language) */
+    onWanted?: (code: string) => void
+    /** a track got its reader, or changed it: for the log */
+    onEngine?: (track: Track, engine: Engine, why: string) => void
+    /** tinyasr-server failed twice in a row on a track: whisper has the track for the rest of the meeting. never: it did not answer once in this meeting */
     onFailed?: (f: { track: Track; error: unknown; never: boolean }) => void
   }
   /** a track is in a language Cohere reads first while Cohere is not there: it may be fetched (told once) */
@@ -375,6 +390,18 @@ export function createCohereReader(t: Target, o: { signal?: AbortSignal; fetchFn
   }
 }
 
+/** failures of tinyasr-server in a row on a track before whisper takes the track for the rest of the meeting */
+export const TINYASR_FAILURES = 2
+
+/** Sends a chunk to tinyasr-server, told the language and which model has it, and makes lines of its words */
+export function createTinyasrReader(t: Target, o: { signal?: AbortSignal; fetchFn?: typeof fetch } = {}) {
+  return async (c: Chunk, language: string, model: string, opt?: { partial?: boolean }): Promise<Line[]> => {
+    // a partial is read greedily
+    const body = (await post(t, c.samples, { language: tinyasrCode(language), model, ...(opt?.partial ? { beam: '1' } : {}) }, { ...o, timed: !opt?.partial, name: 'tinyasr-server' })) as { words?: TinyasrWord[] }
+    return linesOf(c, tinyasrSegments(body.words ?? []), '')
+  }
+}
+
 /**
  * Sends chunks to whisper-server's /inference. Auto-detecting the language on every short chunk flips on short sentences,
  * so once a track has been heard clearly in one language, later chunks on it are told that language.
@@ -424,8 +451,16 @@ export function createTranscriber(o: Opts): Transcribe {
   /** the end of the audio last read on each track: a short chunk goes to Cohere after it (leadIn) */
   const tails: Partial<Record<Track, Float32Array>> = {}
   let toldWanted = false
+  const tiny = o.tinyasr
+  const readTinyasr = tiny && createTinyasrReader(tiny, { signal: o.signal, fetchFn: o.fetchFn })
+  /** tracks TinyASR failed on twice in a row: whisper keeps them */
+  const tinyFell: Partial<Record<Track, boolean>> = {}
+  const tinyFailures: Partial<Record<Track, number>> = {}
+  let tinyAnswered = false
+  const tinyWanted = new Set<string>()
+  const tinyModel = (language: string | undefined): string | undefined => { const code = tiny && codeOf(language); return code ? tiny.modelFor(code) : undefined }
   const best = (track: Track, language: string | undefined, skip?: Engine) =>
-    engineFor({ parakeet: !!pk, cohere: !!co && !coFell[track], language, fellBack: fell[track] || !!pk?.handedOff?.(), skip })
+    engineFor({ tinyasr: !tinyFell[track] && !!tinyModel(language), parakeet: !!pk, cohere: !!co && !coFell[track], language, fellBack: fell[track] || !!pk?.handedOff?.(), skip })
   /** who reads a track in this language; skip: a reader set aside for this chunk only (not told) */
   const route = (track: Track, language: string | undefined, skip?: Engine): Engine => {
     const r = best(track, language, skip)
@@ -433,8 +468,13 @@ export function createTranscriber(o: Opts): Transcribe {
       toldWanted = true
       try { o.wantCohere?.() } catch (e) { console.error('asking for Cohere failed', e) }
     }
+    const code = tiny && codeOf(language)
+    if (code && !tinyWanted.has(code) && !tiny.modelFor(code)) {
+      tinyWanted.add(code)
+      try { tiny.onWanted?.(code) } catch (e) { console.error('asking for a TinyASR model failed', e) }
+    }
     // not known yet: whisper only hears the language, nobody has the track
-    if ((pk || co) && language && !skip && reader[track] !== r.engine) { reader[track] = r.engine; try { pk?.onEngine?.(track, r.engine, r.why) } catch (e) { console.error('telling who reads a track failed', e) } }
+    if ((pk || co || tiny) && language && !skip && reader[track] !== r.engine) { reader[track] = r.engine; try { (pk ?? tiny)?.onEngine?.(track, r.engine, r.why) } catch (e) { console.error('telling who reads a track failed', e) } }
     return r.engine
   }
   /**
@@ -461,6 +501,29 @@ export function createTranscriber(o: Opts): Transcribe {
       if (last && !coFell[c.track]) {
         coFell[c.track] = true
         try { co!.onFailed?.({ track: c.track, error, never: !coAnswered }) } catch (e) { console.error('telling that Cohere failed did not work', e) }
+        route(c.track, language)
+      }
+      return null
+    }
+  }
+
+  /** TinyASR's lines for a chunk in this language, or null when tinyasr-server failed: whisper then reads the chunk (as viaCohere) */
+  const viaTinyasr = async (c: Chunk, language: string, opt?: { partial?: boolean; heard?: string }): Promise<Line[] | null> => {
+    try {
+      const lines = await readTinyasr!(c, codeOf(language)!, tinyModel(language)!, opt)
+      tinyFailures[c.track] = 0
+      tinyAnswered = true
+      if (lines.length && opt?.heard && !opt.partial) o.onLanguage?.(c.track, opt.heard, joinSaid(lines.map((l) => l.text)).length, true)
+      return lines
+    } catch (error) {
+      // stopped by the person: nothing failed
+      o.signal?.throwIfAborted()
+      const n = (tinyFailures[c.track] = (tinyFailures[c.track] ?? 0) + 1)
+      const last = n >= TINYASR_FAILURES
+      console.warn(`ASR ${c.track}: tinyasr-server failed (${error instanceof Error ? error.message : String(error)}): the next reader reads this chunk${last ? ', and the track for the rest of this meeting' : ''}`)
+      if (last && !tinyFell[c.track]) {
+        tinyFell[c.track] = true
+        try { tiny!.onFailed?.({ track: c.track, error, never: !tinyAnswered }) } catch (e) { console.error('telling that TinyASR failed did not work', e) }
         route(c.track, language)
       }
       return null
@@ -556,6 +619,11 @@ export function createTranscriber(o: Opts): Transcribe {
     const forced = o.language?.()
     if (forced) {
       let engine = route(c.track, forced)
+      if (engine === 'tinyasr') {
+        const lines = await viaTinyasr(c, forced, { ...opt, heard: languageName(forced) })
+        if (lines) return lines
+        engine = route(c.track, forced, 'tinyasr')
+      }
       if (engine === 'cohere') {
         const lines = await viaCohere(c, forced, { ...opt, heard: languageName(forced) })
         if (lines) return lines
@@ -586,6 +654,11 @@ export function createTranscriber(o: Opts): Transcribe {
     /** Parakeet has this track but not this chunk: whisper reads it with the language open, and the lock stays */
     let aside = false
     let engine = had && route(c.track, had)
+    if (had && engine === 'tinyasr') {
+      const lines = await viaTinyasr(c, had, { ...opt, heard: had })
+      if (lines) return lines
+      engine = route(c.track, had, 'tinyasr')
+    }
     if (had && engine === 'cohere') {
       const lines = await viaCohere(c, had, { ...opt, heard: had })
       if (lines) return lines
@@ -606,12 +679,17 @@ export function createTranscriber(o: Opts): Transcribe {
     if (opt?.partial) return (await call(c, had ?? 'auto', true, false, had ? o : listener)).lines
     let r = await call(c, aside || !had ? 'auto' : had, false, true, aside || !had ? listener : o)
     // whisper clearly heard a language Cohere reads first: Cohere's reading of the chunk, in that language, is the better one
-    let byCohere = false
-    if (co && !aside && !had && r.language !== 'auto' && r.text.trim() && r.prob >= MIN_LOCK_PROB && best(c.track, r.language).engine === 'cohere') {
-      const lines = await viaCohere(c, r.language)
-      if (lines) { r = { ...r, lines, text: joinSaid(lines.map((l) => l.text)) }; byCohere = true }
+    let told = false
+    // (the same with TinyASR; one whisper heard before its model was there is asked for now, not only once the track is locked)
+    if (tiny && !aside && !had && r.language !== 'auto' && r.text.trim() && r.prob >= MIN_LOCK_PROB && route(c.track, r.language) === 'tinyasr') {
+      const lines = await viaTinyasr(c, r.language)
+      if (lines) { r = { ...r, lines, text: joinSaid(lines.map((l) => l.text)) }; told = true }
     }
-    if (pk && !byCohere && (aside || !had) && r.language !== 'auto' && r.text.trim()) {
+    if (co && !told && !aside && !had && r.language !== 'auto' && r.text.trim() && r.prob >= MIN_LOCK_PROB && best(c.track, r.language).engine === 'cohere') {
+      const lines = await viaCohere(c, r.language)
+      if (lines) { r = { ...r, lines, text: joinSaid(lines.map((l) => l.text)) }; told = true }
+    }
+    if (pk && !told && (aside || !had) && r.language !== 'auto' && r.text.trim()) {
       if (parakeetCovers(r.language) && !aside && r.prob >= MIN_LOCK_PROB) {
         // whisper clearly heard a language Parakeet covers: Parakeet's reading of the chunk is the better one, unless
         // it looks unsure itself (the track is not locked yet, so even a short chunk's doubt counts here)
@@ -655,8 +733,8 @@ export function createTranscriber(o: Opts): Transcribe {
       const e = evidence[c.track]?.language === r.language ? evidence[c.track]! : { language: r.language, ms: 0 }
       e.ms += c.samples.length / 16
       evidence[c.track] = e
-      // without Parakeet the first clear chunk locks, as it always did
-      if (!pk || e.ms >= PARAKEET_LOCK_MS) { locked[c.track] = r.language; delete evidence[c.track]; lockedOn(c.track, r.language) }
+      // without Parakeet (or TinyASR) the first clear chunk locks, as it always did
+      if (!(pk || tiny) || e.ms >= PARAKEET_LOCK_MS) { locked[c.track] = r.language; delete evidence[c.track]; lockedOn(c.track, r.language) }
     }
     return r.lines
   }

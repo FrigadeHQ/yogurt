@@ -1396,5 +1396,7 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "Käyttäjähaastattelu tai käytettävyystesti: miten ihmiset työskentelevät ja mitä he tarvitsevat. Ei myyntiä tai rekrytointia.",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "Tiimi suunnittelee projektia tai sprinttiä: tavoitteet, laajuus, aikataulu ja riskit.",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "Tiimi katsoo taakse valmiiseen työhön: mikä meni hyvin, mikä ei ja mitä muutetaan.",
-  "Use words or phrases of up to {limit} characters.": "Käytä enintään {limit} merkin sanoja tai ilmauksia."
+  "Use words or phrases of up to {limit} characters.": "Käytä enintään {limit} merkin sanoja tai ilmauksia.",
+  "Lightweight transcription": "Kevyt litterointi",
+  "Transcribe with TinyASR, a much smaller model that needs less space and memory but may make more mistakes. Restart Yogurt to finish switching.": "Litteroi TinyASR:llä, paljon pienemmällä mallilla, joka vie vähemmän tilaa ja muistia mutta voi tehdä enemmän virheitä. Viimeistele vaihto käynnistämällä Yogurt uudelleen."
 }

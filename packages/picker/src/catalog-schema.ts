@@ -53,6 +53,13 @@ const Voices = z.object({
   url: z.string().url(), sha256: Sha, bytes: z.number().int().positive(),
 })
 
+/** TinyASR: its program, its speech detector, and a model per language or few */
+const Pinned = z.object({ url: z.string().url(), sha256: Sha, bytes: z.number().int().positive() })
+const Tinyasr = z.object({
+  id: Id, name: z.string().min(1), license: z.string().min(1), attribution: z.string().min(1),
+  engine: Pinned, vad: Pinned, models: z.array(Pinned.extend({ languages: z.array(z.string().regex(/^[a-z]{2,3}$/)).min(1) })).min(1),
+})
+
 // a program Yogurt downloads has url, sha256 and bytes; one that is pending or bundled in the app has none
 const Binary = z.object({
   id: Id, tag: z.string().min(1),
@@ -72,6 +79,7 @@ export const CatalogSchema = z.object({
   voices: Voices.optional(),
   // Cohere Transcribe 2 Nano: one file with its credit, like the voice model
   cohere: Voices.optional(),
+  tinyasr: Tinyasr.optional(),
 })
 
 export function validateCatalog(raw: unknown, allowedLicenses: string[]): { ok: true; catalog: Catalog } | { ok: false; errors: string[] } {
@@ -89,7 +97,9 @@ export function validateCatalog(raw: unknown, allowedLicenses: string[]): { ok: 
   if (pk && !allowedLicenses.includes(pk.license)) errors.push(`${pk.id}: license ${pk.license} not allowed`)
   if (pk && !parsed.data.asr.some((a) => a.id === pk.languageId)) errors.push(`${pk.id}: languageId ${pk.languageId} is not a speech model in the catalog`)
   if (!allowedLicenses.includes(parsed.data.embedding.license)) errors.push(`${parsed.data.embedding.id}: license ${parsed.data.embedding.license} not allowed`)
-  for (const m of [parsed.data.voices, parsed.data.cohere]) if (m && !allowedLicenses.includes(m.license)) errors.push(`${m.id}: license ${m.license} not allowed`)
+  for (const m of [parsed.data.voices, parsed.data.cohere, parsed.data.tinyasr]) if (m && !allowedLicenses.includes(m.license)) errors.push(`${m.id}: license ${m.license} not allowed`)
+  const tinyLanguages = parsed.data.tinyasr?.models.flatMap((m) => m.languages) ?? []
+  for (const l of new Set(tinyLanguages.filter((l, i) => tinyLanguages.indexOf(l) !== i))) errors.push(`tinyasr: ${l} is in more than one model`)
   if (!parsed.data.models.some((m) => m.starter)) errors.push('catalog needs at least one starter model')
   return errors.length ? { ok: false, errors } : { ok: true, catalog: parsed.data as Catalog }
 }

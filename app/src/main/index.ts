@@ -67,7 +67,7 @@ import { asrFor, SetupController } from './setup'
 import { fakeMeasure, fakeParakeetMeasure, fakeParakeetTry, measureParakeet, measureSpeed, speedClipPath, speedStore, stopTiming } from './asr/speedCheck'
 import { killStale, parakeetServerPath, vadModelPath, whisperServerPath } from './asr/server'
 import { asrKillSwitch, needsWhisper } from './asr/parakeet'
-import { cohereFirst } from './asr/routes'
+import { codeOf, cohereFirst } from './asr/routes'
 import { createRereads } from './asr/reread'
 import { openStore, type Store } from './store'
 import { calendars, eventIds, linkMissLine, matchesEvent, setCalendarEnabled, setCalendarSelection, setCalendarOwnEmail, calendarStatus, createCalendarWatch, createHelperRunner, helperPath, killAllHelpers, refreshCalendarStatus, requestCalendarAccess, runHelper, setCalendarLinkSource, systemCalendarStatus, setCalendarSupported, setHelper, upcoming, type CalEvent } from './calendar'
@@ -122,7 +122,7 @@ import type { ContextChip } from '../shared/askContext'
 import { Library } from './library/store'
 import { createEmbedder } from './library/embedder'
 import { createIndexer } from './library/indexer'
-import { betaOn } from '../shared/beta'
+import { betaOn, LIGHTWEIGHT } from '../shared/beta'
 import { agentEnabled } from './library/agent'
 import { hookConversations } from './library/conversations'
 import { hookShare } from './share'
@@ -340,17 +340,29 @@ function createSetup(): SetupController {
     notesElsewhere: () => !!loadSettings(join(userDataDir(), 'settings.json')).notesAi,
     notesRemoved: () => loadSettings(join(userDataDir(), 'settings.json')).notesModelRemoved === true,
     cohereWanted,
+    lightweight: () => (lightweight() ? { language: tinyasrLanguage() } : undefined),
   })
 }
 /** the kill switch (YOGURT_ASR=whisper, or "asr": "whisper" in settings.json): whisper reads everything, as before Parakeet and Cohere existed */
 const asrOff = (): string | null => asrKillSwitch(process.env, loadSettings(join(userDataDir(), 'settings.json')))
+/** Lightweight transcription is on (Settings → Beta), and not overruled by the kill switch */
+const lightweight = (): boolean => !asrOff() && betaOn(loadSettings(join(userDataDir(), 'settings.json')), LIGHTWEIGHT)
+/** the language TinyASR needs a model for first: the one picked, or (Multi-language) the computer's own */
+const tinyasrLanguage = (): string => {
+  const s = loadSettings(join(userDataDir(), 'settings.json')), spoken = spokenSetting(s)
+  if (spoken !== 'multi') return spoken
+  const code = codeOf(localeOf(s, systemLocale())) ?? 'en'
+  // whisper's code for Norwegian
+  return code === 'nb' ? 'no' : code
+}
 /** Cohere is wanted now: the spoken language picked, or (Multi-language) the computer's own, is one it reads first */
 const cohereWanted = (): boolean => {
   const s = loadSettings(join(userDataDir(), 'settings.json')), spoken = spokenSetting(s)
-  return !asrOff() && cohereFirst(spoken === 'multi' ? localeOf(s, systemLocale()) : spoken)
+  return !asrOff() && !lightweight() && cohereFirst(spoken === 'multi' ? localeOf(s, systemLocale()) : spoken)
 }
 /** why Parakeet is not used: the kill switch (YOGURT_ASR=whisper, or "asr": "whisper" in settings.json), or a build without parakeet-server */
 const parakeetOff = (): string | null => asrOff()
+  ?? (lightweight() ? 'lightweight transcription is on' : null)
   ?? (isFake() || existsSync(parakeetServerPath()) ? null : 'parakeet-server is not in this build')
 /**
  * The bigger whisper is wanted next to Parakeet: a meeting was in a language Parakeet doesn't cover, or the spoken
@@ -956,7 +968,9 @@ app.whenReady().then(() => {
       return true
     },
     slowStartMs: isFake() ? Number(process.env.YOGURT_FAKE_BOOT_MS ?? 0) : 0,
-    onSpoken: () => { spokenChanged(); if (wantsWhisper()) setup.wantWhisper(); if (cohereWanted()) setup.wantCohere() },
+    onSpoken: () => { spokenChanged(); if (wantsWhisper()) setup.wantWhisper(); if (cohereWanted()) setup.wantCohere(); if (lightweight()) setup.wantTinyasr(tinyasrLanguage()) },
+    // on: TinyASR's model comes now and reads as soon as it is in; the bigger models are let go at the next start
+    betaChanged: (key, on) => { if (key === LIGHTWEIGHT && on && lightweight()) setup.wantTinyasr(tinyasrLanguage()) },
   })
   // Music and Spotify pause while a meeting records, and play again after
   const media = createMedia({ helper: runHelper })
@@ -1041,9 +1055,12 @@ app.whenReady().then(() => {
     // read by the small whisper because the bigger one is still on its way: read again from the recording once it is in
     weakWhisper: (id) => rereads?.note(id),
     // Cohere for the languages it reads first, once downloaded (and not switched off)
-    cohere: () => (asrOff() ? undefined : setup.installed()?.cohere),
+    cohere: () => (asrOff() || lightweight() ? undefined : setup.installed()?.cohere),
     // a meeting in one of them before Cohere is in: it is fetched, and the meeting read again from its recording once it is
-    wantCohere: (id) => { if (asrOff()) return; setup.wantCohere(); if (id) cohereRereads?.note(id) },
+    wantCohere: (id) => { if (asrOff() || lightweight()) return; setup.wantCohere(); if (id) cohereRereads?.note(id) },
+    // TinyASR for the languages it has a model for, while lightweight transcription is on
+    tinyasr: () => (lightweight() ? { folder: join(modelsFolder(), 'tinyasr'), modelFor: (code) => { const f = setup.installed()?.tinyasr?.models[code]; return f && basename(f) } } : undefined),
+    wantTinyasr: (code) => setup.wantTinyasr(code),
     // a language Parakeet doesn't cover: remembered, and the bigger whisper is fetched where there is only the small one
     uncovered: (language) => {
       if (!loadSettings(settingsFile).asrWhisperWanted) { console.info('ASR', `a meeting is in ${language}, which Parakeet does not cover: the bigger whisper is kept for it`); updateSettings(settingsFile, { asrWhisperWanted: true }) }
@@ -1146,7 +1163,7 @@ app.whenReady().then(() => {
       const backup = model.local() ? [] : [installed?.llm, installed?.recommendedLlm].filter((p): p is string => !!p && p !== loaded)
       // the voice model counts as in use while Tell speakers apart is on, and as downloading while it is fetched
       return { ...activity, downloads: voice?.fraction === undefined ? activity.downloads : new Map([...activity.downloads, [voice.file, voice.fraction]]),
-        inUse: [...modelsInUse(installed, loaded).filter(p => !backup.includes(p)), ...(voice?.inUse ? [voice.file] : [])], backup, installed, parakeetOff: !!parakeetOff(), missing: setup.notesMissing() }
+        inUse: [...modelsInUse(installed, loaded, lightweight()).filter(p => !backup.includes(p)), ...(voice?.inUse ? [voice.file] : [])], backup, installed, parakeetOff: !!parakeetOff(), missing: setup.notesMissing() }
     },
     ...(isFake() ? { sha256Override: 'FAKE' } : {}),
   })
