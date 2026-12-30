@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDictionaryWords, applyDictionary, dictionaryError, dictionaryOf } from '../src/shared/dictionary'
+import { addDictionaryWords, applyDictionary, changeDictionaryReplacement, dictionaryError, dictionaryOf, MAX_HEARD_AS } from '../src/shared/dictionary'
 import { MAX_TERM, MAX_TERMS } from '../src/shared/jargon'
 
 const entries = [{ word: 'Zimora', heardAs: ['simora', 'seem aura'] }, { word: 'Quillpad', heardAs: ['cool pad'] }]
@@ -20,6 +20,33 @@ describe('adding dictionary words together', () => {
     expect(addDictionaryWords(saved, 'term0, one, two')).toBe('full')
     expect(addDictionaryWords([], 'one, ' + word + 'b')).toBe('invalid')
     expect(saved).toHaveLength(MAX_TERMS - 1)
+  })
+})
+
+describe('changing one dictionary replacement', () => {
+  it('edits a spelling in place and keeps the saved casing and order of its siblings', () => {
+    const original = { word: 'Zimora', heardAs: 'simora' }
+    const corrected = { word: 'ZIMORA', heardAs: ['zim aura', 'zee mora'] }
+    expect(changeDictionaryReplacement(entries, corrected, original)).toEqual([
+      { word: 'Zimora', heardAs: ['zim aura', 'zee mora', 'seem aura'] }, entries[1],
+    ])
+    expect(changeDictionaryReplacement(entries, corrected, { ...original, heardAs: 'missing' })).toBeUndefined()
+    expect(entries[0].heardAs).toEqual(['simora', 'seem aura'])
+  })
+  it('joins existing replacements, leaving plain words and used spellings protected', () => {
+    const saved = [...entries, { word: 'Acme', heardAs: [] }]
+    const move = (word: string) => changeDictionaryReplacement(saved, { word, heardAs: ['cool pad'] }, { word: 'Quillpad', heardAs: 'cool pad' })
+    expect(move('New')).toEqual([entries[0], { word: 'New', heardAs: ['cool pad'] }, saved[2]])
+    expect(move('zimora')).toEqual([{ word: 'Zimora', heardAs: ['simora', 'seem aura', 'cool pad'] }, saved[2]])
+    expect(dictionaryError(move('Acme'))).toBe('duplicate')
+    expect(dictionaryError(move('simora'))).toBe('duplicate')
+    expect(dictionaryError(changeDictionaryReplacement(saved, { word: 'Zimora', heardAs: ['SIMORA'] }))).toBe('duplicate')
+  })
+  it('counts the merged spellings toward the per-word limit even in a full dictionary', () => {
+    const saved = Array.from({ length: MAX_TERMS }, (_, i) => ({ word: 'term' + i, heardAs: ['alias' + i] }))
+    const heardAs = Array.from({ length: MAX_HEARD_AS - 1 }, (_, i) => 'extra' + i)
+    expect(dictionaryError(changeDictionaryReplacement(saved, { word: 'term0', heardAs }))).toBeUndefined()
+    expect(dictionaryError(changeDictionaryReplacement(saved, { word: 'term0', heardAs: [...heardAs, 'extra'] }))).toBe('full')
   })
 })
 

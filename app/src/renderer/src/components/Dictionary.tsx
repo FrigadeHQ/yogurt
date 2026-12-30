@@ -1,7 +1,7 @@
 import { ActionTooltip } from './ActionTooltip'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { t } from '../../../shared/i18n'
-import { addDictionaryWords, dictionaryError, dictionaryTerms, dictionaryText, type DictionaryEntry, type DictionaryProblem } from '../../../shared/dictionary'
+import { addDictionaryWords, changeDictionaryReplacement, dictionaryError, dictionaryTerms, dictionaryText, type DictionaryEntry, type DictionaryProblem } from '../../../shared/dictionary'
 import { MAX_TERM, MAX_TERMS } from '../../../shared/jargon'
 import { SettingsInfo, SettingsStatus, titleOnOverflow } from './SettingsKit'
 import { Check, Pencil, Plus, Trash2, X } from './Icons'
@@ -17,7 +17,7 @@ const fullDictionary = () => t('The dictionary can hold up to {limit} entries.',
 export function Dictionary() {
   const [entries, setEntries] = useState<DictionaryEntry[]>()
   const [drafts, setDrafts] = useState({ words: blank, replacements: blank })
-  const [editing, setEditing] = useState<(Draft & { original: string })>()
+  const [editing, setEditing] = useState<(Draft & { original: Draft })>()
   const [error, setError] = useState<{ target: Target; text: string }>()
   const [busy, setBusy] = useState(false)
   const pending = useRef(false)
@@ -77,20 +77,23 @@ export function Dictionary() {
     }
     const entry = { word: dictionaryText(draft.word), heardAs: dictionaryTerms(draft.heardAs) }
     if (!entry.heardAs.length) { setError({ target, text: problemText('invalid') }); return }
-    if (target === 'edit' && !entries.some(entry => entry.word === editing?.original)) { setError({ target, text: t("Couldn't save your changes") }); return }
-    const next = target === 'edit' ? entries.map(previous => previous.word === editing?.original ? entry : previous) : [...entries, entry]
+    const next = changeDictionaryReplacement(entries, entry, target === 'edit' ? editing?.original : undefined)
+    if (!next) { setError({ target, text: t("Couldn't save your changes") }); return }
     if (await save(next, target)) clear(target)
   }
-  const remove = async (entry: DictionaryEntry, kind: Kind, button: HTMLButtonElement) => {
+  const remove = async (entry: DictionaryEntry, kind: Kind, button: HTMLButtonElement, spelling?: string) => {
     if (!entries) return
+    const next = spelling === undefined ? entries.filter(previous => previous !== entry)
+      : changeDictionaryReplacement(entries, null, { word: entry.word, heardAs: spelling })
+    if (!next) return
     // Keep a long list in place when the add field has scrolled out of view.
     const field = kind === 'words' ? word.current : heard.current
     const row = button.closest('li')
     const neighbor = row?.nextElementSibling ?? row?.previousElementSibling
     const top = button.closest('.settings-scroll')?.getBoundingClientRect().top ?? 0
-    restoreFocus.current = field && field.getBoundingClientRect().bottom <= top
+    restoreFocus.current = kind === 'replacements' || (field && field.getBoundingClientRect().bottom <= top)
       ? neighbor?.querySelector('button') ?? kind : kind
-    if (!await save(entries.filter(previous => previous.word !== entry.word), kind)) restoreFocus.current = undefined
+    if (!await save(next, kind)) restoreFocus.current = undefined
   }
   const feedback = (target: Target) => error?.target === target && <SettingsStatus role="alert" id={`${id}-${target}-error`} data-testid="dictionary-error">{error.text}</SettingsStatus>
   const form = (target: Exclude<Target, 'load'>) => {
@@ -142,13 +145,13 @@ export function Dictionary() {
         const title = kind === 'words' ? t('Words') : t('Replacements')
         return <section key={kind} data-testid={`dictionary-${kind}`} aria-labelledby={`${id}-${kind}`}>
           <h3 id={`${id}-${kind}`} className="settings-section-heading" data-settings-keywords={kind === 'words' ? t('Custom words') : `${t('Heard as')} ${t('Write as')}`}>
-            {title} <SettingsInfo>{kind === 'words' ? t('Words and names to spell correctly.') : `${t('Replace heard spellings in new transcripts and dictations.')} ${t('Separate spellings with commas.')}`}</SettingsInfo>
+            {title} <SettingsInfo>{kind === 'words' ? t('Words and names to spell correctly.') : t('Replace heard spellings in new transcripts and dictations.')}</SettingsInfo>
           </h3>
-          {kind === 'replacements' && <span id={`${id}-spellings-hint`} className="sr-only">{t('Separate spellings with commas.')}</span>}
           <div className={`settings-group settings-group-content${kind === 'replacements' ? ' dictionary-replacements-grid' : ''}`}>
           {form(kind)}
           {feedback(kind)}
-          {kind === 'words' && <p id={`${id}-words-hint`} className="settings-description">{t('Separate words with commas or line breaks (Shift+Enter).')}</p>}
+          {kind === 'words' ? <p id={`${id}-words-hint`} className="settings-description">{t('Separate words with commas or line breaks (Shift+Enter).')}</p>
+            : <p id={`${id}-spellings-hint`} className="settings-description">{t('Separate spellings with commas.')}</p>}
           {kind === 'words' ? <ul className="dictionary-words-list" aria-label={title}>
             {items.map(entry => <li key={entry.word} className="settings-jargon-chip" data-testid="dictionary-entry">
               <span dir="auto" onMouseEnter={titleOnOverflow}>{entry.word}</span>
@@ -157,17 +160,21 @@ export function Dictionary() {
           </ul> : <>
             {items.length > 0 && <div className="dictionary-columns dictionary-column-headings" aria-hidden="true"><span>{t('Heard as')}</span><span /><span>{t('Write as')}</span><span /></div>}
             <ul className="dictionary-replacements-list" aria-label={title}>
-              {items.map(entry => <li key={entry.word} data-testid="dictionary-entry">
-                {editing?.original === entry.word ? <>{form('edit')}{feedback('edit')}</> : <div className="dictionary-columns dictionary-replacement-row">
-                  <span className="truncate" onMouseEnter={event => titleOnOverflow(event, entry.heardAs.join(', '))}><span className="sr-only">{t('Heard as')} </span><bdi>{entry.heardAs.join(', ')}</bdi></span>
-                  <span className="dictionary-arrow" aria-hidden="true">→</span>
-                  <span className="truncate" onMouseEnter={event => titleOnOverflow(event, entry.word)}><span className="sr-only">{t('Write as')} </span><bdi>{entry.word}</bdi></span>
-                  <div className="dictionary-actions">
-                    <ActionTooltip><button className="ghost-btn" disabled={busy || !!editing} aria-label={t('Edit {name}', { name: entry.word })} onClick={() => { setError(undefined); setEditing({ original: entry.word, word: entry.word, heardAs: entry.heardAs.join(', ') }) }}><Pencil size={14} aria-hidden="true" /></button></ActionTooltip>
-                    <ActionTooltip><button className="ghost-btn" disabled={busy || !!editing} aria-label={t('Remove {name}', { name: entry.word })} onClick={event => void remove(entry, kind, event.currentTarget)}><Trash2 size={14} aria-hidden="true" /></button></ActionTooltip>
-                  </div>
-                </div>}
-              </li>)}
+              {items.flatMap(entry => entry.heardAs.map(spelling => {
+                const name = `${spelling} → ${entry.word}`
+                const original = { word: entry.word, heardAs: spelling }
+                return <li key={spelling} data-testid="dictionary-entry">
+                  {editing?.original.heardAs === spelling && editing.original.word === entry.word ? <>{form('edit')}{feedback('edit')}</> : <div className="dictionary-columns dictionary-replacement-row">
+                    <span className="truncate" onMouseEnter={event => titleOnOverflow(event, spelling)}><span className="sr-only">{t('Heard as')} </span><bdi>{spelling}</bdi></span>
+                    <span className="dictionary-arrow" aria-hidden="true">→</span>
+                    <span className="truncate" onMouseEnter={event => titleOnOverflow(event, entry.word)}><span className="sr-only">{t('Write as')} </span><bdi>{entry.word}</bdi></span>
+                    <div className="dictionary-actions">
+                      <ActionTooltip><button className="ghost-btn" disabled={busy || !!editing} aria-label={t('Edit {name}', { name })} onClick={() => { setError(undefined); setEditing({ original, ...original }) }}><Pencil size={14} aria-hidden="true" /></button></ActionTooltip>
+                      <ActionTooltip><button className="ghost-btn" disabled={busy || !!editing} aria-label={t('Remove {name}', { name })} onClick={event => void remove(entry, kind, event.currentTarget, spelling)}><Trash2 size={14} aria-hidden="true" /></button></ActionTooltip>
+                    </div>
+                  </div>}
+                </li>
+              }))}
             </ul>
           </>}
           </div>

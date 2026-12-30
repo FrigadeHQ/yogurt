@@ -25,6 +25,36 @@ export function addDictionaryWords(entries: DictionaryEntry[], text: string): Di
   return next.length === entries.length ? 'duplicate' : next
 }
 
+/** One visible row is one spelling. Keep its siblings together and validate the whole result before saving. */
+export function changeDictionaryReplacement(entries: DictionaryEntry[], replacement: DictionaryEntry | null, original?: { word: string; heardAs: string }) {
+  const next = [...entries]
+  const target = replacement && entries.find(entry => entry.heardAs.length && key(entry.word) === key(replacement.word))
+
+  if (original) {
+    const index = next.findIndex(entry => entry.word === original.word)
+    const source = next[index]
+    if (!source?.heardAs.includes(original.heardAs)) return undefined
+    // Keep the row in place when editing a standalone replacement or just correcting a spelling.
+    if (replacement && source.heardAs.length === 1 && (!target || target === source)) {
+      next[index] = replacement
+      return next
+    }
+    if (replacement && target === source) {
+      const heardAs = source.heardAs.flatMap(text => text === original.heardAs ? replacement.heardAs : [text])
+      next[index] = { ...source, heardAs }
+      return next
+    }
+    const heardAs = source.heardAs.filter(text => text !== original.heardAs)
+    if (heardAs.length) next[index] = { ...source, heardAs }
+    else next.splice(index, 1)
+  }
+  if (replacement) {
+    if (target) next[next.indexOf(target)] = { ...target, heardAs: [...target.heardAs, ...replacement.heardAs] }
+    else next.push(replacement)
+  }
+  return next
+}
+
 /** Custom words keep their existing storage and API; aliases belong to the words still in that list. */
 export function dictionaryOf(words: unknown, aliases: unknown): DictionaryEntry[] {
   const entries = cleanJargon(words).map(word => ({ word, heardAs: [] as string[] }))

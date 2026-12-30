@@ -3186,7 +3186,7 @@ it('gives icon-only controls across mounted screens styled labels matching their
   dictionary(); const stopDictionary = vi.mocked(useEffect).mock.calls[0][0]()
   await Promise.resolve()
   walk(dictionary())
-  find(dictionary(), 'Edit Zimora').props.onClick()
+  find(dictionary(), 'Edit simora → Zimora').props.onClick()
   walk(dictionary())
   stopDictionary?.()
 
@@ -3214,7 +3214,7 @@ it('gives icon-only controls across mounted screens styled labels matching their
   walk(renderer(() => SpokenPicker({ state: ['en', () => {}] }))())
   const ask = mentionComposer(true)
   walk(renderer(() => AskConversation({ id: ask.initial.id, initial: ask.initial, panel: true, onSelect() {}, onDeleted() {}, onSource() {}, onClose() {}, onExpand() {} }))())
-  for (const name of ['Edit Zimora', 'Remove Zimora', 'Save', 'Cancel', 'Restore', 'Delete now', 'Hide sidebar', 'Search the transcript', 'Previous match', 'Next match', 'Ask', 'Close']) expect(checked).toContain(name)
+  for (const name of ['Edit simora → Zimora', 'Remove simora → Zimora', 'Save', 'Cancel', 'Restore', 'Delete now', 'Hide sidebar', 'Search the transcript', 'Previous match', 'Next match', 'Ask', 'Close']) expect(checked).toContain(name)
 })
 
 it('only labels a responsive button while its text is hidden and preserves its action', () => {
@@ -3335,14 +3335,63 @@ it('keeps a failed dictionary edit for retry and supports add, edit, duplicate a
   expect(find(draw(), 'dictionary-replacement').props.value).toBe('Zimora')
   submit(); await Promise.resolve(); await Promise.resolve()
   expect(entries).toEqual([{ word: 'Quillpad', heardAs: ['cool pad'] }, { word: 'Zimora', heardAs: ['simora', 'seem aura'] }])
-  find(draw(), 'Edit Zimora').props.onClick()
-  find(draw(), 'dictionary-edit-word').props.onChange({ target: { value: 'Quillpad' } })
+  expect(find(draw(), 'Edit seem aura → Zimora')).toBeDefined()
+  find(draw(), 'Edit simora → Zimora').props.onClick()
+  expect(find(draw(), 'dictionary-edit-heard').props.value).toBe('simora')
+  find(draw(), 'dictionary-edit-heard').props.onChange({ target: { value: 'COOL PAD' } })
+  find(draw(), 'dictionary-edit-word').props.onChange({ target: { value: 'Zimora New' } })
   submit(true)
   expect(find(draw(), 'dictionary-error').props.children).toBe('That word or spelling is already in the dictionary.')
-  find(draw(), 'dictionary-edit-word').props.onChange({ target: { value: 'Zimora New' } })
+  expect(find(draw(), 'dictionary-edit-heard').props.value).toBe('COOL PAD')
+  expect(find(draw(), 'dictionary-edit-word').props.value).toBe('Zimora New')
+  find(draw(), 'dictionary-edit-heard').props.onChange({ target: { value: 'simora' } })
   submit(true); await Promise.resolve(); await Promise.resolve()
-  find(draw(), 'Remove Zimora New').props.onClick({ currentTarget: { closest: () => null } }); await Promise.resolve(); await Promise.resolve()
-  expect(entries).toEqual([{ word: 'Quillpad', heardAs: ['cool pad'] }])
+  expect(entries).toEqual([{ word: 'Quillpad', heardAs: ['cool pad'] }, { word: 'Zimora', heardAs: ['seem aura'] }, { word: 'Zimora New', heardAs: ['simora'] }])
+  find(draw(), 'Remove simora → Zimora New').props.onClick({ currentTarget: { closest: () => null } }); await Promise.resolve(); await Promise.resolve()
+  expect(entries).toEqual([{ word: 'Quillpad', heardAs: ['cool pad'] }, { word: 'Zimora', heardAs: ['seem aura'] }])
+})
+
+it('shows saved spellings separately, joins matching replacements and focuses the neighboring row after removal', async () => {
+  const { Dictionary } = await import('../src/renderer/src/components/Dictionary')
+  let entries = [{ word: 'T', heardAs: ['test', 'eric'] }, { word: 'Quillpad', heardAs: ['cool pad'] }]
+  const setDictionary = vi.fn(async next => { entries = next; return { entries } })
+  vi.stubGlobal('window', { yogurt: { settings: { get: async () => ({ dictionary: entries }), onDictionary: () => () => {}, setDictionary } } })
+  const draw = renderer(Dictionary)
+  draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
+  const rows = find(draw(), 'dictionary-replacements-list').props.children
+  expect(rows.map((row: ReactElement) => row.key)).toEqual(['test', 'eric', 'cool pad'])
+  expect(find(rows[0], 'Edit test → T')).toBeDefined()
+  expect(find(rows[1], 'Edit eric → T')).toBeDefined()
+  const hint = find(draw(), find(draw(), 'dictionary-heard').props['aria-describedby'])
+  expect(hint.props.className).toBe('settings-description')
+  expect(hint.props.children).toBe('Separate spellings with commas.')
+
+  const change = (field: string, value: string) => find(draw(), field).props.onChange({ target: { value } })
+  const submit = async (target: string) => {
+    find(draw(), target).props.onSubmit({ preventDefault() {} })
+    await Promise.resolve(); await Promise.resolve()
+  }
+  change('dictionary-replacement', 'T')
+  change('dictionary-heard', 'tee, Cool Pad')
+  await submit('dictionary-form-replacements')
+  expect(setDictionary).not.toHaveBeenCalled()
+  expect(find(draw(), 'dictionary-heard').props.value).toBe('tee, Cool Pad')
+  expect(find(draw(), 'dictionary-replacement').props.value).toBe('T')
+  change('dictionary-heard', 'tee, tea')
+  await submit('dictionary-form-replacements')
+  expect(entries[0].heardAs).toEqual(['test', 'eric', 'tee', 'tea'])
+  find(draw(), 'Edit eric → T').props.onClick()
+  change('dictionary-edit-word', 'Quillpad')
+  await submit('dictionary-form-edit')
+  expect(entries).toEqual([{ word: 'T', heardAs: ['test', 'tee', 'tea'] }, { word: 'Quillpad', heardAs: ['cool pad', 'eric'] }])
+
+  const next = { focus: vi.fn() }
+  const row = { nextElementSibling: { querySelector: () => next } }
+  find(draw(), 'Remove test → T').props.onClick({ currentTarget: { closest: (selector: string) => selector === 'li' ? row : null } })
+  await Promise.resolve(); await Promise.resolve()
+  draw(); vi.mocked(useEffect).mock.calls[2][0]()
+  expect(next.focus).toHaveBeenCalledOnce()
+  expect(entries[0]).toEqual({ word: 'T', heardAs: ['tee', 'tea'] })
 })
 
 it('opens every detail page in its owning section and keeps existing deep links working', async () => {
@@ -3464,7 +3513,7 @@ it('keeps both dictionary lists current when a push overtakes the first settings
   const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
   pushed([{ word: 'Quillpad', heardAs: [] }, { word: 'Zimora', heardAs: ['simora'] }])
   expect(find(find(draw(), 'dictionary-words'), 'Remove Quillpad')).toBeDefined()
-  expect(find(find(draw(), 'dictionary-replacements'), 'Edit Zimora')).toBeDefined()
+  expect(find(find(draw(), 'dictionary-replacements'), 'Edit simora → Zimora')).toBeDefined()
   resolve({ dictionary: [] }); await Promise.resolve()
   expect(find(find(draw(), 'dictionary-words'), 'Remove Quillpad')).toBeDefined()
   pushed([])
@@ -3556,8 +3605,8 @@ it('keeps replacement edit actions visible and leaves resting row actions keyboa
   const draw = renderer(Dictionary)
   draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
   const row = find(draw(), 'dictionary-columns dictionary-replacement-row')
-  for (const name of ['Edit Zimora', 'Remove Zimora']) expect(find(row, name).props.tabIndex).toBeUndefined()
-  find(row, 'Edit Zimora').props.onClick()
+  for (const name of ['Edit simora → Zimora', 'Remove simora → Zimora']) expect(find(row, name).props.tabIndex).toBeUndefined()
+  find(row, 'Edit simora → Zimora').props.onClick()
   const form = find(draw(), 'dictionary-form-edit')
   expect(form.props.className).not.toContain('dictionary-replacement-row')
   expect(find(form, 'Save')).toBeDefined()
@@ -3591,7 +3640,7 @@ it('adds a plain word without touching replacements and rejects cross-list dupli
   submit(); await Promise.resolve(); await Promise.resolve()
   expect(entries).toEqual([{ word: 'Zimora', heardAs: ['simora', 'seem aura'] }, { word: 'Quillpad', heardAs: [] }])
   expect(find(find(draw(), 'dictionary-words'), 'Remove Quillpad')).toBeDefined()
-  expect(find(find(draw(), 'dictionary-replacements'), 'Edit Zimora')).toBeDefined()
+  expect(find(find(draw(), 'dictionary-replacements'), 'Edit simora → Zimora')).toBeDefined()
 })
 
 it('pastes past 100 dictionary entries up to 500 including replacements, keeping the 501st for correction', async () => {
