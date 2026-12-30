@@ -49,6 +49,25 @@ describe('timing imported lines', () => {
     const lines = timedLines([{ startMs: null, endMs: null, speaker: 'A', text: 'one' }, { startMs: null, endMs: null, speaker: 'B', text: 'two' }])
     expect(lines.map((l) => [l.startMs, l.endMs])).toEqual([[0, 1_000], [1_000, 2_000]])
   })
+  it('keeps paragraphs without times before the next timed line', () => {
+    const lines = timedLines(parseTranscript('[00:05] Ann Lee: First paragraph.\n\nSecond paragraph.\n\nThird paragraph.\n\n[00:20] Bo Park: Agreed.'))
+    expect(lines.map((l) => [l.text, l.startMs, l.endMs])).toEqual([
+      ['First paragraph.', 5_000, 6_000], ['Second paragraph.', 6_000, 7_000], ['Third paragraph.', 7_000, 20_000], ['Agreed.', 20_000, 21_000],
+    ])
+  })
+  it('shares a short gap between the paragraphs in it', () => {
+    const lines = timedLines(parseTranscript('[00:05] Ann Lee: One.\n\nTwo.\n\nThree.\n\nFour.\n\n[00:07] Bo Park: Agreed.'))
+    expect(lines.map((l) => [l.startMs, l.endMs])).toEqual([[5_000, 5_500], [5_500, 6_000], [6_000, 6_500], [6_500, 7_000], [7_000, 8_000]])
+  })
+  it('keeps a paragraph before the next line when both timed lines have the same time', () => {
+    const lines = timedLines(parseTranscript('[00:05] Ann Lee: One.\n\nTwo.\n\n[00:05] Bo Park: Agreed.'))
+    expect(lines.map((l) => l.startMs)).toEqual([5_000, 5_000, 5_000])
+  })
+  it('a given end after the next line does not push a paragraph past it', () => {
+    const line = (startMs: number | null, endMs: number | null, text: string) => ({ startMs, endMs, speaker: null, text })
+    const lines = timedLines([line(5_000, 30_000, 'One.'), line(null, null, 'Two.'), line(20_000, null, 'Three.')])
+    expect(lines.map((l) => l.startMs)).toEqual([5_000, 20_000, 20_000])
+  })
   it('keeps given end times', () => {
     expect(timedLines([{ startMs: 1_000, endMs: 3_500, speaker: null, text: 'hi' }])[0]).toMatchObject({ startMs: 1_000, endMs: 3_500 })
   })
