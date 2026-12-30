@@ -2,7 +2,7 @@ import type { ChatRequest, Engine } from '../engine'
 import { fakePrompts } from '../fake'
 import { TEMPLATE_CHOICE_HEAD } from './chooseTemplate'
 import { FOLLOW_UP_HEAD } from './enhance'
-import { gistPrompt } from './gist'
+import { chineseGistPrompt, gistPrompt } from './gist'
 
 /**
  * Fake mode: no model. The notes for the e2e meeting (meeting-me.wav / meeting-them.wav), streamed a few words at a
@@ -15,7 +15,7 @@ export class FakeEngine implements Engine {
   async chat(req: ChatRequest, onToken: (text: string) => void, signal?: AbortSignal): Promise<string> {
     const prompt = req.messages.at(-1)?.content ?? ''
     fakePrompts.notes.push(prompt)
-    if (prompt.startsWith(gistPrompt)) return this.stream('Tuesday launch agreed, release notes draft due Friday', onToken, signal)
+    if (prompt.startsWith(gistPrompt) || prompt.startsWith(chineseGistPrompt)) return this.stream('Tuesday launch agreed, release notes draft due Friday', onToken, signal)
     if (prompt.startsWith('Suggest one existing folder')) {
       const data = JSON.parse(prompt.slice(prompt.indexOf('{')))
       // sure only of a folder the meeting's title names, like "Customer call with Acme" for Acme
