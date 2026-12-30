@@ -232,7 +232,7 @@ Les données de vos réunions restent sur votre ordinateur, sauf si vous partage
 
 <br>
 
-> Yogurt vérifie quelles applications utilisent votre micro. Pour les appels dans un navigateur, Yogurt vérifie aussi le titre de l’onglet ou cherche dans le calendrier un événement prévu à cette heure-là qui contient un lien d’appel. Yogurt vous propose alors d’enregistrer. L’enregistrement démarre uniquement si vous acceptez.
+> Yogurt vérifie quelles applications utilisent votre micro. Pour les appels dans un navigateur, Yogurt vérifie aussi le titre de l’onglet ou cherche dans le calendrier un événement prévu à cette heure-là qui contient un lien d’appel. Par défaut, Yogurt vous demande avant d’enregistrer. Si vous activez « Enregistrer automatiquement les appels » dans les réglages, l’enregistrement commence dès qu’un appel est détecté et sa notification remplace les rappels de réunion.
 
 </details>
 

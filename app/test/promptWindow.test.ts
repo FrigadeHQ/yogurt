@@ -139,7 +139,7 @@ it.each(['stop', 'keep-going', 'close'] as const)('a stale %s action just closes
     // A late/stale presentation must remain harmless even after the lifecycle event was missed.
     prompts.askStop(r.m)
     const card = state.windows.at(-1)
-    state.handlers.get('prompt:act')!({}, action)
+    state.handlers.get('prompt:act')!({ sender: state.windows.at(-1).webContents }, action)
     expect(card.isDestroyed()).toBe(true)
     expect(r.stop).not.toHaveBeenCalled()
     expect(r.keepGoing).not.toHaveBeenCalled()
@@ -156,7 +156,7 @@ it('Stop on an already-ended meeting closes the stale card and leaves its summar
     r.store.setNotes(r.m.id, { mine: 'Original notes', enhanced: 'Existing summary' })
     prompts.askStop(r.m)
     const card = state.windows.at(-1)
-    state.handlers.get('prompt:act')!({}, 'stop')
+    state.handlers.get('prompt:act')!({ sender: state.windows.at(-1).webContents }, 'stop')
     expect(card.isDestroyed()).toBe(true)
     expect(r.stop).not.toHaveBeenCalled()
     expect(r.keepGoing).not.toHaveBeenCalled()
@@ -169,7 +169,7 @@ it('Stop on an already-ended meeting closes the stale card and leaves its summar
 it.each(['stop', 'keep-going'] as const)('the live %s action still works and closes the card', async action => {
   const r = await recording()
   try {
-    state.handlers.get('prompt:act')!({}, action)
+    state.handlers.get('prompt:act')!({ sender: state.windows.at(-1).webContents }, action)
     expect(r.card.isDestroyed()).toBe(true)
     if (action === 'keep-going') {
       expect(r.keepGoing).toHaveBeenCalledOnce()
@@ -197,7 +197,7 @@ it('preserves the informational call-ended notice after closing the obsolete sto
 it('Close hides the card without stopping or snoozing the recording', async () => {
   const r = await recording()
   try {
-    state.handlers.get('prompt:act')!({}, 'close')
+    state.handlers.get('prompt:act')!({ sender: state.windows.at(-1).webContents }, 'close')
     expect(r.card.isDestroyed()).toBe(true)
     expect(r.dismissStop).toHaveBeenCalledOnce()
     expect(r.stop).not.toHaveBeenCalled()
@@ -386,9 +386,9 @@ it('fits a replacement reminder in place and discards the previous measurement a
   measure(card, 612)
   expect(card.setBounds).toHaveBeenLastCalledWith({ width: 399, height: 60, x: 785, y: 12 })
   expect(card.showInactive).toHaveBeenCalledOnce()
-  state.handlers.get('prompt:act')!({}, 'join-record', `${reminder.id}:${reminder.start}`)
+  state.handlers.get('prompt:act')!({ sender: state.windows.at(-1).webContents }, 'join-record', `${reminder.id}:${reminder.start}`)
   expect(accept).not.toHaveBeenCalled()
-  state.handlers.get('prompt:act')!({}, 'join-record', `next:${reminder.start}`)
+  state.handlers.get('prompt:act')!({ sender: state.windows.at(-1).webContents }, 'join-record', `next:${reminder.start}`)
   expect(accept).toHaveBeenCalledOnce()
 })
 
@@ -440,7 +440,7 @@ it('keeps every card out of Mission Control: the reminder, Take notes and the st
 })
 it('Not now leaves the later call offer available and a stale reminder cleanup cannot close it', () => {
   const accept = vi.fn(), closeReminder = prompts.remind(reminder, accept)
-  state.handlers.get('prompt:act')!({}, 'close')
+  state.handlers.get('prompt:act')!({ sender: state.windows.at(-1).webContents }, 'close')
   expect(accept).not.toHaveBeenCalled()
   expect(state.windows[0].dead).toBe(true)
   closeReminder(liveCall)
@@ -454,13 +454,13 @@ it('Not now leaves the later call offer available and a stale reminder cleanup c
 it('accepts Join and record once and ignores a queued join action after the handoff', () => {
   const accept = vi.fn()
   prompts.remind(reminder, accept)
-  state.handlers.get('prompt:act')!({}, 'join-record')
-  state.handlers.get('prompt:act')!({}, 'join-record')
+  state.handlers.get('prompt:act')!({ sender: state.windows.at(-1).webContents }, 'join-record')
+  state.handlers.get('prompt:act')!({ sender: state.windows.at(-1).webContents }, 'join-record')
   expect(accept).toHaveBeenCalledOnce()
   expect(state.windows[0].dead).toBe(true)
   const closeReminder = prompts.remind(reminder, accept)
   closeReminder(liveCall)
-  state.handlers.get('prompt:act')!({}, 'join-record')
+  state.handlers.get('prompt:act')!({ sender: state.windows.at(-1).webContents }, 'join-record')
   expect(state.windows.at(-1).dead).toBe(false)
   expect(accept).toHaveBeenCalledOnce()
 })
@@ -515,7 +515,7 @@ it('the real watcher and reminder controller hand off in place and close the pin
 
 it('Join and record suppresses Take notes throughout accepting, the pre-call wait and recording', async () => {
   const f = await reminderFlow(); await f.watcher.tick()
-  state.handlers.get('prompt:act')!({}, 'join-record')
+  state.handlers.get('prompt:act')!({ sender: state.windows.at(-1).webContents }, 'join-record')
   f.live(); await f.watcher.tick()
   await vi.waitFor(() => expect(f.join).toHaveBeenCalledOnce())
   await f.watcher.tick()
@@ -529,11 +529,36 @@ it('Join and record suppresses Take notes throughout accepting, the pre-call wai
 
 it('Not now closes only the reminder; the real watcher still offers Take notes at call start', async () => {
   const f = await reminderFlow(); await f.watcher.tick()
-  state.handlers.get('prompt:act')!({}, 'close')
+  state.handlers.get('prompt:act')!({ sender: state.windows.at(-1).webContents }, 'close')
   f.start(); f.live(); await f.watcher.tick()
   expect(state.windows).toHaveLength(2)
   expect(state.windows[0].dead).toBe(true)
   expect(state.windows[1].dead).toBe(false)
   expect(state.handlers.get('prompt:state')!()).toMatchObject({ kind: 'start' })
   expect(f.join).not.toHaveBeenCalled()
+})
+
+it('X keeps recording, Cancel applies only to the current card, and a later stop card wins', async () => {
+  const r = await recording(), cancel = vi.fn()
+  const act = state.handlers.get('prompt:act')!
+  try {
+    const show = () => {
+      prompts.started(r.m.id, 'Zoom', true, cancel)
+      return { sender: state.windows.at(-1).webContents }
+    }
+    act(show(), 'close')
+    expect(r.activeMeeting()?.id).toBe(r.m.id)
+    expect(cancel).not.toHaveBeenCalled()
+    const stale = show()
+    prompts.askStop(r.m)
+    act(stale, 'cancel-recording')
+    act(stale, 'close')
+    expect(state.handlers.get('prompt:state')!().kind).toBe('stop')
+    expect(cancel).not.toHaveBeenCalled()
+    act(show(), 'cancel-recording')
+    expect(cancel).toHaveBeenCalledOnce()
+    show()
+    r.stopMeeting(r.m.id)
+    expect(state.handlers.get('prompt:state')!()).toBeNull()
+  } finally { r.store.close() }
 })

@@ -232,7 +232,7 @@ Los datos de las reuniones se quedan en tu equipo salvo que compartas una nota y
 
 <br>
 
-> Comprueba qué aplicaciones están usando tu micrófono. Si la llamada es en el navegador, también comprueba el título de la pestaña o si a esa hora hay algún evento en el calendario con un enlace de llamada. Cuando detecta la llamada, te ofrece grabarla y solo empieza a grabar si tú lo decides.
+> Comprueba qué aplicaciones están usando tu micrófono. Si la llamada es en el navegador, también comprueba el título de la pestaña o si a esa hora hay algún evento en el calendario con un enlace de llamada. Por defecto, Yogurt te pregunta antes de grabar. Si activas «Grabar llamadas automáticamente» en Ajustes, la grabación empieza al detectar una llamada y la notificación de grabación sustituye a los recordatorios de reunión.
 
 </details>
 

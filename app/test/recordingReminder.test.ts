@@ -50,3 +50,13 @@ it('drops an undelivered reminder when recording stops', () => {
   reminder.stopped()
   expect(reminder.take()).toBeNull()
 })
+
+it('shows the reminder separately only when the floating card did not include it', () => {
+  const r = createRecordingReminder(() => true)
+  r.started({ id: 'a' })
+  r.included('a')
+  expect(r.take()).toBeNull()
+  r.started({ id: 'b' })
+  r.included('a')
+  expect(r.take()).toBe('b')
+})

@@ -1,7 +1,7 @@
 import {previousSpeaker} from '../../shared/transcriptReplacement'
 import { AUDIO_SPEAKER } from '../../shared/audioUpload'
 import { onCaptureStart, recordingFinished, recordingPaused, type TranscribeWarn, type Track } from '../capture'
-import { onMeetingStart, onMeetingStop } from '../meeting'
+import { onMeetingStart, onMeetingStop, type RecordingStop } from '../meeting'
 import { isFake } from '../paths'
 import { feedRecording } from './backfill'
 import type { Meeting, Segment, Store } from '../store'
@@ -299,7 +299,7 @@ export function hookTranscription(p: {
   /** for tests; heard(language, chars, locked) says what language a chunk was in */
   transcriber?: ((c: Chunk, heard?: (language: string, chars: number, locked?: boolean) => void, o?: { partial?: boolean }) => Promise<Line[]> | Line[]) | undefined
   onStart?: (fn: (m: Meeting) => void) => unknown
-  onStop?: (fn: (m: Meeting) => void) => unknown
+  onStop?: (fn: (m: RecordingStop) => void) => unknown
   /**
    * Parakeet for the languages it covers, once setup has it downloaded and checked (and fast enough here): its model, and
    * the small whisper that hears which language a track is in. Nothing: whisper reads everything, as before.
@@ -662,6 +662,11 @@ export function hookTranscription(p: {
   })
   const offStop = (p.onStop ?? onMeetingStop)((m) => {
     const s = sessions.get(m.id)
+    if (s && m.discarded) {
+      s.abort.abort()
+      s.pipeline?.pause()
+      s.liveEngine = false
+    }
     if (s) finishSession(m.id, s, () => recordingFinished(m.id), p.store)
   })
   return () => {

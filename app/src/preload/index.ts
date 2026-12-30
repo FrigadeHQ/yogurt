@@ -411,6 +411,8 @@ const api: YogurtApi = {
     },
   },
   settings: {
+    setAutoRecordCalls: on => ipcRenderer.invoke('settings:auto-record-calls', on),
+    setNotifyAutoRecording: on => ipcRenderer.invoke('settings:notify-auto-recording', on),
     setMeetingReminders: value => ipcRenderer.invoke('settings:meeting-reminders', value),
     get: () => ipcRenderer.invoke('settings:get'),
     setTheme: (v) => ipcRenderer.invoke('settings:theme', v),

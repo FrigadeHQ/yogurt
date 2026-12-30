@@ -70,12 +70,12 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
       d.setLogin(o.openAtLogin)
     }
     let enroll = false
-    if (d.ask && !before.welcomed && before.reminderOnboarding === 'notifications' && before.meetingReminders === undefined && detectsMeetings(before)) {
+    if (d.ask && !before.welcomed && before.reminderOnboarding === 'notifications' && before.autoRecordCalls !== true && before.meetingReminders === undefined && detectsMeetings(before)) {
       try { enroll = (await d.permissions.status()).notifications === 'granted' && await d.calendarConnected?.() === true } catch { /* Unknown permission or calendar leaves today's default. */ }
     }
     const latest = loadSettings(d.file)
     // Settings may have changed while native permission/calendar reads were pending.
-    enroll = enroll && !latest.welcomed && latest.reminderOnboarding === 'notifications' && latest.meetingReminders === undefined && detectsMeetings(latest)
+    enroll = enroll && !latest.welcomed && latest.reminderOnboarding === 'notifications' && latest.autoRecordCalls !== true && latest.meetingReminders === undefined && detectsMeetings(latest)
     updateSettings(d.file, { welcomed: true, reminderOnboarding: undefined, ...(enroll ? { meetingReminders: 'before-calendar' as const } : {}) })
     firstRunShowing = false
     if (enroll) d.detectionChanged?.(true)
@@ -107,16 +107,25 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     // what the Mac says, so a change in System Settings shows here
     // locale: every window (main, card, widget) shows the interface language
     // language: the one picked ('' is the Mac's); locale: the one in use; systemLocale: the Mac's, for the picker
-    return { meetingReminders: meetingRemindersSetting(s), detectMeetingsAutomatically: detectsMeetings(s), theme: s.theme ?? 'system', appIcon: appIconOf(s.appIcon), openAtLogin: d.loginOn(s.openAtLogin), showInMenuBar: visible.showInMenuBar, showNextMeeting: s.showNextMeeting !== false, tellSpeakersApart: tellsSpeakersApart(s), hideWhenSharing: shareProtectionAvailable && s.hideWhenSharing === true, recordingIndicator: visible.recordingIndicator, notchAvailable: os === 'darwin' && !!d.notchAvailable?.(), hasNotch: os === 'darwin' && (!!d.notchAvailable?.() || s.notchSeen === true || s.recordingIndicator === 'notch'), appVisibility: visible.showInMenuBar ? (visible.showInDock ? 'both' : 'menu-bar') : visible.showInDock ? 'dock' : 'none', language: isLocale(s.language) ? s.language : '', locale: localeOf(s, systemLocale()), systemLocale: systemLocale(), myName: s.myName?.trim() || d.macName(), macName: d.macName(), stopWhenCallEnds: stopsWhenCallEnds(s), recordingReminder: recordingReminderOn(s), liveTranscript: transcriptionTimingSetting(s) === 'live', transcriptionTiming: transcriptionTimingSetting(s), summaryTiming: summaryTimingSetting(s), notesModelRemoved: s.notesModelRemoved === true, includeRecordingCredit: includesRecordingCredit(s), beta: Object.fromEntries(BETA_FEATURES.map((f) => [f.key, betaOn(s, f.key)])) as Record<BetaKey, boolean>, keepRecordings: s.keepRecordings !== false, jargon: cleanJargon(s.jargon), dictionary: dictionaryOf(s.jargon, s.heardAs), spoken: spokenSetting(s), summaryLanguage: summaryLanguageSetting(s) }
+    return { autoRecordCalls: s.autoRecordCalls === true, notifyAutoRecording: s.notifyAutoRecording !== false, meetingReminders: meetingRemindersSetting(s), detectMeetingsAutomatically: detectsMeetings(s), theme: s.theme ?? 'system', appIcon: appIconOf(s.appIcon), openAtLogin: d.loginOn(s.openAtLogin), showInMenuBar: visible.showInMenuBar, showNextMeeting: s.showNextMeeting !== false, tellSpeakersApart: tellsSpeakersApart(s), hideWhenSharing: shareProtectionAvailable && s.hideWhenSharing === true, recordingIndicator: visible.recordingIndicator, notchAvailable: os === 'darwin' && !!d.notchAvailable?.(), hasNotch: os === 'darwin' && (!!d.notchAvailable?.() || s.notchSeen === true || s.recordingIndicator === 'notch'), appVisibility: visible.showInMenuBar ? (visible.showInDock ? 'both' : 'menu-bar') : visible.showInDock ? 'dock' : 'none', language: isLocale(s.language) ? s.language : '', locale: localeOf(s, systemLocale()), systemLocale: systemLocale(), myName: s.myName?.trim() || d.macName(), macName: d.macName(), stopWhenCallEnds: stopsWhenCallEnds(s), recordingReminder: recordingReminderOn(s), liveTranscript: transcriptionTimingSetting(s) === 'live', transcriptionTiming: transcriptionTimingSetting(s), summaryTiming: summaryTimingSetting(s), notesModelRemoved: s.notesModelRemoved === true, includeRecordingCredit: includesRecordingCredit(s), beta: Object.fromEntries(BETA_FEATURES.map((f) => [f.key, betaOn(s, f.key)])) as Record<BetaKey, boolean>, keepRecordings: s.keepRecordings !== false, jargon: cleanJargon(s.jargon), dictionary: dictionaryOf(s.jargon, s.heardAs), spoken: spokenSetting(s), summaryLanguage: summaryLanguageSetting(s) }
   }
   ipcMain.handle('settings:get', read)
   let reminderChange = 0
+  ipcMain.handle('settings:auto-record-calls', (_e, on: unknown) => {
+    if (typeof on !== 'boolean' || (loadSettings(d.file).autoRecordCalls === true) === on) return
+    reminderChange++
+    const next = updateSettings(d.file, { autoRecordCalls: on || undefined })
+    d.detectionChanged?.(detectsMeetings(next))
+  })
+  ipcMain.handle('settings:notify-auto-recording', (_e, on: unknown) => {
+    if (typeof on === 'boolean') updateSettings(d.file, { notifyAutoRecording: on ? undefined : false })
+  })
   ipcMain.handle('settings:detect-meetings', (_e, on: unknown) => {
     if (typeof on !== 'boolean') return
     reminderChange++
     const s = loadSettings(d.file)
     if (s.reminderOnboarding) updateSettings(d.file, { reminderOnboarding: undefined })
-    if (on === detectsMeetings(s)) return
+    if (s.autoRecordCalls === true || on === detectsMeetings(s)) return
     updateSettings(d.file, { detectMeetingsAutomatically: on ? undefined : false, meetingReminders: undefined })
     d.detectionChanged?.(on)
   })
@@ -125,7 +134,7 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     const change = ++reminderChange
     const s = loadSettings(d.file)
     if (s.reminderOnboarding) updateSettings(d.file, { reminderOnboarding: undefined })
-    if (value === meetingRemindersSetting(s)) return
+    if (s.autoRecordCalls === true || value === meetingRemindersSetting(s)) return
     if (value === 'before-calendar') await d.permissions.request('notifications')
     if (change !== reminderChange) return
     updateSettings(d.file, { meetingReminders: value, detectMeetingsAutomatically: value === 'off' ? false : undefined })

@@ -9,6 +9,7 @@ import { fakeAccess, setFakeCalendar } from './fake'
  * after the window first appears. Restarting takes another two seconds, then hides and reopens the
  * window on the pretend new version without quitting this process or offering the update again.
  * Cmd/Ctrl+Shift+D toggles the dictation reminder in this window.
+ * Cmd/Ctrl+Shift+M starts or ends a simulated Zoom call.
  * It is test mode in a profile of its own: stand-ins for the microphone,
  * the models and the calendar, no link opened, and nothing taken that the two would share (isPreview in paths.ts).
  * The profile is a new folder in the temporary folder, removed once the run is over.

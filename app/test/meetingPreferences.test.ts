@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { hookPreferences } from '../src/main/preferences'
-import { loadSettings, updateSettings } from '../src/main/settings'
+import { advanceReminders, loadSettings, updateSettings } from '../src/main/settings'
 
 const handlers = vi.hoisted(() => new Map<string, Function>())
 vi.mock('electron', () => ({ app: { getPreferredSystemLanguages: () => ['en-US'] },
@@ -163,4 +163,25 @@ it('saves dictionary words and aliases atomically and keeps the custom-word API 
   expect(prefs.read().dictionary).toEqual([{ word: 'Zimora', heardAs: [] }])
   expect(save([])).toEqual({ entries: [] })
   expect(loadSettings(file)).toEqual({ theme: 'dark' })
+})
+
+it.each(['off','on-call','before-calendar'] as const)('keeps the saved %s choice while automatically recording', async choice => {
+  dir = mkdtempSync(join(tmpdir(), 'yogurt-prefs-'))
+  const file = join(dir, 'settings.json'), changed = vi.fn()
+  updateSettings(file, { meetingReminders: choice })
+  const { read } = hookPreferences({ file, permissions: {} as Parameters<typeof hookPreferences>[0]['permissions'], ask: false,
+    setLogin: vi.fn(), setTrayVisible: vi.fn(), setShowNextMeeting: vi.fn(), setDockVisible: vi.fn(), detectionChanged: changed,
+    loginOn: () => false, macName: () => '', relaunch: () => false })
+  const set = (on: unknown) => handlers.get('settings:auto-record-calls')!({}, on)
+  set('true')
+  expect(read()).toMatchObject({ autoRecordCalls: false, notifyAutoRecording: true, meetingReminders: choice })
+  set(true)
+  expect(read()).toMatchObject({ autoRecordCalls: true, detectMeetingsAutomatically: true })
+  expect(advanceReminders(loadSettings(file))).toBe(false)
+  handlers.get('settings:notify-auto-recording')!({}, false)
+  await handlers.get('settings:meeting-reminders')!({}, 'off')
+  set(false)
+  expect(read()).toMatchObject({ autoRecordCalls: false, notifyAutoRecording: false, meetingReminders: choice, detectMeetingsAutomatically: choice !== 'off' })
+  expect(advanceReminders(loadSettings(file))).toBe(choice === 'before-calendar')
+  expect(changed.mock.calls).toEqual([[true], [choice !== 'off']])
 })

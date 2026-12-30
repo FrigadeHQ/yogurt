@@ -5,12 +5,15 @@ import type { Reading } from './detectSignals'
 /** Everything the watcher needs from outside, so tests and fake mode can stand in */
 export type WatchDeps = {
   /** owners: apps to ask whether they run, whatever is on the mic (the ones running a FaceTime call being recorded) */
-  read(now: number, o?: { owners?: string[] }): Promise<Reading>
+  read(now: number, o?: { owners?: string[]; requireMic?: boolean }): Promise<Reading>
   now(): number
   active(): Meeting | null
   bindApp(id: string, app: string): Meeting | undefined
   /** offer to take notes */
   offer(p: Prompt): void
+  /** Only when the person has opted in. */
+  recordCall?(p: Prompt, current: () => boolean): Promise<void>
+  automaticAtLaunch?: boolean
   /** the first run is set up (onboarding done): until then no call is offered, the mic and models may not be ready */
   ready?(): boolean
   /** ask whether to stop */
@@ -34,7 +37,6 @@ export type WatchDeps = {
 
 const SNOOZE = 5 * 60_000
 
-/** Looks at the signals each tick: offers notes when a call starts; when it ends, stops the recording (or asks, with that setting off). Never starts anything itself. */
 /** how long a call app must be off the mic before its call is over and the next one is offered again */
 export const NEW_CALL_MS = 2 * 60_000
 
@@ -63,7 +65,90 @@ export class Watcher {
   /** apps whose call came back after its recording stopped as ended */
   private back = new Set<string>()
 
-  constructor(private d: WatchDeps) {}
+  private automatic: boolean
+  // Only an explicit opt-in includes a call in progress. Launching with the
+  // preference already on must not start recording an always-open mic.
+  private includeCurrent = false
+  // Independent of the prompt history: cleared() runs on every start and stop.
+  private observedMic: Set<string> | undefined
+  private handled = new Map<string, { last: number; event?: string; atLaunch?: boolean }>()
+  private unboundStop: number | undefined
+  private recordedEvents = new Map<string, number>()
+
+  constructor(private d: WatchDeps) { this.automatic = !!d.automaticAtLaunch }
+
+  setAutomatic(on: boolean) {
+    if (on === this.automatic) return
+    this.automatic = on
+    this.includeCurrent = on
+    this.generation++
+    if (this.shown && this.shown !== 'stop') {
+      this.d.hide()
+      this.shown = null
+    }
+  }
+
+  private updateDismissals(held: Set<string>, now: number) {
+    for (const a of held) { const c = this.calls.get(a); if (c) c.last = now }
+    for (const [a, c] of this.calls) if (now - c.last >= NEW_CALL_MS) this.calls.delete(a)
+    // a call app whose call is over (off the mic long enough) is a new call next time
+    for (const k of [...this.dismissed]) {
+      const app = k.startsWith('app:') ? callAppName(k.slice(4)) : undefined
+      if (app !== undefined && !held.has(app ?? '') && !this.calls.has(app ?? '')) this.dismissed.delete(k)
+    }
+  }
+
+  /** Track recordings in both modes, even when Stop or Cancel happens between reads. */
+  private markRecorded(app: string, now: number) {
+    this.handled.set(app, { last: now, event: this.handled.get(app)?.event })
+  }
+
+  private trackCalls(s: Signals, now: number, held: Set<string>) {
+    for (const [app, entry] of this.handled) {
+      if (this.observedMic?.has(app) && held.has(app)) entry.last = now
+      else if (now - entry.last >= NEW_CALL_MS) this.handled.delete(app)
+    }
+    // With detection disabled a manual recording may have no app. Treat a
+    // call seen immediately after Stop as that call, until a release.
+    const justStopped = this.unboundStop !== undefined && now - this.unboundStop < NEW_CALL_MS
+    this.unboundStop = undefined
+    for (const app of held) {
+      if (s.recording || justStopped) this.markRecorded(app, now)
+      // A brief mic dropout after launch is not a new call either.
+      else if (this.automatic && !this.observedMic && !this.includeCurrent && !this.handled.has(app)) {
+        this.handled.set(app, { last: now, atLaunch: true })
+      }
+    }
+    this.observedMic = held
+  }
+
+  private automaticCall(s: Signals, now: number, held: Set<string>, previous?: Set<string>) {
+    this.updateDismissals(held, now)
+    for (const [key, end] of this.recordedEvents) if (now >= end) this.recordedEvents.delete(key)
+    // Closing or timing out "Take notes?" dismissed an offer, not a recording.
+    // The switch supersedes that offer once. Subsequent reads need a new call.
+    const includeCurrent = this.includeCurrent
+    this.includeCurrent = false
+    const candidates = includeCurrent ? s.micApps : s.micApps.filter(m => {
+      const app = callAppName(m.bundleId, s.runningApps)
+      return app && previous && !previous.has(app)
+    })
+    const call = decide({ ...s, micApps: candidates }, now, includeCurrent ? new Set() : this.dismissed)
+    if (!call?.app || this.recordedEvents.has(call.key)) return
+    const last = this.handled.get(call.app)
+    if (last && !(includeCurrent && last.atLaunch)) {
+      if (previous?.has(call.app) || !last.event || !call.event || call.key === last.event) return
+    }
+    this.handled.set(call.app, { last: now, event: call.event ? call.key : undefined })
+    if (call.event) this.recordedEvents.set(call.key, call.event.end)
+    // Consume the attempt even if access or the model is missing, or the user
+    // cancels before the next reading. Never retry while this call continues.
+    if (this.d.ready && !this.d.ready()) return
+    // A manual start/stop or a settings change during the permission check
+    // invalidates this attempt, even if the recorder is free again by then.
+    const generation = this.generation
+    return this.d.recordCall?.(call, () => generation === this.generation)
+  }
 
   /** recordings started with Join and record: plainly a call, so it may stop by itself once that call has ended (#100) */
   private joins = new Set<string>()
@@ -92,7 +177,18 @@ export class Watcher {
   dismissStop() { if (this.rec) this.rec.snoozeUntil = Infinity; this.shown = null }
   /** the card went away by an action, or a recording started or stopped (a resumed note is watched afresh); a recording
    *  closes its call, even one too short for a look to see, so the next call gets its own offer */
-  cleared() { this.shown = null; this.rec = null; this.calls.clear() }
+  cleared() {
+    if (this.automatic) this.generation++
+    this.shown = null; this.rec = null; this.calls.clear()
+  }
+
+  /** Stop and Cancel can both happen before the next mic reading. */
+  stopped(m: Meeting) {
+    const app = m.app ?? this.idleCall?.app
+    if (app) this.markRecorded(app, this.d.now())
+    else if (!this.enabled || this.includeCurrent) this.unboundStop = this.d.now()
+    this.cleared()
+  }
 
   /** someone is on a call now: recording, or a call app on the mic (card closed or never clicked) */
   onCall(): boolean { return !!this.d.active() || this.idleMic.size > 0 }
@@ -104,14 +200,30 @@ export class Watcher {
     try {
       const now = this.d.now()
       const runners = callRunners(this.d.active()?.app ?? null)
-      const reading = await this.d.read(now, runners.length ? { owners: runners } : undefined)
+      const options = runners.length ? { owners: runners } : undefined
+      const reading = await this.d.read(now, this.automatic ? { ...options, requireMic: true } : options)
       if (generation !== this.generation) return
       const rec = this.d.active()
       const s: Signals = { ...reading, recording: !!rec }
+      const previous = this.observedMic
+      const held = new Set(s.micApps.flatMap(m => callAppName(m.bundleId, s.runningApps) ?? []))
+      this.trackCalls(s, now, held)
+      if (!rec) this.idleMic = new Set(held)
+      if (this.automatic) {
+        const attempt = this.automaticCall(s, now, held, previous)
+        if (attempt) {
+          await attempt
+          if (generation !== this.generation) return
+        }
+      }
       if (rec) this.recording(rec, s, now)
-      else this.idle(s, now, this.wasRecording)
+      else if (!this.automatic) this.idle(s, now, this.wasRecording)
       this.wasRecording = !!rec
-    } finally { this.busy = false }
+    } finally {
+      this.busy = false
+      // The settings tick may have arrived while an old reading was in flight.
+      if (generation !== this.generation && this.includeCurrent) await this.tick()
+    }
   }
 
   private idle(s: Signals, now: number, justStopped = false) {
@@ -134,16 +246,9 @@ export class Watcher {
       this.stopKeys.delete(app); this.calls.delete(app)
     }
     this.back.clear()
-    this.idleMic = new Set(s.micApps.flatMap((m) => callAppName(m.bundleId, s.runningApps) ?? []))
     const call = decide(s, now, new Set())
     this.idleCall = call?.app ? { app: call.app, at: now } : null
-    for (const a of this.idleMic) { const c = this.calls.get(a); if (c) c.last = now }
-    for (const [a, c] of this.calls) if (now - c.last >= NEW_CALL_MS) this.calls.delete(a)
-    // a call app whose call is over (off the mic long enough) is a new call next time
-    for (const k of [...this.dismissed]) {
-      const app = k.startsWith('app:') ? callAppName(k.slice(4)) : undefined
-      if (app !== undefined && !this.idleMic.has(app ?? '') && !this.calls.has(app ?? '')) this.dismissed.delete(k)
-    }
+    this.updateDismissals(this.idleMic, now)
     let p = this.d.ready && !this.d.ready() ? null : decide(s, now, this.dismissed)
     // this call was offered already: under another key (its event ended) or after a moment off the mic. A different
     // calendar meeting that starts after that offer is the next meeting, though: it gets its own.

@@ -1,5 +1,6 @@
 // first: a preview sets itself up before anything below reads how Yogurt was started
 import './preview'
+import { automaticRecorder, finishDiscards } from './autoRecording'
 import { appIconOf, type AppIcon } from '../shared/appIcon'
 import { isSpoken } from '../shared/spoken'
 import { createShareGuard, hiddenWhenSharing, newWindow } from './windows'
@@ -42,8 +43,8 @@ import { isFake, isPreview, modelsFolder, userDataDir } from './paths'
 import { ensureDesktopEntry } from './linuxDesktopEntry'
 import { linkInArgs, linkRoute, registersLinks } from './meetingLink'
 import { logToFile, watchMainThread } from './log'
-import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, visibilityOf, summaryLanguageSetting } from './settings'
-import { CALL_GONE_MS, callOnMic, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
+import { beginReminderOnboarding, advanceReminders, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, visibilityOf, summaryLanguageSetting } from './settings'
+import { CALL_GONE_MS, callOnMic, callAppName, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
 import { regionLocale, systemLocale } from './locale'
 import { onLanguage, setLanguage, t } from '../shared/i18n'
 import bundledCatalog from '../../../catalog/catalog.json'
@@ -484,8 +485,10 @@ let lookForCallOf: (app: string, back: () => void) => void = () => {}
 let storeRef: Store | undefined
 let indexerRef: { schedule(): Promise<unknown> } | undefined
 
-/** Notice calls, offer to take notes, stop when the call ends (or ask, with that setting off). Starts nothing without a click. */
-function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeof hookMics>, settingsFile: string) {
+/** Notice calls, offer to take notes, stop when the call ends (or ask, with that setting off). Only opted-in calls start without a click. */
+function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeof hookMics>, settingsFile: string,
+  automatic: Omit<Parameters<typeof automaticRecorder>[0], 'notify' | 'canRecord' | 'settings'>,
+  reminder: ReturnType<typeof createRecordingReminder>) {
   if (isFake()) setHelper(fakeHelper, { remember: false })
   // Start the native watcher on the first authorized read, including after a quiet launch or re-enabling detection.
   let micWatch: ReturnType<typeof createMicWatch> | undefined
@@ -497,7 +500,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     },
   }),
     micApps: process.platform === 'darwin' && !isFake() ? () => {
-      micWatch ??= createMicWatch({ start: spawnHelperWatch(helperPath, 'mic-watch'), poll: () => runHelper(['mic-apps']), recording: () => !!activeMeeting() })
+      micWatch ??= createMicWatch({ start: spawnHelperWatch(helperPath, 'mic-watch'), poll: () => runHelper(['mic-apps']).catch(() => null), recording: () => !!activeMeeting() })
       return micWatch.read()
     } : undefined,
   })
@@ -509,7 +512,26 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   if (process.platform === 'darwin') micPidsNow = (app) => (lastReading ? micPids(lastReading.micApps, lastReading.runningApps, app) : [])
   const now = isFake() ? fakeNow : Date.now
   let fakeSilence: number | undefined
+  let suspended = false, locked = !isFake() && powerMonitor.getSystemIdleState(1) === 'locked'
+  const recordCall = automaticRecorder({
+    ...automatic,
+    ready: () => !allowQuit && !locked && !suspended && !onboardingShowing() && !quietStart?.quiet() && automatic.ready(),
+    settings: () => loadSettings(settingsFile),
+    canRecord: async call => {
+      const access = await permissions.status()
+      if (access.mic !== 'granted' || access.systemAudio !== 'granted') return false
+      const reading = await signals.read(now(), { micOnly: true })
+      return reading.micApps.some(m => callAppName(m.bundleId, reading.runningApps) === call.app)
+    },
+    notify: (id, name, remind, cancel) => {
+      prompts.started(id, name, remind, cancel)
+      reminder.included(id)
+    },
+  })
+  const preferences = loadSettings(settingsFile)
   const watcher: Watcher = new Watcher({
+    automaticAtLaunch: preferences.autoRecordCalls,
+    recordCall,
     read: async (at, o) => {
       const current = signals
       const reading = await current.read(at, o)
@@ -529,7 +551,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     callWindow: (id) => callWindowOf(id),
     lookForCall: (m, back) => { if (m.app) lookForCallOf(m.app, back) },
   })
-  onMeetingStop(() => { watcher.cleared() })
+  onMeetingStop(m => watcher.stopped(m))
   const prompts = createPrompts({
     windowVisible: () => !!win && win.isVisible() && !win.isMinimized(),
     takeNotes: (p) => begin({ title: p.title || t('{app} call', { app: p.app ?? '' }).trim(), event: p.event, app: p.app }),
@@ -542,10 +564,9 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   })
   const presence = createPreCallPresence(!caps.callNames ? () => ({ stop() {} }) : isFake() ? fakeCallWatch : helperWatch(helperPath), now,
     () => [loadSettings(join(userDataDir(), 'settings.json')).myName ?? '', macName()], state => preCallLog('presence', state))
-  let suspended = false, locked = !isFake() && powerMonitor.getSystemIdleState(1) === 'locked'
   const preCall = createPreCall({
     now,
-    enabled: () => meetingRemindersSetting(loadSettings(join(userDataDir(), 'settings.json'))) === 'before-calendar',
+    enabled: () => advanceReminders(loadSettings(settingsFile)),
     ready: () => BACKGROUND ? 'background' : suspended ? 'suspended' : locked ? 'locked' : onboardingShowing() ? 'onboarding' : activeMeeting() ? 'recording' : true,
     diagnose: (event, gate) => preCallLog('gate', `state=${gate}`, event.id),
     held: (event, why) => preCallLog('start', `state=${why}`, event.id),
@@ -599,7 +620,6 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   onMeetingStart(() => keepAwake.started())
   onMeetingStop(() => keepAwake.stopped())
   app.on('will-quit', () => preCall.clear())
-  const preferences = loadSettings(join(userDataDir(), 'settings.json'))
   let detecting = false
   // the mic watch stays while call detection or hide when sharing needs it
   const releaseMic = () => { if (!detecting && !shareGuard.wanted()) { micWatch?.stop(); micWatch = undefined } }
@@ -607,14 +627,17 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   detectionChanged = on => {
     detecting = on
     preCall.cancel()
+    const autoRecord = loadSettings(settingsFile).autoRecordCalls === true
+    watcher.setAutomatic(autoRecord)
     watcher.setDetectionEnabled(on)
+    if (autoRecord) void quietStart!.detect(() => watcher.tick()).catch(e => console.warn('Could not read initial call activity', e))
     if (on) return
     releaseMic()
     signals = makeSignals()
     lastReading = undefined
   }
   detectionChanged(detectsMeetings(preferences))
-  if (!isFake() && process.platform === 'darwin' && meetingRemindersSetting(preferences) === 'before-calendar') void notificationPermission.status()
+  if (!isFake() && process.platform === 'darwin' && advanceReminders(preferences)) void notificationPermission.status()
   const visibility = visibilityOf(preferences, platform)
   let recordingIndicator = visibility.recordingIndicator
   const widget = createWidget({
@@ -771,6 +794,22 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   const watchLoop = () => { timer = setTimeout(() => { void watchRound().catch((e) => console.error('detect failed', e)).finally(watchLoop) }, watchEveryMs(!!activeMeeting())) }
   watchLoop()
   app.on('will-quit', () => clearTimeout(timer))
+  if (isPreview()) {
+    let inCall = false
+    win?.webContents.on('before-input-event', (event, key) => {
+      if (key.type !== 'keyDown' || !key.shift || !(key.meta || key.control) || key.code !== 'KeyM') return
+      event.preventDefault()
+      if (key.isAutoRepeat) return
+      inCall = !inCall
+      const at = now()
+      signals.override(inCall ? {
+        micApps: [{ bundleId: 'us.zoom.xos', name: 'Zoom' }],
+        events: [{ id: 'preview-' + at, title: 'Design review', start: at, end: at + 30 * 60_000, attendees: [], url: null }],
+      } : undefined)
+      fakeSilence = inCall ? 0 : 60_000
+      void watcher.tick().catch(e => console.warn('Preview call failed', e))
+    })
+  }
   if (isFake()) {
     installFakeHooks({
       silence: async (ms) => { fakeSilence = ms ?? undefined; await watcher.tick() },
@@ -932,6 +971,8 @@ app.whenReady().then(() => {
   ipcMain.handle('setup:download-upgrade', () => setup.downloadUpgrade())
   const store = openStore(join(userDataDir(), 'yogurt.db'))
   storeRef = store
+  const meetingDir = (id: string) => join(userDataDir(), 'meetings', id)
+  finishDiscards(store, meetingDir)
   store.markInterrupted(Date.now(), (id) => lastRecordedAt(join(userDataDir(), 'meetings', id)))
   if (isPreview()) {
     // a made-up library to look at; a first run stays as a new person finds it, empty
@@ -1481,7 +1522,6 @@ app.whenReady().then(() => {
   ipcMain.handle('conversations:delete', (_e, id: unknown) => { if (isId(id)) conversations.remove(id) })
   // a meeting's two tracks, once recording has finished them (fake mode writes wav stand-ins)
   const audioKinds: AudioExt[] = isFake() && process.env.YOGURT_FAKE_AUDIO_M4A === '1' ? ['m4a'] : audioExts(process.platform, isFake())
-  const meetingDir = (id: string) => join(userDataDir(), 'meetings', id)
   const finishedMeeting = (id: string) => { const m = store.meeting(id); return !!m && m.state !== 'recording' }
   protocol.handle(AUDIO_SCHEME, createAudioHandler({ dirOf: meetingDir, known: finishedMeeting, ready: async (id) => { await rejoined; await recordingSettled(id); if (isFake()) await waitForFakeAudioMetadata() }, exts: audioKinds }))
   ipcMain.handle('audio:delete', (_e, id: unknown) => isId(id) ? removeRecording(id) : 'missing')
@@ -1507,7 +1547,8 @@ app.whenReady().then(() => {
     return (['me', 'them'] as const).flatMap((track) => { const path = trackFile(meetingDir(id), track, audioKinds); return path ? [{ track, path }] : [] })
   }
   hookBackup({ getRecordingIndicator: () => visibilityOf(loadSettings(settingsFile), platform).recordingIndicator,
-    setRecordingIndicator: preferences.setRecordingIndicator, templates, db: store.db, meetingsDir: join(userDataDir(), 'meetings'), window: () => win, recording: () => !!activeMeeting() || !!resumingId,
+    setRecordingIndicator: preferences.setRecordingIndicator, templates, db: store.db, meetingsDir: join(userDataDir(), 'meetings'), window: () => win,
+    recording: () => !!activeMeeting() || !!resumingId || store.pendingDiscards().length > 0,
     changed: () => { win?.webContents.send('meetings:changed'); win?.webContents.send('conversations:list', conversations.list()); void indexer.refresh(); folderSuggestions.refresh() },
     beforeExport: () => { notes.retryDrafts(); return notes.pendingDraftId() } })
   // a copy of each meeting in the person's own folder, kept up to date; the database itself stays here
@@ -1727,7 +1768,9 @@ app.whenReady().then(() => {
   onMeetingChange((m) => { win?.webContents.send('meetings:changed'); void indexer.changed(m.id) })
   ipcMain.handle('meetings:get', (_e, id: unknown) => {
     const m = isId(id) ? getMeeting(id) : undefined
-    if (m) store.noteOpened(m.id)
+    // The agenda also reads the active meeting. Only the editor can hold
+    // an unsaved draft that Cancel needs to preserve.
+    if (m && (m.state !== 'recording' || route === `/note/${m.id}`)) store.noteOpened(m.id)
     return m && { ...m, ...(recordingPaused(m.id) ? { paused: true } : {}) }
   })
   // the person's own title for a note
@@ -1978,7 +2021,41 @@ app.whenReady().then(() => {
     previewDictating = !previewDictating
     refreshRestart?.()
   })
-  startDetection(() => calendarLinks?.invalidate(), mics, settingsFile)
+  startDetection(() => calendarLinks?.invalidate(), mics, settingsFile, {
+    store, dirOf: meetingDir,
+    checkCapture: cancel => {
+      // Windows can report denied access only as the helper starts. Later
+      // device failures must never throw away an established recording.
+      const capture = activeCapture()
+      if (!capture) return cancel()
+      const warning = (code: WarnCode) => {
+        if (code === 'no-mic' && activeCapture() === capture) cancel()
+      }
+      capture.on('warn', warning)
+      capture.once('level', () => capture.off('warn', warning))
+    },
+    ready: () => {
+      if (finishing || restarting() || liveSession() || setup.state.phase !== 'ready') return false
+      // The first-run window may still be loading its permission questions.
+      if (askOnboarding && !loadSettings(settingsFile).welcomed) return false
+      const path = asrNow()?.path
+      return !!path && (isFake() || existsSync(path))
+    },
+    open: id => route === `/note/${id}` || notes.pendingDraftId() === id,
+    settle: async id => {
+      queue.cancel(id)
+      early.done(id)
+      await recordingFinished(id)
+      await transcriptFinished(id)
+    },
+    changed: id => {
+      if (store.meeting(id)) publishMeetingChange(id)
+      else { indexer.forget(id); win?.webContents.send('meetings:changed') }
+      win?.webContents.send('transcript:speakers', id)
+      win?.webContents.send('audio:deleted', id)
+      uploads.resume(); savedTranscriptions.resume()
+    },
+  }, reminder)
   void setup.start()
   // new versions from GitHub Releases, downloaded in the background and installed on quit
   const updatesAvailable = updatesOn({ packaged: app.isPackaged, fake: isFake(), profile: !!process.env.YOGURT_USER_DATA, platform: process.platform, appImage: !!process.env.APPIMAGE,

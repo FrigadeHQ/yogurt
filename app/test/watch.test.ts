@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { callAppId, callAppName } from '../src/main/detect'
+import { callAppId, callAppName, useCallApps } from '../src/main/detect'
 import { Watcher } from '../src/main/watch'
 import type { Reading } from '../src/main/detectSignals'
 import type { Meeting } from '../src/main/store'
@@ -839,4 +839,165 @@ describe('automatic meeting detection', () => {
     await w.tick()
     expect(read).toHaveBeenCalledTimes(1)
   })
+})
+
+it('only starts on a new call, including after immediate cancellation or a manual stop', async () => {
+  const recordCall = vi.fn(async () => {})
+  const offer = vi.fn()
+  let ready = false
+  w = new Watcher({ read: async () => reading, now: () => clock, active: () => active, bindApp: vi.fn(),
+    hide: vi.fn(), askStop: vi.fn(), recordCall, offer, ready: () => ready })
+  w.setAutomatic(true)
+  const discord = { bundleId: 'com.hnc.Discord', name: 'Discord' }
+  reading.micApps = [discord]
+  await w.tick()
+  ready = true
+  reading.events = [ev()]
+  await w.tick() // calendar time alone, Discord is still holding the mic
+  expect(recordCall).not.toHaveBeenCalled()
+  reading.micApps.push(zoom)
+  await w.tick()
+  expect(recordCall).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ app: 'Zoom', title: 'Review' }), expect.any(Function))
+  w.cleared() // cancelled before a recording tick
+  reading.events = []
+  await w.tick()
+  reading.micApps = [discord]
+  await w.tick()
+  clock += 3000
+  reading.micApps.push(zoom)
+  await w.tick()
+  expect(recordCall).toHaveBeenCalledTimes(1)
+  reading.micApps = [discord]
+  await w.tick()
+  clock += 3 * MIN
+  reading.micApps.push(zoom)
+  await w.tick()
+  expect(recordCall).toHaveBeenCalledTimes(2)
+  active = meeting()
+  await w.tick()
+  active = null
+  w.cleared()
+  await w.tick()
+  expect(recordCall).toHaveBeenCalledTimes(2)
+  expect(offer).not.toHaveBeenCalled()
+})
+
+it.each([['darwin', 'us.zoom.xos'], ['win32', 'zoom.exe'], ['linux', 'us.zoom.Zoom']])('automatic recording on %s waits for a fresh call and still stops on hang-up', async (platform, bundleId) => {
+  useCallApps(platform)
+  try {
+    const recordCall = vi.fn(async () => { active = meeting() })
+    const autoStop = vi.fn()
+    w = new Watcher({ read: async () => reading, now: () => clock, active: () => active, bindApp: vi.fn(),
+      hide: vi.fn(), askStop: vi.fn(), recordCall, offer: vi.fn(), autoStop, autoStopOn: () => true, silentMs: () => MIN })
+    w.setAutomatic(true)
+    await w.tick()
+    reading.micApps = [{ bundleId, name: 'Zoom' }]
+    await w.tick()
+    expect(recordCall).toHaveBeenCalledOnce()
+    reading.micApps = []
+    await w.tick()
+    clock += MIN
+    await w.tick()
+    expect(autoStop).toHaveBeenCalledOnce()
+  } finally { useCallApps('darwin') }
+})
+
+it.each([true, false])('opts in to an ongoing call even if the offer closed (%s)', async closed => {
+  const recordCall = vi.fn(async () => {}), hide = vi.fn()
+  w = new Watcher({ read: async () => reading, now: () => clock, active: () => active, bindApp: vi.fn(),
+    hide, askStop: vi.fn(), recordCall, offer: vi.fn() })
+  reading.micApps = [zoom]
+  await w.tick()
+  if (closed) w.dismiss('app:us.zoom.xos')
+  w.setAutomatic(true)
+  await w.tick()
+  await w.tick()
+  expect(hide).toHaveBeenCalledTimes(closed ? 0 : 1)
+  expect(recordCall).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ app: 'Zoom' }), expect.any(Function))
+})
+
+it('still skips a mic already held when launching with automatic recording enabled', async () => {
+  const recordCall = vi.fn(async () => {})
+  w = new Watcher({ automaticAtLaunch: true, read: async () => reading, now: () => clock, active: () => active,
+    bindApp: vi.fn(), hide: vi.fn(), askStop: vi.fn(), recordCall, offer: vi.fn() })
+  reading.micApps = [zoom]
+  w.setAutomatic(true)
+  await w.tick()
+  reading.events = [ev()]
+  await w.tick()
+  reading.micApps = []
+  await w.tick()
+  clock += 3000
+  reading.micApps = [zoom]
+  await w.tick()
+  expect(recordCall).not.toHaveBeenCalled()
+  w.setAutomatic(false)
+  w.setAutomatic(true)
+  await w.tick()
+  expect(recordCall).toHaveBeenCalledOnce()
+})
+
+it('checks the current call immediately after an in-flight reminder read', async () => {
+  const recordCall = vi.fn(async () => {}), offer = vi.fn()
+  let finish!: (r: Reading) => void
+  const read = vi.fn(async () => reading).mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+  w = new Watcher({ read, now: () => clock, active: () => active, bindApp: vi.fn(),
+    hide: vi.fn(), askStop: vi.fn(), recordCall, offer })
+  const old = w.tick()
+  w.setAutomatic(true)
+  await w.tick()
+  reading.micApps = [zoom]
+  finish({ micApps: [], events: [] })
+  await old
+  expect(offer).not.toHaveBeenCalled()
+  expect(recordCall).toHaveBeenCalledOnce()
+})
+
+it.each(['recording', 'stopped', 'detection off'])('respects manual recording when switching on (%s)', async state => {
+  const recordCall = vi.fn(async () => {})
+  w = new Watcher({ read: async () => reading, now: () => clock, active: () => active, bindApp: vi.fn(),
+    hide: vi.fn(), askStop: vi.fn(), recordCall, offer: vi.fn() })
+  reading.micApps = [zoom]
+  if (state === 'detection off') w.setDetectionEnabled(false)
+  active = meeting({ app: state === 'detection off' ? null : 'Zoom' })
+  if (state === 'recording') {
+    w.setAutomatic(true)
+    await w.tick()
+    w.setAutomatic(false)
+  }
+  w.stopped(active)
+  active = null
+  await w.tick()
+  if (state !== 'detection off') clock += 5 * MIN
+  w.setAutomatic(true)
+  w.setDetectionEnabled(true)
+  await w.tick()
+  expect(recordCall).not.toHaveBeenCalled()
+  reading.micApps = []
+  await w.tick()
+  clock += 3 * MIN
+  reading.micApps = [zoom]
+  await w.tick()
+  expect(recordCall).toHaveBeenCalledOnce()
+})
+
+it('does not retry a skipped call when setup finishes or a failed start becomes possible', async () => {
+  const recordCall = vi.fn(async () => {})
+  let ready = false
+  w = new Watcher({ read: async () => reading, now: () => clock, active: () => active, bindApp: vi.fn(),
+    hide: vi.fn(), askStop: vi.fn(), ready: () => ready, recordCall, offer: vi.fn() })
+  w.setAutomatic(true)
+  await w.tick()
+  reading.micApps = [zoom]
+  await w.tick()
+  ready = true
+  await w.tick()
+  expect(recordCall).not.toHaveBeenCalled()
+  reading.micApps = []
+  await w.tick()
+  clock += 3 * MIN
+  reading.micApps = [zoom]
+  await w.tick() // permission or model unavailable, no recording started
+  for (let i = 0; i < 5; i++) { clock += 3000; await w.tick() }
+  expect(recordCall).toHaveBeenCalledOnce()
 })
