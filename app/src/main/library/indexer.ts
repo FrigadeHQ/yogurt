@@ -85,17 +85,39 @@ export function createIndexer(o: { store: Pick<Store, 'meeting' | 'segments'>; l
     let batch: Array<LibraryChunk & { title: string }> = [], read = 0
     /** meetings whose unread chunks are all in a batch by now */
     const whole: string[] = []
+    const failedMeetings = new Set<string>()
     const send = async () => {
       const todo = batch
       batch = []
       if (todo.length) {
-        const vectors = await o.embedder.docs(todo)
-        if (!vectors) return false
-        // chunks made again meanwhile (a changed meeting) are gone: their rows no longer exist, so nothing is written
-        todo.forEach((c, i) => { o.library.setVector(c.id, model, vectors[i]); dirty.add(c.meetingId) })
-        read += todo.length
+        try {
+          const vectors = await o.embedder.docs(todo)
+          if (!vectors) return false
+          // chunks made again meanwhile (a changed meeting) are gone: their rows no longer exist, so nothing is written
+          todo.forEach((c, i) => { o.library.setVector(c.id, model, vectors[i]); dirty.add(c.meetingId) })
+          read += todo.length
+        } catch (batchErr) {
+          // Isolate failing chunks individually so one malformed/unembeddable chunk never blocks the rest of the library.
+          console.warn('embedding batch failed; retrying chunks individually', batchErr instanceof Error ? batchErr.message : String(batchErr))
+          for (const item of todo) {
+            if (signal.aborted) return false
+            try {
+              const single = await o.embedder.docs([item])
+              if (!single) return false
+              o.library.setVector(item.id, model, single[0])
+              dirty.add(item.meetingId)
+              read += 1
+            } catch (itemErr) {
+              failedMeetings.add(item.meetingId)
+              console.error(`embedding chunk ${item.id} failed (isolated): ${itemErr instanceof Error ? itemErr.message : String(itemErr)}`)
+            }
+          }
+        }
       }
-      for (const id of whole.splice(0)) if (o.library.setEmbedded(id, model)) unread.delete(id)
+      for (const id of whole.splice(0)) {
+        if (!failedMeetings.has(id) && o.library.setEmbedded(id, model)) unread.delete(id)
+        else if (failedMeetings.has(id)) unread.delete(id)
+      }
       return !signal.aborted
     }
     for (const id of meetingIds) {

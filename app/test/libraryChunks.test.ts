@@ -41,4 +41,27 @@ describe('cutting a transcript into chunks', () => {
   it('has no chunks for a meeting with no lines', () => {
     expect(chunkTranscript([])).toEqual([])
   })
+
+  it('chunks long unspaced Chinese transcripts by CJK character budget without dropping text', () => {
+    const sentence = '本次季度复盘确认华东仓库扩建预算保持在二十万元以内，十月中旬完成验收与设备联调。'
+    const segs = Array.from({ length: 40 }, (_, i) =>
+      line(i % 2 ? 'them' : 'me', i * 5_000, sentence.repeat(2), i % 2 ? '林经理' : null))
+    const c = chunkTranscript(segs)
+    expect(c.length).toBeGreaterThanOrEqual(8)
+    for (const x of c) {
+      expect(x.endMs).toBeGreaterThanOrEqual(x.startMs)
+      expect(x.text.length).toBeLessThan(1200)
+    }
+    const joined = c.map((x) => x.text).join('\n')
+    expect(joined.split('华东仓库').length - 1).toBe(80)
+  })
+
+  it('splits an oversized single Chinese segment along sentence boundaries', () => {
+    const longMonologue = '第一条是核对样品清单。第二条是确认包装防震测试通过。第三条是安排下周二统一发货。'.repeat(25)
+    const c = chunkTranscript([line('them', 0, longMonologue, '质检员')])
+    expect(c.length).toBeGreaterThanOrEqual(3)
+    expect(c.every((x) => x.speakers.includes('质检员'))).toBe(true)
+    const merged = c.map((x) => x.text.replace(/^质检员:\s*/, '')).join('')
+    expect(merged.split('第一条是核对样品清单。').length - 1).toBe(25)
+  })
 })
