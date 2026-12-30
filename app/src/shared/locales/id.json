@@ -1305,5 +1305,8 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "Wawancara pengguna atau uji kegunaan untuk memahami cara orang bekerja dan kebutuhannya. Bukan penjualan atau perekrutan.",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "Tim merencanakan proyek atau sprint: tujuan, cakupan, jadwal, dan risiko.",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "Tim meninjau pekerjaan yang sudah selesai: apa yang berjalan baik, apa yang tidak, dan apa yang perlu diubah.",
-  "Use words or phrases of up to {limit} characters.": "Gunakan kata atau frasa hingga {limit} karakter."
+  "Use words or phrases of up to {limit} characters.": "Gunakan kata atau frasa hingga {limit} karakter.",
+  "Follow my mute in Teams": "Ikuti status bisu saya di Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Saat Anda membisukan atau menyuarakan mikrofon di aplikasi Teams, mikrofon Yogurt melakukan hal yang sama.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "Aktifkan Yogurt di {accessibility} agar dapat mengikuti status bisu Anda."
 }

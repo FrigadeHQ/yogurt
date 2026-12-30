@@ -1409,5 +1409,8 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "Un interviu cu un utilizator sau un test de utilizabilitate, pentru a afla cum lucrează oamenii și de ce au nevoie. Nu vânzare sau angajare.",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "O echipă planifică un proiect sau un sprint: obiective, amploare, calendar și riscuri.",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "O echipă privește înapoi la munca încheiată: ce a mers bine, ce nu și ce trebuie schimbat.",
-  "Use words or phrases of up to {limit} characters.": "Folosește cuvinte sau expresii de cel mult {limit} caractere."
+  "Use words or phrases of up to {limit} characters.": "Folosește cuvinte sau expresii de cel mult {limit} caractere.",
+  "Follow my mute in Teams": "Urmează dezactivarea microfonului meu din Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Când îți dezactivezi sau reactivezi microfonul în aplicația Teams, microfonul Yogurt face la fel.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "În {accessibility}, activați Yogurt pentru a urma dezactivarea microfonului."
 }

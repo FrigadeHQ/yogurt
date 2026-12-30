@@ -269,7 +269,7 @@ export const onCaptureStart = (fn: (c: Capture, meetingId: string) => void) => {
  * The meeting being recorded: its folder, how many restarts it has had (each restart is a part), and its "files are
  * final" promise, made when it starts so a hook that runs before ours on Stop still waits for the recorder
  */
-type MicSource = 'note' | 'widget' | 'shortcut' | 'restore'
+type MicSource = 'note' | 'widget' | 'shortcut' | 'call' | 'restore'
 let session: { id: string; dir: string; parts: number; paused: boolean; startedAt: number; micState: MicState; requestMic(muted: boolean, source: MicSource): boolean; pendingMic?: { id: number; muted: boolean; started: number; timer: NodeJS.Timeout }; restart?: () => void; join: (dir: string) => Promise<void>; settled: Promise<void>; settle: () => void } | null = null
 function endMicRequest(s: NonNullable<typeof session>, outcome: 'confirmed' | 'failed', detail: string) {
   const pending = s.pendingMic

@@ -1305,5 +1305,8 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "Phỏng vấn người dùng hoặc kiểm tra tính dễ dùng, để hiểu mọi người làm việc thế nào và cần gì. Không phải bán hàng hay tuyển dụng.",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "Cả nhóm lên kế hoạch cho dự án hoặc sprint: mục tiêu, phạm vi, tiến độ và rủi ro.",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "Cả nhóm nhìn lại việc đã xong: điều gì tốt, điều gì chưa tốt và cần thay đổi gì.",
-  "Use words or phrases of up to {limit} characters.": "Dùng từ hoặc cụm từ dài tối đa {limit} ký tự."
+  "Use words or phrases of up to {limit} characters.": "Dùng từ hoặc cụm từ dài tối đa {limit} ký tự.",
+  "Follow my mute in Teams": "Theo trạng thái tắt tiếng của tôi trong Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Khi bạn tắt hoặc bật tiếng của mình trong ứng dụng Teams, micrô của Yogurt cũng làm như vậy.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "Trong {accessibility}, bật Yogurt để ứng dụng có thể theo trạng thái tắt tiếng của bạn."
 }

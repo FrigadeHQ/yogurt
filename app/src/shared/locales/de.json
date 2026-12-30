@@ -1386,5 +1386,8 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "Ein Nutzerinterview oder Usability-Test, um zu erfahren, wie Menschen arbeiten und was sie brauchen. Kein Verkauf, keine Einstellung.",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "Ein Team plant ein Projekt oder einen Sprint: Ziele, Umfang, Zeitplan und Risiken.",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "Ein Team blickt auf abgeschlossene Arbeit zurück: was gut lief, was nicht und was sich ändern soll.",
-  "Use words or phrases of up to {limit} characters.": "Verwende Wörter oder Ausdrücke mit höchstens {limit} Zeichen."
+  "Use words or phrases of up to {limit} characters.": "Verwende Wörter oder Ausdrücke mit höchstens {limit} Zeichen.",
+  "Follow my mute in Teams": "Meiner Stummschaltung in Teams folgen",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Wenn du dich in der Teams-App stummschaltest oder die Stummschaltung aufhebst, macht das Mikrofon von Yogurt dasselbe.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "Aktiviere Yogurt unter „{accessibility}“, damit die App deiner Stummschaltung folgen kann."
 }

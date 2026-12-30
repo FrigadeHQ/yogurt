@@ -1383,5 +1383,8 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "Et brukerintervju eller en brukertest for å lære hvordan folk jobber og hva de trenger. Ikke salg eller ansettelse.",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "Et team planlegger et prosjekt eller en sprint: mål, omfang, tidsplan og risiko.",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "Et team ser tilbake på ferdig arbeid: hva som gikk bra, hva som ikke gjorde det, og hva som bør endres.",
-  "Use words or phrases of up to {limit} characters.": "Bruk ord eller uttrykk på opptil {limit} tegn."
+  "Use words or phrases of up to {limit} characters.": "Bruk ord eller uttrykk på opptil {limit} tegn.",
+  "Follow my mute in Teams": "Følg dempingen min i Teams",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Når du demper eller opphever demping av deg selv i Teams-appen, gjør mikrofonen i Yogurt det samme.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "Slå på Yogurt under {accessibility} slik at appen kan følge dempingen din."
 }

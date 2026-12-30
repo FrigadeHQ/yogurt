@@ -1386,5 +1386,8 @@
   "A user interview or usability test, to learn how people work and what they need. Not selling or hiring.": "Käyttäjähaastattelu tai käytettävyystesti: miten ihmiset työskentelevät ja mitä he tarvitsevat. Ei myyntiä tai rekrytointia.",
   "A team plans a project or sprint: goals, scope, timeline and risks.": "Tiimi suunnittelee projektia tai sprinttiä: tavoitteet, laajuus, aikataulu ja riskit.",
   "A team looks back at finished work: what went well, what didn’t and what to change.": "Tiimi katsoo taakse valmiiseen työhön: mikä meni hyvin, mikä ei ja mitä muutetaan.",
-  "Use words or phrases of up to {limit} characters.": "Käytä enintään {limit} merkin sanoja tai ilmauksia."
+  "Use words or phrases of up to {limit} characters.": "Käytä enintään {limit} merkin sanoja tai ilmauksia.",
+  "Follow my mute in Teams": "Seuraa mykistystäni Teamsissa",
+  "When you mute or unmute yourself in the Teams app, Yogurt’s mic does the same.": "Kun mykistät itsesi tai poistat mykistyksen Teams-sovelluksessa, Yogurtin mikrofoni tekee samoin.",
+  "In {accessibility}, turn on Yogurt so it can follow your mute.": "Ota Yogurt käyttöön kohdassa {accessibility}, jotta se voi seurata mykistystäsi."
 }

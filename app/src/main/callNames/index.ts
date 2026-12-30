@@ -1,7 +1,7 @@
 import type { RecordingStart } from '../meeting'
 import type { Meeting, Store } from '../store'
 import { onlyOther, fillFromLast, markedOther, nameFor, norm, othersIn, type CallSample } from './attribute'
-import { readCall, summarize, type AxWindow, type CallKind } from './parse'
+import { readCall, readMyMute, summarize, type AxWindow, type CallKind } from './parse'
 
 /**
  * Names from the call: while a meeting records, the call app it is in (Zoom, Teams, Meet in a browser) is read through
@@ -85,6 +85,8 @@ export function hookCallNames(p: {
   micPids?: (app: string) => number[]
   /** a recording started by hand learned its call app from the mic (watch.ts, CALL bind) */
   onBind?: (fn: (m: Meeting) => void) => unknown
+  /** each reading that says whether the person is muted in the call (callMute.ts) */
+  onMyMute?: (id: string, muted: boolean) => void
   log?: (msg: string) => void
   now?: () => number
   /** how the quiet check runs (every 2 s; tests call checkQuiet themselves) */
@@ -141,6 +143,8 @@ export function hookCallNames(p: {
       return
     }
     const { byMute, ...r } = readCall(kind, l.windows, { myNames: p.myNames() })
+    const muted = readMyMute(kind, l.windows)
+    if (muted !== null) p.onMyMute?.(id, muted)
     // The first reading of each meeting goes to the log in short, so a real call shows what its app gives. Teams opens
     // the mic on its join screen, minutes before the call (#138), so the first reading with people in it goes there too.
     // Meet's lobby shows people too (#112), so the first reading with someone marked talking goes there as well, long
