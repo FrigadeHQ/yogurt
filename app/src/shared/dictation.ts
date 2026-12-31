@@ -81,9 +81,11 @@ export function sameWords(shown: string, next: string): boolean {
 export const wordsPaused = (heard: number, spokeAt: number, readTo: number) => heard - spokeAt >= 16000 && readTo >= spokeAt
 
 export const DEFAULT_SHORTCUT = 'CommandOrControl+Shift+Space'
+/** Mac: Control and Option held together with nothing else, the way other dictation apps start it (yogurt-mac fn-watch ctrl-option) */
+export const CONTROL_OPTION = 'Control+Option'
 
 export const DICTATION_SHORTCUTS: Readonly<Record<string, readonly string[]>> = {
-  darwin: ['Fn', 'RightOption', 'RightCommand', DEFAULT_SHORTCUT],
+  darwin: ['Fn', CONTROL_OPTION, 'RightOption', 'RightCommand', DEFAULT_SHORTCUT],
   win32: [DEFAULT_SHORTCUT],
 }
 
@@ -142,7 +144,7 @@ export function acceleratorOf(e: { key: string; code: string; metaKey: boolean; 
 
 /** An accelerator as the keys a person sees: ⌘⇧Space on a Mac, Ctrl+Shift+Space elsewhere */
 /** Keys that are a shortcut alone on a Mac, watched by the helper (yogurt-mac fn-watch KEY) rather than registered */
-const SOLO_KEYS: Record<string, string> = { Fn: 'fn', RightShift: 'right-shift', RightOption: 'right-option', RightCommand: 'right-command', RightControl: 'right-control' }
+const SOLO_KEYS: Record<string, string> = { [CONTROL_OPTION]: 'ctrl-option', Fn: 'fn', RightShift: 'right-shift', RightOption: 'right-option', RightCommand: 'right-command', RightControl: 'right-control' }
 export const soloKeyOf = (shortcut: string): string | undefined => SOLO_KEYS[shortcut]
 const RIGHT: Record<string, string> = { ShiftRight: 'RightShift', AltRight: 'RightOption', MetaRight: 'RightCommand', ControlRight: 'RightControl' }
 const RIGHT_SYMBOL: Record<string, string> = { RightShift: '⇧', RightOption: '⌥', RightCommand: '⌘', RightControl: '⌃' }
@@ -151,8 +153,14 @@ export function soloShortcutFrom(e: { code: string; ctrlKey: boolean; altKey: bo
   return mac && RIGHT[e.code] && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey ? RIGHT[e.code] : null
 }
 
+/** Control and Option down together with no other modifier, at the second one's key-down: the chord the field records on its key-up */
+export function soloChordFrom(e: { key: string; ctrlKey: boolean; altKey: boolean; shiftKey: boolean; metaKey: boolean }, mac: boolean): string | null {
+  return mac && (e.key === 'Control' || e.key === 'Alt') && e.ctrlKey && e.altKey && !e.shiftKey && !e.metaKey ? CONTROL_OPTION : null
+}
+
 export function shortcutLabel(accel: string, mac: boolean): string {
   if (mac && accel === 'Fn') return 'Fn'
+  if (mac && accel === CONTROL_OPTION) return '⌃⌥'
   if (mac && RIGHT_SYMBOL[accel]) return t('Right {key}', { key: RIGHT_SYMBOL[accel] })
   const parts = accel.split('+')
   if (!mac) return parts.map((p) => ({ CommandOrControl: 'Ctrl', Control: 'Ctrl', Super: 'Win' } as Record<string, string>)[p] ?? p).join('+')
