@@ -512,6 +512,8 @@ export function hookNotes(p: {
     setEnhanced: (id: string, md: string, revision?: number) => saveEdit(id, 'enhanced', md, revision),
     retryDrafts,
     pendingDraftId: () => [...edits].find(([, sides]) => Object.values(sides).some((v) => v.text !== undefined))?.[0],
+    /** the open note has typing that is not saved yet */
+    unsaved: (id: string) => Object.values(edits.get(id) ?? {}).some((v) => v.text !== undefined),
     forgetDrafts: (id: string) => { edits.delete(id) },
     /** "Write again": the same job, now (after anything already waiting). template: written in that one from here on */
     async writeAgain(id: string, note?: string, allowPartial = false, template?: TemplateId, /** as write's: there is more to go by now */ more = false) {

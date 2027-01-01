@@ -15,8 +15,16 @@ let store: Store | undefined
 let active: Meeting | null = null
 /** A stopped capture whose state/end time could not be saved. Kept for explicit retry while the app is open. */
 const pendingStops = new Map<string, Meeting>()
+/** what ended each recording whose stop is not saved yet, for the saved-stop hooks */
+const stopReasons = new Map<string, StopBy>()
 
-export type RecordingStart = Meeting & { resume?: { part: number; startMs: number; startedAt: number; capturedMs: number } }
+export type RecordingStart = Meeting & {
+  resume?: { part: number; startMs: number; startedAt: number; capturedMs: number }
+  /** start hooks: the note was made by this very start, not prepared or written before it */
+  created?: true
+  /** saved-stop hooks: what ended the recording */
+  stoppedBy?: StopBy
+}
 export type RecordingStop = Meeting & { discarded?: boolean }
 type Hook = (m: RecordingStart & RecordingStop) => void
 let clock: { startedAt: number; before: number; pausedAt: number | null; pausedMs: number; measured: boolean } | null = null
@@ -41,7 +49,7 @@ function run(list: Hook[], m: RecordingStart & RecordingStop) {
 let timing: () => Settings = () => ({})
 export function initMeetings(s: Store, settings: () => Settings | boolean = () => ({})) {
   store = s; timing = () => { const value = settings(); return typeof value === 'boolean' ? { liveTranscript: value } : value }
-  active = null; clock = null; pendingStops.clear()
+  active = null; clock = null; pendingStops.clear(); stopReasons.clear()
 }
 function recordingMode(previous?: Meeting) {
   const settings = timing(), transcribe = transcriptionTimingSetting(settings)
@@ -112,7 +120,7 @@ export function startMeeting(p: { title: string; event: CalEvent | null; app: st
   })
   active = m
   clock = { startedAt: Date.now(), before: 0, pausedAt: null, pausedMs: 0, measured: false }
-  run(starts, m); run(changes, m)
+  run(starts, { ...m, created: true }); run(changes, m)
   return m
 }
 
@@ -205,6 +213,7 @@ export function stopMeeting(id: string, by?: StopBy): MeetingView | undefined {
   // #127: a recording that ended a second in left no trace of what ended it
   console.info(`CALL stop meeting=${id} app=${cur.app ?? 'none'} by=${by ?? 'unknown'} after_ms=${Math.max(0, endedAt - cur.startedAt)}`)
   pendingStops.set(id, m)
+  if (by) stopReasons.set(id, by); else stopReasons.delete(id)
   active = null; clock = null
   run(stops, m)
   const saved = retryStopSave(id)
@@ -225,7 +234,9 @@ export function retryStopSave(id: string): boolean {
     run(changes, m)
     return false
   }
-  run(savedStops, m)
+  const stoppedBy = stopReasons.get(id)
+  stopReasons.delete(id)
+  run(savedStops, stoppedBy ? { ...m, stoppedBy } : m)
   run(changes, m)
   return true
 }
