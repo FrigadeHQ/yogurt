@@ -41,7 +41,7 @@ export type ParakeetToken = { text: string; start: number; end: number; logprob:
 export type HeardSegment = { start: number; end: number; text: string; words?: Array<{ word: string; start: number; end: number }> }
 
 const SPACE = '▁'
-const SENTENCE_END = /[.?!…]["'”’)\]]*$/
+const SENTENCE_END = /[.?!…。！？]["'”’)\]」』）】》]*$/
 
 /**
  * Parakeet gives one run of tokens for a chunk. Words are tokens up to the next one that starts with a space, each with

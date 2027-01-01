@@ -481,6 +481,16 @@ describe('enhance', () => {
     expect(chat).toHaveBeenCalledOnce()
     expect(token).not.toHaveBeenCalled()
   })
+  it('keeps the transcript and a late dictionary mention in a small context', async () => {
+    const jargon = Array.from({ length: 499 }, (_, i) => String(i).padStart(50, 'x')).concat('Quillpad')
+    const prompts: string[] = []
+    await enhance({ meeting, mine: '', segments: [seg('them', 0, 'We use Quillpad for planning.')], language: 'en', words: { title: '', companies: [], names: [], jargon } }, {
+      contextSize: 8192, count: async xs => xs.map(s => Math.ceil(s.length / 3)), chat: async prompt => { prompts.push(prompt); return '## Plan\n- Use Quillpad.' },
+    }, () => {})
+    expect(prompts[0]).toContain('We use Quillpad for planning.')
+    expect(prompts[0]).toContain('These are spelled right: Quillpad, ')
+    expect(prompts[0]).not.toContain(jargon[498])
+  })
   it.skipIf(noDictionary)("writes the transcript with the meeting's spellings, and tells the model how to spell them", async () => {
     const prompts: string[] = []
     const spell = { title: '', names: ['Tarun Shah'], companies: ['Zentrik'] }

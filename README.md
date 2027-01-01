@@ -230,7 +230,7 @@ Meeting data stays local unless you share a note; Yogurt goes online for model d
 
 <br>
 
-> It checks which apps are using your microphone. For browser calls, it also checks the tab title or a nearby calendar event with a call link. This triggers an offer to record; recording starts only when you choose to.
+> It checks which apps are using your microphone. For browser calls, it also checks the tab title or a nearby calendar event with a call link. By default, Yogurt asks before recording. Turn on **Record calls automatically** in **Settings → Recording & notes** to start recording when a call is detected. If you turn it on during a detected call, recording starts right away. Turning it off and back on won’t restart a recording you stopped or canceled. Automatic recording replaces meeting reminders, including the three-minute reminder. You can turn off the recording notification in **Settings → Notifications**. Closing it or waiting 12 seconds keeps recording. **Cancel** stops and discards the recording and transcript, keeping your notes.
 
 </details>
 

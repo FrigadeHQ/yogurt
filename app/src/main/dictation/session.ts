@@ -50,6 +50,7 @@ export function createDictation(d: {
   send(view: DictationView): void
   /** a dictation started (true) or ended (false): other model work waits meanwhile */
   active?(on: boolean): void
+  canStart?(): boolean
   /** starts the speech model if it isn't loaded: settles once it is (undefined: loaded already) */
   warm?(): Promise<void> | undefined
   save(text: string, ms: number): void
@@ -80,6 +81,8 @@ export function createDictation(d: {
     quickReads: number; quickSlowest: number
   }
   let run: Run | undefined
+  // An older take may still be reading or pasting after the newest one ends.
+  const olderTakes = new Set<Run>()
   let noteTimer: ReturnType<typeof setTimeout> | undefined
   let holding = false, pressedAt = 0
   /** when any take's words last started going into the app */
@@ -137,7 +140,10 @@ export function createDictation(d: {
     r.abort.abort(); r.quick.abort()
     // a finishing one stopped the microphone already
     if (!r.finishing) d.stopListening()
-    if (run === r) { run = undefined; d.active?.(false) }
+    if (run === r) {
+      run = undefined
+      if (!olderTakes.size) d.active?.(false)
+    }
     // the keys of the press that ended it may still be down: their release no longer comes (its signal is aborted)
     holding = false
   }
@@ -148,7 +154,10 @@ export function createDictation(d: {
     noteTimer = setTimeout(() => { if (!run) d.hide() }, 8500)
   }
 
-  const finish = async (r: Run) => {
+  const finish = (r: Run) => deliver(r).finally(() => {
+    if (olderTakes.delete(r) && !run && !olderTakes.size) d.active?.(false)
+  })
+  const deliver = async (r: Run) => {
     d.stopListening()
     r.finishing = true
     r.quick.abort()
@@ -220,7 +229,8 @@ export function createDictation(d: {
         void finish(r)
         return r.abort.signal
       }
-      if (run) run.replacedAt = Date.now()
+      if (d.canStart?.() === false) return
+      if (run) { run.replacedAt = Date.now(); olderTakes.add(run) }
       holding = true
       pressedAt = Date.now()
       clearTimeout(noteTimer)

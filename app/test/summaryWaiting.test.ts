@@ -42,6 +42,17 @@ const reading = { current: 3, parts: [
   { startMs: 2_301_000, endMs: 3_605_000 }, { startMs: 3_606_000, endMs: 4_000_000 },
 ] }
 
+it('marks only the current label or time range as a summary step, separate from Ask', () => {
+  function steps(notes: Partial<NoteView>) {
+    const { html } = waiting(notes)
+    expect(html).not.toContain('chat-step')
+    return [...html.matchAll(/class="[^"]*\bsummary-step\b[^"]*">([^<]+)/g)].map(m => m[1])
+  }
+  expect(steps({ step: 'loading' })).toEqual(['Loading the model…'])
+  expect(steps({ reading })).toEqual(['38:21 – 1:00:05'])
+  expect(steps({ reading: { ...reading, current: 4 } })).toEqual(['1:00:06 – 1:06:40'])
+})
+
 it('lists only the timed parts and names completed parts when available', () => {
   const { html, text, rows, current } = waiting({ status: 'writing', reading })
   expect(rows).toEqual([

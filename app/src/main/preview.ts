@@ -5,12 +5,16 @@ import { join } from 'node:path'
 import { fakeAccess, setFakeCalendar } from './fake'
 
 /**
- * --preview (pnpm preview): Yogurt with a made-up library, to look at a change beside the Yogurt that is really in
- * use, without touching anything of theirs. It is test mode in a profile of its own: stand-ins for the microphone,
+ * --preview (pnpm preview): Yogurt with a made-up library. A pretend update becomes ready two seconds
+ * after the window first appears. Restarting takes another two seconds, then hides and reopens the
+ * window on the pretend new version without quitting this process or offering the update again.
+ * Cmd/Ctrl+Shift+D toggles the dictation reminder in this window.
+ * Cmd/Ctrl+Shift+M starts or ends a simulated Zoom call.
+ * It is test mode in a profile of its own: stand-ins for the microphone,
  * the models and the calendar, no link opened, and nothing taken that the two would share (isPreview in paths.ts).
  * The profile is a new folder in the temporary folder, removed once the run is over.
  *
- * --first-run-preview is the same with the first run still to do, as a new person sees it: an empty library, the Mac
+ * --first-run-preview shows what a new person sees: an empty library and no update. The Mac
  * asks nothing, System Settings is not opened (what would be turned on there turns on by itself a moment later), and
  * the download is acted out.
  *
@@ -27,10 +31,11 @@ export function preview(argv: readonly string[], env: NodeJS.ProcessEnv): string
   // a summary takes about ten seconds to write, so Summarizing can be looked at
   Object.assign(env, { YOGURT_FAKE: '1', YOGURT_PREVIEW: '1', YOGURT_USER_DATA: profile, YOGURT_FAKE_LLM_MS: '250' })
   if (firstRun) {
+    delete env.YOGURT_FAKE_UPDATE
     Object.assign(env, { YOGURT_FAKE_PERMISSIONS: 'unknown', YOGURT_FAKE_SETTINGS_MS: '2000', YOGURT_FAKE_STEP_MS: '700' })
     for (const kind of Object.keys(fakeAccess) as (keyof typeof fakeAccess)[]) fakeAccess[kind] = 'unknown'
     setFakeCalendar({ status: 'notDetermined' })
-  }
+  } else env.YOGURT_FAKE_UPDATE ??= '999.0.0'
   return profile
 }
 

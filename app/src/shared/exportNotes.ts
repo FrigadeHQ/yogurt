@@ -20,6 +20,7 @@ const safeHref = (h: string) => /^(https?:|mailto:)/i.test(h)
 
 function inlineText(nodes: PMNode[]): string {
   return nodes.map((n) => {
+    if (n.type === 'hardBreak') return '\n'
     const href = n.marks?.find((m) => m.type === 'link')
     const text = n.text ?? ''
     return href && href.type === 'link' && safeHref(href.attrs.href) && href.attrs.href !== text ? `${text} (${href.attrs.href})` : text
@@ -31,7 +32,7 @@ function listText(list: PMNode, depth: number, out: string[]) {
   for (const li of kids(list)) {
     const [first, ...rest] = kids(li)
     const mark = list.type === 'orderedList' ? `${n++}.` : '•'
-    out.push(`${'  '.repeat(depth)}${mark} ${first?.type === 'paragraph' ? inlineText(kids(first)) : ''}`)
+    out.push(`${'  '.repeat(depth)}${mark} ${first?.type === 'paragraph' ? inlineText(kids(first)).replace(/\n/g, `\n${'  '.repeat(depth + 1)}`) : ''}`)
     for (const c of first?.type === 'paragraph' ? rest : kids(li)) {
       if (isList(c)) listText(c, depth + 1, out)
       else if (c.type === 'paragraph') out.push(`${'  '.repeat(depth + 1)}${inlineText(kids(c))}`)
@@ -49,7 +50,7 @@ function docText(doc: PMNode): string {
 }
 
 /** Notes as plain text: bullets as •, headings on their own lines, bold and the person's marks left as plain words */
-export const toPlainText = (md: string): string => docText(mdToDoc(md))
+export const toPlainText = (md: string): string => docText(mdToDoc(md, { breaks: true }))
 
 // ---------- HTML ----------
 
@@ -57,6 +58,7 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 function inlineHtml(nodes: PMNode[]): string {
   return nodes.map((n) => {
+    if (n.type === 'hardBreak') return '<br>'
     let s = esc(n.text ?? '')
     for (const m of n.marks ?? []) {
       if (m.type === 'bold') s = `<strong>${s}</strong>`
@@ -95,7 +97,7 @@ const siteName = new URL(projectWebsite).hostname
 
 /** What goes on the clipboard for these notes: both formats, so the place pasted into takes the one it likes */
 export function toClipboard(md: string, includeCredit = false): { text: string; html: string } {
-  const doc = mdToDoc(md)
+  const doc = mdToDoc(md, { breaks: true })
   const text = docText(doc), html = docHtml(doc)
   if (!includeCredit || !text.trim()) return { text, html }
   const link = `<a href="${projectWebsite}" style="color:inherit">Yogurt</a>`

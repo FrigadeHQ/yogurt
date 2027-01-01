@@ -46,34 +46,68 @@ export const isPreviewBuild = (packageJson: string): boolean => {
 }
 
 let updater: AppUpdater | undefined
-let installOnQuit = false
+// app.quit() starts an asynchronous save and can be vetoed. Keep the request open until the outcome is known.
+let installOnQuit: { finish(result: boolean | 'blocked'): void; blocked(): boolean; installing: boolean } | undefined
+export const restartRequested = () => !!installOnQuit
+export function cancelUpdateRestart() { installOnQuit?.finish('blocked') }
 
-/** After quit, installs a downloaded version and reopens if that was requested via Settings. */
-export function finishQuit(): void {
-  if (installOnQuit && updater) updater.quitAndInstall(true, true)
-  else app.quit()
+/** Install and reopen only for an explicit restart from the sidebar or Settings. */
+export function finishQuit(): boolean {
+  if (!installOnQuit || !updater) { app.quit(); return true }
+  // A session can begin while notes and recorder files are being saved.
+  const request = installOnQuit
+  if (request.blocked()) { cancelUpdateRestart(); return false }
+  request.installing = true
+  try { updater.quitAndInstall(true, true) }
+  catch (error) { request.finish(false); throw error }
+  return true
 }
 
 /**
  * Settings → Updates: the version, what the updater is doing, the on/off switch, and Restart Yogurt once a version is ready.
  * available: false in a build that never updates (see updatesOn); Settings then shows only the version.
- * DOES NOT WORK WHILE RECORDING.
+ * Both restart controls use the same live-session check as the restart handler.
  */
-export async function hookUpdates(d: { file: string; available: boolean; recording(): boolean; /** started by an AI app and not opened yet: no notification (#147) */ quiet?(): boolean; /** fake mode: a version already downloaded */ fake?: { version: string; restarted(): void }; /** tests */ now?(): number; jitterMs?: number; ping?(url: string): Promise<{ ok: boolean }> }): Promise<void> {
+export async function hookUpdates(d: {
+  file: string; available: boolean; recording(): boolean; resuming?(): boolean; dictating?(): boolean
+  onActivityChange?(refresh: () => void): void
+  onInstallError?(): void
+  quitting?(): boolean
+  /** started by an AI app and not opened yet: no notification (#147) */
+  quiet?(): boolean
+  /** fake mode: a download that finishes immediately in tests and after opening in preview */
+  fake?: { version: string; restarted(): void; preview?: { onceShown(fn: () => void): void; hide(): void; show(): void } }
+  /** tests */
+  now?(): number; jitterMs?: number; ping?(url: string): Promise<{ ok: boolean }>
+}): Promise<void> {
   const now = d.now ?? Date.now
   const jitterMs = d.jitterMs ?? Math.floor(Math.random() * HOUR_MS)
   let runningVersion = app.getVersion()
   let state: UpdateStatus['state'] = 'idle'
   let next: string | undefined, dismissedVersion: string | undefined
+  const restartBlocked = () => d.recording() || d.resuming?.() ? 'recording' : d.dictating?.() ? 'dictation' : undefined
   const status = (): UpdateStatus => {
     const on = autoUpdateOn(loadSettings(d.file))
-    return { version: runningVersion, available: d.available || !!d.fake, on, state, next, dismissed: !!next && next === dismissedVersion }
+    return { version: runningVersion, available: d.available || !!d.fake, on, state, next, dismissed: !!next && next === dismissedVersion,
+      restartBlocked: state === 'ready' ? restartBlocked() : undefined }
   }
   const set = (s: UpdateStatus['state'], version?: string) => {
     state = s
     if (version) next = version
-    for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('updates:status', status())
+    const current = status()
+    // Restart reminders run inside Resume and dictation. A closing window must not interrupt either.
+    for (const w of BrowserWindow.getAllWindows()) {
+      if (w.isDestroyed()) continue
+      try { w.webContents.send('updates:status', current) }
+      catch (error) { console.warn('Could not send update status', error) }
+    }
   }
+  let cancelPreview: (() => void) | undefined
+  d.onActivityChange?.(() => {
+    // Even a short session that ends before the timer fires cancels the preview restart.
+    if (cancelPreview && restartBlocked()) cancelPreview()
+    if (state === 'ready') set(state)
+  })
 
   ipcMain.handle('updates:status', status)
   ipcMain.handle('updates:set', (_e, on: unknown) => {
@@ -91,18 +125,44 @@ export async function hookUpdates(d: { file: string; available: boolean; recordi
     set(state)
   })
   ipcMain.handle('updates:restart', () => {
-    if (state !== 'ready' || d.recording()) return false
+    if (state !== 'ready') return false
+    if (restartBlocked() || restartRequested() || cancelPreview || d.quitting?.()) return 'blocked'
     // fake mode: as if Yogurt came back on the new version
     if (d.fake) {
-      d.fake.restarted()
-      runningVersion = d.fake.version
-      next = undefined
-      set('latest')
-      return true
+      const fake = d.fake, preview = fake.preview
+      const complete = () => {
+        fake.restarted()
+        runningVersion = fake.version
+        next = undefined
+        set('latest')
+        return true
+      }
+      if (!preview) return complete()
+      return new Promise<boolean>(resolve => {
+        const timer = setTimeout(() => resolve(true), 2000)
+        cancelPreview = () => { clearTimeout(timer); resolve(false) }
+      }).then(elapsed => {
+        cancelPreview = undefined
+        if (!elapsed || restartBlocked() || d.quitting?.()) return 'blocked'
+        preview.hide()
+        setTimeout(() => { if (!d.quitting?.()) preview.show() }, 400)
+        return complete()
+      })
     }
-    installOnQuit = true
-    app.quit()
-    return true
+    return new Promise<boolean | 'blocked'>(resolve => {
+      const quitting = () => finish(true)
+      const finish = (result: boolean | 'blocked') => {
+        app.off('will-quit', quitting)
+        installOnQuit = undefined
+        resolve(result)
+      }
+      installOnQuit = { finish, blocked: () => !!restartBlocked(), installing: false }
+      app.once('will-quit', quitting)
+      try { app.quit() } catch (error) {
+        console.error('update restart failed', error)
+        finish(false)
+      }
+    })
   })
   // right away: at start (when due), Check for updates, and turning updates back on
   const check = () => { if (!d.fake && updater && autoUpdateOn(loadSettings(d.file)) && state !== 'ready') updater.checkForUpdates().catch(() => {}) }
@@ -124,7 +184,12 @@ export async function hookUpdates(d: { file: string; available: boolean; recordi
     if (state === 'ready') pingFeed()
     else check()
   }
-  if (d.fake) { set('ready', d.fake.version); return }
+  if (d.fake) {
+    const { version, preview } = d.fake
+    if (preview) preview.onceShown(() => setTimeout(() => set('ready', version), 2000))
+    else set('ready', version)
+    return
+  }
   if (!d.available) return
 
   // loaded here: it reads Electron's app as it loads, which tests don't have
@@ -141,6 +206,13 @@ export async function hookUpdates(d: { file: string; available: boolean; recordi
     new Notification({ title: t('Yogurt {version} is ready', { version: info.version }), body: t('It installs the next time you quit Yogurt.') }).show()
   })
   updater.on('error', (err) => {
+    // The installer can signal refusal by event instead of throwing. Keep the download ready for retry.
+    if (installOnQuit?.installing) {
+      console.error('update restart failed', err)
+      installOnQuit.finish(false)
+      d.onInstallError?.()
+      return
+    }
     console.warn('checking for a new version failed', err.message)
     set('error')
   })

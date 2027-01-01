@@ -232,7 +232,7 @@ Bir notu paylaşmadığınız sürece toplantı verileri bilgisayarınızda kal�
 
 <br>
 
-> Mikrofonunuzu hangi uygulamaların kullandığını denetler. Tarayıcıdaki görüşmeler için sekme başlığına veya takvimde o saate yakın bir etkinliğin görüşme bağlantısı içerip içermediğine de bakar. Bir görüşme algıladığında kayıt başlatmayı önerir. Kayıt ancak siz seçerseniz başlar.
+> Mikrofonunuzu hangi uygulamaların kullandığını denetler. Tarayıcıdaki görüşmeler için sekme başlığına veya takvimde o saate yakın bir etkinliğin görüşme bağlantısı içerip içermediğine de bakar. Varsayılan olarak Yogurt kayda başlamadan önce sorar. Ayarlarda “Aramaları otomatik kaydet” seçeneğini açarsanız bir arama algılandığında kayıt başlar ve kayıt bildirimi toplantı hatırlatıcılarının yerini alır.
 
 </details>
 

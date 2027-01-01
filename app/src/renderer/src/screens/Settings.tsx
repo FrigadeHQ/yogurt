@@ -18,7 +18,8 @@ import { retryToast, toasts } from '../components/TrashToast'
 import { LoadingContent } from '../components/LoadingContent'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, Check, Copy, Download, Upload } from '../components/Icons'
-import type { RecordingIndicator, AppVisibility, CalendarStatus, AutoExportState, McpStatus, PermissionKind, PermissionStatus, SetupState, Theme, UpdateStatus } from '../../../shared/types'
+import type { RecordingIndicator, AppVisibility, CalendarStatus, AutoExportState, McpStatus, PermissionKind, PermissionStatus, SetupState, Theme } from '../../../shared/types'
+import { refreshUpdateStatus, restartReminder, restartUpdate, setAutomaticUpdates, useUpdateStatus } from '../updateStatus'
 import { notesDownloadText, notesUpgradeSize } from '../notesSetup'
 import { PermissionRow } from '../components/PermissionRow'
 import { LOCALES, language, t } from '../../../shared/i18n'
@@ -171,7 +172,9 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
     return supported.length > 0 && <>
       {heading && <h2 className="settings-section-heading">{heading}</h2>}
       <LoadingContent pending={!perms}><ul className="settings-group">
-        {supported.map(k => <PermissionRow key={k} kind={k} status={perms?.[k]} onAsk={() => void window.yogurt.permissions.request(k).then(reload)} />)}
+        {supported.map(k => <PermissionRow key={k} kind={k} status={perms?.[k]}
+          notificationReason={k === 'notifications' && prefs?.autoRecordCalls
+            ? t('{system} can notify you when recording stops automatically.', { system: osWords({ mac: 'macOS', windows: 'Windows', linux: 'Linux' }) }) : undefined} onAsk={() => void window.yogurt.permissions.request(k).then(reload)} />)}
       </ul></LoadingContent>
     </>
   }
@@ -373,6 +376,18 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
         {page('recording', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading">
             <div className="settings-row">
+              <div className="settings-row-copy">
+                <SettingsLabel htmlFor="auto-record-calls" className="settings-label">{t('Record calls automatically')}</SettingsLabel>
+                <p id="auto-record-description" className="settings-description">{t('Yogurt records calls it detects, even if you turn this on mid-call.')}</p>
+              </div>
+              <SettingsToggle id="auto-record-calls" data-testid="auto-record-toggle" className="settings-toggle" role="switch"
+                aria-label={t('Record calls automatically')} aria-checked={!!prefs?.autoRecordCalls} aria-describedby="auto-record-description"
+                disabled={!prefs || general.busy('auto-record-retry')} onClick={() => general.save(async () => {
+                  await window.yogurt.settings.setAutoRecordCalls(!prefs?.autoRecordCalls)
+                  setPrefs(await window.yogurt.settings.get())
+                }, 'auto-record-retry')}><span className="settings-toggle-knob" /></SettingsToggle>
+            </div>
+            <div className="settings-row">
               <span className="settings-label settings-row-copy">{t('Microphone')}</span>
               <MicMenu recording={false} placement="below" />
             </div>
@@ -435,16 +450,30 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
         </>)}
         {page('notifications', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading">
-            <MeetingReminderSetting value={prefs?.meetingReminders ?? (detectionOff ? 'off' : 'on-call')} disabled={!prefs || general.busy('detect-meetings-retry')}
+            {prefs?.autoRecordCalls ? <div className="settings-row">
+              <div className="settings-row-copy">
+                <SettingsLabel htmlFor="notify-auto-recording" className="settings-label">{t('Notify me when Yogurt starts recording')}</SettingsLabel>
+                <p id="notify-auto-description" className="settings-description">{!prefs.notifyAutoRecording && onMac() && prefs.showInMenuBar
+                  ? t('Calls are still recorded. Stop recording from the menu bar.')
+                  : t('Calls are still recorded if you turn off this notification.')}</p>
+              </div>
+              <SettingsToggle id="notify-auto-recording" data-testid="notify-auto-recording-toggle" className="settings-toggle" role="switch"
+                aria-label={t('Notify me when Yogurt starts recording')} aria-checked={prefs.notifyAutoRecording} aria-describedby="notify-auto-description"
+                disabled={general.busy('notify-auto-retry')} onClick={() => general.save(async () => {
+                  const on = !prefs.notifyAutoRecording
+                  await window.yogurt.settings.setNotifyAutoRecording(on)
+                  setPrefs(p => p && { ...p, notifyAutoRecording: on })
+                }, 'notify-auto-retry')}><span className="settings-toggle-knob" /></SettingsToggle>
+            </div> : <MeetingReminderSetting value={prefs?.meetingReminders ?? (detectionOff ? 'off' : 'on-call')} disabled={!prefs || general.busy('detect-meetings-retry')}
               calendar={calendar} onConnect={() => window.yogurt.nav.go('/settings/calendar')} onChange={value => { void general.save(async () => {
                 await window.yogurt.settings.setMeetingReminders(value)
                 reload()
                 setPrefs(p => p && { ...p, meetingReminders: value, detectMeetingsAutomatically: value !== 'off' })
-              }, 'detect-meetings-retry') }} />
+              }, 'detect-meetings-retry') }} />}
             <div className="settings-row">
               <div className="settings-row-copy">
                 <span className="settings-label">{t('Remind me to tell others I’m recording')}</span>
-                <p className="settings-description">{t('Show a brief reminder when recording starts.')}</p>
+                <p className="settings-description">{prefs?.autoRecordCalls && prefs.notifyAutoRecording ? t('Include this reminder in the recording notification.') : t('Show a brief reminder when recording starts.')}</p>
               </div>
               <SettingsToggle data-testid="recording-reminder-toggle" disabled={!prefs} role="switch" aria-checked={!!prefs?.recordingReminder} aria-label={t('Remind me to tell others I’m recording')}
                 onClick={() => { if (!prefs) return; const on = !prefs.recordingReminder; return general.save(async () => { await window.yogurt.settings.setRecordingReminder(on); setPrefs(p => p && { ...p, recordingReminder: on }) }, 'recording-reminder-retry') }}
@@ -790,17 +819,10 @@ function AiApps({ heading = true, summary = false }: { heading?: boolean; summar
 
 /** the version, and in a build that updates itself: the switch, what it's doing, Check now, and Restart Yogurt once a new version is ready */
 function Updates({ heading = true, summary = false }: { heading?: boolean; summary?: boolean } = {}) {
-  const [status, setStatus] = useState<UpdateStatus | null>()
-  const [blocked, setBlocked] = useState(false)
-  useEffect(() => {
-    let live = true, pushed = false
-    const off = window.yogurt.updates.onStatus(next => { pushed = true; setStatus(next) })
-    void window.yogurt.updates.status().then(next => { if (live && !pushed) setStatus(next) }, () => { if (live && !pushed) setStatus(null) })
-    return () => { live = false; off() }
-  }, [])
-  const change = useSettingSave('updates-save-retry', useCallback(() => { void window.yogurt.updates.status().then(setStatus, () => setStatus(null)) }, []))
-  const toggle = () => { if (status) return change.save(async () => { setStatus(await window.yogurt.updates.set(!status.on)) }) }
-  const restart = () => void window.yogurt.updates.restart().then((ok) => setBlocked(!ok))
+  const status = useUpdateStatus()
+  const blocked = status?.restartBlocked
+  const change = useSettingSave('updates-save-retry', refreshUpdateStatus)
+  const toggle = () => { if (status) return change.save(() => setAutomaticUpdates(!status.on)) }
   const said = status?.available ? {
     idle: '', latest: t('Up to date'), checking: t('Checking for updates…'), error: t("Couldn't check for updates."),
     downloading: t('Downloading version {version}…', { version: status.next ?? '' }), ready: t('Yogurt {version} is ready', { version: status.next ?? '' }),
@@ -826,10 +848,10 @@ function Updates({ heading = true, summary = false }: { heading?: boolean; summa
           <div className="settings-row-copy" aria-live="polite">
             <p data-testid="updates-version" className="settings-label">{t('Version {version}', { version: status?.version ?? '' })}</p>
             {said && <SettingsStatus data-testid="updates-state" data-state={status?.state}>{status?.state === 'latest' && <Check size={14} aria-hidden="true" />}{said}</SettingsStatus>}
-            {blocked && <p className="settings-description">{t('You can restart once the recording stops.')}</p>}
+            {blocked && <p className="settings-description">{restartReminder(blocked)}</p>}
           </div>
           {status?.state === 'ready' &&
-            <button data-settings-item data-testid="updates-restart" onClick={restart} className="workspace-button settings-action primary">{t('Restart Yogurt')}</button>}
+            <button data-settings-item data-testid="updates-restart" disabled={!!blocked || status.restarting} onClick={restartUpdate} className="workspace-button settings-action primary">{t('Restart Yogurt')}</button>}
           {status?.available && status.on && (status.state === 'idle' || status.state === 'latest' || status.state === 'error') &&
             <button data-settings-item data-testid="updates-check" onClick={() => void window.yogurt.updates.check()} className="workspace-button settings-action">{status.state === 'error' ? t('Try again') : t('Check now')}</button>}
         </div>

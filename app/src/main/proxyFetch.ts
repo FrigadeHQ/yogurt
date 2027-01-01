@@ -34,7 +34,7 @@ export function proxyAwareFetch(deps: ProxyDeps): Fetch {
       answer = await Promise.race([deps.resolveProxy(url), new Promise<string>((ok) => { timer = setTimeout(() => ok('DIRECT'), deps.waitMs ?? 5000) })])
     } catch { /* the system can't say: the plain connection, as before */ } finally { clearTimeout(timer) }
     const proxied = usesProxy(answer)
-    const route = proxied ? `downloads go through the system proxy (${answer.trim()})` : 'downloads go straight out: the system has no proxy set'
+    const route = proxied ? `requests go through the system proxy (${answer.trim()})` : 'requests go straight out: the system has no proxy set'
     if (route !== last) { last = route; log(route) }
     // no-store: the system's network would otherwise keep its own copy of what it downloads
     const node = deps.nodeFetch ?? fetch
@@ -45,7 +45,7 @@ export function proxyAwareFetch(deps: ProxyDeps): Fetch {
       const down = PROXY_DOWN.exec(err instanceof Error ? err.message : String(err))
       if (!down || init?.signal?.aborted) throw err
       // the proxy itself isn't there (its app was closed, an old HTTPS_PROXY): what worked without it still does
-      if (down[0] !== lastDown) { lastDown = down[0]; log(`the system proxy did not answer (${down[0]}): downloads go straight out`) }
+      if (down[0] !== lastDown) { lastDown = down[0]; log(`the system proxy did not answer (${down[0]}): requests go straight out`) }
       return node(url, init)
     }
   }

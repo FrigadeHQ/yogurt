@@ -231,7 +231,7 @@ I dati delle riunioni restano sul tuo computer a meno che tu non condivida un ap
 
 <br>
 
-> Controlla quali app stanno usando il microfono. Per le chiamate nel browser controlla anche il titolo della scheda o un evento in calendario con un orario vicino a quello della chiamata e un link per partecipare. Quando rileva una chiamata, Yogurt ti propone di registrarla e avvia la registrazione solo se accetti.
+> Controlla quali app stanno usando il microfono. Per le chiamate nel browser controlla anche il titolo della scheda o un evento in calendario con un orario vicino a quello della chiamata e un link per partecipare. Per impostazione predefinita, Yogurt chiede prima di registrare. Se attivi «Registra automaticamente le chiamate» nelle impostazioni, la registrazione inizia quando Yogurt rileva una chiamata e la notifica di registrazione sostituisce i promemoria delle riunioni.
 
 </details>
 

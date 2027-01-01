@@ -4,82 +4,38 @@ import { Menu } from '@base-ui/react/menu'
 import { Tooltip } from '@base-ui/react/tooltip'
 import { Logo as CornerMark } from './Logo'
 import { ActionTooltipPopup } from './ActionTooltipPopup'
-import { Keyboard, Link, Megaphone, Smartphone, MessageCircle, RotateCw, SidebarSettings as Settings, Trash2 } from './Icons'
-import type { UpdateStatus } from '../../../shared/types'
+import { Keyboard, Link, Megaphone, Smartphone, MessageCircle, SidebarSettings as Settings, Trash2 } from './Icons'
 import { dirOf, language, t } from '../../../shared/i18n'
 import { keys } from '../keys'
-import { cornerLinks, cornerRows, knownRelease, newerRelease, restartState } from './cornerMenuModel'
+import { cornerLinks, cornerRows, knownRelease, newerRelease } from './cornerMenuModel'
 
 const seenKey = 'yogurt.corner-menu.opened-release'
-// Older builds saved the ready version here when the menu was opened.
-const downloadedKey = 'yogurt.corner-menu.noticed-update'
-function readVersion(key: string) {
-  try { return localStorage.getItem(key) } catch { return null }
-}
-function saveVersion(key: string, version: string | null) {
-  try {
-    if (version === null) localStorage.removeItem(key)
-    else localStorage.setItem(key, version)
-  } catch { /* still remembered for this session */ }
+function readVersion() {
+  try { return localStorage.getItem(seenKey) } catch { return null }
 }
 
-export function CornerMenu({ visible, section, recording, go, shortcuts }: { visible: boolean; section: string; recording: boolean; go(route: string): void; shortcuts(): void }) {
-  const [{ status, downloaded }, setUpdate] = useState<{ status?: UpdateStatus; downloaded?: string | null }>({})
-  const [seen, setSeen] = useState(() => readVersion(seenKey))
+export function CornerMenu({ visible, section, release, go, shortcuts }: { visible: boolean; section: string; release?: string; go(route: string): void; shortcuts(): void }) {
+  const [seen, setSeen] = useState(readVersion)
   const [open, setOpen] = useState(false)
   const [entering, setEntering] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const restarting = useRef(false)
   const button = useRef<HTMLButtonElement>(null)
   const destination = useRef<'shortcuts' | 'shared-links' | 'trash' | 'settings' | null>(null)
   // A native shortcut or a narrow resize can hide the trigger while its portalled menu is open.
   useEffect(() => { if (!visible) setOpen(false) }, [visible])
   useEffect(() => {
-    let active = true, updated = false
-    let waiting = readVersion(downloadedKey)
-    const update = (next: UpdateStatus) => {
-      if (!active) return
-      updated = true
-      if (next.state === 'ready' && next.next && next.next !== waiting) {
-        waiting = next.next
-        saveVersion(downloadedKey, waiting)
-      } else if (waiting && next.state !== 'ready' && !newerRelease(waiting, next.version)) {
-        // A restart request can succeed before the process actually exits.
-        waiting = null
-        saveVersion(downloadedKey, null)
-      }
-      setUpdate({ status: next, downloaded: waiting })
-      if (next.state !== 'ready') setFailed(false)
-    }
-    const off = window.yogurt.updates.onStatus(update)
-    void window.yogurt.updates.status().then(next => { if (!updated) update(next) }).catch(() => {})
     const sync = (event: StorageEvent) => {
-      if (event.key === seenKey || event.key === null) setSeen(readVersion(seenKey))
+      if (event.key === seenKey || event.key === null) setSeen(readVersion())
     }
     window.addEventListener('storage', sync)
-    return () => { active = false; off(); window.removeEventListener('storage', sync) }
+    return () => window.removeEventListener('storage', sync)
   }, [])
 
-  const release = knownRelease(status)
   const unread = newerRelease(release, seen)
   const rememberRelease = async () => {
     const opened = release ?? knownRelease(await window.yogurt.updates.status().catch(() => undefined))
-    if (!opened || !newerRelease(opened, seen) || !newerRelease(opened, readVersion(seenKey))) return
+    if (!opened || !newerRelease(opened, seen) || !newerRelease(opened, readVersion())) return
     setSeen(opened)
-    saveVersion(seenKey, opened)
-  }
-  const restart = restartState(status, recording)
-  const showRestart = restart !== 'hidden' || !!downloaded
-  const updateVersion = downloaded || status?.next
-  const install = async () => {
-    if (restart !== 'ready' || restarting.current) return
-    restarting.current = true; setPending(true); setFailed(false)
-    try {
-      if (await window.yogurt.updates.restart()) setOpen(false)
-      else setFailed(true)
-    } catch { setFailed(true) }
-    finally { restarting.current = false; setPending(false) }
+    try { localStorage.setItem(seenKey, opened) } catch { /* still remembered for this session */ }
   }
   const finishTransition = (isOpen: boolean) => {
     if (isOpen) { setEntering(false); return }
@@ -104,14 +60,13 @@ export function CornerMenu({ visible, section, recording, go, shortcuts }: { vis
       <Menu.Root modal={false} open={visible && open} highlightItemOnHover={!entering} onOpenChangeComplete={finishTransition} onOpenChange={next => {
         setOpen(next)
         setEntering(next)
-        if (next) { destination.current = null; setFailed(false) }
+        if (next) destination.current = null
       }}>
         <Tooltip.Root disabled={open}>
           <Menu.Trigger ref={button} data-testid="corner-menu-button" className="workspace-icon ghost-btn corner-trigger no-drag"
-            aria-label={t('Help and settings')} aria-description={showRestart ? t('Update ready') : undefined}
+            aria-label={t('Help and settings')}
             render={<Tooltip.Trigger />}>
             <span aria-hidden="true"><CornerMark size={18} className="corner-brand" /></span>
-            {showRestart && <span className="corner-badge" data-testid="corner-notice-dot" aria-hidden="true" />}
           </Menu.Trigger>
           <ActionTooltipPopup label={t('Help and settings')} align="start" />
         </Tooltip.Root>
@@ -140,11 +95,6 @@ export function CornerMenu({ visible, section, recording, go, shortcuts }: { vis
                   {icon}<span>{labels[id]}</span>{unreadNews && rowDot}
                 </Menu.LinkItem>
               })}
-              {showRestart && <Menu.Item closeOnClick={false} data-testid="update-restart" title={recording ? t('You can restart after recording') : undefined} aria-description={recording ? t('You can restart after recording') : undefined} disabled={restart !== 'ready' || pending} onClick={() => void install()}>
-                <RotateCw size={15} aria-hidden="true" /><span>{updateVersion ? t('Restart to update · {version}', { version: updateVersion }) : t('Restart')}</span>
-                {rowDot}
-              </Menu.Item>}
-              {restart === 'ready' && failed && <p className="corner-detail" role="alert">{t("Yogurt couldn't restart.")}</p>}
             </Menu.Popup>
           </Menu.Positioner>
         </Menu.Portal>

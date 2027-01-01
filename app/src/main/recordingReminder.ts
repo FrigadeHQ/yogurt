@@ -6,6 +6,8 @@ export function createRecordingReminder(enabled: () => boolean) {
   return {
     started(m: Pick<RecordingStart, 'id' | 'resume'>) { pending = !m.resume && enabled() ? m.id : null },
     stopped() { pending = null },
+    /** A floating start card already carries the reminder for this recording. */
+    included(id: string) { if (pending === id) pending = null },
     take() {
       const id = pending
       pending = null

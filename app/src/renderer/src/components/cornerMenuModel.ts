@@ -12,11 +12,6 @@ export const cornerLinks = {
   feedback: projectRepository + '/issues/new',
 }
 
-export function restartState(status: UpdateStatus | undefined, recording: boolean) {
-  if (status?.state !== 'ready') return 'hidden'
-  return recording ? 'after-recording' : 'ready'
-}
-
 // Only published, stable versions identify a changelog release. Ignore build metadata.
 function release(version?: string) { return version?.match(/^(\d+\.\d+\.\d+)(?:\+[\w.-]+)?$/)?.[1] }
 

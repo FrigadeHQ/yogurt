@@ -16,10 +16,14 @@ import type { Settings } from '../src/main/settings'
 const main = readFileSync(new URL('../src/main/index.ts', import.meta.url), 'utf8')
 const begin = main.indexOf("  ipcMain.handle('meetings:resume',")
 const source = main.slice(begin, main.indexOf('  const waitsForMeeting', begin))
-function handler(deps: Record<string, unknown>) {
+function handler(deps: Record<string, unknown>, onRefresh: (id: string | null) => void = vi.fn()) {
   let resume!: (_event: unknown, id: string) => Promise<StartResult>
   const compiled = transpileModule(source, { compilerOptions: { target: ScriptTarget.ES2022, module: ModuleKind.ESNext } }).outputText
-  new Function(...Object.keys(deps), 'ipcMain', `let resumingId = null; ${compiled}`)(...Object.values(deps), { handle: (_name: string, fn: typeof resume) => { resume = fn } })
+  new Function(...Object.keys(deps), 'ipcMain', 'onRefresh', `
+    let resumingId = null
+    const refreshRestart = () => onRefresh(resumingId)
+    ${compiled}
+  `)(...Object.values(deps), { handle: (_name: string, fn: typeof resume) => { resume = fn } }, onRefresh)
   return (id: string) => resume({}, id)
 }
 const cleanup: Array<() => void | Promise<void>> = []
@@ -153,6 +157,21 @@ it('Resume cancels the finishing live transcript before waiting for it', async (
   try { await vi.waitFor(() => expect(s.cancelTranscript).toHaveBeenCalledExactlyOnceWith(id)) }
   finally { finish(); await pending }
   expect(s.store.meeting(id)?.state).toBe('recording')
+})
+
+it('blocks restart before Resume waits for audio, then clears the block on failure or hands it to the recording', async () => {
+  const s = setup(), { id } = s.m
+  const refresh = vi.fn((resumingId: string | null) => !!resumingId || !!activeMeeting())
+  const resume = handler(s.deps, refresh)
+  s.prepareAppend.mockRejectedValueOnce(new Error('Audio unavailable'))
+  const pending = resume(id)
+  expect(activeMeeting()).toBeFalsy()
+  expect(refresh).toHaveBeenCalledExactlyOnceWith(id)
+  expect(await pending).toEqual({ error: 'failed' })
+  expect(refresh).toHaveLastReturnedWith(false)
+  expect(await resume(id)).toEqual({ id })
+  expect(refresh.mock.calls).toEqual([[id], [null], [id], [null]])
+  expect(refresh).toHaveLastReturnedWith(true)
 })
 
 it('a failed append keeps notes and transcript and releases suspended work for retry', async () => {

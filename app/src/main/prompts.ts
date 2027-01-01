@@ -10,7 +10,7 @@ import { floatingType, floatOverFullScreen } from './float'
 import { activeMeeting, onMeetingStop } from './meeting'
 
 const BACKGROUND = process.env.YOGURT_BACKGROUND === '1'
-const ACTIONS: readonly string[] = ['join-record', 'take-notes', 'close', 'stop', 'keep-going'] satisfies PromptAction[]
+const ACTIONS: readonly string[] = ['cancel-recording', 'join-record', 'take-notes', 'close', 'stop', 'keep-going'] satisfies PromptAction[]
 const CARD_WIDTH = 381, MIN_REMINDER = 380, MAX_REMINDER = 520
 const FRAME_WAIT_MS = 300
 
@@ -27,7 +27,7 @@ function createCard(kind: PromptView['kind'], os = 'darwin'): BrowserWindow {
   const type = floatingType(os, kind !== 'stop' ? 'panel' : undefined, kind === 'stop')
   const w = newWindow({
     ...(type ? { type } : {}),
-    ...cardBounds(kind === 'reminder' ? MAX_REMINDER : CARD_WIDTH),
+    ...cardBounds(kind === 'reminder' ? MAX_REMINDER : kind === 'started' ? 440 : CARD_WIDTH),
     frame: false, resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false,
     skipTaskbar: true, focusable: kind === 'stop', acceptFirstMouse: true, show: false, hasShadow: true, roundedCorners: true,
     backgroundColor: background(),
@@ -66,24 +66,26 @@ export function createPrompts(d: {
   let layoutVersion = 0, measuredWidth = MAX_REMINDER
   let view: PromptView | null = null
   let prompt: Prompt | null = null
+  let cancelRecording: (() => void) | null = null
   let joinRecord: (() => void) | null = null
   /** the call-ended system notification, while nothing of Yogurt is on screen; kept so its click still arrives */
   let notice: { title: string; body: string; click: () => void; n?: Notification } | null = null
 
   const close = () => {
     clearTimeout(fallback)
-    view = null; prompt = null; joinRecord = null
+    view = null; prompt = null; joinRecord = null; cancelRecording = null
     if (card && !card.isDestroyed()) card.destroy()
     card = undefined
     notice?.n?.close(); notice = null
   }
   onMeetingStop((m) => {
-    if (view?.kind === 'stop' && view.meetingId === m.id) close()
+    if ((view?.kind === 'stop' || view?.kind === 'started') && view.meetingId === m.id) close()
   })
   /** a button on the card */
   const act = (action: PromptAction) => {
-    const v = view, p = prompt, join = joinRecord
+    const v = view, p = prompt, join = joinRecord, cancel = cancelRecording
     if (!v || action !== 'close' && !(v.kind === 'reminder' ? action === 'join-record'
+      : v.kind === 'started' ? action === 'cancel-recording'
       : v.kind === 'start' ? action === 'take-notes' : action === 'stop' || action === 'keep-going')) return
     close()
     if (v.kind === 'reminder') {
@@ -91,6 +93,8 @@ export function createPrompts(d: {
     } else if (v.kind === 'start') {
       if (action === 'take-notes' && p) d.takeNotes(p)
       else d.dismissed(v.key)
+    } else if (v.kind === 'started') {
+      if (action === 'cancel-recording' && activeMeeting()?.id === v.meetingId) cancel?.()
     } else if (activeMeeting()?.id === v.meetingId) {
       if (action === 'stop') d.stop(v.meetingId)
       else if (action === 'close') d.dismissStop()
@@ -117,7 +121,7 @@ export function createPrompts(d: {
   }
   const show = (v: PromptView) => {
     clearTimeout(fallback)
-    const reuse = view?.kind === 'reminder' && v.kind !== 'stop'
+    const reuse = view?.kind === 'reminder' && (v.kind === 'start' || v.kind === 'reminder')
     view = v
     // A frame from the previous reminder must never reveal its replacement.
     layoutVersion++
@@ -149,7 +153,7 @@ export function createPrompts(d: {
 
   ipcMain.handle('prompt:state', () => view)
   ipcMain.handle('prompt:size', (e, key: unknown, width: unknown) => {
-    if (!card || card.isDestroyed() || e.sender !== card.webContents || !view || view.kind === 'stop' || view.key !== key) return
+    if (!card || card.isDestroyed() || e.sender !== card.webContents || !view || view.kind === 'stop' || view.kind === 'started' || view.key !== key) return
     if (view.kind === 'reminder') {
       if (typeof width !== 'number' || !Number.isFinite(width) || width <= 0) return
       measuredWidth = Math.min(MAX_REMINDER, Math.max(MIN_REMINDER, Math.ceil(width)))
@@ -164,7 +168,9 @@ export function createPrompts(d: {
     frame = 'painted'
     reveal()
   })
-  ipcMain.handle('prompt:act', (_e, action: unknown, reminderKey?: unknown) => {
+  ipcMain.handle('prompt:act', (e, action: unknown, reminderKey?: unknown) => {
+    // A late click or timeout from a replaced window cannot affect its successor.
+    if (!card || card.isDestroyed() || e.sender !== card.webContents) return
     if (reminderKey !== undefined && (view?.kind !== 'reminder' || view.key !== reminderKey)) return
     if (ACTIONS.includes(action as PromptAction)) act(action as PromptAction)
   })
@@ -185,7 +191,11 @@ export function createPrompts(d: {
       }
     },
     offer,
-    askStop(m: Meeting) { prompt = null; show({ kind: 'stop', meetingId: m.id, title: m.title }) },
+    started(meetingId: string, title: string, remind: boolean, cancel: () => void) {
+      cancelRecording = cancel
+      show({ kind: 'started', meetingId, title, remind })
+    },
+    askStop(m: Meeting) { cancelRecording = null; prompt = null; show({ kind: 'stop', meetingId: m.id, title: m.title }) },
     hide: close,
     /** the recording stopped by itself because the call ended: no card, a notification while Yogurt is away; clicking it opens the note to resume */
     stopped(m: Meeting) {

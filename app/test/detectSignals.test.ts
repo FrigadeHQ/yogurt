@@ -18,6 +18,11 @@ function setup(o: { mic?: unknown[]; title?: string | null; running?: string[] }
 }
 
 describe('createSignals', () => {
+  it('does not treat a failed baseline as a quiet mic before an automatic start', async () => {
+    const s = createSignals({ helper: async () => { throw new Error('unavailable') }, events: async () => [] })
+    await expect(s.read(0, { requireMic: true })).rejects.toThrow('Could not read microphone activity')
+    expect((await s.read(0)).micApps).toEqual([])
+  })
   it('reads only the mic and its owners for hide when sharing: no tab names (an Automation prompt) and no calendar', async () => {
     const x = setup({ mic: [chrome, webkit], running: ['com.apple.Safari'] })
     const r = await x.s.read(0, { micOnly: true })

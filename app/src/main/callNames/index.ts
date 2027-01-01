@@ -1,4 +1,4 @@
-import type { RecordingStart } from '../meeting'
+import type { RecordingStart, RecordingStop } from '../meeting'
 import type { Meeting, Store } from '../store'
 import { onlyOther, fillFromLast, markedOther, nameFor, norm, othersIn, type CallSample } from './attribute'
 import { readCall, summarize, type AxWindow, type CallKind } from './parse'
@@ -79,7 +79,7 @@ export function hookCallNames(p: {
   /** lines got their names after the meeting: the window reads them again */
   changed: (id: string) => void
   onStart: (fn: (m: RecordingStart) => void) => unknown
-  onStop: (fn: (m: Meeting) => void) => unknown
+  onStop: (fn: (m: RecordingStop) => void) => unknown
   onCapture: (fn: (c: { on(e: 'pcm', fn: (track: 'me' | 'them', ms: number, samples: Float32Array) => void): unknown }, meetingId: string) => void) => unknown
   /** the processes of a call app on the mic now (detect.ts micPids): two Zoom meetings are two processes (#98) */
   micPids?: (app: string) => number[]
@@ -232,6 +232,7 @@ export function hookCallNames(p: {
     const s = sessions.get(m.id)
     if (!s) return
     s.watch?.stop(); s.watch = undefined
+    if (m.discarded) { sessions.delete(m.id); return }
     const final = (async () => {
       await p.transcribed(m.id)
       const tl = timeline(s)

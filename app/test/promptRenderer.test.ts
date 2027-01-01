@@ -148,3 +148,20 @@ it('a late initial IPC snapshot cannot overwrite the live in-place handoff', asy
   expect(h.render(Prompt).props.view).toEqual(start)
   h.unmount(); expect(off).toHaveBeenCalledOnce()
 })
+
+it('the automatic recording card times out like X, and only Cancel requests a discard', () => {
+  const h = hooks(), onAction = vi.fn()
+  const view = { kind: 'started', meetingId: 'id', title: 'Review', remind: true } as const
+  const render = () => h.render(() => PromptCard({ view, onAction }))
+  const card = render()
+  expect(find(card, 'prompt-heading')!.props.children).toBe('Recording started for Review')
+  const close = find(card, 'prompt-dismiss-recording')!
+  expect(close.props['aria-label']).toBe('Close notification and keep recording')
+  vi.advanceTimersByTime(11_999)
+  expect(onAction).not.toHaveBeenCalled()
+  vi.advanceTimersByTime(1)
+  close.props.onClick()
+  find(card, 'prompt-cancel-recording')!.props.onClick()
+  expect(onAction.mock.calls).toEqual([['close'], ['close'], ['cancel-recording']])
+  h.unmount()
+})

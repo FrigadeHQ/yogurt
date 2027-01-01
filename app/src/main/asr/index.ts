@@ -1,7 +1,7 @@
 import {previousSpeaker} from '../../shared/transcriptReplacement'
 import { AUDIO_SPEAKER } from '../../shared/audioUpload'
 import { onCaptureStart, recordingFinished, recordingPaused, type TranscribeWarn, type Track } from '../capture'
-import { onMeetingStart, onMeetingStop } from '../meeting'
+import { onMeetingStart, onMeetingStop, type RecordingStop } from '../meeting'
 import { isFake } from '../paths'
 import { feedRecording } from './backfill'
 import type { Meeting, Segment, Store } from '../store'
@@ -17,7 +17,9 @@ import { clipStart, hearsClip } from './speedCheck'
 import { MissingDictationModel } from '../../shared/dictation'
 import { createParakeetReader, createTranscriber, type Line, type Target, type Transcribe } from './transcribe'
 import { parakeetCovers } from './parakeet'
-import { cohereFirst, engineFor } from './routes'
+import { codeOf, cohereFirst, engineFor } from './routes'
+import { inChineseScript } from './hanScript'
+import { language as uiLanguage } from '../../shared/i18n'
 import { forkCohere } from './cohere'
 import { meetingWords, respell, whisperPrompt } from '../vocab'
 import { applyDictionary, type DictionaryEntry } from '../../shared/dictionary'
@@ -297,7 +299,7 @@ export function hookTranscription(p: {
   /** for tests; heard(language, chars, locked) says what language a chunk was in */
   transcriber?: ((c: Chunk, heard?: (language: string, chars: number, locked?: boolean) => void, o?: { partial?: boolean }) => Promise<Line[]> | Line[]) | undefined
   onStart?: (fn: (m: Meeting) => void) => unknown
-  onStop?: (fn: (m: Meeting) => void) => unknown
+  onStop?: (fn: (m: RecordingStop) => void) => unknown
   /**
    * Parakeet for the languages it covers, once setup has it downloaded and checked (and fast enough here): its model, and
    * the small whisper that hears which language a track is in. Nothing: whisper reads everything, as before.
@@ -555,7 +557,11 @@ export function hookTranscription(p: {
       }, holdMs: p.holdMs, extraWaitMs: p.extraWaitMs, onWarn: warnOnce,
         ...(theirs.length ? { theirs } : {}),
         nameOf: (a, b) => p.store.meeting?.(id)?.source === 'audio-file' ? AUDIO_SPEAKER : options?.nameOf?.(a, b) ?? p.nameOf?.(id, a, b) ?? previousSpeaker(priorSegments,'them',a,b),
-        respell: (t) => { const m = p.store.meeting?.(id); return applyDictionary(t, p.dictionary?.() ?? [], text => m ? respell(text, meetingWords(m)) : text) },
+        respell: (t) => {
+          const m = p.store.meeting?.(id)
+          const said = codeOf(language() ?? meetingLanguage(id)) === 'zh' ? inChineseScript(t, uiLanguage()) : t
+          return applyDictionary(said, p.dictionary?.() ?? [], text => m ? respell(text, meetingWords(m)) : text)
+        },
         cleanMic: cleanMic && ((ms, x) => cleanMic.push(ms, x)) }) : null,
     }
     if (s.speech) s.pipeline?.setQuickReads(false)
@@ -656,6 +662,11 @@ export function hookTranscription(p: {
   })
   const offStop = (p.onStop ?? onMeetingStop)((m) => {
     const s = sessions.get(m.id)
+    if (s && m.discarded) {
+      s.abort.abort()
+      s.pipeline?.pause()
+      s.liveEngine = false
+    }
     if (s) finishSession(m.id, s, () => recordingFinished(m.id), p.store)
   })
   return () => {

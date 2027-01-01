@@ -375,6 +375,9 @@ export class Store {
     for (const [name, type] of [['suggested_folder_id', 'TEXT'], ['suggestion_state', 'TEXT'], ['suggestion_confidence', 'REAL'], ['suggestion_attempt', 'TEXT']]) {
       if (!meetingCols.includes(name)) this.db.exec(`ALTER TABLE meetings ADD COLUMN ${name} ${type}`)
     }
+    // A cancellation can outlive the capture process. Tie it to this particular start of the note.
+    if (!meetingCols.includes('discard_started_at')) this.db.exec('ALTER TABLE meetings ADD COLUMN discard_started_at INTEGER')
+    if (!meetingCols.includes('discard_prepared_at')) this.db.exec('ALTER TABLE meetings ADD COLUMN discard_prepared_at INTEGER')
     if (!meetingCols.includes('prepared_event_end')) this.db.exec('ALTER TABLE meetings ADD COLUMN prepared_event_end INTEGER')
     if (!meetingCols.includes('last_opened_at')) this.db.exec('ALTER TABLE meetings ADD COLUMN last_opened_at INTEGER')
     if (!meetingCols.includes('speaker_order')) this.db.exec("ALTER TABLE meetings ADD COLUMN speaker_order TEXT NOT NULL DEFAULT '[]'")
@@ -620,6 +623,43 @@ export class Store {
     }
     return removed
   }
+  /** A prepared note with a previous capture must never enter the discard path. */
+  hasRecordingData(id: string): boolean {
+    return !!this.db.prepare(`SELECT 1 WHERE EXISTS (SELECT 1 FROM segments WHERE meeting_id = ?)
+      OR EXISTS (SELECT 1 FROM recording_speakers WHERE meeting_id = ?)
+      OR EXISTS (SELECT 1 FROM transcription_drafts WHERE meeting_id = ?)`).get(id, id, id)
+  }
+  /** Keep the cancellation across a quit while capture is still flushing its files. */
+  discardRecording(m: Meeting, preparedAt: number | null) {
+    this.db.prepare(`UPDATE meetings SET discard_started_at = started_at, discard_prepared_at = ?
+      WHERE id = ? AND started_at = ? AND state = 'recording'`).run(preparedAt, m.id, m.startedAt)
+  }
+  pendingDiscards() {
+    return this.db.prepare(`SELECT id, discard_prepared_at FROM meetings
+      WHERE state = 'recording' AND discard_started_at = started_at`).all()
+      .map(r => ({ id: String(r.id), preparedAt: r.discard_prepared_at == null ? null : Number(r.discard_prepared_at) }))
+  }
+  /** Only for a fresh capture with no earlier audio or transcript, after all writers have settled. */
+  finishDiscard(id: string, preparedAt: number | null, open: boolean) {
+    this.writeAtomically(() => {
+      this.db.prepare('DELETE FROM segments WHERE meeting_id = ?').run(id)
+      this.clearRecordingSpeakers(id)
+      this.clearTranscriptionState(id)
+      // Even an opened, apparently empty note may have an unsaved draft in the editor.
+      if (preparedAt == null && !open) {
+        this.db.prepare(`DELETE FROM meetings WHERE id = ? AND last_opened_at IS NULL AND title_source != 'user'
+          AND keep_attendees = 0 AND summary_template IS NULL AND trashed_at IS NULL
+          AND NOT EXISTS (SELECT 1 FROM notes WHERE meeting_id = meetings.id)
+          AND NOT EXISTS (SELECT 1 FROM chat_turns WHERE meeting_id = meetings.id)
+          AND NOT EXISTS (SELECT 1 FROM folder_meetings WHERE meeting_id = meetings.id)
+          AND NOT EXISTS (SELECT 1 FROM meeting_shares WHERE meeting_id = meetings.id)`).run(id)
+      }
+      this.updateMeeting(id, { state: 'prepared', startedAt: preparedAt ?? undefined, app: null, endedAt: null,
+        language: null, transcriptionDeferred: false, transcriptionPending: false, transcriptionState: null, summaryManual: false })
+      this.db.prepare('UPDATE meetings SET discard_started_at = NULL, discard_prepared_at = NULL WHERE id = ?').run(id)
+    })
+  }
+
   deleteMeeting(id: string) { this.db.prepare('DELETE FROM meetings WHERE id = ?').run(id) }
   /**
    * Moved to the Trash: everything of it stays (lines, notes, audio, its places in folders) so a restore puts it back
@@ -1224,7 +1264,7 @@ export class Store {
    * written (lastHeard), else the end of its last line, else now.
    */
   markInterrupted(now = Date.now(), lastHeard: (id: string) => number | null = () => null): number {
-    const cut = this.db.prepare("SELECT id, started_at, (SELECT MAX(end_ms) FROM segments s WHERE s.meeting_id = meetings.id) AS last_ms FROM meetings WHERE state = 'recording' AND ended_at IS NULL").all() as Row[]
+    const cut = this.db.prepare("SELECT id, started_at, (SELECT MAX(end_ms) FROM segments s WHERE s.meeting_id = meetings.id) AS last_ms FROM meetings WHERE state = 'recording' AND ended_at IS NULL AND discard_started_at IS NOT started_at").all() as Row[]
     const end = this.db.prepare('UPDATE meetings SET ended_at = ? WHERE id = ?')
     for (const r of cut) {
       const started = Number(r.started_at)
@@ -1235,10 +1275,10 @@ export class Store {
     // last week, so its summary waits for the whole of it and the note says Transcribing… from launch. An older
     // cut-off live transcript (lines, no job) is stopped instead, for the person to continue by hand.
     // Either way it then keeps that state; one the person stopped stays stopped.
-    this.db.prepare("UPDATE meetings SET transcription_state = 'queued' WHERE transcription_pending = 1 AND transcription_state IS NULL AND started_at >= ?").run(now - RESUME_WITHIN_MS)
-    this.db.prepare(`UPDATE meetings SET transcription_state = 'stopped' WHERE transcription_pending = 1 AND transcription_state IS NULL AND transcription_deferred = 0
+    this.db.prepare("UPDATE meetings SET transcription_state = 'queued' WHERE transcription_pending = 1 AND transcription_state IS NULL AND discard_started_at IS NOT started_at AND started_at >= ?").run(now - RESUME_WITHIN_MS)
+    this.db.prepare(`UPDATE meetings SET transcription_state = 'stopped' WHERE transcription_pending = 1 AND transcription_state IS NULL AND discard_started_at IS NOT started_at AND transcription_deferred = 0
       AND source IS NOT 'audio-file' AND EXISTS (SELECT 1 FROM segments s WHERE s.meeting_id = meetings.id)`).run()
-    return Number(this.db.prepare("UPDATE meetings SET state = 'stopped' WHERE state = 'recording'").run().changes)
+    return Number(this.db.prepare("UPDATE meetings SET state = 'stopped' WHERE state = 'recording' AND discard_started_at IS NOT started_at").run().changes)
   }
 }
 

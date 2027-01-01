@@ -72,6 +72,7 @@ describe('a dictation', () => {
         return o.paste ? o.paste() : 'pasted' as const
       }),
       show: vi.fn(), hide: vi.fn(), doneSound: vi.fn(), listen: vi.fn(), stopListening: vi.fn(),
+      active: vi.fn(),
       level: vi.fn(),
       send: (v: DictationView) => { views.push(v) },
       save: vi.fn(),
@@ -80,6 +81,19 @@ describe('a dictation', () => {
   }
   beforeEach(() => { vi.useFakeTimers() })
   afterEach(() => { vi.useRealTimers() })
+
+  it('cannot open the mic after the installer takes over, but can after a veto', () => {
+    const { d } = make()
+    let quitting = true
+    const s = createDictation({ ...d, canStart: () => !quitting })
+    expect(s.press()).toBeUndefined()
+    expect(d.listen).not.toHaveBeenCalled()
+    expect(d.active).not.toHaveBeenCalled()
+    quitting = false
+    expect(s.press()).toBeInstanceOf(AbortSignal)
+    expect(d.listen).toHaveBeenCalledOnce()
+    s.cancel()
+  })
 
   // the same clean-up as a meeting's transcript: um, uh and stutters out, the sentence still capitalized
   it('types the words clean: no um, uh or words said twice', async () => {
@@ -258,13 +272,16 @@ describe('a dictation', () => {
       paste: () => new Promise(resolve => { confirm = resolve }) })
     s.press(); s.release(); s.audio(second()); s.press()
     expect(views.at(-1)).toEqual({ state: 'finishing' })
+    expect(d.active.mock.calls).toEqual([[true]])
     await vi.advanceTimersByTimeAsync(500)
     expect(d.hide).not.toHaveBeenCalled()
     finish('A sample')
     await vi.advanceTimersByTimeAsync(0)
     expect(views.at(-1)).toEqual({ state: 'pasting' })
+    expect(d.active.mock.calls).toEqual([[true]])
     confirm('pasted')
     await vi.advanceTimersByTimeAsync(0)
+    expect(d.active.mock.calls).toEqual([[true], [false]])
     expect(d.hide).toHaveBeenCalledOnce()
     expect(s.active()).toBe(false)
     expect(s.press()).toBeInstanceOf(AbortSignal)
@@ -328,7 +345,9 @@ describe('a dictation', () => {
     it('never types the old words after the new ones, however quick', async () => {
       const { d, old, next } = await chained()
       await next('new words')
+      expect(d.active).not.toHaveBeenCalledWith(false)
       old('old words'); await vi.advanceTimersByTimeAsync(0)
+      expect(d.active).toHaveBeenLastCalledWith(false)
       expect(d.type).toHaveBeenCalledExactlyOnceWith('new words', expect.any(AbortSignal), expect.any(Function))
       expect(d.save.mock.calls.map(([text]) => text)).toEqual(['new words', 'old words'])
     })

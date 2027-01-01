@@ -30,6 +30,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
   quick?(samples: Float32Array, signal: AbortSignal): Promise<string>
   /** a dictation started or ended */
   active?(on: boolean): void
+  canStart?(): boolean
   /** starts the speech model on a press (settles once it's loaded; undefined: it is) */
   warm?(): Promise<void> | undefined }) {
   const available = dictationAvailable(process.platform)
@@ -173,6 +174,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
     words: d.words, dictionary: d.dictionary,
     english: d.english,
     active: d.active,
+    canStart: d.canStart,
     warm: d.warm,
     live: () => conf().showWords, quick: d.quick,
     level: packet => send('dictation:level', packet),

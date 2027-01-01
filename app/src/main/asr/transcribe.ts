@@ -6,7 +6,7 @@ import { tokens } from './echo'
 import { joinSaid, unspaced } from '../../shared/said'
 import { isPromptEcho, isSilenceGuess, isSubtitleCredit, withoutPromptLabel } from './hallucination'
 import { isPhantom, lineLevel } from './phantom'
-import { garbageSignal, garbageWatch, GARBAGE_MIN_CLEAR_MS, judgeable, parakeetCovers, parakeetPasses, parakeetSegments, shortAndUnsure, type ParakeetToken } from './parakeet'
+import { garbageSignal, garbageWatch, GARBAGE_MIN_CLEAR_MS, judgeable, parakeetCovers, parakeetPasses, parakeetSegments, shortAndUnsure, type HeardSegment, type ParakeetToken } from './parakeet'
 import { codeOf, cohereFirst, engineFor, type Engine } from './routes'
 
 /** What a chunk turns into: lines on meeting time. The meeting and the speaker are added where they are saved. */
@@ -265,9 +265,97 @@ export function unzeroed(samples: Float32Array): Float32Array {
   return out
 }
 
+/** a sentence's end in a language written without spaces: its full-width marks (and closers after them), or an ASCII
+ *  full stop not between digits (1.26% and 15.5% stay whole, Model 3. ends a sentence) */
+const UNSPACED_SENTENCE_END = /[。！？!?…]+[」』”’）)\]】》]*|\.(?=\s|$|[^\x00-\x7F])/gu
+
+/** the half-width marks a model writes in Chinese and Japanese text, and their full-width forms */
+const FULL_WIDTH_MARKS: Record<string, string> = { ',': '，', '.': '。', '!': '！', '?': '？', ';': '；', ':': '：', '(': '（', ')': '）' }
+
+/**
+ * Full-width marks where a model wrote half-width ones beside Chinese or Japanese text (Cohere writes "还可以,但是呢?").
+ * Numbers (1.26%, 15.5%), Latin text (Model 3, OK.) and a row of dots stay as they are. comma: 、 for Japanese, ， for Chinese.
+ * Every mark keeps its length, so places found in the text before this still fit after it.
+ */
+function fullWidthMarks(text: string, comma: string): string {
+  let out = ''
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    const mark = ch === ',' ? comma : FULL_WIDTH_MARKS[ch]
+    const dots = ch === '.' && (text[i - 1] === '.' || text[i + 1] === '.')
+    out += mark && !dots && (unspaced(text[i - 1]) || unspaced(text[i + 1])) ? mark : ch
+  }
+  return out
+}
+
+type Word = { text: string; start: number; end: number }
+
+/**
+ * Where each of Cohere's words sits in its full text, one after another ([from, to) in it). Its Chinese and Japanese
+ * words drop the punctuation and miss characters the text has, so each is matched character by character; a word not
+ * found there goes.
+ */
+function placed(text: string, words: Word[]): Array<Word & { from: number; to: number }> {
+  const out: Array<Word & { from: number; to: number }> = []
+  let at = 0
+  for (const w of words) {
+    let from = -1, p = at
+    for (const ch of w.text.trim()) {
+      const i = text.indexOf(ch, p)
+      if (i < 0) { from = -1; break }
+      if (from < 0) from = i
+      p = i + ch.length
+    }
+    if (from >= 0) { out.push({ ...w, from, to: p }); at = p }
+  }
+  return out
+}
+
+/**
+ * Chinese and Japanese as lines: the full text with its punctuation (full-width, comma as Chinese or Japanese writes it),
+ * a line per sentence. Each word takes the full text up to the next word, so punctuation and characters its words lost
+ * come back; a sentence end between two words goes with the first. A short chunk's lead-in text is left out; seconds is
+ * the chunk's own length.
+ */
+function unspacedSegments(text: string, words: Word[], leadS: number, seconds: number, comma: string): HeardSegment[] {
+  const full = fullWidthMarks(text, comma)
+  const ends = [...full.matchAll(UNSPACED_SENTENCE_END)].map((m) => ({ at: m.index, end: m.index + m[0].length }))
+  let ws = placed(text, words)
+  if (!ws.length) {
+    // no word times (their alignment failed): a word per sentence, sharing the chunk's time by their length
+    const cuts = [0, ...ends.map((e) => e.end), text.length]
+    let t = leadS
+    ws = placed(text, cuts.slice(1).map((b, i) => text.slice(cuts[i], b)).filter((s) => s.trim())
+      .map((s) => ({ text: s, start: t, end: (t += (seconds * s.length) / text.length) })))
+  }
+  // where each word's text starts: after the last sentence end since the word before, else before the spaces in front of it
+  const cuts = ws.map((w, i) => {
+    if (!i) return 0
+    const last = ends.filter((e) => e.at >= ws[i - 1].to && e.end <= w.from).at(-1)
+    let b = w.from
+    while (!last && b > ws[i - 1].to && /\s/.test(full[b - 1])) b--
+    return last?.end ?? b
+  })
+  cuts.push(full.length)
+  const out: HeardSegment[] = []
+  let open: HeardSegment | undefined
+  ws.forEach((w, i) => {
+    // a short chunk's lead-in (leadIn): what was said there is not this chunk's text
+    if ((w.start + w.end) / 2 < leadS) return
+    const word = { word: full.slice(cuts[i], cuts[i + 1]), start: Math.max(0, w.start - leadS), end: Math.max(0, w.end - leadS) }
+    if (!open) { open = { start: word.start, end: word.end, text: '', words: [] }; out.push(open) }
+    open.text += word.word
+    open.end = word.end
+    open.words!.push(word)
+    if (ends.some((e) => e.end === full.slice(0, cuts[i + 1]).trimEnd().length)) open = undefined
+  })
+  return out
+}
+
 /**
  * Sends a chunk to cohere-server, always told the language (a code from the routing table), and makes lines of its
- * words like Parakeet's. null: the reading ran into the token cap (a loop), so the next reader should read the chunk.
+ * words like Parakeet's. Chinese and Japanese, whose words lose their punctuation, are made of its full text instead.
+ * null: the reading ran into the token cap (a loop), so the next reader should read the chunk.
  */
 export function createCohereReader(t: Target, o: { signal?: AbortSignal; fetchFn?: typeof fetch } = {}) {
   return async (c: Chunk, language: string, before?: Float32Array, opt?: { partial?: boolean }): Promise<Line[] | null> => {
@@ -277,10 +365,12 @@ export function createCohereReader(t: Target, o: { signal?: AbortSignal; fetchFn
     if (body.truncated) return null
     // Chinese and Japanese are written without spaces between words
     const unspaced = language === 'zh' || language === 'ja'
+    const text = body.text?.trim() ?? ''
+    if (unspaced) return linesOf(c, unspacedSegments(text, body.words ?? [], leadS, samples.length / 16000 - leadS, language === 'ja' ? '、' : '，'), '')
     // no word times (their alignment failed): the whole text over the chunk
-    const words = body.words?.length ? body.words : body.text?.trim() ? [{ text: body.text.trim(), start: leadS, end: samples.length / 16000 }] : []
+    const words = body.words?.length ? body.words : text ? [{ text, start: leadS, end: samples.length / 16000 }] : []
     const tokens = words.filter((w) => (w.start + w.end) / 2 >= leadS)
-      .map((w, i) => ({ text: `${i && unspaced ? '' : '▁'}${w.text}`, start: Math.max(0, w.start - leadS), end: Math.max(0, w.end - leadS), logprob: 0 }))
+      .map((w) => ({ text: `▁${w.text}`, start: Math.max(0, w.start - leadS), end: Math.max(0, w.end - leadS), logprob: 0 }))
     return linesOf(c, parakeetSegments(tokens), '')
   }
 }

@@ -101,6 +101,14 @@ beforeEach(async () => {
 })
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); vi.unstubAllEnvs() })
 
+it('hides the recorder without a meeting captured notification on discard', async () => {
+  state.stop!({ id: 'meeting', discarded: true })
+  state.change!({ id: 'meeting', title: 'Review' })
+  await Promise.resolve()
+  expect(widget.snapshot().view).toBeNull()
+  expect(state.notifications).toEqual([])
+})
+
 describe('floating recorder placement', () => {
   it('uses one transparent, non-activating window with clicks initially passing through', () => {
     expect(state.windows).toHaveLength(1)

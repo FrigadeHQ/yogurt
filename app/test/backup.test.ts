@@ -219,6 +219,25 @@ describe('backup manifest', () => {
 
 // real files and zips: a full zip of recordings took 23 s on CI's Windows runner
 describe('backup file', { timeout: 60_000 }, () => {
+  it('keeps a cancelled recording out of backups while preserving the written note', async () => {
+    const s = fresh(), restored = fresh(), out = join(tmp(), 'backup.zip'), meetingsDir = tmp()
+    const m = s.createMeeting({ ...base, title: 'Review', state: 'recording', startedAt: 1000, endedAt: null })
+    s.setNotes(m.id, { mine: 'Keep my draft' })
+    s.addSegments([{ meetingId: m.id, track: 'me', startMs: 0, endMs: 10, text: 'Discard me', speaker: null }])
+    s.discardRecording(m, 500)
+    expect(s.markInterrupted()).toBe(0)
+    const save = () => exportBackup({ db: s.db, meetingsDir, out, appVersion: '1' })
+    await expect(save()).rejects.toThrow('Recording discard still in progress')
+    expect(existsSync(out)).toBe(false)
+    s.finishDiscard(m.id, 500, false)
+    await save()
+    expect(await importBackup({ db: restored.db, meetingsDir: tmp(), zip: out })).toMatchObject({ ok: true, added: 1 })
+    expect(restored.meeting(m.id)).toMatchObject({ state: 'prepared', startedAt: 500 })
+    expect(restored.notes(m.id).mine).toBe('Keep my draft')
+    expect(restored.hasRecordingData(m.id)).toBe(false)
+    expect(restored.pendingDiscards()).toEqual([])
+  })
+
   it('reports an import preparation failure as a failure result, without adding meetings', async () => {
     const s = fresh()
     vi.mocked(mkdtemp).mockRejectedValueOnce(new Error('ENOSPC'))

@@ -5,14 +5,15 @@ import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 
 const handlers = new Map<string, (...a: unknown[]) => unknown>()
+const app = Object.assign(new EventEmitter(), { getVersion: () => '0.3.6', quit: vi.fn() })
 vi.mock('electron', () => ({
-  app: { getVersion: () => '0.3.6', quit: () => {} },
+  app,
   BrowserWindow: { getAllWindows: () => [] },
   ipcMain: { handle: (name: string, fn: (...a: unknown[]) => unknown) => handlers.set(name, fn) },
   Notification: { isSupported: () => false },
   net: { fetch: async () => ({ ok: true }) },
 }))
-const updater = Object.assign(new EventEmitter(), { autoDownload: false, autoInstallOnAppQuit: false, logger: undefined, checkForUpdates: vi.fn(async () => {}) })
+const updater = Object.assign(new EventEmitter(), { autoDownload: false, autoInstallOnAppQuit: false, logger: undefined, checkForUpdates: vi.fn(async () => {}), quitAndInstall: vi.fn() })
 vi.mock('electron-updater', () => ({ default: { autoUpdater: updater } }))
 
 it('updates are on by default, and turning them off also keeps a downloaded version from installing on quit', async () => {
@@ -43,7 +44,9 @@ it('Later hides only this version for this app session without changing installa
     handlers.get('updates:later')!()
     expect(status()).toMatchObject({ state: 'ready', next: '0.3.7', dismissed: true, on: true })
     expect(updater.autoInstallOnAppQuit).toBe(true)
-    expect(handlers.get('updates:restart')!()).toBe(true)
+    const restart = handlers.get('updates:restart')!()
+    app.emit('will-quit')
+    expect(await restart).toBe(true)
     updater.emit('update-downloaded', { version: '0.3.7' })
     expect(status().dismissed).toBe(true)
     updater.emit('update-downloaded', { version: '0.3.8' })
@@ -55,6 +58,92 @@ it('Later hides only this version for this app session without changing installa
     updater.emit('update-downloaded', { version: '0.3.8' })
     expect(status().dismissed).toBe(false)
     expect(updater.autoInstallOnAppQuit).toBe(true)
+  } finally { vi.clearAllTimers(); vi.useRealTimers() }
+})
+
+it('a cancelled update quit unlocks restart and a later ordinary quit does not reopen Yogurt', async () => {
+  vi.useFakeTimers()
+  try {
+    updater.removeAllListeners()
+    const { hookUpdates, cancelUpdateRestart, restartRequested, finishQuit } = await import('../src/main/updates')
+    const file = join(mkdtempSync(join(tmpdir(), 'yogurt-updates-')), 'settings.json')
+    await hookUpdates({ file, available: true, recording: () => false })
+    updater.emit('update-downloaded', { version: '0.3.7' })
+    const restart = handlers.get('updates:restart')!
+    const first = restart()
+    expect(restartRequested()).toBe(true)
+    expect(restart()).toBe('blocked')
+    cancelUpdateRestart()
+    expect(await first).toBe('blocked')
+    expect(restartRequested()).toBe(false)
+    expect(app.listenerCount('will-quit')).toBe(0)
+    app.quit.mockClear()
+    finishQuit()
+    expect(app.quit).toHaveBeenCalledOnce()
+    expect(updater.quitAndInstall).not.toHaveBeenCalled()
+    const failed = restart()
+    updater.quitAndInstall.mockImplementationOnce(() => { throw new Error('installer unavailable') })
+    expect(finishQuit).toThrow('installer unavailable')
+    expect(await failed).toBe(false)
+    expect(restartRequested()).toBe(false)
+    updater.quitAndInstall.mockClear()
+    const second = restart()
+    finishQuit()
+    expect(updater.quitAndInstall).toHaveBeenCalledExactlyOnceWith(true, true)
+    app.emit('will-quit')
+    expect(await second).toBe(true)
+  } finally { vi.clearAllTimers(); vi.useRealTimers() }
+})
+
+it.each(['recording', 'resuming', 'dictating'])('cancels an accepted restart if %s starts while saving', async activity => {
+  vi.useFakeTimers()
+  try {
+    updater.removeAllListeners()
+    updater.quitAndInstall.mockClear()
+    const { hookUpdates, finishQuit, restartRequested } = await import('../src/main/updates')
+    let busy = false
+    await hookUpdates({ file: join(mkdtempSync(join(tmpdir(), 'yogurt-updates-')), 'settings.json'), available: true,
+      recording: () => busy && activity === 'recording', resuming: () => busy && activity === 'resuming',
+      dictating: () => busy && activity === 'dictating' })
+    updater.emit('update-downloaded', { version: '0.3.7' })
+    const restart = handlers.get('updates:restart')!
+    const request = restart()
+    expect(restartRequested()).toBe(true)
+    busy = true
+    expect(finishQuit()).toBe(false)
+    expect(await request).toBe('blocked')
+    expect(restartRequested()).toBe(false)
+    busy = false
+    expect(updater.quitAndInstall).not.toHaveBeenCalled()
+    const retry = restart()
+    expect(finishQuit()).toBe(true)
+    expect(updater.quitAndInstall).toHaveBeenCalledOnce()
+    app.emit('will-quit')
+    expect(await retry).toBe(true)
+  } finally { vi.clearAllTimers(); vi.useRealTimers() }
+})
+
+it('an installer error event releases the quit and keeps the update ready to retry', async () => {
+  vi.useFakeTimers()
+  try {
+    updater.removeAllListeners()
+    const { hookUpdates, finishQuit, restartRequested, cancelUpdateRestart } = await import('../src/main/updates')
+    const onInstallError = vi.fn()
+    await hookUpdates({ file: join(mkdtempSync(join(tmpdir(), 'yogurt-updates-')), 'settings.json'), available: true,
+      recording: () => false, onInstallError })
+    updater.emit('update-downloaded', { version: '0.3.7' })
+    const restart = handlers.get('updates:restart')!
+    const request = restart()
+    finishQuit()
+    updater.emit('error', new Error('installer refused'))
+    expect(await request).toBe(false)
+    expect(onInstallError).toHaveBeenCalledOnce()
+    expect(restartRequested()).toBe(false)
+    expect(handlers.get('updates:status')!()).toMatchObject({ state: 'ready' })
+    const retry = restart()
+    expect(restartRequested()).toBe(true)
+    cancelUpdateRestart()
+    expect(await retry).toBe('blocked')
   } finally { vi.clearAllTimers(); vi.useRealTimers() }
 })
 

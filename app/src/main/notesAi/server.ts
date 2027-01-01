@@ -1,5 +1,6 @@
 import type { Llm } from '../notes/enhance'
 import { NotesAiError, notesAiFailed } from './error'
+import type { Fetch } from '../proxyFetch'
 
 /**
  * An OpenAI-compatible server writes the notes: Ollama or LM Studio on this computer, or one the person typed the
@@ -12,6 +13,10 @@ const IDLE_MS = 5 * 60_000
 const LIST_MS = 3000
 
 type Server = { url: string; key?: string; name: string }
+
+/** Node's fetch skips the system proxy; the app hands in the one model downloads use, so a company proxy carries these too (#503) */
+let send: Fetch = fetch
+export const serverFetch = (f: Fetch) => { send = f }
 
 const headers = (key?: string): Record<string, string> => ({ 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) })
 
@@ -63,7 +68,7 @@ export function serverLlm(o: Server & { model: string; signal?: AbortSignal; idl
       const add = (piece: string) => { if (piece) { text += piece; onToken(piece) } }
       try {
         alive()
-        const res = await fetch(`${o.url}/chat/completions`, { method: 'POST', headers: headers(o.key), body, signal })
+        const res = await send(`${o.url}/chat/completions`, { method: 'POST', headers: headers(o.key), body, signal })
         if (!res.ok) throw await refused(res, o.name, o.model)
         const decoder = new TextDecoder()
         let buffer = ''
@@ -99,7 +104,7 @@ export function serverLlm(o: Server & { model: string; signal?: AbortSignal; idl
 /** the models a server has, for the picker; ones that only embed text can't write notes */
 export async function serverModels(url: string, o: Omit<Server, 'url'> & { timeoutMs?: number }): Promise<string[]> {
   let res: Response
-  try { res = await fetch(`${url}/models`, { headers: headers(o.key), signal: AbortSignal.timeout(o.timeoutMs ?? LIST_MS) }) } catch { throw notesAiFailed.unreachable(o.name) }
+  try { res = await send(`${url}/models`, { headers: headers(o.key), signal: AbortSignal.timeout(o.timeoutMs ?? LIST_MS) }) } catch { throw notesAiFailed.unreachable(o.name) }
   if (!res.ok) throw await refused(res, o.name)
   const list = (await res.json().catch(() => null))?.data
   return Array.isArray(list) ? list.map((m: { id?: unknown }) => String(m.id ?? '')).filter((id) => id && !/embed/i.test(id)) : []

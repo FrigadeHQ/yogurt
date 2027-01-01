@@ -1,10 +1,10 @@
-import type { RecordingStart } from '../meeting'
+import type { RecordingStart, RecordingStop } from '../meeting'
 import { micVoice } from '../../shared/micVoice'
-import type { Meeting, Segment, Store } from '../store'
+import type { Segment, Store } from '../store'
 import type { NotesModel } from './model'
 import type { Queue } from './queue'
 import { READ_BACKLOG_MS } from './queue'
-import { cutTurn, languageName, partBudget, reusable, summaryHead, summaryPrompt, SUMMARY_TOKENS, tidyNotes, transcriptHead, transcriptText, wholeBudget, type PartSummary } from './enhance'
+import { cutTurn, notesLanguageName, partBudget, reusable, summaryHead, summaryPrompt, SUMMARY_TOKENS, tidyNotes, transcriptHead, transcriptText, wholeBudget, type PartSummary } from './enhance'
 
 /**
  * Reading a meeting into the notes model while it is recorded, so the notes start within seconds of stopping
@@ -119,7 +119,7 @@ export async function readInSteps(held: string, text: string, read: (text: strin
 type Session = { startedAt: number; readMs: number; parts: PartSummary[]; counts: Map<string, number>; stopTimer?: () => void; queued?: boolean }
 
 /** the language the summaries are written in: the meeting's own once saved, else the one heard most so far */
-const languageOf = (store: Pick<Store, 'meeting'>, guess: (id: string) => string | null, id: string) => languageName(store.meeting(id)?.language ?? guess(id))
+const languageOf = (store: Pick<Store, 'meeting'>, guess: (id: string) => string | null, id: string) => notesLanguageName(store.meeting(id)?.language ?? guess(id))
 
 export function hookReadAhead(p: {
   store: Pick<Store, 'segments' | 'meeting'>
@@ -134,7 +134,7 @@ export function hookReadAhead(p: {
   /** the transcript is all saved, after the meeting stops */
   transcribed: (id: string) => Promise<void>
   onStart: (fn: (m: RecordingStart) => void) => unknown
-  onStop: (fn: (m: Meeting) => void) => unknown
+  onStop: (fn: (m: RecordingStop) => void) => unknown
   now?: () => number
   every?: (fn: () => void, ms: number) => () => void
   /** local checks on short clips read ahead more often (default READ_EVERY_MS) */
@@ -214,6 +214,7 @@ export function hookReadAhead(p: {
     const s = sessions.get(m.id)
     if (!s) return
     s.stopTimer?.(); s.stopTimer = undefined
+    if (m.discarded) { sessions.delete(m.id); kept.delete(m.id); return }
     void p.transcribed(m.id)
       // stopped by the person meanwhile: nothing more of the meeting is read until they continue it
       .then(() => (p.store.meeting(m.id)?.transcriptionState === 'stopped' ? undefined : p.queue.enqueue(job(m.id, s, true), 'readahead', m.id)))

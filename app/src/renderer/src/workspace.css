@@ -165,6 +165,46 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .native-folder { height:100%;padding-top:var(--titlebar-height);display:grid;grid-template-columns:minmax(0,1fr);min-height:0; }
 .native-folder .native-library>h1 input { font:inherit;letter-spacing:inherit; }
 .workspace-sidebar-footer { padding:9px var(--sidebar-inset) 0; }
+.sidebar-restart {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px;text-align:start;width:100%;min-height:38px;padding:6px calc(var(--nav-inset) - 1px);
+  color-scheme:light dark;border:1px solid light-dark(color-mix(in srgb,var(--sidebar-field-edge) 96%,var(--ink)),var(--card));border-radius:8px;
+  background:light-dark(var(--float),var(--bg));color:var(--ink);font-size:13px;line-height:18px;font-weight:400;
+}
+/* Reserve the taller translation when only one of the two labels wraps. */
+.sidebar-restart::before,.sidebar-restart>[aria-live] { grid-area:1/1;white-space:normal;overflow-wrap:anywhere; }
+.sidebar-restart::before { content:attr(data-alternate-label);visibility:hidden; }
+.sidebar-restart[aria-disabled=true] { cursor:default;background:var(--card);border-color:var(--line);color:color-mix(in srgb,var(--ink) 66%,var(--card)); }
+@media (hover:hover) and (pointer:fine) {
+  .sidebar-restart:hover:not(:disabled,[aria-disabled=true]) { background:light-dark(var(--card),var(--float)); }
+}
+@media (prefers-contrast:more) {
+  .sidebar-restart { border-color:currentColor; }
+  .sidebar-restart[aria-disabled=true] { color:var(--muted);border-color:currentColor; }
+}
+@media (forced-colors:active) {
+  .sidebar-restart { --focus:Highlight;border-color:ButtonText; }
+  .sidebar-restart[aria-disabled=true] { color:GrayText;border-color:GrayText; }
+}
+/* Base UI rounds the left coordinate. Round just the positioner width so the RTL popup's right edge stays flush. */
+.sidebar-restart-tooltip:dir(rtl) { width:calc-size(max-content,round(up,size,1px)); }
+.sidebar-restart-arrow { display:inline-flex;flex:none; }
+.workspace .workspace-sidebar .sidebar-restart:is(:focus-visible,[data-focus-ring]) { outline:2px solid var(--focus);outline-offset:2px; }
+/* The wrapper mounts once per ready version and stays put through blocks and retries.
+   Drop the transition immediately if the button is clicked or the sidebar closes. */
+.sidebar-update { transition:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .workspace-sidebar:not([inert]) .sidebar-update:has(>.sidebar-restart:not(:disabled,[aria-disabled=true])) {
+    transition:opacity var(--dur-base) var(--ease-out);
+    @starting-style { opacity:0; }
+  }
+  .sidebar-restart:not([aria-disabled=true]) { transition:background-color var(--dur-micro) ease; }
+  .sidebar-restart:not(:disabled,[aria-disabled=true]) .sidebar-restart-arrow { --arrow-offset:2px;transition:transform 160ms ease-out; }
+  .sidebar-restart:not(:disabled,[aria-disabled=true]) .sidebar-restart-arrow:dir(rtl) { --arrow-offset:-2px; }
+  .sidebar-restart:not(:disabled,[aria-disabled=true]):is(:focus-visible:not([data-quiet-focus]),[data-focus-ring]) .sidebar-restart-arrow { transform:translateX(var(--arrow-offset)); }
+  @media (hover:hover) and (pointer:fine) {
+    .sidebar-restart:not(:disabled,[aria-disabled=true]):hover .sidebar-restart-arrow { transform:translateX(var(--arrow-offset)); }
+  }
+}
 .workspace-content { position:relative;z-index:1;contain:layout;flex:1;min-width:0;height:100%;background:var(--reading-surface);container-type:inline-size; }
 .workspace-content>.bg-bg,.workspace-content .document-main { background:transparent; }
 .document-body { padding-inline:clamp(20px,calc(10cqw - 42px),48px); }
@@ -1028,25 +1068,24 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 @media (prefers-reduced-motion:reduce) { .workspace-button.primary { transition:none; } .workspace-button.primary:active:not(:disabled):not(:where(.recording-split *)) { transform:none; } }
 
 .workspace-corner { display:flex;align-items:center;min-height:var(--workspace-footer-height);border-top:0;padding-top:1px;margin-top:9px;margin-inline:calc(-1 * var(--sidebar-inset));padding-inline:calc(var(--sidebar-inset) + var(--nav-inset) - 6px); }
+.sidebar-update + .workspace-corner { border-top:1px solid color-mix(in srgb,var(--ink) 14%,transparent);margin-top:8px;padding-top:0; }
 .workspace-icon.corner-trigger { position:relative;width:28px;height:28px;flex:none;display:grid;place-items:center; }
 .corner-brand { display:block;translate:0 .5px; }
 .corner-mark { display:inline-block;flex:none;width:15px;height:15px;background:currentColor;color:var(--muted); }
 .corner-mark.github { mask:url('./assets/github-black.svg') center / contain no-repeat; }
 .corner-mark.discord { mask:url('./assets/discord.svg') center / contain no-repeat; }
-.corner-badge,.corner-row-dot { display:block;flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent); }
-.corner-badge { position:absolute;inset-block-start:2px;inset-inline-end:1px;box-shadow:0 0 0 2px var(--bg); }
+.sidebar-update-dot,.corner-row-dot { display:block;flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent); }
+.sidebar-update-dot { position:absolute;inset-block-start:2px;inset-inline-end:1px;box-shadow:0 0 0 2px var(--bg); }
 .corner-position { z-index:80; }
 .menu-entry.corner-menu { transform-origin:bottom left; }
 .menu-entry.share-menu { width:max-content;min-width:240px;max-width:min(420px,var(--available-width,calc(100vw - 24px))); }
 .share-menu .share-export { white-space:nowrap; }
 [dir=rtl] .corner-menu { transform-origin:bottom right; }
 .corner-row-dot { margin-inline-start:auto; }
-.corner-detail { display:block;color:var(--muted);font-size:11px;line-height:16px; }
-.corner-menu p.corner-detail { padding:4px 9px; }
 @media (forced-colors:active) {
   .corner-brand { color:ButtonText; }
   .corner-mark { forced-color-adjust:none;background:CanvasText; }
-  .corner-badge,.corner-row-dot { forced-color-adjust:none;background:Highlight; }
+  .sidebar-update-dot,.corner-row-dot { forced-color-adjust:none;background:Highlight; }
 }
 
 /* Relative offset preserves normal inline wrapping; inline text boxes do not accept transforms. */

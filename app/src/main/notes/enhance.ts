@@ -4,7 +4,8 @@ import { REWRITE_NOTE_MAX } from '../../shared/rewriteNote'
 import type { SummaryReading } from '../../shared/types'
 import { templateIn, type Template } from '../../shared/summaryTemplates'
 import type { Person, Segment } from '../store'
-import { LOCALES } from '../../shared/i18n'
+import { LOCALES, language as uiLanguage } from '../../shared/i18n'
+import { chineseScript } from '../asr/hanScript'
 import { respell, spellingLine, type MeetingWords } from '../vocab'
 import { revise, revisionInstruction, summaryBlocks, wholeInstruction } from './revise'
 import { chooseTemplate, templateChoicePrompt } from './chooseTemplate'
@@ -51,6 +52,12 @@ export function languageName(code: string | null | undefined): string {
   // whisper-server says "spanish"; codes like "es" or "pt-BR" are named by the system
   if (!/^[a-z]{2,3}(-[a-z0-9]+)*$/i.test(code)) return code.charAt(0).toUpperCase() + code.slice(1)
   try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? '' } catch { return '' }
+}
+
+/** languageName for the notes: Chinese in one script, the one the interface reads in (#494) */
+export function notesLanguageName(code: string | null | undefined): string {
+  const name = languageName(code)
+  return name === 'Chinese' ? `${chineseScript(uiLanguage())} Chinese` : name
 }
 
 type TimedText = { from: number; to: number; startMs: number; endMs: number }
@@ -444,7 +451,7 @@ const oneMic = (segments: Segment[]): boolean => inRoom(segments) && !segments.s
  */
 export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: string) => void, onReading?: (reading: SummaryReading | undefined) => void, earlier: PartSummary[] = []): Promise<string> {
   input.signal?.throwIfAborted()
-  const language = languageName(input.language)
+  const language = notesLanguageName(input.language)
   const summaryLanguage = LOCALES.find((l) => l.id === input.summaryLanguage)?.english
   let first = Infinity, last = -Infinity
   for (const s of input.segments) { first = Math.min(first, s.startMs); last = Math.max(last, s.endMs) }
@@ -453,7 +460,6 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   const revision = blocks && revisionInstruction(blocks)
   // Leave room for the chat wrapper as well as the answer when revising.
   const promptBudget = llm.contextSize - NOTES_TOKENS - (blocks ? 64 : 0)
-  const base = { note: input.note, revision, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling: input.words && spellingLine(input.words), oneMic: oneMic(input.segments) }
   let template = input.template
   // a revision keeps the shape of the summary it changes
   const choose = template || blocks ? undefined : input.choose
@@ -461,6 +467,8 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   const segments = input.words ? input.segments.map((x) => ({ ...x, text: respell(x.text, input.words!) })) : input.segments
   const times: TimedText[] = []
   let transcript = transcriptText(segments, onReading ? times : undefined)
+  const spelling = input.words && spellingLine(input.words, transcript)
+  const base = { note: input.note, revision, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling, oneMic: oneMic(input.segments) }
   // worked out here, from the lines themselves: once a long meeting is notes on its parts there are none to tell by
   const noYou = noYouIn(transcript)
   let parts = false

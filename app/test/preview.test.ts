@@ -20,7 +20,7 @@ it('a launch without either flag is left as it is', async () => {
   expect(env).toEqual({ YOGURT_MODELS_DIR: '/models' })
 })
 
-it('--preview is test mode in a new profile of its own, with nothing left to ask', async () => {
+it('--preview is test mode in a new profile of its own, with a pretend update and nothing left to ask', async () => {
   const { preview } = await import('../src/main/preview')
   const env: NodeJS.ProcessEnv = { YOGURT_MODELS_DIR: '/models', YOGURT_USER_DATA: '/the/profile/in/use' }
   const profile = preview(['yogurt', '--preview'], env)!
@@ -28,6 +28,7 @@ it('--preview is test mode in a new profile of its own, with nothing left to ask
   expect(existsSync(profile)).toBe(true)
   expect(profile).not.toBe('/the/profile/in/use')
   expect(env).toMatchObject({ YOGURT_FAKE: '1', YOGURT_PREVIEW: '1', YOGURT_USER_DATA: profile })
+  expect(env.YOGURT_FAKE_UPDATE).toBe('999.0.0')
   // the first run is asked only when test mode is told how the permissions stand, and they stay on
   expect(env.YOGURT_FAKE_PERMISSIONS).toBeUndefined()
   expect((await import('../src/main/fake')).fakeAccess).toMatchObject({ mic: 'granted', accessibility: 'granted' })
@@ -35,15 +36,23 @@ it('--preview is test mode in a new profile of its own, with nothing left to ask
   expect(env.YOGURT_MODELS_DIR).toBeUndefined()
 })
 
-it('--first-run-preview is the same, with every permission still to ask, though test mode had loaded with them on', async () => {
+it('--preview keeps the fake update version supplied at launch', async () => {
+  const { preview } = await import('../src/main/preview')
+  const env = { YOGURT_FAKE_UPDATE: '999.1.0' }
+  dirs.push(preview(['yogurt', '--preview'], env)!)
+  expect(env.YOGURT_FAKE_UPDATE).toBe('999.1.0')
+})
+
+it('--first-run-preview has no update and every permission still to ask, though test mode had loaded with them on', async () => {
   const { fakeAccess, fakeHelper } = await import('../src/main/fake')
   const { preview } = await import('../src/main/preview')
   expect(fakeAccess).toEqual({ mic: 'granted', systemAudio: 'granted', notifications: 'granted', accessibility: 'granted' })
-  const env: NodeJS.ProcessEnv = { YOGURT_USER_DATA: '/the/profile/in/use' }
+  const env: NodeJS.ProcessEnv = { YOGURT_USER_DATA: '/the/profile/in/use', YOGURT_FAKE_UPDATE: '999.1.0' }
   const profile = preview(['yogurt', '--first-run-preview'], env)!
   dirs.push(profile)
   expect(profile).not.toBe('/the/profile/in/use')
   expect(env).toMatchObject({ YOGURT_FAKE: '1', YOGURT_PREVIEW: '1', YOGURT_USER_DATA: profile, YOGURT_FAKE_PERMISSIONS: 'unknown' })
+  expect(env.YOGURT_FAKE_UPDATE).toBeUndefined()
   expect(fakeAccess).toEqual({ mic: 'unknown', systemAudio: 'unknown', notifications: 'unknown', accessibility: 'unknown' })
   expect(await fakeHelper(['calendar-status'])).toEqual({ status: 'notDetermined' })
 })

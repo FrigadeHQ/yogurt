@@ -72,6 +72,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   stopWhenCallEnds?: boolean
   detectMeetingsAutomatically?: boolean
   meetingReminders?: MeetingReminders
+  autoRecordCalls?: boolean
+  notifyAutoRecording?: boolean
   /** a quiet reminder to ask everyone before recording; on unless turned off */
   recordingReminder?: boolean
   liveTranscript?: boolean
@@ -145,7 +147,8 @@ export const stopsWhenCallEnds = (s: Settings): boolean => s.stopWhenCallEnds !=
 export const meetingRemindersSetting = (s: Settings): MeetingReminders =>
   s.meetingReminders === 'off' || s.meetingReminders === 'on-call' || s.meetingReminders === 'before-calendar'
     ? s.meetingReminders : s.detectMeetingsAutomatically === false ? 'off' : 'on-call'
-export const detectsMeetings = (s: Settings): boolean => meetingRemindersSetting(s) !== 'off'
+export const detectsMeetings = (s: Settings): boolean => s.autoRecordCalls === true || meetingRemindersSetting(s) !== 'off'
+export const advanceReminders = (s: Settings): boolean => s.autoRecordCalls !== true && meetingRemindersSetting(s) === 'before-calendar'
 export const includesRecordingCredit = (s: Settings): boolean => s.includeRecordingCredit !== false
 /** "Tell speakers apart", in Settings → General: on when stored on. A new profile starts with it on
  * (beginReminderOnboarding); a profile from before it left Beta keeps what it had, off unless turned on. */

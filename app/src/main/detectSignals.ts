@@ -28,17 +28,17 @@ export function createSignals(d: { helper: Helper; micApps?: () => Promise<unkno
     /** tests and fake mode: pretend the Mac said this (undefined: ask the Mac again) */
     override(r: Reading | undefined) { override = r },
     /** micOnly: the mic and its owners, no tab names or calendar (hide when sharing with call detection off) */
-    async read(now: number, o?: { micOnly?: boolean; /** apps to ask about too, whatever is on the mic (watch.ts) */ owners?: string[] }): Promise<Reading> {
+    async read(now: number, o?: { micOnly?: boolean; requireMic?: boolean; /** apps to ask about too, whatever is on the mic (watch.ts) */ owners?: string[] }): Promise<Reading> {
       if (override) return override
-      let micApps: MicApp[] = []
-      try {
-        const raw = d.micApps ? await d.micApps() : await d.helper(['mic-apps'])
-        if (Array.isArray(raw)) micApps = raw.flatMap((r: Record<string, unknown>) => typeof r?.bundleId === 'string' ? [{
-          bundleId: ownerOf(r.bundleId, r.app), name: typeof r.name === 'string' ? r.name : r.bundleId,
-          // which process: two Zoom meetings are two processes, and names come only from the one on the mic (#98)
-          ...(typeof r.pid === 'number' ? { pid: r.pid } : {}),
-        }] : [])
-      } catch { /* no helper: no signal */ }
+      let raw: unknown
+      try { raw = d.micApps ? await d.micApps() : await d.helper(['mic-apps']) } catch { /* no helper: no signal */ }
+      // A failed read must never look like a release and then a fresh call.
+      if (o?.requireMic && !Array.isArray(raw)) throw new Error('Could not read microphone activity')
+      const micApps: MicApp[] = (Array.isArray(raw) ? raw : []).flatMap((r: Record<string, unknown>) => typeof r?.bundleId === 'string' ? [{
+        bundleId: ownerOf(r.bundleId, r.app), name: typeof r.name === 'string' ? r.name : r.bundleId,
+        // which process: two Zoom meetings are two processes, and names come only from the one on the mic (#98)
+        ...(typeof r.pid === 'number' ? { pid: r.pid } : {}),
+      }] : [])
       const owners = [...new Set([...micApps.flatMap(m => callAppId(m.bundleId) === m.bundleId ? [] : callAppIds(m.bundleId)), ...(o?.owners ?? [])])]
       let runningApps: string[] = []
       if (owners.length) {

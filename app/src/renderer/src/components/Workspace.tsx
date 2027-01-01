@@ -24,6 +24,9 @@ import { Announcements } from './Announcements'
 import { FinishSetup } from './FinishSetup'
 import { NotesSetup } from './NotesSetup'
 import { CornerMenu } from './CornerMenu'
+import { knownRelease } from './cornerMenuModel'
+import { RestartBar } from './RestartBar'
+import { useUpdateStatus } from '../updateStatus'
 
 export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, route, meeting, folders, go, back, forward, search, shortcuts, dismissDialogs, collapsed, sidebarMotion, toggleSidebar, children }: {
   agendaJump?: { at: number }; makeRoomForAgenda?: () => () => void; calendarRevision?: number
@@ -48,6 +51,9 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
   }, [recorder.stopped])
   const peek = useSidebarPeek(collapsed, route)
   const sidebarVisible = !collapsed || peek.open
+  const update = useUpdateStatus()
+  const updateReady = update?.state === 'ready'
+  const showUpdateDot = updateReady && !sidebarVisible
   const sidebarLabel = collapsed ? t('Show sidebar') : t('Hide sidebar')
   const navigate = (next: string) => { if (peek.open) peek.dismiss(); go(next) }
   // Only reselecting the visible list returns it to the newest meetings.
@@ -117,8 +123,9 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
             onClick={e => { peek.cancel(); motion.prepare(e.detail > 0, 'sidebar'); toggleSidebar(e.detail > 0) }}
             onKeyDown={e => { if (collapsed && e.key === 'ArrowDown') { e.preventDefault(); peek.keyboard() } }}
             aria-expanded={sidebarVisible} aria-controls="workspace-sidebar" aria-keyshortcuts={onMac() ? 'Control+Meta+S' : 'Control+Shift+S'}
-            aria-label={sidebarLabel}>
+            aria-label={sidebarLabel} aria-description={showUpdateDot ? t('Update ready') : undefined}>
             <SidebarToggle className="flex-none sidebar-toggle-glyph rtl:-scale-x-100" size={16} aria-hidden="true" />
+            {showUpdateDot && <span className="sidebar-update-dot" data-testid="sidebar-update-dot" aria-hidden="true" />}
           </Tooltip.Trigger>
           <ActionTooltipPopup label={sidebarLabel} shortcut={keys('⌃⌘S')} />
         </Tooltip.Root>
@@ -134,7 +141,8 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
           <div className="workspace-sidebar-footer">
             <Announcements covered={setupOpen || recording?.kind === 'recording'} />
             <FinishSetup onOpenChange={setSetupOpen} />
-            <CornerMenu visible={sidebarVisible} section={section} recording={recording?.kind === 'recording'} go={navigate} shortcuts={shortcuts} />
+            {updateReady && <RestartBar key={update.next} blocked={update.restartBlocked} pending={update.restarting} />}
+            <CornerMenu visible={sidebarVisible} section={section} release={knownRelease(update ?? undefined)} go={navigate} shortcuts={shortcuts} />
           </div>
         </div>
         {!collapsed && <div className="workspace-sidebar-resize no-drag" data-testid="sidebar-resize" role="separator" aria-orientation="vertical" tabIndex={0}
